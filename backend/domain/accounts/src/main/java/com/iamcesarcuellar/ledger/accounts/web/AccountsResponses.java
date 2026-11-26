@@ -39,20 +39,28 @@ public final class AccountsResponses {
 
     /**
      * The balance of a posting account, in integers of its currency's minor unit: the totals of its
-     * debit and credit lines, and the balance on its normal side.
+     * debit and credit lines, the balance on its normal side (the ledger balance), what holds set aside
+     * of it, and what is available: the balance minus what is held. Only accounts that may not go
+     * negative take holds; every other account holds zero and has its whole balance available.
      */
-    public record BalanceResponse(long debits, long credits, long balance) {
+    public record BalanceResponse(long debits, long credits, long balance, long held, long available) {
 
         static BalanceResponse of(Balance balance) {
-            return balance == null ? null : new BalanceResponse(balance.debits(), balance.credits(), balance.balance());
+            return balance == null ? null : new BalanceResponse(balance.debits(), balance.credits(), balance.balance(),
+                    balance.held(), balance.available());
         }
     }
 
-    /** What a group's posting accounts and subgroups hold in one currency, on the group's normal side. */
-    public record TotalResponse(String currency, long balance) {
+    /**
+     * What a group's posting accounts and subgroups hold in one currency, on the group's normal side: the
+     * balance, what holds set aside of it, and what is available.
+     */
+    public record TotalResponse(String currency, long balance, long held, long available) {
 
         static List<TotalResponse> of(List<CurrencyBalance> totals) {
-            return totals == null ? null : totals.stream().map(total -> new TotalResponse(total.currency(), total.balance())).toList();
+            return totals == null ? null : totals.stream()
+                    .map(total -> new TotalResponse(total.currency(), total.balance(), total.held(), total.available()))
+                    .toList();
         }
     }
 
@@ -85,7 +93,7 @@ public final class AccountsResponses {
 
     /**
      * A wallet with its holder and its ledger account; the wallet's status is the account's, and its
-     * balance is the account's balance.
+     * balance, held and available amounts are the account's.
      */
     public record WalletResponse(UUID id, String currency, AccountStatus status, HolderResponse holder,
             AccountResponse account, Instant createdAt, Instant closedAt) {

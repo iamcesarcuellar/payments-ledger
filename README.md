@@ -2,7 +2,7 @@
 
 A double-entry ledger and payments engine for a wallet or marketplace in Colombia, API first: balanced, immutable journal entries; balances that never go overdrawn under concurrency; instant payments and bank payouts; fees with their taxes; every fact published as an event; and a daily reconciliation.
 
-**Under construction.** What runs today: three Java services (API, worker and rail simulator), the React panel, PostgreSQL and Kafka, sign-in, organizations with members and roles, each organization's chart of accounts in COP and USD (a starter chart of the product's own, not Colombia's PUC or any official catalogue), customer and merchant wallets as ledger accounts, manual journal entries and their reversals with balances that the database keeps from going negative, idempotent writes through the `Idempotency-Key` header, and OpenTelemetry traces, metrics and logs. Payments, payouts and fees do not move money yet.
+**Under construction.** What runs today: three Java services (API, worker and rail simulator), the React panel, PostgreSQL and Kafka, sign-in, organizations with members and roles, each organization's chart of accounts in COP and USD (a starter chart of the product's own, not Colombia's PUC or any official catalogue), customer and merchant wallets as ledger accounts, manual journal entries and their reversals, holds that set money aside until they are captured (all or part, once), released or expire, balances whose available part (balance minus what is held) the database keeps from going negative, idempotent writes through the `Idempotency-Key` header, and OpenTelemetry traces, metrics and logs. Payments, payouts and fees do not move money yet.
 
 ## Run it
 

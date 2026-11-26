@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.accounts.internal;
 
 import com.iamcesarcuellar.ledger.accounts.AccountDirectory;
 import com.iamcesarcuellar.ledger.accounts.AccountSummary;
+import com.iamcesarcuellar.ledger.accounts.internal.AccountRepository.AccountWithWallet;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -22,9 +23,11 @@ public class AccountDirectoryLookup implements AccountDirectory {
     @Transactional(readOnly = true)
     public Map<UUID, AccountSummary> find(UUID organizationId, Collection<UUID> accountIds) {
         Map<UUID, AccountSummary> found = new HashMap<>();
-        for (AccountView account : accounts.findAll(organizationId, accountIds)) {
+        for (AccountWithWallet row : accounts.findAll(organizationId, accountIds)) {
+            AccountView account = row.account();
             found.put(account.id(), new AccountSummary(account.id(), account.code(), account.name(), account.type(),
-                    account.kind(), account.currency(), account.origin(), account.purpose(), account.status()));
+                    account.kind(), account.currency(), account.origin(), account.purpose(), account.status(),
+                    row.walletId()));
         }
         return found;
     }

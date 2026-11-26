@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, Ellipsis, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useActiveOrganization } from '@/app/active-organization'
+import { HeldAndAvailable } from '@/components/held-and-available'
 import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
@@ -252,11 +253,24 @@ function AccountRow({
       </td>
       <td className={account.kind === 'group' ? 'py-2.5 pr-4 text-right font-medium' : 'py-2.5 pr-4 text-right'}>
         {account.balance !== null && account.currency !== null && (
-          <Money organizationId={organizationId} amount={account.balance.balance} currency={account.currency} />
+          <>
+            <Money organizationId={organizationId} amount={account.balance.balance} currency={account.currency} />
+            {account.balanceConstraint === 'non_negative' && (
+              <HeldAndAvailable
+                organizationId={organizationId}
+                held={account.balance.held}
+                available={account.balance.available}
+                currency={account.currency}
+              />
+            )}
+          </>
         )}
         {account.totals?.map((total) => (
           <div key={total.currency}>
             <Money organizationId={organizationId} amount={total.balance} currency={total.currency} />
+            {total.held > 0 && (
+              <HeldAndAvailable organizationId={organizationId} held={total.held} available={total.available} currency={total.currency} />
+            )}
           </div>
         ))}
       </td>

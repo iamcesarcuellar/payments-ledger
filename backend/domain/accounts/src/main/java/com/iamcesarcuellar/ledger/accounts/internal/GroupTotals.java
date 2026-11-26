@@ -10,8 +10,8 @@ import java.util.UUID;
 
 /**
  * Rolls the totals of each group's own posting accounts up the tree of the chart: a group holds what its
- * posting accounts hold plus what its subgroups hold, currency by currency. Sums overflow loudly
- * (Math.addExact), never silently.
+ * posting accounts hold plus what its subgroups hold, currency by currency, balance and held alike. Sums
+ * overflow loudly (Math.addExact), never silently.
  */
 final class GroupTotals {
 
@@ -25,31 +25,30 @@ final class GroupTotals {
                 childGroups.computeIfAbsent(account.parentId(), parent -> new ArrayList<>()).add(account.id());
             }
         }
-        Map<UUID, Map<String, Long>> sums = new HashMap<>();
+        Map<UUID, Map<String, CurrencyBalance>> sums = new HashMap<>();
         for (AccountView account : chart) {
             if (account.isGroup()) {
                 sum(account.id(), childGroups, direct, sums);
             }
         }
         Map<UUID, List<CurrencyBalance>> totals = new HashMap<>();
-        sums.forEach((groupId, byCurrency) -> totals.put(groupId, byCurrency.entrySet().stream()
-                .map(total -> new CurrencyBalance(total.getKey(), total.getValue()))
-                .toList()));
+        sums.forEach((groupId, byCurrency) -> totals.put(groupId, List.copyOf(byCurrency.values())));
         return totals;
     }
 
-    private static Map<String, Long> sum(UUID groupId, Map<UUID, List<UUID>> childGroups,
-            Map<UUID, List<CurrencyBalance>> direct, Map<UUID, Map<String, Long>> sums) {
-        Map<String, Long> known = sums.get(groupId);
+    private static Map<String, CurrencyBalance> sum(UUID groupId, Map<UUID, List<UUID>> childGroups,
+            Map<UUID, List<CurrencyBalance>> direct, Map<UUID, Map<String, CurrencyBalance>> sums) {
+        Map<String, CurrencyBalance> known = sums.get(groupId);
         if (known != null) {
             return known;
         }
-        Map<String, Long> byCurrency = new TreeMap<>();
+        Map<String, CurrencyBalance> byCurrency = new TreeMap<>();
         for (CurrencyBalance own : direct.getOrDefault(groupId, List.of())) {
-            byCurrency.merge(own.currency(), own.balance(), Math::addExact);
+            byCurrency.merge(own.currency(), own, CurrencyBalance::plus);
         }
         for (UUID child : childGroups.getOrDefault(groupId, List.of())) {
-            sum(child, childGroups, direct, sums).forEach((currency, balance) -> byCurrency.merge(currency, balance, Math::addExact));
+            sum(child, childGroups, direct, sums).values()
+                    .forEach(total -> byCurrency.merge(total.currency(), total, CurrencyBalance::plus));
         }
         sums.put(groupId, byCurrency);
         return byCurrency;

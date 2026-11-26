@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Lock } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
 import { DetailList } from '@/components/detail-list'
 import { Money } from '@/components/money'
+import { NewHoldForm } from '@/components/new-hold-form'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
@@ -18,7 +20,10 @@ import { problemMessage } from '@/lib/problems'
 import { queryKeys, useAccounts, useWallet } from '@/lib/queries'
 import type { Organization, Wallet } from '@/lib/types'
 
-/** One wallet: its balance, its holder and its ledger account, with a link to the account's entries. */
+/**
+ * One wallet: its ledger balance, what holds set aside of it and what is available, its holder and its
+ * ledger account, with links to the account's entries and holds and, for those who may, a new hold.
+ */
 export function WalletPage() {
   const { walletId = '' } = useParams()
   const { active } = useActiveOrganization()
@@ -34,6 +39,8 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
   const wallet = useWallet(organization.id, walletId)
   const chart = useAccounts(organization.id)
   const canManage = organization.permissions.includes('wallets.manage')
+  const canHold = organization.permissions.includes('holds.manage')
+  const [holding, setHolding] = useState(false)
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.wallets(organization.id) })
   const close = useMutation({
@@ -78,6 +85,12 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
         />
         <div className="flex items-center gap-3">
           <StatusBadge status={wallet.data.status} />
+          {canHold && wallet.data.status === 'active' && !holding && (
+            <Button variant="secondary" onClick={() => setHolding(true)}>
+              <Lock className="size-4" aria-hidden />
+              {t('wallet.placeHold')}
+            </Button>
+          )}
           {canManage &&
             (wallet.data.status === 'active' ? (
               <Button
@@ -103,14 +116,31 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
           <Alert tone="error">{problemMessage(t, error)}</Alert>
         </div>
       )}
+      {holding && (
+        <div className="mt-8">
+          <NewHoldForm
+            organization={organization}
+            account={{ id: account.id, code: account.code, name: holder.name, currency: wallet.data.currency, wallet: true }}
+            onCancel={() => setHolding(false)}
+          />
+        </div>
+      )}
       {account.balance !== null && (
         <Card className="mt-8">
           <CardHeader title={t('wallet.balance')} description={t('wallet.balanceHint')} />
           <CardBody className="flex flex-wrap items-end justify-between gap-6">
             <div className="flex flex-wrap gap-x-10 gap-y-3">
               <div>
-                <div className="text-xs text-neutral-500">{t('wallet.balance')}</div>
+                <div className="text-xs text-neutral-500">{t('balances.ledger')}</div>
                 <Money organizationId={organization.id} amount={account.balance.balance} currency={wallet.data.currency} className="text-xl font-semibold" />
+              </div>
+              <div>
+                <div className="text-xs text-neutral-500">{t('balances.held')}</div>
+                <Money organizationId={organization.id} amount={account.balance.held} currency={wallet.data.currency} className="text-xl font-semibold" />
+              </div>
+              <div>
+                <div className="text-xs text-neutral-500">{t('balances.available')}</div>
+                <Money organizationId={organization.id} amount={account.balance.available} currency={wallet.data.currency} className="text-xl font-semibold" />
               </div>
               <div>
                 <div className="text-xs text-neutral-500">{t('wallet.credits')}</div>
@@ -121,9 +151,16 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
                 <Money organizationId={organization.id} amount={account.balance.debits} currency={wallet.data.currency} />
               </div>
             </div>
-            <Link to={`/entries?accountId=${account.id}`} className="text-sm font-medium text-accent-700 hover:underline">
-              {t('wallet.entries')}
-            </Link>
+            <div className="flex flex-col items-end gap-1">
+              <Link to={`/entries?accountId=${account.id}`} className="text-sm font-medium text-accent-700 hover:underline">
+                {t('wallet.entries')}
+              </Link>
+              {organization.permissions.includes('holds.view') && (
+                <Link to={`/holds?accountId=${account.id}`} className="text-sm font-medium text-accent-700 hover:underline">
+                  {t('wallet.holds')}
+                </Link>
+              )}
+            </div>
           </CardBody>
         </Card>
       )}

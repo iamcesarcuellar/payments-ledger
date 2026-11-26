@@ -88,15 +88,21 @@ public class AccountRepository {
                 .optional();
     }
 
-    /** The organization's accounts with these identifiers, in no particular order. */
-    public List<AccountView> findAll(UUID organizationId, Collection<UUID> accountIds) {
+    /** An account and, when it is a wallet's account, the wallet's identifier. */
+    public record AccountWithWallet(AccountView account, UUID walletId) {
+    }
+
+    /** The organization's accounts with these identifiers, each with its wallet if it has one, in no particular order. */
+    public List<AccountWithWallet> findAll(UUID organizationId, Collection<UUID> accountIds) {
         if (accountIds.isEmpty()) {
             return List.of();
         }
-        return jdbc.sql(SELECT + " WHERE a.organization_id = :organizationId AND a.id IN (:ids)")
+        return jdbc.sql("SELECT " + columns("a", "") + ", w.id AS wallet_id FROM accounts.accounts a"
+                        + " LEFT JOIN accounts.wallets w ON w.account_id = a.id"
+                        + " WHERE a.organization_id = :organizationId AND a.id IN (:ids)")
                 .param("organizationId", organizationId)
                 .param("ids", List.copyOf(accountIds))
-                .query(MAPPER)
+                .query((rs, row) -> new AccountWithWallet(read(rs, ""), rs.getObject("wallet_id", UUID.class)))
                 .list();
     }
 

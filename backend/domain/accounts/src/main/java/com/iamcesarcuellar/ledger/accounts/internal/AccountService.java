@@ -135,7 +135,7 @@ public class AccountService {
     /**
      * Closing a closed account changes nothing. A group closes only once every account inside it is
      * closed, and a posting account only at a zero balance: the account's row is locked first, then its
-     * balance in the ledger (ADR 23), so no entry can reach it while it closes.
+     * balance in the ledger (ADR 31), so no entry can reach it while it closes.
      */
     @Transactional
     public AccountWithBalance close(ActiveOrganization active, UUID accountId) {

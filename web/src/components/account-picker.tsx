@@ -17,10 +17,13 @@ export interface PickedAccount {
 
 const SEARCH_DELAY_MS = 300
 const MAX_CHART_OPTIONS = 8
+const NONE: readonly string[] = []
 
 /**
  * A searchable list of the active posting accounts of the chart and of active wallets, found by code,
  * name or holder reference. Arrow keys move through the options, Enter picks one, Escape closes it.
+ * `currency` keeps the accounts of one currency, `holdable` those that may not go negative (the ones
+ * that take holds; every wallet does), and `excluded` leaves some accounts out.
  */
 export function AccountPicker({
   organizationId,
@@ -28,12 +31,18 @@ export function AccountPicker({
   label,
   value,
   onChange,
+  currency = '',
+  holdable = false,
+  excluded = NONE,
 }: {
   organizationId: string
   id: string
   label: string
   value: PickedAccount | null
   onChange: (account: PickedAccount | null) => void
+  currency?: string
+  holdable?: boolean
+  excluded?: readonly string[]
 }) {
   const { t } = useTranslation()
   const listId = useId()
@@ -42,7 +51,7 @@ export function AccountPicker({
   const [open, setOpen] = useState(false)
   const [highlighted, setHighlighted] = useState(0)
   const chart = useAccounts(organizationId)
-  const wallets = useWalletSearch(organizationId, search)
+  const wallets = useWalletSearch(organizationId, search, currency)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(text), SEARCH_DELAY_MS)
@@ -53,6 +62,9 @@ export function AccountPicker({
     const needle = text.trim().toLowerCase()
     const fromChart = (chart.data?.items ?? [])
       .filter((account) => account.kind === 'posting' && account.status === 'active' && account.currency !== null)
+      .filter((account) => currency === '' || account.currency === currency)
+      .filter((account) => !holdable || account.balanceConstraint === 'non_negative')
+      .filter((account) => !excluded.includes(account.id))
       .map((account) => ({
         id: account.id,
         code: account.code,
@@ -65,15 +77,17 @@ export function AccountPicker({
     const fromWallets =
       search.trim() === ''
         ? []
-        : (wallets.data?.items ?? []).map((wallet) => ({
-            id: wallet.account.id,
-            code: wallet.account.code,
-            name: t('accountPicker.walletName', { name: wallet.holder.name, reference: wallet.holder.externalReference }),
-            currency: wallet.currency,
-            wallet: true,
-          }))
+        : (wallets.data?.items ?? [])
+            .filter((wallet) => !excluded.includes(wallet.account.id))
+            .map((wallet) => ({
+              id: wallet.account.id,
+              code: wallet.account.code,
+              name: t('accountPicker.walletName', { name: wallet.holder.name, reference: wallet.holder.externalReference }),
+              currency: wallet.currency,
+              wallet: true,
+            }))
     return [...fromChart, ...fromWallets]
-  }, [chart.data, wallets.data, text, search, t])
+  }, [chart.data, wallets.data, text, search, t, currency, holdable, excluded])
 
   const pick = (account: PickedAccount) => {
     onChange(account)

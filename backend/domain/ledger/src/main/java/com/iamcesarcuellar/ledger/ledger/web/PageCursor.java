@@ -5,10 +5,10 @@ import java.nio.ByteBuffer;
 import java.util.Base64;
 import java.util.UUID;
 
-/** The opaque cursor of the entry list: the last entry of a page, in URL-safe Base64. */
-final class EntryCursor {
+/** The opaque cursor of the ledger's lists (entries, holds): the identifier of the last item of a page, in URL-safe Base64. */
+final class PageCursor {
 
-    private EntryCursor() {
+    private PageCursor() {
     }
 
     static String encode(UUID entryId) {

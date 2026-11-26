@@ -7,7 +7,9 @@ import type {
   Entry,
   EntryKind,
   EntrySummary,
+  Hold,
   HolderKind,
+  HoldStatus,
   Items,
   Me,
   Member,
@@ -30,8 +32,15 @@ export interface EntryFilters {
   to: string
 }
 
+/** Filters of the hold list, kept in the address like those of the entry list. */
+export interface HoldFilters {
+  accountId: string
+  status: HoldStatus | ''
+}
+
 const WALLET_PAGE_SIZE = 50
 const ENTRY_PAGE_SIZE = 50
+const HOLD_PAGE_SIZE = 50
 
 export const queryKeys = {
   me: ['me'] as const,
@@ -42,11 +51,15 @@ export const queryKeys = {
   walletList: (organizationId: string, filters: WalletFilters) =>
     ['organization', organizationId, 'wallets', 'list', filters] as const,
   wallet: (organizationId: string, walletId: string) => ['organization', organizationId, 'wallets', walletId] as const,
-  walletSearch: (organizationId: string, q: string) => ['organization', organizationId, 'wallets', 'search', q] as const,
+  walletSearch: (organizationId: string, q: string, currency: string) =>
+    ['organization', organizationId, 'wallets', 'search', q, currency] as const,
   entries: (organizationId: string) => ['organization', organizationId, 'entries'] as const,
   entryList: (organizationId: string, filters: EntryFilters) =>
     ['organization', organizationId, 'entries', 'list', filters] as const,
   entry: (organizationId: string, entryId: string) => ['organization', organizationId, 'entries', entryId] as const,
+  holds: (organizationId: string) => ['organization', organizationId, 'holds'] as const,
+  holdList: (organizationId: string, filters: HoldFilters) => ['organization', organizationId, 'holds', 'list', filters] as const,
+  hold: (organizationId: string, holdId: string) => ['organization', organizationId, 'holds', holdId] as const,
 }
 
 export function useMe() {
@@ -101,13 +114,17 @@ export function useWallet(organizationId: string, walletId: string) {
   })
 }
 
-/** Active wallets whose holder matches the text, for pickers; nothing is asked for an empty text. */
-export function useWalletSearch(organizationId: string, q: string) {
+/**
+ * Active wallets whose holder matches the text, for pickers, in one currency when one is given; nothing
+ * is asked for an empty text.
+ */
+export function useWalletSearch(organizationId: string, q: string, currency = '') {
   const text = q.trim()
   return useQuery({
-    queryKey: queryKeys.walletSearch(organizationId, text),
+    queryKey: queryKeys.walletSearch(organizationId, text, currency),
     queryFn: () => {
       const params = new URLSearchParams({ q: text, status: 'active', limit: '8' })
+      if (currency !== '') params.set('currency', currency)
       return api<Page<Wallet>>(`/wallets?${params.toString()}`, { organizationId })
     },
     enabled: text !== '',
@@ -152,5 +169,28 @@ export function useAccount(organizationId: string, accountId: string) {
     queryKey: [...queryKeys.accounts(organizationId), accountId] as const,
     queryFn: () => api<Account>(`/accounts/${encodeURIComponent(accountId)}`, { organizationId }),
     enabled: accountId !== '',
+  })
+}
+
+/** Holds newest first, one page at a time. */
+export function useHolds(organizationId: string, filters: HoldFilters) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.holdList(organizationId, filters),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: String(HOLD_PAGE_SIZE) })
+      if (filters.accountId !== '') params.set('accountId', filters.accountId)
+      if (filters.status !== '') params.set('status', filters.status)
+      if (pageParam !== null) params.set('cursor', pageParam)
+      return api<Page<Hold>>(`/holds?${params.toString()}`, { organizationId })
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+  })
+}
+
+export function useHold(organizationId: string, holdId: string) {
+  return useQuery({
+    queryKey: queryKeys.hold(organizationId, holdId),
+    queryFn: () => api<Hold>(`/holds/${encodeURIComponent(holdId)}`, { organizationId }),
   })
 }

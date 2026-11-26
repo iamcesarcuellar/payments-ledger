@@ -25,6 +25,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [account-not-found](#account-not-found) | 404 | No such account in the organization |
 | [wallet-not-found](#wallet-not-found) | 404 | No such wallet in the organization |
 | [entry-not-found](#entry-not-found) | 404 | No such journal entry in the organization |
+| [hold-not-found](#hold-not-found) | 404 | No such hold in the organization |
 | [email-already-registered](#email-already-registered) | 409 | A user with that email exists |
 | [already-a-member](#already-a-member) | 409 | The user already belongs to the organization |
 | [last-owner](#last-owner) | 409 | The change would leave the organization without an owner |
@@ -38,6 +39,8 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [account-has-balance](#account-has-balance) | 409 | A posting account or a wallet closes only at a zero balance |
 | [entry-already-reversed](#entry-already-reversed) | 409 | The entry has been reversed already |
 | [reversal-not-reversible](#reversal-not-reversible) | 409 | A reversal is never reversed |
+| [hold-not-active](#hold-not-active) | 409 | The hold was captured, released or expired already |
+| [hold-expired](#hold-expired) | 409 | The hold's expiry has come: it can no longer be captured |
 | [user-not-registered](#user-not-registered) | 422 | Only registered users can be added as members |
 | [currency-not-supported](#currency-not-supported) | 422 | The currency is not one of the supported currencies |
 | [parent-account-not-found](#parent-account-not-found) | 422 | The parent account does not exist in the organization |
@@ -52,7 +55,12 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [account-closed](#account-closed) | 422 | A line names a closed account |
 | [currency-mismatch](#currency-mismatch) | 422 | A line is not in its account's currency |
 | [amount-out-of-range](#amount-out-of-range) | 422 | An amount or a total is outside the documented limits |
-| [insufficient-funds](#insufficient-funds) | 422 | An account that may not go negative would go below zero |
+| [insufficient-funds](#insufficient-funds) | 422 | An entry would take an account's available balance below zero |
+| [account-takes-no-holds](#account-takes-no-holds) | 422 | Holds go only on active posting accounts that may not go negative |
+| [insufficient-available-funds](#insufficient-available-funds) | 422 | The hold asks for more than the account has available |
+| [capture-exceeds-hold](#capture-exceeds-hold) | 422 | A capture takes all of a hold or less |
+| [capture-destinations-mismatch](#capture-destinations-mismatch) | 422 | The destinations do not add up to the captured amount |
+| [hold-expiry-out-of-range](#hold-expiry-out-of-range) | 422 | A hold lasts from 1 minute to 30 days |
 | [internal-error](#internal-error) | 500 | An unexpected failure, logged on the server |
 
 ### invalid-request
@@ -62,7 +70,8 @@ The body was read but some fields break their constraints. The `errors` member l
 `Size`) and `detail`. Rules that involve more than one field use codes of their own: `ParentPrefix`
 (an account code must be its parent's code, a dot and 1 to 12 letters or digits), `NotNull` on
 `currency` (a posting account needs one) and `Null` on `currency` or `balanceConstraint` (a group
-has neither).
+has neither). The destinations of a capture add `NotHeldAccount` (captured money goes to another account
+than the held one) and `Unique` (each destination account appears once).
 
 ### malformed-request
 
@@ -76,8 +85,9 @@ A list cursor that was not returned by the API is refused the same way.
 
 ### idempotency-key-required
 
-Recording an entry and reversing one move money, so they require the `Idempotency-Key` header: a key of
-the client's choosing, new for each operation and the same on every retry of it. Nothing was executed.
+Recording an entry, reversing one, placing a hold and capturing one move money, so they require the
+`Idempotency-Key` header: a key of the client's choosing, new for each operation and the same on every
+retry of it. Nothing was executed. Releasing a hold is idempotent by nature and takes none.
 
 ### idempotency-key-invalid
 
@@ -136,6 +146,10 @@ No wallet with that identifier exists in the active organization.
 ### entry-not-found
 
 No journal entry with that identifier exists in the active organization.
+
+### hold-not-found
+
+No hold with that identifier exists in the active organization.
 
 ### email-already-registered
 
@@ -196,6 +210,19 @@ An entry is reversed once, by one entry that mirrors it. The `reversalId` member
 ### reversal-not-reversible
 
 A reversal undoes a mistake; reversing it would hide both. Record a new entry instead.
+
+### hold-not-active
+
+A hold is resolved once: captured, released or expired, and then it never changes. The capture asked for
+was refused because the hold is resolved already, or the release because it was captured or expired (a
+released hold is simply answered as it is). The `holdId` and `holdStatus` members name the hold and say
+how it was resolved: `captured`, `released` or `expired`.
+
+### hold-expired
+
+The hold's expiry has come, so it can no longer be captured, whether or not the worker has marked it
+expired yet: what it holds is available again, or will be within seconds. The `holdId` and `expiresAt`
+members name the hold and its expiry.
 
 ### user-not-registered
 
@@ -264,15 +291,46 @@ Each line is in its account's currency. The `pointer` member points to the line'
 Amounts are JSON integers of the currency's minor unit (centavos for COP): from 1 to
 999 999 999 999 999 per line, and an entry's total in each currency within the same limit. A decimal
 number where an integer is expected is a `malformed-request`. The `pointer`, `minimum` and `maximum`
-members locate the amount and the limits. The same type answers an entry that would take an account's
-total of debits or credits past 9 007 199 254 740 991, the largest integer a JSON number carries exactly;
-then `accountId` names the account.
+members locate the amount and the limits. Holds, captures and their destinations obey the same limits
+and answer the same type. It also answers an entry that would take an account's total of debits or
+credits past 9 007 199 254 740 991, the largest integer a JSON number carries exactly; then `accountId`
+names the account.
 
 ### insufficient-funds
 
-The account may not go negative (wallets, for instance), and the entry would take its balance below
-zero. The database refused it and nothing was recorded. The `accountId` and `currency` members name the
-account and the currency.
+The account may not go negative (wallets, for instance), and the entry would take its available balance
+below zero: its balance minus what its holds set aside. Held money cannot be spent by an entry until its
+hold is captured or released. The database refused it and nothing was recorded. The `accountId` and
+`currency` members name the account and the currency.
+
+### account-takes-no-holds
+
+Holds are placed only on posting accounts that may not go negative (wallets, for instance) and are
+active. The `reason` member says why this one takes none: `group` (groups hold no money of their own),
+`closed` (reopen it first) or `no_balance_constraint` (the account may go negative, so nothing could be
+kept apart on it). The `pointer` and `accountId` members name the field and the account. An account that
+does not exist answers `unknown-account`, and one in another currency `currency-mismatch`.
+
+### insufficient-available-funds
+
+The hold asks for more than the account has available: its balance minus what its other holds already
+set aside. The database refused it and nothing was held. The `accountId`, `currency` and `amount` members
+(minor units) name the account and what was asked for.
+
+### capture-exceeds-hold
+
+A capture takes all of a hold or less, never more. The `amount` member is what the capture asked for and
+`held` what the hold sets aside, both in minor units.
+
+### capture-destinations-mismatch
+
+The destinations of a capture receive exactly what it takes from the held account. The `captured` and
+`destinations` members are the two totals in minor units, and `difference` is destinations minus captured.
+
+### hold-expiry-out-of-range
+
+`expiresIn` is a number of seconds from 60 (1 minute) to 2 592 000 (30 days); without it a hold lasts
+604 800 seconds (7 days). The `minimum` and `maximum` members repeat the limits.
 
 ### internal-error
 

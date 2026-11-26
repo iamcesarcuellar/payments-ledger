@@ -1,6 +1,7 @@
 package com.iamcesarcuellar.ledger.ledger.internal;
 
 import com.iamcesarcuellar.ledger.ledger.EntryKind;
+import com.iamcesarcuellar.ledger.ledger.HoldStatus;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;
@@ -8,9 +9,10 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Business counters of the ledger. Entries and lines count when their transaction commits; refusals
- * count at once, by the problem type that refused them. The duration of recording an entry is the
- * {@code ledger.entries.record} observation (a timer and a span).
+ * Business counters of the ledger. Entries, lines and holds count when their transaction commits;
+ * refusals count at once, by the problem type that refused them. The durations are observations (a timer
+ * and a span each): {@code ledger.entries.record} and {@code ledger.holds.place}, {@code .capture} and
+ * {@code .release}. Expiries are counted by the worker, under the same name as the other resolutions.
  */
 @Component
 public class LedgerMetrics {
@@ -39,6 +41,33 @@ public class LedgerMetrics {
     void rejected(String reason) {
         Counter.builder("ledger.entries.rejected")
                 .description("Entries refused before recording, by problem type")
+                .tag("reason", reason)
+                .register(meters)
+                .increment();
+    }
+
+    void holdCreated(String currency) {
+        afterCommit(() -> Counter.builder("ledger.holds.created")
+                .description("Holds placed, by currency")
+                .tag("currency", currency)
+                .register(meters)
+                .increment());
+    }
+
+    /** A hold captured or released here; expiries are counted by the worker. */
+    void holdResolved(HoldStatus outcome) {
+        afterCommit(() -> Counter.builder("ledger.holds.resolved")
+                .description("Holds resolved, by outcome: captured, released or expired")
+                .tag("outcome", outcome.code())
+                .register(meters)
+                .increment());
+    }
+
+    /** A hold operation refused: {@code operation} is place, capture or release. */
+    void holdRejected(String operation, String reason) {
+        Counter.builder("ledger.holds.rejected")
+                .description("Hold operations refused, by operation and problem type")
+                .tag("operation", operation)
                 .tag("reason", reason)
                 .register(meters)
                 .increment();

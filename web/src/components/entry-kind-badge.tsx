@@ -6,5 +6,14 @@ import type { EntryKind } from '@/lib/types'
 /** Kinds of entry come from the API as codes and are always shown through their translation. */
 export function EntryKindBadge({ kind }: { kind: EntryKind }) {
   const { t } = useTranslation()
-  return <Badge className={cn(kind === 'reversal' && 'border-amber-200 bg-amber-50 text-amber-800')}>{t(`entryKinds.${kind}`)}</Badge>
+  return (
+    <Badge
+      className={cn(
+        kind === 'reversal' && 'border-amber-200 bg-amber-50 text-amber-800',
+        kind === 'hold_capture' && 'border-accent-600/30 bg-accent-50 text-accent-700',
+      )}
+    >
+      {t(`entryKinds.${kind}`)}
+    </Badge>
+  )
 }

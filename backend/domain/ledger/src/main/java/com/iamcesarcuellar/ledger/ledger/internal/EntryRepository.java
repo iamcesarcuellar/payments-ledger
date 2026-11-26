@@ -3,9 +3,9 @@ package com.iamcesarcuellar.ledger.ledger.internal;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.ledger.Entry;
 import com.iamcesarcuellar.ledger.ledger.EntryKind;
-import com.iamcesarcuellar.ledger.ledger.EntryOrigin;
 import com.iamcesarcuellar.ledger.ledger.Line;
 import com.iamcesarcuellar.ledger.ledger.NewLine;
+import com.iamcesarcuellar.ledger.ledger.Origin;
 import com.iamcesarcuellar.ledger.ledger.Side;
 import com.iamcesarcuellar.ledger.ledger.internal.EntrySummary.CurrencyAmount;
 import java.sql.ResultSet;
@@ -56,7 +56,7 @@ public class EntryRepository {
     }
 
     void insertEntry(UUID entryId, UUID organizationId, EntryKind kind, String description, int lineCount,
-            Instant recordedAt, UUID recordedBy, EntryOrigin origin, UUID reverses) {
+            Instant recordedAt, UUID recordedBy, Origin origin, UUID reverses) {
         jdbc.sql("""
                         INSERT INTO ledger.entries (id, organization_id, kind, description, line_count, recorded_at,
                             recorded_by, origin_type, origin_id, reverses_entry_id)
@@ -199,7 +199,7 @@ public class EntryRepository {
                 rs.getString("description"),
                 LedgerSql.instant(rs, "recorded_at"),
                 rs.getObject("recorded_by", UUID.class),
-                originType == null ? null : new EntryOrigin(originType, rs.getObject("origin_id", UUID.class)),
+                originType == null ? null : new Origin(originType, rs.getObject("origin_id", UUID.class)),
                 rs.getObject("reverses_entry_id", UUID.class),
                 rs.getObject("reversed_by", UUID.class),
                 List.of());

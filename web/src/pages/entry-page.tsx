@@ -113,6 +113,16 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
           <Alert tone="error">{problemMessage(t, reverse.error)}</Alert>
         </div>
       )}
+      {data.origin?.type === 'hold' && (
+        <div className="mt-4">
+          <Alert>
+            {t('entry.holdNote')}{' '}
+            <Link to={`/holds/${data.origin.id}`} className="font-medium underline">
+              {t('entry.openHold')}
+            </Link>
+          </Alert>
+        </div>
+      )}
       {data.reverses !== null && (
         <div className="mt-4">
           <Alert>

@@ -1,12 +1,13 @@
-// Synthetic demo data with ledger rules: the demo organizations, their members, their wallets and their
-// journal entries, created through the API as the demo owner so that the same rules apply to them as to
-// everything else. The people come first from demo-data.sql. Every name and figure is fictional; the
-// story is set in Medellín.
+// Synthetic demo data with ledger rules: the demo organizations, their members, their wallets, their
+// journal entries and their holds, created through the API as the demo owner so that the same rules apply
+// to them as to everything else. The people come first from demo-data.sql. Every name and figure is
+// fictional; the story is set in Medellín.
 //
 // Plain Node, no packages: make demo runs it in a one-off container from the pinned Node image, and it
 // talks to the API through the panel's address, as a browser does. Safe to repeat: organizations are
-// found by name, members and wallets that exist answer 409, and each entry has a fixed idempotency key
-// and is skipped when an entry with its description exists already.
+// found by name, members and wallets that exist answer 409, each entry and each hold has a fixed
+// idempotency key and is skipped when one with its description exists already, and a hold is captured or
+// released only while it is still active.
 
 const API = `${process.env.LEDGER_PANEL_URL ?? 'http://web:8080'}/api/v1`
 const cookies = new Map()
@@ -91,6 +92,34 @@ async function entry(organizationId, existing, key, description, debitAccount, c
   existing.set(description, recorded)
 }
 
+async function holdsByDescription(organizationId) {
+  const page = expect(await request('GET', '/holds?limit=200', { organization: organizationId }), 200)
+  return new Map(page.items.map((hold) => [hold.description, hold]))
+}
+
+/** A hold in COP on an account, placed once; expiresIn is in seconds, and the API's default when absent. */
+async function hold(organizationId, existing, key, description, accountId, pesos, expiresIn) {
+  const found = existing.get(description)
+  if (found !== undefined) return found
+  const body = { accountId, amount: cop(pesos), currency: 'COP', description }
+  if (expiresIn !== undefined) body.expiresIn = expiresIn
+  const placed = expect(await request('POST', '/holds', { organization: organizationId, key, body }), 201)
+  existing.set(description, placed)
+  return placed
+}
+
+/** Captures part of an active hold into one account; the rest of the hold becomes available again. */
+async function capture(organizationId, held, key, pesos, destination) {
+  if (held.status !== 'active') return
+  const body = { amount: cop(pesos), destinations: [{ accountId: destination, amount: cop(pesos) }] }
+  expect(await request('POST', `/holds/${held.id}/capture`, { organization: organizationId, key, body }), 200)
+}
+
+async function release(organizationId, held) {
+  if (held.status !== 'active') return
+  expect(await request('POST', `/holds/${held.id}/release`, { organization: organizationId }), 200)
+}
+
 async function reversal(organizationId, existing, key, originalDescription, description) {
   const original = existing.get(originalDescription)
   if (original === undefined || original.reversedBy !== null || existing.has(description)) return
@@ -138,6 +167,19 @@ async function main() {
     await entry(walletCompany, existing, 'demo-purchase-CUS-0004-MER-0001', 'Purchase by CUS-0004 at Panadería Demo Laureles', julian, bakery, 42_300)
     await reversal(walletCompany, existing, 'demo-return-CUS-0002-MER-0002', 'Purchase by CUS-0002 at Ferretería Demo Belén',
       'Purchase returned at Ferretería Demo Belén')
+
+    // Holds: an order waiting at the hardware store for as long as a hold may last (30 days), a cake paid
+    // in two phases (held at the estimate, captured at the final price, the rest back to the customer),
+    // and a bicycle deposit released when the bicycle came back.
+    const holds = await holdsByDescription(walletCompany)
+    await hold(walletCompany, holds, 'demo-hold-CUS-0003-MER-0002', 'Order of tools reserved at Ferretería Demo Belén for CUS-0003',
+      laura, 95_000, 2_592_000)
+    const cake = await hold(walletCompany, holds, 'demo-hold-CUS-0001-MER-0001',
+      'Birthday cake ordered by CUS-0001 at Panadería Demo Laureles', camila, 85_000)
+    await capture(walletCompany, cake, 'demo-capture-CUS-0001-MER-0001', 72_400, bakery)
+    const deposit = await hold(walletCompany, holds, 'demo-hold-CUS-0004-deposit', 'Bicycle rental deposit for CUS-0004 in Laureles',
+      julian, 60_000, 86_400)
+    await release(walletCompany, deposit)
   }
 
   // Demo Marketplace SAS: capital in the bank and the sales its two merchants collected through the rail.

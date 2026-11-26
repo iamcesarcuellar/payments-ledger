@@ -127,7 +127,7 @@ public class WalletService {
 
     /**
      * Closes the wallet's account, only at a zero balance. Closing a closed wallet changes nothing. The
-     * account's row is locked first, then its balance in the ledger (ADR 23).
+     * account's row is locked first, then its balance in the ledger (ADR 31).
      */
     @Transactional
     public WalletWithBalance close(ActiveOrganization active, UUID walletId) {

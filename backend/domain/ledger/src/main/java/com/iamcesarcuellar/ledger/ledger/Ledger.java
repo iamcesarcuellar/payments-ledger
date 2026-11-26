@@ -13,7 +13,9 @@ public interface Ledger {
     /**
      * Records a balanced entry and moves the balances of its accounts: two or more lines on active posting
      * accounts of the organization, each in its account's currency, debits equal to credits in each
-     * currency. An account that may not go negative never does; the entry is refused instead.
+     * currency. An account that may not go negative never has less than nothing available (its balance
+     * minus what its holds set aside); the entry is refused instead. Reversals and hold captures have
+     * entry points of their own.
      */
     Entry record(NewEntry entry);
 

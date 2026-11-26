@@ -7,7 +7,7 @@ import java.util.UUID;
  * An entry about to be recorded in one organization: two or more lines that balance in each of their
  * currencies. {@code recordedBy} is who records it; {@code origin} is empty for manual entries.
  */
-public record NewEntry(UUID organizationId, EntryKind kind, String description, UUID recordedBy, EntryOrigin origin,
+public record NewEntry(UUID organizationId, EntryKind kind, String description, UUID recordedBy, Origin origin,
         List<NewLine> lines) {
 
     public NewEntry {

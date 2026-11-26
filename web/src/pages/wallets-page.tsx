@@ -138,10 +138,11 @@ function Wallets({ organization }: { organization: Organization }) {
                 <tr>
                   <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('wallets.columns.holder')}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{t('wallets.columns.holderKind')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('wallets.columns.currency')}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{t('wallets.columns.account')}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{t('wallets.columns.status')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('wallets.columns.balance')}</th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('balances.ledger')}</th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('balances.held')}</th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('balances.available')}</th>
                   <th scope="col" className="py-2 pr-6 font-medium">{t('wallets.columns.createdAt')}</th>
                 </tr>
               </thead>
@@ -155,7 +156,6 @@ function Wallets({ organization }: { organization: Organization }) {
                       <div className="text-xs text-neutral-500">{wallet.holder.externalReference}</div>
                     </td>
                     <td className="py-2.5 pr-4">{t(`holderKinds.${wallet.holder.kind}`)}</td>
-                    <td className="py-2.5 pr-4">{wallet.currency}</td>
                     <td className="py-2.5 pr-4 font-mono text-xs">{wallet.account.code}</td>
                     <td className="py-2.5 pr-4">
                       <StatusBadge status={wallet.status} />
@@ -163,6 +163,16 @@ function Wallets({ organization }: { organization: Organization }) {
                     <td className="py-2.5 pr-4 text-right">
                       {wallet.account.balance !== null && (
                         <Money organizationId={organization.id} amount={wallet.account.balance.balance} currency={wallet.currency} />
+                      )}
+                    </td>
+                    <td className="py-2.5 pr-4 text-right text-neutral-600">
+                      {wallet.account.balance !== null && (
+                        <Money organizationId={organization.id} amount={wallet.account.balance.held} currency={wallet.currency} />
+                      )}
+                    </td>
+                    <td className="py-2.5 pr-4 text-right font-medium">
+                      {wallet.account.balance !== null && (
+                        <Money organizationId={organization.id} amount={wallet.account.balance.available} currency={wallet.currency} />
                       )}
                     </td>
                     <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600">{formatDate(wallet.createdAt, i18n.language)}</td>

@@ -5,10 +5,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Background work: it folds balance deltas, purges expired idempotency keys and, later, consumes events.
- * It connects to PostgreSQL and Kafka and reports both in its health. It serves no API: of the domain
- * modules it scans only the {@code jobs} packages, and web security and JPA, which arrive with the
- * modules on the classpath, stay off.
+ * Background work: it folds balance deltas, expires holds, purges expired idempotency keys and, later,
+ * consumes events. It connects to PostgreSQL and Kafka and reports both in its health. It serves no API:
+ * of the domain modules it scans only the {@code jobs} packages, and web security and JPA, which arrive
+ * with the modules on the classpath, stay off.
  */
 @SpringBootApplication(
         scanBasePackages = {

@@ -1,6 +1,6 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronsUpDown, CircleUser, LayoutDashboard, ListTree, LogOut, Plus, ScrollText, Users, Wallet } from 'lucide-react'
+import { Check, ChevronsUpDown, CircleUser, LayoutDashboard, ListTree, Lock, LogOut, Plus, ScrollText, Users, Wallet } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useNavigate } from 'react-router'
@@ -43,6 +43,11 @@ export function AppShell({ me }: { me: Me }) {
           {can('entries.view') && (
             <SidebarLink to="/entries" icon={<ScrollText className="size-4" aria-hidden />}>
               {t('nav.entries')}
+            </SidebarLink>
+          )}
+          {can('holds.view') && (
+            <SidebarLink to="/holds" icon={<Lock className="size-4" aria-hidden />}>
+              {t('nav.holds')}
             </SidebarLink>
           )}
           <SidebarLink to="/organization" icon={<Users className="size-4" aria-hidden />}>

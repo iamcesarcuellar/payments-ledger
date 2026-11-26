@@ -11,19 +11,22 @@ import java.util.UUID;
  */
 public interface AccountBalances {
 
-    /** The balance of each of these posting accounts of the organization; unknown identifiers are left out. */
+    /**
+     * The balance of each of these posting accounts of the organization, with what holds set aside of it;
+     * unknown identifiers are left out.
+     */
     Map<UUID, Balance> of(UUID organizationId, Collection<UUID> accountIds);
 
     /**
      * For each group, what its own posting accounts (not those of its subgroups) hold together, per
-     * currency. It reads every posting account of the organization, wallets included.
+     * currency, balance and held alike. It reads every posting account of the organization, wallets included.
      */
     Map<UUID, List<CurrencyBalance>> totalsByGroup(UUID organizationId);
 
     /**
      * Locks the account's balance until the transaction ends and returns it. Called before closing a
-     * posting account: entries already being recorded on it finish first, and none starts until the
-     * transaction ends, so a zero balance stays zero while the account closes.
+     * posting account: entries and holds already being recorded on it finish first, and none starts until
+     * the transaction ends, so a zero balance stays zero, holding nothing, while the account closes.
      */
     Balance lockForClosing(UUID organizationId, UUID accountId);
 }

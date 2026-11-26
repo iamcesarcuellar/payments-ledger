@@ -19,6 +19,10 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # The history stays in public, where the first migration put it (ADR 32). Left to the session, Flyway
+    # would look in the ledger schema: the database user is also called ledger, and PostgreSQL's default
+    # search_path ("$user", public) resolves to that schema once it exists.
+    default-schema: public
 
 management:
   endpoint:

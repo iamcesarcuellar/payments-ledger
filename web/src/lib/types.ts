@@ -14,6 +14,8 @@ export type Permission =
   | 'wallets.manage'
   | 'entries.view'
   | 'entries.record'
+  | 'holds.view'
+  | 'holds.manage'
 
 export interface User {
   id: string
@@ -70,18 +72,24 @@ export const BALANCE_CONSTRAINTS: readonly BalanceConstraint[] = ['none', 'non_n
 
 /**
  * Amounts are integers of the currency's minor unit (centavos for COP). They arrive as JSON numbers that
- * never exceed 2^53 - 1, and the panel turns them into BigInt before any arithmetic.
+ * never exceed 2^53 - 1, and the panel turns them into BigInt before any arithmetic. The balance is the
+ * ledger balance; held is what holds set aside of it (zero on accounts that take no holds), and available
+ * is the balance minus what is held.
  */
 export interface Balance {
   debits: number
   credits: number
   balance: number
+  held: number
+  available: number
 }
 
 /** What a group holds in one currency, its subgroups included. */
 export interface CurrencyTotal {
   currency: string
   balance: number
+  held: number
+  available: number
 }
 
 /**
@@ -125,10 +133,10 @@ export interface Wallet {
   closedAt: string | null
 }
 
-export type EntryKind = 'manual' | 'reversal'
+export type EntryKind = 'manual' | 'reversal' | 'hold_capture'
 export type Side = 'debit' | 'credit'
 
-export const ENTRY_KINDS: readonly EntryKind[] = ['manual', 'reversal']
+export const ENTRY_KINDS: readonly EntryKind[] = ['manual', 'reversal', 'hold_capture']
 export const SIDES: readonly Side[] = ['debit', 'credit']
 
 /** What an entry moves in one currency: its debits, which equal its credits. */
@@ -154,7 +162,8 @@ export interface EntryLine {
   currency: string
 }
 
-export interface EntryOrigin {
+/** The operation an entry or a hold comes from; the entry that captures a hold comes from that hold. */
+export interface Origin {
   type: string
   id: string
 }
@@ -166,7 +175,7 @@ export interface EntrySummary {
   description: string
   recordedAt: string
   recordedBy: string
-  origin: EntryOrigin | null
+  origin: Origin | null
   reverses: string | null
   reversedBy: string | null
   lineCount: number
@@ -180,9 +189,41 @@ export interface Entry {
   description: string
   recordedAt: string
   recordedBy: string
-  origin: EntryOrigin | null
+  origin: Origin | null
   reverses: string | null
   reversedBy: string | null
   totals: EntryTotal[]
   lines: EntryLine[]
+}
+
+export type HoldStatus = 'active' | 'captured' | 'released' | 'expired'
+
+export const HOLD_STATUSES: readonly HoldStatus[] = ['active', 'captured', 'released', 'expired']
+
+/** The held account as the chart names it, with its wallet when it is a wallet's account. */
+export interface HoldAccount extends LineAccount {
+  walletId: string | null
+}
+
+/**
+ * Money set aside on an account that may not go negative, until it is captured, released or expires.
+ * While active, amount is held; capturedAmount is what its capture moved out, in captureEntryId, and
+ * releasedAmount what became available again.
+ */
+export interface Hold {
+  id: string
+  status: HoldStatus
+  account: HoldAccount
+  currency: string
+  amount: number
+  capturedAmount: number
+  releasedAmount: number
+  description: string
+  createdAt: string
+  createdBy: string
+  expiresAt: string
+  resolvedAt: string | null
+  resolvedBy: string | null
+  captureEntryId: string | null
+  origin: Origin | null
 }

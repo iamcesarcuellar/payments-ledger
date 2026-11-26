@@ -20,8 +20,8 @@ import org.springframework.stereotype.Repository;
 
 /**
  * The balances of posting accounts, in explicit SQL. A balance read adds the folded totals and the
- * deltas still pending in one statement, so it is exact whether or not the folding job has run.
- * Every lock here follows the order of ADR 23.
+ * deltas still pending in one statement, so it is exact whether or not the folding job has run; what is
+ * held is never folded, as it only changes in place. Every lock here follows the order of ADR 31.
  */
 @Repository
 public class BalanceRepository {
@@ -34,9 +34,9 @@ public class BalanceRepository {
     record PostingLocks(Set<UUID> inPlace, Set<UUID> keyShared) {
     }
 
-    /** Folded totals plus pending deltas, on each account's normal side. */
+    /** Folded totals plus pending deltas, on each account's normal side, and what is held. */
     private static final String CURRENT = """
-            SELECT b.account_id, b.normal_side,
+            SELECT b.account_id, b.normal_side, b.held,
                    b.debits + coalesce(p.debits, 0) AS debits, b.credits + coalesce(p.credits, 0) AS credits
             FROM ledger.balances b
             LEFT JOIN LATERAL (
@@ -70,43 +70,53 @@ public class BalanceRepository {
     }
 
     /**
-     * Takes the locks of an entry, each set in account order: first the balances that the entry updates
-     * in place, then the closable balances it leaves deltas on.
+     * Locks exclusively, in account order, the balances of these accounts that may not go negative (the
+     * ones updated in place) and returns which they are. Every other balance is left alone.
      */
-    PostingLocks lockForPosting(UUID organizationId, Collection<UUID> accountIds) {
-        List<UUID> ids = List.copyOf(accountIds);
-        List<UUID> inPlace = jdbc.sql("""
+    Set<UUID> lockInPlace(UUID organizationId, Collection<UUID> accountIds) {
+        return new HashSet<>(jdbc.sql("""
                         SELECT account_id FROM ledger.balances
                         WHERE organization_id = :organizationId AND account_id IN (:ids) AND balance_constraint = 'non_negative'
                         ORDER BY account_id FOR NO KEY UPDATE""")
                 .param("organizationId", organizationId)
-                .param("ids", ids)
+                .param("ids", List.copyOf(accountIds))
                 .query(UUID.class)
-                .list();
+                .list());
+    }
+
+    /**
+     * Takes the locks of an entry, each set in account order: first the balances that the entry updates
+     * in place, then the closable balances it leaves deltas on.
+     */
+    PostingLocks lockForPosting(UUID organizationId, Collection<UUID> accountIds) {
+        Set<UUID> inPlace = lockInPlace(organizationId, accountIds);
         List<UUID> keyShared = jdbc.sql("""
                         SELECT account_id FROM ledger.balances
                         WHERE organization_id = :organizationId AND account_id IN (:ids) AND balance_constraint = 'none'
                             AND account_origin <> 'system'
                         ORDER BY account_id FOR KEY SHARE""")
                 .param("organizationId", organizationId)
-                .param("ids", ids)
+                .param("ids", List.copyOf(accountIds))
                 .query(UUID.class)
                 .list();
-        return new PostingLocks(new HashSet<>(inPlace), new HashSet<>(keyShared));
+        return new PostingLocks(inPlace, new HashSet<>(keyShared));
     }
 
     /**
-     * Adds an entry's debits and credits to a balance updated in place. The row is already locked; the
-     * database refuses a negative result (balances_non_negative) or a total past the limit
-     * (balances_turnover_limit).
+     * Moves a balance updated in place: adds an entry's debits and credits and changes what is held, in one
+     * statement. The row is already locked; the database refuses an available balance below zero
+     * (balances_available_non_negative), a total past the limit (balances_turnover_limit) and a held amount
+     * out of range (balances_held_range).
      */
-    void addInPlace(UUID accountId, long debits, long credits, Instant now) {
+    void addInPlace(UUID accountId, long debits, long credits, long held, Instant now) {
         jdbc.sql("""
-                        UPDATE ledger.balances SET debits = debits + :debits, credits = credits + :credits, updated_at = :now
+                        UPDATE ledger.balances
+                        SET debits = debits + :debits, credits = credits + :credits, held = held + :held, updated_at = :now
                         WHERE account_id = :accountId""")
                 .param("accountId", accountId)
                 .param("debits", debits)
                 .param("credits", credits)
+                .param("held", held)
                 .param("now", LedgerSql.timestamp(now))
                 .update();
     }
@@ -126,7 +136,8 @@ public class BalanceRepository {
 
     /**
      * What the posting accounts directly under each group hold, per currency, on the group's normal
-     * side (children share their group's type). It reads every balance of the organization.
+     * side (children share their group's type), and what holds set aside of it. It reads every balance
+     * of the organization.
      */
     Map<UUID, List<CurrencyBalance>> totalsByParent(UUID organizationId) {
         Map<UUID, List<CurrencyBalance>> totals = new HashMap<>();
@@ -134,7 +145,8 @@ public class BalanceRepository {
                         SELECT b.parent_id, b.currency,
                                sum(CASE b.normal_side
                                        WHEN 'debit' THEN (b.debits + coalesce(p.debits, 0)) - (b.credits + coalesce(p.credits, 0))
-                                       ELSE (b.credits + coalesce(p.credits, 0)) - (b.debits + coalesce(p.debits, 0)) END) AS balance
+                                       ELSE (b.credits + coalesce(p.credits, 0)) - (b.debits + coalesce(p.debits, 0)) END) AS balance,
+                               sum(b.held) AS held
                         FROM ledger.balances b
                         LEFT JOIN LATERAL (
                             SELECT sum(d.amount) FILTER (WHERE d.side = 'debit') AS debits,
@@ -146,13 +158,13 @@ public class BalanceRepository {
                 .param("organizationId", organizationId)
                 .query((RowCallbackHandler) rs -> totals
                         .computeIfAbsent(rs.getObject("parent_id", UUID.class), parent -> new ArrayList<>())
-                        .add(new CurrencyBalance(rs.getString("currency"), rs.getLong("balance"))));
+                        .add(new CurrencyBalance(rs.getString("currency"), rs.getLong("balance"), rs.getLong("held"))));
         return totals;
     }
 
     /**
-     * Locks the balance exclusively, then reads it in a statement of its own: every entry that held the
-     * row has committed by then, and no other can start until this transaction ends.
+     * Locks the balance exclusively, then reads it in a statement of its own: every entry and hold that
+     * held the row has committed by then, and no other can start until this transaction ends.
      */
     Balance lockForClosing(UUID organizationId, UUID accountId) {
         boolean exists = jdbc.sql("""
@@ -174,6 +186,6 @@ public class BalanceRepository {
         long credits = rs.getLong("credits");
         long balance = "debit".equals(rs.getString("normal_side"))
                 ? Math.subtractExact(debits, credits) : Math.subtractExact(credits, debits);
-        return new Balance(debits, credits, balance);
+        return new Balance(debits, credits, balance, rs.getLong("held"));
     }
 }

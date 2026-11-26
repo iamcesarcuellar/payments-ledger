@@ -28,6 +28,13 @@ ledger:
       enabled: true
       interval: PT1S
       batch-size: 500
+  holds:
+    expiry:
+      # The worker expires holds whose expiry has come and returns what they held (ADR 30). The API never
+      # does: it refuses to capture them. A hold lasts at least a minute, so a run every 5 s keeps up.
+      enabled: true
+      interval: PT5S
+      batch-size: 500
   idempotency:
     purge:
       # Expired idempotency keys are deleted here, never by the API (ADR 24).

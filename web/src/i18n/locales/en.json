@@ -39,7 +39,8 @@
     "organization": "Organization",
     "accounts": "Accounts",
     "wallets": "Wallets",
-    "entries": "Entries"
+    "entries": "Entries",
+    "holds": "Holds"
   },
   "organizationSwitcher": {
     "label": "Switch organization",
@@ -54,7 +55,7 @@
   "home": {
     "title": "Overview",
     "emptyTitle": "Where to look",
-    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, and Entries every movement of money.",
+    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, Entries every movement of money, and Holds the money set aside until it is captured or released.",
     "yourRole": "Your role"
   },
   "noOrganization": {
@@ -210,11 +211,9 @@
     "columns": {
       "holder": "Holder",
       "holderKind": "Kind",
-      "currency": "Currency",
       "account": "Ledger account",
       "status": "Status",
-      "createdAt": "Created",
-      "balance": "Balance"
+      "createdAt": "Created"
     },
     "empty": "No wallet matches these filters.",
     "emptyAll": "This organization has no wallets yet.",
@@ -255,10 +254,12 @@
     "closeConfirm": "Close the wallet of {{name}}? It can be reopened later.",
     "reopen": "Reopen wallet",
     "balance": "Balance",
-    "balanceHint": "What the wallet holds, on its account’s normal side, and the totals of its entries.",
+    "balanceHint": "Its ledger balance, what holds set aside of it, what is available to spend, and the totals of its entries.",
     "credits": "Credits (money in)",
     "debits": "Debits (money out)",
-    "entries": "View its entries"
+    "entries": "View its entries",
+    "holds": "View its holds",
+    "placeHold": "Place a hold"
   },
   "roles": {
     "owner": "Owner",
@@ -314,10 +315,21 @@
     "account-closed": "One of the accounts is closed. Reopen it or choose another one.",
     "currency-mismatch": "A line is not in its account’s currency.",
     "amount-out-of-range": "An amount is zero, has too many decimals or is too large.",
-    "insufficient-funds": "An account that may not go negative does not hold enough {{currency}} for this entry.",
+    "insufficient-funds": "An account that may not go negative does not have enough {{currency}} available for this entry: part of its balance may be held.",
     "entry-already-reversed": "This entry has already been reversed.",
     "reversal-not-reversible": "A reversal cannot be reversed. Record a new entry instead.",
-    "account-has-balance": "The account still holds {{currency}}. Move its balance to another account before closing it."
+    "account-has-balance": "The account still holds {{currency}}. Move its balance to another account before closing it.",
+    "hold-not-found": "That hold does not exist in this organization.",
+    "account-takes-no-holds": "Holds go only on active accounts that may not go negative, such as wallets.",
+    "insufficient-available-funds": "The account does not have that much {{currency}} available: its balance minus what is already held is less.",
+    "hold-not-active": "This hold has been resolved already.",
+    "hold-not-active_captured": "This hold has been captured already: a hold is resolved once.",
+    "hold-not-active_released": "This hold has been released already: a hold is resolved once.",
+    "hold-not-active_expired": "This hold has expired: a hold is resolved once.",
+    "hold-expired": "This hold has expired and can no longer be captured. Its amount is available again, or will be within seconds.",
+    "capture-exceeds-hold": "A capture takes all of the hold or less, never more.",
+    "capture-destinations-mismatch": "The destinations must add up to exactly what is captured.",
+    "hold-expiry-out-of-range": "A hold lasts from 1 minute to 30 days."
   },
   "notFound": {
     "title": "Page not found",
@@ -327,9 +339,21 @@
   "money": {
     "amount": "{{currency}} {{amount}}"
   },
+  "balances": {
+    "ledger": "Ledger balance",
+    "held": "Held",
+    "available": "Available"
+  },
   "entryKinds": {
     "manual": "Manual",
-    "reversal": "Reversal"
+    "reversal": "Reversal",
+    "hold_capture": "Hold capture"
+  },
+  "holdStatuses": {
+    "active": "Active",
+    "captured": "Captured",
+    "released": "Released",
+    "expired": "Expired"
   },
   "sides": {
     "debit": "Debit",
@@ -379,6 +403,8 @@
     "openOriginal": "Open the original entry",
     "reversedNote": "This entry has been reversed.",
     "openReversal": "Open its reversal",
+    "holdNote": "This entry captures a hold.",
+    "openHold": "Open the hold",
     "lines": "Lines",
     "linesHint": "Each line is in its account’s currency. In every currency, debits equal credits.",
     "columns": {
@@ -417,5 +443,96 @@
     "unbalanced": "Does not balance by",
     "submit": "Record entry",
     "submitting": "Recording…"
+  },
+  "holds": {
+    "title": "Holds",
+    "description": "Money set aside on a wallet, or on another account that may not go negative, until it is captured by an entry, released or expires. A hold lowers what is available, never the balance.",
+    "new": "New hold",
+    "filters": {
+      "account": "Account",
+      "clearAccount": "Show the holds of every account",
+      "status": "Status",
+      "all": "All"
+    },
+    "columns": {
+      "createdAt": "Placed",
+      "description": "Description",
+      "account": "Account",
+      "status": "Status",
+      "amount": "Amount",
+      "expiresAt": "Expires"
+    },
+    "empty": "No hold matches these filters.",
+    "emptyAll": "This organization has no holds yet.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "shown": "{{count}} shown",
+    "form": {
+      "title": "New hold",
+      "hint": "The amount stays in the account’s balance but stops being available until the hold is captured, released or expires.",
+      "account": "Account",
+      "amount": "Amount {{currency}}",
+      "amountPlaceholder": "0.00",
+      "amountHint": "In pesos or dollars, with a dot before the cents and no thousands separator, such as 150000.50.",
+      "expiresIn": "Expires in",
+      "expiresInHint": "Past its expiry a hold can no longer be captured, and its amount is available again.",
+      "expiries": {
+        "oneMinute": "1 minute",
+        "oneHour": "1 hour",
+        "oneDay": "1 day",
+        "sevenDays": "7 days",
+        "thirtyDays": "30 days"
+      },
+      "description": "Description",
+      "descriptionHint": "What the money is set aside for, as people will read it later.",
+      "submit": "Place hold",
+      "submitting": "Placing…"
+    }
+  },
+  "hold": {
+    "back": "All holds",
+    "subtitle": "Placed on {{date}}",
+    "capture": "Capture",
+    "release": "Release",
+    "releasing": "Releasing…",
+    "releaseConfirm": "Release the hold “{{description}}”? Its whole amount will be available again, and it can no longer be captured.",
+    "dueNote": "Its expiry has come: it can no longer be captured, and its amount will be available again within seconds.",
+    "capturedNote": "An entry moved the captured amount out of the account.",
+    "openEntry": "Open the capture entry",
+    "amounts": "Amounts",
+    "amountsHint": "What the hold set aside, what its capture moved out of the account, and what became available again.",
+    "held": "Held",
+    "captured": "Captured",
+    "released": "Released",
+    "details": "Details",
+    "account": "Account",
+    "currency": "Currency",
+    "expiresAt": "Expires",
+    "createdAt": "Placed",
+    "createdBy": "Placed by",
+    "resolvedAt": "Resolved",
+    "resolvedBy": "Resolved by",
+    "byWorker": "The ledger, at its expiry",
+    "formerMember": "A former member",
+    "identifier": "Identifier",
+    "captureForm": {
+      "title": "Capture",
+      "hint": "Take all of the hold or part of it, once. One entry moves the captured amount to the destinations, and whatever is not captured is available again at once.",
+      "amount": "Amount to capture {{currency}}",
+      "amountHint": "Leave it empty to capture all of the hold.",
+      "destinations": "Destinations",
+      "destination": "Destination {{number}}",
+      "destinationAmount": "Amount {{currency}}",
+      "destinationHint": "Accounts of the chart and wallets in the hold’s currency. A single destination may leave its amount empty: it receives all that is captured.",
+      "addDestination": "Add a destination",
+      "removeDestination": "Remove destination {{number}}",
+      "capturing": "Capturing",
+      "destinationsTotal": "Destinations",
+      "matches": "They match",
+      "differs": "They do not match",
+      "exceeds": "More than the hold sets aside",
+      "submit": "Capture",
+      "submitting": "Capturing…"
+    }
   }
 }

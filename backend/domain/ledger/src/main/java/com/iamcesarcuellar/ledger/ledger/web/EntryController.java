@@ -63,8 +63,8 @@ public class EntryController {
 
     /**
      * Newest first, paged by cursor. Filters combine: {@code accountId} (entries with a line on that
-     * account), {@code kind} (manual, reversal), and {@code from} (inclusive) and {@code to} (exclusive),
-     * instants in ISO 8601 such as 2026-11-26T05:00:00Z.
+     * account), {@code kind} (manual, reversal, hold_capture), and {@code from} (inclusive) and {@code to}
+     * (exclusive), instants in ISO 8601 such as 2026-11-26T05:00:00Z.
      */
     @GetMapping
     public EntryPageResponse list(ActiveOrganization active,
@@ -81,10 +81,10 @@ public class EntryController {
             throw CommonProblems.invalidParameter("to", "The end of the range must come after its start.");
         }
         EntryFilter filter = new EntryFilter(accountId, kind(kind), from, to);
-        UUID after = cursor == null || cursor.isBlank() ? null : EntryCursor.decode(cursor);
+        UUID after = cursor == null || cursor.isBlank() ? null : PageCursor.decode(cursor);
         EntryPage page = entries.list(active, filter, after, limit);
         return new EntryPageResponse(page.items().stream().map(EntrySummaryResponse::of).toList(),
-                page.nextAfter() == null ? null : EntryCursor.encode(page.nextAfter()));
+                page.nextAfter() == null ? null : PageCursor.encode(page.nextAfter()));
     }
 
     @GetMapping("/{entryId}")

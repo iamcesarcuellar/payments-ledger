@@ -2,6 +2,8 @@ import { createBrowserRouter } from 'react-router'
 import { AccountsPage } from '@/pages/accounts-page'
 import { EntriesPage } from '@/pages/entries-page'
 import { EntryPage } from '@/pages/entry-page'
+import { HoldPage } from '@/pages/hold-page'
+import { HoldsPage } from '@/pages/holds-page'
 import { HomePage } from '@/pages/home-page'
 import { LoginPage } from '@/pages/login-page'
 import { NewEntryPage } from '@/pages/new-entry-page'
@@ -26,6 +28,8 @@ export const router = createBrowserRouter([
       { path: 'entries', element: <EntriesPage /> },
       { path: 'entries/new', element: <NewEntryPage /> },
       { path: 'entries/:entryId', element: <EntryPage /> },
+      { path: 'holds', element: <HoldsPage /> },
+      { path: 'holds/:holdId', element: <HoldPage /> },
       { path: 'organization', element: <OrganizationPage /> },
       { path: 'organizations/new', element: <NewOrganizationPage /> },
       { path: '*', element: <NotFoundPage /> },

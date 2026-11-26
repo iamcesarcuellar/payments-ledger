@@ -9,5 +9,5 @@ import java.util.UUID;
  * {@code reverses} it. {@code reversedBy} names that reversal once it exists.
  */
 public record Entry(UUID id, UUID organizationId, EntryKind kind, String description, Instant recordedAt,
-        UUID recordedBy, EntryOrigin origin, UUID reverses, UUID reversedBy, List<Line> lines) {
+        UUID recordedBy, Origin origin, UUID reverses, UUID reversedBy, List<Line> lines) {
 }

@@ -101,9 +101,14 @@ public final class LedgerProblems {
                 .with("maximum", Money.MAX_TURNOVER);
     }
 
+    /**
+     * The account may not go negative, and the entry would take its available balance (its balance minus
+     * what its holds set aside) below zero: held money cannot be spent by an entry.
+     */
     public static ApiProblem insufficientFunds(UUID accountId, String code, String currency) {
         return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, INSUFFICIENT_FUNDS, "Insufficient funds",
-                "Account " + code + " may not go negative, and the entry would take it below zero in " + currency + ".")
+                "Account " + code + " may not go negative, and the entry would take its available balance (its balance "
+                        + "minus what is held) below zero in " + currency + ".")
                 .with("accountId", accountId)
                 .with("currency", currency);
     }

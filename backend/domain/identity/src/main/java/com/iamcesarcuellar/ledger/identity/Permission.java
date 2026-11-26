@@ -29,7 +29,11 @@ public enum Permission {
     /** See journal entries and the balances they produce. */
     ENTRIES_VIEW,
     /** Record manual journal entries and reverse entries. */
-    ENTRIES_RECORD;
+    ENTRIES_RECORD,
+    /** See holds: money set aside on an account until it is captured, released or expires. */
+    HOLDS_VIEW,
+    /** Place holds, capture them and release them. */
+    HOLDS_MANAGE;
 
     /** The stable value used in the API, for example {@code members.manage}. */
     @JsonValue
