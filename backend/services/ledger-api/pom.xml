@@ -25,6 +25,10 @@
             <artifactId>identity</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>accounts</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
         </dependency>

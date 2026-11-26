@@ -1,10 +1,13 @@
 import { createBrowserRouter } from 'react-router'
+import { AccountsPage } from '@/pages/accounts-page'
 import { HomePage } from '@/pages/home-page'
 import { LoginPage } from '@/pages/login-page'
 import { NewOrganizationPage } from '@/pages/new-organization-page'
 import { NotFoundPage } from '@/pages/not-found-page'
 import { OrganizationPage } from '@/pages/organization-page'
 import { RegisterPage } from '@/pages/register-page'
+import { WalletPage } from '@/pages/wallet-page'
+import { WalletsPage } from '@/pages/wallets-page'
 import { RequireAuth } from './require-auth'
 
 export const router = createBrowserRouter([
@@ -14,6 +17,9 @@ export const router = createBrowserRouter([
     element: <RequireAuth />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'accounts', element: <AccountsPage /> },
+      { path: 'wallets', element: <WalletsPage /> },
+      { path: 'wallets/:walletId', element: <WalletPage /> },
       { path: 'organization', element: <OrganizationPage /> },
       { path: 'organizations/new', element: <NewOrganizationPage /> },
       { path: '*', element: <NotFoundPage /> },

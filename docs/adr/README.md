@@ -17,4 +17,10 @@ supersedes the old one.
 | [9](0009-telemetry.md) | Telemetry with Spring Boot's OpenTelemetry support | Accepted |
 | [10](0010-container-images.md) | Container images: pinned slim bases, layered builds | Accepted |
 | [11](0011-panel-stack.md) | Panel stack: React, Tailwind CSS with Radix, TanStack Query, i18next | Accepted |
-| [12](0012-demo-data.md) | Synthetic demo data loaded by an idempotent SQL script | Accepted |
+| [12](0012-demo-data.md) | Synthetic demo data loaded by an idempotent SQL script | Superseded by 17 |
+| [13](0013-explicit-sql-on-the-money-path.md) | Explicit SQL on the money path, Spring Data JPA for administrative data | Accepted |
+| [14](0014-chart-of-accounts-model.md) | Chart of accounts: five classes, groups and posting accounts, system purposes, reserved codes | Accepted |
+| [15](0015-wallets-are-ledger-accounts.md) | Wallets are ledger accounts, numbered by a per-organization counter | Accepted |
+| [16](0016-starter-chart-with-the-organization.md) | The starter chart is written with the organization; a versioned catalogue upgrades old charts | Accepted |
+| [17](0017-demo-data-through-the-api.md) | Demo data: people by SQL, everything with ledger rules through the API | Accepted |
+| [18](0018-cursor-pagination.md) | Cursor pagination and trigram search for long lists | Accepted |

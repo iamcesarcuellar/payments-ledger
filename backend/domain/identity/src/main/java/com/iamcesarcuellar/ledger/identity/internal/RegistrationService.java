@@ -2,7 +2,6 @@ package com.iamcesarcuellar.ledger.identity.internal;
 
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.identity.IdentityProblems;
-import com.iamcesarcuellar.ledger.identity.Role;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -11,21 +10,22 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Registration creates the user, their first organization and their owner membership, atomically. */
+/**
+ * Registration creates the user, their first organization and their owner membership, atomically,
+ * together with whatever other modules attach to a new organization (see {@link OrganizationFounder}).
+ */
 @Service
 public class RegistrationService {
 
     private final UserRepository users;
-    private final OrganizationRepository organizations;
-    private final MembershipRepository memberships;
+    private final OrganizationFounder founder;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
-    public RegistrationService(UserRepository users, OrganizationRepository organizations,
-            MembershipRepository memberships, PasswordEncoder passwordEncoder, Clock clock) {
+    public RegistrationService(UserRepository users, OrganizationFounder founder, PasswordEncoder passwordEncoder,
+            Clock clock) {
         this.users = users;
-        this.organizations = organizations;
-        this.memberships = memberships;
+        this.founder = founder;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
     }
@@ -43,9 +43,7 @@ public class RegistrationService {
         } catch (DataIntegrityViolationException raceWithAnotherRegistration) {
             throw IdentityProblems.emailAlreadyRegistered();
         }
-        OrganizationEntity organization = new OrganizationEntity(Ids.newId(), organizationName.strip(), now);
-        organizations.save(organization);
-        memberships.save(new MembershipEntity(Ids.newId(), organization.getId(), user.getId(), Role.OWNER, now));
+        founder.found(organizationName, user.getId(), now);
         return user.getId();
     }
 }

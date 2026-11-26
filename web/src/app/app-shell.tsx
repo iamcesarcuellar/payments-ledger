@@ -1,17 +1,19 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronsUpDown, CircleUser, LayoutDashboard, LogOut, Plus, Users } from 'lucide-react'
+import { Check, ChevronsUpDown, CircleUser, LayoutDashboard, ListTree, LogOut, Plus, Users, Wallet } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { menuContentClass, menuItemClass, menuLabelClass, menuSeparatorClass } from '@/components/ui/menu'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import type { Me, User } from '@/lib/types'
+import type { Me, Permission, User } from '@/lib/types'
 import { useActiveOrganization } from './active-organization'
 
 export function AppShell({ me }: { me: Me }) {
   const { t } = useTranslation()
+  const { active } = useActiveOrganization()
+  const can = (permission: Permission) => active?.permissions.includes(permission) ?? false
 
   useEffect(() => {
     document.title = t('app.name')
@@ -28,6 +30,16 @@ export function AppShell({ me }: { me: Me }) {
           <SidebarLink to="/" end icon={<LayoutDashboard className="size-4" aria-hidden />}>
             {t('nav.overview')}
           </SidebarLink>
+          {can('accounts.view') && (
+            <SidebarLink to="/accounts" icon={<ListTree className="size-4" aria-hidden />}>
+              {t('nav.accounts')}
+            </SidebarLink>
+          )}
+          {can('wallets.view') && (
+            <SidebarLink to="/wallets" icon={<Wallet className="size-4" aria-hidden />}>
+              {t('nav.wallets')}
+            </SidebarLink>
+          )}
           <SidebarLink to="/organization" icon={<Users className="size-4" aria-hidden />}>
             {t('nav.organization')}
           </SidebarLink>

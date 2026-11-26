@@ -21,6 +21,12 @@ public class ApiProblem extends ErrorResponseException {
         return slug;
     }
 
+    /** Adds an extension member, such as the identifier of the resource a conflict is about. */
+    public ApiProblem with(String member, Object value) {
+        getBody().setProperty(member, value);
+        return this;
+    }
+
     private static ProblemDetail problem(HttpStatus status, String slug, String title, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setType(ProblemTypes.of(slug));

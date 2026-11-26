@@ -1,6 +1,5 @@
 package com.iamcesarcuellar.ledger.identity.internal;
 
-import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.IdentityProblems;
 import com.iamcesarcuellar.ledger.identity.Permission;
@@ -17,11 +16,14 @@ public class OrganizationService {
 
     private final OrganizationRepository organizations;
     private final MembershipRepository memberships;
+    private final OrganizationFounder founder;
     private final Clock clock;
 
-    public OrganizationService(OrganizationRepository organizations, MembershipRepository memberships, Clock clock) {
+    public OrganizationService(OrganizationRepository organizations, MembershipRepository memberships,
+            OrganizationFounder founder, Clock clock) {
         this.organizations = organizations;
         this.memberships = memberships;
+        this.founder = founder;
         this.clock = clock;
     }
 
@@ -42,9 +44,7 @@ public class OrganizationService {
     @Transactional
     public OrganizationMembershipView create(UUID userId, String name) {
         Instant now = clock.instant();
-        OrganizationEntity organization = new OrganizationEntity(Ids.newId(), name.strip(), now);
-        organizations.save(organization);
-        memberships.save(new MembershipEntity(Ids.newId(), organization.getId(), userId, Role.OWNER, now));
+        OrganizationEntity organization = founder.found(name, userId, now);
         return new OrganizationMembershipView(organization.getId(), organization.getName(), Role.OWNER, now);
     }
 

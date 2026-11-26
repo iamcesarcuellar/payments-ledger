@@ -36,7 +36,9 @@
   "nav": {
     "main": "Main navigation",
     "overview": "Overview",
-    "organization": "Organization"
+    "organization": "Organization",
+    "accounts": "Accounts",
+    "wallets": "Wallets"
   },
   "organizationSwitcher": {
     "label": "Switch organization",
@@ -51,7 +53,7 @@
   "home": {
     "title": "Overview",
     "emptyTitle": "Nothing to show yet",
-    "emptyBody": "This organization has no ledger activity yet. Accounts, balances and payments will appear here once they exist.",
+    "emptyBody": "This organization has no ledger activity yet. Balances and payments will appear here once entries are recorded.",
     "yourRole": "Your role"
   },
   "noOrganization": {
@@ -91,6 +93,165 @@
     "submitting": "Creating…",
     "cancel": "Cancel"
   },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "codeAndName": "{{code}} · {{name}}"
+  },
+  "accounts": {
+    "title": "Accounts",
+    "description": "The chart of accounts of {{organization}}. Wallet accounts are listed under Wallets.",
+    "new": "New account",
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "type": "Type",
+      "currency": "Currency",
+      "constraint": "Balance constraint",
+      "system": "System",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "systemBadge": "System",
+    "walletGroupHint": "Holds the wallet accounts",
+    "expand": "Expand {{name}}",
+    "collapse": "Collapse {{name}}",
+    "actionsFor": "Actions for {{name}}",
+    "rename": "Rename",
+    "renameLabel": "New name for {{code}}",
+    "close": "Close",
+    "closeConfirm": "Close {{code}} {{name}}? It can be reopened later.",
+    "reopen": "Reopen",
+    "empty": "This organization has no chart of accounts yet.",
+    "form": {
+      "title": "New account",
+      "hint": "It goes inside a group of the chart and takes the group's type. Its code is the group's code, a dot and up to 12 letters or digits.",
+      "parent": "Parent group",
+      "kind": "Kind",
+      "code": "Code",
+      "name": "Name",
+      "currency": "Currency",
+      "constraint": "Balance constraint",
+      "submit": "Create account",
+      "submitting": "Creating…",
+      "created": "Account {{code}} created."
+    }
+  },
+  "accountTypes": {
+    "asset": "Asset",
+    "liability": "Liability",
+    "equity": "Equity",
+    "income": "Income",
+    "expense": "Expense"
+  },
+  "accountKinds": {
+    "group": "Group",
+    "posting": "Posting"
+  },
+  "accountStatuses": {
+    "active": "Active",
+    "closed": "Closed"
+  },
+  "balanceConstraints": {
+    "none": "None",
+    "non_negative": "May not go negative"
+  },
+  "accountOrigins": {
+    "system": "System",
+    "custom": "Custom",
+    "wallet": "Wallet"
+  },
+  "normalSides": {
+    "debit": "Debit",
+    "credit": "Credit"
+  },
+  "accountPurposes": {
+    "assets": "Assets",
+    "rail_clearing": "Instant-payment rail clearing",
+    "payout_bank": "Payout bank",
+    "liabilities": "Liabilities",
+    "customer_wallets": "Customer wallets",
+    "merchant_wallets": "Merchant wallets",
+    "payouts_in_transit": "Payouts in transit",
+    "vat_payable": "VAT payable",
+    "withholdings_payable": "Withholdings payable",
+    "equity": "Equity",
+    "capital": "Capital",
+    "income": "Income",
+    "fee_income": "Fee income",
+    "expenses": "Expenses",
+    "rail_costs": "Instant-payment rail costs",
+    "bank_costs": "Bank costs",
+    "reconciliation_adjustments": "Reconciliation adjustments"
+  },
+  "holderKinds": {
+    "customer": "Customer",
+    "merchant": "Merchant"
+  },
+  "currencies": {
+    "COP": "Colombian peso",
+    "USD": "US dollar"
+  },
+  "wallets": {
+    "title": "Wallets",
+    "description": "Each wallet is a ledger account of its own, inside the wallet group of its holder's kind.",
+    "new": "New wallet",
+    "search": "Search",
+    "searchPlaceholder": "Holder name or reference",
+    "filters": {
+      "holderKind": "Holder kind",
+      "currency": "Currency",
+      "status": "Status",
+      "all": "All"
+    },
+    "columns": {
+      "holder": "Holder",
+      "holderKind": "Kind",
+      "currency": "Currency",
+      "account": "Ledger account",
+      "status": "Status",
+      "createdAt": "Created"
+    },
+    "empty": "No wallet matches these filters.",
+    "emptyAll": "This organization has no wallets yet.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "shown": "{{count}} shown",
+    "form": {
+      "title": "New wallet",
+      "hint": "The holder is found by its external reference; a new reference creates the holder. One wallet per holder and currency.",
+      "holderKind": "Holder kind",
+      "holderName": "Holder name",
+      "externalReference": "External reference",
+      "currency": "Currency",
+      "submit": "Create wallet",
+      "submitting": "Creating…",
+      "existing": "Open the existing wallet"
+    }
+  },
+  "wallet": {
+    "back": "All wallets",
+    "subtitle": "{{kind}} wallet in {{currency}}",
+    "holder": "Holder",
+    "holderKind": "Kind",
+    "holderName": "Name",
+    "externalReference": "External reference",
+    "account": "Ledger account",
+    "accountHint": "The wallet's money is kept in this account.",
+    "code": "Code",
+    "accountName": "Name",
+    "type": "Type",
+    "normalSide": "Normal side",
+    "constraint": "Balance constraint",
+    "group": "Group",
+    "status": "Status",
+    "createdAt": "Created on {{date}}",
+    "closedAt": "Closed on {{date}}",
+    "close": "Close wallet",
+    "closeConfirm": "Close the wallet of {{name}}? It can be reopened later.",
+    "reopen": "Reopen wallet"
+  },
   "roles": {
     "owner": "Owner",
     "admin": "Admin",
@@ -117,7 +278,22 @@
     "member-not-found": "That person is no longer a member.",
     "last-owner": "An organization always keeps at least one owner.",
     "http-404": "Not found.",
-    "http-405": "That action is not available."
+    "http-405": "That action is not available.",
+    "invalid-parameter": "Something in the address is not valid. Reload the page and try again.",
+    "account-not-found": "That account does not exist in this organization.",
+    "wallet-not-found": "That wallet does not exist in this organization.",
+    "currency-not-supported": "That currency is not supported.",
+    "parent-account-not-found": "The parent group does not exist in this organization.",
+    "parent-not-a-group": "Accounts can only be created inside a group.",
+    "parent-reserved-for-wallets": "Wallet groups only hold wallet accounts: create a wallet instead.",
+    "parent-account-closed": "The parent group is closed. Reopen it first.",
+    "account-code-taken": "Another account already uses that code.",
+    "account-has-active-children": "Close every account inside this group first.",
+    "system-account-locked": "System accounts cannot be renamed or closed.",
+    "wallet-account-locked": "This account belongs to a wallet: change it from the wallet.",
+    "wallet-already-exists": "That holder already has a wallet in that currency.",
+    "holder-kind-mismatch": "That external reference belongs to a holder of the other kind.",
+    "http-400": "The request is not valid."
   },
   "notFound": {
     "title": "Page not found",

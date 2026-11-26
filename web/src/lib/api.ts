@@ -14,6 +14,8 @@ export interface Problem {
   status?: number
   detail?: string
   errors?: FieldProblem[]
+  /** Extension members, such as the identifier of the wallet a conflict is about. */
+  [member: string]: unknown
 }
 
 export class ApiError extends Error {

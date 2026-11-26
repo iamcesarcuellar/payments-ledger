@@ -13,6 +13,7 @@ public final class ProblemTypes {
 
     public static final String INVALID_REQUEST = "invalid-request";
     public static final String MALFORMED_REQUEST = "malformed-request";
+    public static final String INVALID_PARAMETER = "invalid-parameter";
     public static final String INTERNAL_ERROR = "internal-error";
 
     private ProblemTypes() {

@@ -17,7 +17,15 @@ public enum Permission {
     /** Add members, change their role and remove them. */
     MEMBERS_MANAGE,
     /** Grant the owner role, or change or remove a member who is an owner. */
-    OWNERSHIP_MANAGE;
+    OWNERSHIP_MANAGE,
+    /** See the chart of accounts and the currencies. */
+    ACCOUNTS_VIEW,
+    /** Create, rename, close and reopen the organization's own accounts. */
+    ACCOUNTS_MANAGE,
+    /** See wallets and their holders. */
+    WALLETS_VIEW,
+    /** Create, close and reopen wallets. */
+    WALLETS_MANAGE;
 
     /** The stable value used in the API, for example {@code members.manage}. */
     @JsonValue

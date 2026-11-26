@@ -16,13 +16,22 @@ public final class RolePermissions {
                 Permission.ORGANIZATION_VIEW,
                 Permission.ORGANIZATION_RENAME,
                 Permission.MEMBERS_VIEW,
-                Permission.MEMBERS_MANAGE));
+                Permission.MEMBERS_MANAGE,
+                Permission.ACCOUNTS_VIEW,
+                Permission.ACCOUNTS_MANAGE,
+                Permission.WALLETS_VIEW,
+                Permission.WALLETS_MANAGE));
         GRANTS.put(Role.OPERATOR, EnumSet.of(
                 Permission.ORGANIZATION_VIEW,
-                Permission.MEMBERS_VIEW));
+                Permission.MEMBERS_VIEW,
+                Permission.ACCOUNTS_VIEW,
+                Permission.WALLETS_VIEW,
+                Permission.WALLETS_MANAGE));
         GRANTS.put(Role.VIEWER, EnumSet.of(
                 Permission.ORGANIZATION_VIEW,
-                Permission.MEMBERS_VIEW));
+                Permission.MEMBERS_VIEW,
+                Permission.ACCOUNTS_VIEW,
+                Permission.WALLETS_VIEW));
     }
 
     private RolePermissions() {

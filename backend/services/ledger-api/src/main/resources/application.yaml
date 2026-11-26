@@ -35,6 +35,9 @@ springdoc:
   paths-to-match: /api/**
 
 ledger:
+  accounts:
+    # Only the API brings charts up to date with the system catalogue, as it also applies the migrations.
+    upgrade-charts-at-start: true
   identity:
     session:
       idle-timeout: 2h

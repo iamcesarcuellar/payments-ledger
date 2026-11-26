@@ -8,7 +8,7 @@ LEDGER_TELEMETRY ?= $(if $(shell $(COMPOSE) $(OBSERVABILITY) ps --quiet --status
 export LEDGER_TELEMETRY
 
 .DEFAULT_GOAL := help
-.PHONY: help up down clean logs ps demo obs-up obs-down
+.PHONY: help up down clean logs ps demo typecheck obs-up obs-down
 
 help: ## List the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -29,9 +29,13 @@ logs: ## Follow the logs of every running service
 ps: ## Show the project's containers
 	$(COMPOSE) $(OBSERVABILITY) ps
 
-demo: up ## Start the stack and load the synthetic demo data (safe to repeat)
+demo: up ## Start the stack and load the synthetic demo data (safe to repeat; needs curl and jq)
 	$(COMPOSE) exec -T postgres psql --quiet --username=ledger --dbname=ledger < deploy/local/demo-data.sql
+	sh deploy/local/demo-data.sh
 	@echo "Demo data loaded. Sign in at http://127.0.0.1:8701 as demo@example.com with the password: password"
+
+typecheck: ## Type-check the panel inside its build container
+	LEDGER_WEB_TYPECHECK=true $(COMPOSE) build web
 
 obs-up: ## Start the observability container (Grafana on http://127.0.0.1:8703) and export telemetry to it
 	LEDGER_TELEMETRY=true $(COMPOSE) $(OBSERVABILITY) up --detach --build --wait

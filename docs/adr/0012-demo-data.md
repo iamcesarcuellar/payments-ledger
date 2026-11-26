@@ -1,6 +1,6 @@
 # 12. Synthetic demo data loaded by an idempotent SQL script
 
-- Status: accepted
+- Status: superseded by [ADR 17](0017-demo-data-through-the-api.md)
 - Date: 2026-11-26
 
 ## Context

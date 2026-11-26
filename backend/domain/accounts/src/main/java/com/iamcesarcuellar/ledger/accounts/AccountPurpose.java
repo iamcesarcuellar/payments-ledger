@@ -1,0 +1,55 @@
+package com.iamcesarcuellar.ledger.accounts;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+
+/**
+ * The stable identifier of a system account. Other modules find the accounts they post to by purpose
+ * and currency through {@link SystemAccounts}, never by code or name.
+ */
+public enum AccountPurpose {
+    /** Class 1: what the organization owns or is owed. */
+    ASSETS,
+    /** Money in transit through the instant-payment rail until it settles (hot: no balance constraint). */
+    RAIL_CLEARING,
+    /** The bank account that bank-batch payouts are paid from, one per currency. */
+    PAYOUT_BANK,
+    /** Class 2: what the organization owes. */
+    LIABILITIES,
+    /** Group of the wallet accounts of customers. */
+    CUSTOMER_WALLETS,
+    /** Group of the wallet accounts of merchants. */
+    MERCHANT_WALLETS,
+    /** Payouts sent to the bank and not yet answered. */
+    PAYOUTS_IN_TRANSIT,
+    /** VAT charged on fees and owed to the tax authority. */
+    VAT_PAYABLE,
+    /** Taxes withheld and owed to the tax authority. */
+    WITHHOLDINGS_PAYABLE,
+    /** Class 3: the owners' stake. */
+    EQUITY,
+    /** Capital contributed by the owners. */
+    CAPITAL,
+    /** Class 4: what the organization earns. */
+    INCOME,
+    /** Fees charged on payments and payouts. */
+    FEE_INCOME,
+    /** Class 5: what the organization spends. */
+    EXPENSES,
+    /** What the instant-payment rail charges. */
+    RAIL_COSTS,
+    /** What the bank charges for batches. */
+    BANK_COSTS,
+    /** Adjusting entries that settle the differences found by reconciliation. */
+    RECONCILIATION_ADJUSTMENTS;
+
+    @JsonValue
+    public String code() {
+        return Codes.of(this);
+    }
+
+    @JsonCreator
+    public static AccountPurpose fromCode(String code) {
+        return Codes.parse(AccountPurpose.class, code);
+    }
+}

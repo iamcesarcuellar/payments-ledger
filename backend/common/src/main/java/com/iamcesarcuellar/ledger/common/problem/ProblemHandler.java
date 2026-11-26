@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.common.problem;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
@@ -12,9 +13,11 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -51,6 +54,28 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.BAD_REQUEST, "The request body is missing or is not valid JSON.");
         problem.setType(ProblemTypes.of(ProblemTypes.MALFORMED_REQUEST));
         problem.setTitle("The request body could not be read");
+        return handleExceptionInternal(ex, problem, headers, HttpStatus.BAD_REQUEST, request);
+    }
+
+    /** A path or query parameter of the wrong type, such as an identifier that is not a UUID. */
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(
+            TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String parameter = ex instanceof MethodArgumentTypeMismatchException mismatch
+                ? mismatch.getName() : String.valueOf(ex.getPropertyName());
+        return parameterProblem(ex, parameter, "The value of " + parameter + " is not valid.", headers, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestParameter(
+            MissingServletRequestParameterException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String parameter = ex.getParameterName();
+        return parameterProblem(ex, parameter, "The parameter " + parameter + " is required.", headers, request);
+    }
+
+    private ResponseEntity<Object> parameterProblem(
+            Exception ex, String parameter, String detail, HttpHeaders headers, WebRequest request) {
+        ProblemDetail problem = CommonProblems.invalidParameter(parameter, detail).getBody();
         return handleExceptionInternal(ex, problem, headers, HttpStatus.BAD_REQUEST, request);
     }
 

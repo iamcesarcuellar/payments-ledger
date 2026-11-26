@@ -156,6 +156,8 @@ services:
       args:
         NODE_IMAGE: *node-image
         WEB_SERVER_IMAGE: *web-server-image
+        # Set by make typecheck only.
+        TYPECHECK: ${LEDGER_WEB_TYPECHECK:-false}
     restart: "no"
     mem_limit: 64m
     memswap_limit: 64m

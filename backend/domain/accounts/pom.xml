@@ -13,5 +13,21 @@
 
     <artifactId>accounts</artifactId>
     <name>accounts</name>
-    <description>Chart of accounts and wallets.</description>
+    <description>Currencies, the chart of accounts of each organization, and wallets with their holders.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>identity</artifactId>
+        </dependency>
+        <!-- The money path uses explicit SQL through JdbcClient, never JPA (see ADR 13). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+    </dependencies>
 </project>
