@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
 import { DetailList } from '@/components/detail-list'
+import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
@@ -17,7 +18,7 @@ import { problemMessage } from '@/lib/problems'
 import { queryKeys, useAccounts, useWallet } from '@/lib/queries'
 import type { Organization, Wallet } from '@/lib/types'
 
-/** One wallet: its holder and its ledger account. Balances arrive with journal entries. */
+/** One wallet: its balance, its holder and its ledger account, with a link to the account's entries. */
 export function WalletPage() {
   const { walletId = '' } = useParams()
   const { active } = useActiveOrganization()
@@ -102,7 +103,31 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
           <Alert tone="error">{problemMessage(t, error)}</Alert>
         </div>
       )}
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
+      {account.balance !== null && (
+        <Card className="mt-8">
+          <CardHeader title={t('wallet.balance')} description={t('wallet.balanceHint')} />
+          <CardBody className="flex flex-wrap items-end justify-between gap-6">
+            <div className="flex flex-wrap gap-x-10 gap-y-3">
+              <div>
+                <div className="text-xs text-neutral-500">{t('wallet.balance')}</div>
+                <Money organizationId={organization.id} amount={account.balance.balance} currency={wallet.data.currency} className="text-xl font-semibold" />
+              </div>
+              <div>
+                <div className="text-xs text-neutral-500">{t('wallet.credits')}</div>
+                <Money organizationId={organization.id} amount={account.balance.credits} currency={wallet.data.currency} />
+              </div>
+              <div>
+                <div className="text-xs text-neutral-500">{t('wallet.debits')}</div>
+                <Money organizationId={organization.id} amount={account.balance.debits} currency={wallet.data.currency} />
+              </div>
+            </div>
+            <Link to={`/entries?accountId=${account.id}`} className="text-sm font-medium text-accent-700 hover:underline">
+              {t('wallet.entries')}
+            </Link>
+          </CardBody>
+        </Card>
+      )}
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader title={t('wallet.holder')} />
           <CardBody>

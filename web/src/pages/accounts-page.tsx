@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, Ellipsis, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useActiveOrganization } from '@/app/active-organization'
+import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
@@ -20,7 +21,7 @@ import { queryKeys, useAccounts } from '@/lib/queries'
 import type { Account, Organization } from '@/lib/types'
 import { NewAccountForm } from './new-account-form'
 
-/** The chart of accounts as a tree. Balances arrive with journal entries; until then there are none to show. */
+/** The chart of accounts as a tree, with the balance of each posting account and the totals of each group. */
 export function AccountsPage() {
   const { active } = useActiveOrganization()
   if (active === undefined) {
@@ -108,6 +109,7 @@ function Chart({ organization }: { organization: Organization }) {
                   <th scope="col" className="py-2 pr-4 font-medium">{t('accounts.columns.constraint')}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{t('accounts.columns.system')}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{t('accounts.columns.status')}</th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('accounts.columns.balance')}</th>
                   {canManage && (
                     <th scope="col" className="py-2 pr-6 font-medium">
                       <span className="sr-only">{t('accounts.columns.actions')}</span>
@@ -247,6 +249,16 @@ function AccountRow({
       <td className="py-2.5 pr-4">{account.origin === 'system' && <Badge>{t('accounts.systemBadge')}</Badge>}</td>
       <td className="py-2.5 pr-4">
         <StatusBadge status={account.status} />
+      </td>
+      <td className={account.kind === 'group' ? 'py-2.5 pr-4 text-right font-medium' : 'py-2.5 pr-4 text-right'}>
+        {account.balance !== null && account.currency !== null && (
+          <Money organizationId={organizationId} amount={account.balance.balance} currency={account.currency} />
+        )}
+        {account.totals?.map((total) => (
+          <div key={total.currency}>
+            <Money organizationId={organizationId} amount={total.balance} currency={total.currency} />
+          </div>
+        ))}
       </td>
       {canManage && (
         <td className="py-2.5 pr-6 text-right">

@@ -8,6 +8,7 @@ import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { accountName, WALLET_GROUP_PURPOSES } from '@/lib/accounts'
 import { api } from '@/lib/api'
+import { useIdempotencyKey } from '@/lib/idempotency'
 import { problemMessage } from '@/lib/problems'
 import { queryKeys, useCurrencies } from '@/lib/queries'
 import { BALANCE_CONSTRAINTS, type Account, type AccountKind, type BalanceConstraint, type Organization } from '@/lib/types'
@@ -49,11 +50,13 @@ export function NewAccountForm({
   const [name, setName] = useState('')
   const [currency, setCurrency] = useState('COP')
   const [constraint, setConstraint] = useState<BalanceConstraint>('none')
+  const idempotency = useIdempotencyKey()
 
   const create = useMutation({
     mutationFn: (body: CreateAccountBody) =>
-      api<Account>('/accounts', { method: 'POST', body, organizationId: organization.id }),
+      api<Account>('/accounts', { method: 'POST', body, organizationId: organization.id, idempotencyKey: idempotency.keyFor(body) }),
     onSuccess: async (account) => {
+      idempotency.renew()
       await queryClient.invalidateQueries({ queryKey: queryKeys.accounts(organization.id) })
       onCreated(account)
     },

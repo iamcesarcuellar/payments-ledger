@@ -42,6 +42,7 @@ export class ApiError extends Error {
 const CSRF_COOKIE = 'XSRF-TOKEN'
 const CSRF_HEADER = 'X-XSRF-TOKEN'
 const ORGANIZATION_HEADER = 'Organization-Id'
+const IDEMPOTENCY_HEADER = 'Idempotency-Key'
 
 function readCookie(name: string): string | undefined {
   const prefix = `${name}=`
@@ -61,6 +62,8 @@ export interface RequestOptions {
   body?: unknown
   /** Sent as the Organization-Id header: the organization the request acts on. */
   organizationId?: string
+  /** Sent as the Idempotency-Key header, a Structured Field string: the same key for every retry of one write. */
+  idempotencyKey?: string
 }
 
 async function send(path: string, options: RequestOptions, refreshCsrf: boolean): Promise<Response> {
@@ -74,6 +77,9 @@ async function send(path: string, options: RequestOptions, refreshCsrf: boolean)
   }
   if (options.organizationId !== undefined) {
     headers[ORGANIZATION_HEADER] = options.organizationId
+  }
+  if (options.idempotencyKey !== undefined) {
+    headers[IDEMPOTENCY_HEADER] = `"${options.idempotencyKey}"`
   }
   return fetch(`/api/v1${path}`, {
     method,

@@ -46,25 +46,25 @@ final class StarterChart {
 
     static final List<Entry> ENTRIES = List.of(
             group("1000", "Assets", AccountType.ASSET, ASSETS, null),
-            posting("1105", "Instant-payment rail clearing", AccountType.ASSET, RAIL_CLEARING, ASSETS, "COP"),
-            posting("1110", "Payout bank", AccountType.ASSET, PAYOUT_BANK, ASSETS, "COP"),
-            posting("1111", "Payout bank", AccountType.ASSET, PAYOUT_BANK, ASSETS, "USD"),
+            posting("1100", "Instant-payment rail clearing", AccountType.ASSET, RAIL_CLEARING, ASSETS, "COP"),
+            posting("1200", "Payout bank", AccountType.ASSET, PAYOUT_BANK, ASSETS, "COP"),
+            posting("1201", "Payout bank", AccountType.ASSET, PAYOUT_BANK, ASSETS, "USD"),
             group("2000", "Liabilities", AccountType.LIABILITY, LIABILITIES, null),
-            group("2105", "Customer wallets", AccountType.LIABILITY, CUSTOMER_WALLETS, LIABILITIES),
-            group("2110", "Merchant wallets", AccountType.LIABILITY, MERCHANT_WALLETS, LIABILITIES),
-            posting("2205", "Payouts in transit", AccountType.LIABILITY, PAYOUTS_IN_TRANSIT, LIABILITIES, "COP"),
-            posting("2206", "Payouts in transit", AccountType.LIABILITY, PAYOUTS_IN_TRANSIT, LIABILITIES, "USD"),
-            posting("2305", "VAT payable", AccountType.LIABILITY, VAT_PAYABLE, LIABILITIES, "COP"),
-            posting("2310", "Withholdings payable", AccountType.LIABILITY, WITHHOLDINGS_PAYABLE, LIABILITIES, "COP"),
+            group("2100", "Customer wallets", AccountType.LIABILITY, CUSTOMER_WALLETS, LIABILITIES),
+            group("2200", "Merchant wallets", AccountType.LIABILITY, MERCHANT_WALLETS, LIABILITIES),
+            posting("2300", "Payouts in transit", AccountType.LIABILITY, PAYOUTS_IN_TRANSIT, LIABILITIES, "COP"),
+            posting("2301", "Payouts in transit", AccountType.LIABILITY, PAYOUTS_IN_TRANSIT, LIABILITIES, "USD"),
+            posting("2400", "VAT payable", AccountType.LIABILITY, VAT_PAYABLE, LIABILITIES, "COP"),
+            posting("2500", "Withholdings payable", AccountType.LIABILITY, WITHHOLDINGS_PAYABLE, LIABILITIES, "COP"),
             group("3000", "Equity", AccountType.EQUITY, EQUITY, null),
-            posting("3105", "Capital", AccountType.EQUITY, CAPITAL, EQUITY, "COP"),
+            posting("3100", "Capital", AccountType.EQUITY, CAPITAL, EQUITY, "COP"),
             group("4000", "Income", AccountType.INCOME, INCOME, null),
-            posting("4105", "Fee income", AccountType.INCOME, FEE_INCOME, INCOME, "COP"),
+            posting("4100", "Fee income", AccountType.INCOME, FEE_INCOME, INCOME, "COP"),
             group("5000", "Expenses", AccountType.EXPENSE, EXPENSES, null),
-            posting("5105", "Instant-payment rail costs", AccountType.EXPENSE, RAIL_COSTS, EXPENSES, "COP"),
-            posting("5110", "Bank costs", AccountType.EXPENSE, BANK_COSTS, EXPENSES, "COP"),
-            posting("5111", "Bank costs", AccountType.EXPENSE, BANK_COSTS, EXPENSES, "USD"),
-            posting("5205", "Reconciliation adjustments", AccountType.EXPENSE, RECONCILIATION_ADJUSTMENTS, EXPENSES, "COP"));
+            posting("5100", "Instant-payment rail costs", AccountType.EXPENSE, RAIL_COSTS, EXPENSES, "COP"),
+            posting("5200", "Bank costs", AccountType.EXPENSE, BANK_COSTS, EXPENSES, "COP"),
+            posting("5201", "Bank costs", AccountType.EXPENSE, BANK_COSTS, EXPENSES, "USD"),
+            posting("5300", "Reconciliation adjustments", AccountType.EXPENSE, RECONCILIATION_ADJUSTMENTS, EXPENSES, "COP"));
 
     private StarterChart() {
     }

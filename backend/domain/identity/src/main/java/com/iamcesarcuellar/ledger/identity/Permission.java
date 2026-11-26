@@ -25,7 +25,11 @@ public enum Permission {
     /** See wallets and their holders. */
     WALLETS_VIEW,
     /** Create, close and reopen wallets. */
-    WALLETS_MANAGE;
+    WALLETS_MANAGE,
+    /** See journal entries and the balances they produce. */
+    ENTRIES_VIEW,
+    /** Record manual journal entries and reverse entries. */
+    ENTRIES_RECORD;
 
     /** The stable value used in the API, for example {@code members.manage}. */
     @JsonValue

@@ -1,5 +1,8 @@
 package com.iamcesarcuellar.ledger.identity.web;
 
+import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
+import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
+import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.internal.OrganizationService;
 import com.iamcesarcuellar.ledger.identity.security.CurrentUser;
@@ -7,6 +10,7 @@ import com.iamcesarcuellar.ledger.identity.web.IdentityRequests.OrganizationName
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.ItemsResponse;
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.OrganizationResponse;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,9 +29,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrganizationController {
 
     private final OrganizationService organizations;
+    private final Idempotency idempotency;
 
-    public OrganizationController(OrganizationService organizations) {
+    public OrganizationController(OrganizationService organizations, Idempotency idempotency) {
         this.organizations = organizations;
+        this.idempotency = idempotency;
     }
 
     @GetMapping("/organizations")
@@ -36,10 +42,14 @@ public class OrganizationController {
                 .map(OrganizationResponse::of).toList());
     }
 
+    /** Accepts an Idempotency-Key, scoped to the caller: a retry with the same key answers the first response again. */
     @PostMapping("/organizations")
-    public ResponseEntity<OrganizationResponse> create(@Valid @RequestBody OrganizationNameRequest body) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(OrganizationResponse.of(organizations.create(CurrentUser.require().userId(), body.name())));
+    public ResponseEntity<OrganizationResponse> create(IdempotencyKey idempotencyKey,
+            @Valid @RequestBody OrganizationNameRequest body) {
+        UUID userId = CurrentUser.require().userId();
+        return idempotency.execute(idempotencyKey, IdempotencyScope.user(userId), userId, () -> ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(OrganizationResponse.of(organizations.create(userId, body.name()))));
     }
 
     @GetMapping("/organization")

@@ -27,7 +27,7 @@ are written in one transaction; composite foreign keys make the wallet's account
 the same organization and currency.
 
 The account code is the group's code and the next number of the organization's chart counter
-(`2105.0000001`). The counter row is taken first, so wallet creations of one organization run one
+(`2100.0000001`). The counter row is taken first, so wallet creations of one organization run one
 after another: they never collide on a code, and a repeated request for the same holder and
 currency always finds the first one and answers 409 `wallet-already-exists` with its identifier.
 The idempotency header of the API will cover these writes as well.

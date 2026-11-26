@@ -3,7 +3,8 @@
 Every error of the API is an RFC 9457 problem (`application/problem+json`). The `type` member is
 this page's address followed by `#` and one of the identifiers below; clients should switch on that
 identifier, never on `title` or `detail`. Errors without a documented type use `about:blank` and are
-described by their HTTP status alone.
+described by their HTTP status alone. Some types add members of their own, described below; a `pointer`
+member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 
 | Identifier | Status | Meaning |
 | --- | --- | --- |
@@ -12,6 +13,8 @@ described by their HTTP status alone.
 | [invalid-parameter](#invalid-parameter) | 400 | A query or path parameter is missing or not valid |
 | [password-too-long](#password-too-long) | 400 | The password exceeds 72 bytes in UTF-8 |
 | [organization-required](#organization-required) | 400 | The `Organization-Id` header is missing |
+| [idempotency-key-required](#idempotency-key-required) | 400 | The operation records money movements and needs an `Idempotency-Key` |
+| [idempotency-key-invalid](#idempotency-key-invalid) | 400 | The `Idempotency-Key` header does not have the documented shape |
 | [authentication-required](#authentication-required) | 401 | The request has no valid session |
 | [invalid-credentials](#invalid-credentials) | 401 | Wrong email or password |
 | [csrf-token-invalid](#csrf-token-invalid) | 403 | The CSRF token is missing or wrong |
@@ -21,6 +24,7 @@ described by their HTTP status alone.
 | [member-not-found](#member-not-found) | 404 | The user is not a member of the organization |
 | [account-not-found](#account-not-found) | 404 | No such account in the organization |
 | [wallet-not-found](#wallet-not-found) | 404 | No such wallet in the organization |
+| [entry-not-found](#entry-not-found) | 404 | No such journal entry in the organization |
 | [email-already-registered](#email-already-registered) | 409 | A user with that email exists |
 | [already-a-member](#already-a-member) | 409 | The user already belongs to the organization |
 | [last-owner](#last-owner) | 409 | The change would leave the organization without an owner |
@@ -31,11 +35,24 @@ described by their HTTP status alone.
 | [wallet-account-locked](#wallet-account-locked) | 409 | Wallet accounts change only through their wallet |
 | [wallet-already-exists](#wallet-already-exists) | 409 | The holder already has a wallet in that currency |
 | [holder-kind-mismatch](#holder-kind-mismatch) | 409 | The external reference belongs to a holder of the other kind |
+| [account-has-balance](#account-has-balance) | 409 | A posting account or a wallet closes only at a zero balance |
+| [entry-already-reversed](#entry-already-reversed) | 409 | The entry has been reversed already |
+| [reversal-not-reversible](#reversal-not-reversible) | 409 | A reversal is never reversed |
 | [user-not-registered](#user-not-registered) | 422 | Only registered users can be added as members |
 | [currency-not-supported](#currency-not-supported) | 422 | The currency is not one of the supported currencies |
 | [parent-account-not-found](#parent-account-not-found) | 422 | The parent account does not exist in the organization |
 | [parent-not-a-group](#parent-not-a-group) | 422 | Only groups have children |
 | [parent-reserved-for-wallets](#parent-reserved-for-wallets) | 422 | Wallet groups hold only wallet accounts |
+| [idempotency-key-reused](#idempotency-key-reused) | 422 | The key was used for a different request |
+| [too-few-lines](#too-few-lines) | 422 | An entry has at least two lines |
+| [too-many-lines](#too-many-lines) | 422 | An entry has at most 100 lines |
+| [entry-unbalanced](#entry-unbalanced) | 422 | Debits and credits differ in a currency |
+| [unknown-account](#unknown-account) | 422 | A line names an account that does not exist in the organization |
+| [not-a-posting-account](#not-a-posting-account) | 422 | A line names a group |
+| [account-closed](#account-closed) | 422 | A line names a closed account |
+| [currency-mismatch](#currency-mismatch) | 422 | A line is not in its account's currency |
+| [amount-out-of-range](#amount-out-of-range) | 422 | An amount or a total is outside the documented limits |
+| [insufficient-funds](#insufficient-funds) | 422 | An account that may not go negative would go below zero |
 | [internal-error](#internal-error) | 500 | An unexpected failure, logged on the server |
 
 ### invalid-request
@@ -56,6 +73,16 @@ The body is empty, is not JSON, or has a value of the wrong type (an unknown rol
 A query or path parameter is missing, has the wrong type (an identifier that is not a UUID), is out
 of range (a `limit` above 200) or is not one of its documented codes. The `parameter` member names it.
 A list cursor that was not returned by the API is refused the same way.
+
+### idempotency-key-required
+
+Recording an entry and reversing one move money, so they require the `Idempotency-Key` header: a key of
+the client's choosing, new for each operation and the same on every retry of it. Nothing was executed.
+
+### idempotency-key-invalid
+
+A key has 8 to 128 letters, digits, dots, underscores, colons or hyphens, such as a UUID. It may be sent
+bare or as a Structured Field string (`Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"`).
 
 ### password-too-long
 
@@ -106,6 +133,10 @@ No account with that identifier exists in the active organization.
 
 No wallet with that identifier exists in the active organization.
 
+### entry-not-found
+
+No journal entry with that identifier exists in the active organization.
+
 ### email-already-registered
 
 A user with that email address already exists.
@@ -151,6 +182,21 @@ names the existing wallet.
 The external reference belongs to a holder of the other kind (a customer when a merchant was asked
 for, or the other way round). The `holderKind` member says which kind it is.
 
+### account-has-balance
+
+Closing a posting account or a wallet that holds money would hide it. Move the balance to another account
+with an entry, then close it. The `accountId`, `currency` and `balance` members (minor units, on the
+account's normal side) describe what it holds.
+
+### entry-already-reversed
+
+An entry is reversed once, by one entry that mirrors it. The `reversalId` member names that reversal
+(it may be empty when two reversals of the same entry arrived at the same moment).
+
+### reversal-not-reversible
+
+A reversal undoes a mistake; reversing it would hide both. Record a new entry instead.
+
 ### user-not-registered
 
 Members are added by the email of an existing account; there is no account with that email.
@@ -171,6 +217,62 @@ Only group accounts have children; the parent is a posting account.
 
 The customer and merchant wallet groups hold only the wallet accounts that wallets create. Create a
 wallet with `POST /api/v1/wallets` instead.
+
+### idempotency-key-reused
+
+The key was already used, in the last 24 hours, by a request with another caller, operation or body
+(compared by a fingerprint of the canonical JSON). Nothing was executed. A request that only retries the
+first one, with the same key and the same body, is answered with the first response instead, marked
+with the `Idempotent-Replayed: true` header.
+
+### too-few-lines
+
+A journal entry has at least two lines. The `minimum` member says how many.
+
+### too-many-lines
+
+A journal entry has at most 100 lines. The `maximum` member says how many.
+
+### entry-unbalanced
+
+In each currency of an entry, the debit lines add up to the credit lines. The `currency` member names the
+currency that does not balance; `debits`, `credits` and `difference` (debits minus credits) are in its
+minor unit.
+
+### unknown-account
+
+A line names an account that does not exist in the active organization. The `pointer` member points to
+the line's `accountId` and `accountId` repeats it.
+
+### not-a-posting-account
+
+Only posting accounts receive entries; groups gather other accounts and hold none of their own. The
+`pointer` and `accountId` members name the line and the account.
+
+### account-closed
+
+The account is closed and receives no entry until it is reopened. The `pointer` and `accountId` members
+name the line and the account.
+
+### currency-mismatch
+
+Each line is in its account's currency. The `pointer` member points to the line's `currency`, and
+`accountCurrency` says which currency the account holds.
+
+### amount-out-of-range
+
+Amounts are JSON integers of the currency's minor unit (centavos for COP): from 1 to
+999 999 999 999 999 per line, and an entry's total in each currency within the same limit. A decimal
+number where an integer is expected is a `malformed-request`. The `pointer`, `minimum` and `maximum`
+members locate the amount and the limits. The same type answers an entry that would take an account's
+total of debits or credits past 9 007 199 254 740 991, the largest integer a JSON number carries exactly;
+then `accountId` names the account.
+
+### insufficient-funds
+
+The account may not go negative (wallets, for instance), and the entry would take its balance below
+zero. The database refused it and nothing was recorded. The `accountId` and `currency` members name the
+account and the currency.
 
 ### internal-error
 

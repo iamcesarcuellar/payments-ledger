@@ -11,6 +11,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -85,6 +86,18 @@ public class AccountRepository {
                 .param("id", accountId)
                 .query(MAPPER)
                 .optional();
+    }
+
+    /** The organization's accounts with these identifiers, in no particular order. */
+    public List<AccountView> findAll(UUID organizationId, Collection<UUID> accountIds) {
+        if (accountIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql(SELECT + " WHERE a.organization_id = :organizationId AND a.id IN (:ids)")
+                .param("organizationId", organizationId)
+                .param("ids", List.copyOf(accountIds))
+                .query(MAPPER)
+                .list();
     }
 
     /** The chart of accounts without the wallet accounts, ordered by code. */

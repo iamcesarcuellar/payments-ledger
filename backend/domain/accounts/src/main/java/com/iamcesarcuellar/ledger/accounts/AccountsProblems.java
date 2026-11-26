@@ -20,6 +20,7 @@ public final class AccountsProblems {
     public static final String WALLET_ACCOUNT_LOCKED = "wallet-account-locked";
     public static final String WALLET_ALREADY_EXISTS = "wallet-already-exists";
     public static final String HOLDER_KIND_MISMATCH = "holder-kind-mismatch";
+    public static final String ACCOUNT_HAS_BALANCE = "account-has-balance";
 
     private AccountsProblems() {
     }
@@ -84,6 +85,16 @@ public final class AccountsProblems {
         return new ApiProblem(HttpStatus.CONFLICT, WALLET_ALREADY_EXISTS,
                 "Wallet already exists", "That holder already has a wallet in that currency: " + walletId + ".")
                 .with("walletId", walletId);
+    }
+
+    /** Closing would hide money: a posting account or a wallet closes only at a zero balance. */
+    public static ApiProblem accountHasBalance(UUID accountId, String currency, long balance) {
+        return new ApiProblem(HttpStatus.CONFLICT, ACCOUNT_HAS_BALANCE,
+                "Account has a balance", "The account holds a balance in " + currency
+                        + ": move it to another account before closing this one.")
+                .with("accountId", accountId)
+                .with("currency", currency)
+                .with("balance", balance);
     }
 
     public static ApiProblem holderKindMismatch(HolderKind existing) {

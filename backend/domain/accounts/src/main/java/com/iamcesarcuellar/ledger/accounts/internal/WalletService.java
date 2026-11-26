@@ -1,10 +1,12 @@
 package com.iamcesarcuellar.ledger.accounts.internal;
 
+import com.iamcesarcuellar.ledger.accounts.AccountBalances;
 import com.iamcesarcuellar.ledger.accounts.AccountKind;
 import com.iamcesarcuellar.ledger.accounts.AccountOrigin;
 import com.iamcesarcuellar.ledger.accounts.AccountPurpose;
 import com.iamcesarcuellar.ledger.accounts.AccountStatus;
 import com.iamcesarcuellar.ledger.accounts.AccountsProblems;
+import com.iamcesarcuellar.ledger.accounts.Balance;
 import com.iamcesarcuellar.ledger.accounts.BalanceConstraint;
 import com.iamcesarcuellar.ledger.accounts.HolderKind;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
@@ -14,6 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -21,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Wallets of the active organization. A wallet is born with its ledger account, in one transaction,
- * and there is one wallet per holder and currency.
+ * and there is one wallet per holder and currency. Its balance is its account's, kept by the ledger.
  */
 @Service
 public class WalletService {
@@ -29,18 +32,23 @@ public class WalletService {
     private final WalletRepository wallets;
     private final HolderRepository holders;
     private final AccountRepository accounts;
+    private final AccountOpener opener;
     private final ChartRepository charts;
     private final CurrencyRepository currencies;
+    private final AccountBalances balances;
     private final AccountsMetrics metrics;
     private final Clock clock;
 
     public WalletService(WalletRepository wallets, HolderRepository holders, AccountRepository accounts,
-            ChartRepository charts, CurrencyRepository currencies, AccountsMetrics metrics, Clock clock) {
+            AccountOpener opener, ChartRepository charts, CurrencyRepository currencies, AccountBalances balances,
+            AccountsMetrics metrics, Clock clock) {
         this.wallets = wallets;
         this.holders = holders;
         this.accounts = accounts;
+        this.opener = opener;
         this.charts = charts;
         this.currencies = currencies;
+        this.balances = balances;
         this.metrics = metrics;
         this.clock = clock;
     }
@@ -49,25 +57,27 @@ public class WalletService {
     public record NewWallet(HolderKind holderKind, String holderName, String externalReference, String currency) {
     }
 
+    /** A wallet and its balance; the balance is empty when the caller may not see balances. */
+    public record WalletWithBalance(WalletView wallet, Balance balance) {
+    }
+
     /** A page of wallets and, when more remain, the identifier the next page starts after. */
-    public record WalletPage(List<WalletView> items, UUID nextAfter) {
+    public record WalletPage(List<WalletWithBalance> items, UUID nextAfter) {
     }
 
     @Transactional(readOnly = true)
     public WalletPage list(ActiveOrganization active, WalletFilter filter, UUID after, int limit) {
         active.require(Permission.WALLETS_VIEW);
         List<WalletView> rows = wallets.page(active.organizationId(), filter, after, limit + 1);
-        if (rows.size() <= limit) {
-            return new WalletPage(rows, null);
-        }
-        List<WalletView> items = List.copyOf(rows.subList(0, limit));
-        return new WalletPage(items, items.getLast().id());
+        List<WalletView> items = rows.size() <= limit ? rows : List.copyOf(rows.subList(0, limit));
+        UUID nextAfter = rows.size() <= limit ? null : items.getLast().id();
+        return new WalletPage(withBalances(active, items), nextAfter);
     }
 
     @Transactional(readOnly = true)
-    public WalletView get(ActiveOrganization active, UUID walletId) {
+    public WalletWithBalance get(ActiveOrganization active, UUID walletId) {
         active.require(Permission.WALLETS_VIEW);
-        return wallets.find(active.organizationId(), walletId).orElseThrow(AccountsProblems::walletNotFound);
+        return describe(active, wallets.find(active.organizationId(), walletId).orElseThrow(AccountsProblems::walletNotFound));
     }
 
     /**
@@ -76,7 +86,7 @@ public class WalletService {
      * for the same wallet run one after another and the second one finds the first.
      */
     @Transactional
-    public WalletView create(ActiveOrganization active, NewWallet request) {
+    public WalletWithBalance create(ActiveOrganization active, NewWallet request) {
         active.require(Permission.WALLETS_MANAGE);
         UUID organizationId = active.organizationId();
         String currency = request.currency().strip().toUpperCase(Locale.ROOT);
@@ -106,35 +116,58 @@ public class WalletService {
                 .orElseThrow(() -> new IllegalStateException("The chart has no " + groupPurpose.code() + " group"));
         UUID accountId = Ids.newId();
         String code = group.code() + "." + String.format(Locale.ROOT, "%07d", number);
-        accounts.insert(new NewAccount(accountId, organizationId, code, holder.name(), group.type(), AccountKind.POSTING,
+        opener.open(new NewAccount(accountId, organizationId, code, holder.name(), group.type(), AccountKind.POSTING,
                 currency, group.id(), BalanceConstraint.NON_NEGATIVE, AccountOrigin.WALLET, null), now);
         UUID walletId = Ids.newId();
         wallets.insert(walletId, organizationId, holder.id(), currency, accountId, now);
         metrics.accountsCreated(AccountOrigin.WALLET, 1);
         metrics.walletCreated(holder.kind(), currency);
-        return wallets.find(organizationId, walletId).orElseThrow();
+        return describe(active, wallets.find(organizationId, walletId).orElseThrow());
     }
 
-    /** Closes the wallet's account. Closing a closed wallet changes nothing. */
+    /**
+     * Closes the wallet's account, only at a zero balance. Closing a closed wallet changes nothing. The
+     * account's row is locked first, then its balance in the ledger (ADR 23).
+     */
     @Transactional
-    public WalletView close(ActiveOrganization active, UUID walletId) {
+    public WalletWithBalance close(ActiveOrganization active, UUID walletId) {
         return changeStatus(active, walletId, AccountStatus.CLOSED);
     }
 
     /** Reopens the wallet's account. Its wallet group is a system account, which is always active. */
     @Transactional
-    public WalletView reopen(ActiveOrganization active, UUID walletId) {
+    public WalletWithBalance reopen(ActiveOrganization active, UUID walletId) {
         return changeStatus(active, walletId, AccountStatus.ACTIVE);
     }
 
-    private WalletView changeStatus(ActiveOrganization active, UUID walletId, AccountStatus status) {
+    private WalletWithBalance changeStatus(ActiveOrganization active, UUID walletId, AccountStatus status) {
         active.require(Permission.WALLETS_MANAGE);
         UUID organizationId = active.organizationId();
         WalletView wallet = wallets.find(organizationId, walletId).orElseThrow(AccountsProblems::walletNotFound);
         AccountView account = accounts.lockForUpdate(organizationId, wallet.account().id()).orElseThrow();
         if (account.status() != status) {
+            if (status == AccountStatus.CLOSED) {
+                Balance balance = balances.lockForClosing(organizationId, account.id());
+                if (!balance.isZero()) {
+                    throw AccountsProblems.accountHasBalance(account.id(), account.currency(), balance.balance());
+                }
+            }
             accounts.changeStatus(account.id(), status, clock.instant());
         }
-        return wallets.find(organizationId, walletId).orElseThrow();
+        return describe(active, wallets.find(organizationId, walletId).orElseThrow());
+    }
+
+    private WalletWithBalance describe(ActiveOrganization active, WalletView wallet) {
+        return withBalances(active, List.of(wallet)).getFirst();
+    }
+
+    private List<WalletWithBalance> withBalances(ActiveOrganization active, List<WalletView> items) {
+        if (!active.can(Permission.ENTRIES_VIEW)) {
+            return items.stream().map(wallet -> new WalletWithBalance(wallet, null)).toList();
+        }
+        Map<UUID, Balance> found = balances.of(active.organizationId(),
+                items.stream().map(wallet -> wallet.account().id()).toList());
+        return items.stream().map(wallet -> new WalletWithBalance(wallet,
+                found.getOrDefault(wallet.account().id(), Balance.ZERO))).toList();
     }
 }

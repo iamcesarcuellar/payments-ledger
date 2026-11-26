@@ -1,5 +1,8 @@
 package com.iamcesarcuellar.ledger.identity.web;
 
+import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
+import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
+import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.internal.MembershipService;
 import com.iamcesarcuellar.ledger.identity.web.IdentityRequests.AddMemberRequest;
@@ -25,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class MemberController {
 
     private final MembershipService memberships;
+    private final Idempotency idempotency;
 
-    public MemberController(MembershipService memberships) {
+    public MemberController(MembershipService memberships, Idempotency idempotency) {
         this.memberships = memberships;
+        this.idempotency = idempotency;
     }
 
     @GetMapping
@@ -35,11 +40,16 @@ public class MemberController {
         return new ItemsResponse<>(memberships.list(active).stream().map(MemberResponse::of).toList());
     }
 
-    /** Adds a user who has already registered, found by their email address. */
+    /**
+     * Adds a user who has already registered, found by their email address. Accepts an
+     * Idempotency-Key: a retry with the same key answers the first response again.
+     */
     @PostMapping
-    public ResponseEntity<MemberResponse> add(ActiveOrganization active, @Valid @RequestBody AddMemberRequest body) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(MemberResponse.of(memberships.add(active, body.email(), body.role())));
+    public ResponseEntity<MemberResponse> add(ActiveOrganization active, IdempotencyKey idempotencyKey,
+            @Valid @RequestBody AddMemberRequest body) {
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+                () -> ResponseEntity.status(HttpStatus.CREATED)
+                        .body(MemberResponse.of(memberships.add(active, body.email(), body.role()))));
     }
 
     @PatchMapping("/{userId}")

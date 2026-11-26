@@ -12,6 +12,8 @@ export type Permission =
   | 'accounts.manage'
   | 'wallets.view'
   | 'wallets.manage'
+  | 'entries.view'
+  | 'entries.record'
 
 export interface User {
   id: string
@@ -66,7 +68,26 @@ export const HOLDER_KINDS: readonly HolderKind[] = ['customer', 'merchant']
 export const ACCOUNT_STATUSES: readonly AccountStatus[] = ['active', 'closed']
 export const BALANCE_CONSTRAINTS: readonly BalanceConstraint[] = ['none', 'non_negative']
 
-/** An account of the chart. Groups have no currency; only system accounts have a purpose. */
+/**
+ * Amounts are integers of the currency's minor unit (centavos for COP). They arrive as JSON numbers that
+ * never exceed 2^53 - 1, and the panel turns them into BigInt before any arithmetic.
+ */
+export interface Balance {
+  debits: number
+  credits: number
+  balance: number
+}
+
+/** What a group holds in one currency, its subgroups included. */
+export interface CurrencyTotal {
+  currency: string
+  balance: number
+}
+
+/**
+ * An account of the chart. Groups have no currency; only system accounts have a purpose. Posting
+ * accounts carry their balance and groups their totals, when the caller may see entries.
+ */
 export interface Account {
   id: string
   code: string
@@ -82,6 +103,8 @@ export interface Account {
   status: AccountStatus
   createdAt: string
   closedAt: string | null
+  balance: Balance | null
+  totals: CurrencyTotal[] | null
 }
 
 export interface Holder {
@@ -100,4 +123,66 @@ export interface Wallet {
   account: Account
   createdAt: string
   closedAt: string | null
+}
+
+export type EntryKind = 'manual' | 'reversal'
+export type Side = 'debit' | 'credit'
+
+export const ENTRY_KINDS: readonly EntryKind[] = ['manual', 'reversal']
+export const SIDES: readonly Side[] = ['debit', 'credit']
+
+/** What an entry moves in one currency: its debits, which equal its credits. */
+export interface EntryTotal {
+  currency: string
+  amount: number
+}
+
+/** The account of a line as the chart names it; system accounts are named through their purpose. */
+export interface LineAccount {
+  id: string
+  code: string | null
+  name: string | null
+  origin: AccountOrigin | null
+  purpose: string | null
+}
+
+export interface EntryLine {
+  number: number
+  account: LineAccount
+  side: Side
+  amount: number
+  currency: string
+}
+
+export interface EntryOrigin {
+  type: string
+  id: string
+}
+
+/** An entry as the list shows it. */
+export interface EntrySummary {
+  id: string
+  kind: EntryKind
+  description: string
+  recordedAt: string
+  recordedBy: string
+  origin: EntryOrigin | null
+  reverses: string | null
+  reversedBy: string | null
+  lineCount: number
+  totals: EntryTotal[]
+}
+
+/** A journal entry with its lines. It never changes; a reversal undoes it. */
+export interface Entry {
+  id: string
+  kind: EntryKind
+  description: string
+  recordedAt: string
+  recordedBy: string
+  origin: EntryOrigin | null
+  reverses: string | null
+  reversedBy: string | null
+  totals: EntryTotal[]
+  lines: EntryLine[]
 }

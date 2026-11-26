@@ -6,10 +6,13 @@ import com.iamcesarcuellar.ledger.accounts.internal.WalletFilter;
 import com.iamcesarcuellar.ledger.accounts.internal.WalletService;
 import com.iamcesarcuellar.ledger.accounts.internal.WalletService.NewWallet;
 import com.iamcesarcuellar.ledger.accounts.internal.WalletService.WalletPage;
-import com.iamcesarcuellar.ledger.accounts.internal.WalletView;
+import com.iamcesarcuellar.ledger.accounts.internal.WalletService.WalletWithBalance;
 import com.iamcesarcuellar.ledger.accounts.web.AccountsRequests.CreateWalletRequest;
 import com.iamcesarcuellar.ledger.accounts.web.AccountsResponses.WalletPageResponse;
 import com.iamcesarcuellar.ledger.accounts.web.AccountsResponses.WalletResponse;
+import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
+import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
+import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import jakarta.validation.Valid;
@@ -26,7 +29,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Wallets of the active organization, each with its holder and its ledger account. */
+/** Wallets of the active organization, each with its holder and its ledger account, and that account's balance. */
 @RestController
 @RequestMapping("/api/v1/wallets")
 public class WalletController {
@@ -35,9 +38,11 @@ public class WalletController {
     private static final int MAX_SEARCH_LENGTH = 100;
 
     private final WalletService wallets;
+    private final Idempotency idempotency;
 
-    public WalletController(WalletService wallets) {
+    public WalletController(WalletService wallets, Idempotency idempotency) {
         this.wallets = wallets;
+        this.idempotency = idempotency;
     }
 
     /**
@@ -74,13 +79,17 @@ public class WalletController {
 
     /**
      * Creates the wallet and its ledger account. Asking again for the same holder (kind and
-     * reference) and currency answers 409 wallet-already-exists with the existing wallet's identifier.
+     * reference) and currency answers 409 wallet-already-exists with the existing wallet's identifier;
+     * a retry with the same Idempotency-Key answers the first response again.
      */
     @PostMapping
-    public ResponseEntity<WalletResponse> create(ActiveOrganization active, @Valid @RequestBody CreateWalletRequest body) {
-        WalletView wallet = wallets.create(active, new NewWallet(body.holder().kind(), body.holder().name(),
-                body.holder().externalReference(), body.currency()));
-        return ResponseEntity.created(URI.create("/api/v1/wallets/" + wallet.id())).body(WalletResponse.of(wallet));
+    public ResponseEntity<WalletResponse> create(ActiveOrganization active, IdempotencyKey idempotencyKey,
+            @Valid @RequestBody CreateWalletRequest body) {
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(), () -> {
+            WalletWithBalance wallet = wallets.create(active, new NewWallet(body.holder().kind(), body.holder().name(),
+                    body.holder().externalReference(), body.currency()));
+            return ResponseEntity.created(URI.create("/api/v1/wallets/" + wallet.wallet().id())).body(WalletResponse.of(wallet));
+        });
     }
 
     @PostMapping("/{walletId}/close")

@@ -1,6 +1,6 @@
 -- Synthetic demo data for the local stack: the people. Every person here is fictional; the story is
--- set in Medellín. Every user signs in with the password "password". Organizations, members and
--- wallets have ledger rules, so demo-data.sh creates them afterwards through the API.
+-- set in Medellín. Every user signs in with the password "password". Organizations, members, wallets
+-- and entries have ledger rules, so demo-data.mjs creates them afterwards through the API.
 -- Fixed identifiers and ON CONFLICT clauses make the script safe to run any number of times.
 \set ON_ERROR_STOP on
 

@@ -1,10 +1,13 @@
 package com.iamcesarcuellar.ledger.accounts.internal;
 
+import com.iamcesarcuellar.ledger.accounts.AccountBalances;
 import com.iamcesarcuellar.ledger.accounts.AccountKind;
 import com.iamcesarcuellar.ledger.accounts.AccountOrigin;
 import com.iamcesarcuellar.ledger.accounts.AccountStatus;
 import com.iamcesarcuellar.ledger.accounts.AccountsProblems;
+import com.iamcesarcuellar.ledger.accounts.Balance;
 import com.iamcesarcuellar.ledger.accounts.BalanceConstraint;
+import com.iamcesarcuellar.ledger.accounts.CurrencyBalance;
 import com.iamcesarcuellar.ledger.accounts.internal.CurrencyRepository.CurrencyView;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
@@ -15,6 +18,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -24,7 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The chart of accounts of the active organization. Members create their own accounts under the
- * groups of the chart; system accounts and wallet accounts are not changed here.
+ * groups of the chart; system accounts and wallet accounts are not changed here. Balances come from
+ * the ledger, through {@link AccountBalances}, for callers who may see entries.
  */
 @Service
 public class AccountService {
@@ -32,16 +37,20 @@ public class AccountService {
     private static final Pattern SEGMENT = Pattern.compile("[0-9A-Z]{1,12}");
 
     private final AccountRepository accounts;
+    private final AccountOpener opener;
     private final CurrencyRepository currencies;
     private final WalletRepository wallets;
+    private final AccountBalances balances;
     private final AccountsMetrics metrics;
     private final Clock clock;
 
-    public AccountService(AccountRepository accounts, CurrencyRepository currencies, WalletRepository wallets,
-            AccountsMetrics metrics, Clock clock) {
+    public AccountService(AccountRepository accounts, AccountOpener opener, CurrencyRepository currencies,
+            WalletRepository wallets, AccountBalances balances, AccountsMetrics metrics, Clock clock) {
         this.accounts = accounts;
+        this.opener = opener;
         this.currencies = currencies;
         this.wallets = wallets;
+        this.balances = balances;
         this.metrics = metrics;
         this.clock = clock;
     }
@@ -57,20 +66,30 @@ public class AccountService {
         return currencies.list();
     }
 
+    /** Every account of the chart except wallet accounts, ordered by code, with balances and group totals. */
     @Transactional(readOnly = true)
-    public List<AccountView> chart(ActiveOrganization active) {
+    public List<AccountWithBalance> chart(ActiveOrganization active) {
         active.require(Permission.ACCOUNTS_VIEW);
-        return accounts.chart(active.organizationId());
+        List<AccountView> chart = accounts.chart(active.organizationId());
+        if (!active.can(Permission.ENTRIES_VIEW)) {
+            return chart.stream().map(account -> new AccountWithBalance(account, null, null)).toList();
+        }
+        List<UUID> posting = chart.stream().filter(account -> !account.isGroup()).map(AccountView::id).toList();
+        Map<UUID, Balance> found = balances.of(active.organizationId(), posting);
+        Map<UUID, List<CurrencyBalance>> totals = GroupTotals.rollUp(chart, balances.totalsByGroup(active.organizationId()));
+        return chart.stream().map(account -> account.isGroup()
+                ? new AccountWithBalance(account, null, totals.getOrDefault(account.id(), List.of()))
+                : new AccountWithBalance(account, found.getOrDefault(account.id(), Balance.ZERO), null)).toList();
     }
 
     @Transactional(readOnly = true)
-    public AccountView get(ActiveOrganization active, UUID accountId) {
+    public AccountWithBalance get(ActiveOrganization active, UUID accountId) {
         active.require(Permission.ACCOUNTS_VIEW);
-        return accounts.find(active.organizationId(), accountId).orElseThrow(AccountsProblems::accountNotFound);
+        return describe(active, accounts.find(active.organizationId(), accountId).orElseThrow(AccountsProblems::accountNotFound));
     }
 
     @Transactional
-    public AccountView create(ActiveOrganization active, CustomAccount request) {
+    public AccountWithBalance create(ActiveOrganization active, CustomAccount request) {
         active.require(Permission.ACCOUNTS_MANAGE);
         UUID organizationId = active.organizationId();
         AccountView parent = accounts.lockForShare(organizationId, request.parentId())
@@ -96,40 +115,50 @@ public class AccountService {
         }
         UUID id = Ids.newId();
         try {
-            accounts.insert(new NewAccount(id, organizationId, code, request.name().strip(), parent.type(), request.kind(),
+            opener.open(new NewAccount(id, organizationId, code, request.name().strip(), parent.type(), request.kind(),
                     currency, parent.id(), constraint, AccountOrigin.CUSTOM, null), clock.instant());
         } catch (DuplicateKeyException sameCodeAtTheSameTime) {
             throw AccountsProblems.accountCodeTaken(code);
         }
         metrics.accountsCreated(AccountOrigin.CUSTOM, 1);
-        return accounts.find(organizationId, id).orElseThrow();
+        return describe(active, accounts.find(organizationId, id).orElseThrow());
     }
 
     @Transactional
-    public AccountView rename(ActiveOrganization active, UUID accountId, String name) {
+    public AccountWithBalance rename(ActiveOrganization active, UUID accountId, String name) {
         active.require(Permission.ACCOUNTS_MANAGE);
         AccountView account = editable(active, accounts.lockForUpdate(active.organizationId(), accountId));
         accounts.rename(account.id(), name.strip(), clock.instant());
-        return accounts.find(active.organizationId(), accountId).orElseThrow();
+        return describe(active, accounts.find(active.organizationId(), accountId).orElseThrow());
     }
 
-    /** Closing a closed account changes nothing. A group closes only once every account inside it is closed. */
+    /**
+     * Closing a closed account changes nothing. A group closes only once every account inside it is
+     * closed, and a posting account only at a zero balance: the account's row is locked first, then its
+     * balance in the ledger (ADR 23), so no entry can reach it while it closes.
+     */
     @Transactional
-    public AccountView close(ActiveOrganization active, UUID accountId) {
+    public AccountWithBalance close(ActiveOrganization active, UUID accountId) {
         active.require(Permission.ACCOUNTS_MANAGE);
         AccountView account = editable(active, accounts.lockForUpdate(active.organizationId(), accountId));
         if (account.isActive()) {
             if (account.isGroup() && accounts.hasActiveChildren(account.id())) {
                 throw AccountsProblems.accountHasActiveChildren();
             }
+            if (!account.isGroup()) {
+                Balance balance = balances.lockForClosing(active.organizationId(), account.id());
+                if (!balance.isZero()) {
+                    throw AccountsProblems.accountHasBalance(account.id(), account.currency(), balance.balance());
+                }
+            }
             accounts.changeStatus(account.id(), AccountStatus.CLOSED, clock.instant());
         }
-        return accounts.find(active.organizationId(), accountId).orElseThrow();
+        return describe(active, accounts.find(active.organizationId(), accountId).orElseThrow());
     }
 
     /** Reopening an active account changes nothing. An account reopens only inside an active parent. */
     @Transactional
-    public AccountView reopen(ActiveOrganization active, UUID accountId) {
+    public AccountWithBalance reopen(ActiveOrganization active, UUID accountId) {
         active.require(Permission.ACCOUNTS_MANAGE);
         UUID organizationId = active.organizationId();
         AccountView current = editable(active, accounts.find(organizationId, accountId));
@@ -142,7 +171,22 @@ public class AccountService {
             }
             accounts.changeStatus(account.id(), AccountStatus.ACTIVE, clock.instant());
         }
-        return accounts.find(organizationId, accountId).orElseThrow();
+        return describe(active, accounts.find(organizationId, accountId).orElseThrow());
+    }
+
+    /** One account with its balance, or with its totals if it is a group. */
+    private AccountWithBalance describe(ActiveOrganization active, AccountView account) {
+        if (!active.can(Permission.ENTRIES_VIEW)) {
+            return new AccountWithBalance(account, null, null);
+        }
+        UUID organizationId = active.organizationId();
+        if (!account.isGroup()) {
+            return new AccountWithBalance(account, balances.of(organizationId, List.of(account.id()))
+                    .getOrDefault(account.id(), Balance.ZERO), null);
+        }
+        Map<UUID, List<CurrencyBalance>> totals = GroupTotals.rollUp(accounts.chart(organizationId),
+                balances.totalsByGroup(organizationId));
+        return new AccountWithBalance(account, null, totals.getOrDefault(account.id(), List.of()));
     }
 
     private AccountView editable(ActiveOrganization active, Optional<AccountView> found) {

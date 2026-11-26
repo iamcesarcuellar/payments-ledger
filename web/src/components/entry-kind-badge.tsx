@@ -1,0 +1,10 @@
+import { useTranslation } from 'react-i18next'
+import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/cn'
+import type { EntryKind } from '@/lib/types'
+
+/** Kinds of entry come from the API as codes and are always shown through their translation. */
+export function EntryKindBadge({ kind }: { kind: EntryKind }) {
+  const { t } = useTranslation()
+  return <Badge className={cn(kind === 'reversal' && 'border-amber-200 bg-amber-50 text-amber-800')}>{t(`entryKinds.${kind}`)}</Badge>
+}

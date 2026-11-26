@@ -2,11 +2,14 @@ package com.iamcesarcuellar.ledger.accounts.web;
 
 import com.iamcesarcuellar.ledger.accounts.internal.AccountService;
 import com.iamcesarcuellar.ledger.accounts.internal.AccountService.CustomAccount;
-import com.iamcesarcuellar.ledger.accounts.internal.AccountView;
+import com.iamcesarcuellar.ledger.accounts.internal.AccountWithBalance;
 import com.iamcesarcuellar.ledger.accounts.web.AccountsRequests.CreateAccountRequest;
 import com.iamcesarcuellar.ledger.accounts.web.AccountsRequests.RenameAccountRequest;
 import com.iamcesarcuellar.ledger.accounts.web.AccountsResponses.AccountResponse;
 import com.iamcesarcuellar.ledger.accounts.web.AccountsResponses.ItemsResponse;
+import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
+import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
+import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -20,18 +23,26 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The chart of accounts of the active organization. Wallet accounts are listed under /wallets. */
+/**
+ * The chart of accounts of the active organization, with balances. Wallet accounts are listed under
+ * /wallets.
+ */
 @RestController
 @RequestMapping("/api/v1/accounts")
 public class AccountController {
 
     private final AccountService accounts;
+    private final Idempotency idempotency;
 
-    public AccountController(AccountService accounts) {
+    public AccountController(AccountService accounts, Idempotency idempotency) {
         this.accounts = accounts;
+        this.idempotency = idempotency;
     }
 
-    /** Every account of the chart except wallet accounts, ordered by code; parentId builds the tree. */
+    /**
+     * Every account of the chart except wallet accounts, ordered by code; parentId builds the tree.
+     * Posting accounts carry their balance and groups their totals per currency, wallets included.
+     */
     @GetMapping
     public ItemsResponse<AccountResponse> chart(ActiveOrganization active) {
         return new ItemsResponse<>(accounts.chart(active).stream().map(AccountResponse::of).toList());
@@ -42,11 +53,16 @@ public class AccountController {
         return AccountResponse.of(accounts.get(active, accountId));
     }
 
+    /** Accepts an Idempotency-Key: a retry with the same key answers the first response again. */
     @PostMapping
-    public ResponseEntity<AccountResponse> create(ActiveOrganization active, @Valid @RequestBody CreateAccountRequest body) {
-        AccountView account = accounts.create(active, new CustomAccount(body.parentId(), body.code(), body.name(),
-                body.kind(), body.currency(), body.balanceConstraint()));
-        return ResponseEntity.created(URI.create("/api/v1/accounts/" + account.id())).body(AccountResponse.of(account));
+    public ResponseEntity<AccountResponse> create(ActiveOrganization active, IdempotencyKey idempotencyKey,
+            @Valid @RequestBody CreateAccountRequest body) {
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(), () -> {
+            AccountWithBalance account = accounts.create(active, new CustomAccount(body.parentId(), body.code(), body.name(),
+                    body.kind(), body.currency(), body.balanceConstraint()));
+            return ResponseEntity.created(URI.create("/api/v1/accounts/" + account.account().id()))
+                    .body(AccountResponse.of(account));
+        });
     }
 
     @PatchMapping("/{accountId}")

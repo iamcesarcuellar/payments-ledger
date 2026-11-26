@@ -2,6 +2,7 @@
 SHELL := /bin/sh
 COMPOSE := docker compose
 OBSERVABILITY := --profile observability
+DEMO := --profile demo
 
 # Telemetry export follows the observability container: on while it runs, off otherwise.
 LEDGER_TELEMETRY ?= $(if $(shell $(COMPOSE) $(OBSERVABILITY) ps --quiet --status running observability 2>/dev/null),true,false)
@@ -18,10 +19,10 @@ up: ## Build the images, start the stack and wait until every service is healthy
 	@echo "Panel http://127.0.0.1:8701 | API http://127.0.0.1:8700 | Simulator http://127.0.0.1:8702"
 
 down: ## Stop and remove every container of the project (data volumes are kept)
-	$(COMPOSE) $(OBSERVABILITY) down --remove-orphans
+	$(COMPOSE) $(OBSERVABILITY) $(DEMO) down --remove-orphans
 
 clean: ## Remove the project's containers, volumes and built images (shared base images stay)
-	$(COMPOSE) $(OBSERVABILITY) down --volumes --rmi local --remove-orphans
+	$(COMPOSE) $(OBSERVABILITY) $(DEMO) down --volumes --rmi local --remove-orphans
 
 logs: ## Follow the logs of every running service
 	$(COMPOSE) $(OBSERVABILITY) logs --follow --tail=200
@@ -29,9 +30,9 @@ logs: ## Follow the logs of every running service
 ps: ## Show the project's containers
 	$(COMPOSE) $(OBSERVABILITY) ps
 
-demo: up ## Start the stack and load the synthetic demo data (safe to repeat; needs curl and jq)
+demo: up ## Start the stack and load the synthetic demo data (safe to repeat)
 	$(COMPOSE) exec -T postgres psql --quiet --username=ledger --dbname=ledger < deploy/local/demo-data.sql
-	sh deploy/local/demo-data.sh
+	$(COMPOSE) $(DEMO) run --rm demo
 	@echo "Demo data loaded. Sign in at http://127.0.0.1:8701 as demo@example.com with the password: password"
 
 typecheck: ## Type-check the panel inside its build container

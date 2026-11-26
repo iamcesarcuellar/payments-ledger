@@ -66,7 +66,7 @@ CREATE TABLE accounts.accounts (
     CONSTRAINT accounts_origin_known CHECK (origin IN ('system', 'custom', 'wallet')),
     CONSTRAINT accounts_status_known CHECK (status IN ('active', 'closed')),
     CONSTRAINT accounts_name_length CHECK (char_length(name) BETWEEN 1 AND 120 AND name = btrim(name)),
-    -- Four digits, then optional segments: 1105, 5000.TRAVEL, 2105.0000001.
+    -- Four digits, then optional segments: 1100, 5000.TRAVEL, 2100.0000001.
     CONSTRAINT accounts_code_format CHECK (char_length(code) <= 64 AND code ~ '^[1-9][0-9]{3}(\.[0-9A-Z]{1,12})*$'),
     CONSTRAINT accounts_purpose_format CHECK (purpose ~ '^[a-z]+(_[a-z]+)*$'),
     -- Posting accounts receive entries in exactly one currency; groups only gather other accounts.

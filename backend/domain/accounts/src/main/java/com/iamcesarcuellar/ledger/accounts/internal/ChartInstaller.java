@@ -17,11 +17,13 @@ public class ChartInstaller {
 
     private final ChartRepository charts;
     private final AccountRepository accounts;
+    private final AccountOpener opener;
     private final AccountsMetrics metrics;
 
-    public ChartInstaller(ChartRepository charts, AccountRepository accounts, AccountsMetrics metrics) {
+    public ChartInstaller(ChartRepository charts, AccountRepository accounts, AccountOpener opener, AccountsMetrics metrics) {
         this.charts = charts;
         this.accounts = accounts;
+        this.opener = opener;
         this.metrics = metrics;
     }
 
@@ -53,7 +55,7 @@ public class ChartInstaller {
                 }
             }
             UUID id = Ids.newId();
-            accounts.insert(new NewAccount(id, organizationId, entry.code(), entry.name(), entry.type(),
+            opener.open(new NewAccount(id, organizationId, entry.code(), entry.name(), entry.type(),
                     entry.isGroup() ? AccountKind.GROUP : AccountKind.POSTING, entry.currency(), parentId,
                     BalanceConstraint.NONE, AccountOrigin.SYSTEM, entry.purpose()), now);
             existing.put(key, id);

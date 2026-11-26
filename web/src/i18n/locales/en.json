@@ -38,7 +38,8 @@
     "overview": "Overview",
     "organization": "Organization",
     "accounts": "Accounts",
-    "wallets": "Wallets"
+    "wallets": "Wallets",
+    "entries": "Entries"
   },
   "organizationSwitcher": {
     "label": "Switch organization",
@@ -52,8 +53,8 @@
   },
   "home": {
     "title": "Overview",
-    "emptyTitle": "Nothing to show yet",
-    "emptyBody": "This organization has no ledger activity yet. Balances and payments will appear here once entries are recorded.",
+    "emptyTitle": "Where to look",
+    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, and Entries every movement of money.",
     "yourRole": "Your role"
   },
   "noOrganization": {
@@ -101,7 +102,7 @@
   },
   "accounts": {
     "title": "Accounts",
-    "description": "The chart of accounts of {{organization}}. Wallet accounts are listed under Wallets.",
+    "description": "The chart of accounts of {{organization}}, with each posting account’s balance and each group’s totals. Wallet accounts are listed under Wallets.",
     "new": "New account",
     "columns": {
       "code": "Code",
@@ -111,7 +112,8 @@
       "constraint": "Balance constraint",
       "system": "System",
       "status": "Status",
-      "actions": "Actions"
+      "actions": "Actions",
+      "balance": "Balance"
     },
     "systemBadge": "System",
     "walletGroupHint": "Holds the wallet accounts",
@@ -211,7 +213,8 @@
       "currency": "Currency",
       "account": "Ledger account",
       "status": "Status",
-      "createdAt": "Created"
+      "createdAt": "Created",
+      "balance": "Balance"
     },
     "empty": "No wallet matches these filters.",
     "emptyAll": "This organization has no wallets yet.",
@@ -250,7 +253,12 @@
     "closedAt": "Closed on {{date}}",
     "close": "Close wallet",
     "closeConfirm": "Close the wallet of {{name}}? It can be reopened later.",
-    "reopen": "Reopen wallet"
+    "reopen": "Reopen wallet",
+    "balance": "Balance",
+    "balanceHint": "What the wallet holds, on its account’s normal side, and the totals of its entries.",
+    "credits": "Credits (money in)",
+    "debits": "Debits (money out)",
+    "entries": "View its entries"
   },
   "roles": {
     "owner": "Owner",
@@ -293,11 +301,121 @@
     "wallet-account-locked": "This account belongs to a wallet: change it from the wallet.",
     "wallet-already-exists": "That holder already has a wallet in that currency.",
     "holder-kind-mismatch": "That external reference belongs to a holder of the other kind.",
-    "http-400": "The request is not valid."
+    "http-400": "The request is not valid.",
+    "idempotency-key-required": "This action needs an idempotency key. Reload the page and try again.",
+    "idempotency-key-invalid": "The idempotency key of this request is not valid. Reload the page and try again.",
+    "idempotency-key-reused": "This form was already sent with other values. Reload the page and send it again.",
+    "entry-not-found": "That entry does not exist in this organization.",
+    "too-few-lines": "An entry needs at least two lines.",
+    "too-many-lines": "An entry has at most 100 lines.",
+    "entry-unbalanced": "Debits and credits differ in {{currency}}: the entry does not balance.",
+    "unknown-account": "One of the accounts does not exist in this organization.",
+    "not-a-posting-account": "Groups do not receive entries: choose a posting account.",
+    "account-closed": "One of the accounts is closed. Reopen it or choose another one.",
+    "currency-mismatch": "A line is not in its account’s currency.",
+    "amount-out-of-range": "An amount is zero, has too many decimals or is too large.",
+    "insufficient-funds": "An account that may not go negative does not hold enough {{currency}} for this entry.",
+    "entry-already-reversed": "This entry has already been reversed.",
+    "reversal-not-reversible": "A reversal cannot be reversed. Record a new entry instead.",
+    "account-has-balance": "The account still holds {{currency}}. Move its balance to another account before closing it."
   },
   "notFound": {
     "title": "Page not found",
     "body": "The page you asked for does not exist.",
     "back": "Go to the overview"
+  },
+  "money": {
+    "amount": "{{currency}} {{amount}}"
+  },
+  "entryKinds": {
+    "manual": "Manual",
+    "reversal": "Reversal"
+  },
+  "sides": {
+    "debit": "Debit",
+    "credit": "Credit"
+  },
+  "accountPicker": {
+    "placeholder": "Search by code, name or holder reference",
+    "noMatch": "No active account matches.",
+    "clear": "Clear {{label}}",
+    "chartOption": "Chart · {{currency}}",
+    "walletOption": "Wallet · {{currency}}",
+    "walletName": "{{name}} · {{reference}}"
+  },
+  "entries": {
+    "title": "Entries",
+    "description": "Every movement of money, as balanced journal entries that never change. A mistake is undone by a reversal.",
+    "new": "New entry",
+    "filters": {
+      "account": "Account",
+      "clearAccount": "Show the entries of every account",
+      "kind": "Kind",
+      "from": "From",
+      "to": "To",
+      "all": "All"
+    },
+    "columns": {
+      "recordedAt": "Recorded",
+      "description": "Description",
+      "kind": "Kind",
+      "lines": "Lines",
+      "amount": "Amount"
+    },
+    "reversedNote": "Reversed",
+    "empty": "No entry matches these filters.",
+    "emptyAll": "This organization has no entries yet.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "shown": "{{count}} shown"
+  },
+  "entry": {
+    "back": "All entries",
+    "subtitle": "Recorded on {{date}}",
+    "reverse": "Reverse",
+    "reversing": "Reversing…",
+    "reverseConfirm": "Reverse “{{description}}”? A new entry with the same lines on the opposite sides will undo it. An entry is reversed only once.",
+    "reversesNote": "This entry reverses another one.",
+    "openOriginal": "Open the original entry",
+    "reversedNote": "This entry has been reversed.",
+    "openReversal": "Open its reversal",
+    "lines": "Lines",
+    "linesHint": "Each line is in its account’s currency. In every currency, debits equal credits.",
+    "columns": {
+      "number": "#",
+      "account": "Account",
+      "debit": "Debit",
+      "credit": "Credit"
+    },
+    "totalIn": "Total in {{currency}}",
+    "details": "Details",
+    "kind": "Kind",
+    "recordedAt": "Recorded",
+    "recordedBy": "Recorded by",
+    "formerMember": "A former member",
+    "identifier": "Identifier"
+  },
+  "newEntry": {
+    "title": "New entry",
+    "subtitle": "A manual journal entry. It is recorded once, as typed, and can only be undone by a reversal.",
+    "description": "Description",
+    "descriptionHint": "What the entry records, as people will read it later.",
+    "lines": "Lines",
+    "linesHint": "At least two lines. Search accounts of the chart and wallets; each line takes its account’s currency.",
+    "account": "Account of line {{number}}",
+    "side": "Side",
+    "amount": "Amount {{currency}}",
+    "amountPlaceholder": "0.00",
+    "amountHint": "Type amounts in pesos or dollars, with a dot before the cents and no thousands separator, such as 150000.50.",
+    "addLine": "Add a line",
+    "removeLine": "Remove line {{number}}",
+    "totals": "Totals",
+    "noTotals": "Totals appear once a line has an account and an amount.",
+    "debits": "Debits",
+    "credits": "Credits",
+    "balanced": "Balanced",
+    "unbalanced": "Does not balance by",
+    "submit": "Record entry",
+    "submitting": "Recording…"
   }
 }

@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/page-header'
 import { RoleBadge } from '@/components/role-badge'
 import { Card, CardBody } from '@/components/ui/card'
 
-/** The overview. It says plainly that there is nothing to show until the ledger records activity. */
+/** The overview: the organization, the caller's role, and where its ledger activity is shown. */
 export function HomePage() {
   const { t } = useTranslation()
   const { active } = useActiveOrganization()

@@ -1,0 +1,155 @@
+package com.iamcesarcuellar.ledger.common.idempotency;
+
+import com.iamcesarcuellar.ledger.common.problem.ApiProblem;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
+import java.security.MessageDigest;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.servlet.HandlerMapping;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Runs a write at most once per idempotency key. The key, the request's fingerprint and the response
+ * are written in the same transaction as the write's effect: either all of them remain or none does,
+ * so a request that fails leaves nothing behind and may simply be sent again.
+ *
+ * <ul>
+ *   <li>A new key executes the action, stores its response and answers it.</li>
+ *   <li>The same key with the same request answers the stored response again, byte for byte, with
+ *       {@value IdempotencyKey#REPLAYED_HEADER}: true, and executes nothing.</li>
+ *   <li>The same key with another request (another caller, operation or body) answers 422
+ *       idempotency-key-reused and executes nothing.</li>
+ *   <li>Two identical requests at once: the second waits for the first to finish, then answers as a
+ *       replay, or executes if the first failed.</li>
+ * </ul>
+ *
+ * Only the status, the Location header and the JSON body are kept. Both the first answer and the
+ * replays carry exactly those bytes; the handler's declared type documents their schema.
+ */
+public class Idempotency {
+
+    private final IdempotencyStore store;
+    private final TransactionTemplate transactions;
+    private final JsonMapper mapper;
+    private final MeterRegistry meters;
+    private final Clock clock;
+    private final Duration keyLifetime;
+
+    public Idempotency(IdempotencyStore store, PlatformTransactionManager transactionManager, JsonMapper mapper,
+            MeterRegistry meters, Clock clock, Duration keyLifetime) {
+        this.store = store;
+        this.transactions = new TransactionTemplate(transactionManager);
+        this.mapper = mapper;
+        this.meters = meters;
+        this.clock = clock;
+        this.keyLifetime = keyLifetime;
+    }
+
+    private enum Outcome {
+        EXECUTED, REPLAYED, REFUSED
+    }
+
+    private record Result<T>(ResponseEntity<T> response, Outcome outcome) {
+    }
+
+    /**
+     * Executes {@code action} under the key, or answers what it answered the first time. Without a key
+     * the action simply runs. The action runs inside the transaction opened here, which the services it
+     * calls join.
+     */
+    public <T> ResponseEntity<T> execute(IdempotencyKey key, IdempotencyScope scope, UUID callerId,
+            Supplier<ResponseEntity<T>> action) {
+        if (!key.isPresent()) {
+            return action.get();
+        }
+        HttpServletRequest request = currentRequest();
+        String route = request.getMethod() + " " + routeOf(request);
+        byte[] fingerprint = Fingerprints.of(mapper, callerId, request.getMethod(), request.getRequestURI(),
+                (byte[]) request.getAttribute(IdempotentBodyCapture.ATTRIBUTE));
+        Result<T> result;
+        try {
+            result = transactions.execute(status -> run(key, scope, route, fingerprint, action));
+        } catch (RuntimeException failure) {
+            if (failure instanceof ApiProblem problem
+                    && IdempotencyProblems.KEY_REUSED.equals(problem.slug())) {
+                count(route, Outcome.REFUSED);
+            }
+            throw failure;
+        }
+        count(route, result.outcome());
+        return result.response();
+    }
+
+    private <T> Result<T> run(IdempotencyKey key, IdempotencyScope scope, String route, byte[] fingerprint,
+            Supplier<ResponseEntity<T>> action) {
+        Instant now = clock.instant();
+        Optional<IdempotencyStore.StoredResponse> existing =
+                store.claimOrFind(scope, key.value(), route, fingerprint, now, now.plus(keyLifetime));
+        if (existing.isPresent()) {
+            IdempotencyStore.StoredResponse stored = existing.get();
+            if (!MessageDigest.isEqual(stored.fingerprint(), fingerprint)) {
+                throw IdempotencyProblems.keyReused();
+            }
+            return new Result<>(answer(stored.status(), stored.location(), stored.body(), true), Outcome.REPLAYED);
+        }
+        ResponseEntity<T> response = action.get();
+        if (!response.getStatusCode().is2xxSuccessful()) {
+            throw new IllegalStateException("Idempotent actions report failures by throwing, never by answering "
+                    + response.getStatusCode());
+        }
+        byte[] body = response.getBody() == null ? null : mapper.writeValueAsBytes(response.getBody());
+        URI location = response.getHeaders().getLocation();
+        String locationText = location == null ? null : location.toString();
+        store.complete(scope, key.value(), response.getStatusCode().value(), locationText, body);
+        return new Result<>(answer(response.getStatusCode().value(), locationText, body, false), Outcome.EXECUTED);
+    }
+
+    /** The stored bytes as the answer, both the first time and on every replay. */
+    @SuppressWarnings("unchecked")
+    private static <T> ResponseEntity<T> answer(int status, String location, byte[] body, boolean replayed) {
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(status);
+        if (location != null) {
+            builder.location(URI.create(location));
+        }
+        if (replayed) {
+            builder.header(IdempotencyKey.REPLAYED_HEADER, "true");
+        }
+        ResponseEntity<?> response = body == null ? builder.build() : builder.contentType(MediaType.APPLICATION_JSON).body(body);
+        return (ResponseEntity<T>) response;
+    }
+
+    private void count(String route, Outcome outcome) {
+        Counter.builder("ledger.idempotency.requests")
+                .description("Writes that carried an Idempotency-Key, by outcome: executed, replayed or refused (key reused)")
+                .tag("route", route)
+                .tag("outcome", outcome.name().toLowerCase(Locale.ROOT))
+                .register(meters)
+                .increment();
+    }
+
+    private static HttpServletRequest currentRequest() {
+        if (RequestContextHolder.currentRequestAttributes() instanceof ServletRequestAttributes attributes) {
+            return attributes.getRequest();
+        }
+        throw new IllegalStateException("Idempotent writes run inside an HTTP request");
+    }
+
+    private static String routeOf(HttpServletRequest request) {
+        Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        return pattern == null ? request.getRequestURI() : pattern.toString();
+    }
+}

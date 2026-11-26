@@ -5,12 +5,16 @@ import com.iamcesarcuellar.ledger.accounts.AccountOrigin;
 import com.iamcesarcuellar.ledger.accounts.AccountPurpose;
 import com.iamcesarcuellar.ledger.accounts.AccountStatus;
 import com.iamcesarcuellar.ledger.accounts.AccountType;
+import com.iamcesarcuellar.ledger.accounts.Balance;
 import com.iamcesarcuellar.ledger.accounts.BalanceConstraint;
+import com.iamcesarcuellar.ledger.accounts.CurrencyBalance;
 import com.iamcesarcuellar.ledger.accounts.HolderKind;
 import com.iamcesarcuellar.ledger.accounts.NormalSide;
 import com.iamcesarcuellar.ledger.accounts.internal.AccountView;
+import com.iamcesarcuellar.ledger.accounts.internal.AccountWithBalance;
 import com.iamcesarcuellar.ledger.accounts.internal.CurrencyRepository.CurrencyView;
 import com.iamcesarcuellar.ledger.accounts.internal.HolderView;
+import com.iamcesarcuellar.ledger.accounts.internal.WalletService.WalletWithBalance;
 import com.iamcesarcuellar.ledger.accounts.internal.WalletView;
 import java.time.Instant;
 import java.util.List;
@@ -33,14 +37,42 @@ public final class AccountsResponses {
         }
     }
 
+    /**
+     * The balance of a posting account, in integers of its currency's minor unit: the totals of its
+     * debit and credit lines, and the balance on its normal side.
+     */
+    public record BalanceResponse(long debits, long credits, long balance) {
+
+        static BalanceResponse of(Balance balance) {
+            return balance == null ? null : new BalanceResponse(balance.debits(), balance.credits(), balance.balance());
+        }
+    }
+
+    /** What a group's posting accounts and subgroups hold in one currency, on the group's normal side. */
+    public record TotalResponse(String currency, long balance) {
+
+        static List<TotalResponse> of(List<CurrencyBalance> totals) {
+            return totals == null ? null : totals.stream().map(total -> new TotalResponse(total.currency(), total.balance())).toList();
+        }
+    }
+
+    /**
+     * An account of the chart. {@code balance} is set for posting accounts and {@code totals} for
+     * groups, both only for callers who may see entries; a group without money has empty totals.
+     */
     public record AccountResponse(UUID id, String code, String name, AccountType type, NormalSide normalSide,
             AccountKind kind, String currency, UUID parentId, BalanceConstraint balanceConstraint, AccountOrigin origin,
-            AccountPurpose purpose, AccountStatus status, Instant createdAt, Instant closedAt) {
+            AccountPurpose purpose, AccountStatus status, Instant createdAt, Instant closedAt, BalanceResponse balance,
+            List<TotalResponse> totals) {
 
-        static AccountResponse of(AccountView view) {
+        static AccountResponse of(AccountWithBalance described) {
+            return of(described.account(), described.balance(), described.totals());
+        }
+
+        static AccountResponse of(AccountView view, Balance balance, List<CurrencyBalance> totals) {
             return new AccountResponse(view.id(), view.code(), view.name(), view.type(), view.normalSide(), view.kind(),
                     view.currency(), view.parentId(), view.balanceConstraint(), view.origin(), view.purpose(),
-                    view.status(), view.createdAt(), view.closedAt());
+                    view.status(), view.createdAt(), view.closedAt(), BalanceResponse.of(balance), TotalResponse.of(totals));
         }
     }
 
@@ -51,13 +83,17 @@ public final class AccountsResponses {
         }
     }
 
-    /** A wallet with its holder and its ledger account; the wallet's status is the account's. */
+    /**
+     * A wallet with its holder and its ledger account; the wallet's status is the account's, and its
+     * balance is the account's balance.
+     */
     public record WalletResponse(UUID id, String currency, AccountStatus status, HolderResponse holder,
             AccountResponse account, Instant createdAt, Instant closedAt) {
 
-        static WalletResponse of(WalletView view) {
+        static WalletResponse of(WalletWithBalance described) {
+            WalletView view = described.wallet();
             return new WalletResponse(view.id(), view.currency(), view.status(), HolderResponse.of(view.holder()),
-                    AccountResponse.of(view.account()), view.createdAt(), view.closedAt());
+                    AccountResponse.of(view.account(), described.balance(), null), view.createdAt(), view.closedAt());
         }
     }
 

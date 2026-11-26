@@ -16,6 +16,11 @@ public enum AccountType {
         return Codes.of(this);
     }
 
+    /** Debit for assets and expenses, credit for the rest; the database derives the same column. */
+    public NormalSide normalSide() {
+        return this == ASSET || this == EXPENSE ? NormalSide.DEBIT : NormalSide.CREDIT;
+    }
+
     @JsonCreator
     public static AccountType fromCode(String code) {
         return Codes.parse(AccountType.class, code);

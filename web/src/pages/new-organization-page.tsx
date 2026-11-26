@@ -10,6 +10,7 @@ import { Card, CardBody } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
+import { useIdempotencyKey } from '@/lib/idempotency'
 import { problemMessage } from '@/lib/problems'
 import { queryKeys } from '@/lib/queries'
 import type { Organization } from '@/lib/types'
@@ -20,10 +21,13 @@ export function NewOrganizationPage() {
   const queryClient = useQueryClient()
   const { select } = useActiveOrganization()
   const [name, setName] = useState('')
+  const idempotency = useIdempotencyKey()
 
   const create = useMutation({
-    mutationFn: (body: { name: string }) => api<Organization>('/organizations', { method: 'POST', body }),
+    mutationFn: (body: { name: string }) =>
+      api<Organization>('/organizations', { method: 'POST', body, idempotencyKey: idempotency.keyFor(body) }),
     onSuccess: async (organization) => {
+      idempotency.renew()
       select(organization.id)
       await queryClient.invalidateQueries({ queryKey: queryKeys.me })
       void navigate('/organization')

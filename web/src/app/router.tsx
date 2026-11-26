@@ -1,7 +1,10 @@
 import { createBrowserRouter } from 'react-router'
 import { AccountsPage } from '@/pages/accounts-page'
+import { EntriesPage } from '@/pages/entries-page'
+import { EntryPage } from '@/pages/entry-page'
 import { HomePage } from '@/pages/home-page'
 import { LoginPage } from '@/pages/login-page'
+import { NewEntryPage } from '@/pages/new-entry-page'
 import { NewOrganizationPage } from '@/pages/new-organization-page'
 import { NotFoundPage } from '@/pages/not-found-page'
 import { OrganizationPage } from '@/pages/organization-page'
@@ -20,6 +23,9 @@ export const router = createBrowserRouter([
       { path: 'accounts', element: <AccountsPage /> },
       { path: 'wallets', element: <WalletsPage /> },
       { path: 'wallets/:walletId', element: <WalletPage /> },
+      { path: 'entries', element: <EntriesPage /> },
+      { path: 'entries/new', element: <NewEntryPage /> },
+      { path: 'entries/:entryId', element: <EntryPage /> },
       { path: 'organization', element: <OrganizationPage /> },
       { path: 'organizations/new', element: <NewOrganizationPage /> },
       { path: '*', element: <NotFoundPage /> },

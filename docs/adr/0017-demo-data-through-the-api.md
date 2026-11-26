@@ -1,6 +1,6 @@
 # 17. Demo data: people by SQL, everything with ledger rules through the API
 
-- Status: accepted; supersedes [ADR 12](0012-demo-data.md)
+- Status: superseded by [ADR 20](0020-demo-data-loader-in-a-container.md); it superseded [ADR 12](0012-demo-data.md)
 - Date: 2026-11-26
 
 ## Context

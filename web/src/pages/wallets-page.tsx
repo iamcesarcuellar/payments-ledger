@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
+import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
@@ -14,6 +15,7 @@ import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { ApiError, api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
+import { useIdempotencyKey } from '@/lib/idempotency'
 import { problemMessage } from '@/lib/problems'
 import { queryKeys, useCurrencies, useWallets, type WalletFilters } from '@/lib/queries'
 import {
@@ -139,6 +141,7 @@ function Wallets({ organization }: { organization: Organization }) {
                   <th scope="col" className="py-2 pr-4 font-medium">{t('wallets.columns.currency')}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{t('wallets.columns.account')}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{t('wallets.columns.status')}</th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('wallets.columns.balance')}</th>
                   <th scope="col" className="py-2 pr-6 font-medium">{t('wallets.columns.createdAt')}</th>
                 </tr>
               </thead>
@@ -156,6 +159,11 @@ function Wallets({ organization }: { organization: Organization }) {
                     <td className="py-2.5 pr-4 font-mono text-xs">{wallet.account.code}</td>
                     <td className="py-2.5 pr-4">
                       <StatusBadge status={wallet.status} />
+                    </td>
+                    <td className="py-2.5 pr-4 text-right">
+                      {wallet.account.balance !== null && (
+                        <Money organizationId={organization.id} amount={wallet.account.balance.balance} currency={wallet.currency} />
+                      )}
                     </td>
                     <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600">{formatDate(wallet.createdAt, i18n.language)}</td>
                   </tr>
@@ -200,10 +208,13 @@ function NewWalletForm({
   const [name, setName] = useState('')
   const [externalReference, setExternalReference] = useState('')
   const [currency, setCurrency] = useState('COP')
+  const idempotency = useIdempotencyKey()
 
   const create = useMutation({
-    mutationFn: (body: CreateWalletBody) => api<Wallet>('/wallets', { method: 'POST', body, organizationId: organization.id }),
+    mutationFn: (body: CreateWalletBody) =>
+      api<Wallet>('/wallets', { method: 'POST', body, organizationId: organization.id, idempotencyKey: idempotency.keyFor(body) }),
     onSuccess: async (wallet) => {
+      idempotency.renew()
       await queryClient.invalidateQueries({ queryKey: queryKeys.wallets(organization.id) })
       void navigate(`/wallets/${wallet.id}`)
     },

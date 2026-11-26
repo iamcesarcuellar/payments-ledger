@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import type { Account } from './types'
+import type { Account, LineAccount } from './types'
 
 /** Wallet groups hold only the accounts that wallets create; nothing else may be created inside them. */
 export const WALLET_GROUP_PURPOSES: readonly string[] = ['customer_wallets', 'merchant_wallets']
@@ -10,6 +10,14 @@ export function accountName(t: TFunction, account: Account): string {
     return t(`accountPurposes.${account.purpose}`)
   }
   return account.name
+}
+
+/** The same rule for the account of a line, which arrives without the rest of the account. */
+export function lineAccountName(t: TFunction, account: LineAccount): string {
+  if (account.origin === 'system' && account.purpose !== null) {
+    return t(`accountPurposes.${account.purpose}`)
+  }
+  return account.name ?? account.id
 }
 
 export interface AccountNode {

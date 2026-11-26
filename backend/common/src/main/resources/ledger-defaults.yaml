@@ -9,6 +9,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  jackson:
+    deserialization:
+      # Amounts are integers: 10.5 where an integer is expected is an error, never a truncated 10.
+      accept-float-as-int: false
   web:
     error:
       whitelabel:
@@ -27,6 +31,9 @@ logging:
     org.apache.kafka: WARN
 
 ledger:
+  idempotency:
+    # How long a key is honoured after its first use (ADR 24); the worker deletes it afterwards.
+    key-lifetime: 24h
   telemetry:
     # Off unless the observability container is running: nothing is exported and nothing complains.
     export-enabled: ${TELEMETRY_EXPORT_ENABLED:false}

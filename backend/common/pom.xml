@@ -13,7 +13,7 @@
 
     <artifactId>common</artifactId>
     <name>common</name>
-    <description>Cross-cutting platform shared by every service: errors, identifiers, telemetry and logging.</description>
+    <description>Cross-cutting platform shared by every service: errors, identifiers, idempotency, telemetry and logging.</description>
 
     <dependencies>
         <dependency>
@@ -35,6 +35,15 @@
         <dependency>
             <groupId>io.opentelemetry.instrumentation</groupId>
             <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+        </dependency>
+        <!--
+            The idempotency store writes with JdbcClient. Optional, so that a service without a database
+            (the rail simulator) does not inherit it; the store switches itself off where it is missing.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+            <optional>true</optional>
         </dependency>
     </dependencies>
 </project>

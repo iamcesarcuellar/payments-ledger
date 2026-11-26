@@ -12,6 +12,7 @@ import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
+import { useIdempotencyKey } from '@/lib/idempotency'
 import { problemMessage } from '@/lib/problems'
 import { queryKeys, useMe, useMembers } from '@/lib/queries'
 import { ROLES, type Member, type Organization, type Role } from '@/lib/types'
@@ -217,11 +218,18 @@ function AddMemberForm({
   const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Role>('viewer')
+  const idempotency = useIdempotencyKey()
 
   const add = useMutation({
     mutationFn: (body: { email: string; role: Role }) =>
-      api<Member>('/organization/members', { method: 'POST', body, organizationId: organization.id }),
+      api<Member>('/organization/members', {
+        method: 'POST',
+        body,
+        organizationId: organization.id,
+        idempotencyKey: idempotency.keyFor(body),
+      }),
     onSuccess: async () => {
+      idempotency.renew()
       setEmail('')
       await onAdded()
     },

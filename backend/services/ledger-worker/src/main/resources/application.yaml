@@ -20,3 +20,16 @@ management:
       group:
         readiness:
           include: readinessState,db,kafka
+
+ledger:
+  balances:
+    folding:
+      # The worker folds the deltas of balances that entries do not update in place (ADR 22).
+      enabled: true
+      interval: PT1S
+      batch-size: 500
+  idempotency:
+    purge:
+      # Expired idempotency keys are deleted here, never by the API (ADR 24).
+      enabled: true
+      interval: PT5M

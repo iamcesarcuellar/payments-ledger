@@ -37,9 +37,9 @@ Option 3.
   its organization; other modules find it through the `SystemAccounts` interface, never by code or
   name. System accounts carry no balance constraint (the busiest ones must never make the ledger
   wait), are always active and cannot be changed through the API. Only they are roots.
-- **Codes.** Unique per organization. Four-digit codes (`1105`) are reserved to system accounts by a
+- **Codes.** Unique per organization. Four-digit codes (`1100`) are reserved to system accounts by a
   check constraint. Accounts an organization creates take their parent's code, a dot and a segment
-  (`5000.TRAVEL`); wallet accounts take their group's code and a number (`2105.0000001`). A system
+  (`5000.TRAVEL`); wallet accounts take their group's code and a number (`2100.0000001`). A system
   account added later can therefore never collide with an existing account.
 - **Lifecycle.** Accounts are never deleted: they are closed and may be reopened. A trigger refuses
   deletes and lets only the name and the status change. A group closes only once every account inside

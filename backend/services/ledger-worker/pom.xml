@@ -13,12 +13,17 @@
 
     <artifactId>ledger-worker</artifactId>
     <name>ledger-worker</name>
-    <description>Event consumers: projections, webhooks, reconciliation, sealing and expiries.</description>
+    <description>Background work: balance folding, expiries, and later the event consumers (projections, webhooks, reconciliation, sealing).</description>
 
     <dependencies>
         <dependency>
             <groupId>com.iamcesarcuellar.ledger</groupId>
             <artifactId>common</artifactId>
+        </dependency>
+        <!-- For its background jobs only (folding balance deltas); the worker serves no API. -->
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>ledger</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

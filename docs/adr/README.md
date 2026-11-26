@@ -22,5 +22,14 @@ supersedes the old one.
 | [14](0014-chart-of-accounts-model.md) | Chart of accounts: five classes, groups and posting accounts, system purposes, reserved codes | Accepted |
 | [15](0015-wallets-are-ledger-accounts.md) | Wallets are ledger accounts, numbered by a per-organization counter | Accepted |
 | [16](0016-starter-chart-with-the-organization.md) | The starter chart is written with the organization; a versioned catalogue upgrades old charts | Accepted |
-| [17](0017-demo-data-through-the-api.md) | Demo data: people by SQL, everything with ledger rules through the API | Accepted |
+| [17](0017-demo-data-through-the-api.md) | Demo data: people by SQL, everything with ledger rules through the API | Superseded by 20 |
 | [18](0018-cursor-pagination.md) | Cursor pagination and trigram search for long lists | Accepted |
+| [19](0019-starter-chart-codes-follow-no-official-catalogue.md) | The starter chart's codes follow no official catalogue | Accepted |
+| [20](0020-demo-data-loader-in-a-container.md) | Demo data loaded by a dependency-free script in a one-off container | Accepted |
+| [21](0021-journal-entry-model.md) | Journal entries: balanced, numbered lines that the database checks and never lets change | Accepted |
+| [22](0022-balances-and-hot-accounts.md) | Balances: updated in place where they may not go negative, folded from deltas everywhere else | Accepted |
+| [23](0023-lock-order.md) | One lock order for entries, closing and reopening | Accepted |
+| [24](0024-idempotency-by-header-and-fingerprint.md) | Idempotency by header and fingerprint, stored with the effect | Accepted |
+| [25](0025-money-in-integers.md) | Money in integers of the minor unit, with limits that fit a JSON number | Accepted |
+| [26](0026-accounts-and-ledger-seams.md) | Accounts and the ledger meet through what accounts declares | Accepted |
+| [27](0027-worker-runs-module-jobs.md) | The worker runs the modules' background jobs and serves no API | Accepted |
