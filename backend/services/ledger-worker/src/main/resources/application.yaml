@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: ledger-worker
+  config:
+    import: classpath:ledger-defaults.yaml
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ledger
+    hikari:
+      pool-name: ledger-worker
+      maximum-pool-size: 5
+  kafka:
+    bootstrap-servers: localhost:9092
+    admin:
+      auto-create: false
+
+management:
+  endpoint:
+    health:
+      show-details: always
+      group:
+        readiness:
+          include: readinessState,db,kafka

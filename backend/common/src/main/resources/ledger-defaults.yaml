@@ -1,0 +1,81 @@
+# Defaults shared by every service, imported by each application.yaml.
+# Keys defined here are not repeated in the services: an imported file wins over the one importing it.
+spring:
+  main:
+    banner-mode: "off"
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  web:
+    error:
+      whitelabel:
+        enabled: false
+
+server:
+  port: 8080
+  shutdown: graceful
+
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    root: INFO
+    org.apache.kafka: WARN
+
+ledger:
+  telemetry:
+    # Off unless the observability container is running: nothing is exported and nothing complains.
+    export-enabled: ${TELEMETRY_EXPORT_ENABLED:false}
+    otlp-endpoint: ${TELEMETRY_OTLP_ENDPOINT:http://localhost:4318}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-components: always
+  observations:
+    conventions: open-telemetry
+    # The security filter chain adds several spans to every request without telling much.
+    enable:
+      spring.security: false
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      enabled: ${ledger.telemetry.export-enabled}
+  logging:
+    export:
+      enabled: ${ledger.telemetry.export-enabled}
+  otlp:
+    metrics:
+      export:
+        enabled: ${ledger.telemetry.export-enabled}
+        url: ${ledger.telemetry.otlp-endpoint}/v1/metrics
+        step: 15s
+  opentelemetry:
+    resource-attributes:
+      "[service.namespace]": payments-ledger
+      "[deployment.environment.name]": local
+    tracing:
+      export:
+        otlp:
+          endpoint: ${ledger.telemetry.otlp-endpoint}/v1/traces
+    logging:
+      export:
+        otlp:
+          endpoint: ${ledger.telemetry.otlp-endpoint}/v1/logs
+
+# JDBC spans: one per statement, with the SQL text but never the bound parameter values.
+jdbc:
+  includes: query
+  datasource-proxy:
+    include-parameter-values: false

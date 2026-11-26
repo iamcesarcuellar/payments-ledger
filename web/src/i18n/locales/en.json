@@ -1,0 +1,127 @@
+{
+  "app": {
+    "name": "payments-ledger",
+    "loading": "Loading…"
+  },
+  "demo": {
+    "notice": "Demo environment. Every organization, person and figure here is synthetic.",
+    "credentials": "Try {{email}} with the password “{{password}}”.",
+    "badge": "Synthetic demo data"
+  },
+  "auth": {
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "displayName": "Your name",
+      "organizationName": "Organization name"
+    },
+    "passwordHint": "At least 8 characters.",
+    "login": {
+      "title": "Sign in",
+      "subtitle": "Use the email and password of your account.",
+      "submit": "Sign in",
+      "submitting": "Signing in…",
+      "noAccount": "No account yet?",
+      "register": "Create one"
+    },
+    "register": {
+      "title": "Create your account",
+      "subtitle": "You will be the owner of a new organization.",
+      "submit": "Create account",
+      "submitting": "Creating account…",
+      "haveAccount": "Already have an account?",
+      "login": "Sign in"
+    }
+  },
+  "nav": {
+    "main": "Main navigation",
+    "overview": "Overview",
+    "organization": "Organization"
+  },
+  "organizationSwitcher": {
+    "label": "Switch organization",
+    "none": "No organization",
+    "create": "New organization"
+  },
+  "userMenu": {
+    "label": "Account menu",
+    "signedInAs": "Signed in as {{email}}",
+    "signOut": "Sign out"
+  },
+  "home": {
+    "title": "Overview",
+    "emptyTitle": "Nothing to show yet",
+    "emptyBody": "This organization has no ledger activity yet. Accounts, balances and payments will appear here once they exist.",
+    "yourRole": "Your role"
+  },
+  "noOrganization": {
+    "title": "You do not belong to any organization",
+    "body": "Create one to get started, or ask an owner or admin to add you to theirs.",
+    "create": "Create an organization"
+  },
+  "organization": {
+    "title": "Organization",
+    "details": "Details",
+    "name": "Name",
+    "createdAt": "Created on {{date}}",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Name saved.",
+    "members": "Members",
+    "membersHint": "People who can sign in to this organization, and what their role lets them do.",
+    "columns": {
+      "member": "Member",
+      "role": "Role",
+      "joinedAt": "Joined",
+      "actions": "Actions"
+    },
+    "you": "You",
+    "roleOf": "Role of {{name}}",
+    "remove": "Remove",
+    "removeConfirm": "Remove {{name}} from {{organization}}?",
+    "addMember": "Add a member",
+    "addMemberHint": "The person must already have an account.",
+    "add": "Add",
+    "adding": "Adding…"
+  },
+  "newOrganization": {
+    "title": "New organization",
+    "subtitle": "You will be its owner and can invite others afterwards.",
+    "submit": "Create organization",
+    "submitting": "Creating…",
+    "cancel": "Cancel"
+  },
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "operator": "Operator",
+    "viewer": "Viewer"
+  },
+  "problems": {
+    "unknown": "Something went wrong. Please try again.",
+    "network": "The server could not be reached. Check your connection and try again.",
+    "invalid-request": "Some fields are not valid. Check them and try again.",
+    "malformed-request": "The request could not be read.",
+    "internal-error": "Something went wrong on our side. Please try again.",
+    "authentication-required": "Your session has ended. Sign in again.",
+    "invalid-credentials": "The email or the password is not correct.",
+    "csrf-token-invalid": "The page was open for too long. Reload it and try again.",
+    "access-denied": "You are not allowed to do that.",
+    "permission-denied": "Your role in this organization does not allow that.",
+    "organization-required": "Choose an organization first.",
+    "organization-not-found": "That organization is not available to you.",
+    "email-already-registered": "An account with that email already exists.",
+    "password-too-long": "That password is too long.",
+    "user-not-registered": "Nobody has an account with that email yet.",
+    "already-a-member": "That person already belongs to this organization.",
+    "member-not-found": "That person is no longer a member.",
+    "last-owner": "An organization always keeps at least one owner.",
+    "http-404": "Not found.",
+    "http-405": "That action is not available."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page you asked for does not exist.",
+    "back": "Go to the overview"
+  }
+}

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        Pinned versions live here and only here: Spring Boot in the parent element just below,
+        everything else in the properties block that follows it. Modules never declare versions.
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.iamcesarcuellar.ledger</groupId>
+    <artifactId>payments-ledger</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>payments-ledger</name>
+    <description>Double-entry ledger and payments engine with a simulated instant-payment rail.</description>
+    <url>https://github.com/iamcesarcuellar/payments-ledger</url>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/license/mit</url>
+        </license>
+    </licenses>
+
+    <properties>
+        <!-- Platform -->
+        <java.version>25</java.version>
+        <!-- Kafka clients match the broker version used by the local stack -->
+        <kafka.version>4.4.0</kafka.version>
+
+        <!-- Libraries not managed by Spring Boot -->
+        <springdoc.version>3.2.1</springdoc.version>
+        <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
+        <opentelemetry-instrumentation.version>2.34.0-alpha</opentelemetry-instrumentation.version>
+
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    </properties>
+
+    <modules>
+        <module>common</module>
+        <module>domain/identity</module>
+        <module>domain/accounts</module>
+        <module>domain/ledger</module>
+        <module>domain/payments</module>
+        <module>domain/payouts</module>
+        <module>domain/pricing</module>
+        <module>domain/reconciliation</module>
+        <module>domain/webhooks</module>
+        <module>services/ledger-api</module>
+        <module>services/ledger-worker</module>
+        <module>services/rail-simulator</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.iamcesarcuellar.ledger</groupId>
+                <artifactId>common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.iamcesarcuellar.ledger</groupId>
+                <artifactId>identity</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+                <version>${springdoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ttddyy.observation</groupId>
+                <artifactId>datasource-micrometer-spring-boot</artifactId>
+                <version>${datasource-micrometer.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.opentelemetry.instrumentation</groupId>
+                <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+                <version>${opentelemetry-instrumentation.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: rail-simulator
+  config:
+    import: classpath:ledger-defaults.yaml
+
+management:
+  endpoint:
+    health:
+      show-details: always

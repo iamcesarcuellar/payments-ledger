@@ -1,0 +1,14 @@
+# Build output
+target/
+dist/
+node_modules/
+*.tsbuildinfo
+
+# Editors and operating systems
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Local environment overrides
+.env

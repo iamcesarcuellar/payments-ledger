@@ -1,0 +1,190 @@
+name: payments-ledger
+
+# Base images. Their tags are pinned here and nowhere else; the Dockerfiles receive them as build arguments.
+x-base-images:
+  java-jdk: &java-jdk-image eclipse-temurin:25.0.5.1_2-jdk-alpine-3.24
+  java-jre: &java-jre-image eclipse-temurin:25.0.5.1_2-jre-alpine-3.24
+  node: &node-image node:26.13.1-alpine3.24
+  web-server: &web-server-image nginx:1.30.8-alpine3.24-slim
+  postgres: &postgres-image postgres:18.7-alpine3.24
+  kafka: &kafka-image apache/kafka:4.4.0
+  observability: &observability-image grafana/otel-lgtm:0.41.1
+
+# Settings shared by the three Java services.
+x-java-environment: &java-environment
+  TZ: UTC
+  # The heap follows the container memory limit; the rest is left for metaspace, threads and buffers.
+  JAVA_OPTS: >-
+    -XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=25 -XX:+UseCompactObjectHeaders
+    -XX:+ExitOnOutOfMemoryError -Duser.timezone=UTC
+  # Telemetry leaves the services only while the observability profile is up (make obs-up).
+  TELEMETRY_EXPORT_ENABLED: ${LEDGER_TELEMETRY:-false}
+  TELEMETRY_OTLP_ENDPOINT: http://observability:4318
+
+x-java-healthcheck: &java-healthcheck
+  test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health/readiness"]
+  interval: 10s
+  timeout: 3s
+  retries: 3
+  start_period: 120s
+  start_interval: 2s
+
+x-database-environment: &database-environment
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledger
+  SPRING_DATASOURCE_USERNAME: ledger
+  SPRING_DATASOURCE_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger-local-only}
+
+services:
+  postgres:
+    image: *postgres-image
+    restart: "no"
+    mem_limit: 512m
+    memswap_limit: 512m
+    environment:
+      POSTGRES_DB: ledger
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger-local-only}
+      TZ: UTC
+      PGTZ: UTC
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC", "-c", "shared_buffers=128MB", "-c", "max_connections=60"]
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ledger", "-d", "ledger"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
+
+  kafka:
+    image: *kafka-image
+    restart: "no"
+    mem_limit: 768m
+    memswap_limit: 768m
+    environment:
+      CLUSTER_ID: HHBpBMJJTcO9SAEF6J7h6Q
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms192m -Xmx384m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "9092"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
+
+  api:
+    build:
+      context: ./backend
+      args:
+        JDK_IMAGE: *java-jdk-image
+        JRE_IMAGE: *java-jre-image
+        SERVICE: ledger-api
+    restart: "no"
+    mem_limit: 768m
+    memswap_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: [*java-environment, *database-environment]
+      # The local stack is plain HTTP on 127.0.0.1; every other environment keeps secure cookies.
+      LEDGER_IDENTITY_SESSION_COOKIE_SECURE: "false"
+    ports:
+      - "127.0.0.1:8700:8080"
+    healthcheck: *java-healthcheck
+
+  worker:
+    build:
+      context: ./backend
+      args:
+        JDK_IMAGE: *java-jdk-image
+        JRE_IMAGE: *java-jre-image
+        SERVICE: ledger-worker
+    restart: "no"
+    mem_limit: 512m
+    memswap_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment:
+      <<: [*java-environment, *database-environment]
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    healthcheck: *java-healthcheck
+
+  simulator:
+    build:
+      context: ./backend
+      args:
+        JDK_IMAGE: *java-jdk-image
+        JRE_IMAGE: *java-jre-image
+        SERVICE: rail-simulator
+    restart: "no"
+    mem_limit: 384m
+    memswap_limit: 384m
+    environment:
+      <<: *java-environment
+    ports:
+      - "127.0.0.1:8702:8080"
+    healthcheck: *java-healthcheck
+
+  web:
+    build:
+      context: ./web
+      args:
+        NODE_IMAGE: *node-image
+        WEB_SERVER_IMAGE: *web-server-image
+    restart: "no"
+    mem_limit: 64m
+    memswap_limit: 64m
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8701:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  observability:
+    image: *observability-image
+    profiles: ["observability"]
+    restart: "no"
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    ports:
+      - "127.0.0.1:8703:3000"
+    healthcheck:
+      interval: 10s
+      start_period: 120s
+      start_interval: 2s
+
+volumes:
+  postgres-data:
+  kafka-data:

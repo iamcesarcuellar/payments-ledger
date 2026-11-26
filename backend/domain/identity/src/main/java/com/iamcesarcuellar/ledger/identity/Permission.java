@@ -1,0 +1,27 @@
+package com.iamcesarcuellar.ledger.identity;
+
+import com.fasterxml.jackson.annotation.JsonValue;
+import java.util.Locale;
+
+/**
+ * Something a member may do inside the active organization. Granted to roles in {@link RolePermissions};
+ * the API lists each member's permissions so that interfaces never keep a copy of that table.
+ */
+public enum Permission {
+    /** See the organization and its settings. */
+    ORGANIZATION_VIEW,
+    /** Change the organization's name. */
+    ORGANIZATION_RENAME,
+    /** See who belongs to the organization and with which role. */
+    MEMBERS_VIEW,
+    /** Add members, change their role and remove them. */
+    MEMBERS_MANAGE,
+    /** Grant the owner role, or change or remove a member who is an owner. */
+    OWNERSHIP_MANAGE;
+
+    /** The stable value used in the API, for example {@code members.manage}. */
+    @JsonValue
+    public String code() {
+        return name().toLowerCase(Locale.ROOT).replace('_', '.');
+    }
+}

@@ -1,0 +1,39 @@
+package com.iamcesarcuellar.ledger.identity;
+
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Set;
+
+/** The one place where each role's permissions are defined. */
+public final class RolePermissions {
+
+    private static final Map<Role, Set<Permission>> GRANTS = new EnumMap<>(Role.class);
+
+    static {
+        GRANTS.put(Role.OWNER, EnumSet.allOf(Permission.class));
+        GRANTS.put(Role.ADMIN, EnumSet.of(
+                Permission.ORGANIZATION_VIEW,
+                Permission.ORGANIZATION_RENAME,
+                Permission.MEMBERS_VIEW,
+                Permission.MEMBERS_MANAGE));
+        GRANTS.put(Role.OPERATOR, EnumSet.of(
+                Permission.ORGANIZATION_VIEW,
+                Permission.MEMBERS_VIEW));
+        GRANTS.put(Role.VIEWER, EnumSet.of(
+                Permission.ORGANIZATION_VIEW,
+                Permission.MEMBERS_VIEW));
+    }
+
+    private RolePermissions() {
+    }
+
+    public static boolean grants(Role role, Permission permission) {
+        return GRANTS.get(role).contains(permission);
+    }
+
+    /** The role's permissions, in declaration order. */
+    public static Set<Permission> of(Role role) {
+        return EnumSet.copyOf(GRANTS.get(role));
+    }
+}
