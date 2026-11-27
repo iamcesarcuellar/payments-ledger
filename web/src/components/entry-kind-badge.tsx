@@ -16,6 +16,7 @@ export function EntryKindBadge({ kind }: { kind: EntryKind }) {
         (kind === 'payout_request' || kind === 'payout_settlement') && 'border-accent-600/30 bg-accent-50 text-accent-700',
         (kind === 'payout_cancellation' || kind === 'payout_rejection' || kind === 'payout_return') &&
           'border-amber-200 bg-amber-50 text-amber-800',
+        kind === 'reconciliation_adjustment' && 'border-violet-200 bg-violet-50 text-violet-800',
       )}
     >
       {t(`entryKinds.${kind}`)}

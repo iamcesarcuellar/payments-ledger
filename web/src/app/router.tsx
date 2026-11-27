@@ -18,6 +18,9 @@ import { PayoutBatchesPage } from '@/pages/payout-batches-page'
 import { PayoutPage } from '@/pages/payout-page'
 import { PayoutsPage } from '@/pages/payouts-page'
 import { PricingPage } from '@/pages/pricing-page'
+import { DifferencePage, ResolutionRedirect } from '@/pages/difference-page'
+import { ReconciliationFilePage } from '@/pages/reconciliation-file-page'
+import { ReconciliationPage } from '@/pages/reconciliation-page'
 import { RegisterPage } from '@/pages/register-page'
 import { SimulatorPage } from '@/pages/simulator-page'
 import { WalletPage } from '@/pages/wallet-page'
@@ -51,6 +54,10 @@ export const router = createBrowserRouter([
       { path: 'payouts/batches/:batchId', element: <PayoutBatchPage /> },
       { path: 'payouts/:payoutId', element: <PayoutPage /> },
       { path: 'pricing', element: <PricingPage /> },
+      { path: 'reconciliation', element: <ReconciliationPage /> },
+      { path: 'reconciliation/files/:fileId', element: <ReconciliationFilePage /> },
+      { path: 'reconciliation/differences/:differenceId', element: <DifferencePage /> },
+      { path: 'reconciliation/resolutions/:resolutionId', element: <ResolutionRedirect /> },
       { path: 'webhooks', element: <WebhooksPage /> },
       { path: 'webhooks/:webhookId', element: <WebhookPage /> },
       { path: 'simulator', element: <SimulatorPage /> },

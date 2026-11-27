@@ -1,6 +1,6 @@
 # 74. The relay keeps each key's order: lanes held while published, the confirmed prefix marked
 
-- Status: accepted
+- Status: accepted; amended by [ADR 87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md)
 - Date: 2026-11-27
 
 ## Context
@@ -44,3 +44,7 @@ Option 2.
   relay; option 3 would add Kafka transactions and still need the outbox's mark.
 - Not checked on a stack of one instance: two relay instances publishing at once, and another relay taking over the lane
   of a round the hold limit cut.
+- Amended by ADR 87: the producer's delivery timeout is derived from the round's wait and the producer's close, so the
+  producer never gives up a send while a round waits for it. What that rule does not cover is written there as what it
+  is: a batch Kafka refuses for good while it takes a later batch of the same partition leaves that key without an order
+  guarantee.

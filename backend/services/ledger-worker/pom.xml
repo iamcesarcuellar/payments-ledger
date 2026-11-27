@@ -44,6 +44,10 @@
         <!-- The webhooks consumer's intake and the sender of deliveries. -->
         <dependency>
             <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>reconciliation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
             <artifactId>webhooks</artifactId>
         </dependency>
         <dependency>

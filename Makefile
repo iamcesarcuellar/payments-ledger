@@ -62,7 +62,7 @@ projection-rebuild: ## Rebuild the movements projection from the start of its to
 projection-fingerprint: ## The movements projection's fingerprint (BEFORE=<ISO instant> for entries recorded before it)
 	@$(WORKER_OPERATION) $(WORKER_ENDPOINT)/fingerprint/$(BEFORE); echo
 
-reprocess-failed: ## Apply once what a consumer's failed topic holds (CONSUMER=movements-projection or webhooks)
+reprocess-failed: ## Apply once what a consumer's failed topic holds (CONSUMER=movements-projection, webhooks or reconciliation-movements)
 	@$(WORKER_OPERATION) --post-data='{}' $(WORKER_ENDPOINT)/reprocess/$(CONSUMER)/all; echo
 
 drill-on: ## Make a consumer refuse events on purpose, local stack only (CONSUMER=..., ORGANIZATION=<id> to narrow it)

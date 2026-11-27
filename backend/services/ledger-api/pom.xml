@@ -46,6 +46,10 @@
         </dependency>
         <dependency>
             <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>reconciliation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
             <artifactId>webhooks</artifactId>
         </dependency>
         <!--

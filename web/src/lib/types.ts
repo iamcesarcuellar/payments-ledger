@@ -29,6 +29,9 @@ export type Permission =
   | 'webhooks.view'
   | 'webhooks.manage'
   | 'events.view'
+  | 'reconciliation.view'
+  | 'reconciliation.resolve'
+  | 'reconciliation.approve'
 
 export interface User {
   id: string
@@ -168,6 +171,7 @@ export type EntryKind =
   | 'payout_settlement'
   | 'payout_rejection'
   | 'payout_return'
+  | 'reconciliation_adjustment'
 export type Side = 'debit' | 'credit'
 
 export const ENTRY_KINDS: readonly EntryKind[] = [
@@ -181,6 +185,7 @@ export const ENTRY_KINDS: readonly EntryKind[] = [
   'payout_settlement',
   'payout_rejection',
   'payout_return',
+  'reconciliation_adjustment',
 ]
 export const SIDES: readonly Side[] = ['debit', 'credit']
 
@@ -1059,4 +1064,280 @@ export interface WebhookDeliveryDetail {
   delivery: WebhookDelivery
   attempts: WebhookAttempt[]
   event: unknown
+}
+
+/** Reconciliation against the rail's settlement files. Amounts are integers of COP's minor unit. */
+export type SettlementFileStatus = 'waiting_previous' | 'validated' | 'rejected' | 'reconciled'
+
+export const SETTLEMENT_FILE_STATUSES: readonly SettlementFileStatus[] = ['waiting_previous', 'validated', 'rejected', 'reconciled']
+
+export type DifferenceType = 'missing_in_ledger' | 'missing_in_rail' | 'amount_mismatch' | 'duplicate' | 'late'
+
+export const DIFFERENCE_TYPES: readonly DifferenceType[] = [
+  'missing_in_ledger',
+  'missing_in_rail',
+  'amount_mismatch',
+  'duplicate',
+  'late',
+]
+
+export type DifferenceStatus = 'open' | 'closed'
+
+export type DifferenceClosing = 'adjusted' | 'late' | 'reversed'
+
+/** What a file's reconciliation left on it: balances at that moment, lines matched and differences opened by type. */
+export interface FilePhoto {
+  ledgerBalance: number
+  inTransit: number
+  openAmount: number
+  unexplained: number
+  matchedLines: number
+  differencesOpened: Partial<Record<DifferenceType, number>>
+}
+
+export interface SettlementFile {
+  id: string
+  messageId: string
+  sequence: number | null
+  settlementDate: string | null
+  periodFrom: string | null
+  periodTo: string | null
+  currency: string | null
+  openingBalance: number | null
+  closingBalance: number | null
+  lineCount: number | null
+  creditCount: number | null
+  creditSum: number | null
+  debitCount: number | null
+  debitSum: number | null
+  sha256: string
+  size: number
+  receivedAt: string
+  status: SettlementFileStatus
+  rejectionReason: string | null
+  validatedAt: string | null
+  reconciledAt: string | null
+  photo: FilePhoto | null
+}
+
+/** A line of a settlement file: a transfer received (credit) or a return sent (debit), and what became of it. */
+export interface SettlementFileLine {
+  lineNo: number
+  direction: Side
+  kind: 'transfer' | 'return'
+  amount: number
+  reference: string
+  endToEndId: string | null
+  originalTransactionId: string | null
+  settlementDate: string
+  bookedAt: string
+  role: 'primary' | 'duplicate' | null
+  openDifferenceId: string | null
+}
+
+export interface SettlementFileReceipt {
+  mailboxSequence: number
+  outcome: 'stored' | 'repeated' | 'conflict'
+  detail: string | null
+  receivedAt: string
+}
+
+export interface SettlementFileDetail {
+  file: SettlementFile
+  lines: SettlementFileLine[]
+  differences: ReconciliationDifference[]
+  receipts: SettlementFileReceipt[]
+}
+
+/**
+ * A difference: what the file says minus what the ledger says of one operation, as an effect on the organization's
+ * position at the rail (positive when the rail says there is more).
+ */
+export interface ReconciliationDifference {
+  id: string
+  type: DifferenceType
+  amount: number
+  currency: string
+  reference: string | null
+  fileId: string
+  status: DifferenceStatus
+  closedHow: DifferenceClosing | null
+  lateByMs: number | null
+  cause: 'rail' | 'ledger' | 'reversal' | null
+  undoesDifferenceId: string | null
+  dueAt: string
+  openedAt: string
+  closedAt: string | null
+}
+
+/** A line of the rail clearing account that formed a difference. */
+export interface ClearingLine {
+  entryId: string
+  lineNo: number
+  side: Side
+  amount: number
+  recordedAt: string
+  entryKind: EntryKind
+  reference: string | null
+}
+
+export interface AccountRef {
+  id: string
+  code: string
+  name: string
+}
+
+/** The adjusting entry a difference has: fixed by the difference, never typed. */
+export interface PlannedEntry {
+  debit: AccountRef | null
+  credit: AccountRef | null
+  amount: number
+  currency: string
+}
+
+export type ResolutionStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn' | 'cancelled'
+
+export interface Resolution {
+  id: string
+  differenceId: string
+  status: ResolutionStatus
+  amount: number
+  effect: number
+  debitAccountId: string
+  creditAccountId: string
+  proposedBy: string
+  proposedAt: string
+  proposalNote: string
+  decidedBy: string | null
+  decidedAt: string | null
+  decisionNote: string | null
+  cancelReason: 'late' | 'reversed' | null
+  entryId: string | null
+}
+
+export type DifferenceHistoryWhat = 'opened' | 'proposed' | 'approved' | 'rejected' | 'withdrawn' | 'cancelled' | 'closed'
+
+export interface DifferenceHistoryItem {
+  what: DifferenceHistoryWhat
+  actor: string
+  resolutionId: string | null
+  detail: string | null
+  at: string
+}
+
+export interface DifferenceDetail {
+  difference: ReconciliationDifference
+  fileLine: SettlementFileLine | null
+  ledgerLines: ClearingLine[]
+  entry: PlannedEntry
+  file: SettlementFile | null
+  resolutions: Resolution[]
+  history: DifferenceHistoryItem[]
+  undoes: ReconciliationDifference | null
+}
+
+/** The proof of balance: ledger balance = file closing + in transit − open differences; unexplained must be zero. */
+export interface ReconciliationProof {
+  reconciled: boolean
+  file: { id: string; sequence: number; settlementDate: string; cut: string } | null
+  ledgerBalance: number
+  closingBalance: number
+  inTransit: number
+  openDifferences: number
+  openAmount: number
+  unexplained: number
+  holds: boolean
+  currency: string
+  checkedAt: string
+}
+
+export interface MailboxRead {
+  answered: boolean
+  entries: number
+  stored: number
+  repeated: number
+  conflicts: number
+  rejected: number
+  lastSequence: number
+}
+
+/** The simulated rail's settlement day, files and differences, as the simulator's API shows them. */
+export interface SimSettlementClose {
+  settlementDate: string
+  nextDate: string
+  closedAt: string
+  files: number
+  lines: number
+  differences: number
+  repeated: boolean
+}
+
+export interface SimSettlement {
+  settlementDate: string
+  closes: number
+  lastClose: SimSettlementClose | null
+}
+
+export interface SimStatement {
+  id: string
+  participantId: string
+  sequence: number
+  settlementDate: string
+  messageId: string
+  periodFrom: string
+  periodTo: string
+  openingBalance: number
+  closingBalance: number
+  creditCount: number
+  creditSum: number
+  debitCount: number
+  debitSum: number
+  sha256: string
+  size: number
+  createdAt: string
+}
+
+export type StatementDifferenceKind = 'omitted' | 'phantom' | 'altered' | 'duplicate' | 'late'
+
+export const STATEMENT_DIFFERENCE_KINDS: readonly StatementDifferenceKind[] = ['omitted', 'phantom', 'altered', 'duplicate', 'late']
+
+export interface SimStatementDifference {
+  id: string
+  statementId: string
+  participantId: string
+  kind: StatementDifferenceKind
+  applied: boolean
+  reference: string | null
+  settlementId: string | null
+  direction: Side | null
+  settledAmount: number | null
+  fileAmount: number | null
+  lineNo: number | null
+  note: string | null
+  createdAt: string
+}
+
+export interface SimStatementRequest {
+  participantId: string
+  omitted: number
+  phantom: number
+  altered: number
+  duplicate: number
+  late: number
+  requestedAt: string | null
+}
+
+export interface SimSettlementPosition {
+  participantId: string
+  participantName: string
+  railPosition: number
+  lastFileClosing: number | null
+  lastFileSequence: number | null
+  lastFileDate: string | null
+}
+
+export interface SimMailboxFault {
+  kind: 'repeated_file'
+  mode: FaultMode
+  updatedAt: string
 }

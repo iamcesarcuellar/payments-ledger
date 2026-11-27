@@ -23,6 +23,8 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [csrf-token-invalid](#csrf-token-invalid) | 403 | The CSRF token is missing or wrong |
 | [access-denied](#access-denied) | 403 | The request is not allowed |
 | [permission-denied](#permission-denied) | 403 | The caller's role does not grant the action |
+| [own-proposal](#own-proposal) | 403 | Whoever proposed an adjustment does not approve or reject it |
+| [not-the-proposer](#not-the-proposer) | 403 | Only whoever proposed an adjustment withdraws it |
 | [organization-not-found](#organization-not-found) | 404 | No such organization is available to the caller |
 | [member-not-found](#member-not-found) | 404 | The user is not a member of the organization |
 | [account-not-found](#account-not-found) | 404 | No such account in the organization |
@@ -47,6 +49,11 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [bank-batch-not-found](#bank-batch-not-found) | 404 | Simulator: the simulated bank received no such batch |
 | [bank-fault-not-found](#bank-fault-not-found) | 404 | Simulator: the simulated bank has no fault of that kind |
 | [webhook-receiver-not-found](#webhook-receiver-not-found) | 404 | Simulator: no webhook test receiver of that name |
+| [settlement-file-not-found](#settlement-file-not-found) | 404 | No such settlement file in the organization |
+| [difference-not-found](#difference-not-found) | 404 | No such difference in the organization's reconciliation |
+| [resolution-not-found](#resolution-not-found) | 404 | No such proposed adjustment in the organization's reconciliation |
+| [rail-file-not-found](#rail-file-not-found) | 404 | Simulator: no such settlement file of the simulated rail for the participant |
+| [rail-mailbox-fault-not-found](#rail-mailbox-fault-not-found) | 404 | Simulator: the rail's mailbox has no fault of that kind |
 | [email-already-registered](#email-already-registered) | 409 | A user with that email exists |
 | [already-a-member](#already-a-member) | 409 | The user already belongs to the organization |
 | [last-owner](#last-owner) | 409 | The change would leave the organization without an owner |
@@ -79,6 +86,10 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [hold-from-operation](#hold-from-operation) | 409 | A hold that comes from an operation is resolved only by that operation |
 | [entry-from-operation](#entry-from-operation) | 409 | An entry an operation recorded is undone only by that operation |
 | [webhook-not-active](#webhook-not-active) | 409 | The webhook destination is paused or disabled for this action |
+| [not-a-rail-participant](#not-a-rail-participant) | 409 | The organization is no participant of the rail yet: it has no settlement file |
+| [difference-not-open](#difference-not-open) | 409 | Only an open difference takes a proposed adjustment |
+| [resolution-pending](#resolution-pending) | 409 | The difference has a proposed adjustment waiting for its decision |
+| [resolution-not-pending](#resolution-not-pending) | 409 | The proposed adjustment was decided or cancelled already |
 | [rail-end-to-end-id-reused](#rail-end-to-end-id-reused) | 409 | Simulator: an end-to-end identifier used again with other content |
 | [rail-key-taken](#rail-key-taken) | 409 | Simulator: the key belongs to another account of the directory |
 | [bank-file-conflict](#bank-file-conflict) | 409 | Simulator: the simulated bank has a file with that message and other content |
@@ -119,7 +130,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [payout-destination-inactive](#payout-destination-inactive) | 422 | The destination was deactivated |
 | [payout-amount-out-of-range](#payout-amount-out-of-range) | 422 | A payout is from COP 1,000 to COP 50,000,000 |
 | [webhook-url-invalid](#webhook-url-invalid) | 422 | A webhook destination is an absolute http or https URL |
-| [webhook-event-type-not-offered](#webhook-event-type-not-offered) | 422 | Webhooks take the events of payments, returns, refunds and payouts only |
+| [webhook-event-type-not-offered](#webhook-event-type-not-offered) | 422 | Webhooks take the events of payments, returns, refunds, payouts and reconciliation only |
 | [rail-qr-code-invalid](#rail-qr-code-invalid) | 422 | Simulator: the content is not a payable QR code of the simulated rail |
 | [internal-error](#internal-error) | 500 | An unexpected failure, logged on the server |
 | [rail-unavailable](#rail-unavailable) | 503 | The rail did not answer; the ledger settles the operation with it on its own |
@@ -528,7 +539,8 @@ member says which). Cancelling a cancelled key answers it as it is.
 
 The instant-payment rail did not answer in time. Nothing was left half-done: a key the rail may have registered is
 taken out of its directory, and an operation it may have settled is asked about and completed by the ledger on its
-own. Try again in a moment.
+own. Try again in a moment. Reading the mailbox now (`POST /api/v1/reconciliation/mailbox/read`) answers it too when the
+rail does not answer; the worker reads every mailbox again on its own.
 
 ### rail-signature-invalid
 
@@ -703,7 +715,7 @@ point at is not restricted yet.
 
 ### webhook-event-type-not-offered
 
-A destination takes the events of payments, their returns, refunds and payouts (`GET /api/v1/webhooks/event-types` lists
+A destination takes the events of payments, their returns, refunds, payouts and reconciliation (`GET /api/v1/webhooks/event-types` lists
 them); movements and holds are not offered, and a type that is not in the catalogue of events is refused. The
 `eventTypes` member lists the types that were refused. Nothing was created.
 
@@ -711,6 +723,58 @@ them); movements and holds are not offered, and a type that is not in the catalo
 
 The simulator's own API: no webhook test receiver has that name. Giving a receiver its secret
 (`PUT /api/v1/webhook-receivers/<name>`) creates it.
+
+### settlement-file-not-found
+
+No settlement file of the organization has that identifier: the reconciliation's files are those taken from the
+organization's mailbox at the rail.
+
+### difference-not-found
+
+No difference of the organization's reconciliation has that identifier.
+
+### resolution-not-found
+
+No proposed adjustment of the organization's reconciliation has that identifier.
+
+### own-proposal
+
+Whoever proposed an adjustment never approves or rejects it: another member with `reconciliation.approve` decides it, and
+the database refuses a resolution decided by its proposer too. The `resolutionId` member names it. An organization with a
+single member cannot approve anything. Nothing changed.
+
+### not-the-proposer
+
+Only the member who proposed an adjustment withdraws it, while it is pending. The `resolutionId` member names it.
+
+### not-a-rail-participant
+
+`POST /api/v1/reconciliation/mailbox/read`: the organization is not a participant of the simulated rail yet, so the rail
+has no mailbox and no settlement file for it. It becomes one with its first payment key.
+
+### difference-not-open
+
+Only an open difference takes a proposed adjustment. The `differenceId` member names it and `closedHow` says how it
+closed: `adjusted`, `late` or `reversed`. Nothing was proposed.
+
+### resolution-pending
+
+The difference has a proposed adjustment waiting for another member's decision; it takes another once that one is
+rejected or withdrawn. The `differenceId` and `resolutionId` members name them. Nothing was proposed.
+
+### resolution-not-pending
+
+The proposed adjustment was approved, rejected, withdrawn, or cancelled because its difference closed on its own (late or
+reversed). The `resolutionStatus` member says which; `resolutionId` names it. Nothing changed.
+
+### rail-file-not-found
+
+The simulator: no settlement file of the simulated rail has that identifier, for the participant that asks (its mailbox
+lists its own files) or in the simulator's own API.
+
+### rail-mailbox-fault-not-found
+
+The simulator's own API: the rail's mailbox has one fault, `repeated_file`.
 
 ### internal-error
 

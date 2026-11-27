@@ -1,7 +1,8 @@
 // Synthetic demo data with ledger rules: the demo organizations, their members, their wallets, their
 // journal entries, their holds, their payment keys, their prices, the payments of the simulated instant-payment
-// rail and a refund, and payouts through the simulated bank, created through the API as the demo owner (and through
-// the simulator's own API) so that the same rules apply to them as to everything else. The people come first from
+// rail and a refund, payouts through the simulated bank, and three days of reconciliation against the rail's
+// settlement files, created through the API as the demo owner and its members (and through the simulator's own API)
+// so that the same rules apply to them as to everything else. The people come first from
 // demo-data.sql. Every name, document, address, phone number, email address, bank account and figure is fictional;
 // the destination banks are the simulator's fictitious ones; the story is set in Medellín. The rates are examples.
 //
@@ -13,17 +14,19 @@
 // version only when the one in force differs, each rail payment has a fixed end-to-end identifier (the rail
 // answers the same transfer again), a payment is returned only while it is completed and refunded only while it has
 // no refund, each deposit at the bank has a fixed reference, destinations and payouts are found before they are
-// asked for, the bank's day is closed only while a demo payout waits for it, and the webhook destination is found by
-// its address before it is created (its secret goes to the simulator's test receiver only when the receiver lacks one).
+// asked for, the bank's day is closed only while a demo payout waits for it, the webhook destination is found by
+// its address before it is created (its secret goes to the simulator's test receiver only when the receiver lacks one),
+// the rail's day is closed only while the marketplace's settlement files show that day has not been, and each
+// proposal and decision of an adjustment is made only once.
 
 const API = `${process.env.LEDGER_PANEL_URL ?? 'http://web:8080'}/api/v1`
 const cookies = new Map()
 
-/** One request with the session cookies, the CSRF token and, when given, the organization and the key. */
-async function request(method, path, { body, organization, key } = {}) {
+/** One request with a session's cookies, the CSRF token and, when given, the organization and the key. */
+async function send(jar, method, path, { body, organization, key } = {}) {
   const headers = { Accept: 'application/json' }
-  if (cookies.has('XSRF-TOKEN')) headers['X-XSRF-TOKEN'] = cookies.get('XSRF-TOKEN')
-  if (cookies.size > 0) headers.Cookie = [...cookies].map(([name, value]) => `${name}=${value}`).join('; ')
+  if (jar.has('XSRF-TOKEN')) headers['X-XSRF-TOKEN'] = jar.get('XSRF-TOKEN')
+  if (jar.size > 0) headers.Cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (organization !== undefined) headers['Organization-Id'] = organization
   if (key !== undefined) headers['Idempotency-Key'] = `"${key}"`
@@ -34,13 +37,27 @@ async function request(method, path, { body, organization, key } = {}) {
     const name = pair.slice(0, separator).trim()
     const value = pair.slice(separator + 1).trim()
     if (value === '' || attributes.some((attribute) => /^\s*max-age=0\s*$/i.test(attribute))) {
-      cookies.delete(name)
+      jar.delete(name)
     } else {
-      cookies.set(name, value)
+      jar.set(name, value)
     }
   }
   const text = await response.text()
   return { status: response.status, body: text === '' ? undefined : JSON.parse(text) }
+}
+
+/** A request as the demo owner. */
+async function request(method, path, options = {}) {
+  return send(cookies, method, path, options)
+}
+
+/** Another demo member's session, with cookies of its own, signed in once. */
+async function memberSession(email) {
+  const jar = new Map()
+  const call = (method, path, options = {}) => send(jar, method, path, options)
+  expect(await call('GET', '/auth/csrf'), 204)
+  expect(await call('POST', '/auth/login', { body: { email, password: 'password' } }), 200)
+  return call
 }
 
 /** The body of an answer with the wanted status; a 409 of the tolerated type means the record exists already. */
@@ -399,7 +416,162 @@ async function main() {
 
   await payoutsAndRefunds(walletCompany, marketplace)
 
+  await reconciliation(walletCompany, marketplace)
+
   expect(await request('POST', '/auth/logout'), 204)
+}
+
+/**
+ * Before the rail's first settlement file, the entries that were recorded by hand on the rail's clearing account (1100)
+ * of the two demo organizations, when no rail was connected yet, are put right: each top-up and each sale came in by bank
+ * transfer, so it is recorded again on the payout bank (1200, with the same deposit at the simulated bank, so that 1200
+ * still equals that account) and the entry on 1100 is reversed. An entry and its reversal explain each other, so the
+ * first file reconciles with no difference. Each step is found before it is done again.
+ */
+async function correctRailEntries(organizationId, corrections) {
+  const existing = await entriesByDescription(organizationId)
+  const bank = await systemAccount(organizationId, 'payout_bank')
+  const participants = await simulator('GET', '/participants')
+  const participantId = participants.items.find((item) => item.reference === organizationId)?.id
+  for (const { reference, kind, name, pesos, original, replacement, correction } of corrections) {
+    if (!existing.has(original)) continue
+    const account = await wallet(organizationId, kind, reference, name)
+    await entry(organizationId, existing, `demo-bank-transfer-${reference}`, replacement, bank, account, pesos)
+    await bankDeposit(participantId, cop(pesos), `DEMO-BANK-TRANSFER-${reference}`)
+    await reversal(organizationId, existing, `demo-correction-${reference}`, original, correction)
+  }
+}
+
+/** The simulated rail's settlement files of a participant, newest first. */
+async function railFiles(participantId) {
+  return (await simulator('GET', `/settlement/files?limit=50&participantId=${encodeURIComponent(participantId)}`)).items
+}
+
+/** Reads the organization's mailbox at the rail and waits until its file of that number is reconciled by the worker. */
+async function reconciled(organizationId, sequence) {
+  expect(await request('POST', '/reconciliation/mailbox/read', { organization: organizationId }), 200)
+  return waitFor(`file ${sequence} of the demo reconciled`, async () => {
+    const files = expect(await request('GET', '/reconciliation/files?limit=50', { organization: organizationId }), 200).items
+    const file = files.find((item) => item.sequence === sequence)
+    if (file === undefined) {
+      expect(await request('POST', '/reconciliation/mailbox/read', { organization: organizationId }), 200)
+      return undefined
+    }
+    return file.status === 'reconciled' ? file : undefined
+  })
+}
+
+/** The differences found in a file, oldest first. */
+async function differencesOf(organizationId, fileId) {
+  const page = expect(await request('GET', `/reconciliation/differences?fileId=${fileId}&limit=200`, { organization: organizationId }), 200)
+  return page.items.reverse()
+}
+
+/**
+ * Reconciliation against the simulated rail's settlement files, three days of it, all on the rail's own day closes:
+ *
+ * 1. the manual entries on 1100 are put right (see correctRailEntries), and the first day is closed: each organization's
+ *    first file brings everything it had settled, and reconciles with no difference;
+ * 2. six more payments reach Demo Marketplace SAS, and the simulator is asked for one difference of each kind in its next
+ *    file: the second day's file has a line missing (missing in the rail), one late (missing in the rail until the next
+ *    file), one with another amount, one twice and one the organization never received (missing in the ledger). The
+ *    operator proposes the adjustment of the amount mismatch and the admin approves it; the operator proposes that of the
+ *    duplicate, which waits for its approval; the rest stay open;
+ * 3. the third day's file brings the late line, and its difference closes on its own.
+ *
+ * Each day is closed only while the marketplace's files at the rail show it has not been, so repeating make demo closes
+ * no other day; payments have fixed end-to-end identifiers and each proposal and decision is made only once.
+ */
+async function reconciliation(walletCompany, marketplace) {
+  await correctRailEntries(walletCompany, [
+    ['CUS-0001', 'Camila Ospina', 450_000],
+    ['CUS-0002', 'Andrés Vélez', 1_200_000],
+    ['CUS-0003', 'Laura Mejía', 300_000],
+    ['CUS-0004', 'Julián Cardona', 750_000],
+  ].map(([reference, name, pesos]) => ({
+    reference, kind: 'customer', name, pesos,
+    original: `Top-up through the instant-payment rail for ${reference}`,
+    replacement: `Top-up by bank transfer for ${reference}`,
+    correction: `Top-up for ${reference} recorded on the rail's clearing account by mistake`,
+  })))
+  await correctRailEntries(marketplace, [
+    ['MER-0001', 'Flores Demo Santa Elena', 2_350_000],
+    ['MER-0002', 'Café Demo Manila', 1_180_000],
+  ].map(([reference, name, pesos]) => ({
+    reference, kind: 'merchant', name, pesos,
+    original: `Sales collected through the instant-payment rail for ${reference}`,
+    replacement: `Sales collected by bank transfer for ${reference}`,
+    correction: `Sales of ${reference} recorded on the rail's clearing account by mistake`,
+  })))
+
+  const participants = await simulator('GET', '/participants')
+  const participantOf = (organizationId) => participants.items.find((item) => item.reference === organizationId)?.id
+  const marketplaceParticipant = participantOf(marketplace)
+  if (marketplaceParticipant === undefined) throw new Error('Demo Marketplace SAS is not a participant of the simulator')
+
+  // Day 1: everything settled so far, with no difference put on purpose.
+  if ((await railFiles(marketplaceParticipant)).length === 0) {
+    await simulator('PUT', '/settlement/faults/repeated_file', { mode: 'off' })
+    await simulator('PUT', `/settlement/requests/${marketplaceParticipant}`,
+      { omitted: 0, phantom: 0, altered: 0, duplicate: 0, late: 0 })
+    await simulator('POST', '/settlement/day-closes')
+  }
+  await reconciled(walletCompany, 1)
+  await reconciled(marketplace, 1)
+
+  // Day 2: six payments, and one difference of each kind put by the simulator in the marketplace's file.
+  if ((await railFiles(marketplaceParticipant)).length === 1) {
+    const toFlowers = (pesos, payerName) => ({ key: { type: 'mobile', value: '3005550201' }, amount: cop(pesos), payerName })
+    const toCafe = (pesos, payerName) => ({ key: { type: 'mobile', value: '3005550202' }, amount: cop(pesos), payerName })
+    await railPayment(marketplace, 'DEMOMKT0007', toFlowers(64_000, 'Luisa Cadavid (synthetic payer)'))
+    await railPayment(marketplace, 'DEMOMKT0008', toCafe(15_500, 'Andrés Posada (synthetic payer)'))
+    await railPayment(marketplace, 'DEMOMKT0009', toFlowers(120_000, 'Carolina Agudelo (synthetic payer)'))
+    await railPayment(marketplace, 'DEMOMKT0010', toCafe(27_300, 'Esteban Henao (synthetic payer)'))
+    await railPayment(marketplace, 'DEMOMKT0011', toFlowers(43_800, 'Natalia Bedoya (synthetic payer)'))
+    await railPayment(marketplace, 'DEMOMKT0012', toCafe(9_900, 'Jerónimo Arias (synthetic payer)'))
+    await simulator('PUT', `/settlement/requests/${marketplaceParticipant}`,
+      { omitted: 1, phantom: 1, altered: 1, duplicate: 1, late: 1 })
+    await simulator('POST', '/settlement/day-closes')
+  }
+  await reconciled(walletCompany, 2)
+  const second = await reconciled(marketplace, 2)
+
+  // The amount mismatch is resolved by two people; the duplicate is proposed and waits for its approval.
+  const operator = await memberSession('operator@example.com')
+  const admin = await memberSession('admin@example.com')
+  const found = await differencesOf(marketplace, second.id)
+  const mismatch = found.find((item) => item.type === 'amount_mismatch')
+  if (mismatch !== undefined) {
+    const detail = expect(await request('GET', `/reconciliation/differences/${mismatch.id}`, { organization: marketplace }), 200)
+    let proposal = detail.resolutions.find((item) => item.status === 'pending' || item.status === 'approved')
+    if (proposal === undefined && mismatch.status === 'open') {
+      proposal = expect(await operator('POST', `/reconciliation/differences/${mismatch.id}/resolutions`,
+        { organization: marketplace, key: 'demo-propose-amount-mismatch',
+          body: { note: 'The rail settled another amount for this payment: adjust the clearing account to it.' } }), 201)
+    }
+    if (proposal !== undefined && proposal.status === 'pending') {
+      expect(await admin('POST', `/reconciliation/resolutions/${proposal.id}/approve`,
+        { organization: marketplace, key: 'demo-approve-amount-mismatch', body: { note: 'Checked against the settlement file.' } }), 200)
+    }
+  }
+  const duplicate = found.find((item) => item.type === 'duplicate')
+  if (duplicate !== undefined && duplicate.status === 'open') {
+    const detail = expect(await request('GET', `/reconciliation/differences/${duplicate.id}`, { organization: marketplace }), 200)
+    if (detail.resolutions.length === 0) {
+      expect(await operator('POST', `/reconciliation/differences/${duplicate.id}/resolutions`,
+        { organization: marketplace, key: 'demo-propose-duplicate',
+          body: { note: 'The settlement file carries this payment twice: hold the extra amount as unidentified funds.' } }), 201)
+    }
+  }
+  expect(await operator('POST', '/auth/logout'), 204)
+  expect(await admin('POST', '/auth/logout'), 204)
+
+  // Day 3: the late line arrives, and its difference closes on its own.
+  if ((await railFiles(marketplaceParticipant)).length === 2) {
+    await simulator('POST', '/settlement/day-closes')
+  }
+  await reconciled(walletCompany, 3)
+  await reconciled(marketplace, 3)
 }
 
 /** Waits until the check answers something other than undefined, asking every half second for up to a minute. */

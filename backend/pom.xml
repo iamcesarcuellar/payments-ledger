@@ -100,6 +100,11 @@
             </dependency>
             <dependency>
                 <groupId>com.iamcesarcuellar.ledger</groupId>
+                <artifactId>reconciliation</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.iamcesarcuellar.ledger</groupId>
                 <artifactId>webhooks</artifactId>
                 <version>${project.version}</version>
             </dependency>

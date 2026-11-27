@@ -15,6 +15,9 @@ import com.fasterxml.jackson.annotation.JsonValue;
  * gives it back to the wallet (or to payouts to return to holders when the wallet no longer takes entries); the bank's
  * payment settles it into the payout bank; and the bank's return after paying gives it back from the payout bank. A
  * payout has at most one entry of each kind.
+ *
+ * <p>A reconciliation adjustment settles a difference reconciliation found between the rail's clearing account and the
+ * rail's settlement file; it comes from the approved resolution of that difference, one entry per resolution (ADR 94).
  */
 public enum EntryKind {
     MANUAL,
@@ -26,7 +29,8 @@ public enum EntryKind {
     PAYOUT_CANCELLATION,
     PAYOUT_SETTLEMENT,
     PAYOUT_REJECTION,
-    PAYOUT_RETURN;
+    PAYOUT_RETURN,
+    RECONCILIATION_ADJUSTMENT;
 
     @JsonValue
     public String code() {
@@ -44,6 +48,7 @@ public enum EntryKind {
             case INCOMING_PAYMENT -> Origin.INCOMING_PAYMENT;
             case PAYMENT_RETURN -> Origin.PAYMENT_RETURN;
             case PAYOUT_REQUEST, PAYOUT_CANCELLATION, PAYOUT_SETTLEMENT, PAYOUT_REJECTION, PAYOUT_RETURN -> Origin.PAYOUT;
+            case RECONCILIATION_ADJUSTMENT -> Origin.RECONCILIATION_RESOLUTION;
             case MANUAL, REVERSAL, HOLD_CAPTURE -> null;
         };
     }

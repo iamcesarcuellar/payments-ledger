@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/reconciliation_difference.closed.v1.json",
+  "title": "reconciliation_difference.closed, version 1",
+  "description": "A difference closed: adjusted, late or reversed. Topic ledger.reconciliation.v1, keyed by the organization's rail clearing account.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "reconciliation_difference.closed" },
+        "schemaVersion": { "const": 1 },
+        "data": { "$ref": "bodies.v1.json#/$defs/differenceClosed" }
+      }
+    }
+  ]
+}

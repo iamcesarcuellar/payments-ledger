@@ -13,6 +13,7 @@ import {
   LogOut,
   Percent,
   Plus,
+  Scale,
   ScrollText,
   Users,
   Wallet,
@@ -80,6 +81,11 @@ export function AppShell({ me }: { me: Me }) {
           {can('pricing.view') && (
             <SidebarLink to="/pricing" icon={<Percent className="size-4" aria-hidden />}>
               {t('nav.pricing')}
+            </SidebarLink>
+          )}
+          {can('reconciliation.view') && (
+            <SidebarLink to="/reconciliation" icon={<Scale className="size-4" aria-hidden />}>
+              {t('nav.reconciliation')}
             </SidebarLink>
           )}
           {can('webhooks.view') && (

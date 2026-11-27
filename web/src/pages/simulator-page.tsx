@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DetailList } from '@/components/detail-list'
 import { SimulatorBankSection } from '@/components/simulator-bank'
+import { SimulatorSettlementSection } from '@/components/simulator-settlement'
 import { SimulatorWebhookReceiverSection } from '@/components/simulator-webhook-receiver'
 import { PageHeader } from '@/components/page-header'
 import { Alert } from '@/components/ui/alert'
@@ -69,6 +70,7 @@ export function SimulatorPage() {
           <Returns />
         </div>
         <Directory />
+        <SimulatorSettlementSection />
         <SimulatorBankSection />
         <SimulatorWebhookReceiverSection />
       </div>

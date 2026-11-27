@@ -1,8 +1,8 @@
 # Webhooks
 
-A webhook sends the events of an organization's payments, returns, refunds and payouts to an address of its choice
-over HTTP, each request signed with a secret that only the ledger and the receiver know. The body of every request is
-the event exactly as [the catalogue](README.md) describes it.
+A webhook sends the events of an organization's payments, returns, refunds, payouts and reconciliation to an address of
+its choice over HTTP, each request signed with a secret that only the ledger and the receiver know. The body of every
+request is the event exactly as [the catalogue](README.md) describes it.
 
 ## Destinations
 
@@ -10,9 +10,9 @@ An organization sends its events to destinations. Each one has:
 
 - a **URL**, `http` or `https`;
 - a **description**;
-- the **types** it subscribes to, among those of payments, their returns, refunds and payouts: every type of
-  `ledger.payments.v1` and `ledger.payouts.v1` in the [catalogue](README.md#catalogue). Movements and holds are not
-  offered;
+- the **types** it subscribes to, among those of payments, their returns, refunds, payouts and reconciliation: every
+  type of `ledger.payments.v1`, `ledger.payouts.v1` and `ledger.reconciliation.v1` in the
+  [catalogue](README.md#catalogue). Movements and holds are not offered;
 - a **status**: `active`, `paused` or `disabled`;
 - a **secret**, shown once: when the destination is created, and each time the secret is rotated.
 

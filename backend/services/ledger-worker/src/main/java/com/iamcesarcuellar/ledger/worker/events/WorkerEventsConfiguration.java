@@ -5,6 +5,7 @@ import com.iamcesarcuellar.ledger.common.events.ConsumerLagStore;
 import com.iamcesarcuellar.ledger.common.events.EventCatalog;
 import com.iamcesarcuellar.ledger.common.events.Inbox;
 import com.iamcesarcuellar.ledger.ledger.projection.MovementProjection;
+import com.iamcesarcuellar.ledger.reconciliation.internal.LedgerSide;
 import com.iamcesarcuellar.ledger.webhooks.internal.WebhookIntake;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.tracing.Tracer;
@@ -21,8 +22,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The worker's consumers of events (ADR 76): the movements projection, from the movements topic, and webhooks, from the
- * payments and payouts topics. Each applies an event in one transaction with its mark in the inbox. Switched on by
+ * The worker's consumers of events (ADR 76): the movements projection, from the movements topic; webhooks, from the
+ * payments, payouts and reconciliation topics; and the ledger's side of reconciliation, from the movements topic too
+ * (ADR 91). Each applies an event in one transaction with its mark in the inbox. Switched on by
  * {@code ledger.events.consumers.enabled}, which only the worker sets.
  */
 @Configuration(proxyBeanMethods = false)
@@ -43,8 +45,8 @@ class WorkerEventsConfiguration {
 
     @Bean
     ConsumerRuntime consumerRuntime(ConsumerSettings settings, EventProcessor processor, MovementProjection projection,
-            WebhookIntake webhooks, Inbox inbox, PlatformTransactionManager transactionManager, JsonMapper mapper,
-            Clock clock) {
+            WebhookIntake webhooks, LedgerSide ledgerSide, Inbox inbox, PlatformTransactionManager transactionManager,
+            JsonMapper mapper, Clock clock) {
         TransactionTemplate transactions = new TransactionTemplate(transactionManager);
         ConsumerDefinition movements = new ConsumerDefinition(MovementProjection.CONSUMER,
                 List.of(EventCatalog.MOVEMENTS.name()),
@@ -79,7 +81,7 @@ class WorkerEventsConfiguration {
                     }
                 });
         ConsumerDefinition deliveries = new ConsumerDefinition("webhooks",
-                List.of(EventCatalog.PAYMENTS.name(), EventCatalog.PAYOUTS.name()),
+                List.of(EventCatalog.PAYMENTS.name(), EventCatalog.PAYOUTS.name(), EventCatalog.RECONCILIATION.name()),
                 new ConsumerDefinition.Handler() {
                     @Override
                     public boolean takes(String type) {
@@ -92,7 +94,22 @@ class WorkerEventsConfiguration {
                     }
                 },
                 null);
-        return new ConsumerRuntime(List.of(movements, deliveries), settings, processor, mapper, clock);
+        // The ledger's side of reconciliation (ADR 91): a third group on the movements topic, from its start.
+        ConsumerDefinition clearing = new ConsumerDefinition(LedgerSide.CONSUMER,
+                List.of(EventCatalog.MOVEMENTS.name()),
+                new ConsumerDefinition.Handler() {
+                    @Override
+                    public boolean takes(String type) {
+                        return ledgerSide.takes(type);
+                    }
+
+                    @Override
+                    public void apply(ConsumedEvent event) {
+                        ledgerSide.apply(event);
+                    }
+                },
+                null);
+        return new ConsumerRuntime(List.of(movements, deliveries, clearing), settings, processor, mapper, clock);
     }
 
     @Bean

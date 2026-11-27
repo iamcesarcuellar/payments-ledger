@@ -40,6 +40,21 @@ import type {
   SimTransfer,
   SimWebhookReceived,
   SimWebhookReceiver,
+  DifferenceDetail,
+  DifferenceStatus,
+  DifferenceType,
+  ReconciliationDifference,
+  ReconciliationProof,
+  Resolution,
+  SettlementFile,
+  SettlementFileDetail,
+  SettlementFileStatus,
+  SimMailboxFault,
+  SimSettlement,
+  SimSettlementPosition,
+  SimStatement,
+  SimStatementDifference,
+  SimStatementRequest,
   Wallet,
   WalletKey,
   Webhook,
@@ -139,6 +154,8 @@ export const queryKeys = {
     ['organization', organizationId, 'webhooks', webhookId, 'deliveries'] as const,
   webhookDelivery: (organizationId: string, webhookId: string, deliveryId: string) =>
     ['organization', organizationId, 'webhooks', webhookId, 'deliveries', deliveryId] as const,
+  /** Everything of reconciliation lives under one key: a decision refreshes the proof, the files and the differences. */
+  reconciliation: (organizationId: string) => ['organization', organizationId, 'reconciliation'] as const,
   simulator: ['simulator'] as const,
 }
 
@@ -649,5 +666,133 @@ export function useSimulatorWebhookReceived(receiver: string) {
       return simulator<Items<SimWebhookReceived>>(`/webhook-receivers/received?${params.toString()}`)
     },
     refetchInterval: 3000,
+  })
+}
+
+const RECONCILIATION_PAGE_SIZE = 50
+
+/** Filters of the list of differences, kept in the address. */
+export interface DifferenceFilters {
+  type: DifferenceType | ''
+  status: DifferenceStatus | ''
+  fileId: string
+}
+
+/** The proof of balance, asked again every few seconds: the worker reconciles on its own. */
+export function useReconciliationProof(organizationId: string) {
+  return useQuery({
+    queryKey: [...queryKeys.reconciliation(organizationId), 'proof'] as const,
+    queryFn: () => api<ReconciliationProof>('/reconciliation/proof', { organizationId }),
+    refetchInterval: 5000,
+  })
+}
+
+/** The settlement files, newest first, one page at a time. */
+export function useSettlementFiles(organizationId: string, status: SettlementFileStatus | '') {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.reconciliation(organizationId), 'files', status] as const,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: String(RECONCILIATION_PAGE_SIZE) })
+      if (status !== '') params.set('status', status)
+      if (pageParam !== null) params.set('cursor', pageParam)
+      return api<Page<SettlementFile>>(`/reconciliation/files?${params.toString()}`, { organizationId })
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    refetchInterval: 5000,
+  })
+}
+
+/** One file; asked again while it waits to be reconciled. */
+export function useSettlementFile(organizationId: string, fileId: string) {
+  return useQuery({
+    queryKey: [...queryKeys.reconciliation(organizationId), 'file', fileId] as const,
+    queryFn: () => api<SettlementFileDetail>(`/reconciliation/files/${encodeURIComponent(fileId)}`, { organizationId }),
+    refetchInterval: (query) =>
+      query.state.data !== undefined && ['waiting_previous', 'validated'].includes(query.state.data.file.status) ? 3000 : false,
+  })
+}
+
+/** The differences, newest first, one page at a time. */
+export function useDifferences(organizationId: string, filters: DifferenceFilters) {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.reconciliation(organizationId), 'differences', filters] as const,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: String(RECONCILIATION_PAGE_SIZE) })
+      if (filters.type !== '') params.set('type', filters.type)
+      if (filters.status !== '') params.set('status', filters.status)
+      if (filters.fileId !== '') params.set('fileId', filters.fileId)
+      if (pageParam !== null) params.set('cursor', pageParam)
+      return api<Page<ReconciliationDifference>>(`/reconciliation/differences?${params.toString()}`, { organizationId })
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    refetchInterval: 10_000,
+  })
+}
+
+/** One difference with both sides, the entry it would record and its history. */
+export function useDifference(organizationId: string, differenceId: string) {
+  return useQuery({
+    queryKey: [...queryKeys.reconciliation(organizationId), 'difference', differenceId] as const,
+    queryFn: () => api<DifferenceDetail>(`/reconciliation/differences/${encodeURIComponent(differenceId)}`, { organizationId }),
+    refetchInterval: (query) => (query.state.data?.difference.status === 'open' ? 5000 : false),
+  })
+}
+
+/** One proposed adjustment: what an adjusting entry's origin names. */
+export function useResolution(organizationId: string, resolutionId: string) {
+  return useQuery({
+    queryKey: [...queryKeys.reconciliation(organizationId), 'resolution', resolutionId] as const,
+    queryFn: () => api<Resolution>(`/reconciliation/resolutions/${encodeURIComponent(resolutionId)}`, { organizationId }),
+  })
+}
+
+/** The simulated rail's settlement day, asked again every few seconds while the Simulator section is open. */
+export function useSimulatorSettlement() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'settlement'] as const,
+    queryFn: () => simulator<SimSettlement>('/settlement'),
+    refetchInterval: 5000,
+  })
+}
+
+export function useSimulatorStatements(participantId: string) {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'settlement', 'files', participantId] as const,
+    queryFn: () => simulator<Items<SimStatement>>(`/settlement/files?limit=30&participantId=${encodeURIComponent(participantId)}`),
+    refetchInterval: 5000,
+  })
+}
+
+export function useSimulatorStatementDifferences(participantId: string) {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'settlement', 'differences', participantId] as const,
+    queryFn: () =>
+      simulator<Items<SimStatementDifference>>(`/settlement/differences?limit=100&participantId=${encodeURIComponent(participantId)}`),
+    refetchInterval: 5000,
+  })
+}
+
+export function useSimulatorStatementRequests() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'settlement', 'requests'] as const,
+    queryFn: () => simulator<Items<SimStatementRequest>>('/settlement/requests'),
+    refetchInterval: 5000,
+  })
+}
+
+export function useSimulatorSettlementPositions(participantId: string) {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'settlement', 'positions', participantId] as const,
+    queryFn: () => simulator<Items<SimSettlementPosition>>(`/settlement/positions?participantId=${encodeURIComponent(participantId)}`),
+    refetchInterval: 5000,
+  })
+}
+
+export function useSimulatorMailboxFaults() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'settlement', 'faults'] as const,
+    queryFn: () => simulator<Items<SimMailboxFault>>('/settlement/faults'),
   })
 }

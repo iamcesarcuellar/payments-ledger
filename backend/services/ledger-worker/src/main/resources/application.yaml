@@ -7,7 +7,8 @@ spring:
     url: jdbc:postgresql://localhost:5432/ledger
     hikari:
       pool-name: ledger-worker
-      maximum-pool-size: 5
+      # Three consumers, the reconciliation and the other jobs run at once, each on a thread of its own.
+      maximum-pool-size: 8
   kafka:
     bootstrap-servers: localhost:9092
     admin:
@@ -68,10 +69,23 @@ ledger:
       batch-size: 50
     bank:
       url: http://localhost:8702
+  reconciliation:
+    jobs:
+      # The worker reads every enrolled organization's mailbox of settlement files at the rail every mailbox-interval,
+      # and every interval reconciles the files whose cut the ledger's copy has reached and what arrived after the last
+      # cut (ADR 90, 92). The API reads a mailbox only when a member asks.
+      enabled: true
+      interval: PT2S
+      mailbox-interval: PT30S
+      measure-interval: PT10S
+    mailbox-limit: 50
+    # What arrived after a cut is matched once the ledger's copy is complete up to this long ago.
+    watermark-margin: PT5S
   events:
     consumers:
-      # The consumers of events (ADR 76, 77): the movements projection and webhooks, each a group with its inbox, its
-      # offsets committed by hand, three retry topics with growing waits and a failed topic.
+      # The consumers of events (ADR 76, 77): the movements projection, webhooks and the ledger's side of reconciliation,
+      # each a group with its inbox, its offsets committed by hand, three retry topics with growing waits and a failed
+      # topic.
       enabled: true
       bootstrap-servers: ${spring.kafka.bootstrap-servers}
       retry-delays: PT5S,PT20S,PT1M

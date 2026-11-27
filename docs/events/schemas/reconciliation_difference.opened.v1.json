@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/reconciliation_difference.opened.v1.json",
+  "title": "reconciliation_difference.opened, version 1",
+  "description": "A difference opened between a settlement file and the rail clearing account. Topic ledger.reconciliation.v1, keyed by the organization's rail clearing account.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "reconciliation_difference.opened" },
+        "schemaVersion": { "const": 1 },
+        "data": { "$ref": "bodies.v1.json#/$defs/differenceOpened" }
+      }
+    }
+  ]
+}

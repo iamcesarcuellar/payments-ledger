@@ -57,6 +57,11 @@ public class ParticipantService implements RailParticipants {
         return participants.participantOf(organizationId);
     }
 
+    @Override
+    public java.util.Map<UUID, String> enrolled() {
+        return participants.all();
+    }
+
     public Optional<UUID> organizationOf(String participantId) {
         return participants.organizationOf(participantId);
     }

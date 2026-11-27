@@ -14,4 +14,38 @@
     <artifactId>reconciliation</artifactId>
     <name>reconciliation</name>
     <description>Daily reconciliation against the rail settlement file.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>identity</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>accounts</artifactId>
+        </dependency>
+        <!-- Adjusting entries are recorded through the ledger's public entry point, never its tables (ADR 21). -->
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>ledger</artifactId>
+        </dependency>
+        <!--
+            The settlement files come from the simulated rail, whose participant each organization is: the participant and
+            the rail's reference of each operation come from payments' public entry points, and the adapter signs and reads
+            its messages with the pieces of the rail's adapter (ADR 90). Nothing of payments' internal package is used.
+        -->
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>payments</artifactId>
+        </dependency>
+        <!-- The money path uses explicit SQL through JdbcClient, never JPA (see ADR 13). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+    </dependencies>
 </project>

@@ -33,7 +33,7 @@
       "required": ["type", "id"],
       "properties": {
         "type": {
-          "description": "The operation's type. Today: hold, incoming_payment, payment_return, payment_refund and payout.",
+          "description": "The operation's type. Today: hold, incoming_payment, payment_return, payment_refund, payout and reconciliation_resolution.",
           "type": "string",
           "pattern": "^[a-z]+(_[a-z]+)*$"
         },
@@ -85,7 +85,7 @@
           "$ref": "#/$defs/currency"
         },
         "entryKind": {
-          "description": "Why the entry exists. Today: manual, reversal, hold_capture, incoming_payment, payment_return, payout_request, payout_cancellation, payout_settlement, payout_rejection and payout_return.",
+          "description": "Why the entry exists. Today: manual, reversal, hold_capture, incoming_payment, payment_return, payout_request, payout_cancellation, payout_settlement, payout_rejection, payout_return and reconciliation_adjustment.",
           "type": "string",
           "pattern": "^[a-z]+(_[a-z]+)*$"
         },
@@ -408,6 +408,173 @@
           "description": "The entry of this step when the step moves money (requested, cancelled, paid, rejected, returned); null for batched and sent.",
           "$ref": "#/$defs/uuidOrNull"
         }
+      },
+      "additionalProperties": true
+    },
+    "signedAmount": {
+      "description": "An amount in minor units with its sign: what the settlement file says minus what the ledger says, as an effect on the organization's position at the rail (positive when the rail says there is more).",
+      "type": "integer",
+      "minimum": -999999999999999,
+      "maximum": 999999999999999
+    },
+    "fileReceived": {
+      "title": "Body of settlement_file.received",
+      "description": "A settlement file taken from the rail's mailbox and kept once, valid on its own: validated, or waiting for the file before it. Its key is the organization's rail clearing account.",
+      "type": "object",
+      "required": ["fileId", "sequence", "settlementDate", "periodFrom", "periodTo", "openingBalance", "closingBalance", "lineCount",
+        "creditSum", "debitSum", "currency", "status", "sha256"],
+      "properties": {
+        "fileId": { "description": "The file as the ledger keeps it.", "$ref": "#/$defs/uuid" },
+        "sequence": { "description": "The file's number, from 1 per organization.", "type": "integer", "minimum": 1 },
+        "settlementDate": { "description": "The settlement date it tells.", "type": "string", "format": "date" },
+        "periodFrom": { "description": "Where its period starts: the cut of the file before.", "$ref": "#/$defs/instant" },
+        "periodTo": { "description": "Its cut.", "$ref": "#/$defs/instant" },
+        "openingBalance": { "description": "Its opening balance, in minor units.", "type": "integer" },
+        "closingBalance": { "description": "Its closing balance, in minor units: the opening plus its credits minus its debits.", "type": "integer" },
+        "lineCount": { "description": "How many lines it has.", "type": "integer", "minimum": 0 },
+        "creditSum": { "description": "What its credits add up to, in minor units.", "type": "integer", "minimum": 0 },
+        "debitSum": { "description": "What its debits add up to, in minor units.", "type": "integer", "minimum": 0 },
+        "currency": { "$ref": "#/$defs/currency" },
+        "status": { "description": "validated, or waiting_previous while the file before it has not arrived.", "enum": ["validated", "waiting_previous"] },
+        "sha256": { "description": "The SHA-256 of its bytes, in hexadecimal.", "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      },
+      "additionalProperties": true
+    },
+    "fileRejected": {
+      "title": "Body of settlement_file.rejected",
+      "description": "A settlement file kept and never applied, with why: it is not the organization's participant's, not in COP, does not add up with its lines, or does not follow the file before. Its key is the organization's rail clearing account.",
+      "type": "object",
+      "required": ["fileId", "sequence", "settlementDate", "reason", "sha256"],
+      "properties": {
+        "fileId": { "$ref": "#/$defs/uuid" },
+        "sequence": { "description": "The file's number as it states it; null when it could not be read.", "type": ["integer", "null"] },
+        "settlementDate": { "description": "Its settlement date as it states it; null when it could not be read.", "type": ["string", "null"], "format": "date" },
+        "reason": { "description": "Why it was rejected, in plain English.", "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      },
+      "additionalProperties": true
+    },
+    "fileReconciled": {
+      "title": "Body of settlement_file.reconciled",
+      "description": "A settlement file reconciled once, with the photo its reconciliation took. Its key is the organization's rail clearing account.",
+      "type": "object",
+      "required": ["fileId", "sequence", "settlementDate", "matchedLines", "differencesOpened", "ledgerBalance", "closingBalance",
+        "inTransit", "openAmount", "unexplained", "currency"],
+      "properties": {
+        "fileId": { "$ref": "#/$defs/uuid" },
+        "sequence": { "type": "integer", "minimum": 1 },
+        "settlementDate": { "type": "string", "format": "date" },
+        "matchedLines": { "description": "Its lines whose operation the ledger shows with the same amount.", "type": "integer", "minimum": 0 },
+        "differencesOpened": {
+          "description": "The differences its reconciliation opened, by type.",
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 1 }
+        },
+        "ledgerBalance": { "description": "The clearing account's balance in the ledger at that moment, in minor units.", "type": "integer" },
+        "closingBalance": { "description": "The file's closing balance.", "type": "integer" },
+        "inTransit": { "description": "What the ledger recorded after the cut and was not matched yet.", "type": "integer" },
+        "openAmount": { "description": "What the open differences added up to, each with its sign.", "type": "integer" },
+        "unexplained": { "description": "What the proof of balance left unexplained: always zero.", "type": "integer" },
+        "currency": { "$ref": "#/$defs/currency" }
+      },
+      "additionalProperties": true
+    },
+    "differenceOpened": {
+      "title": "Body of reconciliation_difference.opened",
+      "description": "A difference opened between a settlement file and the rail clearing account. Its key is the organization's rail clearing account.",
+      "type": "object",
+      "required": ["differenceId", "fileId", "type", "amount", "currency", "reference", "cause", "undoesDifferenceId"],
+      "properties": {
+        "differenceId": { "$ref": "#/$defs/uuid" },
+        "fileId": { "description": "The file it was found in, or the last reconciled when it was found after it.", "$ref": "#/$defs/uuid" },
+        "type": { "enum": ["missing_in_ledger", "missing_in_rail", "amount_mismatch", "duplicate", "late"] },
+        "amount": { "$ref": "#/$defs/signedAmount" },
+        "currency": { "$ref": "#/$defs/currency" },
+        "reference": { "description": "The rail's reference of the operation: its transaction identifier, or the identifier the organization gave a return; null for a line of the ledger without one.", "type": ["string", "null"] },
+        "cause": { "description": "For a late difference, what arrived: rail (a later file), ledger (an entry after the cut) or reversal; null otherwise.", "enum": [null, "rail", "ledger", "reversal"] },
+        "undoesDifferenceId": { "description": "For a late difference, the adjusted difference whose entry it undoes; null otherwise.", "$ref": "#/$defs/uuidOrNull" }
+      },
+      "additionalProperties": true
+    },
+    "differenceClosed": {
+      "title": "Body of reconciliation_difference.closed",
+      "description": "A difference closed: by an approved adjustment, on its own as late, or on its own because its line was reversed. Its key is the organization's rail clearing account.",
+      "type": "object",
+      "required": ["differenceId", "fileId", "type", "amount", "currency", "closedHow", "lateByMs", "resolutionId", "entryId",
+        "cancelledResolutionId"],
+      "properties": {
+        "differenceId": { "$ref": "#/$defs/uuid" },
+        "fileId": { "$ref": "#/$defs/uuid" },
+        "type": { "enum": ["missing_in_ledger", "missing_in_rail", "amount_mismatch", "duplicate", "late"] },
+        "amount": { "$ref": "#/$defs/signedAmount" },
+        "currency": { "$ref": "#/$defs/currency" },
+        "closedHow": { "enum": ["adjusted", "late", "reversed"] },
+        "lateByMs": { "description": "How long the missing part took, in milliseconds, when it closed on its own; null when adjusted.", "type": ["integer", "null"], "minimum": 0 },
+        "resolutionId": { "description": "The approved resolution, when adjusted.", "$ref": "#/$defs/uuidOrNull" },
+        "entryId": { "description": "The adjusting entry, when adjusted.", "$ref": "#/$defs/uuidOrNull" },
+        "cancelledResolutionId": { "description": "The pending proposal cancelled because the difference closed on its own; null when none was pending.", "$ref": "#/$defs/uuidOrNull" }
+      },
+      "additionalProperties": true
+    },
+    "adjustmentProposed": {
+      "title": "Body of reconciliation_adjustment.proposed",
+      "description": "The adjusting entry of a difference proposed by a member, with the two accounts and the amount the difference fixes. The note is never in the event: it may name people. Its key is the organization's rail clearing account.",
+      "type": "object",
+      "required": ["resolutionId", "differenceId", "amount", "effect", "currency", "debitAccountId", "creditAccountId", "proposedBy"],
+      "properties": {
+        "resolutionId": { "$ref": "#/$defs/uuid" },
+        "differenceId": { "$ref": "#/$defs/uuid" },
+        "amount": { "description": "The entry's amount, in minor units.", "type": "integer", "minimum": 1 },
+        "effect": { "description": "What the entry adds to the clearing account, with its sign: the difference's amount.", "$ref": "#/$defs/signedAmount" },
+        "currency": { "$ref": "#/$defs/currency" },
+        "debitAccountId": { "$ref": "#/$defs/uuid" },
+        "creditAccountId": { "$ref": "#/$defs/uuid" },
+        "proposedBy": { "description": "The member who proposed it, by user identifier.", "$ref": "#/$defs/uuid" }
+      },
+      "additionalProperties": true
+    },
+    "adjustmentApproved": {
+      "title": "Body of reconciliation_adjustment.approved",
+      "description": "Another member approved the proposal: its adjusting entry was recorded in the same transaction. Its key is the organization's rail clearing account.",
+      "type": "object",
+      "required": ["resolutionId", "differenceId", "entryId", "amount", "effect", "currency", "debitAccountId", "creditAccountId",
+        "proposedBy", "approvedBy"],
+      "properties": {
+        "resolutionId": { "$ref": "#/$defs/uuid" },
+        "differenceId": { "$ref": "#/$defs/uuid" },
+        "entryId": { "description": "The adjusting entry, of kind reconciliation_adjustment.", "$ref": "#/$defs/uuid" },
+        "amount": { "type": "integer", "minimum": 1 },
+        "effect": { "$ref": "#/$defs/signedAmount" },
+        "currency": { "$ref": "#/$defs/currency" },
+        "debitAccountId": { "$ref": "#/$defs/uuid" },
+        "creditAccountId": { "$ref": "#/$defs/uuid" },
+        "proposedBy": { "$ref": "#/$defs/uuid" },
+        "approvedBy": { "description": "Always another member than the proposer.", "$ref": "#/$defs/uuid" }
+      },
+      "additionalProperties": true
+    },
+    "adjustmentRejected": {
+      "title": "Body of reconciliation_adjustment.rejected",
+      "description": "Another member rejected the proposal; the difference stays open. The note is never in the event. Its key is the organization's rail clearing account.",
+      "type": "object",
+      "required": ["resolutionId", "differenceId", "proposedBy", "rejectedBy"],
+      "properties": {
+        "resolutionId": { "$ref": "#/$defs/uuid" },
+        "differenceId": { "$ref": "#/$defs/uuid" },
+        "proposedBy": { "$ref": "#/$defs/uuid" },
+        "rejectedBy": { "$ref": "#/$defs/uuid" }
+      },
+      "additionalProperties": true
+    },
+    "adjustmentWithdrawn": {
+      "title": "Body of reconciliation_adjustment.withdrawn",
+      "description": "Whoever proposed it withdrew the proposal; the difference stays open. Its key is the organization's rail clearing account.",
+      "type": "object",
+      "required": ["resolutionId", "differenceId", "proposedBy"],
+      "properties": {
+        "resolutionId": { "$ref": "#/$defs/uuid" },
+        "differenceId": { "$ref": "#/$defs/uuid" },
+        "proposedBy": { "$ref": "#/$defs/uuid" }
       },
       "additionalProperties": true
     }

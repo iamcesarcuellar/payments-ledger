@@ -30,6 +30,11 @@ public enum AccountPurpose {
     INCOMING_PAYMENTS_TO_RETURN,
     /** Payouts the bank rejected or returned after their wallet was closed: owed back to the wallet's holder. */
     PAYOUTS_TO_RETURN,
+    /**
+     * Money the rail's settlement file says the organization holds and the ledger has not identified: someone's money,
+     * owed until it is identified, never income (ADR 94).
+     */
+    UNIDENTIFIED_RAIL_FUNDS,
     /** Class 3: the owners' stake. */
     EQUITY,
     /** Capital contributed by the owners. */

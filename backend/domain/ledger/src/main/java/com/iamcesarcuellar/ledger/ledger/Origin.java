@@ -20,6 +20,8 @@ public record Origin(String type, UUID id) {
     public static final String PAYMENT_REFUND = "payment_refund";
     /** A payout by bank batch: the origin of the entry of each of its steps. */
     public static final String PAYOUT = "payout";
+    /** The approved resolution of a reconciliation difference: the origin of its adjusting entry. */
+    public static final String RECONCILIATION_RESOLUTION = "reconciliation_resolution";
 
     public static Origin hold(UUID holdId) {
         return new Origin(HOLD, holdId);

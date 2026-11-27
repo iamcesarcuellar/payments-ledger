@@ -37,7 +37,10 @@ public final class RolePermissions {
                 Permission.PRICING_MANAGE,
                 Permission.WEBHOOKS_VIEW,
                 Permission.WEBHOOKS_MANAGE,
-                Permission.EVENTS_VIEW));
+                Permission.EVENTS_VIEW,
+                Permission.RECONCILIATION_VIEW,
+                Permission.RECONCILIATION_RESOLVE,
+                Permission.RECONCILIATION_APPROVE));
         GRANTS.put(Role.OPERATOR, EnumSet.of(
                 Permission.ORGANIZATION_VIEW,
                 Permission.MEMBERS_VIEW,
@@ -54,7 +57,9 @@ public final class RolePermissions {
                 Permission.KEYS_MANAGE,
                 Permission.PRICING_VIEW,
                 Permission.WEBHOOKS_VIEW,
-                Permission.EVENTS_VIEW));
+                Permission.EVENTS_VIEW,
+                Permission.RECONCILIATION_VIEW,
+                Permission.RECONCILIATION_RESOLVE));
         GRANTS.put(Role.VIEWER, EnumSet.of(
                 Permission.ORGANIZATION_VIEW,
                 Permission.MEMBERS_VIEW,
@@ -67,7 +72,8 @@ public final class RolePermissions {
                 Permission.KEYS_VIEW,
                 Permission.PRICING_VIEW,
                 Permission.WEBHOOKS_VIEW,
-                Permission.EVENTS_VIEW));
+                Permission.EVENTS_VIEW,
+                Permission.RECONCILIATION_VIEW));
     }
 
     private RolePermissions() {

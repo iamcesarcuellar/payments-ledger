@@ -7,13 +7,14 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 /**
  * Background work: it folds balance deltas, expires holds, purges expired idempotency keys and published events,
  * settles with the rail the payments, returns, refunds and keys its answers left open, cuts the payout batches at the
- * cutoff and exchanges their files with the bank, consumes the events (the movements projection and webhooks) and
- * sends the webhook deliveries. It connects to PostgreSQL and Kafka and reports both in its health. It serves no API
- * (ADR 45): of the domain modules it scans the {@code jobs} packages, the {@code internal} packages of the modules
- * whose entry points those jobs use (accounts, ledger, pricing, payments, payouts, webhooks) and the ledger's
- * {@code projection} package, never a {@code web} package; its management endpoint carries the operations of the
- * events (ADR 83). Web security and JPA, which arrive with the modules on the classpath, stay off, so nothing it
- * assembles may need identity's JPA.
+ * cutoff and exchanges their files with the bank, consumes the events (the movements projection, webhooks and the
+ * ledger's side of reconciliation), sends the webhook deliveries, and reads the rail's settlement files and reconciles
+ * them. It connects to PostgreSQL and Kafka and reports both in its health. It serves no API (ADR 45): of the domain
+ * modules it scans the {@code jobs} packages, the {@code internal} packages of the modules whose entry points those jobs
+ * use (accounts, ledger, pricing, payments, payouts, reconciliation, webhooks) and the ledger's {@code projection}
+ * package, never a {@code web} package; its management endpoint carries the operations of the events (ADR 83). Web
+ * security and JPA, which arrive with the modules on the classpath, stay off, so nothing it assembles may need
+ * identity's JPA.
  */
 @SpringBootApplication(
         scanBasePackages = {
@@ -28,6 +29,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
             "com.iamcesarcuellar.ledger.payments.jobs",
             "com.iamcesarcuellar.ledger.payouts.internal",
             "com.iamcesarcuellar.ledger.payouts.jobs",
+            "com.iamcesarcuellar.ledger.reconciliation.internal",
+            "com.iamcesarcuellar.ledger.reconciliation.jobs",
             "com.iamcesarcuellar.ledger.webhooks.internal",
             "com.iamcesarcuellar.ledger.webhooks.jobs"
         },

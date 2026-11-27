@@ -86,7 +86,10 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
     !data.reversible &&
     data.reversedBy === null &&
     data.reverses === null &&
-    (data.kind === 'incoming_payment' || data.kind === 'payment_return' || data.kind === 'hold_capture')
+    (data.kind === 'incoming_payment' ||
+      data.kind === 'payment_return' ||
+      data.kind === 'hold_capture' ||
+      data.kind === 'reconciliation_adjustment')
   const currencies = [...new Set(data.lines.map((line) => line.currency))].sort()
   const sideTotal = (currency: string, side: 'debit' | 'credit') =>
     data.lines
@@ -144,6 +147,16 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
       {data.origin?.type === 'payment_return' && (
         <div className="mt-4">
           <Alert>{t('entry.paymentReturnNote')}</Alert>
+        </div>
+      )}
+      {data.origin?.type === 'reconciliation_resolution' && (
+        <div className="mt-4">
+          <Alert>
+            {t('entry.adjustmentNote')}{' '}
+            <Link to={`/reconciliation/resolutions/${data.origin.id}`} className="font-medium underline">
+              {t('entry.openDifference')}
+            </Link>
+          </Alert>
         </div>
       )}
       {data.origin?.type === 'payout' && (

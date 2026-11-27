@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.simulator.rail;
 
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.simulator.messages.Messages;
+import com.iamcesarcuellar.ledger.simulator.settlement.SettlementRepository;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.time.Clock;
@@ -39,18 +40,20 @@ public class TransferProcessor {
     private final ParticipantRepository participants;
     private final PositionRepository positions;
     private final ParticipantClient client;
+    private final SettlementRepository settlementDay;
     private final SimulatorMetrics metrics;
     private final ObservationRegistry observations;
     private final TransactionTemplate transactions;
     private final Clock clock;
 
     public TransferProcessor(TransferRepository transfers, ParticipantRepository participants, PositionRepository positions,
-            ParticipantClient client, SimulatorMetrics metrics, ObservationRegistry observations,
-            PlatformTransactionManager transactionManager, Clock clock) {
+            ParticipantClient client, SettlementRepository settlementDay, SimulatorMetrics metrics,
+            ObservationRegistry observations, PlatformTransactionManager transactionManager, Clock clock) {
         this.transfers = transfers;
         this.participants = participants;
         this.positions = positions;
         this.client = client;
+        this.settlementDay = settlementDay;
         this.metrics = metrics;
         this.observations = observations;
         this.transactions = new TransactionTemplate(transactionManager);
@@ -165,13 +168,17 @@ public class TransferProcessor {
         return null;
     }
 
-    /** Settles in one transaction: the transfer, only before its deadline, and both positions. */
+    /**
+     * Settles in one transaction: the transfer, only before its deadline, both positions, and its settlement with the
+     * settlement date in force, read under the shared lock a close waits for (ADR 88).
+     */
     private boolean settle(Transfer transfer) {
         Boolean settled = transactions.execute(status -> {
             if (!transfers.settle(transfer.id())) {
                 return false;
             }
             positions.move(transfer.debtorParticipant(), transfer.creditorParticipant(), transfer.currency(), transfer.amount());
+            settlementDay.recordTransfer(transfer.id(), settlementDay.dateForSettling());
             return true;
         });
         return Boolean.TRUE.equals(settled);

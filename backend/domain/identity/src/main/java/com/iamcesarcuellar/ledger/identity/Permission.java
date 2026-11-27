@@ -65,7 +65,16 @@ public enum Permission {
     /** Create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries. */
     WEBHOOKS_MANAGE,
     /** See how the events are flowing: what waits in the outbox and how far behind each consumer is. */
-    EVENTS_VIEW;
+    EVENTS_VIEW,
+    /**
+     * See the reconciliation against the rail: the settlement files (and download them: they carry no personal data),
+     * their reconciliation, the differences with their history, and the proof that the clearing account balances.
+     */
+    RECONCILIATION_VIEW,
+    /** Propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now. */
+    RECONCILIATION_RESOLVE,
+    /** Approve or reject another member's proposed adjustment; approving records its entry. */
+    RECONCILIATION_APPROVE;
 
     /** The stable value used in the API, for example {@code members.manage}. */
     @JsonValue

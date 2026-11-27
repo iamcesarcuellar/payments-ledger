@@ -45,6 +45,7 @@
     "payouts": "Payouts",
     "pricing": "Pricing",
     "webhooks": "Webhooks",
+    "reconciliation": "Reconciliation",
     "simulator": "Simulator"
   },
   "organizationSwitcher": {
@@ -250,6 +251,7 @@
     "withholdings_payable": "Withholdings payable",
     "incoming_payments_to_return": "Incoming payments to return",
     "payouts_to_return": "Payouts to return to holders",
+    "unidentified_rail_funds": "Unidentified rail funds",
     "equity": "Equity",
     "capital": "Capital",
     "income": "Income",
@@ -463,7 +465,18 @@
     "webhook-delivery-not-found": "That delivery does not exist for this webhook.",
     "webhook-url-invalid": "That address is not a valid URL. Write the whole address, starting with http:// or https://.",
     "webhook-event-type-not-offered": "One of the event types is not offered to webhooks. Reload the page and choose again.",
-    "webhook-not-active": "This webhook is not active: resume it first."
+    "webhook-not-active": "This webhook is not active: resume it first.",
+    "settlement-file-not-found": "That settlement file does not exist in this organization.",
+    "difference-not-found": "That difference does not exist in this organization's reconciliation.",
+    "resolution-not-found": "That proposed adjustment does not exist in this organization's reconciliation.",
+    "not-a-rail-participant": "This organization is not a participant of the rail yet: it becomes one with its first payment key, and has no settlement file until then.",
+    "difference-not-open": "This difference is closed already: only an open difference takes an adjustment.",
+    "resolution-pending": "This difference has a proposed adjustment waiting for its decision. Decide or withdraw that one first.",
+    "resolution-not-pending": "This proposed adjustment was decided already, or cancelled when its difference closed on its own.",
+    "own-proposal": "You proposed this adjustment: another member with the permission to approve decides it.",
+    "not-the-proposer": "Only the member who proposed this adjustment withdraws it.",
+    "rail-file-not-found": "The simulated rail has no such settlement file.",
+    "rail-mailbox-fault-not-found": "The simulated rail's mailbox has no fault of that kind."
   },
   "notFound": {
     "title": "Page not found",
@@ -488,7 +501,8 @@
     "payout_cancellation": "Payout cancelled",
     "payout_settlement": "Payout paid",
     "payout_rejection": "Payout rejected",
-    "payout_return": "Payout returned"
+    "payout_return": "Payout returned",
+    "reconciliation_adjustment": "Reconciliation adjustment"
   },
   "holdStatuses": {
     "active": "Active",
@@ -551,6 +565,8 @@
     "paymentReturnNote": "This entry gives back, through the rail, what a return took back from the organization’s accounts: a payment its wallet could no longer take, or the charges a payment paid.",
     "payoutNote": "A payout recorded this entry, one step of its way to the bank; only the payout undoes it.",
     "openPayout": "Open the payout",
+    "adjustmentNote": "Reconciliation recorded this entry when another member approved the adjustment of a difference with the rail's settlement file; only reconciliation undoes it.",
+    "openDifference": "Open the difference",
     "operationNote": "An operation recorded this entry, and only that operation undoes it: it is not reversed by hand.",
     "lines": "Lines",
     "linesHint": "Each line is in its account’s currency. In every currency, debits equal credits.",
@@ -918,6 +934,83 @@
     "description": "The simulated instant-payment rail and bank of this stack: the rail’s key directory, its transfers, its faults and the position of each participant; the bank’s business day, accounts, files and faults; and test receivers for the ledger’s webhooks.",
     "badge": "Simulated rail and bank",
     "notice": "Simulated rail and bank, local only. They connect to no real rail, bank, clearing house or institution, and every name, key, account and figure here is synthetic; the destination banks are fictitious, as their names say.",
+    "settlement": {
+      "title": "Rail settlement day",
+      "description": "The simulated rail settles every transfer and return one by one and at once. Its settlement date moves only when the day is closed here, one calendar day per close, with no hours and no holidays; each close leaves every participant the file of that date (a camt.053 statement of its position, written by this simulator from the public definitions) in its mailbox. Every figure in it is synthetic.",
+      "notParticipant": "This organization is not a participant of the simulated rail yet: it becomes one with its first payment key.",
+      "day": {
+        "title": "Settlement date",
+        "hint": "Closing the day writes every participant's file of the date, publishes it in its mailbox and moves the date on. What settles while it closes lands in one day or the next, never both.",
+        "date": "Settlement date",
+        "lastClose": "Last close, {{date}}: {{files}} files, {{lines}} lines, {{differences}} differences put on purpose.",
+        "confirm": "Close the settlement day? Every participant gets the file of this date and the date moves to the next day.",
+        "close": "Close the day",
+        "closing": "Closing…"
+      },
+      "fault": {
+        "title": "Mailbox fault",
+        "hint": "Off, for the next close only, or on until switched off.",
+        "repeated_file": {
+          "name": "Repeated file",
+          "description": "Each file is published twice, as two entries of the mailbox with the same message and the same content."
+        },
+        "modes": {
+          "off": "Off",
+          "next": "Next close",
+          "on": "On"
+        }
+      },
+      "position": {
+        "title": "Position",
+        "hint": "What the rail keeps (received minus sent) and what the organization's last file closed at; the differences put on purpose make them differ.",
+        "participant": "Participant",
+        "rail": "At the rail",
+        "lastFile": "In its last file",
+        "noFile": "No file yet",
+        "lastFileValue": "{{amount}} (file {{number}}, {{date}})"
+      },
+      "request": {
+        "title": "Differences in the next file",
+        "hint": "Ask for so many lines of each kind in the organization's next file; the close that builds it takes the request.",
+        "none": "Nothing asked for the next file.",
+        "current": "Asked for the next file: {{list}}.",
+        "save": "Ask for them",
+        "clear": "Take the request back",
+        "rule": "Lines are taken in the order of their rail reference, the kinds in this order: omitted, late (transfers only), altered, duplicate (any line); no line takes two, and what finds no line left is not applied and says so. An altered line carries a tenth more, then a tenth less, alternately; a phantom is a transfer of COP 10,000 plus COP 1,000 for each phantom before it.",
+        "saved": "Asked. The next close puts them in the file."
+      },
+      "kinds": {
+        "omitted": { "name": "Omitted" },
+        "phantom": { "name": "Phantom" },
+        "altered": { "name": "Altered amount" },
+        "duplicate": { "name": "Duplicate" },
+        "late": { "name": "Late" }
+      },
+      "files": {
+        "title": "The organization's files",
+        "hint": "Each written once at a close, with its SHA-256: downloading it gives the same bytes every time.",
+        "none": "No file yet: close the settlement day.",
+        "number": "File",
+        "date": "Date",
+        "lines": "Lines",
+        "closing": "Closing balance",
+        "sha256": "SHA-256",
+        "file": "Content",
+        "download": "Download"
+      },
+      "put": {
+        "title": "Differences put in its files",
+        "hint": "Every difference the simulator put on purpose, with the line it took: what the rail settled and what the file says. Reconciliation must find each of them.",
+        "none": "No difference put yet.",
+        "file": "File",
+        "kind": "Kind",
+        "reference": "Rail reference",
+        "settled": "Settled",
+        "inFile": "In the file",
+        "notApplied": "not applied: no line was left",
+        "absent": "Absent"
+      }
+    },
     "bank": {
       "title": "Simulated bank",
       "description": "The bank that pays payouts, simulated in this stack: it answers each batch when its business day is closed, Monday to Friday, by rules that give the same result for the same data. It models no holidays.",
@@ -1760,6 +1853,7 @@
     "topics": {
       "payments": "Payments, returns and refunds",
       "payouts": "Payouts",
+      "reconciliation": "Reconciliation",
       "other": "Other events"
     },
     "secret": {
@@ -1901,6 +1995,272 @@
       "paid": "Payout paid",
       "rejected": "Payout rejected",
       "returned": "Payout returned"
+    },
+    "settlement_file": {
+      "received": "Settlement file received",
+      "rejected": "Settlement file rejected",
+      "reconciled": "Settlement file reconciled"
+    },
+    "reconciliation_difference": {
+      "opened": "Difference opened",
+      "closed": "Difference closed"
+    },
+    "reconciliation_adjustment": {
+      "proposed": "Adjustment proposed",
+      "approved": "Adjustment approved",
+      "rejected": "Adjustment rejected",
+      "withdrawn": "Adjustment withdrawn"
+    }
+  },
+  "reconciliation": {
+    "title": "Reconciliation",
+    "description": "The rail clearing account (1100) against the settlement files of the simulated rail: every line of the account is explained by a line of a file, an approved adjustment or its reversal, and every line of a file by a line of the account or an adjustment.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "mailbox": {
+      "read": "Read the mailbox now",
+      "reading": "Reading the mailbox…",
+      "nothing": "The mailbox had no new file.",
+      "done": "Files kept: {{stored}}. Repeated: {{repeated}}. Refused as conflicting: {{conflicts}}. The worker reconciles them within seconds."
+    },
+    "proof": {
+      "title": "Proof of balance",
+      "hint": "Checked at every moment: the clearing account's balance in the ledger equals the last reconciled file's closing balance, plus what is in transit, minus what the open differences add up to.",
+      "noFile": "No settlement file has been reconciled yet: everything the clearing account holds is in transit until the first one.",
+      "ledgerBalance": "Clearing account (ledger)",
+      "closingBalance": "Closing of file {{number}}",
+      "inTransit": "In transit",
+      "openDifferences_one": "{{count}} open difference",
+      "openDifferences_other": "{{count}} open differences",
+      "unexplained": "Unexplained",
+      "equation": "Ledger = file closing + in transit − open differences. In transit is what the ledger recorded on the account after the file's cut and is not matched yet; each difference counts with its sign.",
+      "holds": "The proof holds as of file {{number}} of {{date}} (checked {{checkedAt}}).",
+      "fails": "The proof does not hold: what nothing explains is not one more difference but a defect of the product."
+    },
+    "files": {
+      "title": "Settlement files",
+      "hint": "One per settlement date, taken once from the rail's mailbox and validated whole before anything is applied.",
+      "status": "Status",
+      "all": "Every status",
+      "empty": "No settlement file yet: the rail publishes one when its settlement day is closed.",
+      "unnumbered": "Unreadable file",
+      "number": "File {{number}}",
+      "columns": {
+        "file": "File",
+        "date": "Settlement date",
+        "status": "Status",
+        "lines": "Lines",
+        "closing": "Closing balance",
+        "differences": "Differences"
+      }
+    },
+    "fileStatuses": {
+      "waiting_previous": "Waiting for the one before",
+      "validated": "Validated",
+      "rejected": "Rejected",
+      "reconciled": "Reconciled"
+    },
+    "fileStatusNotes": {
+      "waiting_previous": "This file arrived before the one it follows: it waits for it, and nothing of it is applied meanwhile.",
+      "validated": "The file adds up and follows the one before. It is reconciled as soon as the ledger's copy of the clearing account reaches its cut.",
+      "reconciled": "The file was reconciled once: its photo below shows how the account stood at that moment."
+    },
+    "differences": {
+      "title": "Differences",
+      "hint": "What a file and the ledger say differently of one operation, as an effect on the organization's position at the rail: positive when the rail says there is more.",
+      "type": "Type",
+      "allTypes": "Every type",
+      "status": "Status",
+      "allStatuses": "Open and closed",
+      "anyFile": "Every file",
+      "empty": "No difference with these filters.",
+      "noReference": "No rail reference",
+      "columns": {
+        "type": "Type",
+        "amount": "Amount",
+        "reference": "Rail reference",
+        "opened": "Opened",
+        "state": "State"
+      }
+    },
+    "differenceTypes": {
+      "missing_in_ledger": "Missing in the ledger",
+      "missing_in_rail": "Missing in the rail",
+      "amount_mismatch": "Amount mismatch",
+      "duplicate": "Duplicate",
+      "late": "Late"
+    },
+    "differenceTypeNotes": {
+      "missing_in_ledger": "A line of the settlement file that no line of the clearing account answers.",
+      "missing_in_rail": "A line of the clearing account, recorded before the file's cut, that no file carries and nothing else explains.",
+      "amount_mismatch": "The same operation on both sides, in the same direction, with another amount.",
+      "duplicate": "A line of a file whose operation an earlier line of a file carries already.",
+      "late": "What was missing arrived after its adjustment was approved: this entry undoes that adjustment."
+    },
+    "differenceStatuses": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "differenceStates": {
+      "open": "Open",
+      "adjusted": "Closed by an adjustment",
+      "late": "Closed as late",
+      "reversed": "Closed by a reversal",
+      "lateAfter": "Closed as late, after {{duration}}",
+      "reversedAfter": "Closed by a reversal, after {{duration}}"
+    },
+    "durations": {
+      "seconds_one": "{{count}} second",
+      "seconds_other": "{{count}} seconds",
+      "minutes_one": "{{count}} minute",
+      "minutes_other": "{{count}} minutes",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days"
+    },
+    "file": {
+      "back": "Reconciliation",
+      "subtitle": "Settlement date {{date}}",
+      "rejected": "This file was kept rejected and never applied: {{reason}}",
+      "figures": "What the file states",
+      "figuresHint": "Its period runs from the cut of the file before to its own cut. It opens at the closing balance of the file before.",
+      "periodFrom": "From",
+      "periodTo": "To (cut)",
+      "opening": "Opening balance",
+      "credits_one": "{{count}} credit",
+      "credits_other": "{{count}} credits",
+      "debits_one": "{{count}} debit",
+      "debits_other": "{{count}} debits",
+      "closing": "Closing balance",
+      "messageId": "Message",
+      "sha256": "SHA-256",
+      "size": "Size",
+      "bytes_one": "{{count}} byte",
+      "bytes_other": "{{count}} bytes",
+      "receivedAt": "Received",
+      "photo": "Photo of its reconciliation",
+      "photoHint": "How the clearing account stood when the file was reconciled.",
+      "noPhoto": "Not reconciled yet.",
+      "reconciledAt": "Reconciled",
+      "openAmount": "Open differences then",
+      "matchedLines": "Lines matched",
+      "lines": "Lines",
+      "linesHint": "A transfer the organization received (credit) or a return it sent (debit), by the reference both sides know.",
+      "noLines": "The file has no lines: the organization settled nothing that day.",
+      "columns": {
+        "line": "Line",
+        "kind": "Kind",
+        "reference": "Rail reference",
+        "settled": "Settled",
+        "amount": "Amount",
+        "outcome": "Outcome"
+      },
+      "differences": "Differences it brought",
+      "noDifferences": "No difference.",
+      "receipts": "Mailbox entries",
+      "receiptsHint": "Every entry of the rail's mailbox that carried this file. A repetition (the same message with the same content) changes nothing.",
+      "receipt": "Mailbox entry {{sequence}}",
+      "download": "Download file"
+    },
+    "lineKinds": {
+      "transfer": "Transfer received",
+      "return": "Return sent"
+    },
+    "lineOutcomes": {
+      "notYet": "Not reconciled yet",
+      "difference": "In an open difference",
+      "duplicate": "Duplicate, open",
+      "matched": "Explained",
+      "duplicateResolved": "Duplicate, explained"
+    },
+    "receiptOutcomes": {
+      "stored": "Kept",
+      "repeated": "Repeated: no effect",
+      "conflict": "Conflict: refused"
+    },
+    "difference": {
+      "back": "Reconciliation",
+      "summary": "Difference",
+      "amount": "Amount",
+      "direction": "Meaning",
+      "railSaysMore": "The rail says the organization holds more than the ledger says",
+      "railSaysLess": "The rail says the organization holds less than the ledger says",
+      "reference": "Rail reference",
+      "file": "Found in",
+      "foundAsOf": "As of",
+      "undoes": "Undoes the adjustment of",
+      "sides": "Both sides",
+      "sidesHint": "The line of the settlement file and the lines of the clearing account that formed the difference.",
+      "fileSide": "Settlement file",
+      "noFileLine": "No line of a file carries this operation.",
+      "line": "Line",
+      "kind": "Kind",
+      "lineAmount": "Amount",
+      "settled": "Settled",
+      "endToEnd": "End to end",
+      "ledgerSide": "Clearing account (1100)",
+      "noLedgerLines": "No line of the clearing account answers it.",
+      "openEntry": "Open the entry",
+      "entry": "Adjusting entry",
+      "entryHint": "Fixed by the difference: nobody types accounts or amounts. Approving it records this entry; afterwards the ledger and the file say the same of this operation.",
+      "account": "Account",
+      "resolutions": "Proposed adjustments",
+      "noResolutions": "No adjustment proposed yet.",
+      "history": "History",
+      "proposedBy": "Proposed by {{name}}",
+      "decidedBy": {
+        "approved": "Approved by {{name}}",
+        "rejected": "Rejected by {{name}}",
+        "withdrawn": "Withdrawn by {{name}}",
+        "cancelled": "Cancelled: {{reason}}"
+      },
+      "openAdjustment": "Open the adjusting entry"
+    },
+    "historyEvents": {
+      "opened": "Opened by {{actor}}: {{detail}}",
+      "proposed": "Adjustment proposed by {{actor}}",
+      "approved": "Adjustment approved by {{actor}}",
+      "rejected": "Adjustment rejected by {{actor}}",
+      "withdrawn": "Adjustment withdrawn by {{actor}}",
+      "cancelled": "Proposed adjustment cancelled by {{actor}}: {{detail}}",
+      "closed": "Closed by {{actor}}: {{detail}}"
+    },
+    "historyDetails": {
+      "missing_in_ledger": "missing in the ledger",
+      "missing_in_rail": "missing in the rail",
+      "amount_mismatch": "amount mismatch",
+      "duplicate": "duplicate",
+      "late": "late",
+      "reversed": "the line was reversed",
+      "adjusted": "adjusted"
+    },
+    "resolutionStatuses": {
+      "pending": "Waiting for approval",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn",
+      "cancelled": "Cancelled"
+    },
+    "cancelReasons": {
+      "late": "what was missing arrived late",
+      "reversed": "the line was reversed"
+    },
+    "actions": {
+      "proposeTitle": "Propose the adjustment",
+      "proposeHint": "Another member with the permission to approve decides it; nobody decides their own proposal.",
+      "decideTitle": "Decide the proposed adjustment",
+      "decideHint": "{{name}} proposed it. Approving records the adjusting entry at once; rejecting leaves the difference open.",
+      "note": "Why",
+      "noteHint": "Required, up to 500 characters. Every member of the organization reads it; it never leaves in an event.",
+      "decisionNote": "Note",
+      "decisionNoteHint": "Required to reject, optional to approve; up to 500 characters.",
+      "propose": "Propose adjustment",
+      "approve": "Approve and record",
+      "approveConfirm": "Approve this adjustment and record its entry now?",
+      "reject": "Reject",
+      "withdraw": "Withdraw my proposal",
+      "ownProposal": "You proposed this adjustment: another member with the permission to approve decides it."
     }
   }
 }

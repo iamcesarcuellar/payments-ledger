@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/reconciliation_adjustment.rejected.v1.json",
+  "title": "reconciliation_adjustment.rejected, version 1",
+  "description": "Another member rejected the proposal. Topic ledger.reconciliation.v1, keyed by the organization's rail clearing account.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "reconciliation_adjustment.rejected" },
+        "schemaVersion": { "const": 1 },
+        "data": { "$ref": "bodies.v1.json#/$defs/adjustmentRejected" }
+      }
+    }
+  ]
+}

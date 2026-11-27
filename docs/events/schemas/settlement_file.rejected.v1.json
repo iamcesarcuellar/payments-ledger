@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/settlement_file.rejected.v1.json",
+  "title": "settlement_file.rejected, version 1",
+  "description": "A settlement file was kept and will never be applied, with the reason. Topic ledger.reconciliation.v1, keyed by the organization's rail clearing account.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "settlement_file.rejected" },
+        "schemaVersion": { "const": 1 },
+        "data": { "$ref": "bodies.v1.json#/$defs/fileRejected" }
+      }
+    }
+  ]
+}

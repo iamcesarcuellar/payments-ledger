@@ -23,6 +23,15 @@ public class ParticipantRepository {
                 .optional();
     }
 
+    /** Every enrolled organization with its participant, in the order of enrollment. */
+    public java.util.Map<UUID, String> all() {
+        java.util.Map<UUID, String> enrolled = new java.util.LinkedHashMap<>();
+        jdbc.sql("SELECT organization_id, participant_id FROM payments.rail_participants ORDER BY enrolled_at, organization_id")
+                .query((org.springframework.jdbc.core.RowCallbackHandler) rs ->
+                        enrolled.put(rs.getObject("organization_id", UUID.class), rs.getString("participant_id")));
+        return enrolled;
+    }
+
     public Optional<UUID> organizationOf(String participantId) {
         return jdbc.sql("SELECT organization_id FROM payments.rail_participants WHERE participant_id = :participantId")
                 .param("participantId", participantId)

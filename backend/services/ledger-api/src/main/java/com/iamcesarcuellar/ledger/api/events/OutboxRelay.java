@@ -100,6 +100,9 @@ class OutboxRelay implements SmartLifecycle {
 
     @Override
     public void start() {
+        log.info("The relay waits {} s for Kafka's confirmations of a round and gives the producer {} s to close; the "
+                + "producer gives up a send only after {} s (ADR 87)", settings.confirmLimit().toSeconds(),
+                settings.closeLimit().toSeconds(), settings.deliveryTimeout().toSeconds());
         running = true;
         for (int index = 0; index < settings.threads(); index++) {
             Thread thread = Thread.ofPlatform().name("outbox-relay-" + index).daemon(true).start(this::loop);
@@ -192,6 +195,9 @@ class OutboxRelay implements SmartLifecycle {
     private Outcome publish(KafkaProducer<byte[], byte[]> kafka, List<Pending> events, long sentBefore) {
         List<Future<RecordMetadata>> sent = new ArrayList<>(events.size());
         List<Span> spans = new ArrayList<>(events.size());
+        // The round's wait is counted from its first send, the earliest instant any of its sends can time out from, so
+        // that the producer is closed before it could give up any of them (ADR 87).
+        long deadline = System.nanoTime() + settings.confirmLimit().toNanos();
         for (Pending event : events) {
             Span span = span(event);
             spans.add(span);
@@ -201,7 +207,6 @@ class OutboxRelay implements SmartLifecycle {
                 break;
             }
         }
-        long deadline = System.nanoTime() + settings.confirmLimit().toNanos();
         List<Long> confirmed = new ArrayList<>(events.size());
         RuntimeException missing = null;
         for (int index = 0; index < sent.size(); index++) {
@@ -348,7 +353,7 @@ class OutboxRelay implements SmartLifecycle {
         KafkaProducer<byte[], byte[]> current = producer.getAndSet(null);
         if (current != null) {
             try {
-                current.close(Duration.ofSeconds(2));
+                current.close(settings.closeLimit());
             } catch (RuntimeException ignored) {
                 // A producer that cannot even close is dropped: the next round makes a new one.
             }

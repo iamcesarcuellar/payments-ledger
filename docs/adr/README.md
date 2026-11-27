@@ -79,7 +79,7 @@ supersedes the old one.
 | [71](0071-event-catalogue-topics-and-keys.md) | One topic per kind of fact, keyed by account, and what order holds | Accepted |
 | [72](0072-a-cut-batches-what-it-sees.md) | A cut makes one batch of the payouts it sees when it begins | Accepted; amends 61 |
 | [73](0073-batch-files-need-the-close-permission.md) | A batch's file is downloaded with the permission that closes batches | Accepted |
-| [74](0074-the-relay-keeps-the-order-of-each-key.md) | The relay keeps each key's order: lanes held while published, the confirmed prefix marked | Accepted |
+| [74](0074-the-relay-keeps-the-order-of-each-key.md) | The relay keeps each key's order: lanes held while published, the confirmed prefix marked | Accepted; amended by 87 |
 | [75](0075-the-api-does-not-depend-on-kafka.md) | The API does not depend on Kafka | Accepted |
 | [76](0076-consumers-with-an-inbox-and-manual-commits.md) | Consumers apply each event once: an inbox in the effect's transaction, offsets committed by hand | Accepted |
 | [77](0077-retry-topics-and-a-failed-topic.md) | Retry topics with growing waits, a failed topic with the reason, and a reprocess operation | Accepted |
@@ -89,6 +89,20 @@ supersedes the old one.
 | [81](0081-webhooks.md) | Webhooks: one delivery per event and destination, retried, signed, rotated at once, disabled after failures | Accepted |
 | [82](0082-webhook-test-receiver-in-the-simulator.md) | The webhook test receiver lives in the simulator | Accepted |
 | [83](0083-event-operations-on-the-worker.md) | The operations of the events run on the worker's management endpoint, through make | Accepted |
-| [84](0084-lock-order-with-events-and-webhooks.md) | One lock order with the outbox, the inbox and webhooks | Accepted; amends 66 |
+| [84](0084-lock-order-with-events-and-webhooks.md) | One lock order with the outbox, the inbox and webhooks | Accepted; amends 66; amended by 99 |
 | [85](0085-consumer-lag-measured-by-the-worker.md) | The consumers' lag is measured by the worker and read by the API from the database | Accepted |
 | [86](0086-replays-without-the-secret.md) | An idempotent replay leaves out a secret shown once | Accepted; amends 24 |
+| [87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md) | The relay's producer never gives up a send while a round waits for it | Accepted; amends 74 |
+| [88](0088-the-rail-settlement-day-and-its-file.md) | The rail's settlement day is closed by hand, and each close leaves every participant the file of its position | Accepted |
+| [89](0089-reconcile-the-account-not-the-operations.md) | Reconcile the rail clearing account, not a table of operations | Accepted |
+| [90](0090-settlement-files-through-a-mailbox-one-effect-each.md) | Settlement files through a mailbox read by cursor, each with one effect, validated whole before anything applies | Accepted |
+| [91](0091-the-ledger-side-as-a-third-consumer.md) | The ledger's side of reconciliation is a third consumer of the movements topic | Accepted |
+| [92](0092-matching-as-a-function-of-two-sets.md) | Matching is a function of two sets, by elements, and waits for the ledger's copy | Accepted |
+| [93](0093-five-types-of-difference-and-how-each-closes.md) | Five types of difference, and how each one closes | Accepted |
+| [94](0094-the-adjusting-entry-and-its-two-accounts.md) | The adjusting entry: fixed by the difference, on two accounts, and a surplus is not income | Accepted |
+| [95](0095-two-people-for-every-adjustment.md) | Two people for every adjustment, and the database refuses one | Accepted |
+| [96](0096-the-proof-of-balance.md) | The proof of balance, the photo of each file, and what nothing explains | Accepted |
+| [97](0097-differences-the-simulator-puts-on-purpose.md) | The differences the simulator puts in a file on purpose, chosen by the data alone | Accepted |
+| [98](0098-the-events-of-reconciliation.md) | The facts of reconciliation leave as events of a topic of their own, keyed by the clearing account | Accepted |
+| [99](0099-lock-order-with-reconciliation.md) | One lock order with reconciliation | Accepted; amends 84 |
+| [100](0100-demo-entries-on-the-clearing-account-put-right.md) | The demo's manual entries on the rail clearing account are put right before its first settlement file | Accepted |

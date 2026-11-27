@@ -1,7 +1,7 @@
 # Events
 
-Every fact of the ledger leaves it as an event: each line of a journal entry, each change of a hold, and each step of
-a payment, a return, a refund or a payout. This page is their catalogue (ADR 71): the envelope they share, their
+Every fact of the ledger leaves it as an event: each line of a journal entry, each change of a hold, each step of a
+payment, a return, a refund or a payout, and each fact of the reconciliation against the rail. This page is their catalogue (ADR 71): the envelope they share, their
 topics, keys and order, every type with its body, and how a type changes version. The JSON Schema of every type is in
 [schemas](schemas/); [webhooks](webhooks.md) describes how the events of payments, returns, refunds and payouts reach
 other systems over HTTP.
@@ -60,6 +60,7 @@ One topic per kind of fact:
 | `ledger.holds.v1` | `hold.placed`, `hold.captured`, `hold.released`, `hold.expired` |
 | `ledger.payments.v1` | Payments, their returns, and refunds |
 | `ledger.payouts.v1` | Payouts |
+| `ledger.reconciliation.v1` | Settlement files, differences and adjustments of the reconciliation against the rail |
 
 Every topic has a name that ends in its version, and 6 partitions. None expires, by time or by size (`retention.ms` and
 `retention.bytes` are -1), because projections are rebuilt from the start of their topics (ADR 78). On the local stack
@@ -78,6 +79,7 @@ The key of an event is an account, so that the events of one account stay togeth
 - Hold events: the held account.
 - Events of payments, their returns and refunds: the ledger account of the payment's wallet.
 - Payout events: the ledger account of the payout's wallet.
+- Reconciliation events: the organization's rail clearing account (1100), for every file, difference and adjustment.
 
 A payment rejected before any wallet was found, for instance because the payment key it names belongs to no wallet of
 the organization, has no account: its event is keyed by the payment's own identifier.
@@ -97,6 +99,10 @@ those transactions in order (ADR 74).
   and holds were made.
 - Every step of one payment, return, refund or payout locks that operation's row. Its events follow the order of its
   steps.
+- Every transaction of an organization's reconciliation (a file kept, a reconciliation, a proposal and each decision)
+  locks the organization's reconciliation row, so the reconciliation events of one organization follow the order of
+  those transactions (ADR 98, 99). They have no order against the movements or the payments of the same operations,
+  which are in other topics.
 
 Where no lock orders the transactions, their events have no order either.
 
@@ -122,8 +128,8 @@ published: their events start then, and their earlier history is read through th
 
 ## Catalogue
 
-Webhooks may subscribe to every type of `ledger.payments.v1` and `ledger.payouts.v1`; movements and holds are not
-offered.
+Webhooks may subscribe to every type of `ledger.payments.v1`, `ledger.payouts.v1` and `ledger.reconciliation.v1`;
+movements and holds are not offered.
 
 | Type | Version | Topic | Key | Written when |
 | --- | --- | --- | --- | --- |
@@ -151,6 +157,15 @@ offered.
 | `payout.paid` | 1 | `ledger.payouts.v1` | The wallet's account | The bank paid it: the money moves from 2300 to the payout bank's account (1200) |
 | `payout.rejected` | 1 | `ledger.payouts.v1` | The wallet's account | The bank rejected it, with its reason, and the money goes back |
 | `payout.returned` | 1 | `ledger.payouts.v1` | The wallet's account | The bank returned it after paying it, with its reason, and the money comes back |
+| `settlement_file.received` | 1 | `ledger.reconciliation.v1` | The rail clearing account | A settlement file is taken from the rail's mailbox and kept once, valid on its own |
+| `settlement_file.rejected` | 1 | `ledger.reconciliation.v1` | The rail clearing account | A settlement file is kept rejected, with the reason, and never applied |
+| `settlement_file.reconciled` | 1 | `ledger.reconciliation.v1` | The rail clearing account | A settlement file is reconciled, once, with its photo |
+| `reconciliation_difference.opened` | 1 | `ledger.reconciliation.v1` | The rail clearing account | A difference opens between a file and the clearing account |
+| `reconciliation_difference.closed` | 1 | `ledger.reconciliation.v1` | The rail clearing account | A difference closes: adjusted, late or reversed |
+| `reconciliation_adjustment.proposed` | 1 | `ledger.reconciliation.v1` | The rail clearing account | A member proposes the adjusting entry of a difference |
+| `reconciliation_adjustment.approved` | 1 | `ledger.reconciliation.v1` | The rail clearing account | Another member approves it, and its entry is recorded in the same transaction |
+| `reconciliation_adjustment.rejected` | 1 | `ledger.reconciliation.v1` | The rail clearing account | Another member rejects it; the difference stays open |
+| `reconciliation_adjustment.withdrawn` | 1 | `ledger.reconciliation.v1` | The rail clearing account | Whoever proposed it withdraws it; the difference stays open |
 
 ## Bodies
 
@@ -172,8 +187,8 @@ that has the `lineCount` lines of an entry has all of it.
 | `side` | string | `debit` or `credit`. |
 | `amount` | integer | A positive amount in minor units, up to 999,999,999,999,999. |
 | `currency` | string | The account's currency, three letters: `COP` or `USD`. |
-| `entryKind` | string | Why the entry exists: `manual`, `reversal`, `hold_capture`, `incoming_payment`, `payment_return`, `payout_request`, `payout_cancellation`, `payout_settlement`, `payout_rejection` or `payout_return`. |
-| `origin` | object or null | The operation the entry comes from, as its `type` and `id`: the captured hold (`hold`) for `hold_capture`; the payment (`incoming_payment`), the return (`payment_return`) or the payout (`payout`) for the kinds of those operations; null for `manual` and `reversal`. |
+| `entryKind` | string | Why the entry exists: `manual`, `reversal`, `hold_capture`, `incoming_payment`, `payment_return`, `payout_request`, `payout_cancellation`, `payout_settlement`, `payout_rejection`, `payout_return` or `reconciliation_adjustment`. |
+| `origin` | object or null | The operation the entry comes from, as its `type` and `id`: the captured hold (`hold`) for `hold_capture`; the payment (`incoming_payment`), the return (`payment_return`) or the payout (`payout`) for the kinds of those operations; the approved resolution (`reconciliation_resolution`) for `reconciliation_adjustment`; null for `manual` and `reversal`. |
 | `reverses` | uuid or null | The entry a reversal undoes; null for every other kind. |
 | `recordedAt` | instant | When the entry was recorded. |
 
@@ -515,12 +530,61 @@ back to the wallet:
 }
 ```
 
+### Reconciliation
+
+Nine bodies, one per type, all keyed by the organization's rail clearing account (1100); [reconciliation](../reconciliation.md)
+describes the files, the rules and the types. Amounts with a sign are what the settlement file says minus what the ledger
+says of one operation, as an effect on the organization's position at the rail: positive when the rail says there is more.
+No body carries a note: notes may name people.
+
+| Type | Fields |
+| --- | --- |
+| `settlement_file.received` | `fileId`, `sequence`, `settlementDate`, `periodFrom`, `periodTo`, `openingBalance`, `closingBalance`, `lineCount`, `creditSum`, `debitSum`, `currency`, `status` (`validated` or `waiting_previous`), `sha256` |
+| `settlement_file.rejected` | `fileId`, `sequence` and `settlementDate` (null when unreadable), `reason`, `sha256` |
+| `settlement_file.reconciled` | `fileId`, `sequence`, `settlementDate`, `matchedLines`, `differencesOpened` (by type), `ledgerBalance`, `closingBalance`, `inTransit`, `openAmount`, `unexplained` (always 0), `currency` |
+| `reconciliation_difference.opened` | `differenceId`, `fileId`, `type` (`missing_in_ledger`, `missing_in_rail`, `amount_mismatch`, `duplicate`, `late`), `amount` (signed), `currency`, `reference` (the rail's reference, or null), `cause` (for `late`: `rail`, `ledger` or `reversal`), `undoesDifferenceId` |
+| `reconciliation_difference.closed` | `differenceId`, `fileId`, `type`, `amount`, `currency`, `closedHow` (`adjusted`, `late` or `reversed`), `lateByMs`, `resolutionId` and `entryId` (when adjusted), `cancelledResolutionId` (a pending proposal it cancelled) |
+| `reconciliation_adjustment.proposed` | `resolutionId`, `differenceId`, `amount`, `effect` (signed), `currency`, `debitAccountId`, `creditAccountId`, `proposedBy` |
+| `reconciliation_adjustment.approved` | as proposed, with `entryId` and `approvedBy` |
+| `reconciliation_adjustment.rejected` | `resolutionId`, `differenceId`, `proposedBy`, `rejectedBy` |
+| `reconciliation_adjustment.withdrawn` | `resolutionId`, `differenceId`, `proposedBy` |
+
+A late line that arrived in the next file and closed, on its own and with no entry, the difference it had opened as missing
+in the rail:
+
+```json
+{
+  "id": "01a21ed2-3b71-7c0e-9a14-5d2f8e6b0c37",
+  "type": "reconciliation_difference.closed",
+  "schemaVersion": 1,
+  "occurredAt": "2026-11-27T21:15:42.318Z",
+  "organizationId": "019f3c1e-7a42-7d10-8b6e-2c5d9f0a41e7",
+  "key": "01a0b52d-3f20-7d41-8e05-9c1a6b2d4e70",
+  "traceparent": null,
+  "data": {
+    "differenceId": "01a21ed1-d405-7b6e-8f31-2a9c0e5d7b14",
+    "fileId": "01a21ed1-c9e2-7a03-b5d8-6e1f4a2c9b30",
+    "type": "missing_in_rail",
+    "amount": -1550000,
+    "currency": "COP",
+    "closedHow": "late",
+    "lateByMs": 86400000,
+    "resolutionId": null,
+    "entryId": null,
+    "cancelledResolutionId": null
+  }
+}
+```
+
+Adjusting entries need no event of their own: their lines leave as `movement.recorded`, of kind
+`reconciliation_adjustment`, like every entry's.
+
 ## Versions and compatibility
 
 Each type and version has one JSON Schema (draft 2020-12) in [schemas](schemas/), named `<type>.v<version>.json`, such
 as [payment.completed.v1.json](schemas/payment.completed.v1.json). Each one is the
 [envelope](schemas/envelope.v1.json) with its `type` and `schemaVersion` fixed and its body taken from
-[bodies.v1.json](schemas/bodies.v1.json), where the six bodies of version 1 live.
+[bodies.v1.json](schemas/bodies.v1.json), where the bodies of version 1 live: six families of facts of the ledger and nine bodies of reconciliation.
 
 - Adding an optional field is a compatible change: the type keeps its version, and its schema gains the field.
 - Removing or renaming a field, changing its type or its meaning, or making a field required makes a new version of the
@@ -539,9 +603,10 @@ and waits there until code that knows the version reprocesses it.
 | Consumer | Group | Reads | What it does |
 | --- | --- | --- | --- |
 | `movements-projection` | `ledger.movements-projection` | `ledger.movements.v1` | Keeps the movements of every account; it is rebuilt from the start of its topic |
-| `webhooks` | `ledger.webhooks` | `ledger.payments.v1`, `ledger.payouts.v1` | Creates the deliveries of each event for the destinations subscribed to its type ([webhooks](webhooks.md)) |
+| `webhooks` | `ledger.webhooks` | `ledger.payments.v1`, `ledger.payouts.v1`, `ledger.reconciliation.v1` | Creates the deliveries of each event for the destinations subscribed to its type ([webhooks](webhooks.md)) |
+| `reconciliation-movements` | `ledger.reconciliation-movements` | `ledger.movements.v1` | Keeps, once, each line of every organization's rail clearing account with the rail's reference of its operation: the ledger's side of reconciliation (ADR 91) |
 
-Both run in the worker. Each one marks every event in its inbox in the same transaction as the effect, and commits its
+All three run in the worker. Each one marks every event in its inbox in the same transaction as the effect, and commits its
 offsets by hand once that transaction has committed (ADR 76). An event of a type it does not take is skipped.
 
 **The movements projection** holds what follows from the set of events it received, not from their order (ADR 79): a
@@ -562,7 +627,8 @@ if it fails again, it moves on to the next:
 
 After the last, it goes to the consumer's failed topic, `ledger.<consumer>.failed`, which is kept for good; retry
 topics keep their records for a week. An event that goes through them loses its place: events of its key that came
-after it may be applied first. `make reprocess-failed CONSUMER=movements-projection` (or `CONSUMER=webhooks`) applies
+after it may be applied first. `make reprocess-failed CONSUMER=movements-projection` (or `CONSUMER=webhooks`, or
+`CONSUMER=reconciliation-movements`) applies
 once, through the consumer's inbox, every record of its failed topic not reprocessed yet; what fails again goes back to
 the failed topic with its new reason.
 

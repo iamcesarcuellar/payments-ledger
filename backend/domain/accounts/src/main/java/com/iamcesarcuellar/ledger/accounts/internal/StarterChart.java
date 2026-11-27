@@ -17,6 +17,7 @@ import static com.iamcesarcuellar.ledger.accounts.AccountPurpose.PAYOUT_BANK;
 import static com.iamcesarcuellar.ledger.accounts.AccountPurpose.RAIL_CLEARING;
 import static com.iamcesarcuellar.ledger.accounts.AccountPurpose.RAIL_COSTS;
 import static com.iamcesarcuellar.ledger.accounts.AccountPurpose.RECONCILIATION_ADJUSTMENTS;
+import static com.iamcesarcuellar.ledger.accounts.AccountPurpose.UNIDENTIFIED_RAIL_FUNDS;
 import static com.iamcesarcuellar.ledger.accounts.AccountPurpose.VAT_PAYABLE;
 import static com.iamcesarcuellar.ledger.accounts.AccountPurpose.WITHHOLDINGS_PAYABLE;
 
@@ -36,8 +37,11 @@ import java.util.List;
  */
 final class StarterChart {
 
-    /** 2: adds 2600, incoming payments to return. 3: adds 2700, payouts to return to holders. */
-    static final int VERSION = 3;
+    /**
+     * 2: adds 2600, incoming payments to return. 3: adds 2700, payouts to return to holders. 4: adds 2800, unidentified
+     * rail funds.
+     */
+    static final int VERSION = 4;
 
     /** A system account; {@code currency} is empty for groups and {@code parent} for the five classes. */
     record Entry(String code, String name, AccountType type, AccountPurpose purpose, AccountPurpose parent, String currency) {
@@ -61,6 +65,7 @@ final class StarterChart {
             posting("2500", "Withholdings payable", AccountType.LIABILITY, WITHHOLDINGS_PAYABLE, LIABILITIES, "COP"),
             posting("2600", "Incoming payments to return", AccountType.LIABILITY, INCOMING_PAYMENTS_TO_RETURN, LIABILITIES, "COP"),
             posting("2700", "Payouts to return to holders", AccountType.LIABILITY, PAYOUTS_TO_RETURN, LIABILITIES, "COP"),
+            posting("2800", "Unidentified rail funds", AccountType.LIABILITY, UNIDENTIFIED_RAIL_FUNDS, LIABILITIES, "COP"),
             group("3000", "Equity", AccountType.EQUITY, EQUITY, null),
             posting("3100", "Capital", AccountType.EQUITY, CAPITAL, EQUITY, "COP"),
             group("4000", "Income", AccountType.INCOME, INCOME, null),

@@ -8,10 +8,14 @@ export function eventTypeName(t: TFunction, type: string): string {
   return t(`webhookEventTypes.${type}`, { defaultValue: type })
 }
 
-/** The group a topic's events belong to, for the translation key of its name: payments (with returns and refunds), payouts, or another. */
-export function topicGroup(topic: string): 'payments' | 'payouts' | 'other' {
+/**
+ * The group a topic's events belong to, for the translation key of its name: payments (with returns and refunds),
+ * payouts, reconciliation, or another.
+ */
+export function topicGroup(topic: string): 'payments' | 'payouts' | 'reconciliation' | 'other' {
   if (topic.startsWith('ledger.payments.')) return 'payments'
   if (topic.startsWith('ledger.payouts.')) return 'payouts'
+  if (topic.startsWith('ledger.reconciliation.')) return 'reconciliation'
   return 'other'
 }
 

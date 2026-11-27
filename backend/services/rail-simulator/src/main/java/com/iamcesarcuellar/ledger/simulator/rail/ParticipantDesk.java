@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.simulator.rail;
 
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.simulator.messages.Messages;
+import com.iamcesarcuellar.ledger.simulator.settlement.SettlementRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -39,16 +40,19 @@ public class ParticipantDesk {
     private final TransferRepository transfers;
     private final ReturnRepository returns;
     private final PositionRepository positions;
+    private final SettlementRepository settlementDay;
     private final SimulatorMetrics metrics;
     private final TransactionTemplate transactions;
     private final Clock clock;
 
     public ParticipantDesk(DirectoryRepository directory, TransferRepository transfers, ReturnRepository returns,
-            PositionRepository positions, SimulatorMetrics metrics, PlatformTransactionManager transactionManager, Clock clock) {
+            PositionRepository positions, SettlementRepository settlementDay, SimulatorMetrics metrics,
+            PlatformTransactionManager transactionManager, Clock clock) {
         this.directory = directory;
         this.transfers = transfers;
         this.returns = returns;
         this.positions = positions;
+        this.settlementDay = settlementDay;
         this.metrics = metrics;
         this.transactions = new TransactionTemplate(transactionManager);
         this.clock = clock;
@@ -120,6 +124,10 @@ public class ParticipantDesk {
                 positions.move(participant.id(), transfer.debtorParticipant(), "COP", amount);
             }
             returns.insert(row);
+            if (rejection == null) {
+                // The return's settlement, with the settlement date in force, under the lock a close waits for (ADR 88).
+                settlementDay.recordReturn(row.id(), settlementDay.dateForSettling());
+            }
             return returns.byMessage(participant.id(), message.messageId()).orElseThrow();
         });
         metrics.returnResolved(decided.status(), decided.rejectionReason());
