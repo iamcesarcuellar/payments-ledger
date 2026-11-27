@@ -1,6 +1,7 @@
 package com.iamcesarcuellar.ledger.accounts.web;
 
 import com.iamcesarcuellar.ledger.accounts.AccountStatus;
+import com.iamcesarcuellar.ledger.accounts.HolderDocument;
 import com.iamcesarcuellar.ledger.accounts.HolderKind;
 import com.iamcesarcuellar.ledger.accounts.internal.WalletFilter;
 import com.iamcesarcuellar.ledger.accounts.internal.WalletService;
@@ -8,6 +9,7 @@ import com.iamcesarcuellar.ledger.accounts.internal.WalletService.NewWallet;
 import com.iamcesarcuellar.ledger.accounts.internal.WalletService.WalletPage;
 import com.iamcesarcuellar.ledger.accounts.internal.WalletService.WalletWithBalance;
 import com.iamcesarcuellar.ledger.accounts.web.AccountsRequests.CreateWalletRequest;
+import com.iamcesarcuellar.ledger.accounts.web.AccountsRequests.DocumentRequest;
 import com.iamcesarcuellar.ledger.accounts.web.AccountsResponses.WalletPageResponse;
 import com.iamcesarcuellar.ledger.accounts.web.AccountsResponses.WalletResponse;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
@@ -24,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -85,11 +88,24 @@ public class WalletController {
     @PostMapping
     public ResponseEntity<WalletResponse> create(ActiveOrganization active, IdempotencyKey idempotencyKey,
             @Valid @RequestBody CreateWalletRequest body) {
+        DocumentRequest document = body.holder().document();
+        HolderDocument holderDocument = document == null ? null : HolderDocument.of(document.type(), document.number());
         return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(), () -> {
             WalletWithBalance wallet = wallets.create(active, new NewWallet(body.holder().kind(), body.holder().name(),
-                    body.holder().externalReference(), body.currency()));
+                    body.holder().externalReference(), body.currency(), holderDocument));
             return ResponseEntity.created(URI.create("/api/v1/wallets/" + wallet.wallet().id())).body(WalletResponse.of(wallet));
         });
+    }
+
+    /**
+     * Gives the wallet's holder its identity document, once: the same document again answers the wallet as it
+     * is; another document is 409 holder-document-already-set, and one that another holder has is 409
+     * holder-document-taken. A NIT's check digit must be the DIAN's (422 document-invalid otherwise).
+     */
+    @PutMapping("/{walletId}/holder/document")
+    public WalletResponse setHolderDocument(ActiveOrganization active, @PathVariable UUID walletId,
+            @Valid @RequestBody DocumentRequest body) {
+        return WalletResponse.of(wallets.setHolderDocument(active, walletId, HolderDocument.of(body.type(), body.number())));
     }
 
     @PostMapping("/{walletId}/close")

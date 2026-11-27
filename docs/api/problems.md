@@ -15,8 +15,10 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [organization-required](#organization-required) | 400 | The `Organization-Id` header is missing |
 | [idempotency-key-required](#idempotency-key-required) | 400 | The operation records money movements and needs an `Idempotency-Key` |
 | [idempotency-key-invalid](#idempotency-key-invalid) | 400 | The `Idempotency-Key` header does not have the documented shape |
+| [rail-message-invalid](#rail-message-invalid) | 400 | A message to the rail endpoints is not the expected ISO 20022 or JSON message |
 | [authentication-required](#authentication-required) | 401 | The request has no valid session |
 | [invalid-credentials](#invalid-credentials) | 401 | Wrong email or password |
+| [rail-signature-invalid](#rail-signature-invalid) | 401 | A rail message carries no valid, recent signature of a participant |
 | [csrf-token-invalid](#csrf-token-invalid) | 403 | The CSRF token is missing or wrong |
 | [access-denied](#access-denied) | 403 | The request is not allowed |
 | [permission-denied](#permission-denied) | 403 | The caller's role does not grant the action |
@@ -26,6 +28,12 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [wallet-not-found](#wallet-not-found) | 404 | No such wallet in the organization |
 | [entry-not-found](#entry-not-found) | 404 | No such journal entry in the organization |
 | [hold-not-found](#hold-not-found) | 404 | No such hold in the organization |
+| [payment-not-found](#payment-not-found) | 404 | No such payment in the organization |
+| [key-not-found](#key-not-found) | 404 | No such payment key on the wallet |
+| [rail-participant-not-found](#rail-participant-not-found) | 404 | Simulator: no such participant |
+| [rail-key-not-resolved](#rail-key-not-resolved) | 404 | Simulator: no active key of the directory has that type and value |
+| [rail-transfer-not-found](#rail-transfer-not-found) | 404 | Simulator: no such transfer |
+| [rail-fault-not-found](#rail-fault-not-found) | 404 | Simulator: no fault of that kind |
 | [email-already-registered](#email-already-registered) | 409 | A user with that email exists |
 | [already-a-member](#already-a-member) | 409 | The user already belongs to the organization |
 | [last-owner](#last-owner) | 409 | The change would leave the organization without an owner |
@@ -41,6 +49,17 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [reversal-not-reversible](#reversal-not-reversible) | 409 | A reversal is never reversed |
 | [hold-not-active](#hold-not-active) | 409 | The hold was captured, released or expired already |
 | [hold-expired](#hold-expired) | 409 | The hold's expiry has come: it can no longer be captured |
+| [holder-document-taken](#holder-document-taken) | 409 | Another holder of the organization has that document |
+| [holder-document-already-set](#holder-document-already-set) | 409 | The holder's document was given already |
+| [payment-not-returnable](#payment-not-returnable) | 409 | Only a completed or an unapplied payment is returned |
+| [payment-already-returned](#payment-already-returned) | 409 | The payment was returned already |
+| [payment-return-in-progress](#payment-return-in-progress) | 409 | A return of the payment waits for the rail |
+| [key-already-registered](#key-already-registered) | 409 | The key belongs to another wallet or to another account of the directory |
+| [key-registration-in-progress](#key-registration-in-progress) | 409 | Another request is registering that key |
+| [key-not-active](#key-not-active) | 409 | Only an active key is cancelled or shown in a QR code |
+| [rail-message-rejected](#rail-message-rejected) | 409 | A settlement notice the ledger refuses |
+| [rail-end-to-end-id-reused](#rail-end-to-end-id-reused) | 409 | Simulator: an end-to-end identifier used again with other content |
+| [rail-key-taken](#rail-key-taken) | 409 | Simulator: the key belongs to another account of the directory |
 | [user-not-registered](#user-not-registered) | 422 | Only registered users can be added as members |
 | [currency-not-supported](#currency-not-supported) | 422 | The currency is not one of the supported currencies |
 | [parent-account-not-found](#parent-account-not-found) | 422 | The parent account does not exist in the organization |
@@ -61,7 +80,14 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [capture-exceeds-hold](#capture-exceeds-hold) | 422 | A capture takes all of a hold or less |
 | [capture-destinations-mismatch](#capture-destinations-mismatch) | 422 | The destinations do not add up to the captured amount |
 | [hold-expiry-out-of-range](#hold-expiry-out-of-range) | 422 | A hold lasts from 1 minute to 30 days |
+| [document-invalid](#document-invalid) | 422 | A document number does not have its type's shape, or a NIT's check digit is wrong |
+| [payment-amount-out-of-range](#payment-amount-out-of-range) | 422 | An instant payment is from 1 minor unit to COP 12,110,000 |
+| [wallet-takes-no-keys](#wallet-takes-no-keys) | 422 | Only active wallets in COP take payment keys |
+| [key-type-not-allowed](#key-type-not-allowed) | 422 | The kind of key does not suit the wallet |
+| [key-value-invalid](#key-value-invalid) | 422 | A mobile or email key's value is not valid |
+| [rail-qr-code-invalid](#rail-qr-code-invalid) | 422 | Simulator: the content is not a payable QR code of the simulated rail |
 | [internal-error](#internal-error) | 500 | An unexpected failure, logged on the server |
+| [rail-unavailable](#rail-unavailable) | 503 | The rail did not answer; the ledger settles the operation with it on its own |
 
 ### invalid-request
 
@@ -331,6 +357,138 @@ The destinations of a capture receive exactly what it takes from the held accoun
 
 `expiresIn` is a number of seconds from 60 (1 minute) to 2 592 000 (30 days); without it a hold lasts
 604 800 seconds (7 days). The `minimum` and `maximum` members repeat the limits.
+
+### document-invalid
+
+A holder's document number must have the shape of its type: a CC or a CE is 3 to 10 digits without a leading
+zero; a NIT is 5 to 15 digits followed by its check digit (with or without a hyphen before it), which must be the
+one the DIAN's algorithm gives for that number; a PP is 5 to 20 letters and digits. Dots and spaces are left out.
+The `reason` member is `format` or `check_digit`; `documentType` names the type and `pointer` the field.
+
+### holder-document-taken
+
+A type and a number belong to one holder of an organization at most, and another holder already has them.
+
+### holder-document-already-set
+
+A holder's document is given once and then does not change. Giving the same document again answers the wallet as
+it is; this one differs. The `documentType` member names the type the holder has.
+
+### payment-not-found
+
+No incoming payment with that identifier exists in this organization.
+
+### payment-not-returnable
+
+Only a completed payment (its money is in the wallet) or an unapplied one (its money waits in account 2600) is
+returned. The `paymentId` and `paymentStatus` members name the payment and say where it stands.
+
+### payment-already-returned
+
+A payment is returned once, whole, and this one was.
+
+### payment-return-in-progress
+
+A return of this payment was sent and waits for the rail's answer; its money stays apart meanwhile. The
+`returnId` member names it. Ask for the payment again in a moment.
+
+### payment-amount-out-of-range
+
+An instant payment carries from 1 minor unit to COP 12,110,000 (1 211 000 000 minor units), the 2026 limit of an
+immediate transfer. The `minimum` and `maximum` members repeat the limits in minor units.
+
+### key-not-found
+
+No payment key with that identifier exists on the wallet.
+
+### wallet-takes-no-keys
+
+Payment keys go only on active wallets in COP, the only currency of the instant-payment rail. The `reason` member is
+`closed` or `currency`.
+
+### key-type-not-allowed
+
+A `document` key takes the holder's document number, so the holder needs a document first (`reason`:
+`no_document`); a `merchant_code` belongs to merchants only (`reason`: `not_a_merchant`). The `keyType` member names
+the kind of key.
+
+### key-value-invalid
+
+A `mobile` key is a Colombian mobile number, 10 digits that start with 3 (spaces, hyphens and a leading +57 are
+left out); an `email` key is an address with one @ and a domain, at most 64 characters, kept in lowercase. The
+ledger writes the value of the other kinds itself, and a request that gives one is `invalid-request`.
+
+### key-already-registered
+
+The key belongs to another wallet of this organization (then `walletId` names it) or to another account of the
+rail's directory. A key belongs to one account at a time.
+
+### key-registration-in-progress
+
+Another request registered that key on this wallet and is waiting for the rail. The `keyId` member names it; try
+again in a minute.
+
+### key-not-active
+
+Only an active key is cancelled or shown in a QR code; this one is pending, refused or cancelled (the `keyStatus`
+member says which). Cancelling a cancelled key answers it as it is.
+
+### rail-unavailable
+
+The instant-payment rail did not answer in time. Nothing was left half-done: a key the rail may have registered is
+taken out of its directory, and an operation it may have settled is asked about and completed by the ledger on its
+own. Try again in a moment.
+
+### rail-signature-invalid
+
+On the rail's endpoints (`/rail/v1`, on the ledger and on the simulator): the message carries no valid signature of
+a participant, its signature was made more than 30 seconds away from the receiver's clock, or it is signed for a
+participant the receiver does not know. The panel's session counts for nothing there. See ADR 42 for the headers
+and what they sign.
+
+### rail-message-invalid
+
+On the rail's endpoints: the body is not the message expected there (a pacs.008, pacs.002, pacs.004 or pacs.028
+with the structure the simulated rail uses, or a JSON key registration), or it is addressed to another participant.
+
+### rail-message-rejected
+
+On the ledger's rail endpoints: a settlement notice the ledger does not apply. The `reason` member says why:
+`unknown_payment` (no payment has that transaction), `not_accepted` (the payment was rejected or never accepted) or
+`contradicts_outcome` (it says the opposite of how the payment already ended). Such notices are counted.
+
+### rail-participant-not-found
+
+The simulated rail's own API: no participant has that identifier.
+
+### rail-key-not-resolved
+
+The simulated rail's own API: no active key of the directory has that type and value. Cancelled keys never resolve.
+
+### rail-transfer-not-found
+
+The simulated rail's own API: no transfer has that identifier.
+
+### rail-qr-code-invalid
+
+The simulated rail's own API: the content cannot be paid. The `reason` member is `format` (it does not split into
+data objects), `crc` (its CRC-16 does not match), `not_simulated_rail` (no merchant account template with the
+simulator's identifier), `amount` (a dynamic code without a valid amount) or `amount_mismatch` (a payment of a
+dynamic code with another amount).
+
+### rail-end-to-end-id-reused
+
+The simulated rail's own API: the external participant already sent an order with that end-to-end identifier and
+other content (AM05, Duplication). The same identifier with the same content answers the same transfer.
+
+### rail-fault-not-found
+
+The simulated rail's own API: the faults are `reject`, `slow_delivery`, `slow_confirmation`, `duplicate`,
+`drop_response` and `drop_confirmation`.
+
+### rail-key-taken
+
+On the simulator's directory endpoint: the key belongs to another account in the directory.
 
 ### internal-error
 

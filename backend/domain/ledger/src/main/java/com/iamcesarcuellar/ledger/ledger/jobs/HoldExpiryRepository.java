@@ -49,7 +49,7 @@ class HoldExpiryRepository {
                 .list();
     }
 
-    /** Locks the balances of the accounts whose holds expire, in account order, before any of them moves (ADR 31). */
+    /** Locks the balances of the accounts whose holds expire, in account order, before any of them moves (ADR 44). */
     void lockBalances(Collection<UUID> accountIds) {
         jdbc.sql("""
                         SELECT account_id FROM ledger.balances WHERE account_id IN (:ids)

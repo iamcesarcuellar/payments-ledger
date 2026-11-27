@@ -40,3 +40,14 @@ ledger:
       # Expired idempotency keys are deleted here, never by the API (ADR 24).
       enabled: true
       interval: PT5M
+  payments:
+    jobs:
+      # The worker asks the rail about accepted payments whose confirmation did not arrive, returns it did not
+      # answer and keys left half-done, and settles them (ADR 36, 38, 40). The API never asks on its own.
+      enabled: true
+      interval: PT5S
+      key-interval: PT30S
+      batch-size: 100
+    rail:
+      url: http://localhost:8702
+      signing-secret: ${LEDGER_RAIL_SIGNING_SECRET}

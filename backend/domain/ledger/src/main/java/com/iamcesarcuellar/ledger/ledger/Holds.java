@@ -10,7 +10,7 @@ import java.util.UUID;
  * commit or roll back together. Failures are {@link HoldProblems} or {@link LedgerProblems}, thrown before
  * anything is committed. Callers check their own permissions.
  *
- * <p>Locks follow ADR 31: a hold's row before any balance, balances in account order, and every balance a
+ * <p>Locks follow ADR 44: a hold's row before any balance, balances in account order, and every balance a
  * capture touches locked before any of them moves.
  */
 public interface Holds {
@@ -30,9 +30,11 @@ public interface Holds {
     Hold place(NewHold hold);
 
     /**
-     * Captures an active hold, once and before its expiry: records an entry of kind hold_capture that debits
-     * the held account by the captured amount and credits the destinations, and releases the whole hold in
-     * the same move of the held account's balance, so that what was not captured is available again.
+     * Captures an active hold, once and before its expiry: records an entry of kind hold_capture that takes
+     * the captured amount out of the held account on the side that lowers its balance (a debit when the
+     * balance grows on the credit side, as a wallet's does; a credit when it grows on the debit side) and puts
+     * it into the destinations on the other side, and releases the whole hold in the same move of the held
+     * account's balance, so that what was not captured is available again (ADR 33).
      */
     Hold capture(HoldCapture capture);
 

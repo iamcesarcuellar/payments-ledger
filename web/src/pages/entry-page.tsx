@@ -12,6 +12,7 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { lineAccountName } from '@/lib/accounts'
+import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
@@ -77,7 +78,6 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
   }
 
   const data = entry.data
-  const recorder = members.data?.items.find((member) => member.userId === data.recordedBy)
   const reversible = canRecord && data.kind !== 'reversal' && data.reversedBy === null
   const currencies = [...new Set(data.lines.map((line) => line.currency))].sort()
   const sideTotal = (currency: string, side: 'debit' | 'credit') =>
@@ -121,6 +121,21 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
               {t('entry.openHold')}
             </Link>
           </Alert>
+        </div>
+      )}
+      {data.origin?.type === 'incoming_payment' && (
+        <div className="mt-4">
+          <Alert>
+            {t('entry.paymentNote')}{' '}
+            <Link to={`/payments/${data.origin.id}`} className="font-medium underline">
+              {t('entry.openPayment')}
+            </Link>
+          </Alert>
+        </div>
+      )}
+      {data.origin?.type === 'payment_return' && (
+        <div className="mt-4">
+          <Alert>{t('entry.paymentReturnNote')}</Alert>
         </div>
       )}
       {data.reverses !== null && (
@@ -199,7 +214,7 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
                 { label: t('entry.recordedAt'), value: formatDateTime(data.recordedAt, i18n.language) },
                 {
                   label: t('entry.recordedBy'),
-                  value: recorder === undefined ? t('entry.formerMember') : recorder.displayName,
+                  value: actorName(t, members.data?.items, data.recordedBy),
                 },
                 { label: t('entry.identifier'), value: <span className="font-mono text-xs">{data.id}</span> },
               ]}

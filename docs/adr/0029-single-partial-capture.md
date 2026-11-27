@@ -1,6 +1,6 @@
 # 29. A hold is captured once, all of it or less, by an entry that names it
 
-- Status: accepted
+- Status: accepted; amended by [ADR 33](0033-capture-by-the-side-that-lowers.md)
 - Date: 2026-11-26
 
 ## Context

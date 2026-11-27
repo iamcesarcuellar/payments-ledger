@@ -20,10 +20,17 @@
             <groupId>com.iamcesarcuellar.ledger</groupId>
             <artifactId>common</artifactId>
         </dependency>
-        <!-- For its background jobs only (folding balance deltas); the worker serves no API. -->
+        <!--
+            For their background jobs only (folding balance deltas, expiring holds, resolving payments and returns
+            the rail left unanswered); the worker serves no API (ADR 45).
+        -->
         <dependency>
             <groupId>com.iamcesarcuellar.ledger</groupId>
             <artifactId>ledger</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>payments</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

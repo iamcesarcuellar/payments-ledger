@@ -3,6 +3,8 @@ package com.iamcesarcuellar.ledger.api;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.web.ActiveOrganizationArgumentResolver;
+import com.iamcesarcuellar.ledger.payments.rail.simulator.RailSignatures;
+import com.iamcesarcuellar.ledger.payments.web.RailEndpoints;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.headers.Header;
@@ -36,16 +38,51 @@ public class OpenApiConfiguration {
                 .info(new Info()
                         .title("payments-ledger API")
                         .version("v1")
-                        .description("Double-entry ledger and payments engine. Errors follow RFC 9457. "
+                        .description("Double-entry ledger and payments engine, with incoming payments over a simulated "
+                                + "instant-payment rail. Errors follow RFC 9457. "
                                 + "Organization data is scoped by the Organization-Id header. Amounts are JSON "
                                 + "integers of each currency's minor unit. Writes that record money movements "
                                 + "require an Idempotency-Key header; other creations accept one.")
                         .license(new License().name("MIT").url("https://opensource.org/license/mit")))
-                .components(new Components().addSecuritySchemes("session", new SecurityScheme()
-                        .type(SecurityScheme.Type.APIKEY)
-                        .in(SecurityScheme.In.COOKIE)
-                        .name("ledger_session")))
+                .components(new Components()
+                        .addSecuritySchemes("session", new SecurityScheme()
+                                .type(SecurityScheme.Type.APIKEY)
+                                .in(SecurityScheme.In.COOKIE)
+                                .name("ledger_session"))
+                        .addSecuritySchemes("railSignature", new SecurityScheme()
+                                .type(SecurityScheme.Type.APIKEY)
+                                .in(SecurityScheme.In.HEADER)
+                                .name(RailSignatures.SIGNATURE_HEADER)
+                                .description("Only for /rail: a participant's signature of each message (ADR 42).")))
                 .addSecurityItem(new SecurityRequirement().addList("session"));
+    }
+
+    /**
+     * The rail's endpoints take no session: each message is signed by a participant (ADR 42), with the three
+     * headers documented here, and answered with the same three headers over the answer.
+     */
+    @Bean
+    OperationCustomizer railSignatureHeaders() {
+        return (operation, handlerMethod) -> {
+            if (handlerMethod.getBeanType() != RailEndpoints.class) {
+                return operation;
+            }
+            operation.setSecurity(java.util.List.of(new SecurityRequirement().addList("railSignature")));
+            operation.addParametersItem(new HeaderParameter().name(RailSignatures.PARTICIPANT_HEADER).required(true)
+                    .description("The participant of the ledger the message is for: six digits.")
+                    .schema(new StringSchema().pattern("^[0-9]{6}$")));
+            operation.addParametersItem(new HeaderParameter().name(RailSignatures.TIMESTAMP_HEADER).required(true)
+                    .description("When the message was signed, in Unix seconds; refused outside a window of 30 seconds.")
+                    .schema(new StringSchema().pattern("^[0-9]{1,12}$")));
+            operation.addParametersItem(new HeaderParameter().name(RailSignatures.SIGNATURE_HEADER).required(true)
+                    .description("v1= and the URL-safe Base64 of HMAC-SHA256, with the participant's shared secret, over "
+                            + "rail-v1, the participant, the timestamp, the method, the path and the hexadecimal SHA-256 "
+                            + "of the body, one per line. Answers carry the same headers, signed over rail-v1-response, "
+                            + "the participant, their timestamp, the HTTP status, the request's signature and the "
+                            + "SHA-256 of their body.")
+                    .schema(new StringSchema()));
+            return operation;
+        };
     }
 
     /** Every operation that acts on an organization documents the header that chooses it. */

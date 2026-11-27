@@ -29,12 +29,28 @@ supersedes the old one.
 | [21](0021-journal-entry-model.md) | Journal entries: balanced, numbered lines that the database checks and never lets change | Accepted |
 | [22](0022-balances-and-hot-accounts.md) | Balances: updated in place where they may not go negative, folded from deltas everywhere else | Accepted |
 | [23](0023-lock-order.md) | One lock order for entries, closing and reopening | Superseded by 31 |
-| [24](0024-idempotency-by-header-and-fingerprint.md) | Idempotency by header and fingerprint, stored with the effect | Accepted |
+| [24](0024-idempotency-by-header-and-fingerprint.md) | Idempotency by header and fingerprint, stored with the effect | Accepted; amended by 46 |
 | [25](0025-money-in-integers.md) | Money in integers of the minor unit, with limits that fit a JSON number | Accepted |
 | [26](0026-accounts-and-ledger-seams.md) | Accounts and the ledger meet through what accounts declares | Accepted |
-| [27](0027-worker-runs-module-jobs.md) | The worker runs the modules' background jobs and serves no API | Accepted |
+| [27](0027-worker-runs-module-jobs.md) | The worker runs the modules' background jobs and serves no API | Superseded by 45 |
 | [28](0028-holds-set-aside-in-the-balance.md) | Holds set money aside in the balance; they are not entries | Accepted |
-| [29](0029-single-partial-capture.md) | A hold is captured once, all of it or less, by an entry that names it | Accepted |
+| [29](0029-single-partial-capture.md) | A hold is captured once, all of it or less, by an entry that names it | Accepted; amended by 33 |
 | [30](0030-hold-expiry.md) | Holds expire at their date for captures; the worker returns the money | Accepted |
-| [31](0031-lock-order-with-holds.md) | One lock order for entries, holds, closing and reopening | Accepted |
+| [31](0031-lock-order-with-holds.md) | One lock order for entries, holds, closing and reopening | Superseded by 44 |
 | [32](0032-migration-history-in-public.md) | The migration history stays in the public schema | Accepted |
+| [33](0033-capture-by-the-side-that-lowers.md) | A capture takes money out of the held account on the side that lowers it | Accepted; amends 29 |
+| [34](0034-the-simulated-rail.md) | The instant-payment rail is a simulator of this repository: what it is and what it is not | Accepted |
+| [35](0035-accept-then-credit-on-settlement.md) | Incoming payments: accept at once, credit only when the rail settles | Accepted |
+| [36](0036-one-effect-per-rail-message.md) | Each message of the rail has one effect | Accepted |
+| [37](0037-unapplied-payments.md) | Unapplied payments wait in account 2600 until they are returned | Accepted |
+| [38](0038-returns-with-a-hold.md) | A return sets the money apart with a hold until the rail answers | Accepted |
+| [39](0039-rail-messages.md) | Rail messages with the structure of ISO 20022, written by our own code, and no schema file in the repository | Accepted |
+| [40](0040-payment-keys-and-holder-documents.md) | Payment keys live in the ledger and in the rail's directory, or in neither; holders carry their document | Accepted |
+| [41](0041-qr-codes.md) | QR codes in merchant-presented structure with an identifier of the simulator's own | Accepted |
+| [42](0042-signed-rail-messages.md) | Every message between the rail and the ledger is signed with a secret shared per participant | Accepted |
+| [43](0043-simulator-state.md) | The simulator keeps its state in a schema of its own in the stack's PostgreSQL | Accepted |
+| [44](0044-lock-order-with-payments.md) | One lock order for payments, returns, entries, holds, closing and reopening | Accepted; supersedes 31 |
+| [45](0045-worker-assembles-modules.md) | The worker assembles the modules whose entry points its jobs use | Accepted; supersedes 27 |
+| [46](0046-idempotent-writes-that-wait-for-the-rail.md) | Idempotent writes that wait for the rail store their answer after the rail's answer | Accepted; amends 24 |
+| [47](0047-panel-and-simulator.md) | The panel reaches the simulator through its own origin and draws QR codes itself | Accepted |
+| [48](0048-system-actor.md) | What no person does is recorded by the system actor | Accepted |

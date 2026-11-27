@@ -1,0 +1,303 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, Undo2 } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useParams } from 'react-router'
+import { useActiveOrganization } from '@/app/active-organization'
+import { DetailList } from '@/components/detail-list'
+import { Money } from '@/components/money'
+import { NoOrganization } from '@/components/no-organization'
+import { PageHeader } from '@/components/page-header'
+import { PaymentStatusBadge, ReturnStatusBadge } from '@/components/payment-status-badge'
+import { Alert } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card, CardBody, CardHeader } from '@/components/ui/card'
+import { Field } from '@/components/ui/field'
+import { Select } from '@/components/ui/input'
+import { actorName } from '@/lib/actors'
+import { api } from '@/lib/api'
+import { formatDateTime } from '@/lib/format'
+import { useIdempotencyKey } from '@/lib/idempotency'
+import { keyTypeName } from '@/lib/payments'
+import { problemMessage } from '@/lib/problems'
+import { queryKeys, useMembers, usePayment } from '@/lib/queries'
+import { RETURN_REASONS, type Organization, type Payment, type ReturnReason } from '@/lib/types'
+
+/**
+ * One incoming payment: its status and the instant of each step, who paid (as the rail delivered it), the key and
+ * reference it came with, the wallet and the entry, and its return, with the action to return it for those who may.
+ */
+export function PaymentPage() {
+  const { paymentId = '' } = useParams()
+  const { active } = useActiveOrganization()
+  if (active === undefined) {
+    return <NoOrganization />
+  }
+  return <PaymentDetail key={`${active.id}/${paymentId}`} organization={active} paymentId={paymentId} />
+}
+
+function PaymentDetail({ organization, paymentId }: { organization: Organization; paymentId: string }) {
+  const { t, i18n } = useTranslation()
+  const payment = usePayment(organization.id, paymentId)
+  const members = useMembers(organization.id)
+  const canReturn = organization.permissions.includes('payments.return')
+  const [returning, setReturning] = useState(false)
+
+  const back = (
+    <Link to="/payments" className="inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:underline">
+      <ArrowLeft className="size-4" aria-hidden />
+      {t('payment.back')}
+    </Link>
+  )
+
+  if (payment.isPending) {
+    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+  }
+  if (payment.isError) {
+    return (
+      <div className="flex flex-col gap-4">
+        {back}
+        <Alert tone="error">{problemMessage(t, payment.error)}</Alert>
+      </div>
+    )
+  }
+
+  const data = payment.data
+  const returnable =
+    (data.status === 'completed' || data.status === 'unapplied') && data.latestReturn?.status !== 'pending'
+  const when = (iso: string | null) => (iso === null ? '' : formatDateTime(iso, i18n.language))
+  const latest = data.latestReturn
+
+  return (
+    <div>
+      {back}
+      <div className="mt-4 flex items-start justify-between gap-4">
+        <PageHeader
+          title={t('payment.title', { payer: data.payer.name === '' ? t('payments.unnamedPayer') : data.payer.name })}
+          description={t('payment.subtitle', { date: when(data.receivedAt) })}
+        />
+        <div className="flex items-center gap-3">
+          <PaymentStatusBadge status={data.status} />
+          {canReturn && returnable && !returning && (
+            <Button variant="secondary" onClick={() => setReturning(true)}>
+              <Undo2 className="size-4" aria-hidden />
+              {t('payment.return')}
+            </Button>
+          )}
+        </div>
+      </div>
+      {data.reason !== null && (
+        <div className="mt-4">
+          <Alert tone={data.status === 'rejected' || data.status === 'failed' ? 'error' : 'info'}>
+            {t(`paymentStatusNotes.${data.status}`, { reason: t(`paymentReasons.${data.reason}`) })}
+          </Alert>
+        </div>
+      )}
+      {data.status === 'accepted' && (
+        <div className="mt-4">
+          <Alert>{t('paymentStatusNotes.accepted')}</Alert>
+        </div>
+      )}
+      {data.status === 'unapplied' && (
+        <div className="mt-4">
+          <Alert>{t('paymentStatusNotes.unapplied')}</Alert>
+        </div>
+      )}
+      {returning && (
+        <div className="mt-6">
+          <ReturnForm organization={organization} payment={data} onDone={() => setReturning(false)} />
+        </div>
+      )}
+      <div className="mt-8 grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader title={t('payment.details')} />
+          <CardBody>
+            <DetailList
+              items={[
+                {
+                  label: t('payment.amount'),
+                  value:
+                    data.amount === null ? (
+                      t('payments.unreadableAmount')
+                    ) : (
+                      <Money organizationId={organization.id} amount={data.amount} currency={data.currency} className="font-semibold" />
+                    ),
+                },
+                { label: t('payment.status'), value: <PaymentStatusBadge status={data.status} /> },
+                { label: t('payment.key'), value: t('payments.byKey', { type: keyTypeName(t, data.key.type), value: data.key.value }) },
+                { label: t('payment.reference'), value: data.reference ?? t('payment.noReference') },
+                {
+                  label: t('payment.wallet'),
+                  value:
+                    data.wallet === null ? (
+                      t('payments.noWallet')
+                    ) : (
+                      <Link to={`/wallets/${data.wallet.id}`} className="font-medium text-accent-700 hover:underline">
+                        {data.wallet.holderName ?? data.wallet.id}
+                      </Link>
+                    ),
+                },
+                {
+                  label: t('payment.entry'),
+                  value:
+                    data.entryId === null ? (
+                      t('payment.noEntry')
+                    ) : (
+                      <Link to={`/entries/${data.entryId}`} className="font-medium text-accent-700 hover:underline">
+                        {t('payment.openEntry')}
+                      </Link>
+                    ),
+                },
+                { label: t('payment.railTransactionId'), value: <span className="font-mono text-xs">{data.railTransactionId}</span> },
+                { label: t('payment.endToEndId'), value: <span className="font-mono text-xs">{data.endToEndId}</span> },
+              ]}
+            />
+          </CardBody>
+        </Card>
+        <div className="flex flex-col gap-6">
+          <Card>
+            <CardHeader title={t('payment.payer')} description={t('payment.payerHint')} />
+            <CardBody>
+              <DetailList
+                items={[
+                  { label: t('payment.payerName'), value: data.payer.name === '' ? t('payments.unnamedPayer') : data.payer.name },
+                  { label: t('payment.payerAccount'), value: <span className="font-mono text-xs">{data.payer.account ?? ''}</span> },
+                  { label: t('payment.payerParticipant'), value: <span className="font-mono text-xs">{data.payer.participant}</span> },
+                ]}
+              />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title={t('payment.timeline')} />
+            <CardBody>
+              <DetailList
+                items={[
+                  { label: t('payment.orderedAt'), value: when(data.orderedAt) },
+                  { label: t('payment.receivedAt'), value: when(data.receivedAt) },
+                  { label: t('payment.decidedAt'), value: when(data.decidedAt) },
+                  ...(data.settledAt === null ? [] : [{ label: t('payment.settledAt'), value: when(data.settledAt) }]),
+                  ...(data.failedAt === null ? [] : [{ label: t('payment.failedAt'), value: when(data.failedAt) }]),
+                  ...(data.returnedAt === null ? [] : [{ label: t('payment.returnedAt'), value: when(data.returnedAt) }]),
+                ]}
+              />
+            </CardBody>
+          </Card>
+        </div>
+      </div>
+      {latest !== null && (
+        <Card className="mt-6">
+          <CardHeader title={t('payment.returnTitle')} description={t(`returnStatusNotes.${latest.status}`)} />
+          <CardBody>
+            <DetailList
+              items={[
+                { label: t('payment.returnStatus'), value: <ReturnStatusBadge status={latest.status} /> },
+                { label: t('payment.returnReason'), value: t(`returnReasons.${latest.reason}`) },
+                {
+                  label: t('payment.returnRequested'),
+                  value: t('payment.returnRequestedBy', {
+                    date: when(latest.requestedAt),
+                    name: actorName(t, members.data?.items, latest.requestedBy),
+                  }),
+                },
+                ...(latest.resolvedAt === null ? [] : [{ label: t('payment.returnResolvedAt'), value: when(latest.resolvedAt) }]),
+                ...(latest.rejectionReason === null
+                  ? []
+                  : [{ label: t('payment.returnRejection'), value: t(`paymentReasons.${latest.rejectionReason}`) }]),
+                ...(latest.holdId === null
+                  ? []
+                  : [
+                      {
+                        label: t('payment.returnHold'),
+                        value: (
+                          <Link to={`/holds/${latest.holdId}`} className="font-medium text-accent-700 hover:underline">
+                            {t('payment.openHold')}
+                          </Link>
+                        ),
+                      },
+                    ]),
+                ...(latest.entryId === null
+                  ? []
+                  : [
+                      {
+                        label: t('payment.returnEntry'),
+                        value: (
+                          <Link to={`/entries/${latest.entryId}`} className="font-medium text-accent-700 hover:underline">
+                            {t('payment.openEntry')}
+                          </Link>
+                        ),
+                      },
+                    ]),
+              ]}
+            />
+          </CardBody>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+/** Returns the payment, whole, with a reason, after a confirmation. The idempotency key covers every retry. */
+function ReturnForm({ organization, payment, onDone }: { organization: Organization; payment: Payment; onDone: () => void }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const { keyFor, renew } = useIdempotencyKey()
+  const [reason, setReason] = useState<ReturnReason>(payment.status === 'unapplied' ? 'wallet_closed' : 'requested_by_holder')
+  const submit = useMutation({
+    mutationFn: () => {
+      const body = { reason }
+      return api<Payment>(`/payments/${encodeURIComponent(payment.id)}/return`, {
+        method: 'POST',
+        organizationId: organization.id,
+        idempotencyKey: keyFor(body),
+        body,
+      })
+    },
+    onSuccess: () => {
+      renew()
+      onDone()
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.payments(organization.id) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.wallets(organization.id) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.holds(organization.id) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.entries(organization.id) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.accounts(organization.id) }),
+      ]),
+  })
+
+  return (
+    <Card>
+      <CardHeader title={t('payment.returnFormTitle')} description={t(`payment.returnFormHint_${payment.status === 'unapplied' ? 'unapplied' : 'completed'}`)} />
+      <CardBody className="flex flex-col gap-4">
+        <div className="max-w-sm">
+          <Field label={t('payment.returnReason')} htmlFor="returnReason">
+            <Select id="returnReason" value={reason} onChange={(event) => setReason(event.target.value as ReturnReason)}>
+              {RETURN_REASONS.map((code) => (
+                <option key={code} value={code}>
+                  {t(`returnReasons.${code}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        {submit.isError && <Alert tone="error">{problemMessage(t, submit.error)}</Alert>}
+        <div className="flex gap-3">
+          <Button
+            disabled={submit.isPending}
+            onClick={() => {
+              if (window.confirm(t('payment.returnConfirm'))) {
+                submit.mutate()
+              }
+            }}
+          >
+            {submit.isPending ? t('payment.returning') : t('payment.returnSubmit')}
+          </Button>
+          <Button variant="secondary" disabled={submit.isPending} onClick={onDone}>
+            {t('common.cancel')}
+          </Button>
+        </div>
+      </CardBody>
+    </Card>
+  )
+}

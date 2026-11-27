@@ -8,6 +8,7 @@ import com.iamcesarcuellar.ledger.accounts.AccountType;
 import com.iamcesarcuellar.ledger.accounts.Balance;
 import com.iamcesarcuellar.ledger.accounts.BalanceConstraint;
 import com.iamcesarcuellar.ledger.accounts.CurrencyBalance;
+import com.iamcesarcuellar.ledger.accounts.DocumentType;
 import com.iamcesarcuellar.ledger.accounts.HolderKind;
 import com.iamcesarcuellar.ledger.accounts.NormalSide;
 import com.iamcesarcuellar.ledger.accounts.internal.AccountView;
@@ -84,10 +85,16 @@ public final class AccountsResponses {
         }
     }
 
-    public record HolderResponse(UUID id, HolderKind kind, String name, String externalReference) {
+    /** A holder's identity document; a NIT's number ends in a hyphen and its check digit. */
+    public record DocumentResponse(DocumentType type, String number) {
+    }
+
+    /** A wallet's holder; {@code document} is absent until one is given. */
+    public record HolderResponse(UUID id, HolderKind kind, String name, String externalReference, DocumentResponse document) {
 
         static HolderResponse of(HolderView view) {
-            return new HolderResponse(view.id(), view.kind(), view.name(), view.externalReference());
+            return new HolderResponse(view.id(), view.kind(), view.name(), view.externalReference(),
+                    view.document() == null ? null : new DocumentResponse(view.document().type(), view.document().number()));
         }
     }
 

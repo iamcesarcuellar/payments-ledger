@@ -21,6 +21,9 @@ public final class AccountsProblems {
     public static final String WALLET_ALREADY_EXISTS = "wallet-already-exists";
     public static final String HOLDER_KIND_MISMATCH = "holder-kind-mismatch";
     public static final String ACCOUNT_HAS_BALANCE = "account-has-balance";
+    public static final String DOCUMENT_INVALID = "document-invalid";
+    public static final String HOLDER_DOCUMENT_TAKEN = "holder-document-taken";
+    public static final String HOLDER_DOCUMENT_ALREADY_SET = "holder-document-already-set";
 
     private AccountsProblems() {
     }
@@ -101,5 +104,34 @@ public final class AccountsProblems {
         return new ApiProblem(HttpStatus.CONFLICT, HOLDER_KIND_MISMATCH,
                 "Holder kind mismatch", "That external reference belongs to a holder who is a " + existing.code() + ".")
                 .with("holderKind", existing);
+    }
+
+    /** The document's number does not have the shape of its type, or a NIT's check digit is not the DIAN's. */
+    public static ApiProblem documentInvalid(DocumentType type, HolderDocument.Invalid reason) {
+        String why = reason == HolderDocument.Invalid.CHECK_DIGIT
+                ? "its check digit is not the one the DIAN's algorithm gives for that number"
+                : switch (type) {
+                    case CC, CE -> "it should be 3 to 10 digits, without a leading zero";
+                    case NIT -> "it should be 5 to 15 digits followed by the check digit, as in 900123456-7";
+                    case PP -> "it should be 5 to 20 letters and digits";
+                };
+        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, DOCUMENT_INVALID, "Document not valid",
+                "That " + type.code().toUpperCase(java.util.Locale.ROOT) + " number is not valid: " + why + ".")
+                .with("pointer", "#/number")
+                .with("documentType", type.code())
+                .with("reason", reason.code());
+    }
+
+    /** Another holder of the organization already has that document. */
+    public static ApiProblem holderDocumentTaken() {
+        return new ApiProblem(HttpStatus.CONFLICT, HOLDER_DOCUMENT_TAKEN, "Document taken",
+                "Another holder of this organization already has that document.");
+    }
+
+    /** The holder's document was given already and does not change. */
+    public static ApiProblem holderDocumentAlreadySet(HolderDocument existing) {
+        return new ApiProblem(HttpStatus.CONFLICT, HOLDER_DOCUMENT_ALREADY_SET, "Document already set",
+                "The holder's document was given already and does not change.")
+                .with("documentType", existing.type().code());
     }
 }

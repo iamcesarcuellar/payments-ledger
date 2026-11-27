@@ -10,7 +10,10 @@ import { NewEntryPage } from '@/pages/new-entry-page'
 import { NewOrganizationPage } from '@/pages/new-organization-page'
 import { NotFoundPage } from '@/pages/not-found-page'
 import { OrganizationPage } from '@/pages/organization-page'
+import { PaymentPage } from '@/pages/payment-page'
+import { PaymentsPage } from '@/pages/payments-page'
 import { RegisterPage } from '@/pages/register-page'
+import { SimulatorPage } from '@/pages/simulator-page'
 import { WalletPage } from '@/pages/wallet-page'
 import { WalletsPage } from '@/pages/wallets-page'
 import { RequireAuth } from './require-auth'
@@ -30,6 +33,9 @@ export const router = createBrowserRouter([
       { path: 'entries/:entryId', element: <EntryPage /> },
       { path: 'holds', element: <HoldsPage /> },
       { path: 'holds/:holdId', element: <HoldPage /> },
+      { path: 'payments', element: <PaymentsPage /> },
+      { path: 'payments/:paymentId', element: <PaymentPage /> },
+      { path: 'simulator', element: <SimulatorPage /> },
       { path: 'organization', element: <OrganizationPage /> },
       { path: 'organizations/new', element: <NewOrganizationPage /> },
       { path: '*', element: <NotFoundPage /> },

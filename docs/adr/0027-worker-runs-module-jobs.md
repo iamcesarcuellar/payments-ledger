@@ -1,6 +1,6 @@
 # 27. The worker runs the modules' background jobs and serves no API
 
-- Status: accepted
+- Status: superseded by [ADR 45](0045-worker-assembles-modules.md)
 - Date: 2026-11-26
 
 ## Context

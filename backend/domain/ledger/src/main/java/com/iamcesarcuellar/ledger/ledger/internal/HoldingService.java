@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.ledger.internal;
 
 import com.iamcesarcuellar.ledger.accounts.AccountDirectory;
 import com.iamcesarcuellar.ledger.accounts.AccountSummary;
+import com.iamcesarcuellar.ledger.accounts.NormalSide;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.common.problem.ApiProblem;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
@@ -45,15 +46,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Places, captures and releases holds: the {@link Holds} entry point of every module. Each operation is a
- * handful of short statements in the caller's transaction, in the lock order of ADR 31:
+ * handful of short statements in the caller's transaction, in the lock order of ADR 44:
  *
  * <ul>
  *   <li>placing locks the account's balance (only if it may not go negative), reads the account after the
  *       lock, adds the hold to what the balance holds (the database refuses an available balance below
  *       zero) and writes the hold;</li>
  *   <li>capturing locks the hold's row, then, through the posting of its entry, every balance of the entry
- *       in account order before any of them moves; the held account's debit and the release of the whole
- *       hold are one statement; then the hold is resolved;</li>
+ *       in account order before any of them moves; the line that takes the captured amount out of the held
+ *       account (on the side that lowers its balance, ADR 33) and the release of the whole hold are one
+ *       statement; then the hold is resolved;</li>
  *   <li>releasing locks the hold's row, then the held account's balance, and returns the hold's amount.</li>
  * </ul>
  */
@@ -61,10 +63,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class HoldingService implements Holds {
 
     private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
-    /** One line of a capture's entry debits the held account; the others credit the destinations. */
+    /** One line of a capture's entry takes the money out of the held account; the others put it into the destinations. */
     private static final int MAX_DESTINATIONS = Money.MAX_LINES - 1;
 
-    /** The lines of a capture's entry in its request: the held account's debit is #/amount, the others #/destinations/n. */
+    /** The lines of a capture's entry in its request: the held account's line is #/amount, the others #/destinations/n. */
     private static final LinePointers CAPTURE_LINES = new LinePointers() {
         @Override
         public String lines() {
@@ -171,10 +173,19 @@ public class HoldingService implements Holds {
             }
             checkDestinations(request.destinations(), hold, captured);
 
+            // The captured money leaves the held account on the side that lowers its balance: a debit when its
+            // balance grows on the credit side (a wallet), a credit when it grows on the debit side (an asset
+            // that may not go negative). The destinations take the other side (ADR 33). An account's type never
+            // changes, so it is read here without a lock.
+            AccountSummary held = directory.find(hold.organizationId(), List.of(hold.accountId())).get(hold.accountId());
+            if (held == null) {
+                throw new IllegalStateException("Hold " + hold.id() + " is on an account its organization does not have");
+            }
+            Side out = held.type().normalSide() == NormalSide.CREDIT ? Side.DEBIT : Side.CREDIT;
             List<NewLine> lines = new ArrayList<>(request.destinations().size() + 1);
-            lines.add(new NewLine(hold.accountId(), Side.DEBIT, captured, hold.currency()));
+            lines.add(new NewLine(hold.accountId(), out, captured, hold.currency()));
             for (HoldDestination destination : request.destinations()) {
-                lines.add(new NewLine(destination.accountId(), Side.CREDIT, destination.amount(), hold.currency()));
+                lines.add(new NewLine(destination.accountId(), out.opposite(), destination.amount(), hold.currency()));
             }
             String description = request.description() == null || request.description().isBlank()
                     ? hold.description() : request.description();

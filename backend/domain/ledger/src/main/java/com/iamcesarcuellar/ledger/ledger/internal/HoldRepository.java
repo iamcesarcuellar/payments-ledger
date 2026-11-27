@@ -59,7 +59,7 @@ public class HoldRepository {
         return byId(organizationId, holdId, "");
     }
 
-    /** Locks the hold until the transaction ends: the first lock of a capture or a release (ADR 31). */
+    /** Locks the hold until the transaction ends: the first lock of a capture or a release (ADR 44). */
     Optional<Hold> lockForUpdate(UUID organizationId, UUID holdId) {
         return byId(organizationId, holdId, " FOR UPDATE");
     }

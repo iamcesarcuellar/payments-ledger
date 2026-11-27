@@ -15,10 +15,35 @@
     <name>rail-simulator</name>
     <description>Simulated instant-payment rail and bank, with injectable faults.</description>
 
+    <!--
+        Only common: the simulator shares no domain code and no table with the ledger, and they talk only over
+        HTTP (ADR 34). Its state lives in a schema of its own, migrated by itself (ADR 43).
+    -->
     <dependencies>
         <dependency>
             <groupId>com.iamcesarcuellar.ledger</groupId>
             <artifactId>common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.ttddyy.observation</groupId>
+            <artifactId>datasource-micrometer-spring-boot</artifactId>
         </dependency>
     </dependencies>
 

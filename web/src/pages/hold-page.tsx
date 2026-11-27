@@ -16,6 +16,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { lineAccountName } from '@/lib/accounts'
+import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { formatDateTime } from '@/lib/format'
@@ -25,7 +26,7 @@ import { problemMessage } from '@/lib/problems'
 import { queryKeys, useCurrencies, useHold, useMembers } from '@/lib/queries'
 import type { Hold, Organization } from '@/lib/types'
 
-/** One entry of a capture's entry debits the held account, so a capture has at most 99 destinations. */
+/** One line of a capture's entry takes the money out of the held account, so a capture has at most 99 destinations. */
 const MAX_DESTINATIONS = 99
 
 /** One hold: its status, its amounts, its account and expiry, the capture's entry, and the actions on it. */
@@ -86,8 +87,7 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
   const data = hold.data
   const active = data.status === 'active'
   const due = active && Date.parse(data.expiresAt) <= Date.now()
-  const memberName = (userId: string) =>
-    members.data?.items.find((member) => member.userId === userId)?.displayName ?? t('hold.formerMember')
+  const memberName = (userId: string) => actorName(t, members.data?.items, userId)
   const accountLink = data.account.walletId !== null ? `/wallets/${data.account.walletId}` : `/entries?accountId=${data.account.id}`
 
   return (

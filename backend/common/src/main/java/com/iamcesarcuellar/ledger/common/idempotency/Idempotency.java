@@ -94,6 +94,34 @@ public class Idempotency {
         return result.response();
     }
 
+    /**
+     * The stored answer of an earlier request with this key, without claiming the key. For writes whose effect
+     * waits for an outside system between two transactions of their own (a return, a payment key): they ask here
+     * first, so that a retry never calls the outside system again for an operation that is done, and they store
+     * their answer with {@link #execute} in the transaction that completes the effect. The same key with another
+     * request is 422 idempotency-key-reused, as in execute. Nothing is returned without a key, for a key not used
+     * yet, or for one whose first request is still running (its transaction has not committed).
+     */
+    public <T> Optional<ResponseEntity<T>> replay(IdempotencyKey key, IdempotencyScope scope, UUID callerId) {
+        if (!key.isPresent()) {
+            return Optional.empty();
+        }
+        HttpServletRequest request = currentRequest();
+        String route = request.getMethod() + " " + routeOf(request);
+        byte[] fingerprint = Fingerprints.of(mapper, callerId, request.getMethod(), request.getRequestURI(),
+                (byte[]) request.getAttribute(IdempotentBodyCapture.ATTRIBUTE));
+        Optional<IdempotencyStore.StoredResponse> stored = store.findCompleted(scope, key.value(), clock.instant());
+        if (stored.isEmpty()) {
+            return Optional.empty();
+        }
+        if (!MessageDigest.isEqual(stored.get().fingerprint(), fingerprint)) {
+            count(route, Outcome.REFUSED);
+            throw IdempotencyProblems.keyReused();
+        }
+        count(route, Outcome.REPLAYED);
+        return Optional.of(answer(stored.get().status(), stored.get().location(), stored.get().body(), true));
+    }
+
     private <T> Result<T> run(IdempotencyKey key, IdempotencyScope scope, String route, byte[] fingerprint,
             Supplier<ResponseEntity<T>> action) {
         Instant now = clock.instant();

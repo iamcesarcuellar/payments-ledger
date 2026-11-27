@@ -14,8 +14,18 @@ import type {
   Me,
   Member,
   Page,
+  Payment,
+  PaymentStatus,
+  SimFault,
+  SimKey,
+  SimParticipant,
+  SimPosition,
+  SimReturn,
+  SimTransfer,
   Wallet,
+  WalletKey,
 } from './types'
+import { simulator } from './simulator'
 
 export interface WalletFilters {
   q: string
@@ -41,6 +51,15 @@ export interface HoldFilters {
 const WALLET_PAGE_SIZE = 50
 const ENTRY_PAGE_SIZE = 50
 const HOLD_PAGE_SIZE = 50
+const PAYMENT_PAGE_SIZE = 50
+
+/** Filters of the payment list, kept in the address. Dates are days of the reader's calendar; "to" is inclusive. */
+export interface PaymentFilters {
+  status: PaymentStatus | ''
+  walletId: string
+  from: string
+  to: string
+}
 
 export const queryKeys = {
   me: ['me'] as const,
@@ -60,6 +79,12 @@ export const queryKeys = {
   holds: (organizationId: string) => ['organization', organizationId, 'holds'] as const,
   holdList: (organizationId: string, filters: HoldFilters) => ['organization', organizationId, 'holds', 'list', filters] as const,
   hold: (organizationId: string, holdId: string) => ['organization', organizationId, 'holds', holdId] as const,
+  payments: (organizationId: string) => ['organization', organizationId, 'payments'] as const,
+  paymentList: (organizationId: string, filters: PaymentFilters) =>
+    ['organization', organizationId, 'payments', 'list', filters] as const,
+  payment: (organizationId: string, paymentId: string) => ['organization', organizationId, 'payments', paymentId] as const,
+  walletKeys: (organizationId: string, walletId: string) => ['organization', organizationId, 'wallets', walletId, 'keys'] as const,
+  simulator: ['simulator'] as const,
 }
 
 export function useMe() {
@@ -111,6 +136,7 @@ export function useWallet(organizationId: string, walletId: string) {
   return useQuery({
     queryKey: queryKeys.wallet(organizationId, walletId),
     queryFn: () => api<Wallet>(`/wallets/${encodeURIComponent(walletId)}`, { organizationId }),
+    enabled: walletId !== '',
   })
 }
 
@@ -192,5 +218,90 @@ export function useHold(organizationId: string, holdId: string) {
   return useQuery({
     queryKey: queryKeys.hold(organizationId, holdId),
     queryFn: () => api<Hold>(`/holds/${encodeURIComponent(holdId)}`, { organizationId }),
+  })
+}
+
+/** Payments newest first, one page at a time. */
+export function usePayments(organizationId: string, filters: PaymentFilters) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.paymentList(organizationId, filters),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: String(PAYMENT_PAGE_SIZE) })
+      if (filters.status !== '') params.set('status', filters.status)
+      if (filters.walletId !== '') params.set('walletId', filters.walletId)
+      if (filters.from !== '') params.set('from', startOfDay(filters.from))
+      if (filters.to !== '') params.set('to', startOfDay(filters.to, 1))
+      if (pageParam !== null) params.set('cursor', pageParam)
+      return api<Page<Payment>>(`/payments?${params.toString()}`, { organizationId })
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+  })
+}
+
+/** One payment; asked again every few seconds while the rail may still change it. */
+export function usePayment(organizationId: string, paymentId: string) {
+  return useQuery({
+    queryKey: queryKeys.payment(organizationId, paymentId),
+    queryFn: () => api<Payment>(`/payments/${encodeURIComponent(paymentId)}`, { organizationId }),
+    refetchInterval: (query) => {
+      const payment = query.state.data
+      return payment !== undefined && (payment.status === 'accepted' || payment.latestReturn?.status === 'pending') ? 3000 : false
+    },
+  })
+}
+
+export function useWalletKeys(organizationId: string, walletId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.walletKeys(organizationId, walletId),
+    queryFn: () => api<Items<WalletKey>>(`/wallets/${encodeURIComponent(walletId)}/keys`, { organizationId }),
+    enabled,
+  })
+}
+
+/** The simulated rail's records, asked again every few seconds: the Simulator section shows them as they move. */
+export function useSimulatorTransfers() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'transfers'] as const,
+    queryFn: () => simulator<Items<SimTransfer>>('/transfers?limit=30'),
+    refetchInterval: 3000,
+  })
+}
+
+export function useSimulatorReturns() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'returns'] as const,
+    queryFn: () => simulator<Items<SimReturn>>('/returns?limit=20'),
+    refetchInterval: 5000,
+  })
+}
+
+export function useSimulatorPositions() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'positions'] as const,
+    queryFn: () => simulator<Items<SimPosition>>('/positions'),
+    refetchInterval: 5000,
+  })
+}
+
+export function useSimulatorFaults() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'faults'] as const,
+    queryFn: () => simulator<Items<SimFault>>('/faults'),
+  })
+}
+
+export function useSimulatorParticipants() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'participants'] as const,
+    queryFn: () => simulator<Items<SimParticipant>>('/participants'),
+  })
+}
+
+export function useSimulatorDirectory() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'directory'] as const,
+    queryFn: () => simulator<Items<SimKey>>('/directory?limit=100'),
+    refetchInterval: 10000,
   })
 }

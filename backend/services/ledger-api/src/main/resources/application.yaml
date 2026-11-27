@@ -36,7 +36,8 @@ springdoc:
   api-docs:
     enabled: true
     path: /api/v1/openapi
-  paths-to-match: /api/**
+  # The panel's API and the signed endpoints where the rail delivers its messages.
+  paths-to-match: /api/**, /rail/**
 
 ledger:
   accounts:
@@ -49,3 +50,9 @@ ledger:
       cookie:
         name: ledger_session
         secure: true
+  payments:
+    rail:
+      # Where the simulated rail is, and where it delivers messages for this ledger's participants (ADR 42).
+      url: http://localhost:8702
+      inbound-url: http://localhost:8700/rail/v1
+      signing-secret: ${LEDGER_RAIL_SIGNING_SECRET}

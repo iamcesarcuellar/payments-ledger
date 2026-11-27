@@ -1,5 +1,6 @@
-# The panel: built with Node, served by nginx, which also forwards /api to the API service so that
-# the session cookie travels on the same origin. Works with the classic builder and with BuildKit.
+# The panel: built with Node, served by nginx, which also forwards /api to the API service (and /simulator/api to
+# the simulated rail) so that the session cookie travels on the same origin. Works with the classic builder and
+# with BuildKit.
 ARG NODE_IMAGE
 ARG WEB_SERVER_IMAGE
 

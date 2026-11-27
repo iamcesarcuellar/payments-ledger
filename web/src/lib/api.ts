@@ -58,7 +58,7 @@ async function csrfToken(refresh: boolean): Promise<string> {
 }
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   /** Sent as the Organization-Id header: the organization the request acts on. */
   organizationId?: string

@@ -3,8 +3,35 @@ spring:
     name: rail-simulator
   config:
     import: classpath:ledger-defaults.yaml
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ledger
+    hikari:
+      pool-name: rail-simulator
+      maximum-pool-size: 10
+  # The simulator keeps its state in a schema of its own, rail, migrated by itself with its own history there
+  # (ADR 43). It never reads or writes a table of the ledger, nor the ledger one of its.
+  flyway:
+    enabled: true
+    locations: classpath:db/rail
+    schemas: rail
+    default-schema: rail
+    create-schemas: true
 
 management:
   endpoint:
     health:
       show-details: always
+      group:
+        readiness:
+          include: readinessState,db
+
+rail:
+  # The simulated participant that sends the test payments: it exists from the first migration.
+  external-participant: "900001"
+  # How long a whole transfer may take, at most 20 seconds; settable lower, never higher (ADR 35).
+  transfer-timeout: PT20S
+  # The largest transfer in minor units of COP: COP 12,110,000, the 2026 limit of an instant transfer.
+  max-amount: 1211000000
+  signing-secret: ${LEDGER_RAIL_SIGNING_SECRET}
+  signature-window: PT30S
+  connect-timeout: PT2S

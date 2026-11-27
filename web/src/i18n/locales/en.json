@@ -40,7 +40,9 @@
     "accounts": "Accounts",
     "wallets": "Wallets",
     "entries": "Entries",
-    "holds": "Holds"
+    "holds": "Holds",
+    "payments": "Payments",
+    "simulator": "Simulator"
   },
   "organizationSwitcher": {
     "label": "Switch organization",
@@ -55,7 +57,7 @@
   "home": {
     "title": "Overview",
     "emptyTitle": "Where to look",
-    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, Entries every movement of money, and Holds the money set aside until it is captured or released.",
+    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, Entries every movement of money, Holds the money set aside until it is captured or released, Payments what arrived through the instant-payment rail, and Simulator the simulated rail itself.",
     "yourRole": "Your role"
   },
   "noOrganization": {
@@ -99,7 +101,9 @@
     "cancel": "Cancel",
     "save": "Save",
     "saving": "Saving…",
-    "codeAndName": "{{code}} · {{name}}"
+    "codeAndName": "{{code}} · {{name}}",
+    "systemActor": "The system (automatic)",
+    "formerMember": "A former member"
   },
   "accounts": {
     "title": "Accounts",
@@ -179,6 +183,7 @@
     "payouts_in_transit": "Payouts in transit",
     "vat_payable": "VAT payable",
     "withholdings_payable": "Withholdings payable",
+    "incoming_payments_to_return": "Incoming payments to return",
     "equity": "Equity",
     "capital": "Capital",
     "income": "Income",
@@ -259,6 +264,7 @@
     "debits": "Debits (money out)",
     "entries": "View its entries",
     "holds": "View its holds",
+    "payments": "View its payments",
     "placeHold": "Place a hold"
   },
   "roles": {
@@ -329,7 +335,33 @@
     "hold-expired": "This hold has expired and can no longer be captured. Its amount is available again, or will be within seconds.",
     "capture-exceeds-hold": "A capture takes all of the hold or less, never more.",
     "capture-destinations-mismatch": "The destinations must add up to exactly what is captured.",
-    "hold-expiry-out-of-range": "A hold lasts from 1 minute to 30 days."
+    "hold-expiry-out-of-range": "A hold lasts from 1 minute to 30 days.",
+    "document-invalid": "That document number is not valid for its type. A NIT needs its check digit, as in 900123456-7.",
+    "holder-document-taken": "Another holder of this organization already has that document.",
+    "holder-document-already-set": "The holder’s document was given already and does not change.",
+    "payment-not-found": "That payment does not exist in this organization.",
+    "payment-not-returnable": "Only a completed or an unapplied payment can be returned.",
+    "payment-already-returned": "This payment was returned already: a payment is returned once.",
+    "payment-return-in-progress": "A return of this payment is waiting for the rail’s answer.",
+    "payment-amount-out-of-range": "An instant payment is from COP 0.01 to COP 12,110,000.",
+    "key-not-found": "That key does not exist on this wallet.",
+    "wallet-takes-no-keys": "Only active wallets in COP take payment keys.",
+    "key-type-not-allowed": "That kind of key does not suit this wallet: a document key needs the holder’s document, and only merchants have a merchant code.",
+    "key-value-invalid": "That value is not valid for this kind of key.",
+    "key-already-registered": "That key already belongs to another wallet or to another account of the rail’s directory.",
+    "key-registration-in-progress": "That key is being registered by another request. Try again in a minute.",
+    "key-not-active": "Only an active key can be cancelled or shown in a QR code.",
+    "rail-unavailable": "The instant-payment rail did not answer. Nothing was left half-done; try again in a moment.",
+    "rail-signature-invalid": "The message carries no valid signature.",
+    "rail-message-invalid": "The message could not be read.",
+    "rail-message-rejected": "The message was refused.",
+    "rail-participant-not-found": "That participant does not exist in the simulated rail.",
+    "rail-key-not-resolved": "That key does not resolve in the rail’s directory.",
+    "rail-transfer-not-found": "That transfer does not exist in the simulated rail.",
+    "rail-qr-code-invalid": "That content is not a QR code of the simulated rail that can be paid.",
+    "rail-end-to-end-id-reused": "That end-to-end identifier was used already with other content.",
+    "rail-fault-not-found": "The simulated rail has no fault of that kind.",
+    "rail-key-taken": "That key belongs to another account in the directory."
   },
   "notFound": {
     "title": "Page not found",
@@ -347,7 +379,9 @@
   "entryKinds": {
     "manual": "Manual",
     "reversal": "Reversal",
-    "hold_capture": "Hold capture"
+    "hold_capture": "Hold capture",
+    "incoming_payment": "Incoming payment",
+    "payment_return": "Payment return"
   },
   "holdStatuses": {
     "active": "Active",
@@ -405,6 +439,9 @@
     "openReversal": "Open its reversal",
     "holdNote": "This entry captures a hold.",
     "openHold": "Open the hold",
+    "paymentNote": "This entry records what the instant-payment rail settled for an incoming payment.",
+    "openPayment": "Open the payment",
+    "paymentReturnNote": "This entry gives back, through the rail, a payment that its wallet could no longer take.",
     "lines": "Lines",
     "linesHint": "Each line is in its account’s currency. In every currency, debits equal credits.",
     "columns": {
@@ -533,6 +570,334 @@
       "exceeds": "More than the hold sets aside",
       "submit": "Capture",
       "submitting": "Capturing…"
+    }
+  },
+  "documentTypes": {
+    "cc": "CC · Citizenship card",
+    "ce": "CE · Foreigner’s identity card",
+    "nit": "NIT · Tax identification number",
+    "pp": "PP · Passport"
+  },
+  "keyTypes": {
+    "document": "Document",
+    "mobile": "Mobile number",
+    "email": "Email",
+    "alphanumeric": "Alphanumeric",
+    "merchant_code": "Merchant code"
+  },
+  "keyStatuses": {
+    "pending": "Registering",
+    "active": "Active",
+    "cancelling": "Cancelling",
+    "cancelled": "Cancelled",
+    "refused": "Refused"
+  },
+  "paymentStatuses": {
+    "received": "Received",
+    "accepted": "Accepted",
+    "rejected": "Rejected",
+    "completed": "Completed",
+    "unapplied": "Unapplied",
+    "failed": "Failed",
+    "returned": "Returned"
+  },
+  "paymentStatusNotes": {
+    "accepted": "The ledger accepted the payment and waits for the rail to confirm that it settled; the wallet is credited only then.",
+    "rejected": "The ledger rejected the payment: {{reason}}. No money moved.",
+    "failed": "The rail did not settle the payment: {{reason}}. No money moved.",
+    "unapplied": "The rail settled the payment, but its wallet no longer took it: the money waits in account 2600 until it is returned to the payer."
+  },
+  "paymentReasons": {
+    "AC03": "AC03 · the key is not a wallet of this organization",
+    "AC04": "AC04 · the wallet is closed",
+    "AM02": "AM02 · the amount is not allowed",
+    "AM03": "AM03 · the currency is not COP",
+    "AM05": "AM05 · an identifier used again with other content",
+    "AB05": "AB05 · the receiving participant did not answer in time",
+    "AB06": "AB06 · the rail did not finish in time",
+    "MS03": "MS03 · another reason"
+  },
+  "returnStatuses": {
+    "pending": "Pending",
+    "completed": "Returned",
+    "rejected": "Rejected"
+  },
+  "returnStatusNotes": {
+    "pending": "Waiting for the rail’s answer. The money stays apart meanwhile, and the ledger asks the rail on its own if no answer comes.",
+    "completed": "The rail settled the return: the money went back to the payer.",
+    "rejected": "The rail rejected the return; the money that was set apart is available again. The payment can be returned again."
+  },
+  "returnReasons": {
+    "requested_by_holder": "The holder asked for it",
+    "not_recognized": "The holder does not recognise it",
+    "duplicate_payment": "Paid twice",
+    "suspected_fraud": "Suspected fraud",
+    "wallet_closed": "The wallet was closed",
+    "other": "Another reason"
+  },
+  "payments": {
+    "title": "Payments",
+    "description": "Incoming payments that arrived through the simulated instant-payment rail, newest first, and how each one ended.",
+    "filters": {
+      "status": "Status",
+      "all": "All",
+      "wallet": "Wallet",
+      "clearWallet": "Show every wallet",
+      "from": "From",
+      "to": "To"
+    },
+    "columns": {
+      "receivedAt": "Received",
+      "payer": "Payer",
+      "wallet": "Wallet",
+      "status": "Status",
+      "amount": "Amount"
+    },
+    "byKey": "{{type}} · {{value}}",
+    "unnamedPayer": "A payer without a name",
+    "noWallet": "No wallet of this organization",
+    "unreadableAmount": "Unreadable amount",
+    "empty": "No payment matches these filters.",
+    "emptyAll": "No payment has arrived yet. Send one from the Simulator section.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "shown": "{{count}} shown"
+  },
+  "payment": {
+    "back": "All payments",
+    "title": "Payment from {{payer}}",
+    "subtitle": "Received on {{date}}",
+    "return": "Return",
+    "details": "Details",
+    "amount": "Amount",
+    "status": "Status",
+    "key": "Paid to",
+    "reference": "Reference",
+    "noReference": "None",
+    "wallet": "Wallet",
+    "entry": "Entry",
+    "noEntry": "None: no money moved",
+    "openEntry": "Open the entry",
+    "openHold": "Open the hold",
+    "railTransactionId": "Rail transaction",
+    "endToEndId": "Payer’s reference",
+    "payer": "Payer",
+    "payerHint": "As the rail delivered it.",
+    "payerName": "Name",
+    "payerAccount": "Account",
+    "payerParticipant": "Participant",
+    "timeline": "Timeline",
+    "orderedAt": "Ordered at the rail",
+    "receivedAt": "Received",
+    "decidedAt": "Decided",
+    "settledAt": "Credited",
+    "failedAt": "Failed",
+    "returnedAt": "Returned",
+    "returnTitle": "Return",
+    "returnStatus": "Status",
+    "returnReason": "Reason",
+    "returnRequested": "Asked for",
+    "returnRequestedBy": "{{date}} by {{name}}",
+    "returnResolvedAt": "Resolved",
+    "returnRejection": "Why the rail rejected it",
+    "returnHold": "Money set apart",
+    "returnEntry": "Entry",
+    "returnFormTitle": "Return the payment",
+    "returnFormHint_completed": "The whole amount goes back to the payer through the rail, once. It is set apart in the wallet first; if the wallet no longer has it available, nothing is sent.",
+    "returnFormHint_unapplied": "The whole amount, waiting in account 2600, goes back to the payer through the rail, once.",
+    "returnConfirm": "Return the whole payment to its payer through the rail? A payment is returned only once.",
+    "returnSubmit": "Return the payment",
+    "returning": "Returning…"
+  },
+  "walletDocument": {
+    "title": "Holder’s document",
+    "hint": "The holder’s identity document. It is given once and does not change; a document key takes its number.",
+    "type": "Type",
+    "number": "Number",
+    "numberHint_cc": "Digits only.",
+    "numberHint_ce": "Digits only.",
+    "numberHint_nit": "The number and its check digit, as in 900123456-7.",
+    "numberHint_pp": "Letters and digits.",
+    "none": "No document yet.",
+    "save": "Save document"
+  },
+  "walletKeys": {
+    "title": "Payment keys",
+    "hint": "How payers name this wallet on the instant-payment rail. A key lives in the ledger and in the rail’s directory, or in neither.",
+    "none": "No key yet.",
+    "since": "Since {{date}}",
+    "refusals": {
+      "taken": "it belongs to another account of the directory",
+      "no_answer": "the rail did not answer"
+    },
+    "cancel": "Cancel",
+    "cancelConfirm": "Cancel the key {{value}}? Payments to it will be rejected from now on.",
+    "type": "Kind of key",
+    "value": "Value",
+    "valueHint_mobile": "A Colombian mobile number: 10 digits that start with 3.",
+    "valueHint_email": "An email address, at most 64 characters.",
+    "assigned_document": "The ledger takes the holder’s document number.",
+    "assigned_alphanumeric": "The ledger generates it: @ followed by letters or digits.",
+    "assigned_merchant_code": "The ledger assigns it. Only merchants have one.",
+    "register": "Register key",
+    "registering": "Registering…",
+    "notEligible": "Only active wallets in COP take payment keys."
+  },
+  "walletQr": {
+    "title": "QR codes",
+    "hint": "A static code carries the key alone and the payer types the amount; a dynamic code also carries an amount and a reference.",
+    "simulatedOnly": "These codes are for the simulated rail only: real payment apps cannot read them.",
+    "noKey": "The wallet needs an active key for a QR code.",
+    "key": "Key",
+    "keyOption": "{{type}} · {{value}}",
+    "amount": "Amount COP",
+    "amountHint": "Empty for a static code.",
+    "amountInvalid": "Type an amount above zero, with a dot before the centavos.",
+    "reference": "Reference",
+    "referenceHint": "For a dynamic code; one is generated if empty.",
+    "generateStatic": "Show static code",
+    "generateDynamic": "Show dynamic code",
+    "imageLabel": "QR code for the simulated rail",
+    "kind": "Kind",
+    "kinds": {
+      "static": "Static",
+      "dynamic": "Dynamic"
+    },
+    "merchant": "Shown as",
+    "merchantValue": "{{name}}, {{city}}",
+    "content": "Content"
+  },
+  "faults": {
+    "reject": {
+      "name": "Rejection",
+      "description": "The rail rejects the operation even if the participant accepts it, and does not settle it."
+    },
+    "slow_delivery": {
+      "name": "Slow order",
+      "description": "The order reaches the participant that many seconds late."
+    },
+    "slow_confirmation": {
+      "name": "Slow confirmation",
+      "description": "The settlement confirmation, or a return’s answer, reaches the participant that many seconds late."
+    },
+    "duplicate": {
+      "name": "Duplicate",
+      "description": "The order and the confirmation are delivered that many times at once."
+    },
+    "drop_response": {
+      "name": "Lost answer",
+      "description": "The rail discards the participant’s answer: the deadline passes and nothing settles."
+    },
+    "drop_confirmation": {
+      "name": "Lost confirmation",
+      "description": "The rail settles, but the confirmation, or a return’s answer, never reaches the participant."
+    }
+  },
+  "simulator": {
+    "title": "Simulator",
+    "description": "The simulated instant-payment rail of this stack: its key directory, its transfers, its faults and the position of each participant.",
+    "badge": "Simulated rail",
+    "notice": "Simulated rail, local only. It connects to no real rail, bank or institution, and every name, key and figure here is synthetic.",
+    "send": {
+      "title": "Send a payment",
+      "hint": "From the rail’s simulated external participant, to a key or to the content of a QR code. The payee’s name appears masked before you confirm.",
+      "mode": "Pay to",
+      "modes": {
+        "key": "A key",
+        "qr": "A QR code"
+      },
+      "keyType": "Kind of key",
+      "keyValue": "Key",
+      "qr": "QR code content",
+      "qrHint": "Paste the content a wallet’s QR card shows.",
+      "check": "Look up the payee",
+      "notResolved": "The key does not resolve in the rail’s directory.",
+      "payee": "Payee",
+      "participant": "Participant",
+      "participantValue": "{{name}} ({{id}})",
+      "key": "Key",
+      "qrKind": "Code",
+      "reference": "Reference",
+      "amount": "Amount COP",
+      "amountHint": "With a dot before the centavos.",
+      "amountFixed": "Set by the dynamic code.",
+      "payerName": "Payer’s name",
+      "payerHint": "Synthetic; a default name is used when empty.",
+      "confirm": "Send {{amount}} to {{name}}?",
+      "submit": "Send payment",
+      "sending": "Sending…"
+    },
+    "qrKinds": {
+      "static": "Static",
+      "dynamic": "Dynamic"
+    },
+    "qrProblems": {
+      "format": "That content is not a QR code that can be read.",
+      "crc": "The code’s check (CRC) does not match its content.",
+      "not_simulated_rail": "That code is not one of the simulated rail.",
+      "amount": "The dynamic code carries no valid amount.",
+      "amount_mismatch": "The amount differs from the dynamic code’s."
+    },
+    "outcome": {
+      "pending": "Sending {{amount}}: waiting for the receiving participant and the rail…",
+      "settled": "{{amount}} settled.",
+      "rejected": "{{amount}} rejected: {{reason}}.",
+      "faults": "Faults: {{faults}}."
+    },
+    "faults": {
+      "title": "Faults",
+      "hint": "Each fault acts on the next operation only, or on every operation until it is switched off.",
+      "mode": "Mode",
+      "modes": {
+        "off": "Off",
+        "next": "Next operation",
+        "on": "Until switched off"
+      },
+      "seconds": "Seconds",
+      "copies": "Copies",
+      "save": "Apply"
+    },
+    "transfers": {
+      "title": "Transfers",
+      "hint": "The latest transfers of the rail, refreshed every few seconds.",
+      "none": "No transfer yet.",
+      "acceptedAt": "Accepted",
+      "payee": "Payee",
+      "channel": "Channel",
+      "status": "Status",
+      "amount": "Amount",
+      "unresolved": "Key not resolved"
+    },
+    "channels": {
+      "key": "Key",
+      "static_qr": "Static QR",
+      "dynamic_qr": "Dynamic QR"
+    },
+    "transferStatuses": {
+      "pending": "Pending",
+      "settled": "Settled",
+      "rejected": "Rejected"
+    },
+    "returnStatuses": {
+      "settled": "Settled",
+      "rejected": "Rejected"
+    },
+    "positions": {
+      "title": "Positions",
+      "hint": "What each participant received minus what it sent, settled gross and at once.",
+      "none": "Nothing settled yet.",
+      "totals": "Received {{received}} · sent {{sent}}"
+    },
+    "returns": {
+      "title": "Returns",
+      "hint": "Returns the participants sent, as the rail decided them.",
+      "none": "No return yet."
+    },
+    "directory": {
+      "title": "Key directory",
+      "hint": "Active keys and the participant each one names, with the holder’s name masked.",
+      "none": "No key registered yet.",
+      "participant": "{{name}} · {{id}}"
     }
   }
 }

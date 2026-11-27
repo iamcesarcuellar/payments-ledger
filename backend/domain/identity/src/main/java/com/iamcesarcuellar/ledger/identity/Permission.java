@@ -33,7 +33,15 @@ public enum Permission {
     /** See holds: money set aside on an account until it is captured, released or expires. */
     HOLDS_VIEW,
     /** Place holds, capture them and release them. */
-    HOLDS_MANAGE;
+    HOLDS_MANAGE,
+    /** See incoming payments, their entries and their returns. */
+    PAYMENTS_VIEW,
+    /** Return an incoming payment to its payer through the rail. */
+    PAYMENTS_RETURN,
+    /** See the payment keys of wallets. */
+    KEYS_VIEW,
+    /** Register and cancel the payment keys of wallets, and generate their QR codes. */
+    KEYS_MANAGE;
 
     /** The stable value used in the API, for example {@code members.manage}. */
     @JsonValue

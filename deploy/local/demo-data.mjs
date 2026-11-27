@@ -1,13 +1,16 @@
 // Synthetic demo data with ledger rules: the demo organizations, their members, their wallets, their
-// journal entries and their holds, created through the API as the demo owner so that the same rules apply
-// to them as to everything else. The people come first from demo-data.sql. Every name and figure is
-// fictional; the story is set in Medellín.
+// journal entries, their holds, their payment keys and the payments of the simulated instant-payment rail,
+// created through the API as the demo owner (and through the simulator's own API) so that the same rules apply
+// to them as to everything else. The people come first from demo-data.sql. Every name, document, phone number,
+// email address and figure is fictional; the story is set in Medellín.
 //
 // Plain Node, no packages: make demo runs it in a one-off container from the pinned Node image, and it
-// talks to the API through the panel's address, as a browser does. Safe to repeat: organizations are
-// found by name, members and wallets that exist answer 409, each entry and each hold has a fixed
-// idempotency key and is skipped when one with its description exists already, and a hold is captured or
-// released only while it is still active.
+// talks to the API and to the simulator through the panel's address, as a browser does. Safe to repeat:
+// organizations are found by name, members and wallets that exist answer 409, each entry and each hold has a
+// fixed idempotency key and is skipped when one with its description exists already, a hold is captured or
+// released only while it is still active, documents and keys are given only when missing, each rail payment
+// has a fixed end-to-end identifier (the rail answers the same transfer again), and a payment is returned only
+// while it is completed.
 
 const API = `${process.env.LEDGER_PANEL_URL ?? 'http://web:8080'}/api/v1`
 const cookies = new Map()
@@ -130,6 +133,69 @@ async function reversal(organizationId, existing, key, originalDescription, desc
   )
 }
 
+const SIMULATOR = `${process.env.LEDGER_PANEL_URL ?? 'http://web:8080'}/simulator/api/v1`
+
+/** A request to the simulated rail's own API, through the panel's address; it takes no session. */
+async function simulator(method, path, body) {
+  const response = await fetch(SIMULATOR + path, {
+    method,
+    headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const text = await response.text()
+  if (!response.ok) throw new Error(`the simulator answered ${response.status}: ${text}`)
+  return text === '' ? undefined : JSON.parse(text)
+}
+
+const pause = (millis) => new Promise((resolve) => setTimeout(resolve, millis))
+
+/** The wallet itself (created if needed), with its holder and its status. */
+async function walletRecord(organizationId, kind, externalReference, name) {
+  const body = { holder: { kind, externalReference, name }, currency: 'COP' }
+  const answer = await request('POST', '/wallets', { organization: organizationId, body })
+  if (answer.status === 201) return answer.body
+  const existing = expect(answer, 201, 'wallet-already-exists')
+  return expect(await request('GET', `/wallets/${existing.walletId}`, { organization: organizationId }), 200)
+}
+
+/** Gives the holder its document once; the same document again changes nothing. */
+async function holderDocument(organizationId, wallet, type, number) {
+  if (wallet.holder.document !== null) return
+  expect(await request('PUT', `/wallets/${wallet.id}/holder/document`, { organization: organizationId, body: { type, number } }), 200)
+}
+
+/** The wallet's active key of that kind (and value, when given), registered once. */
+async function paymentKey(organizationId, wallet, type, value) {
+  const keys = expect(await request('GET', `/wallets/${wallet.id}/keys`, { organization: organizationId }), 200)
+  const found = keys.items.find((key) => key.status === 'active' && key.type === type && (value === undefined || key.value === value))
+  if (found !== undefined) return found
+  const body = value === undefined ? { type } : { type, value }
+  return expect(await request('POST', `/wallets/${wallet.id}/keys`, { organization: organizationId,
+    key: `demo-key-${wallet.holder.externalReference}-${type}`, body }), 201)
+}
+
+/**
+ * Sends a payment from the rail's external participant, once per end-to-end identifier, waits until the rail
+ * and the ledger are done with it, and returns the ledger's payment.
+ */
+async function railPayment(organizationId, endToEndId, order) {
+  let transfer = await simulator('POST', '/transfers', { ...order, endToEndId })
+  for (let attempt = 0; transfer.status === 'pending' && attempt < 60; attempt++) {
+    await pause(500)
+    transfer = await simulator('GET', `/transfers/${transfer.id}`)
+  }
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const page = expect(await request('GET', '/payments?limit=200', { organization: organizationId }), 200)
+    const payment = page.items.find((item) => item.railTransactionId === transfer.id)
+    if (payment !== undefined && payment.status !== 'accepted') return payment
+    if (payment === undefined && transfer.status === 'rejected' && transfer.creditorAnswer === null) {
+      throw new Error(`the rail rejected ${endToEndId} on its own: ${transfer.reason}`)
+    }
+    await pause(500)
+  }
+  throw new Error(`the payment ${endToEndId} did not end in time`)
+}
+
 async function main() {
   expect(await request('GET', '/auth/csrf'), 204)
   expect(await request('POST', '/auth/login', { body: { email: 'demo@example.com', password: 'password' } }), 200)
@@ -180,6 +246,59 @@ async function main() {
     const deposit = await hold(walletCompany, holds, 'demo-hold-CUS-0004-deposit', 'Bicycle rental deposit for CUS-0004 in Laureles',
       julian, 60_000, 86_400)
     await release(walletCompany, deposit)
+  }
+
+  // Demo Wallet SAS on the simulated instant-payment rail: each holder's document, one key of each kind spread
+  // over the wallets, and five payments from the rail's simulated external participant: three completed (to a
+  // key, to a static QR code and to a dynamic one), one rejected (to a wallet closed after its key was given)
+  // and one returned. Fixed end-to-end identifiers and idempotency keys make every step safe to repeat.
+  {
+    await simulator('GET', '/faults').then((faults) =>
+      Promise.all(faults.items.filter((fault) => fault.mode !== 'off').map((fault) =>
+        simulator('PUT', `/faults/${fault.kind}`, { mode: 'off' }))))
+    const camilaWallet = await walletRecord(walletCompany, 'customer', 'CUS-0001', 'Camila Ospina')
+    const andresWallet = await walletRecord(walletCompany, 'customer', 'CUS-0002', 'Andrés Vélez')
+    const lauraWallet = await walletRecord(walletCompany, 'customer', 'CUS-0003', 'Laura Mejía')
+    const julianWallet = await walletRecord(walletCompany, 'customer', 'CUS-0004', 'Julián Cardona')
+    const bakeryWallet = await walletRecord(walletCompany, 'merchant', 'MER-0001', 'Panadería Demo Laureles')
+    const hardwareWallet = await walletRecord(walletCompany, 'merchant', 'MER-0002', 'Ferretería Demo Belén')
+    const formerWallet = await walletRecord(walletCompany, 'customer', 'CUS-0005', 'Sebastián Gil')
+    await holderDocument(walletCompany, camilaWallet, 'cc', '1000000001')
+    await holderDocument(walletCompany, andresWallet, 'cc', '1000000002')
+    await holderDocument(walletCompany, lauraWallet, 'cc', '1000000003')
+    await holderDocument(walletCompany, julianWallet, 'pp', 'DEMO00004')
+    await holderDocument(walletCompany, formerWallet, 'cc', '1000000005')
+    await holderDocument(walletCompany, bakeryWallet, 'nit', '123456789-6')
+    await holderDocument(walletCompany, hardwareWallet, 'nit', '987654321-7')
+
+    const camilaKey = await paymentKey(walletCompany, camilaWallet, 'document')
+    const andresKey = await paymentKey(walletCompany, andresWallet, 'mobile', '3005550102')
+    await paymentKey(walletCompany, lauraWallet, 'email', 'laura.mejia@example.com')
+    const hardwareKey = await paymentKey(walletCompany, hardwareWallet, 'alphanumeric')
+    const bakeryKey = await paymentKey(walletCompany, bakeryWallet, 'merchant_code')
+    const formerKey = await paymentKey(walletCompany, formerWallet, 'email', 'sebastian.gil@example.com')
+    if (formerWallet.status === 'active') {
+      expect(await request('POST', `/wallets/${formerWallet.id}/close`, { organization: walletCompany }), 200)
+    }
+
+    const staticCode = expect(await request('GET', `/wallets/${bakeryWallet.id}/qr?keyId=${bakeryKey.id}`,
+      { organization: walletCompany }), 200)
+    const dynamicCode = expect(await request('GET',
+      `/wallets/${hardwareWallet.id}/qr?keyId=${hardwareKey.id}&amount=${cop(186_900)}&reference=FACT-1047`,
+      { organization: walletCompany }), 200)
+    await railPayment(walletCompany, 'DEMOPAY0001', { key: { type: 'mobile', value: andresKey.value }, amount: cop(230_000),
+      payerName: 'Mariana Londoño (synthetic payer)' })
+    await railPayment(walletCompany, 'DEMOPAY0002', { qr: staticCode.content, amount: cop(18_500),
+      payerName: 'Tomás Quintero (synthetic payer)' })
+    await railPayment(walletCompany, 'DEMOPAY0003', { qr: dynamicCode.content, payerName: 'Isabela Duque (synthetic payer)' })
+    await railPayment(walletCompany, 'DEMOPAY0004', { key: { type: 'email', value: formerKey.value }, amount: cop(50_000),
+      payerName: 'Samuel Betancur (synthetic payer)' })
+    const toReturn = await railPayment(walletCompany, 'DEMOPAY0005', { key: { type: 'document', value: camilaKey.value },
+      amount: cop(95_000), payerName: 'Valeria Gaviria (synthetic payer)' })
+    if (toReturn.status === 'completed') {
+      expect(await request('POST', `/payments/${toReturn.id}/return`, { organization: walletCompany,
+        key: 'demo-return-DEMOPAY0005', body: { reason: 'duplicate_payment' } }), 200)
+    }
   }
 
   // Demo Marketplace SAS: capital in the bank and the sales its two merchants collected through the rail.

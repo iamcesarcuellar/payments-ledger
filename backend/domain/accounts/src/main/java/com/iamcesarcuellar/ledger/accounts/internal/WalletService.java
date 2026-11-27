@@ -8,6 +8,7 @@ import com.iamcesarcuellar.ledger.accounts.AccountStatus;
 import com.iamcesarcuellar.ledger.accounts.AccountsProblems;
 import com.iamcesarcuellar.ledger.accounts.Balance;
 import com.iamcesarcuellar.ledger.accounts.BalanceConstraint;
+import com.iamcesarcuellar.ledger.accounts.HolderDocument;
 import com.iamcesarcuellar.ledger.accounts.HolderKind;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
@@ -19,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,8 +55,12 @@ public class WalletService {
         this.clock = clock;
     }
 
-    /** A wallet to create. The holder is found by its external reference, or created with this kind and name. */
-    public record NewWallet(HolderKind holderKind, String holderName, String externalReference, String currency) {
+    /**
+     * A wallet to create. The holder is found by its external reference, or created with this kind, name and
+     * document (optional); the name and the document of an existing holder are left as they are.
+     */
+    public record NewWallet(HolderKind holderKind, String holderName, String externalReference, String currency,
+            HolderDocument document) {
     }
 
     /** A wallet and its balance; the balance is empty when the caller may not see balances. */
@@ -99,8 +105,16 @@ public class WalletService {
         String reference = request.externalReference().strip();
         HolderView holder = holders.findByReference(organizationId, reference).orElse(null);
         if (holder == null) {
-            holder = new HolderView(Ids.newId(), request.holderKind(), request.holderName().strip(), reference);
-            holders.insert(organizationId, holder, now);
+            if (request.document() != null && holders.findIdByDocument(organizationId, request.document()).isPresent()) {
+                throw AccountsProblems.holderDocumentTaken();
+            }
+            holder = new HolderView(Ids.newId(), request.holderKind(), request.holderName().strip(), reference,
+                    request.document());
+            try {
+                holders.insert(organizationId, holder, now);
+            } catch (DuplicateKeyException sameDocumentAtOnce) {
+                throw AccountsProblems.holderDocumentTaken();
+            }
         } else {
             if (holder.kind() != request.holderKind()) {
                 throw AccountsProblems.holderKindMismatch(holder.kind());
@@ -126,8 +140,38 @@ public class WalletService {
     }
 
     /**
+     * Gives the wallet's holder its identity document, once: giving the same document again changes nothing,
+     * another one is refused, and so is a document another holder of the organization has. The holder's row is
+     * locked first, so two requests run one after the other; nothing else is locked.
+     */
+    @Transactional
+    public WalletWithBalance setHolderDocument(ActiveOrganization active, UUID walletId, HolderDocument document) {
+        active.require(Permission.WALLETS_MANAGE);
+        UUID organizationId = active.organizationId();
+        WalletView wallet = wallets.find(organizationId, walletId).orElseThrow(AccountsProblems::walletNotFound);
+        HolderView holder = holders.lockForUpdate(organizationId, wallet.holder().id()).orElseThrow();
+        if (holder.document() != null) {
+            if (!holder.document().equals(document)) {
+                throw AccountsProblems.holderDocumentAlreadySet(holder.document());
+            }
+            return describe(active, wallet);
+        }
+        Optional<UUID> other = holders.findIdByDocument(organizationId, document);
+        if (other.isPresent()) {
+            throw AccountsProblems.holderDocumentTaken();
+        }
+        try {
+            holders.setDocument(holder.id(), document, clock.instant());
+        } catch (DuplicateKeyException sameDocumentAtOnce) {
+            throw AccountsProblems.holderDocumentTaken();
+        }
+        return describe(active, wallets.find(organizationId, walletId).orElseThrow());
+    }
+
+    /**
      * Closes the wallet's account, only at a zero balance. Closing a closed wallet changes nothing. The
-     * account's row is locked first, then its balance in the ledger (ADR 31).
+     * account's row is locked first, then its balance in the ledger (ADR 44). Its payment keys stay: a payment
+     * to a closed wallet is refused.
      */
     @Transactional
     public WalletWithBalance close(ActiveOrganization active, UUID walletId) {

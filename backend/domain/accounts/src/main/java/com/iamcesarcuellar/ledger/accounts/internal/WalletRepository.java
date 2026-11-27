@@ -1,7 +1,7 @@
 package com.iamcesarcuellar.ledger.accounts.internal;
 
-import com.iamcesarcuellar.ledger.accounts.HolderKind;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +16,9 @@ public class WalletRepository {
 
     private static final String SELECT = """
             SELECT w.id AS wallet_id, w.currency AS wallet_currency, w.created_at AS wallet_created_at,
-                   h.id AS holder_id, h.kind AS holder_kind, h.name AS holder_name, h.external_reference AS holder_reference,
+                   h.id AS holder_id, h.kind AS holder_kind, h.name AS holder_name,
+                   h.external_reference AS holder_external_reference, h.document_type AS holder_document_type,
+                   h.document_number AS holder_document_number,
                    %s
             FROM accounts.wallets w
             JOIN accounts.holders h ON h.id = w.holder_id
@@ -26,8 +28,7 @@ public class WalletRepository {
     private static final RowMapper<WalletView> MAPPER = (rs, row) -> new WalletView(
             rs.getObject("wallet_id", UUID.class),
             rs.getString("wallet_currency"),
-            new HolderView(rs.getObject("holder_id", UUID.class), HolderKind.fromCode(rs.getString("holder_kind")),
-                    rs.getString("holder_name"), rs.getString("holder_reference")),
+            HolderRepository.read(rs, "holder_"),
             AccountRepository.read(rs, "account_"),
             Sql.instant(rs, "wallet_created_at"));
 
@@ -43,6 +44,14 @@ public class WalletRepository {
                 .param("id", walletId)
                 .query(MAPPER)
                 .optional();
+    }
+
+    public List<WalletView> findAll(UUID organizationId, Collection<UUID> walletIds) {
+        return jdbc.sql(SELECT + "WHERE w.organization_id = :organizationId AND w.id IN (:ids)")
+                .param("organizationId", organizationId)
+                .param("ids", List.copyOf(walletIds))
+                .query(MAPPER)
+                .list();
     }
 
     public Optional<UUID> findIdByAccount(UUID organizationId, UUID accountId) {

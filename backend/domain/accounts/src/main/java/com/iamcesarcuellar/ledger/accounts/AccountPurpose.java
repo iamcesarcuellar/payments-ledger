@@ -26,6 +26,8 @@ public enum AccountPurpose {
     VAT_PAYABLE,
     /** Taxes withheld and owed to the tax authority. */
     WITHHOLDINGS_PAYABLE,
+    /** Incoming payments the rail settled for a wallet that no longer took them: owed back to the payer. */
+    INCOMING_PAYMENTS_TO_RETURN,
     /** Class 3: the owners' stake. */
     EQUITY,
     /** Capital contributed by the owners. */

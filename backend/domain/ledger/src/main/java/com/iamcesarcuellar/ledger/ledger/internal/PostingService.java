@@ -38,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Records journal entries: the {@link Ledger} entry point of every module, and the entry of each hold's
- * capture. One entry is a handful of short statements in the caller's transaction, in this order (ADR 31):
+ * capture. One entry is a handful of short statements in the caller's transaction, in this order (ADR 44):
  *
  * <ol>
  *   <li>the request is checked on its own: line count, amounts, balance per currency;</li>
@@ -47,7 +47,8 @@ import org.springframework.transaction.annotation.Transactional;
  *       system accounts are never locked;</li>
  *   <li>the accounts are read as they are now, after the locks: posting, active, in the line's currency;</li>
  *   <li>the in-place balances are moved, one statement each, and the database refuses an available
- *       balance below zero; a capture releases its hold in the same statement as its debit;</li>
+ *       balance below zero; a capture releases its hold in the same statement as the line that takes the
+ *       captured amount out of the held account;</li>
  *   <li>the entry and its lines are written, then the deltas of every other line.</li>
  * </ol>
  *
@@ -68,7 +69,7 @@ public class PostingService implements Ledger {
         String field(int index, String field);
     }
 
-    /** What a capture releases, in the same move of the held account's balance as the capture's debit. */
+    /** What a capture releases, in the same move of the held account's balance as the line that takes the capture out of it. */
     record HeldRelease(UUID accountId, long amount) {
     }
 
@@ -109,6 +110,11 @@ public class PostingService implements Ledger {
             throw new IllegalArgumentException(
                     "Every entry has a kind; reversals are recorded with reverse() and captures with Holds.capture()");
         }
+        boolean fromPayment = entry.kind() == EntryKind.INCOMING_PAYMENT || entry.kind() == EntryKind.PAYMENT_RETURN;
+        if (fromPayment != (entry.origin() != null && entry.kind().code().equals(entry.origin().type()))) {
+            throw new IllegalArgumentException(
+                    "Entries of the kinds incoming_payment and payment_return, and only they, come from an origin of their own type");
+        }
         return observed(entry.kind(), () -> post(entry, null, null, ENTRY_LINES, null));
     }
 
@@ -140,7 +146,7 @@ public class PostingService implements Ledger {
      * Records the entry of a hold's capture at {@code recordedAt}, the instant of the capture, and releases
      * the hold's whole amount from the held account in the same move of its balance. The holds engine calls
      * it inside its transaction, holding the hold's row; every balance of the entry is locked here, in
-     * account order, before any of them moves (ADR 31).
+     * account order, before any of them moves (ADR 44).
      */
     Entry recordCapture(NewEntry entry, HeldRelease release, LinePointers pointers, Instant recordedAt) {
         if (entry.kind() != EntryKind.HOLD_CAPTURE || release == null || recordedAt == null) {

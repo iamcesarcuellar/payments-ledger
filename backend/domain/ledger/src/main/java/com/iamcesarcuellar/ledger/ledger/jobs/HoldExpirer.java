@@ -25,7 +25,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Expires the active holds whose expiry has come and returns what they held (ADR 30). Each run first counts
  * the holds waiting for it, then takes batches until none is left. A batch is one transaction: the holds,
  * locked with {@code FOR UPDATE SKIP LOCKED}; then the balances of their accounts, in account order, before
- * any of them moves; then what each balance holds goes down and the holds are marked expired (ADR 31).
+ * any of them moves; then what each balance holds goes down and the holds are marked expired (ADR 44).
  * Until a hold is marked, its money stays held: a late run only keeps money apart longer, never spends it.
  */
 class HoldExpirer {

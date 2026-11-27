@@ -5,16 +5,22 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Background work: it folds balance deltas, expires holds, purges expired idempotency keys and, later,
- * consumes events. It connects to PostgreSQL and Kafka and reports both in its health. It serves no API:
- * of the domain modules it scans only the {@code jobs} packages, and web security and JPA, which arrive
- * with the modules on the classpath, stay off.
+ * Background work: it folds balance deltas, expires holds, purges expired idempotency keys, settles with the
+ * rail the payments, returns and keys its answers left open, and, later, consumes events. It connects to
+ * PostgreSQL and Kafka and reports both in its health. It serves no API (ADR 45): of the domain modules it scans
+ * the {@code jobs} packages, and the {@code internal} packages of the modules whose entry points those jobs use
+ * (accounts, ledger, payments), never a {@code web} package; web security and JPA, which arrive with the modules
+ * on the classpath, stay off, so nothing it assembles may need identity's JPA.
  */
 @SpringBootApplication(
         scanBasePackages = {
             "com.iamcesarcuellar.ledger.common",
             "com.iamcesarcuellar.ledger.worker",
-            "com.iamcesarcuellar.ledger.ledger.jobs"
+            "com.iamcesarcuellar.ledger.ledger.jobs",
+            "com.iamcesarcuellar.ledger.accounts.internal",
+            "com.iamcesarcuellar.ledger.ledger.internal",
+            "com.iamcesarcuellar.ledger.payments.internal",
+            "com.iamcesarcuellar.ledger.payments.jobs"
         },
         excludeName = {
             "org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration",

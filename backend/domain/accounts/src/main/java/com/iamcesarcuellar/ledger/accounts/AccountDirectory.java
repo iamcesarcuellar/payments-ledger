@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * How other modules read accounts: the ledger, to check the accounts an entry names and to name them
  * in its answers. Reads take no lock; a caller that must see the latest status reads after taking its
- * own locks (ADR 31).
+ * own locks (ADR 44).
  */
 public interface AccountDirectory {
 

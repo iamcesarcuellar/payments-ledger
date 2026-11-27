@@ -10,6 +10,7 @@ import { NewHoldForm } from '@/components/new-hold-form'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
+import { WalletDocumentCard, WalletKeysCard, WalletQrCard } from '@/components/wallet-payments'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -160,6 +161,11 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
                   {t('wallet.holds')}
                 </Link>
               )}
+              {organization.permissions.includes('payments.view') && (
+                <Link to={`/payments?walletId=${wallet.data.id}`} className="text-sm font-medium text-accent-700 hover:underline">
+                  {t('wallet.payments')}
+                </Link>
+              )}
             </div>
           </CardBody>
         </Card>
@@ -203,6 +209,15 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
           </CardBody>
         </Card>
       </div>
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
+        <WalletDocumentCard organization={organization} wallet={wallet.data} />
+        {organization.permissions.includes('keys.view') && <WalletKeysCard organization={organization} wallet={wallet.data} />}
+      </div>
+      {organization.permissions.includes('keys.manage') && wallet.data.currency === 'COP' && (
+        <div className="mt-6">
+          <WalletQrCard organization={organization} wallet={wallet.data} />
+        </div>
+      )}
     </div>
   )
 }

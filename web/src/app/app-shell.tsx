@@ -1,6 +1,20 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronsUpDown, CircleUser, LayoutDashboard, ListTree, Lock, LogOut, Plus, ScrollText, Users, Wallet } from 'lucide-react'
+import {
+  ArrowDownToLine,
+  Check,
+  ChevronsUpDown,
+  CircleUser,
+  FlaskConical,
+  LayoutDashboard,
+  ListTree,
+  Lock,
+  LogOut,
+  Plus,
+  ScrollText,
+  Users,
+  Wallet,
+} from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useNavigate } from 'react-router'
@@ -50,8 +64,16 @@ export function AppShell({ me }: { me: Me }) {
               {t('nav.holds')}
             </SidebarLink>
           )}
+          {can('payments.view') && (
+            <SidebarLink to="/payments" icon={<ArrowDownToLine className="size-4" aria-hidden />}>
+              {t('nav.payments')}
+            </SidebarLink>
+          )}
           <SidebarLink to="/organization" icon={<Users className="size-4" aria-hidden />}>
             {t('nav.organization')}
+          </SidebarLink>
+          <SidebarLink to="/simulator" icon={<FlaskConical className="size-4" aria-hidden />}>
+            {t('nav.simulator')}
           </SidebarLink>
         </nav>
         <div className="mt-auto flex flex-col gap-3 p-3">

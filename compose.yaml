@@ -34,6 +34,11 @@ x-database-environment: &database-environment
   SPRING_DATASOURCE_USERNAME: ledger
   SPRING_DATASOURCE_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger-local-only}
 
+# The root from which each participant's shared secret with the simulated rail is derived (ADR 42). The default is
+# for the local stack only; any other environment must set its own.
+x-rail-environment: &rail-environment
+  LEDGER_RAIL_SIGNING_SECRET: ${LEDGER_RAIL_SIGNING_SECRET:-rail-signing-local-only}
+
 services:
   postgres:
     image: *postgres-image
@@ -105,9 +110,11 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      <<: [*java-environment, *database-environment]
+      <<: [*java-environment, *database-environment, *rail-environment]
       # The local stack is plain HTTP on 127.0.0.1; every other environment keeps secure cookies.
       LEDGER_IDENTITY_SESSION_COOKIE_SECURE: "false"
+      LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
+      LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
     ports:
       - "127.0.0.1:8700:8080"
     healthcheck: *java-healthcheck
@@ -130,8 +137,9 @@ services:
       api:
         condition: service_healthy
     environment:
-      <<: [*java-environment, *database-environment]
+      <<: [*java-environment, *database-environment, *rail-environment]
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
     healthcheck: *java-healthcheck
 
   simulator:
@@ -144,8 +152,12 @@ services:
     restart: "no"
     mem_limit: 384m
     memswap_limit: 384m
+    # Its state lives in a schema of its own (rail) of the stack's PostgreSQL, which publishes no port (ADR 43).
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
-      <<: *java-environment
+      <<: [*java-environment, *database-environment, *rail-environment]
     ports:
       - "127.0.0.1:8702:8080"
     healthcheck: *java-healthcheck

@@ -1,6 +1,6 @@
 # 31. One lock order for entries, holds, closing and reopening
 
-- Status: accepted; supersedes [ADR 23](0023-lock-order.md)
+- Status: superseded by [ADR 44](0044-lock-order-with-payments.md); supersedes [ADR 23](0023-lock-order.md)
 - Date: 2026-11-26
 
 ## Context

@@ -21,7 +21,7 @@ import org.springframework.stereotype.Repository;
 /**
  * The balances of posting accounts, in explicit SQL. A balance read adds the folded totals and the
  * deltas still pending in one statement, so it is exact whether or not the folding job has run; what is
- * held is never folded, as it only changes in place. Every lock here follows the order of ADR 31.
+ * held is never folded, as it only changes in place. Every lock here follows the order of ADR 44.
  */
 @Repository
 public class BalanceRepository {

@@ -11,6 +11,8 @@ export function EntryKindBadge({ kind }: { kind: EntryKind }) {
       className={cn(
         kind === 'reversal' && 'border-amber-200 bg-amber-50 text-amber-800',
         kind === 'hold_capture' && 'border-accent-600/30 bg-accent-50 text-accent-700',
+        kind === 'incoming_payment' && 'border-emerald-200 bg-emerald-50 text-emerald-800',
+        kind === 'payment_return' && 'border-amber-200 bg-amber-50 text-amber-800',
       )}
     >
       {t(`entryKinds.${kind}`)}
