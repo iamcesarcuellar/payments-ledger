@@ -129,10 +129,10 @@ public class PaymentRefundService {
             Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
             UUID refundId = Ids.newId(now);
             Hold hold = holds.place(new NewHold(organizationId, payment.accountId(), amount, "COP", properties.returnHold(),
-                    "Refund of the incoming payment from " + shorten(payment.debtorName()), active.userId(),
+                    "Refund of the incoming payment from " + shorten(payment.debtorName()), active.actorId(),
                     new Origin(Origin.PAYMENT_REFUND, refundId)));
             PaymentRefund created = new PaymentRefund(refundId, organizationId, paymentId, amount, "COP", reason,
-                    RefundStatus.PENDING, null, messageId(), requestKey, active.userId(), now, null, hold.id(), null);
+                    RefundStatus.PENDING, null, messageId(), requestKey, active.actorId(), now, null, hold.id(), null);
             refunds.insert(created);
             events.refundChanged(created, payment);
             metrics.refundRequested();

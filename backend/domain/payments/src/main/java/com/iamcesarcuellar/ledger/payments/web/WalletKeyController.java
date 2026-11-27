@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.payments.web;
 
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
@@ -48,6 +49,7 @@ public class WalletKeyController {
 
     /** Every key the wallet has had, newest first, whatever its status. */
     @GetMapping("/keys")
+    @RequiresPermission(Permission.KEYS_VIEW)
     public KeyListResponse list(ActiveOrganization active, @PathVariable UUID walletId) {
         return new KeyListResponse(keys.list(active, walletId).stream().map(KeyResponse::of).toList());
     }
@@ -58,11 +60,12 @@ public class WalletKeyController {
      * rail-unavailable when the rail did not answer (nothing stays registered).
      */
     @PostMapping("/keys")
+    @RequiresPermission(Permission.KEYS_MANAGE)
     public ResponseEntity<KeyResponse> register(ActiveOrganization active, @PathVariable UUID walletId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody RegisterKeyRequest body) {
         active.require(Permission.KEYS_MANAGE);
         IdempotencyScope scope = IdempotencyScope.organization(active.organizationId());
-        Optional<ResponseEntity<KeyResponse>> replayed = idempotency.replay(idempotencyKey, scope, active.userId());
+        Optional<ResponseEntity<KeyResponse>> replayed = idempotency.replay(idempotencyKey, scope, active.actorId());
         if (replayed.isPresent()) {
             return replayed.get();
         }
@@ -73,7 +76,7 @@ public class WalletKeyController {
             throw result == KeyRegistration.Result.TAKEN
                     ? PaymentsProblems.keyAlreadyRegistered(body.type(), null) : PaymentsProblems.railUnavailable();
         }
-        return idempotency.execute(idempotencyKey, scope, active.userId(), () -> {
+        return idempotency.execute(idempotencyKey, scope, active.actorId(), () -> {
             WalletKey key = keys.activate(pending.key().id());
             return ResponseEntity.created(URI.create("/api/v1/wallets/" + walletId + "/keys/" + key.id()))
                     .body(KeyResponse.of(key));
@@ -82,6 +85,7 @@ public class WalletKeyController {
 
     /** Cancels the key: no payment reaches it any more, in the ledger or in the rail. A cancelled key is answered as it is. */
     @PostMapping("/keys/{keyId}/cancel")
+    @RequiresPermission(Permission.KEYS_MANAGE)
     public KeyResponse cancel(ActiveOrganization active, @PathVariable UUID walletId, @PathVariable UUID keyId) {
         return KeyResponse.of(keys.cancel(active, walletId, keyId));
     }
@@ -91,6 +95,7 @@ public class WalletKeyController {
      * units of COP) and a reference, generated when none is given. For the simulated rail only.
      */
     @GetMapping("/qr")
+    @RequiresPermission(Permission.KEYS_MANAGE)
     public QrCodeResponse qr(ActiveOrganization active, @PathVariable UUID walletId, @RequestParam UUID keyId,
             @RequestParam(required = false) Long amount, @RequestParam(required = false) String reference,
             @RequestParam(required = false) String merchantCategory) {

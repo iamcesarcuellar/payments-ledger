@@ -9,6 +9,8 @@ import com.iamcesarcuellar.ledger.ledger.Line;
 import com.iamcesarcuellar.ledger.ledger.Side;
 import com.iamcesarcuellar.ledger.ledger.internal.EntryService.EntryDetail;
 import com.iamcesarcuellar.ledger.ledger.internal.EntrySummary;
+import com.iamcesarcuellar.ledger.common.ids.ActorKind;
+import com.iamcesarcuellar.ledger.common.ids.Actors;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +51,7 @@ public final class LedgerResponses {
      * of a hold that comes from an operation), which only its operation undoes.
      */
     public record EntryResponse(UUID id, EntryKind kind, String description, Instant recordedAt, UUID recordedBy,
+            ActorKind recordedByKind,
             OriginResponse origin, UUID reverses, UUID reversedBy, boolean reversible, List<TotalResponse> totals,
             List<LineResponse> lines) {
 
@@ -61,6 +64,7 @@ public final class LedgerResponses {
                 }
             }
             return new EntryResponse(entry.id(), entry.kind(), entry.description(), entry.recordedAt(), entry.recordedBy(),
+                    Actors.kindOf(entry.recordedBy()),
                     entry.origin() == null ? null : new OriginResponse(entry.origin().type(), entry.origin().id()),
                     entry.reverses(), entry.reversedBy(), detail.reversible(),
                     debits.entrySet().stream().map(total -> new TotalResponse(total.getKey(), total.getValue())).toList(),
@@ -72,11 +76,12 @@ public final class LedgerResponses {
 
     /** An entry as the list shows it, without its lines. */
     public record EntrySummaryResponse(UUID id, EntryKind kind, String description, Instant recordedAt, UUID recordedBy,
+            ActorKind recordedByKind,
             OriginResponse origin, UUID reverses, UUID reversedBy, int lineCount, List<TotalResponse> totals) {
 
         static EntrySummaryResponse of(EntrySummary entry) {
             return new EntrySummaryResponse(entry.id(), entry.kind(), entry.description(), entry.recordedAt(),
-                    entry.recordedBy(),
+                    entry.recordedBy(), Actors.kindOf(entry.recordedBy()),
                     entry.origin() == null ? null : new OriginResponse(entry.origin().type(), entry.origin().id()),
                     entry.reverses(), entry.reversedBy(), entry.lineCount(),
                     entry.totals().stream().map(total -> new TotalResponse(total.currency(), total.amount())).toList());

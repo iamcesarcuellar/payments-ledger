@@ -10,7 +10,8 @@ import java.util.Optional;
  *
  * <p>Keys are accounts: a movement and a hold by the account they touch; a payment, its return, a refund and a payout by
  * the account of their wallet; the facts of reconciliation (files, differences, adjustments) by the organization's rail
- * clearing account. The order of the events of one key is kept within its topic (ADR 71, 74, 98).
+ * clearing account. The one exception is a seal of the ledger, keyed by its organization, whose whole chain it follows
+ * (ADR 108). The order of the events of one key is kept within its topic (ADR 71, 74, 98).
  */
 public final class EventCatalog {
 
@@ -27,8 +28,10 @@ public final class EventCatalog {
     public static final Topic PAYMENTS = new Topic("ledger.payments.v1", 6);
     public static final Topic PAYOUTS = new Topic("ledger.payouts.v1", 6);
     public static final Topic RECONCILIATION = new Topic("ledger.reconciliation.v1", 6);
+    /** The seals of each organization's ledger, keyed by the organization (ADR 108). */
+    public static final Topic SEALS = new Topic("ledger.seals.v1", 3);
 
-    public static final List<Topic> TOPICS = List.of(MOVEMENTS, HOLDS, PAYMENTS, PAYOUTS, RECONCILIATION);
+    public static final List<Topic> TOPICS = List.of(MOVEMENTS, HOLDS, PAYMENTS, PAYOUTS, RECONCILIATION, SEALS);
 
     public static final EventType MOVEMENT_RECORDED = new EventType("movement.recorded", 1, MOVEMENTS, false);
 
@@ -75,13 +78,15 @@ public final class EventCatalog {
     public static final EventType ADJUSTMENT_WITHDRAWN =
             new EventType("reconciliation_adjustment.withdrawn", 1, RECONCILIATION, true);
 
+    public static final EventType SEAL_CREATED = new EventType("seal.created", 1, SEALS, false);
+
     public static final List<EventType> TYPES = List.of(MOVEMENT_RECORDED, HOLD_PLACED, HOLD_CAPTURED, HOLD_RELEASED,
             HOLD_EXPIRED, PAYMENT_ACCEPTED, PAYMENT_REJECTED, PAYMENT_COMPLETED, PAYMENT_UNAPPLIED, PAYMENT_FAILED,
             PAYMENT_RETURNED, PAYMENT_RETURN_REQUESTED, PAYMENT_RETURN_COMPLETED, PAYMENT_RETURN_REJECTED, REFUND_REQUESTED,
             REFUND_COMPLETED, REFUND_REJECTED, PAYOUT_REQUESTED, PAYOUT_CANCELLED, PAYOUT_BATCHED, PAYOUT_SENT, PAYOUT_PAID,
             PAYOUT_REJECTED, PAYOUT_RETURNED, SETTLEMENT_FILE_RECEIVED, SETTLEMENT_FILE_REJECTED, SETTLEMENT_FILE_RECONCILED,
             DIFFERENCE_OPENED, DIFFERENCE_CLOSED, ADJUSTMENT_PROPOSED, ADJUSTMENT_APPROVED, ADJUSTMENT_REJECTED,
-            ADJUSTMENT_WITHDRAWN);
+            ADJUSTMENT_WITHDRAWN, SEAL_CREATED);
 
     private EventCatalog() {
     }

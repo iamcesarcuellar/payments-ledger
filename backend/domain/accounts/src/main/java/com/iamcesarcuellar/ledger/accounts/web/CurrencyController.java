@@ -1,5 +1,7 @@
 package com.iamcesarcuellar.ledger.accounts.web;
 
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.accounts.internal.AccountService;
 import com.iamcesarcuellar.ledger.accounts.web.AccountsResponses.CurrencyResponse;
 import com.iamcesarcuellar.ledger.accounts.web.AccountsResponses.ItemsResponse;
@@ -18,6 +20,7 @@ public class CurrencyController {
     }
 
     @GetMapping("/api/v1/currencies")
+    @RequiresPermission(Permission.ACCOUNTS_VIEW)
     public ItemsResponse<CurrencyResponse> list(ActiveOrganization active) {
         return new ItemsResponse<>(accounts.currencies(active).stream().map(CurrencyResponse::of).toList());
     }

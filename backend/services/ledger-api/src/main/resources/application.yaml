@@ -54,6 +54,21 @@ ledger:
       cookie:
         name: ledger_session
         secure: true
+    tokens:
+      # API tokens (ADR 101): the latest expiry one may be given (a token may also never expire), and how often its last
+      # use is written at most.
+      max-lifetime: P366D
+      touch-interval: PT1M
+  reports:
+    # The limits of every report (ADR 110): the longest period, the most rows of one answer, and how long after its end
+    # a period of the movements projection is taken as closed.
+    max-period: P366D
+    max-rows: 100000
+    settle-margin: PT5S
+  seals:
+    # What the API seals when an owner or an admin asks (ADR 106); the worker seals on its own every interval.
+    max-entries: 1000
+    late-entry-margin: PT1M
   payments:
     rail:
       # Where the simulated rail is, and where it delivers messages for this ledger's participants (ADR 42).

@@ -32,6 +32,11 @@ export type Permission =
   | 'reconciliation.view'
   | 'reconciliation.resolve'
   | 'reconciliation.approve'
+  | 'tokens.view'
+  | 'tokens.manage'
+  | 'reports.view'
+  | 'seals.view'
+  | 'seals.manage'
 
 export interface User {
   id: string
@@ -1340,4 +1345,262 @@ export interface SimMailboxFault {
   kind: 'repeated_file'
   mode: FaultMode
   updatedAt: string
+}
+
+/** Who did something: a person signed in to the panel, an API token of the organization, or the system itself. */
+export type ActorKind = 'person' | 'token' | 'system'
+
+export type ApiTokenStatus = 'active' | 'expired' | 'revoked'
+
+/** An API token. Its secret comes only in the answer that created it, and never again. */
+export interface ApiToken {
+  id: string
+  name: string
+  prefix: string
+  scopes: Permission[]
+  status: ApiTokenStatus
+  createdBy: string
+  createdByKind: ActorKind
+  createdAt: string
+  expiresAt: string | null
+  lastUsedAt: string | null
+  revokedAt: string | null
+  revokedBy: string | null
+  revokedByKind: ActorKind | null
+  secret?: string
+}
+
+export interface TokenScopes {
+  grantable: Permission[]
+  peopleOnly: Permission[]
+}
+
+/** One of a report's equalities, with both of its sides. */
+export interface ReportCheck {
+  name: string
+  left: number
+  right: number
+  holds: boolean
+}
+
+export interface StatementLine {
+  entryId: string
+  lineNumber: number
+  entryKind: EntryKind
+  origin: { type: string; id: string } | null
+  reverses: string | null
+  side: 'debit' | 'credit'
+  amount: number
+  recordedAt: string
+  balanceAfter: number
+}
+
+export interface StatementCoverage {
+  complete: boolean
+  reason: 'period_not_ended' | 'projection_behind' | null
+  upToDate: string
+  checkedAt: string
+  projectionStatus: 'ready' | 'rebuilding'
+}
+
+export interface Statement {
+  accountId: string
+  accountCode: string
+  accountName: string
+  walletId: string | null
+  currency: string
+  normalSide: NormalSide
+  from: string
+  to: string
+  openingBalance: number
+  debits: number
+  credits: number
+  closingBalance: number
+  movements: number
+  check: ReportCheck
+  coverage: StatementCoverage
+  items: StatementLine[]
+  nextCursor: string | null
+}
+
+export interface TrialBalanceRow {
+  accountId: string
+  code: string
+  name: string
+  purpose: string | null
+  type: AccountType
+  kind: AccountKind
+  level: number
+  parentId: string | null
+  walletId: string | null
+  normalSide: NormalSide
+  openingBalance: number
+  debits: number
+  credits: number
+  closingBalance: number
+  ledgerBalance: number | null
+}
+
+export interface TrialBalance {
+  currency: string
+  from: string
+  to: string | null
+  asOf: string
+  rows: TrialBalanceRow[]
+  totalDebits: number
+  totalCredits: number
+  openingDebitBalances: number
+  openingCreditBalances: number
+  closingDebitBalances: number
+  closingCreditBalances: number
+  checks: ReportCheck[]
+  balanced: boolean
+}
+
+export interface SettlementCategory {
+  count: number
+  amount: number
+}
+
+export type SettlementOperationType =
+  | 'payment'
+  | 'return'
+  | 'refund'
+  | 'payout_requested'
+  | 'payout_cancelled'
+  | 'payout_paid'
+  | 'payout_rejected'
+  | 'payout_returned'
+  | 'other'
+
+export interface SettlementOperation {
+  type: SettlementOperationType
+  operationId: string | null
+  paymentId: string | null
+  entryId: string | null
+  entryKind: EntryKind
+  recordedAt: string
+  gross: number | null
+  fee: number | null
+  vat: number | null
+  withholdings: number | null
+  payoutAmount: number | null
+  walletEffect: number
+  creditedTo: 'wallet' | 'payouts_to_return' | null
+}
+
+export interface MerchantSettlement {
+  wallet: { id: string; accountId: string; accountCode: string; currency: string }
+  from: string
+  to: string | null
+  asOf: string
+  openingBalance: number
+  payments: { count: number; gross: number; fee: number; vat: number; withholdings: number; net: number }
+  returns: SettlementCategory
+  refunds: SettlementCategory
+  payouts: {
+    requested: SettlementCategory
+    cancelled: SettlementCategory
+    paid: SettlementCategory
+    rejected: SettlementCategory
+    rejectedToWallet: SettlementCategory
+    returned: SettlementCategory
+    returnedToWallet: SettlementCategory
+  }
+  otherCredits: SettlementCategory
+  otherDebits: SettlementCategory
+  added: number
+  subtracted: number
+  computedClosing: number
+  closingBalance: number
+  ledgerBalance: number | null
+  releaseHeld: number
+  releaseHolds: number
+  checks: ReportCheck[]
+  balanced: boolean
+  operations: SettlementOperation[]
+}
+
+export interface SealTotal {
+  currency: string
+  debits: number
+  credits: number
+}
+
+export interface Seal {
+  number: number
+  formatVersion: number
+  sealedAt: string
+  sealedBy: string
+  sealedByKind: ActorKind
+  entryCount: number
+  lineCount: number
+  firstEntryId: string
+  lastEntryId: string
+  totals: SealTotal[]
+  entriesSha256: string
+  previousSha256: string | null
+  sha256: string
+  entryIds: string[] | null
+}
+
+export interface SealPage {
+  items: Seal[]
+  nextBefore: number | null
+}
+
+export interface SealStatus {
+  waitingEntries: number
+  waitingLines: number
+  oldestWaitingAt: string | null
+  oldestWaitingSeconds: number | null
+  lastNumber: number
+  lastSealedAt: string | null
+  lastSha256: string | null
+  checkedAt: string
+}
+
+export interface SealNow {
+  created: Seal[]
+  waitingEntries: number
+}
+
+export type SealProblem =
+  | 'seal_altered'
+  | 'chain_broken'
+  | 'entry_changed'
+  | 'entry_missing'
+  | 'entry_extra'
+  | 'entry_unplaced'
+  | 'totals_changed'
+  | 'head_mismatch'
+
+export interface SealMismatch {
+  sealNumber: number
+  problem: SealProblem
+  entryId: string | null
+  detail: string
+}
+
+export interface SealWarning {
+  sealNumber: number
+  problem: 'late_entry'
+  entryId: string
+  recordedAt: string
+  previousSealedAt: string
+}
+
+export interface SealVerification {
+  organizationId: string
+  verifiedAt: string
+  intact: boolean
+  seals: number
+  entries: number
+  lines: number
+  lastNumber: number | null
+  lastSha256: string | null
+  firstMismatch: SealMismatch | null
+  mismatches: SealMismatch[]
+  warnings: SealWarning[]
+  waiting: { entries: number; lines: number; oldestRecordedAt: string | null }
 }

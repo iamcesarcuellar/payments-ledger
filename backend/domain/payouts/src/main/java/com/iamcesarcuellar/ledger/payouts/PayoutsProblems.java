@@ -22,6 +22,8 @@ public final class PayoutsProblems {
     public static final String AMOUNT_OUT_OF_RANGE = "payout-amount-out-of-range";
     public static final String NOT_CANCELLABLE = "payout-not-cancellable";
     public static final String BANK_UNAVAILABLE = "bank-unavailable";
+    /** The same type pricing answers for a withholding summary: one problem, documented once. */
+    public static final String WALLET_NOT_A_MERCHANT = "wallet-not-a-merchant";
 
     /** Why a wallet takes no payouts: the {@code reason} member of wallet-takes-no-payouts. */
     public enum NoPayouts {
@@ -34,6 +36,12 @@ public final class PayoutsProblems {
     }
 
     private PayoutsProblems() {
+    }
+
+    /** A settlement is of a merchant's wallet. */
+    public static ApiProblem walletNotAMerchant(UUID walletId) {
+        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, WALLET_NOT_A_MERCHANT, "Not a merchant's wallet",
+                "A settlement is of a merchant's wallet; this wallet is a customer's.").with("walletId", walletId);
     }
 
     public static ApiProblem payoutNotFound() {

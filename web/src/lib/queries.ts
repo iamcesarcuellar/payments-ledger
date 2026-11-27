@@ -63,6 +63,13 @@ import type {
   WebhookDeliveryStatus,
   WebhookEventType,
   WithholdingSummary,
+  ApiToken,
+  MerchantSettlement,
+  SealPage,
+  SealStatus,
+  Statement,
+  TokenScopes,
+  TrialBalance,
 } from './types'
 import { simulator } from './simulator'
 
@@ -156,6 +163,12 @@ export const queryKeys = {
     ['organization', organizationId, 'webhooks', webhookId, 'deliveries', deliveryId] as const,
   /** Everything of reconciliation lives under one key: a decision refreshes the proof, the files and the differences. */
   reconciliation: (organizationId: string) => ['organization', organizationId, 'reconciliation'] as const,
+  /** The organization's API tokens. */
+  tokens: (organizationId: string) => ['organization', organizationId, 'tokens'] as const,
+  /** Every report: what changes the ledger refreshes them. */
+  reports: (organizationId: string) => ['organization', organizationId, 'reports'] as const,
+  /** The seals and what waits for one. */
+  seals: (organizationId: string) => ['organization', organizationId, 'seals'] as const,
   simulator: ['simulator'] as const,
 }
 
@@ -794,5 +807,107 @@ export function useSimulatorMailboxFaults() {
   return useQuery({
     queryKey: [...queryKeys.simulator, 'settlement', 'faults'] as const,
     queryFn: () => simulator<Items<SimMailboxFault>>('/settlement/faults'),
+  })
+}
+
+/** The organization's API tokens, for those who may see them (owners and admins). */
+export function useTokens(organizationId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...queryKeys.tokens(organizationId), 'list'] as const,
+    queryFn: () => api<Items<ApiToken>>('/organization/tokens', { organizationId }),
+    enabled,
+  })
+}
+
+export function useTokenScopes(organizationId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...queryKeys.tokens(organizationId), 'scopes'] as const,
+    queryFn: () => api<TokenScopes>('/organization/tokens/scopes', { organizationId }),
+    enabled,
+    staleTime: 300_000,
+  })
+}
+
+/** A report's period: days of the reader's calendar (YYYY-MM-DD), "to" inclusive; an empty "to" runs until now. */
+export interface ReportPeriod {
+  from: string
+  to: string
+}
+
+function reportParams(period: ReportPeriod): URLSearchParams {
+  const params = new URLSearchParams()
+  params.set('from', startOfDay(period.from))
+  if (period.to !== '') params.set('to', startOfDay(period.to, 1))
+  return params
+}
+
+/** The query string of a report, for its CSV download as well. */
+export function reportQuery(period: ReportPeriod, extra: Record<string, string>): string {
+  const params = reportParams(period)
+  for (const [name, value] of Object.entries(extra)) {
+    params.set(name, value)
+  }
+  return params.toString()
+}
+
+const STATEMENT_PAGE_SIZE = 100
+
+/** The statement of an account or a wallet, oldest movement first, one page at a time. */
+export function useStatement(organizationId: string, subject: { accountId?: string; walletId?: string }, period: ReportPeriod,
+  enabled = true) {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.reports(organizationId), 'statement', subject, period] as const,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const extra: Record<string, string> = { limit: String(STATEMENT_PAGE_SIZE) }
+      if (subject.accountId !== undefined) extra.accountId = subject.accountId
+      if (subject.walletId !== undefined) extra.walletId = subject.walletId
+      if (pageParam !== null) extra.cursor = pageParam
+      return api<Statement>(`/reports/statement?${reportQuery(period, extra)}`, { organizationId })
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    enabled: enabled && period.from !== '',
+  })
+}
+
+export function useTrialBalance(organizationId: string, currency: string, period: ReportPeriod, enabled = true) {
+  return useQuery({
+    queryKey: [...queryKeys.reports(organizationId), 'trial-balance', currency, period] as const,
+    queryFn: () => api<TrialBalance>(`/reports/trial-balance?${reportQuery(period, { currency })}`, { organizationId }),
+    enabled: enabled && period.from !== '',
+  })
+}
+
+export function useMerchantSettlement(organizationId: string, walletId: string, period: ReportPeriod, enabled = true) {
+  return useQuery({
+    queryKey: [...queryKeys.reports(organizationId), 'merchant-settlement', walletId, period] as const,
+    queryFn: () => api<MerchantSettlement>(`/reports/merchant-settlement?${reportQuery(period, { walletId })}`, {
+      organizationId,
+    }),
+    enabled: enabled && period.from !== '',
+  })
+}
+
+/** The organization's seals, newest first, one page at a time. */
+export function useSeals(organizationId: string) {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.seals(organizationId), 'list'] as const,
+    initialPageParam: null as number | null,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: '50' })
+      if (pageParam !== null) params.set('before', String(pageParam))
+      return api<SealPage>(`/seals?${params.toString()}`, { organizationId })
+    },
+    getNextPageParam: (lastPage) => lastPage.nextBefore,
+    refetchInterval: 15_000,
+  })
+}
+
+/** What waits for a seal, and the head of the chain: asked again every 10 seconds, as the worker seals on its own. */
+export function useSealStatus(organizationId: string) {
+  return useQuery({
+    queryKey: [...queryKeys.seals(organizationId), 'status'] as const,
+    queryFn: () => api<SealStatus>('/seals/status', { organizationId }),
+    refetchInterval: 10_000,
   })
 }

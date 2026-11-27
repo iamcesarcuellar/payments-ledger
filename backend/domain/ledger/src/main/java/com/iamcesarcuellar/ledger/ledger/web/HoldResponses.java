@@ -7,6 +7,8 @@ import com.iamcesarcuellar.ledger.ledger.Hold;
 import com.iamcesarcuellar.ledger.ledger.HoldStatus;
 import com.iamcesarcuellar.ledger.ledger.internal.HoldService.HoldDetail;
 import com.iamcesarcuellar.ledger.ledger.web.LedgerResponses.OriginResponse;
+import com.iamcesarcuellar.ledger.common.ids.ActorKind;
+import com.iamcesarcuellar.ledger.common.ids.Actors;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -39,13 +41,16 @@ public final class HoldResponses {
      */
     public record HoldResponse(UUID id, HoldStatus status, HoldAccountResponse account, String currency, long amount,
             long capturedAmount, long releasedAmount, String description, Instant createdAt, UUID createdBy,
-            Instant expiresAt, Instant resolvedAt, UUID resolvedBy, UUID captureEntryId, OriginResponse origin) {
+            ActorKind createdByKind,
+            Instant expiresAt, Instant resolvedAt, UUID resolvedBy, ActorKind resolvedByKind, UUID captureEntryId,
+            OriginResponse origin) {
 
         static HoldResponse of(HoldDetail detail) {
             Hold hold = detail.hold();
             return new HoldResponse(hold.id(), hold.status(), HoldAccountResponse.of(hold.accountId(), detail.account()),
                     hold.currency(), hold.amount(), hold.capturedAmount(), hold.releasedAmount(), hold.description(),
-                    hold.createdAt(), hold.createdBy(), hold.expiresAt(), hold.resolvedAt(), hold.resolvedBy(),
+                    hold.createdAt(), hold.createdBy(), Actors.kindOf(hold.createdBy()), hold.expiresAt(), hold.resolvedAt(),
+                    hold.resolvedBy(), Actors.kindOf(hold.resolvedBy()),
                     hold.captureEntryId(),
                     hold.origin() == null ? null : new OriginResponse(hold.origin().type(), hold.origin().id()));
         }

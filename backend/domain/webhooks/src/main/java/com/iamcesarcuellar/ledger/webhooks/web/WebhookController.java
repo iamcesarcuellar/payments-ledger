@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.webhooks.web;
 
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.iamcesarcuellar.ledger.common.events.EventCatalog;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
@@ -21,6 +22,8 @@ import com.iamcesarcuellar.ledger.webhooks.internal.EndpointService.WithSecret;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
 import java.nio.ByteBuffer;
+import com.iamcesarcuellar.ledger.common.ids.ActorKind;
+import com.iamcesarcuellar.ledger.common.ids.Actors;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
@@ -58,19 +61,24 @@ public class WebhookController {
      * never shown again. {@code disabledReason} is {@code by_member} or {@code consecutive_failures} when it is disabled.
      */
     public record WebhookResponse(UUID id, String url, String description, List<String> eventTypes, EndpointStatus status,
-            String disabledReason, Instant statusChangedAt, UUID statusChangedBy, int consecutiveFailures,
-            Instant secretRotatedAt, Instant createdAt, UUID createdBy, @JsonInclude(JsonInclude.Include.NON_NULL) String secret) {
+            String disabledReason, Instant statusChangedAt, UUID statusChangedBy, ActorKind statusChangedByKind,
+            int consecutiveFailures,
+            Instant secretRotatedAt, Instant createdAt, UUID createdBy, ActorKind createdByKind,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String secret) {
 
         static WebhookResponse of(Endpoint endpoint, String secret) {
             return new WebhookResponse(endpoint.id(), endpoint.url(), endpoint.description(), endpoint.eventTypes(),
                     endpoint.status(), endpoint.disabledReason(), endpoint.statusChangedAt(), endpoint.statusChangedBy(),
+                    Actors.kindOf(endpoint.statusChangedBy()),
                     endpoint.consecutiveFailures(), endpoint.secretRotatedAt(), endpoint.createdAt(), endpoint.createdBy(),
+                    Actors.kindOf(endpoint.createdBy()),
                     secret);
         }
 
         WebhookResponse withoutSecret() {
             return new WebhookResponse(id, url, description, eventTypes, status, disabledReason, statusChangedAt,
-                    statusChangedBy, consecutiveFailures, secretRotatedAt, createdAt, createdBy, null);
+                    statusChangedBy, statusChangedByKind, consecutiveFailures, secretRotatedAt, createdAt, createdBy,
+                    createdByKind, null);
         }
     }
 
@@ -127,6 +135,7 @@ public class WebhookController {
     }
 
     @GetMapping
+    @RequiresPermission(Permission.WEBHOOKS_VIEW)
     public WebhookListResponse list(ActiveOrganization active) {
         return new WebhookListResponse(endpoints.list(active).stream().map(endpoint -> WebhookResponse.of(endpoint, null))
                 .toList());
@@ -134,9 +143,10 @@ public class WebhookController {
 
     /** Creates a destination, active; 201 with its secret, shown this once. */
     @PostMapping
+    @RequiresPermission(Permission.WEBHOOKS_MANAGE)
     public ResponseEntity<WebhookResponse> create(ActiveOrganization active, IdempotencyKey idempotencyKey,
             @RequestBody CreateWebhookRequest body) {
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> {
                     WithSecret created = endpoints.create(active, body.url(), body.description(), body.eventTypes());
                     return ResponseEntity.created(URI.create("/api/v1/webhooks/" + created.endpoint().id()))
@@ -146,6 +156,7 @@ public class WebhookController {
 
     /** The types of event a destination may take: those of payments, their returns, refunds and payouts. */
     @GetMapping("/event-types")
+    @RequiresPermission(Permission.WEBHOOKS_VIEW)
     public EventTypeListResponse eventTypes(ActiveOrganization active) {
         active.require(Permission.WEBHOOKS_VIEW);
         return new EventTypeListResponse(EventCatalog.offeredToWebhooks().stream()
@@ -153,33 +164,38 @@ public class WebhookController {
     }
 
     @GetMapping("/{webhookId}")
+    @RequiresPermission(Permission.WEBHOOKS_VIEW)
     public WebhookResponse get(ActiveOrganization active, @PathVariable UUID webhookId) {
         return WebhookResponse.of(endpoints.get(active, webhookId), null);
     }
 
     /** Pauses an active destination: no new deliveries; those waiting stay until it is resumed. */
     @PostMapping("/{webhookId}/pause")
+    @RequiresPermission(Permission.WEBHOOKS_MANAGE)
     public WebhookResponse pause(ActiveOrganization active, @PathVariable UUID webhookId) {
         return WebhookResponse.of(endpoints.pause(active, webhookId), null);
     }
 
     /** Resumes a paused or disabled destination. */
     @PostMapping("/{webhookId}/resume")
+    @RequiresPermission(Permission.WEBHOOKS_MANAGE)
     public WebhookResponse resume(ActiveOrganization active, @PathVariable UUID webhookId) {
         return WebhookResponse.of(endpoints.resume(active, webhookId), null);
     }
 
     /** Disables a destination: no new deliveries; those waiting end failed. */
     @PostMapping("/{webhookId}/disable")
+    @RequiresPermission(Permission.WEBHOOKS_MANAGE)
     public WebhookResponse disable(ActiveOrganization active, @PathVariable UUID webhookId) {
         return WebhookResponse.of(endpoints.disable(active, webhookId), null);
     }
 
     /** Rotates the secret: the answer carries the new one, shown this once; the old one stops signing at once. */
     @PostMapping("/{webhookId}/secret")
+    @RequiresPermission(Permission.WEBHOOKS_MANAGE)
     public ResponseEntity<WebhookResponse> rotate(ActiveOrganization active, IdempotencyKey idempotencyKey,
             @PathVariable UUID webhookId) {
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> {
                     WithSecret rotated = endpoints.rotate(active, webhookId);
                     return ResponseEntity.ok(WebhookResponse.of(rotated.endpoint(), rotated.secret()));
@@ -188,6 +204,7 @@ public class WebhookController {
 
     /** The destination's deliveries, newest first, paged by cursor; {@code status} filters by pending, delivered or failed. */
     @GetMapping("/{webhookId}/deliveries")
+    @RequiresPermission(Permission.WEBHOOKS_VIEW)
     public DeliveryPageResponse deliveries(ActiveOrganization active, @PathVariable UUID webhookId,
             @RequestParam(required = false) String status, @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "50") int limit) {
@@ -199,6 +216,7 @@ public class WebhookController {
     }
 
     @GetMapping("/{webhookId}/deliveries/{deliveryId}")
+    @RequiresPermission(Permission.WEBHOOKS_VIEW)
     public DeliveryDetailResponse delivery(ActiveOrganization active, @PathVariable UUID webhookId,
             @PathVariable UUID deliveryId) {
         return detail(deliveries.get(active, webhookId, deliveryId));
@@ -206,9 +224,10 @@ public class WebhookController {
 
     /** Asks for one attempt now; 202 with the delivery, pending until the sender takes it. */
     @PostMapping("/{webhookId}/deliveries/{deliveryId}/resend")
+    @RequiresPermission(Permission.WEBHOOKS_MANAGE)
     public ResponseEntity<DeliveryDetailResponse> resend(ActiveOrganization active, IdempotencyKey idempotencyKey,
             @PathVariable UUID webhookId, @PathVariable UUID deliveryId) {
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> ResponseEntity.status(HttpStatus.ACCEPTED).body(detail(deliveries.resend(active, webhookId, deliveryId))));
     }
 

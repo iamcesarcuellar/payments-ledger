@@ -1,7 +1,8 @@
 package com.iamcesarcuellar.ledger.identity.web;
 
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
-import com.iamcesarcuellar.ledger.identity.AuthenticatedUser;
+import com.iamcesarcuellar.ledger.identity.AuthenticatedToken;
+import com.iamcesarcuellar.ledger.identity.Caller;
 import com.iamcesarcuellar.ledger.identity.IdentityProblems;
 import com.iamcesarcuellar.ledger.identity.Role;
 import com.iamcesarcuellar.ledger.identity.internal.MembershipService;
@@ -14,8 +15,9 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
 /**
- * Resolves the {@link ActiveOrganization} of a request from the {@value #HEADER} header. A caller
- * who is not a member gets the same 404 as for an organization that does not exist.
+ * Resolves the {@link ActiveOrganization} of a request from the {@value #HEADER} header. A person who is not a member
+ * gets the same 404 as for an organization that does not exist. An API token acts only within its own organization: the
+ * header may be left out, and any other organization is answered with that same 404 (ADR 101).
  */
 public class ActiveOrganizationArgumentResolver implements HandlerMethodArgumentResolver {
 
@@ -35,8 +37,14 @@ public class ActiveOrganizationArgumentResolver implements HandlerMethodArgument
     @Override
     public ActiveOrganization resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
             NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
-        AuthenticatedUser user = CurrentUser.require();
+        Caller caller = CurrentUser.requireCaller();
         String header = webRequest.getHeader(HEADER);
+        if (caller instanceof AuthenticatedToken token) {
+            if (header != null && !header.isBlank() && !token.organizationId().toString().equalsIgnoreCase(header.strip())) {
+                throw IdentityProblems.organizationNotFound();
+            }
+            return ActiveOrganization.token(token.organizationId(), token.tokenId(), token.creatorRole(), token.scopes());
+        }
         if (header == null || header.isBlank()) {
             throw IdentityProblems.organizationRequired();
         }
@@ -46,8 +54,8 @@ public class ActiveOrganizationArgumentResolver implements HandlerMethodArgument
         } catch (IllegalArgumentException malformed) {
             throw IdentityProblems.organizationNotFound();
         }
-        Role role = memberships.roleOf(organizationId, user.userId())
+        Role role = memberships.roleOf(organizationId, caller.actorId())
                 .orElseThrow(IdentityProblems::organizationNotFound);
-        return new ActiveOrganization(organizationId, user.userId(), role);
+        return ActiveOrganization.person(organizationId, caller.actorId(), role);
     }
 }

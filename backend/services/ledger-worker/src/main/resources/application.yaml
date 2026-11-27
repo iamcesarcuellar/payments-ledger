@@ -20,7 +20,7 @@ management:
       exposure:
         # The operations of the events (ADR 83): rebuild, reprocess, fingerprint, drills. The worker publishes no port; they
         # are reached from inside its container, by the make targets.
-        include: health,info,events
+        include: health,info,events,seals
   endpoint:
     health:
       show-details: always
@@ -42,6 +42,14 @@ ledger:
       enabled: true
       interval: PT5S
       batch-size: 500
+  seals:
+    sealing:
+      # The worker seals, every interval, the organizations with entries that wait for a seal (ADR 106); the API seals
+      # only when an owner or an admin asks.
+      enabled: true
+      interval: PT10S
+    max-entries: 1000
+    late-entry-margin: PT1M
   idempotency:
     purge:
       # Expired idempotency keys are deleted here, never by the API (ADR 24).

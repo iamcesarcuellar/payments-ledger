@@ -13,16 +13,20 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [invalid-parameter](#invalid-parameter) | 400 | A query or path parameter is missing or not valid |
 | [password-too-long](#password-too-long) | 400 | The password exceeds 72 bytes in UTF-8 |
 | [organization-required](#organization-required) | 400 | The `Organization-Id` header is missing |
+| [statement-account-required](#statement-account-required) | 400 | A statement names one account or one wallet, not both |
 | [idempotency-key-required](#idempotency-key-required) | 400 | The operation records money movements and needs an `Idempotency-Key` |
 | [idempotency-key-invalid](#idempotency-key-invalid) | 400 | The `Idempotency-Key` header does not have the documented shape |
 | [rail-message-invalid](#rail-message-invalid) | 400 | A message to the rail endpoints is not the expected ISO 20022 or JSON message |
 | [bank-file-invalid](#bank-file-invalid) | 400 | Simulator: the body is not a batch file the simulated bank reads |
-| [authentication-required](#authentication-required) | 401 | The request has no valid session |
+| [authentication-required](#authentication-required) | 401 | The request has no valid session and no API token |
+| [token-invalid](#token-invalid) | 401 | The API token is unknown, revoked or expired (the answer never says which) |
 | [invalid-credentials](#invalid-credentials) | 401 | Wrong email or password |
 | [rail-signature-invalid](#rail-signature-invalid) | 401 | A rail message carries no valid, recent signature of a participant |
 | [csrf-token-invalid](#csrf-token-invalid) | 403 | The CSRF token is missing or wrong |
 | [access-denied](#access-denied) | 403 | The request is not allowed |
-| [permission-denied](#permission-denied) | 403 | The caller's role does not grant the action |
+| [permission-denied](#permission-denied) | 403 | The caller's role, or an API token's scopes, do not grant the action |
+| [person-required](#person-required) | 403 | Only a person signed in does this; an API token cannot |
+| [token-scope-not-held](#token-scope-not-held) | 403 | The creator of a token asks for a permission their role does not grant |
 | [own-proposal](#own-proposal) | 403 | Whoever proposed an adjustment does not approve or reject it |
 | [not-the-proposer](#not-the-proposer) | 403 | Only whoever proposed an adjustment withdraws it |
 | [organization-not-found](#organization-not-found) | 404 | No such organization is available to the caller |
@@ -52,6 +56,8 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [settlement-file-not-found](#settlement-file-not-found) | 404 | No such settlement file in the organization |
 | [difference-not-found](#difference-not-found) | 404 | No such difference in the organization's reconciliation |
 | [resolution-not-found](#resolution-not-found) | 404 | No such proposed adjustment in the organization's reconciliation |
+| [token-not-found](#token-not-found) | 404 | No such API token in the organization |
+| [seal-not-found](#seal-not-found) | 404 | No seal of that number in the organization |
 | [rail-file-not-found](#rail-file-not-found) | 404 | Simulator: no such settlement file of the simulated rail for the participant |
 | [rail-mailbox-fault-not-found](#rail-mailbox-fault-not-found) | 404 | Simulator: the rail's mailbox has no fault of that kind |
 | [email-already-registered](#email-already-registered) | 409 | A user with that email exists |
@@ -90,6 +96,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [difference-not-open](#difference-not-open) | 409 | Only an open difference takes a proposed adjustment |
 | [resolution-pending](#resolution-pending) | 409 | The difference has a proposed adjustment waiting for its decision |
 | [resolution-not-pending](#resolution-not-pending) | 409 | The proposed adjustment was decided or cancelled already |
+| [token-name-taken](#token-name-taken) | 409 | Another API token of the organization that is not revoked has that name |
 | [rail-end-to-end-id-reused](#rail-end-to-end-id-reused) | 409 | Simulator: an end-to-end identifier used again with other content |
 | [rail-key-taken](#rail-key-taken) | 409 | Simulator: the key belongs to another account of the directory |
 | [bank-file-conflict](#bank-file-conflict) | 409 | Simulator: the simulated bank has a file with that message and other content |
@@ -123,7 +130,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [withholding-rates-exceed-total](#withholding-rates-exceed-total) | 422 | The rates of the withholding rules that are on would add up to more than 100 % |
 | [too-many-withholding-rules](#too-many-withholding-rules) | 422 | At most ten withholding rules are on at once |
 | [release-delay-out-of-range](#release-delay-out-of-range) | 422 | A release delay is 0 or from 1 minute to 30 days |
-| [wallet-not-a-merchant](#wallet-not-a-merchant) | 422 | Exceptions, release delays and withholding summaries are for merchants' wallets |
+| [wallet-not-a-merchant](#wallet-not-a-merchant) | 422 | Exceptions, release delays, withholding summaries and settlements are for merchants' wallets |
 | [merchant-document-required](#merchant-document-required) | 422 | A withholding summary needs the merchant's identity document |
 | [wallet-takes-no-payouts](#wallet-takes-no-payouts) | 422 | Only active wallets in COP add destinations and request payouts |
 | [payout-destination-document-required](#payout-destination-document-required) | 422 | A destination needs the holder's identity document |
@@ -131,6 +138,10 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [payout-amount-out-of-range](#payout-amount-out-of-range) | 422 | A payout is from COP 1,000 to COP 50,000,000 |
 | [webhook-url-invalid](#webhook-url-invalid) | 422 | A webhook destination is an absolute http or https URL |
 | [webhook-event-type-not-offered](#webhook-event-type-not-offered) | 422 | Webhooks take the events of payments, returns, refunds, payouts and reconciliation only |
+| [token-scope-people-only](#token-scope-people-only) | 422 | A token asks for a permission only a person may hold |
+| [token-expiry-out-of-range](#token-expiry-out-of-range) | 422 | A token expires from 1 minute to 366 days from now, or never |
+| [report-period-too-long](#report-period-too-long) | 422 | A report covers at most the longest period |
+| [report-too-many-rows](#report-too-many-rows) | 422 | A report would carry more rows than one answer carries |
 | [rail-qr-code-invalid](#rail-qr-code-invalid) | 422 | Simulator: the content is not a payable QR code of the simulated rail |
 | [internal-error](#internal-error) | 500 | An unexpected failure, logged on the server |
 | [rail-unavailable](#rail-unavailable) | 503 | The rail did not answer; the ledger settles the operation with it on its own |
@@ -179,7 +190,8 @@ in the `Organization-Id` header.
 
 ### authentication-required
 
-There is no session, or it has expired or been revoked. Sign in again.
+There is no session (or it has expired or been revoked) and no API token. Sign in again, or send an API token in
+the `Authorization` header. Every 401 carries `WWW-Authenticate: Bearer realm="payments-ledger"`.
 
 ### invalid-credentials
 
@@ -196,8 +208,9 @@ The request is not allowed for the caller.
 
 ### permission-denied
 
-The caller belongs to the organization, but their role does not grant the action. The `detail`
-names the missing permission.
+The caller belongs to the organization, but their role does not grant the action; or an API token lacks the scope,
+its creator's role no longer grants it, or only a person may hold it. The `detail` says which, and the
+`permission` member names the missing permission.
 
 ### organization-not-found
 
@@ -490,7 +503,8 @@ the range in seconds.
 
 ### wallet-not-a-merchant
 
-Only merchants pay fees, have their money released on a schedule and receive withholding summaries: exceptions to the
+Only merchants pay fees, have their money released on a schedule, receive withholding summaries and have a settlement
+report: exceptions to the
 organization's fee or release delay, and summaries, are asked for a merchant's wallet. The `walletId` member names the
 wallet.
 
@@ -775,6 +789,63 @@ lists its own files) or in the simulator's own API.
 ### rail-mailbox-fault-not-found
 
 The simulator's own API: the rail's mailbox has one fault, `repeated_file`.
+
+### token-invalid
+
+The request carries an `Authorization: Bearer` header whose API token is not valid: unknown, revoked, expired, not of
+the product's shape, or its creator is no longer a member of the organization. The answer is the same for every reason,
+on purpose. A request with a Bearer header is authenticated by the token alone: a session cookie that comes with it is
+never used instead.
+
+### person-required
+
+The operation is something a person does for themselves (their profile at `GET /api/v1/me`, the organizations they
+belong to, creating an organization), and an API token called it. Tokens act only within their organization.
+
+### token-scope-not-held
+
+A token never does more than the member who creates it: the request asks for scopes the creator's role does not grant.
+The `scopes` member lists them. Nothing was created.
+
+### token-scope-people-only
+
+The request asks for scopes that only a person may hold: managing members and the ownership of the organization, seeing
+and managing API tokens, and approving or rejecting reconciliation adjustments (ADR 102). The `scopes` member lists
+them. Nothing was created. `GET /api/v1/organization/tokens/scopes` lists what a token may and may not have.
+
+### token-expiry-out-of-range
+
+A token expires at least a minute after it is created and at most 366 days after, or never (leave `expiresAt` out). The
+`minimumSeconds` and `maximumDays` members repeat the range.
+
+### token-name-taken
+
+Two tokens of an organization that are not revoked never share a name. The `name` member repeats it. Revoke the other
+one, or choose another name.
+
+### token-not-found
+
+No API token of the active organization has that identifier.
+
+### statement-account-required
+
+A statement is of one posting account (`accountId`) or of one wallet (`walletId`, its account): send exactly one of the
+two.
+
+### report-period-too-long
+
+A report covers at most the longest period the server allows (366 days unless configured otherwise). The `maxDays`
+member says it. Ask for a shorter period.
+
+### report-too-many-rows
+
+One answer of a report, JSON or CSV, carries at most a number of rows the server allows (100,000 unless configured
+otherwise). The `rows` member says how many it would carry and `maxRows` the limit. Ask for a shorter period. Nothing was
+written: a CSV is refused before its first byte.
+
+### seal-not-found
+
+No seal of the active organization has that number.
 
 ### internal-error
 

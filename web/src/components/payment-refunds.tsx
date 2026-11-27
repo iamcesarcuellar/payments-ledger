@@ -15,7 +15,7 @@ import { formatDateTime } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { formatMoney, minorUnitsOf, parseAmount, toJsonAmount } from '@/lib/money'
 import { problemMessage } from '@/lib/problems'
-import { queryKeys, useCurrencies, useMembers, usePaymentRefunds } from '@/lib/queries'
+import { queryKeys, useCurrencies, useMembers, usePaymentRefunds, useTokens } from '@/lib/queries'
 import { REFUND_REASONS, type Organization, type Payment, type PaymentRefund, type RefundReason } from '@/lib/types'
 
 /**
@@ -26,6 +26,7 @@ export function PaymentRefundsCard({ organization, payment }: { organization: Or
   const { t, i18n } = useTranslation()
   const refunds = usePaymentRefunds(organization.id, payment.id)
   const members = useMembers(organization.id)
+  const tokens = useTokens(organization.id, organization.permissions.includes('tokens.view'))
   const items = refunds.data?.items ?? []
   const when = (iso: string) => formatDateTime(iso, i18n.language)
 
@@ -55,7 +56,7 @@ export function PaymentRefundsCard({ organization, payment }: { organization: Or
                     <span className="font-medium">{t(`refundReasons.${refund.reason}`)}</span>
                   </span>
                   <span className="mt-1 block text-xs text-neutral-500">
-                    {t('refunds.requestedBy', { date: when(refund.requestedAt), name: actorName(t, members.data?.items, refund.requestedBy) })}
+                    {t('refunds.requestedBy', { date: when(refund.requestedAt), name: actorName(t, members.data?.items, refund.requestedBy, tokens.data?.items) })}
                     {refund.resolvedAt !== null && ` · ${t('refunds.resolvedAt', { date: when(refund.resolvedAt) })}`}
                   </span>
                   {refund.rejectionReason !== null && (

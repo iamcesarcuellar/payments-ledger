@@ -53,7 +53,7 @@ supersedes the old one.
 | [45](0045-worker-assembles-modules.md) | The worker assembles the modules whose entry points its jobs use | Accepted; supersedes 27 |
 | [46](0046-idempotent-writes-that-wait-for-the-rail.md) | Idempotent writes that wait for the rail store their answer after the rail's answer | Accepted; amends 24 |
 | [47](0047-panel-and-simulator.md) | The panel reaches the simulator through its own origin and draws QR codes itself | Accepted |
-| [48](0048-system-actor.md) | What no person does is recorded by the system actor | Accepted |
+| [48](0048-system-actor.md) | What no person does is recorded by the system actor | Accepted; amended by 103 |
 | [49](0049-prices-are-versions-in-force-from-an-instant.md) | Prices are versions in force from an instant, ordered against payments by the organization's price lock | Accepted |
 | [50](0050-charges-written-for-good.md) | What a payment was charged is written once, with its base, rate and version, and never changes | Accepted |
 | [51](0051-charges-in-integers-withholdings-first.md) | Charges are computed in integers, each rounded half up, and withholdings come first when they do not fit | Accepted |
@@ -104,5 +104,17 @@ supersedes the old one.
 | [96](0096-the-proof-of-balance.md) | The proof of balance, the photo of each file, and what nothing explains | Accepted |
 | [97](0097-differences-the-simulator-puts-on-purpose.md) | The differences the simulator puts in a file on purpose, chosen by the data alone | Accepted |
 | [98](0098-the-events-of-reconciliation.md) | The facts of reconciliation leave as events of a topic of their own, keyed by the clearing account | Accepted |
-| [99](0099-lock-order-with-reconciliation.md) | One lock order with reconciliation | Accepted; amends 84 |
+| [99](0099-lock-order-with-reconciliation.md) | One lock order with reconciliation | Accepted; amends 84; amended by 111 |
 | [100](0100-demo-entries-on-the-clearing-account-put-right.md) | The demo's manual entries on the rail clearing account are put right before its first settlement file | Accepted |
+| [101](0101-api-tokens-with-a-fingerprint-and-scopes.md) | API tokens: a secret kept as its SHA-256, with scopes, not an authorization standard | Accepted |
+| [102](0102-what-only-a-person-does.md) | What only a person does | Accepted |
+| [103](0103-the-actor-of-what-a-token-does.md) | What a token does is recorded in its name, and the kind travels in the identifier | Accepted; amends 48 |
+| [104](0104-statement-from-the-projection-trial-balance-from-the-ledger.md) | The statement from the projection; the trial balance from the ledger, in one snapshot | Accepted |
+| [105](0105-the-merchant-settlement.md) | The merchant settlement: built from the wallet's lines, tied to the ledger | Accepted |
+| [106](0106-seals-by-membership-not-by-ranges.md) | Seals by membership, not by ranges | Accepted |
+| [107](0107-the-canonical-form-and-the-chain.md) | A fixed canonical form, versioned, and one chain per organization | Accepted |
+| [108](0108-the-seal-as-an-event.md) | Each seal leaves as an event, keyed by its organization, in a topic that never expires | Accepted |
+| [109](0109-what-the-verification-detects.md) | What the verification detects, and what it does not | Accepted |
+| [110](0110-the-limits-of-reports.md) | The limits of reports | Accepted |
+| [111](0111-lock-order-with-tokens-and-seals.md) | One lock order with tokens and seals | Accepted; amends 99 |
+| [112](0112-the-permission-of-each-operation.md) | The permission of each operation, told by an annotation and shown in the OpenAPI document | Accepted |

@@ -5,7 +5,8 @@ import java.util.Locale;
 
 /**
  * Something a member may do inside the active organization. Granted to roles in {@link RolePermissions};
- * the API lists each member's permissions so that interfaces never keep a copy of that table.
+ * the API lists each member's permissions so that interfaces never keep a copy of that table. An API token's
+ * scopes are permissions too, never one that only a person may hold ({@link RolePermissions#isPeopleOnly}).
  */
 public enum Permission {
     /** See the organization and its settings. */
@@ -74,11 +75,34 @@ public enum Permission {
     /** Propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now. */
     RECONCILIATION_RESOLVE,
     /** Approve or reject another member's proposed adjustment; approving records its entry. */
-    RECONCILIATION_APPROVE;
+    RECONCILIATION_APPROVE,
+    /** See the organization's API tokens: their names, scopes, status and last use, never their secrets. */
+    TOKENS_VIEW,
+    /** Create API tokens, whose secret is shown once, and revoke them. */
+    TOKENS_MANAGE,
+    /** See and download the reports: an account's or a wallet's statement, the trial balance and a merchant's settlement. */
+    REPORTS_VIEW,
+    /** See the seals of the ledger: what each covers, its fingerprints, and how many entries wait for one. */
+    SEALS_VIEW,
+    /** Seal now the entries that wait for a seal, and verify the organization's chain of seals. */
+    SEALS_MANAGE;
 
     /** The stable value used in the API, for example {@code members.manage}. */
     @JsonValue
     public String code() {
         return name().toLowerCase(Locale.ROOT).replace('_', '.');
+    }
+
+    /** The permission of that code, such as {@code payments.view}; nothing for a code no permission has. */
+    public static java.util.Optional<Permission> find(String code) {
+        if (code == null) {
+            return java.util.Optional.empty();
+        }
+        for (Permission permission : values()) {
+            if (permission.code().equals(code)) {
+                return java.util.Optional.of(permission);
+            }
+        }
+        return java.util.Optional.empty();
     }
 }

@@ -1,5 +1,7 @@
 package com.iamcesarcuellar.ledger.ledger.web;
 
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
@@ -53,11 +55,12 @@ public class HoldController {
 
     /** Places a hold: the account's balance stays, its available balance goes down by the amount. */
     @PostMapping
+    @RequiresPermission(Permission.HOLDS_MANAGE)
     public ResponseEntity<HoldResponse> create(ActiveOrganization active,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody CreateHoldRequest body) {
         PlaceHold request = new PlaceHold(body.accountId(), body.amount(), body.currency().strip().toUpperCase(Locale.ROOT),
                 body.expiresIn() == null ? null : Duration.ofSeconds(body.expiresIn()), body.description());
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> {
                     HoldDetail hold = holds.place(active, request);
                     return ResponseEntity.created(URI.create("/api/v1/holds/" + hold.hold().id())).body(HoldResponse.of(hold));
@@ -69,6 +72,7 @@ public class HoldController {
      * {@code status} (active, captured, released, expired).
      */
     @GetMapping
+    @RequiresPermission(Permission.HOLDS_VIEW)
     public HoldPageResponse list(ActiveOrganization active,
             @RequestParam(required = false) UUID accountId,
             @RequestParam(required = false) String status,
@@ -84,6 +88,7 @@ public class HoldController {
     }
 
     @GetMapping("/{holdId}")
+    @RequiresPermission(Permission.HOLDS_VIEW)
     public HoldResponse get(ActiveOrganization active, @PathVariable UUID holdId) {
         return HoldResponse.of(holds.get(active, holdId));
     }
@@ -94,13 +99,14 @@ public class HoldController {
      * comes from an operation (a return, a payment's release schedule) is captured only by it: 409 hold-from-operation.
      */
     @PostMapping("/{holdId}/capture")
+    @RequiresPermission(Permission.HOLDS_MANAGE)
     public ResponseEntity<HoldResponse> capture(ActiveOrganization active, @PathVariable UUID holdId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody CaptureHoldRequest body) {
         List<HoldDestination> destinations = body.destinations().stream()
                 .map(destination -> new HoldDestination(destination.accountId(), destination.amount()))
                 .toList();
         CaptureHold request = new CaptureHold(body.amount(), destinations, body.description());
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> ResponseEntity.ok(HoldResponse.of(holds.capture(active, holdId, request))));
     }
 
@@ -109,6 +115,7 @@ public class HoldController {
      * from an operation is released only by it, or at its expiry: 409 hold-from-operation.
      */
     @PostMapping("/{holdId}/release")
+    @RequiresPermission(Permission.HOLDS_MANAGE)
     public HoldResponse release(ActiveOrganization active, @PathVariable UUID holdId) {
         return HoldResponse.of(holds.release(active, holdId));
     }

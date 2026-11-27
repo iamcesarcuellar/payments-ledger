@@ -165,9 +165,9 @@ public class PriceService {
         return changed(walletId == null ? "fee" : "merchant_fee", organizationId, at -> {
             FeeTariff fee = change.enabled()
                     ? new FeeTariff(Ids.newId(at), organizationId, rail, walletId, true, change.rate(), change.fixedAmount(),
-                            change.minimumAmount(), change.maximumAmount(), active.userId(), at)
+                            change.minimumAmount(), change.maximumAmount(), active.actorId(), at)
                     : new FeeTariff(Ids.newId(at), organizationId, rail, walletId, false, null, null, null, null,
-                            active.userId(), at);
+                            active.actorId(), at);
             prices.insertFee(fee);
             return fee;
         });
@@ -178,7 +178,7 @@ public class PriceService {
         active.require(Permission.PRICING_MANAGE);
         UUID organizationId = active.organizationId();
         return changed("vat", organizationId, at -> {
-            VatRate vat = new VatRate(Ids.newId(at), organizationId, rate, active.userId(), at);
+            VatRate vat = new VatRate(Ids.newId(at), organizationId, rate, active.actorId(), at);
             prices.insertVat(vat);
             return vat;
         });
@@ -211,7 +211,7 @@ public class PriceService {
         }
         return changed(walletId == null ? "release" : "merchant_release", organizationId, at -> {
             ReleaseDelay release = new ReleaseDelay(Ids.newId(at), organizationId, walletId, enabled,
-                    enabled ? delaySeconds : null, active.userId(), at);
+                    enabled ? delaySeconds : null, active.actorId(), at);
             prices.insertRelease(release);
             return release;
         });
@@ -230,7 +230,7 @@ public class PriceService {
         }
         return changed("agent", organizationId, at -> {
             WithholdingAgent agent = new WithholdingAgent(Ids.newId(at), organizationId, legalName.strip(), number,
-                    address.strip(), city.strip(), active.userId(), at);
+                    address.strip(), city.strip(), active.actorId(), at);
             prices.insertAgent(agent);
             return agent;
         });
@@ -242,11 +242,11 @@ public class PriceService {
         active.require(Permission.PRICING_MANAGE);
         UUID organizationId = active.organizationId();
         return changed("withholding_rule", organizationId, at -> {
-            WithholdingRule rule = new WithholdingRule(Ids.newId(at), organizationId, tax, active.userId(), at);
+            WithholdingRule rule = new WithholdingRule(Ids.newId(at), organizationId, tax, active.actorId(), at);
             checkRules(organizationId, null, rate, enabled, at);
             prices.insertRule(rule);
             WithholdingVersion version = new WithholdingVersion(Ids.newId(at), organizationId, rule.id(), name.strip(), rate,
-                    enabled, active.userId(), at);
+                    enabled, active.actorId(), at);
             prices.insertRuleVersion(version);
             return new RuleView(rule, version, List.of(version));
         });
@@ -261,7 +261,7 @@ public class PriceService {
         return changed("withholding_rule", organizationId, at -> {
             checkRules(organizationId, ruleId, rate, enabled, at);
             WithholdingVersion version = new WithholdingVersion(Ids.newId(at), organizationId, ruleId, name.strip(), rate,
-                    enabled, active.userId(), at);
+                    enabled, active.actorId(), at);
             prices.insertRuleVersion(version);
             return rules(organizationId).stream().filter(view -> view.rule().id().equals(rule.id())).findFirst()
                     .orElseThrow();

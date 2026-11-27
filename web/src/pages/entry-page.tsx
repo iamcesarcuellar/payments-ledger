@@ -18,7 +18,7 @@ import { formatDateTime } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { toMinor } from '@/lib/money'
 import { problemMessage } from '@/lib/problems'
-import { queryKeys, useEntry, useMembers } from '@/lib/queries'
+import { queryKeys, useEntry, useMembers, useTokens } from '@/lib/queries'
 import type { Entry, Organization } from '@/lib/types'
 
 /**
@@ -40,6 +40,7 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
   const queryClient = useQueryClient()
   const entry = useEntry(organization.id, entryId)
   const members = useMembers(organization.id)
+  const tokens = useTokens(organization.id, organization.permissions.includes('tokens.view'))
   const canRecord = organization.permissions.includes('entries.record')
   const idempotency = useIdempotencyKey()
 
@@ -250,7 +251,7 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
                 { label: t('entry.recordedAt'), value: formatDateTime(data.recordedAt, i18n.language) },
                 {
                   label: t('entry.recordedBy'),
-                  value: actorName(t, members.data?.items, data.recordedBy),
+                  value: actorName(t, members.data?.items, data.recordedBy, tokens.data?.items),
                 },
                 { label: t('entry.identifier'), value: <span className="font-mono text-xs">{data.id}</span> },
               ]}

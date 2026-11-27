@@ -1,5 +1,7 @@
 package com.iamcesarcuellar.ledger.ledger.web;
 
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
@@ -51,13 +53,14 @@ public class EntryController {
 
     /** Records a manual entry. */
     @PostMapping
+    @RequiresPermission(Permission.ENTRIES_RECORD)
     public ResponseEntity<EntryResponse> create(ActiveOrganization active,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody CreateEntryRequest body) {
         List<NewLine> lines = body.lines().stream()
                 .map(line -> new NewLine(line.accountId(), line.side(), line.amount(),
                         line.currency().strip().toUpperCase(Locale.ROOT)))
                 .toList();
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> created(entries.recordManual(active, body.description(), lines)));
     }
 
@@ -67,6 +70,7 @@ public class EntryController {
      * (exclusive), instants in ISO 8601 such as 2026-11-26T05:00:00Z.
      */
     @GetMapping
+    @RequiresPermission(Permission.ENTRIES_VIEW)
     public EntryPageResponse list(ActiveOrganization active,
             @RequestParam(required = false) UUID accountId,
             @RequestParam(required = false) String kind,
@@ -88,6 +92,7 @@ public class EntryController {
     }
 
     @GetMapping("/{entryId}")
+    @RequiresPermission(Permission.ENTRIES_VIEW)
     public EntryResponse get(ActiveOrganization active, @PathVariable UUID entryId) {
         return EntryResponse.of(entries.get(active, entryId));
     }
@@ -98,11 +103,12 @@ public class EntryController {
      * by that operation: 409 entry-from-operation.
      */
     @PostMapping("/{entryId}/reverse")
+    @RequiresPermission(Permission.ENTRIES_RECORD)
     public ResponseEntity<EntryResponse> reverse(ActiveOrganization active, @PathVariable UUID entryId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey,
             @Valid @RequestBody(required = false) ReverseEntryRequest body) {
         String description = body == null ? null : body.description();
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> created(entries.reverse(active, entryId, description)));
     }
 

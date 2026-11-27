@@ -2,7 +2,12 @@ package com.iamcesarcuellar.ledger.api;
 
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.PersonOnly;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
+import com.iamcesarcuellar.ledger.identity.RolePermissions;
 import com.iamcesarcuellar.ledger.identity.web.ActiveOrganizationArgumentResolver;
+import com.iamcesarcuellar.ledger.identity.web.AuthController;
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailSignatures;
 import com.iamcesarcuellar.ledger.payments.web.RailEndpoints;
 import io.swagger.v3.oas.models.Components;
@@ -17,15 +22,24 @@ import io.swagger.v3.oas.models.parameters.HeaderParameter;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.core.MethodParameter;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** The OpenAPI document, generated from the controllers and served at /api/v1/openapi. */
+/**
+ * The OpenAPI document, generated from the controllers and served at /api/v1/openapi. It describes the two ways to
+ * authenticate (the panel's session cookie and an API token of the organization) and, in each operation, the permission
+ * it asks for and which of the two may call it (ADR 101, 102, 112).
+ */
 @Configuration(proxyBeanMethods = false)
 public class OpenApiConfiguration {
+
+    private static final String SESSION = "session";
+    private static final String API_TOKEN = "apiToken";
 
     static {
         // The active organization and the idempotency key are resolved from headers, not bound from the query string.
@@ -45,23 +59,95 @@ public class OpenApiConfiguration {
                                 + "published as an event, at least once (docs/events describes each type and which order "
                                 + "holds); an account's movements are read from a projection built from those events, and "
                                 + "webhooks deliver the events of payments, returns, refunds and payouts, signed, at least "
-                                + "once and in no particular order. Errors follow RFC 9457. "
-                                + "Organization data is scoped by the Organization-Id header. Amounts are JSON "
-                                + "integers of each currency's minor unit; rates are JSON integers in thousandths of a "
-                                + "percent (1200 is 1.2 %). Writes that record money movements "
-                                + "require an Idempotency-Key header; other creations accept one.")
+                                + "once and in no particular order. The ledger is sealed in lots, each seal chained to the "
+                                + "one before, and its reports are a statement, a trial balance and a merchant's settlement. "
+                                + "Errors follow RFC 9457. A request is authenticated by the panel's session cookie or by an "
+                                + "API token of the organization in the Authorization header (Bearer scheme): a bearer "
+                                + "credential with scopes of this product's own, not OAuth; each operation says the "
+                                + "permission it asks for. Organization data is scoped by the Organization-Id header (an API "
+                                + "token's own organization when it is left out). Amounts are JSON integers of each "
+                                + "currency's minor unit; rates are JSON integers in thousandths of a percent (1200 is "
+                                + "1.2 %). Writes that record money movements require an Idempotency-Key header; other "
+                                + "creations accept one. There is no rate limit yet. The guide is in docs/api.")
                         .license(new License().name("MIT").url("https://opensource.org/license/mit")))
                 .components(new Components()
-                        .addSecuritySchemes("session", new SecurityScheme()
+                        .addSecuritySchemes(SESSION, new SecurityScheme()
                                 .type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.COOKIE)
-                                .name("ledger_session"))
+                                .name("ledger_session")
+                                .description("The panel's session, opened by POST /api/v1/auth/login. Writes also send "
+                                        + "the X-XSRF-TOKEN header with the value of the XSRF-TOKEN cookie."))
+                        .addSecuritySchemes(API_TOKEN, new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("plt_ and 43 characters")
+                                .description("An API token of the organization (Authorization: Bearer plt_...), created by "
+                                        + "an owner or an admin and shown once: a bearer credential with scopes, of this "
+                                        + "product's own (not OAuth). It acts only within its organization, with at most "
+                                        + "its scopes and at most what its creator may do; it needs no CSRF token. An "
+                                        + "unknown, revoked or expired token is answered 401 token-invalid."))
                         .addSecuritySchemes("railSignature", new SecurityScheme()
                                 .type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.HEADER)
                                 .name(RailSignatures.SIGNATURE_HEADER)
-                                .description("Only for /rail: a participant's signature of each message (ADR 42).")))
-                .addSecurityItem(new SecurityRequirement().addList("session"));
+                                .description("Only for /rail: a participant's signature of each message (ADR 42).")));
+    }
+
+    /**
+     * Each operation's credentials and permission: who may call it (a session, an API token, or neither for signing in)
+     * and, when it asks for one, the permission, as a sentence of its description and as {@code x-permission}.
+     */
+    @Bean
+    OperationCustomizer permissions() {
+        return (operation, handlerMethod) -> {
+            if (handlerMethod.getBeanType() == RailEndpoints.class) {
+                return operation;
+            }
+            if (handlerMethod.getBeanType() == AuthController.class) {
+                operation.setSecurity(List.of());
+                return operation;
+            }
+            if (handlerMethod.hasMethodAnnotation(PersonOnly.class)) {
+                operation.setSecurity(List.of(new SecurityRequirement().addList(SESSION)));
+                operation.addExtension("x-person-only", true);
+                operation.setDescription(append(operation.getDescription(),
+                        "Only a person signed in to the panel calls this; an API token is answered 403 person-required."));
+                return operation;
+            }
+            RequiresPermission required = handlerMethod.getMethodAnnotation(RequiresPermission.class);
+            if (required == null) {
+                operation.setSecurity(List.of(new SecurityRequirement().addList(SESSION),
+                        new SecurityRequirement().addList(API_TOKEN)));
+                return operation;
+            }
+            Permission permission = required.value();
+            boolean peopleOnly = RolePermissions.isPeopleOnly(permission);
+            operation.addExtension("x-permission", permission.code());
+            if (required.also().length > 0) {
+                operation.addExtension("x-also-permissions",
+                        Arrays.stream(required.also()).map(Permission::code).toList());
+            }
+            String also = required.also().length == 0 ? ""
+                    : " Some requests also ask for " + Arrays.stream(required.also()).map(Permission::code)
+                            .collect(Collectors.joining(", ")) + ".";
+            if (peopleOnly) {
+                operation.setSecurity(List.of(new SecurityRequirement().addList(SESSION)));
+                operation.addExtension("x-person-only", true);
+                operation.setDescription(append(operation.getDescription(), "Requires the permission " + permission.code()
+                        + ", which only a person holds: an API token cannot call this." + also));
+            } else {
+                operation.setSecurity(List.of(new SecurityRequirement().addList(SESSION),
+                        new SecurityRequirement().addList(API_TOKEN)));
+                operation.setDescription(append(operation.getDescription(), "Requires the permission " + permission.code()
+                        + ": with a session, the member's role grants it; with an API token, its scopes include it and "
+                        + "its creator's role grants it." + also));
+            }
+            return operation;
+        };
+    }
+
+    private static String append(String description, String sentence) {
+        return description == null || description.isBlank() ? sentence : description + "\n\n" + sentence;
     }
 
     /**
@@ -101,8 +187,10 @@ public class OpenApiConfiguration {
             if (scoped) {
                 operation.addParametersItem(new HeaderParameter()
                         .name(ActiveOrganizationArgumentResolver.HEADER)
-                        .required(true)
-                        .description("The organization the request acts on; the caller must be a member.")
+                        .required(false)
+                        .description("The organization the request acts on. Required with a session, whose member must "
+                                + "belong to it; with an API token it may be left out, and any organization but the "
+                                + "token's own is answered 404 organization-not-found.")
                         .schema(new UUIDSchema()));
             }
             return operation;
@@ -129,7 +217,8 @@ public class OpenApiConfiguration {
                                 + "dots, underscores, colons or hyphens; a random UUID is usual), bare or as a "
                                 + "Structured Field string. Retrying with the same key and the same request answers "
                                 + "the first response again without executing anything; the same key with another "
-                                + "request answers 422 idempotency-key-reused. Keys are honoured for 24 hours."
+                                + "request answers 422 idempotency-key-reused. Keys are honoured for 24 hours, in the "
+                                + "organization and for the caller (the member, or the API token)."
                                 + (required ? " Required: this operation records money movements." : ""))
                         .schema(new StringSchema().pattern("^\"?[A-Za-z0-9._:-]{8,128}\"?$")));
                 if (operation.getResponses() != null) {

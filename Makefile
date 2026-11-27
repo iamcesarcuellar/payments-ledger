@@ -10,11 +10,12 @@ export LEDGER_TELEMETRY
 
 .DEFAULT_GOAL := help
 .PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
-	reprocess-failed drill-on drill-off
+	reprocess-failed drill-on drill-off seals seals-verify
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83).
 WORKER_OPERATION := $(COMPOSE) exec -T worker wget -q -O - --header='Content-Type: application/json'
 WORKER_ENDPOINT := http://127.0.0.1:8080/actuator/events
+SEALS_ENDPOINT := http://127.0.0.1:8080/actuator/seals
 CONSUMER ?= movements-projection
 BEFORE ?= all
 
@@ -70,3 +71,10 @@ drill-on: ## Make a consumer refuse events on purpose, local stack only (CONSUME
 
 drill-off: ## Switch a consumer's drill off (CONSUMER=...)
 	@$(WORKER_OPERATION) --post-data='{}' $(WORKER_ENDPOINT)/drill/$(CONSUMER)/off; echo
+
+seals: ## What waits for a seal over the whole ledger
+	@$(WORKER_OPERATION) $(SEALS_ENDPOINT); echo
+
+seals-verify: ## Recompute every chain of seals (ORGANIZATION=<id> for one) and end with an error if anything does not match
+	@out=$$($(WORKER_OPERATION) $(SEALS_ENDPOINT)/verify/$(or $(ORGANIZATION),all)) || exit 1; echo "$$out"; \
+	case "$$out" in *'"ok":true'*) ;; *) echo "The seals do not match: see the first mismatch of each organization above." >&2; exit 1 ;; esac

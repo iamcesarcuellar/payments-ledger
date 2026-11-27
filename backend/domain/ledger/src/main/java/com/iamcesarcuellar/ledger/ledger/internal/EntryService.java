@@ -55,7 +55,7 @@ public class EntryService {
     public EntryDetail recordManual(ActiveOrganization active, String description, List<NewLine> lines) {
         active.require(Permission.ENTRIES_RECORD);
         return detail(active, ledger.record(new NewEntry(active.organizationId(), EntryKind.MANUAL, description,
-                active.userId(), null, lines)));
+                active.actorId(), null, lines)));
     }
 
     /** Reverses a manual entry, or the capture of a hold placed by hand; an operation's entries are refused. */
@@ -67,7 +67,7 @@ public class EntryService {
         if (operation != null) {
             throw LedgerProblems.entryFromOperation(original.id(), operation);
         }
-        return detail(active, ledger.reverse(active.organizationId(), entryId, active.userId(), description));
+        return detail(active, ledger.reverse(active.organizationId(), entryId, active.actorId(), description));
     }
 
     @Transactional(readOnly = true)

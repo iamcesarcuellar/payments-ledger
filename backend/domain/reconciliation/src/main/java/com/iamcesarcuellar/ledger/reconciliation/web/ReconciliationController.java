@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.reconciliation.web;
 
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
@@ -98,6 +99,7 @@ public class ReconciliationController {
 
     /** The organization's settlement files, newest first, paged by cursor; {@code status} filters them. */
     @GetMapping("/files")
+    @RequiresPermission(Permission.RECONCILIATION_VIEW)
     public FilePageResponse files(ActiveOrganization active, @RequestParam(required = false) String status,
             @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         String filter = blank(status) ? null : status.strip();
@@ -111,6 +113,7 @@ public class ReconciliationController {
 
     /** One file: its figures and photo, its lines with what became of them, its differences and its mailbox entries. */
     @GetMapping("/files/{fileId}")
+    @RequiresPermission(Permission.RECONCILIATION_VIEW)
     public FileDetailResponse file(ActiveOrganization active, @PathVariable UUID fileId) {
         return FileDetailResponse.of(queries.file(active, fileId), json);
     }
@@ -120,6 +123,7 @@ public class ReconciliationController {
      * {@code Repr-Digest} header carries their SHA-256, the one the file keeps.
      */
     @GetMapping("/files/{fileId}/content")
+    @RequiresPermission(Permission.RECONCILIATION_VIEW)
     public ResponseEntity<byte[]> content(ActiveOrganization active, @PathVariable UUID fileId) {
         Map.Entry<SettlementFile, byte[]> found = queries.content(active, fileId);
         SettlementFile file = found.getKey();
@@ -134,6 +138,7 @@ public class ReconciliationController {
 
     /** The organization's differences, newest first, paged by cursor; {@code type}, {@code status} and {@code fileId} filter them. */
     @GetMapping("/differences")
+    @RequiresPermission(Permission.RECONCILIATION_VIEW)
     public DifferencePageResponse differences(ActiveOrganization active, @RequestParam(required = false) String type,
             @RequestParam(required = false) String status, @RequestParam(required = false) UUID fileId,
             @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
@@ -153,6 +158,7 @@ public class ReconciliationController {
 
     /** One difference: both sides, the entry it would record, the file it was found in, its resolutions and its history. */
     @GetMapping("/differences/{differenceId}")
+    @RequiresPermission(Permission.RECONCILIATION_VIEW)
     public DifferenceDetailResponse difference(ActiveOrganization active, @PathVariable UUID differenceId) {
         return DifferenceDetailResponse.of(queries.difference(active, differenceId), json);
     }
@@ -163,10 +169,11 @@ public class ReconciliationController {
      * pending proposal is 409 resolution-pending.
      */
     @PostMapping("/differences/{differenceId}/resolutions")
+    @RequiresPermission(Permission.RECONCILIATION_RESOLVE)
     public ResponseEntity<ResolutionResponse> propose(ActiveOrganization active, @PathVariable UUID differenceId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody ProposeRequest body) {
         active.require(Permission.RECONCILIATION_RESOLVE);
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> {
                     ResolutionResponse created = ResolutionResponse.of(resolutions.propose(active, differenceId,
                             body.note().strip()));
@@ -177,6 +184,7 @@ public class ReconciliationController {
 
     /** One proposed adjustment, with the difference it resolves; an adjusting entry names it as its origin. */
     @GetMapping("/resolutions/{resolutionId}")
+    @RequiresPermission(Permission.RECONCILIATION_VIEW)
     public ResolutionResponse resolution(ActiveOrganization active, @PathVariable UUID resolutionId) {
         return ResolutionResponse.of(queries.resolution(active, resolutionId));
     }
@@ -186,28 +194,31 @@ public class ReconciliationController {
      * closes. Whoever proposed it gets 403 own-proposal; a decided proposal is 409 resolution-not-pending.
      */
     @PostMapping("/resolutions/{resolutionId}/approve")
+    @RequiresPermission(Permission.RECONCILIATION_APPROVE)
     public ResponseEntity<ResolutionResponse> approve(ActiveOrganization active, @PathVariable UUID resolutionId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody ApproveRequest body) {
         active.require(Permission.RECONCILIATION_APPROVE);
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> ResponseEntity.ok(ResolutionResponse.of(resolutions.approve(active, resolutionId, note(body.note())))));
     }
 
     /** Rejects another member's proposal, with a note: the difference stays open and takes another proposal. */
     @PostMapping("/resolutions/{resolutionId}/reject")
+    @RequiresPermission(Permission.RECONCILIATION_APPROVE)
     public ResponseEntity<ResolutionResponse> reject(ActiveOrganization active, @PathVariable UUID resolutionId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody RejectRequest body) {
         active.require(Permission.RECONCILIATION_APPROVE);
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> ResponseEntity.ok(ResolutionResponse.of(resolutions.reject(active, resolutionId, body.note().strip()))));
     }
 
     /** Withdraws one's own proposal: the difference stays open. Another member gets 403 not-the-proposer. */
     @PostMapping("/resolutions/{resolutionId}/withdraw")
+    @RequiresPermission(Permission.RECONCILIATION_RESOLVE)
     public ResponseEntity<ResolutionResponse> withdraw(ActiveOrganization active, @PathVariable UUID resolutionId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey, @RequestBody(required = false) WithdrawRequest body) {
         active.require(Permission.RECONCILIATION_RESOLVE);
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> ResponseEntity.ok(ResolutionResponse.of(resolutions.withdraw(active, resolutionId))));
     }
 
@@ -216,6 +227,7 @@ public class ReconciliationController {
      * balance, plus what is in transit, minus the open differences; {@code unexplained} must be zero.
      */
     @GetMapping("/proof")
+    @RequiresPermission(Permission.RECONCILIATION_VIEW)
     public ProofResponse proof(ActiveOrganization active) {
         return queries.proof(active).map(ProofResponse::of)
                 .orElseGet(() -> ProofResponse.of(new Proof(false, null, 0, 0, 0, 0, 0, 0, clock.instant())));
@@ -227,6 +239,7 @@ public class ReconciliationController {
      * 503 rail-unavailable when the rail does not answer.
      */
     @PostMapping("/mailbox/read")
+    @RequiresPermission(Permission.RECONCILIATION_RESOLVE)
     public PollResponse read(ActiveOrganization active) {
         active.require(Permission.RECONCILIATION_RESOLVE);
         MailboxService.Poll poll = mailbox.pollNow(active.organizationId());

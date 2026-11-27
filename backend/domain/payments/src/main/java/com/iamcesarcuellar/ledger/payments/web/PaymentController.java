@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.payments.web;
 
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
@@ -64,6 +65,7 @@ public class PaymentController {
      * (inclusive) and {@code to} (exclusive), instants in ISO 8601 of when the ledger received the payment.
      */
     @GetMapping
+    @RequiresPermission(Permission.PAYMENTS_VIEW)
     public PaymentPageResponse list(ActiveOrganization active,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) UUID walletId,
@@ -82,6 +84,7 @@ public class PaymentController {
     }
 
     @GetMapping("/{paymentId}")
+    @RequiresPermission(Permission.PAYMENTS_VIEW)
     public PaymentResponse get(ActiveOrganization active, @PathVariable UUID paymentId) {
         return PaymentResponse.of(payments.get(active, paymentId));
     }
@@ -96,17 +99,18 @@ public class PaymentController {
      * yet: the money stays apart and the worker asks the rail).
      */
     @PostMapping("/{paymentId}/return")
+    @RequiresPermission(Permission.PAYMENTS_RETURN)
     public ResponseEntity<PaymentResponse> returnPayment(ActiveOrganization active, @PathVariable UUID paymentId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody ReturnPaymentRequest body) {
         active.require(Permission.PAYMENTS_RETURN);
         IdempotencyScope scope = IdempotencyScope.organization(active.organizationId());
-        Optional<ResponseEntity<PaymentResponse>> replayed = idempotency.replay(idempotencyKey, scope, active.userId());
+        Optional<ResponseEntity<PaymentResponse>> replayed = idempotency.replay(idempotencyKey, scope, active.actorId());
         if (replayed.isPresent()) {
             return replayed.get();
         }
         PreparedReturn prepared = returns.prepare(active, paymentId, body.reason(), idempotencyKey.value());
         RailAnswer answer = returns.send(prepared);
-        return idempotency.execute(idempotencyKey, scope, active.userId(), () -> {
+        return idempotency.execute(idempotencyKey, scope, active.actorId(), () -> {
             returns.resolve(active.organizationId(), prepared.paymentReturn().id(), answer);
             return ResponseEntity.ok(PaymentResponse.of(payments.detail(active.organizationId(), paymentId)));
         });
@@ -114,12 +118,14 @@ public class PaymentController {
 
     /** The payment's refunds, oldest first, each with its status, reason and entry. */
     @GetMapping("/{paymentId}/refunds")
+    @RequiresPermission(Permission.PAYMENTS_VIEW)
     public RefundListResponse refunds(ActiveOrganization active, @PathVariable UUID paymentId) {
         return new RefundListResponse(refunds.list(active, paymentId).stream().map(RefundResponse::of).toList());
     }
 
     /** One refund of the payment. */
     @GetMapping("/{paymentId}/refunds/{refundId}")
+    @RequiresPermission(Permission.PAYMENTS_VIEW)
     public RefundResponse refund(ActiveOrganization active, @PathVariable UUID paymentId, @PathVariable UUID refundId) {
         active.require(Permission.PAYMENTS_VIEW);
         return RefundResponse.of(refunds.detail(active.organizationId(), paymentId, refundId));
@@ -134,17 +140,18 @@ public class PaymentController {
      * pending (no answer yet: the worker asks the rail).
      */
     @PostMapping("/{paymentId}/refunds")
+    @RequiresPermission(Permission.PAYMENTS_REFUND)
     public ResponseEntity<RefundResponse> refundPayment(ActiveOrganization active, @PathVariable UUID paymentId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody RefundRequest body) {
         active.require(Permission.PAYMENTS_REFUND);
         IdempotencyScope scope = IdempotencyScope.organization(active.organizationId());
-        Optional<ResponseEntity<RefundResponse>> replayed = idempotency.replay(idempotencyKey, scope, active.userId());
+        Optional<ResponseEntity<RefundResponse>> replayed = idempotency.replay(idempotencyKey, scope, active.actorId());
         if (replayed.isPresent()) {
             return replayed.get();
         }
         PreparedRefund prepared = refunds.prepare(active, paymentId, body.amount(), body.reason(), idempotencyKey.value());
         RailAnswer answer = refunds.send(prepared);
-        return idempotency.execute(idempotencyKey, scope, active.userId(), () -> {
+        return idempotency.execute(idempotencyKey, scope, active.actorId(), () -> {
             refunds.resolve(active.organizationId(), prepared.refund().id(), answer);
             RefundResponse refund = RefundResponse.of(refunds.detail(active.organizationId(), paymentId, prepared.refund().id()));
             return ResponseEntity.created(URI.create("/api/v1/payments/" + paymentId + "/refunds/" + refund.id())).body(refund);

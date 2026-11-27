@@ -13,6 +13,8 @@ import com.iamcesarcuellar.ledger.reconciliation.internal.ResolutionRepository.R
 import com.iamcesarcuellar.ledger.reconciliation.internal.SettlementFileRepository.FileLine;
 import com.iamcesarcuellar.ledger.reconciliation.internal.SettlementFileRepository.Receipt;
 import com.iamcesarcuellar.ledger.reconciliation.internal.SettlementFileRepository.SettlementFile;
+import com.iamcesarcuellar.ledger.common.ids.ActorKind;
+import com.iamcesarcuellar.ledger.common.ids.Actors;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HexFormat;
@@ -151,22 +153,26 @@ public final class ReconciliationResponses {
      * ({@code cancelReason} late or reversed).
      */
     public record ResolutionResponse(UUID id, UUID differenceId, String status, long amount, long effect, UUID debitAccountId,
-            UUID creditAccountId, UUID proposedBy, Instant proposedAt, String proposalNote, UUID decidedBy, Instant decidedAt,
+            UUID creditAccountId, UUID proposedBy, ActorKind proposedByKind, Instant proposedAt, String proposalNote,
+            UUID decidedBy, ActorKind decidedByKind, Instant decidedAt,
             String decisionNote, String cancelReason, UUID entryId) {
 
         static ResolutionResponse of(Resolution resolution) {
             return new ResolutionResponse(resolution.id(), resolution.differenceId(), resolution.status(), resolution.amount(),
                     resolution.effect(), resolution.debitAccount(), resolution.creditAccount(), resolution.proposedBy(),
-                    resolution.proposedAt(), resolution.proposalNote(), resolution.decidedBy(), resolution.decidedAt(),
+                    Actors.kindOf(resolution.proposedBy()),
+                    resolution.proposedAt(), resolution.proposalNote(), resolution.decidedBy(),
+                    Actors.kindOf(resolution.decidedBy()), resolution.decidedAt(),
                     resolution.decisionNote(), resolution.cancelReason(), resolution.entryId());
         }
     }
 
     /** A change in a difference's history: opened, proposed, approved, rejected, withdrawn, cancelled or closed. */
-    public record HistoryResponse(String what, UUID actor, UUID resolutionId, String detail, Instant at) {
+    public record HistoryResponse(String what, UUID actor, ActorKind actorKind, UUID resolutionId, String detail, Instant at) {
 
         static HistoryResponse of(HistoryEvent event) {
-            return new HistoryResponse(event.what(), event.actor(), event.resolutionId(), event.detail(), event.at());
+            return new HistoryResponse(event.what(), event.actor(), Actors.kindOf(event.actor()), event.resolutionId(),
+                    event.detail(), event.at());
         }
     }
 

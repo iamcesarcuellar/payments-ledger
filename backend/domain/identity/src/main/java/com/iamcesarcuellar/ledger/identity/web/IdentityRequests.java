@@ -5,6 +5,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.List;
 
 /** Request bodies of the identity endpoints. Passwords are capped at 72 characters, the bcrypt input limit. */
 public final class IdentityRequests {
@@ -39,5 +41,12 @@ public final class IdentityRequests {
     }
 
     public record ChangeRoleRequest(@NotNull Role role) {
+    }
+
+    /**
+     * A new API token: its name, its scopes (permission codes such as payments.view) and, optionally, when it expires;
+     * without one it never does.
+     */
+    public record CreateTokenRequest(@NotBlank @Size(max = 80) String name, List<String> scopes, Instant expiresAt) {
     }
 }

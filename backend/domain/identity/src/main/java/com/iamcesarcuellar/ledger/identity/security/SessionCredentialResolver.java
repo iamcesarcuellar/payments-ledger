@@ -1,14 +1,19 @@
 package com.iamcesarcuellar.ledger.identity.security;
 
-import com.iamcesarcuellar.ledger.identity.AuthenticatedUser;
+import com.iamcesarcuellar.ledger.identity.Caller;
 import com.iamcesarcuellar.ledger.identity.internal.SessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Optional;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-/** Resolves the panel session cookie. A cookie that no longer works is removed from the browser. */
+/**
+ * Resolves the panel session cookie, after the API token: a request with a Bearer header never reaches here. A cookie
+ * that no longer works is removed from the browser.
+ */
 @Component
+@Order(2)
 public class SessionCredentialResolver implements CredentialResolver {
 
     private final SessionCookie cookie;
@@ -20,12 +25,12 @@ public class SessionCredentialResolver implements CredentialResolver {
     }
 
     @Override
-    public Optional<AuthenticatedUser> resolve(HttpServletRequest request, HttpServletResponse response) {
+    public Optional<Caller> resolve(HttpServletRequest request, HttpServletResponse response) {
         Optional<String> token = cookie.read(request);
         if (token.isEmpty()) {
             return Optional.empty();
         }
-        Optional<AuthenticatedUser> user = sessions.resolve(token.get());
+        Optional<Caller> user = sessions.resolve(token.get()).map(Caller.class::cast);
         if (user.isEmpty()) {
             cookie.clear(response);
         }

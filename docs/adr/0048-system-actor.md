@@ -1,6 +1,6 @@
 # 48. What no person does is recorded by the system actor
 
-- Status: accepted
+- Status: accepted; amended by [ADR 103](0103-the-actor-of-what-a-token-does.md)
 - Date: 2026-11-26
 
 ## Context

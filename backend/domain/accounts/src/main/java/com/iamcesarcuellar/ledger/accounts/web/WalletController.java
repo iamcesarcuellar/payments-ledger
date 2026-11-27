@@ -1,5 +1,7 @@
 package com.iamcesarcuellar.ledger.accounts.web;
 
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.accounts.AccountStatus;
 import com.iamcesarcuellar.ledger.accounts.HolderDocument;
 import com.iamcesarcuellar.ledger.accounts.HolderKind;
@@ -54,6 +56,7 @@ public class WalletController {
      * name and external reference.
      */
     @GetMapping
+    @RequiresPermission(Permission.WALLETS_VIEW)
     public WalletPageResponse list(ActiveOrganization active,
             @RequestParam(required = false) String holderKind,
             @RequestParam(required = false) String currency,
@@ -76,6 +79,7 @@ public class WalletController {
     }
 
     @GetMapping("/{walletId}")
+    @RequiresPermission(Permission.WALLETS_VIEW)
     public WalletResponse get(ActiveOrganization active, @PathVariable UUID walletId) {
         return WalletResponse.of(wallets.get(active, walletId));
     }
@@ -86,11 +90,12 @@ public class WalletController {
      * a retry with the same Idempotency-Key answers the first response again.
      */
     @PostMapping
+    @RequiresPermission(Permission.WALLETS_MANAGE)
     public ResponseEntity<WalletResponse> create(ActiveOrganization active, IdempotencyKey idempotencyKey,
             @Valid @RequestBody CreateWalletRequest body) {
         DocumentRequest document = body.holder().document();
         HolderDocument holderDocument = document == null ? null : HolderDocument.of(document.type(), document.number());
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(), () -> {
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(), () -> {
             WalletWithBalance wallet = wallets.create(active, new NewWallet(body.holder().kind(), body.holder().name(),
                     body.holder().externalReference(), body.currency(), holderDocument));
             return ResponseEntity.created(URI.create("/api/v1/wallets/" + wallet.wallet().id())).body(WalletResponse.of(wallet));
@@ -103,17 +108,20 @@ public class WalletController {
      * holder-document-taken. A NIT's check digit must be the DIAN's (422 document-invalid otherwise).
      */
     @PutMapping("/{walletId}/holder/document")
+    @RequiresPermission(Permission.WALLETS_MANAGE)
     public WalletResponse setHolderDocument(ActiveOrganization active, @PathVariable UUID walletId,
             @Valid @RequestBody DocumentRequest body) {
         return WalletResponse.of(wallets.setHolderDocument(active, walletId, HolderDocument.of(body.type(), body.number())));
     }
 
     @PostMapping("/{walletId}/close")
+    @RequiresPermission(Permission.WALLETS_MANAGE)
     public WalletResponse close(ActiveOrganization active, @PathVariable UUID walletId) {
         return WalletResponse.of(wallets.close(active, walletId));
     }
 
     @PostMapping("/{walletId}/reopen")
+    @RequiresPermission(Permission.WALLETS_MANAGE)
     public WalletResponse reopen(ActiveOrganization active, @PathVariable UUID walletId) {
         return WalletResponse.of(wallets.reopen(active, walletId));
     }

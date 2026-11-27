@@ -3,6 +3,8 @@ package com.iamcesarcuellar.ledger.reconciliation.internal;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.TokenCreators;
+import org.springframework.beans.factory.ObjectProvider;
 import com.iamcesarcuellar.ledger.ledger.Entry;
 import com.iamcesarcuellar.ledger.ledger.EntryKind;
 import com.iamcesarcuellar.ledger.ledger.Ledger;
@@ -59,10 +61,13 @@ public class ResolutionService {
     private final ReconciliationMetrics metrics;
     private final ObservationRegistry observations;
     private final Clock clock;
+    private final ObjectProvider<TokenCreators> tokenCreators;
 
     public ResolutionService(ReconciliationParticipantRepository participants, DifferenceRepository differences,
             ResolutionRepository resolutions, SettlementFileRepository files, ClearingAccounts accounts, Ledger ledger,
-            ReconciliationEvents events, ReconciliationMetrics metrics, ObservationRegistry observations, Clock clock) {
+            ReconciliationEvents events, ReconciliationMetrics metrics, ObservationRegistry observations, Clock clock,
+            ObjectProvider<TokenCreators> tokenCreators) {
+        this.tokenCreators = tokenCreators;
         this.participants = participants;
         this.differences = differences;
         this.resolutions = resolutions;
@@ -97,9 +102,9 @@ public class ResolutionService {
                     Instant now = now();
                     Resolution resolution = new Resolution(Ids.newId(now), active.organizationId(), difference.id(),
                             ResolutionRepository.PENDING, difference.amount(), entry.amount(), entry.debitAccount(),
-                            entry.creditAccount(), active.userId(), now, note, null, null, null, null, null, null);
+                            entry.creditAccount(), active.actorId(), now, note, null, null, null, null, null, null);
                     resolutions.insert(resolution);
-                    differences.insertEvent(new HistoryEvent(Ids.newId(now), difference.id(), "proposed", active.userId(),
+                    differences.insertEvent(new HistoryEvent(Ids.newId(now), difference.id(), "proposed", active.actorId(),
                             resolution.id(), null, now));
                     events.proposed(participant.clearingAccount(), resolution);
                     metrics.resolution("proposed");
@@ -119,7 +124,7 @@ public class ResolutionService {
                 .observe(() -> {
                     Participant participant = lockOrganization(active);
                     Resolution resolution = pendingResolution(active, resolutionId);
-                    if (resolution.proposedBy().equals(active.userId())) {
+                    if (samePerson(active, resolution.proposedBy())) {
                         throw ReconciliationProblems.ownProposal(resolution.id());
                     }
                     Difference difference = differences.lock(resolution.differenceId()).orElseThrow();
@@ -127,20 +132,20 @@ public class ResolutionService {
                         throw ReconciliationProblems.differenceNotOpen(difference.id(), difference.closedHow());
                     }
                     Entry entry = ledger.record(new NewEntry(active.organizationId(), EntryKind.RECONCILIATION_ADJUSTMENT,
-                            description(active.organizationId(), difference), active.userId(),
+                            description(active.organizationId(), difference), active.actorId(),
                             new Origin(Origin.RECONCILIATION_RESOLUTION, resolution.id()),
                             List.of(new NewLine(resolution.debitAccount(), Side.DEBIT, resolution.amount(), ClearingAccounts.CURRENCY),
                                     new NewLine(resolution.creditAccount(), Side.CREDIT, resolution.amount(),
                                             ClearingAccounts.CURRENCY))));
                     Instant now = clock.instant();
                     Instant stamp = now();
-                    resolutions.approved(resolution.id(), active.userId(), note, entry.id(), entry.recordedAt(), now);
+                    resolutions.approved(resolution.id(), active.actorId(), note, entry.id(), entry.recordedAt(), now);
                     differences.close(difference.id(), "adjusted", null, now);
-                    differences.insertEvent(new HistoryEvent(Ids.newId(stamp), difference.id(), "approved", active.userId(),
+                    differences.insertEvent(new HistoryEvent(Ids.newId(stamp), difference.id(), "approved", active.actorId(),
                             resolution.id(), null, stamp));
                     differences.insertEvent(new HistoryEvent(Ids.newId(stamp.plusMillis(1)), difference.id(), "closed",
-                            active.userId(), resolution.id(), "adjusted", stamp.plusMillis(1)));
-                    events.approved(participant.clearingAccount(), resolution, entry.id(), active.userId());
+                            active.actorId(), resolution.id(), "adjusted", stamp.plusMillis(1)));
+                    events.approved(participant.clearingAccount(), resolution, entry.id(), active.actorId());
                     events.closed(participant.clearingAccount(), difference, "adjusted", null, resolution.id(), entry.id(), null);
                     metrics.resolution(ResolutionRepository.APPROVED);
                     metrics.differenceClosed(difference.type(), "adjusted");
@@ -155,16 +160,29 @@ public class ResolutionService {
         active.require(Permission.RECONCILIATION_APPROVE);
         Participant participant = lockOrganization(active);
         Resolution resolution = pendingResolution(active, resolutionId);
-        if (resolution.proposedBy().equals(active.userId())) {
+        if (samePerson(active, resolution.proposedBy())) {
             throw ReconciliationProblems.ownProposal(resolution.id());
         }
         Instant now = now();
-        resolutions.decided(resolution.id(), ResolutionRepository.REJECTED, active.userId(), note, null, clock.instant());
-        differences.insertEvent(new HistoryEvent(Ids.newId(now), resolution.differenceId(), "rejected", active.userId(),
+        resolutions.decided(resolution.id(), ResolutionRepository.REJECTED, active.actorId(), note, null, clock.instant());
+        differences.insertEvent(new HistoryEvent(Ids.newId(now), resolution.differenceId(), "rejected", active.actorId(),
                 resolution.id(), null, now));
-        events.rejectedAdjustment(participant.clearingAccount(), resolution, active.userId());
+        events.rejectedAdjustment(participant.clearingAccount(), resolution, active.actorId());
         metrics.resolution(ResolutionRepository.REJECTED);
         return resolutions.find(active.organizationId(), resolution.id()).orElseThrow();
+    }
+
+    /**
+     * Whether the member deciding is the one behind the proposal: its proposer, or the creator of the API token that
+     * proposed it. The dual approval is by two people (ADR 95, 102); the database refuses the first case too.
+     */
+    private boolean samePerson(ActiveOrganization active, UUID proposedBy) {
+        if (proposedBy.equals(active.actorId())) {
+            return true;
+        }
+        TokenCreators creators = tokenCreators.getIfAvailable();
+        return creators != null && creators.creatorOf(active.organizationId(), proposedBy)
+                .map(active.actorId()::equals).orElse(false);
     }
 
     /** Withdraws one's own proposal: the difference stays open and takes another proposal. */
@@ -173,12 +191,12 @@ public class ResolutionService {
         active.require(Permission.RECONCILIATION_RESOLVE);
         Participant participant = lockOrganization(active);
         Resolution resolution = pendingResolution(active, resolutionId);
-        if (!resolution.proposedBy().equals(active.userId())) {
+        if (!resolution.proposedBy().equals(active.actorId())) {
             throw ReconciliationProblems.notTheProposer(resolution.id());
         }
         Instant now = now();
-        resolutions.decided(resolution.id(), ResolutionRepository.WITHDRAWN, active.userId(), null, null, clock.instant());
-        differences.insertEvent(new HistoryEvent(Ids.newId(now), resolution.differenceId(), "withdrawn", active.userId(),
+        resolutions.decided(resolution.id(), ResolutionRepository.WITHDRAWN, active.actorId(), null, null, clock.instant());
+        differences.insertEvent(new HistoryEvent(Ids.newId(now), resolution.differenceId(), "withdrawn", active.actorId(),
                 resolution.id(), null, now));
         events.withdrawn(participant.clearingAccount(), resolution);
         metrics.resolution(ResolutionRepository.WITHDRAWN);

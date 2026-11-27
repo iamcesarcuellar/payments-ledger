@@ -91,7 +91,7 @@ public class DeliveryService {
         }
         deliveries.find(active.organizationId(), endpointId, deliveryId).orElseThrow(WebhooksProblems::deliveryNotFound);
         deliveries.lock(deliveryId).orElseThrow();
-        deliveries.requestResend(deliveryId, active.userId(), clock.instant().truncatedTo(ChronoUnit.MILLIS));
+        deliveries.requestResend(deliveryId, active.actorId(), clock.instant().truncatedTo(ChronoUnit.MILLIS));
         Delivery resent = deliveries.find(active.organizationId(), endpointId, deliveryId).orElseThrow();
         return new DeliveryDetail(resent, deliveries.attempts(deliveryId));
     }

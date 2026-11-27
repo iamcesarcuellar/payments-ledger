@@ -1,13 +1,18 @@
 package com.iamcesarcuellar.ledger.identity.web;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.iamcesarcuellar.ledger.common.ids.ActorKind;
+import com.iamcesarcuellar.ledger.common.ids.Actors;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.Role;
 import com.iamcesarcuellar.ledger.identity.RolePermissions;
+import com.iamcesarcuellar.ledger.identity.internal.ApiTokenView;
 import com.iamcesarcuellar.ledger.identity.internal.MeView;
 import com.iamcesarcuellar.ledger.identity.internal.MemberView;
 import com.iamcesarcuellar.ledger.identity.internal.OrganizationMembershipView;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /** Response bodies of the identity endpoints. Collections are wrapped so that paging can be added later. */
@@ -22,12 +27,19 @@ public final class IdentityResponses {
     public record UserResponse(UUID id, String email, String displayName) {
     }
 
-    /** An organization as seen by the caller: their role in it and what that role allows. */
+    /**
+     * An organization as seen by the caller: their role in it and what they may do. For an API token, the role is its
+     * creator's and the permissions are what the token may do: its scopes within that role.
+     */
     public record OrganizationResponse(UUID id, String name, Role role, List<Permission> permissions, Instant createdAt) {
 
         static OrganizationResponse of(OrganizationMembershipView view) {
-            return new OrganizationResponse(view.organizationId(), view.name(), view.role(),
-                    List.copyOf(RolePermissions.of(view.role())), view.createdAt());
+            return of(view, RolePermissions.of(view.role()));
+        }
+
+        static OrganizationResponse of(OrganizationMembershipView view, Set<Permission> permissions) {
+            return new OrganizationResponse(view.organizationId(), view.name(), view.role(), List.copyOf(permissions),
+                    view.createdAt());
         }
     }
 
@@ -45,5 +57,30 @@ public final class IdentityResponses {
         static MemberResponse of(MemberView view) {
             return new MemberResponse(view.userId(), view.email(), view.displayName(), view.role(), view.joinedAt());
         }
+    }
+
+    /**
+     * An API token, never with its secret except in the answer that created it ({@code secret}, shown that once and
+     * left out of every repetition of that answer, ADR 86). {@code prefix} is the secret's first characters.
+     * {@code status} is active, expired or revoked; {@code lastUsedAt} is written at most once a minute.
+     */
+    public record TokenResponse(UUID id, String name, String prefix, List<String> scopes, String status, UUID createdBy,
+            ActorKind createdByKind, Instant createdAt, Instant expiresAt, Instant lastUsedAt, Instant revokedAt,
+            UUID revokedBy, ActorKind revokedByKind, @JsonInclude(JsonInclude.Include.NON_NULL) String secret) {
+
+        static TokenResponse of(ApiTokenView token, Instant now, String secret) {
+            return new TokenResponse(token.id(), token.name(), token.prefix(), token.scopes(), token.status(now),
+                    token.createdBy(), Actors.kindOf(token.createdBy()), token.createdAt(), token.expiresAt(),
+                    token.lastUsedAt(), token.revokedAt(), token.revokedBy(), Actors.kindOf(token.revokedBy()), secret);
+        }
+
+        TokenResponse withoutSecret() {
+            return new TokenResponse(id, name, prefix, scopes, status, createdBy, createdByKind, createdAt, expiresAt,
+                    lastUsedAt, revokedAt, revokedBy, revokedByKind, null);
+        }
+    }
+
+    /** The scopes a token may be given: every permission but those only a person holds, listed apart. */
+    public record TokenScopesResponse(List<Permission> grantable, List<Permission> peopleOnly) {
     }
 }

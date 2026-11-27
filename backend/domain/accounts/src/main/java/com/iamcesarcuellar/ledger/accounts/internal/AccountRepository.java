@@ -106,6 +106,18 @@ public class AccountRepository {
                 .list();
     }
 
+    /** Every group and every posting account in {@code currency}, wallets' accounts included, ordered by code. */
+    public List<AccountWithWallet> chartIn(UUID organizationId, String currency) {
+        return jdbc.sql("SELECT " + columns("a", "") + ", w.id AS wallet_id FROM accounts.accounts a"
+                        + " LEFT JOIN accounts.wallets w ON w.account_id = a.id"
+                        + " WHERE a.organization_id = :organizationId AND (a.currency IS NULL OR a.currency = :currency)"
+                        + " ORDER BY a.code")
+                .param("organizationId", organizationId)
+                .param("currency", currency)
+                .query((rs, row) -> new AccountWithWallet(read(rs, ""), rs.getObject("wallet_id", UUID.class)))
+                .list();
+    }
+
     /** The chart of accounts without the wallet accounts, ordered by code. */
     public List<AccountView> chart(UUID organizationId) {
         return jdbc.sql(SELECT + " WHERE a.organization_id = :organizationId AND a.origin <> 'wallet' ORDER BY a.code")

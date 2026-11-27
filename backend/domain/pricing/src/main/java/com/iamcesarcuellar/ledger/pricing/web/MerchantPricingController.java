@@ -1,5 +1,7 @@
 package com.iamcesarcuellar.ledger.pricing.web;
 
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
@@ -46,12 +48,14 @@ public class MerchantPricingController {
 
     /** The merchant's exceptions and what applies to it now: its exception, the organization's default, or nothing. */
     @GetMapping("/pricing")
+    @RequiresPermission(Permission.PRICING_VIEW)
     public MerchantPricingResponse get(ActiveOrganization active, @PathVariable UUID walletId) {
         return MerchantPricingResponse.of(prices.merchant(active, walletId));
     }
 
     /** A new version of the merchant's exception to the fee, which replaces the default entirely; {@code enabled} false ends it. */
     @PostMapping("/pricing/fee")
+    @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<FeeTariffResponse> changeFee(ActiveOrganization active, @PathVariable UUID walletId,
             IdempotencyKey idempotencyKey, @Valid @RequestBody FeeRequest body) {
         return created(active, idempotencyKey, () -> FeeTariffResponse.of(prices.changeFee(active, walletId,
@@ -60,6 +64,7 @@ public class MerchantPricingController {
 
     /** A new version of the merchant's own release delay, in seconds; {@code enabled} false sends it back to the default. */
     @PostMapping("/pricing/release")
+    @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<ReleaseDelayResponse> changeRelease(ActiveOrganization active, @PathVariable UUID walletId,
             IdempotencyKey idempotencyKey, @Valid @RequestBody ReleaseRequest body) {
         return created(active, idempotencyKey, () -> ReleaseDelayResponse.of(prices.changeRelease(active, walletId,
@@ -72,12 +77,13 @@ public class MerchantPricingController {
      * returned. It carries no signature: issuing certificates is each organization's obligation.
      */
     @GetMapping("/withholding-summaries/{year}")
+    @RequiresPermission(Permission.PRICING_VIEW)
     public WithholdingSummaryResponse summary(ActiveOrganization active, @PathVariable UUID walletId, @PathVariable int year) {
         return WithholdingSummaryResponse.of(summaries.summary(active, walletId, year));
     }
 
     private <T> ResponseEntity<T> created(ActiveOrganization active, IdempotencyKey key, Supplier<T> change) {
-        return idempotency.execute(key, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(key, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> ResponseEntity.status(HttpStatus.CREATED).body(change.get()));
     }
 }

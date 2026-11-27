@@ -1,14 +1,30 @@
 package com.iamcesarcuellar.ledger.identity;
 
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
-/** The one place where each role's permissions are defined. */
+/**
+ * The one place where each role's permissions are defined, and where the permissions only a person may hold are listed
+ * (ADR 102): an API token's scopes never include one of them, whoever creates it.
+ */
 public final class RolePermissions {
 
     private static final Map<Role, Set<Permission>> GRANTS = new EnumMap<>(Role.class);
+
+    /**
+     * What only a person signed in to the panel does, never an API token, even one created by an owner: managing the
+     * members and the ownership of the organization, seeing and managing its API tokens, and approving or rejecting a
+     * reconciliation adjustment, whose dual approval is by two people. Proposing an adjustment is not among them.
+     */
+    private static final Set<Permission> PEOPLE_ONLY = Collections.unmodifiableSet(EnumSet.of(
+            Permission.MEMBERS_MANAGE,
+            Permission.OWNERSHIP_MANAGE,
+            Permission.TOKENS_VIEW,
+            Permission.TOKENS_MANAGE,
+            Permission.RECONCILIATION_APPROVE));
 
     static {
         GRANTS.put(Role.OWNER, EnumSet.allOf(Permission.class));
@@ -40,7 +56,12 @@ public final class RolePermissions {
                 Permission.EVENTS_VIEW,
                 Permission.RECONCILIATION_VIEW,
                 Permission.RECONCILIATION_RESOLVE,
-                Permission.RECONCILIATION_APPROVE));
+                Permission.RECONCILIATION_APPROVE,
+                Permission.TOKENS_VIEW,
+                Permission.TOKENS_MANAGE,
+                Permission.REPORTS_VIEW,
+                Permission.SEALS_VIEW,
+                Permission.SEALS_MANAGE));
         GRANTS.put(Role.OPERATOR, EnumSet.of(
                 Permission.ORGANIZATION_VIEW,
                 Permission.MEMBERS_VIEW,
@@ -59,7 +80,9 @@ public final class RolePermissions {
                 Permission.WEBHOOKS_VIEW,
                 Permission.EVENTS_VIEW,
                 Permission.RECONCILIATION_VIEW,
-                Permission.RECONCILIATION_RESOLVE));
+                Permission.RECONCILIATION_RESOLVE,
+                Permission.REPORTS_VIEW,
+                Permission.SEALS_VIEW));
         GRANTS.put(Role.VIEWER, EnumSet.of(
                 Permission.ORGANIZATION_VIEW,
                 Permission.MEMBERS_VIEW,
@@ -73,7 +96,9 @@ public final class RolePermissions {
                 Permission.PRICING_VIEW,
                 Permission.WEBHOOKS_VIEW,
                 Permission.EVENTS_VIEW,
-                Permission.RECONCILIATION_VIEW));
+                Permission.RECONCILIATION_VIEW,
+                Permission.REPORTS_VIEW,
+                Permission.SEALS_VIEW));
     }
 
     private RolePermissions() {
@@ -86,5 +111,15 @@ public final class RolePermissions {
     /** The role's permissions, in declaration order. */
     public static Set<Permission> of(Role role) {
         return EnumSet.copyOf(GRANTS.get(role));
+    }
+
+    /** Whether only a person may hold the permission: no API token is ever given it, nor acts with it. */
+    public static boolean isPeopleOnly(Permission permission) {
+        return PEOPLE_ONLY.contains(permission);
+    }
+
+    /** The permissions only a person may hold, in declaration order. */
+    public static Set<Permission> peopleOnly() {
+        return EnumSet.copyOf(PEOPLE_ONLY);
     }
 }

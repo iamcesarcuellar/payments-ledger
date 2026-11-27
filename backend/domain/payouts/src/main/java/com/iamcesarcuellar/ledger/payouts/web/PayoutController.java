@@ -1,5 +1,7 @@
 package com.iamcesarcuellar.ledger.payouts.web;
 
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
@@ -52,6 +54,7 @@ public class PayoutController {
 
     /** The banks the bank pays to, from its directory: the choices for a destination's bank. */
     @GetMapping("/banks")
+    @RequiresPermission(Permission.PAYOUTS_VIEW)
     public BankListResponse banks(ActiveOrganization active) {
         return new BankListResponse(destinations.banks(active).stream().map(BankResponse::of).toList());
     }
@@ -61,6 +64,7 @@ public class PayoutController {
      * (inclusive) and {@code to} (exclusive), instants in ISO 8601 of when the payout was requested.
      */
     @GetMapping
+    @RequiresPermission(Permission.PAYOUTS_VIEW)
     public PayoutPageResponse list(ActiveOrganization active,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) UUID walletId,
@@ -80,6 +84,7 @@ public class PayoutController {
 
     /** One payout with its timeline: each step with its entry, the bank's reason, and what the bank's files said of it. */
     @GetMapping("/{payoutId}")
+    @RequiresPermission(Permission.PAYOUTS_VIEW)
     public PayoutResponse get(ActiveOrganization active, @PathVariable UUID payoutId) {
         return PayoutResponse.of(payouts.get(active, payoutId));
     }
@@ -91,10 +96,11 @@ public class PayoutController {
      * what the release schedule or any other hold sets apart is not available. No fee is charged.
      */
     @PostMapping
+    @RequiresPermission(Permission.PAYOUTS_REQUEST)
     public ResponseEntity<PayoutResponse> request(ActiveOrganization active,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody PayoutRequest body) {
         IdempotencyScope scope = IdempotencyScope.organization(active.organizationId());
-        return idempotency.execute(idempotencyKey, scope, active.userId(), () -> {
+        return idempotency.execute(idempotencyKey, scope, active.actorId(), () -> {
             PayoutResponse requested = PayoutResponse.of(payouts.request(active,
                     new NewPayout(body.walletId(), body.destinationId(), body.amount()), idempotencyKey.value()));
             return ResponseEntity.created(URI.create("/api/v1/payouts/" + requested.id())).body(requested);
@@ -107,6 +113,7 @@ public class PayoutController {
      * payout-not-cancellable.
      */
     @PostMapping("/{payoutId}/cancel")
+    @RequiresPermission(Permission.PAYOUTS_REQUEST)
     public PayoutResponse cancel(ActiveOrganization active, @PathVariable UUID payoutId) {
         return PayoutResponse.of(payouts.cancel(active, payoutId));
     }

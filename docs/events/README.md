@@ -61,8 +61,10 @@ One topic per kind of fact:
 | `ledger.payments.v1` | Payments, their returns, and refunds |
 | `ledger.payouts.v1` | Payouts |
 | `ledger.reconciliation.v1` | Settlement files, differences and adjustments of the reconciliation against the rail |
+| `ledger.seals.v1` | `seal.created`: the seals of each organization's ledger |
 
-Every topic has a name that ends in its version, and 6 partitions. None expires, by time or by size (`retention.ms` and
+Every topic has a name that ends in its version, and 6 partitions (3 for `ledger.seals.v1`). None expires, by time or by
+size (`retention.ms` and
 `retention.bytes` are -1), because projections are rebuilt from the start of their topics (ADR 78). On the local stack
 each topic has one replica (`min.insync.replicas` 1); `ledger.events.relay.replication-factor` and
 `ledger.events.relay.min-insync-replicas` raise both where there are more brokers. The broker creates no topic on its
@@ -73,13 +75,16 @@ requests in flight, so that a retry never reorders a partition.
 
 ## Keys
 
-The key of an event is an account, so that the events of one account stay together and in order:
+The key of an event is an account, so that the events of one account stay together and in order (a seal's is its
+organization):
 
 - `movement.recorded`: the account the line moves.
 - Hold events: the held account.
 - Events of payments, their returns and refunds: the ledger account of the payment's wallet.
 - Payout events: the ledger account of the payout's wallet.
 - Reconciliation events: the organization's rail clearing account (1100), for every file, difference and adjustment.
+- `seal.created`: the organization itself, the one key that is not an account: every seal of an organization lands in one
+  partition, in the order of its numbers (ADR 108).
 
 A payment rejected before any wallet was found, for instance because the payment key it names belongs to no wallet of
 the organization, has no account: its event is keyed by the payment's own identifier.
@@ -166,6 +171,7 @@ movements and holds are not offered.
 | `reconciliation_adjustment.approved` | 1 | `ledger.reconciliation.v1` | The rail clearing account | Another member approves it, and its entry is recorded in the same transaction |
 | `reconciliation_adjustment.rejected` | 1 | `ledger.reconciliation.v1` | The rail clearing account | Another member rejects it; the difference stays open |
 | `reconciliation_adjustment.withdrawn` | 1 | `ledger.reconciliation.v1` | The rail clearing account | Whoever proposed it withdraws it; the difference stays open |
+| `seal.created` | 1 | `ledger.seals.v1` | The organization | A seal of the organization's ledger is made, in the transaction that makes it; no webhook takes it |
 
 ## Bodies
 
@@ -579,12 +585,33 @@ in the rail:
 Adjusting entries need no event of their own: their lines leave as `movement.recorded`, of kind
 `reconciliation_adjustment`, like every entry's.
 
+### Seals
+
+One body, keyed by the organization. Each seal of an organization's ledger leaves as one event, written in the transaction
+that makes the seal, into a topic that never expires: so the last fingerprint of every chain is kept outside the database
+too, and whoever reads the topic holds a copy to compare with (ADR 108). Nothing consumes it in the stack; no webhook takes
+it. The fingerprints are lowercase hexadecimal SHA-256; the canonical form they are computed over is described in ADR 107.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `number` | integer | The seal's number in the organization, consecutive from 1. |
+| `previousNumber` | integer or null | The seal before it; null for the first. |
+| `formatVersion` | integer | The version of the canonical form: 1. |
+| `sealedAt` | instant | When it was made. |
+| `sealedBy`, `sealedByKind` | uuid, string | Who asked for it: `system` (the worker's job, the nil UUID), a `person` or an API `token`. |
+| `entryCount`, `lineCount` | integer | How many entries and lines it covers (at most 5000 entries). |
+| `firstEntryId`, `lastEntryId` | uuid | Its first and last entry, by identifier. |
+| `totals` | array | Per currency, the `debits` and `credits` its entries move: always equal. |
+| `entriesSha256` | string | The SHA-256 of the digests of its entries, in identifier order. |
+| `previousSha256` | string or null | The chained fingerprint of the seal before it; null for the first. |
+| `sha256` | string | Its own chained fingerprint. |
+
 ## Versions and compatibility
 
 Each type and version has one JSON Schema (draft 2020-12) in [schemas](schemas/), named `<type>.v<version>.json`, such
 as [payment.completed.v1.json](schemas/payment.completed.v1.json). Each one is the
 [envelope](schemas/envelope.v1.json) with its `type` and `schemaVersion` fixed and its body taken from
-[bodies.v1.json](schemas/bodies.v1.json), where the bodies of version 1 live: six families of facts of the ledger and nine bodies of reconciliation.
+[bodies.v1.json](schemas/bodies.v1.json), where the bodies of version 1 live: six families of facts of the ledger, nine bodies of reconciliation and the seal.
 
 - Adding an optional field is a compatible change: the type keeps its version, and its schema gains the field.
 - Removing or renaming a field, changing its type or its meaning, or making a field required makes a new version of the

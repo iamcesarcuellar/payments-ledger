@@ -16,7 +16,7 @@ import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { bankName } from '@/lib/payouts'
 import { problemMessage } from '@/lib/problems'
-import { queryKeys, useMembers, usePayout } from '@/lib/queries'
+import { queryKeys, useMembers, usePayout, useTokens } from '@/lib/queries'
 import type { Organization, Payout } from '@/lib/types'
 
 /**
@@ -38,6 +38,7 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
   const queryClient = useQueryClient()
   const payout = usePayout(organization.id, payoutId)
   const members = useMembers(organization.id)
+  const tokens = useTokens(organization.id, organization.permissions.includes('tokens.view'))
   const cancel = useMutation({
     mutationFn: () => api<Payout>(`/payouts/${encodeURIComponent(payoutId)}/cancel`, { method: 'POST', organizationId: organization.id }),
     onSettled: () =>
@@ -155,7 +156,7 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
                     ]),
                 ...(data.reason === null ? [] : [{ label: t('payout.reason'), value: t(`bankReasons.${data.reason}`) }]),
                 ...(data.creditedTo === null ? [] : [{ label: t('payout.creditedTo'), value: t(`creditedTo.${data.creditedTo}`) }]),
-                { label: t('payout.requestedBy'), value: actorName(t, members.data?.items, data.requestedBy) },
+                { label: t('payout.requestedBy'), value: actorName(t, members.data?.items, data.requestedBy, tokens.data?.items) },
                 { label: t('payout.identifier'), value: <span className="font-mono text-xs">{data.id.replaceAll('-', '')}</span> },
               ]}
             />
@@ -202,7 +203,7 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
                     {step.creditedTo !== null && ` ${t(`payoutCredits.${step.creditedTo}`)}`}
                   </p>
                   {step.by !== null && step.step !== 'paid' && step.step !== 'rejected' && step.step !== 'returned' && (
-                    <p className="text-xs text-neutral-500">{t('payout.stepBy', { name: actorName(t, members.data?.items, step.by) })}</p>
+                    <p className="text-xs text-neutral-500">{t('payout.stepBy', { name: actorName(t, members.data?.items, step.by, tokens.data?.items) })}</p>
                   )}
                 </div>
                 {step.entryId !== null && (

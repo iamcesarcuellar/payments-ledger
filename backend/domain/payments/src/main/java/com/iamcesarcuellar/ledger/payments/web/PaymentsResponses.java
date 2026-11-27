@@ -19,6 +19,8 @@ import com.iamcesarcuellar.ledger.pricing.Charge;
 import com.iamcesarcuellar.ledger.pricing.ChargeConcept;
 import com.iamcesarcuellar.ledger.pricing.ChargeSet;
 import com.iamcesarcuellar.ledger.pricing.WithholdingTax;
+import com.iamcesarcuellar.ledger.common.ids.ActorKind;
+import com.iamcesarcuellar.ledger.common.ids.Actors;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -56,13 +58,15 @@ public final class PaymentsResponses {
      * and {@code chargesEntryId} the entry that gives it back; {@code rejectionReason} says why the rail refused it.
      */
     public record ReturnResponse(UUID id, ReturnStatus status, ReturnReason reason, long amount, String currency,
-            Instant requestedAt, UUID requestedBy, Instant resolvedAt, StatusReason rejectionReason, UUID holdId,
+            Instant requestedAt, UUID requestedBy, ActorKind requestedByKind, Instant resolvedAt, StatusReason rejectionReason,
+            UUID holdId,
             UUID entryId, long chargesAmount, UUID chargesEntryId) {
 
         static ReturnResponse of(PaymentReturn paymentReturn) {
             return paymentReturn == null ? null : new ReturnResponse(paymentReturn.id(), paymentReturn.status(),
                     paymentReturn.reason(), paymentReturn.amount(), paymentReturn.currency(), paymentReturn.requestedAt(),
-                    paymentReturn.requestedBy(), paymentReturn.resolvedAt(), paymentReturn.rejectionReason(),
+                    paymentReturn.requestedBy(), Actors.kindOf(paymentReturn.requestedBy()), paymentReturn.resolvedAt(),
+                    paymentReturn.rejectionReason(),
                     paymentReturn.holdId(), paymentReturn.entryId(), paymentReturn.chargesAmount(),
                     paymentReturn.chargesEntryId());
         }
@@ -151,12 +155,14 @@ public final class PaymentsResponses {
      * once the rail settled it; {@code rejectionReason} says why the rail refused it. The payment's charges stay.
      */
     public record RefundResponse(UUID id, UUID paymentId, RefundStatus status, RefundReason reason, long amount,
-            String currency, Instant requestedAt, UUID requestedBy, Instant resolvedAt, StatusReason rejectionReason,
+            String currency, Instant requestedAt, UUID requestedBy, ActorKind requestedByKind, Instant resolvedAt,
+            StatusReason rejectionReason,
             UUID holdId, UUID entryId) {
 
         static RefundResponse of(PaymentRefund refund) {
             return new RefundResponse(refund.id(), refund.paymentId(), refund.status(), refund.reason(), refund.amount(),
-                    refund.currency(), refund.requestedAt(), refund.requestedBy(), refund.resolvedAt(),
+                    refund.currency(), refund.requestedAt(), refund.requestedBy(), Actors.kindOf(refund.requestedBy()),
+                    refund.resolvedAt(),
                     refund.rejectionReason(), refund.holdId(), refund.entryId());
         }
     }
@@ -166,11 +172,11 @@ public final class PaymentsResponses {
 
     /** A payment key of a wallet; {@code refusal} says why the rail did not take it (taken, no_answer). */
     public record KeyResponse(UUID id, UUID walletId, KeyType type, String value, KeyStatus status, Instant createdAt,
-            UUID createdBy, Instant activatedAt, Instant cancelledAt, String refusal) {
+            UUID createdBy, ActorKind createdByKind, Instant activatedAt, Instant cancelledAt, String refusal) {
 
         static KeyResponse of(WalletKey key) {
             return new KeyResponse(key.id(), key.walletId(), key.type(), key.value(), key.status(), key.createdAt(),
-                    key.createdBy(), key.activatedAt(), key.cancelledAt(), key.refusal());
+                    key.createdBy(), Actors.kindOf(key.createdBy()), key.activatedAt(), key.cancelledAt(), key.refusal());
         }
     }
 

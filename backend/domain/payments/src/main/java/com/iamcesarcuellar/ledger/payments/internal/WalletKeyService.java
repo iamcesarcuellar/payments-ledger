@@ -119,7 +119,7 @@ public class WalletKeyService {
             for (int attempt = 0; attempt < 5; attempt++) {
                 Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
                 WalletKey key = new WalletKey(Ids.newId(now), organizationId, walletId, type, value, KeyStatus.PENDING,
-                        requestKey, now, active.userId(), null, null, null, null, null, null);
+                        requestKey, now, active.actorId(), null, null, null, null, null, null);
                 if (keys.insertPending(key)) {
                     return new PendingKey(key, participantId, wallet.accountCode(), wallet.holderName(), merchant);
                 }
@@ -189,7 +189,7 @@ public class WalletKeyService {
                     .orElseThrow(PaymentsProblems::keyNotFound);
             WalletKey locked = keys.lock(found.id()).orElseThrow();
             if (locked.status() == KeyStatus.ACTIVE) {
-                keys.startCancelling(locked.id(), active.userId(), clock.instant());
+                keys.startCancelling(locked.id(), active.actorId(), clock.instant());
             } else if (locked.status() != KeyStatus.CANCELLING && locked.status() != KeyStatus.CANCELLED) {
                 throw PaymentsProblems.keyNotActive(locked.id(), locked.status());
             }

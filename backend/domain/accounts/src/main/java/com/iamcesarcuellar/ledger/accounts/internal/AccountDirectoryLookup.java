@@ -2,9 +2,11 @@ package com.iamcesarcuellar.ledger.accounts.internal;
 
 import com.iamcesarcuellar.ledger.accounts.AccountDirectory;
 import com.iamcesarcuellar.ledger.accounts.AccountSummary;
+import com.iamcesarcuellar.ledger.accounts.ChartAccount;
 import com.iamcesarcuellar.ledger.accounts.internal.AccountRepository.AccountWithWallet;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -30,5 +32,15 @@ public class AccountDirectoryLookup implements AccountDirectory {
                     row.walletId()));
         }
         return found;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ChartAccount> chart(UUID organizationId, String currency) {
+        return accounts.chartIn(organizationId, currency).stream().map(row -> {
+            AccountView account = row.account();
+            return new ChartAccount(account.id(), account.parentId(), account.code(), account.name(), account.type(),
+                    account.kind(), account.currency(), account.purpose(), account.status(), row.walletId());
+        }).toList();
     }
 }

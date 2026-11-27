@@ -22,6 +22,9 @@ import { DifferencePage, ResolutionRedirect } from '@/pages/difference-page'
 import { ReconciliationFilePage } from '@/pages/reconciliation-file-page'
 import { ReconciliationPage } from '@/pages/reconciliation-page'
 import { RegisterPage } from '@/pages/register-page'
+import { ReportsPage } from '@/pages/reports-page'
+import { SealsPage } from '@/pages/seals-page'
+import { TokensPage } from '@/pages/tokens-page'
 import { SimulatorPage } from '@/pages/simulator-page'
 import { WalletPage } from '@/pages/wallet-page'
 import { WalletsPage } from '@/pages/wallets-page'
@@ -58,6 +61,9 @@ export const router = createBrowserRouter([
       { path: 'reconciliation/files/:fileId', element: <ReconciliationFilePage /> },
       { path: 'reconciliation/differences/:differenceId', element: <DifferencePage /> },
       { path: 'reconciliation/resolutions/:resolutionId', element: <ResolutionRedirect /> },
+      { path: 'reports', element: <ReportsPage /> },
+      { path: 'seals', element: <SealsPage /> },
+      { path: 'tokens', element: <TokensPage /> },
       { path: 'webhooks', element: <WebhooksPage /> },
       { path: 'webhooks/:webhookId', element: <WebhookPage /> },
       { path: 'simulator', element: <SimulatorPage /> },

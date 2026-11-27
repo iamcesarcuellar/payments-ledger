@@ -46,6 +46,9 @@
     "pricing": "Pricing",
     "webhooks": "Webhooks",
     "reconciliation": "Reconciliation",
+    "reports": "Reports",
+    "seals": "Seals",
+    "tokens": "Tokens",
     "simulator": "Simulator"
   },
   "organizationSwitcher": {
@@ -61,7 +64,7 @@
   "home": {
     "title": "Overview",
     "emptyTitle": "Where to look",
-    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, Entries every movement of money, Holds the money set aside until it is captured or released, Payments what arrived through the instant-payment rail and its refunds, Payouts what wallets sent to bank accounts in batches, Pricing what incoming payments are charged and withheld, Webhooks the addresses the ledger sends its events to, and Simulator the simulated rail and bank themselves, with test receivers for webhooks.",
+    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, Entries every movement of money, Holds the money set aside until it is captured or released, Payments what arrived through the instant-payment rail and its refunds, Payouts what wallets sent to bank accounts in batches, Pricing what incoming payments are charged and withheld, Reports the trial balance (statements and settlements are on each account and wallet), Seals the chain that shows later that a sealed entry did not change, Webhooks the addresses the ledger sends its events to, Tokens the credentials systems use the API with, and Simulator the simulated rail and bank themselves, with test receivers for webhooks.",
     "yourRole": "Your role"
   },
   "noOrganization": {
@@ -108,6 +111,8 @@
     "codeAndName": "{{code}} · {{name}}",
     "systemActor": "The system (automatic)",
     "formerMember": "A former member",
+    "tokenActor": "An API token",
+    "namedTokenActor": "API token “{{name}}”",
     "copied": "Copied",
     "copyFailed": "The browser did not allow copying: select the text and copy it by hand."
   },
@@ -438,7 +443,7 @@
     "withholding-rates-exceed-total": "The rates of the rules that are on would add up to more than 100 %.",
     "too-many-withholding-rules": "At most 10 withholding rules can be on at once.",
     "release-delay-out-of-range": "A release delay is either available at once or from 1 minute to 30 days.",
-    "wallet-not-a-merchant": "Pricing exceptions and withholding summaries are for merchant wallets only.",
+    "wallet-not-a-merchant": "Pricing exceptions, withholding summaries and settlements are for merchant wallets only.",
     "merchant-document-required": "The merchant has no identity document yet, and a withholding summary needs one. It is given in the Holder’s document card of the wallet.",
     "payout-not-found": "That payout does not exist in this organization.",
     "payout-destination-not-found": "That bank account is not a destination of this wallet.",
@@ -476,7 +481,18 @@
     "own-proposal": "You proposed this adjustment: another member with the permission to approve decides it.",
     "not-the-proposer": "Only the member who proposed this adjustment withdraws it.",
     "rail-file-not-found": "The simulated rail has no such settlement file.",
-    "rail-mailbox-fault-not-found": "The simulated rail's mailbox has no fault of that kind."
+    "rail-mailbox-fault-not-found": "The simulated rail's mailbox has no fault of that kind.",
+    "token-invalid": "The API token is not valid: it is unknown, revoked or expired.",
+    "person-required": "Only a person signed in to the panel does this; an API token cannot.",
+    "token-not-found": "That API token does not exist in this organization.",
+    "token-scope-people-only": "Some of those permissions are only for people signed in to the panel: no API token may have them.",
+    "token-scope-not-held": "Your role does not grant some of those permissions, so you cannot give them to a token.",
+    "token-name-taken": "Another API token of this organization that is not revoked already has that name.",
+    "token-expiry-out-of-range": "A token expires at least a minute from now and at most a year from now, or never.",
+    "report-period-too-long": "That period is too long for one report. Choose a shorter one.",
+    "report-too-many-rows": "That report would carry too many rows for one answer. Choose a shorter period.",
+    "seal-not-found": "That seal does not exist in this organization.",
+    "statement-account-required": "A statement is of one account or one wallet."
   },
   "notFound": {
     "title": "Page not found",
@@ -2261,6 +2277,259 @@
       "reject": "Reject",
       "withdraw": "Withdraw my proposal",
       "ownProposal": "You proposed this adjustment: another member with the permission to approve decides it."
+    }
+  },
+  "permissionNames": {
+    "organization": { "view": "See the organization", "rename": "Rename the organization" },
+    "members": { "view": "See the members", "manage": "Manage the members" },
+    "ownership": { "manage": "Manage the ownership" },
+    "accounts": { "view": "See the chart of accounts", "manage": "Manage accounts" },
+    "wallets": { "view": "See wallets", "manage": "Manage wallets" },
+    "entries": { "view": "See entries and movements", "record": "Record and reverse entries" },
+    "holds": { "view": "See holds", "manage": "Place, capture and release holds" },
+    "payments": { "view": "See payments and refunds", "return": "Return payments", "refund": "Refund payments" },
+    "payouts": { "view": "See payouts, batches and destinations", "request": "Request and cancel payouts" },
+    "payout": { "batches": { "close": "Close batches and download their files" } },
+    "keys": { "view": "See payment keys", "manage": "Manage payment keys and QR codes" },
+    "pricing": { "view": "See pricing", "manage": "Change pricing" },
+    "webhooks": { "view": "See webhooks", "manage": "Manage webhooks" },
+    "events": { "view": "See how the events flow" },
+    "reconciliation": {
+      "view": "See the reconciliation",
+      "resolve": "Propose adjustments and read the mailbox",
+      "approve": "Approve or reject adjustments"
+    },
+    "tokens": { "view": "See API tokens", "manage": "Create and revoke API tokens" },
+    "reports": { "view": "See and download reports" },
+    "seals": { "view": "See the seals", "manage": "Seal now and verify" }
+  },
+  "tokenStatuses": {
+    "active": "Active",
+    "expired": "Expired",
+    "revoked": "Revoked"
+  },
+  "tokens": {
+    "title": "Tokens",
+    "description": "Credentials of this organization for systems that use the API without a person's session: each with a name, the scopes it may use and, if you choose, an expiry.",
+    "note": "A token is a bearer credential with scopes, of this product's own; it is not OAuth. It acts only within this organization, never does more than its scopes nor more than the member who created it can do, and stops working when it is revoked, when it expires or when its creator leaves the organization. There is no limit on requests yet.",
+    "notAllowed": "Only owners and admins see this organization's API tokens.",
+    "new": "New token",
+    "empty": "This organization has no API tokens.",
+    "emptyManage": "This organization has no API tokens yet. Create one for a system that uses the API.",
+    "prefix": "Starts with {{prefix}}",
+    "expires": "Expires {{date}}",
+    "revokedOn": "Revoked {{date}}",
+    "neverUsed": "Never used",
+    "revoke": "Revoke",
+    "revokeConfirm": "The token stops working at once, for good. Systems that use it will be refused.",
+    "revokeNow": "Revoke token",
+    "columns": {
+      "name": "Name",
+      "scopes": "Scopes",
+      "status": "Status",
+      "lastUsed": "Last used",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "secret": {
+      "created": "Token “{{name}}” created. Copy its secret now:",
+      "copy": "Copy secret",
+      "once": "This is the only time the secret is shown: the server keeps only its fingerprint. If it is lost, revoke the token and create another."
+    },
+    "form": {
+      "title": "New token",
+      "hint": "Give the token only the scopes the system needs. You can give it only permissions your role grants.",
+      "name": "Name",
+      "nameHint": "So that you recognise it in this list, such as the system that will use it.",
+      "expiry": "Expires",
+      "lifetimes": {
+        "never": "Never",
+        "1": "In 1 day",
+        "30": "In 30 days",
+        "90": "In 90 days",
+        "365": "In 1 year"
+      },
+      "scopes": "Scopes",
+      "scopesHint": "What the token may do in this organization.",
+      "peopleOnly": "Never offered, because only a person signed in does them: {{scopes}}.",
+      "submit": "Create token",
+      "submitting": "Creating…"
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "description": "The trial balance of the organization. Each account's and wallet's statement, and each merchant's settlement, are on their own pages.",
+    "note": "These are management reports of this product, made with its example chart of accounts. They are not financial statements, nor certificates, nor reports for any authority.",
+    "elsewhere": "Statements and settlements:",
+    "downloadCsv": "Download CSV",
+    "downloading": "Downloading…",
+    "checkHolds": "holds",
+    "checkFails": "does not hold",
+    "period": {
+      "from": "From",
+      "to": "To (inclusive)",
+      "toHint": "Leave it empty to run until now.",
+      "thisMonth": "This month",
+      "invalid": "Choose the first day of the period, and a last day that does not come before it."
+    }
+  },
+  "reportChecks": {
+    "opening_plus_movements_equals_closing": "Opening balance, plus what raised it, minus what lowered it, gives the closing balance",
+    "period_debits_equal_credits": "Debits of the period equal credits of the period",
+    "opening_debit_balances_equal_credit_balances": "Debit-side balances equal credit-side balances at the start",
+    "closing_debit_balances_equal_credit_balances": "Debit-side balances equal credit-side balances at the end",
+    "closing_balances_equal_ledger_balances": "Accounts whose closing balance is the ledger's balance, of all accounts",
+    "opening_plus_additions_minus_subtractions_equals_closing": "Opening balance, plus what the report adds, minus what it subtracts, gives the closing balance in the ledger",
+    "closing_equals_ledger_balance": "The closing balance is the wallet's balance in the ledger now",
+    "payment_charges_as_recorded": "Payments whose charges and net are those recorded, of all payments"
+  },
+  "statement": {
+    "title": "Statement",
+    "hint": "The balance before the period, every movement with the balance after it, oldest first, and the balance at its end. Read from the movements projection.",
+    "opening": "Opening balance",
+    "debits": "Debits",
+    "credits": "Credits",
+    "closing": "Closing balance",
+    "movements": "Movements",
+    "equality": {
+      "credit": "This account's balance grows with credits: opening plus credits minus debits.",
+      "debit": "This account's balance grows with debits: opening plus debits minus credits."
+    },
+    "coverage": {
+      "complete": "Complete: the period has ended and the projection holds every movement of it. Its CSV gives the same bytes every time.",
+      "period_not_ended": "Not complete: the period has not ended yet. The projection holds every movement up to {{date}}.",
+      "projection_behind": "Not complete: the projection is behind the ledger. It holds every movement up to {{date}}."
+    },
+    "empty": "No movements in this period.",
+    "columns": {
+      "recordedAt": "Recorded",
+      "entry": "Entry",
+      "debit": "Debit",
+      "credit": "Credit",
+      "balanceAfter": "Balance after"
+    },
+    "openEntry": "Open the entry",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "shown": "{{count}} of {{total}} movements shown"
+  },
+  "trialBalance": {
+    "title": "Trial balance",
+    "hint": "Every posting account's balance at the start, its debits and credits in the period and its balance at the end, on the account's normal side (negative when on the other side), with subtotals up to the five classes. Read from the ledger in one snapshot.",
+    "currency": "Currency",
+    "asOf": "Read in one snapshot at {{date}}. COP and USD are never added together.",
+    "notBalanced": "An equality of this trial balance does not hold. That would be a defect of the product: report it.",
+    "totals": "Totals",
+    "columns": {
+      "account": "Account",
+      "side": "Normal side",
+      "opening": "Opening",
+      "debits": "Debits",
+      "credits": "Credits",
+      "closing": "Closing"
+    }
+  },
+  "settlement": {
+    "title": "Settlement",
+    "hint": "What this merchant's payments were credited and charged, its returns, refunds and payouts, and the wallet's balances, tied to the ledger. No payer's name.",
+    "count": "{{count}} operations",
+    "opening": "Opening balance",
+    "paymentsNet": "Payments credited (net)",
+    "payoutsCancelled": "Payouts cancelled",
+    "payoutsRejectedToWallet": "Payouts rejected, back to the wallet",
+    "payoutsReturnedToWallet": "Payouts returned, back to the wallet",
+    "otherCredits": "Other movements that raised it",
+    "returns": "Returns",
+    "refunds": "Refunds",
+    "payoutsRequested": "Payouts requested",
+    "otherDebits": "Other movements that lowered it",
+    "computedClosing": "Opening plus additions minus subtractions",
+    "closing": "Closing balance in the ledger",
+    "ledgerBalance": "Wallet balance in the ledger now",
+    "paymentsTitle": "Payments credited: {{count}}",
+    "gross": "Amount",
+    "fee": "Fee",
+    "vat": "VAT on the fee",
+    "withholdings": "Withholdings",
+    "net": "Net credited",
+    "payoutsTitle": "Payouts",
+    "payoutsPaid": "Paid",
+    "payoutsRejected": "Rejected",
+    "payoutsReturned": "Returned",
+    "releaseHeld": "Kept apart by the release schedule at the end of the period ({{count}} holds):",
+    "toPayoutsToReturn": "to account 2700",
+    "operations": {
+      "payment": "Payment",
+      "return": "Return",
+      "refund": "Refund",
+      "payout_requested": "Payout requested",
+      "payout_cancelled": "Payout cancelled",
+      "payout_paid": "Payout paid",
+      "payout_rejected": "Payout rejected",
+      "payout_returned": "Payout returned",
+      "other": "Other movement"
+    },
+    "columns": {
+      "recordedAt": "When",
+      "operation": "Operation",
+      "gross": "Amount",
+      "charges": "Charges",
+      "walletEffect": "On the wallet"
+    }
+  },
+  "seals": {
+    "title": "Seals",
+    "description": "Every entry ends in one seal, and only in one. Each seal keeps the fingerprint of its entries and a fingerprint chained to the seal before it, and also leaves as an event.",
+    "note": "Sealing leaves evidence of alteration: it shows later that a sealed entry did not change. It does not prevent changing it, it is not a digital signature, it carries no third party's timestamp nor any external anchor, and it does not detect someone who controls the database, rewrites the whole chain and is not faced with a copy of the last fingerprint.",
+    "sealNow": "Seal now",
+    "sealing": "Sealing…",
+    "verify": "Verify",
+    "verifying": "Verifying…",
+    "nothingToSeal": "No entry was waiting for a seal: no seal was made.",
+    "sealedNow_one": "{{count}} seal made.",
+    "sealedNow_other": "{{count}} seals made.",
+    "empty": "This organization has no seals yet. The worker seals the entries that wait every few seconds.",
+    "firstEntry": "Open its first entry",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "status": {
+      "title": "Waiting for a seal",
+      "waiting": "Entries waiting",
+      "oldest": "Oldest waiting for",
+      "none": "Nothing waits",
+      "seconds_one": "{{count}} second",
+      "seconds_other": "{{count}} seconds",
+      "last": "Last seal",
+      "noSeal": "None yet",
+      "lastNumber": "No. {{number}}, {{date}}",
+      "lastFingerprint": "Last fingerprint"
+    },
+    "columns": {
+      "number": "No.",
+      "sealedAt": "Sealed",
+      "entries": "Entries",
+      "lines": "Lines",
+      "totals": "Totals",
+      "fingerprint": "Fingerprint"
+    },
+    "verification": {
+      "intact": "The chain is intact: {{seals}} seals and {{entries}} entries recomputed from the ledger as it is now.",
+      "broken": "The chain does not match from seal {{number}} on.",
+      "at": "Verified {{date}}.",
+      "warnings_one": "{{count}} entry was sealed later than the seal before its own by more than the margin. It does not break the chain.",
+      "warnings_other": "{{count}} entries were sealed later than the seal before their own by more than the margin. They do not break the chain.",
+      "waiting_one": "{{count}} entry waits for a seal.",
+      "waiting_other": "{{count}} entries wait for a seal."
+    },
+    "problems": {
+      "seal_altered": "Seal {{number}}: its own fields no longer give its fingerprint.",
+      "chain_broken": "Seal {{number}}: it does not follow the seal before it.",
+      "entry_changed": "Seal {{number}}: an entry is not as it was sealed:",
+      "entry_missing": "Seal {{number}}: an entry it sealed is no longer in the ledger:",
+      "entry_extra": "Seal {{number}}: an entry is placed in it that it does not list:",
+      "entry_unplaced": "Seal {{number}}: an entry it lists is no longer placed in it:",
+      "totals_changed": "Seal {{number}}: what its entries move is not what it kept.",
+      "head_mismatch": "The head of the chain does not name the last seal kept."
     }
   }
 }

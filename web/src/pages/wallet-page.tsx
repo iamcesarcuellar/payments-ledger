@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
 import { AccountMovementsCard } from '@/components/account-movements'
+import { AccountStatementCard } from '@/components/account-statement'
+import { MerchantSettlementCard } from '@/components/merchant-settlement'
 import { DetailList } from '@/components/detail-list'
 import { MerchantPricingCard, WithholdingSummaryCard } from '@/components/merchant-pricing'
 import { Money } from '@/components/money'
@@ -185,6 +187,16 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
       {organization.permissions.includes('entries.view') && (
         <div className="mt-6">
           <AccountMovementsCard organization={organization} accountId={account.id} currency={wallet.data.currency} />
+        </div>
+      )}
+      {organization.permissions.includes('reports.view') && (
+        <div className="mt-6">
+          <AccountStatementCard organization={organization} subject={{ walletId: wallet.data.id }} currency={wallet.data.currency} />
+        </div>
+      )}
+      {organization.permissions.includes('reports.view') && holder.kind === 'merchant' && (
+        <div className="mt-6">
+          <MerchantSettlementCard organization={organization} walletId={wallet.data.id} currency={wallet.data.currency} />
         </div>
       )}
       <div className="mt-6 grid gap-6 md:grid-cols-2">

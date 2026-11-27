@@ -1,5 +1,7 @@
 package com.iamcesarcuellar.ledger.payouts.web;
 
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.payouts.BatchStatus;
@@ -45,6 +47,7 @@ public class BatchController {
 
     /** Newest first, paged by cursor; {@code status} filters by closed, sent or answered. */
     @GetMapping
+    @RequiresPermission(Permission.PAYOUTS_VIEW)
     public BatchPageResponse list(ActiveOrganization active, @RequestParam(required = false) String status,
             @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         if (limit < 1 || limit > MAX_LIMIT) {
@@ -60,6 +63,7 @@ public class BatchController {
      * in order of arrival. 201 with the batches made; 200 with none when no payout waited for a batch.
      */
     @PostMapping
+    @RequiresPermission(Permission.PAYOUT_BATCHES_CLOSE)
     public ResponseEntity<BatchListResponse> closeNow(ActiveOrganization active) {
         List<Batch> made = batches.closeNow(active);
         return ResponseEntity.status(made.isEmpty() ? HttpStatus.OK : HttpStatus.CREATED)
@@ -68,12 +72,14 @@ public class BatchController {
 
     /** One batch with its payouts in the order of its file and the bank's files that answered them. */
     @GetMapping("/{batchId}")
+    @RequiresPermission(Permission.PAYOUTS_VIEW)
     public BatchDetailResponse get(ActiveOrganization active, @PathVariable UUID batchId) {
         return BatchDetailResponse.of(batches.get(active, batchId));
     }
 
     /** The batch's file (a pain.001.001.09), the same bytes every time. */
     @GetMapping("/{batchId}/file")
+    @RequiresPermission(Permission.PAYOUT_BATCHES_CLOSE)
     public ResponseEntity<byte[]> file(ActiveOrganization active, @PathVariable UUID batchId) {
         Download download = batches.file(active, batchId);
         return ResponseEntity.ok()

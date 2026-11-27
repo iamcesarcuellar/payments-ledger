@@ -23,8 +23,21 @@ public final class LedgerProblems {
     public static final String ENTRY_ALREADY_REVERSED = "entry-already-reversed";
     public static final String REVERSAL_NOT_REVERSIBLE = "reversal-not-reversible";
     public static final String ENTRY_FROM_OPERATION = "entry-from-operation";
+    public static final String SEAL_NOT_FOUND = "seal-not-found";
+    public static final String STATEMENT_ACCOUNT_REQUIRED = "statement-account-required";
 
     private LedgerProblems() {
+    }
+
+    public static ApiProblem sealNotFound() {
+        return new ApiProblem(HttpStatus.NOT_FOUND, SEAL_NOT_FOUND,
+                "Seal not found", "No seal with that number exists in this organization.");
+    }
+
+    /** A statement names one posting account, or one wallet, and never both. */
+    public static ApiProblem statementAccountRequired() {
+        return new ApiProblem(HttpStatus.BAD_REQUEST, STATEMENT_ACCOUNT_REQUIRED, "Account required",
+                "Name the account of the statement with accountId, or a wallet with walletId, and not both.");
     }
 
     public static ApiProblem entryNotFound() {

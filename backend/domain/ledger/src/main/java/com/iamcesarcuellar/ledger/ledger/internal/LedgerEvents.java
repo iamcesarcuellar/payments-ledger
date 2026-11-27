@@ -40,6 +40,21 @@ public class LedgerEvents {
         }
     }
 
+    /**
+     * A seal of the organization's ledger (ADR 108), keyed by the organization: every seal of one organization lands in
+     * one partition of the seals topic, in the order of its numbers.
+     */
+    void sealed(com.iamcesarcuellar.ledger.ledger.Seals.Seal seal) {
+        outbox.append(EventCatalog.SEAL_CREATED, seal.organizationId(), seal.organizationId(),
+                new com.iamcesarcuellar.ledger.ledger.events.SealCreated(seal.number(),
+                        seal.number() == 1 ? null : seal.number() - 1, seal.formatVersion(), seal.sealedAt(),
+                        seal.sealedBy(), com.iamcesarcuellar.ledger.common.ids.Actors.kindOf(seal.sealedBy()).code(),
+                        seal.entryCount(), seal.lineCount(), seal.firstEntryId(), seal.lastEntryId(),
+                        seal.totals().stream().map(total -> new com.iamcesarcuellar.ledger.ledger.events.SealCreated.Total(
+                                total.currency(), total.debits(), total.credits())).toList(),
+                        seal.entriesSha256(), seal.previousSha256(), seal.sha256()));
+    }
+
     /** A hold as it is after it was placed, captured or released. */
     void hold(Hold hold) {
         EventType type = switch (hold.status()) {

@@ -101,7 +101,7 @@ public class DestinationService {
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         Destination destination = new Destination(Ids.newId(now), organizationId, walletId, request.bankCode(), bankName,
                 request.accountType(), request.accountNumber(), wallet.holderName(), wallet.document().type(),
-                wallet.document().number(), DestinationStatus.ACTIVE, now, active.userId(), null, null);
+                wallet.document().number(), DestinationStatus.ACTIVE, now, active.actorId(), null, null);
         if (!destinations.insert(destination)) {
             UUID existing = destinations.activeFor(walletId, request.bankCode(), request.accountNumber())
                     .map(Destination::id).orElse(null);
@@ -119,7 +119,7 @@ public class DestinationService {
                 .orElseThrow(PayoutsProblems::destinationNotFound);
         if (destination.isActive()) {
             Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-            destinations.deactivate(destinationId, active.userId(), now.isBefore(destination.createdAt()) ? destination.createdAt() : now);
+            destinations.deactivate(destinationId, active.actorId(), now.isBefore(destination.createdAt()) ? destination.createdAt() : now);
         }
         return destinations.find(organizationId, walletId, destinationId).orElseThrow();
     }

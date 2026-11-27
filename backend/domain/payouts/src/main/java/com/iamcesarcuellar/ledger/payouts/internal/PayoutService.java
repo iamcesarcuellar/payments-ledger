@@ -119,12 +119,12 @@ public class PayoutService {
                     Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
                     UUID payoutId = Ids.newId(now);
                     Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.PAYOUT_REQUEST,
-                            "Payout to " + destinationText(destination), active.userId(), new Origin(Origin.PAYOUT, payoutId),
+                            "Payout to " + destinationText(destination), active.actorId(), new Origin(Origin.PAYOUT, payoutId),
                             List.of(new NewLine(wallet.accountId(), Side.DEBIT, request.amount(), "COP"),
                                     new NewLine(systemAccount(organizationId, AccountPurpose.PAYOUTS_IN_TRANSIT), Side.CREDIT,
                                             request.amount(), "COP"))));
                     Payout payout = new Payout(payoutId, organizationId, wallet.id(), wallet.accountId(), destination.id(),
-                            request.amount(), "COP", PayoutStatus.REQUESTED, null, null, requestKey, active.userId(), now, null,
+                            request.amount(), "COP", PayoutStatus.REQUESTED, null, null, requestKey, active.actorId(), now, null,
                             null, null, null, null, null, null, null, null, null, null, entry.id(), null, null, null, null);
                     payouts.insert(payout);
                     events.changed(payout, PayoutStatus.REQUESTED, null, null, null, null, entry.id());
@@ -152,12 +152,12 @@ public class PayoutService {
         Destination destination = destinations.find(organizationId, payout.walletId(), payout.destinationId()).orElseThrow();
         CreditedBack back = creditBack(organizationId, payout);
         Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.PAYOUT_CANCELLATION,
-                "Payout to " + destinationText(destination) + " cancelled" + back.note(), active.userId(),
+                "Payout to " + destinationText(destination) + " cancelled" + back.note(), active.actorId(),
                 new Origin(Origin.PAYOUT, payout.id()),
                 List.of(new NewLine(systemAccount(organizationId, AccountPurpose.PAYOUTS_IN_TRANSIT), Side.DEBIT, payout.amount(),
                                 "COP"),
                         new NewLine(back.accountId(), Side.CREDIT, payout.amount(), "COP"))));
-        payouts.cancelled(payout.id(), active.userId(), entry.id(), back.creditedTo(), now);
+        payouts.cancelled(payout.id(), active.actorId(), entry.id(), back.creditedTo(), now);
         events.changed(payout, PayoutStatus.CANCELLED, null, null, null, back.creditedTo(), entry.id());
         metrics.step(PayoutStatus.CANCELLED, null);
         return detail(organizationId, payouts.find(organizationId, payoutId).orElseThrow());

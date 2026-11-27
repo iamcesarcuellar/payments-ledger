@@ -16,8 +16,10 @@
 // no refund, each deposit at the bank has a fixed reference, destinations and payouts are found before they are
 // asked for, the bank's day is closed only while a demo payout waits for it, the webhook destination is found by
 // its address before it is created (its secret goes to the simulator's test receiver only when the receiver lacks one),
-// the rail's day is closed only while the marketplace's settlement files show that day has not been, and each
-// proposal and decision of an adjustment is made only once.
+// the rail's day is closed only while the marketplace's settlement files show that day has not been, each
+// proposal and decision of an adjustment is made only once, the marketplace's read-only API token is created only when
+// it has none of that name that still works (its secret is neither kept nor printed), and sealing makes a seal only of
+// entries that wait for one.
 
 const API = `${process.env.LEDGER_PANEL_URL ?? 'http://web:8080'}/api/v1`
 const cookies = new Map()
@@ -418,7 +420,30 @@ async function main() {
 
   await reconciliation(walletCompany, marketplace)
 
+  await backofficeToken(marketplace)
+
+  // The worker seals what waits every few seconds; the demo seals at once, so that every demo entry is in a seal.
+  await sealNow(walletCompany)
+  await sealNow(marketplace)
+
   expect(await request('POST', '/auth/logout'), 204)
+}
+
+/**
+ * Demo Marketplace SAS's read-only API token for its back office: payments, payouts and reports. It is created only when
+ * the organization has no token of that name that still works; its secret, in the answer that creates it, is neither kept
+ * nor printed (a person who needs it revokes this one and creates another in the panel).
+ */
+async function backofficeToken(organizationId) {
+  const tokens = expect(await request('GET', '/organization/tokens', { organization: organizationId }), 200)
+  if (tokens.items.some((token) => token.name === 'demo-backoffice' && token.status !== 'revoked')) return
+  expect(await request('POST', '/organization/tokens', { organization: organizationId, key: 'demo-token-backoffice',
+    body: { name: 'demo-backoffice', scopes: ['payments.view', 'payouts.view', 'reports.view'] } }), 201)
+}
+
+/** Seals what waits for a seal in the organization; with nothing new, no seal is made. */
+async function sealNow(organizationId) {
+  expect(await request('POST', '/seals', { organization: organizationId }), 200)
 }
 
 /**

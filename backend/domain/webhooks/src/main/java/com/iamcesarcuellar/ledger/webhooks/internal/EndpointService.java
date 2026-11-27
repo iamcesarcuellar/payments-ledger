@@ -57,7 +57,7 @@ public class EndpointService {
         Instant now = now();
         String secret = WebhookSignatures.newSecret();
         Endpoint endpoint = new Endpoint(Ids.newId(now), active.organizationId(), address, text, types, EndpointStatus.ACTIVE,
-                null, now, active.userId(), secret, now, 0, now, active.userId());
+                null, now, active.actorId(), secret, now, 0, now, active.actorId());
         endpoints.insert(endpoint);
         return new WithSecret(endpoint, secret);
     }
@@ -85,7 +85,7 @@ public class EndpointService {
         if (endpoint.status() != EndpointStatus.ACTIVE) {
             throw WebhooksProblems.webhookNotActive(endpointId, endpoint.status());
         }
-        endpoints.status(endpointId, EndpointStatus.PAUSED, null, now(), active.userId());
+        endpoints.status(endpointId, EndpointStatus.PAUSED, null, now(), active.actorId());
         return reread(active, endpointId);
     }
 
@@ -97,7 +97,7 @@ public class EndpointService {
         if (endpoint.status() == EndpointStatus.ACTIVE) {
             return endpoint;
         }
-        endpoints.status(endpointId, EndpointStatus.ACTIVE, null, now(), active.userId());
+        endpoints.status(endpointId, EndpointStatus.ACTIVE, null, now(), active.actorId());
         return reread(active, endpointId);
     }
 
@@ -110,7 +110,7 @@ public class EndpointService {
             return endpoint;
         }
         Instant now = now();
-        endpoints.status(endpointId, EndpointStatus.DISABLED, "by_member", now, active.userId());
+        endpoints.status(endpointId, EndpointStatus.DISABLED, "by_member", now, active.actorId());
         deliveries.failPending(endpointId, now);
         metrics.disabled("by_member");
         return reread(active, endpointId);

@@ -1,17 +1,17 @@
 package com.iamcesarcuellar.ledger.identity.security;
 
-import com.iamcesarcuellar.ledger.identity.AuthenticatedUser;
+import com.iamcesarcuellar.ledger.identity.Caller;
 import java.util.List;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 
-/** An authenticated request. The principal is the {@link AuthenticatedUser}; no secret is kept here. */
+/** An authenticated request. The principal is the {@link Caller}: a person or an API token; no secret is kept here. */
 public final class CredentialAuthenticationToken extends AbstractAuthenticationToken {
 
-    private final AuthenticatedUser user;
+    private final Caller caller;
 
-    public CredentialAuthenticationToken(AuthenticatedUser user) {
+    public CredentialAuthenticationToken(Caller caller) {
         super(List.of());
-        this.user = user;
+        this.caller = caller;
         setAuthenticated(true);
     }
 
@@ -21,12 +21,12 @@ public final class CredentialAuthenticationToken extends AbstractAuthenticationT
     }
 
     @Override
-    public AuthenticatedUser getPrincipal() {
-        return user;
+    public Caller getPrincipal() {
+        return caller;
     }
 
     @Override
     public String getName() {
-        return user.userId().toString();
+        return caller.actorId().toString();
     }
 }

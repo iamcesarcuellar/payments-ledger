@@ -89,7 +89,7 @@ public class BatchService {
     /** Closes the batch now, for a member: every payout requested so far goes into a batch. */
     public List<Batch> closeNow(ActiveOrganization active) {
         active.require(Permission.PAYOUT_BATCHES_CLOSE);
-        return cut(active.organizationId(), Cutoff.MANUAL, active.userId());
+        return cut(active.organizationId(), Cutoff.MANUAL, active.actorId());
     }
 
     /**

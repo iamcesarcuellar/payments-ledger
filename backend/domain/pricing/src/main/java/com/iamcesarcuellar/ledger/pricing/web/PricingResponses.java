@@ -16,6 +16,8 @@ import com.iamcesarcuellar.ledger.pricing.internal.ReleaseDelay;
 import com.iamcesarcuellar.ledger.pricing.internal.VatRate;
 import com.iamcesarcuellar.ledger.pricing.internal.WithholdingAgent;
 import com.iamcesarcuellar.ledger.pricing.internal.WithholdingVersion;
+import com.iamcesarcuellar.ledger.common.ids.ActorKind;
+import com.iamcesarcuellar.ledger.common.ids.Actors;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -45,57 +47,57 @@ public final class PricingResponses {
      * exception otherwise. Not {@code enabled}: the tariff ends there (no fee, or the default again for a merchant).
      */
     public record FeeTariffResponse(UUID id, Rail rail, UUID walletId, boolean enabled, Integer rate, Long fixedAmount,
-            Long minimumAmount, Long maximumAmount, String currency, Instant effectiveFrom, UUID createdBy) {
+            Long minimumAmount, Long maximumAmount, String currency, Instant effectiveFrom, UUID createdBy, ActorKind createdByKind) {
 
         static FeeTariffResponse of(FeeTariff fee) {
             return fee == null ? null : new FeeTariffResponse(fee.id(), fee.rail(), fee.walletId(), fee.enabled(), fee.rate(),
-                    fee.fixedAmount(), fee.minimumAmount(), fee.maximumAmount(), "COP", fee.effectiveFrom(), fee.createdBy());
+                    fee.fixedAmount(), fee.minimumAmount(), fee.maximumAmount(), "COP", fee.effectiveFrom(), fee.createdBy(), Actors.kindOf(fee.createdBy()));
         }
     }
 
-    public record VatRateResponse(UUID id, int rate, Instant effectiveFrom, UUID createdBy) {
+    public record VatRateResponse(UUID id, int rate, Instant effectiveFrom, UUID createdBy, ActorKind createdByKind) {
 
         static VatRateResponse of(VatRate vat) {
-            return new VatRateResponse(vat.id(), vat.rate(), vat.effectiveFrom(), vat.createdBy());
+            return new VatRateResponse(vat.id(), vat.rate(), vat.effectiveFrom(), vat.createdBy(), Actors.kindOf(vat.createdBy()));
         }
     }
 
     public record WithholdingVersionResponse(UUID id, UUID ruleId, String name, int rate, boolean enabled,
-            Instant effectiveFrom, UUID createdBy) {
+            Instant effectiveFrom, UUID createdBy, ActorKind createdByKind) {
 
         static WithholdingVersionResponse of(WithholdingVersion version) {
             return new WithholdingVersionResponse(version.id(), version.ruleId(), version.name(), version.rate(),
-                    version.enabled(), version.effectiveFrom(), version.createdBy());
+                    version.enabled(), version.effectiveFrom(), version.createdBy(), Actors.kindOf(version.createdBy()));
         }
     }
 
     /** A withholding rule: its tax, fixed for ever, the version in force and every version, newest first. */
-    public record WithholdingRuleResponse(UUID id, WithholdingTax tax, Instant createdAt, UUID createdBy,
+    public record WithholdingRuleResponse(UUID id, WithholdingTax tax, Instant createdAt, UUID createdBy, ActorKind createdByKind,
             WithholdingVersionResponse current, List<WithholdingVersionResponse> versions) {
 
         static WithholdingRuleResponse of(RuleView view) {
             return new WithholdingRuleResponse(view.rule().id(), view.rule().tax(), view.rule().createdAt(),
-                    view.rule().createdBy(), WithholdingVersionResponse.of(view.current()),
+                    view.rule().createdBy(), Actors.kindOf(view.rule().createdBy()), WithholdingVersionResponse.of(view.current()),
                     view.versions().stream().map(WithholdingVersionResponse::of).toList());
         }
     }
 
     /** A version of a release delay, in seconds: the default when {@code walletId} is empty, an exception otherwise. */
     public record ReleaseDelayResponse(UUID id, UUID walletId, boolean enabled, Integer delaySeconds, Instant effectiveFrom,
-            UUID createdBy) {
+            UUID createdBy, ActorKind createdByKind) {
 
         static ReleaseDelayResponse of(ReleaseDelay release) {
             return release == null ? null : new ReleaseDelayResponse(release.id(), release.walletId(), release.enabled(),
-                    release.delaySeconds(), release.effectiveFrom(), release.createdBy());
+                    release.delaySeconds(), release.effectiveFrom(), release.createdBy(), Actors.kindOf(release.createdBy()));
         }
     }
 
     public record WithholdingAgentResponse(UUID id, String legalName, String nit, String address, String city,
-            Instant effectiveFrom, UUID createdBy) {
+            Instant effectiveFrom, UUID createdBy, ActorKind createdByKind) {
 
         static WithholdingAgentResponse of(WithholdingAgent agent) {
             return new WithholdingAgentResponse(agent.id(), agent.legalName(), agent.nit(), agent.address(), agent.city(),
-                    agent.effectiveFrom(), agent.createdBy());
+                    agent.effectiveFrom(), agent.createdBy(), Actors.kindOf(agent.createdBy()));
         }
     }
 

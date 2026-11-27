@@ -1,5 +1,7 @@
 package com.iamcesarcuellar.ledger.accounts.web;
 
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.accounts.internal.AccountService;
 import com.iamcesarcuellar.ledger.accounts.internal.AccountService.CustomAccount;
 import com.iamcesarcuellar.ledger.accounts.internal.AccountWithBalance;
@@ -44,20 +46,23 @@ public class AccountController {
      * Posting accounts carry their balance and groups their totals per currency, wallets included.
      */
     @GetMapping
+    @RequiresPermission(Permission.ACCOUNTS_VIEW)
     public ItemsResponse<AccountResponse> chart(ActiveOrganization active) {
         return new ItemsResponse<>(accounts.chart(active).stream().map(AccountResponse::of).toList());
     }
 
     @GetMapping("/{accountId}")
+    @RequiresPermission(Permission.ACCOUNTS_VIEW)
     public AccountResponse get(ActiveOrganization active, @PathVariable UUID accountId) {
         return AccountResponse.of(accounts.get(active, accountId));
     }
 
     /** Accepts an Idempotency-Key: a retry with the same key answers the first response again. */
     @PostMapping
+    @RequiresPermission(Permission.ACCOUNTS_MANAGE)
     public ResponseEntity<AccountResponse> create(ActiveOrganization active, IdempotencyKey idempotencyKey,
             @Valid @RequestBody CreateAccountRequest body) {
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(), () -> {
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(), () -> {
             AccountWithBalance account = accounts.create(active, new CustomAccount(body.parentId(), body.code(), body.name(),
                     body.kind(), body.currency(), body.balanceConstraint()));
             return ResponseEntity.created(URI.create("/api/v1/accounts/" + account.account().id()))
@@ -66,17 +71,20 @@ public class AccountController {
     }
 
     @PatchMapping("/{accountId}")
+    @RequiresPermission(Permission.ACCOUNTS_MANAGE)
     public AccountResponse rename(ActiveOrganization active, @PathVariable UUID accountId,
             @Valid @RequestBody RenameAccountRequest body) {
         return AccountResponse.of(accounts.rename(active, accountId, body.name()));
     }
 
     @PostMapping("/{accountId}/close")
+    @RequiresPermission(Permission.ACCOUNTS_MANAGE)
     public AccountResponse close(ActiveOrganization active, @PathVariable UUID accountId) {
         return AccountResponse.of(accounts.close(active, accountId));
     }
 
     @PostMapping("/{accountId}/reopen")
+    @RequiresPermission(Permission.ACCOUNTS_MANAGE)
     public AccountResponse reopen(ActiveOrganization active, @PathVariable UUID accountId) {
         return AccountResponse.of(accounts.reopen(active, accountId));
     }

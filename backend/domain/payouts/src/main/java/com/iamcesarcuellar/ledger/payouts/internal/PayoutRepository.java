@@ -280,4 +280,25 @@ public class PayoutRepository {
                         rs.getLong("to_return_count"), rs.getLong("to_return")))
                 .single();
     }
+
+    /**
+     * The wallet's payouts with a step in [from, to) ({@code to} null: no end): requested, cancelled, paid, rejected or
+     * returned within it. For a merchant's settlement (ADR 105).
+     */
+    public List<Payout> withStepsIn(UUID organizationId, UUID walletId, java.time.Instant from, java.time.Instant to) {
+        return jdbc.sql(SELECT + """
+                        WHERE organization_id = :organizationId AND wallet_id = :walletId AND (
+                            (requested_at >= :from AND (CAST(:to AS timestamptz) IS NULL OR requested_at < CAST(:to AS timestamptz)))
+                            OR (cancelled_at >= :from AND (CAST(:to AS timestamptz) IS NULL OR cancelled_at < CAST(:to AS timestamptz)))
+                            OR (paid_at >= :from AND (CAST(:to AS timestamptz) IS NULL OR paid_at < CAST(:to AS timestamptz)))
+                            OR (rejected_at >= :from AND (CAST(:to AS timestamptz) IS NULL OR rejected_at < CAST(:to AS timestamptz)))
+                            OR (returned_at >= :from AND (CAST(:to AS timestamptz) IS NULL OR returned_at < CAST(:to AS timestamptz))))
+                        ORDER BY id""")
+                .param("organizationId", organizationId)
+                .param("walletId", walletId)
+                .param("from", PayoutsSql.timestamp(from))
+                .param("to", to == null ? null : PayoutsSql.timestamp(to), java.sql.Types.TIMESTAMP_WITH_TIMEZONE)
+                .query(MAPPER)
+                .list();
+    }
 }

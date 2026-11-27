@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.identity.web;
 
+import com.iamcesarcuellar.ledger.identity.PersonOnly;
 import com.iamcesarcuellar.ledger.identity.internal.MeService;
 import com.iamcesarcuellar.ledger.identity.security.CurrentUser;
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.MeResponse;
@@ -15,8 +16,9 @@ public class MeController {
         this.me = me;
     }
 
-    /** The signed-in user and every organization they belong to, with their role in each. */
+    /** The signed-in person and every organization they belong to, with their role in each. Not for API tokens. */
     @GetMapping("/api/v1/me")
+    @PersonOnly
     public MeResponse me() {
         return MeResponse.of(me.describe(CurrentUser.require().userId()));
     }

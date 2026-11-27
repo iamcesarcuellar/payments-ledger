@@ -24,13 +24,15 @@ public class MembershipService {
     private final MembershipRepository memberships;
     private final OrganizationRepository organizations;
     private final UserRepository users;
+    private final ApiTokenService tokens;
     private final Clock clock;
 
     public MembershipService(MembershipRepository memberships, OrganizationRepository organizations,
-            UserRepository users, Clock clock) {
+            UserRepository users, ApiTokenService tokens, Clock clock) {
         this.memberships = memberships;
         this.organizations = organizations;
         this.users = users;
+        this.tokens = tokens;
         this.clock = clock;
     }
 
@@ -91,6 +93,8 @@ public class MembershipService {
             }
         }
         memberships.delete(membership);
+        // A token never does more than its creator, nor outlives their membership (ADR 101).
+        tokens.revokeAllOf(active.organizationId(), userId, active.actorId());
     }
 
     private void lock(ActiveOrganization active) {

@@ -41,13 +41,13 @@ public enum AccountPurpose {
     CAPITAL,
     /** Class 4: what the organization earns. */
     INCOME,
-    /** Fees charged on payments and payouts. */
+    /** The fee merchants are charged on incoming payments. A fee on payouts is on the roadmap: nothing charges one yet. */
     FEE_INCOME,
     /** Class 5: what the organization spends. */
     EXPENSES,
-    /** What the instant-payment rail charges. */
+    /** What the instant-payment rail charges. On the roadmap: nothing posts to it yet. */
     RAIL_COSTS,
-    /** What the bank charges for batches. */
+    /** What the bank charges for batches. On the roadmap: nothing posts to it yet. */
     BANK_COSTS,
     /** Adjusting entries that settle the differences found by reconciliation. */
     RECONCILIATION_ADJUSTMENTS;

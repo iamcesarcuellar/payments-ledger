@@ -1,5 +1,7 @@
 package com.iamcesarcuellar.ledger.ledger.web;
 
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.ledger.projection.MovementQueries;
@@ -77,6 +79,7 @@ public class MovementController {
 
     /** Newest first, paged by cursor; {@code from} and {@code to} (instants, the end excluded) narrow it to a period. */
     @GetMapping
+    @RequiresPermission(Permission.ENTRIES_VIEW)
     public MovementPageResponse list(ActiveOrganization active, @PathVariable UUID accountId,
             @RequestParam(required = false) String from, @RequestParam(required = false) String to,
             @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
@@ -93,6 +96,7 @@ public class MovementController {
 
     /** The summary of [from, to): from the account's first movement when {@code from} is absent, until now when {@code to} is. */
     @GetMapping("/summary")
+    @RequiresPermission(Permission.ENTRIES_VIEW)
     public MovementSummaryResponse summary(ActiveOrganization active, @PathVariable UUID accountId,
             @RequestParam(required = false) String from, @RequestParam(required = false) String to) {
         PeriodSummary summary = queries.summary(active, accountId, instant("from", from), instant("to", to));

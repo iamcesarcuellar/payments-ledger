@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
 import { AccountMovementsCard } from '@/components/account-movements'
+import { AccountStatementCard } from '@/components/account-statement'
 import { DetailList } from '@/components/detail-list'
 import { HeldAndAvailable } from '@/components/held-and-available'
 import { Money } from '@/components/money'
@@ -172,6 +173,11 @@ function AccountDetail({ organization, accountId }: { organization: Organization
       {data.kind === 'posting' && data.currency !== null && canSeeEntries && (
         <div className="mt-6">
           <AccountMovementsCard organization={organization} accountId={data.id} currency={data.currency} />
+        </div>
+      )}
+      {data.kind === 'posting' && data.currency !== null && organization.permissions.includes('reports.view') && (
+        <div className="mt-6">
+          <AccountStatementCard organization={organization} subject={{ accountId: data.id }} currency={data.currency} />
         </div>
       )}
     </div>

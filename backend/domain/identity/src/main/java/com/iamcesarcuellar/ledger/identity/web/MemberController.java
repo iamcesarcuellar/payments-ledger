@@ -4,6 +4,8 @@ import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.identity.internal.MembershipService;
 import com.iamcesarcuellar.ledger.identity.web.IdentityRequests.AddMemberRequest;
 import com.iamcesarcuellar.ledger.identity.web.IdentityRequests.ChangeRoleRequest;
@@ -36,6 +38,7 @@ public class MemberController {
     }
 
     @GetMapping
+    @RequiresPermission(Permission.MEMBERS_VIEW)
     public ItemsResponse<MemberResponse> list(ActiveOrganization active) {
         return new ItemsResponse<>(memberships.list(active).stream().map(MemberResponse::of).toList());
     }
@@ -45,20 +48,23 @@ public class MemberController {
      * Idempotency-Key: a retry with the same key answers the first response again.
      */
     @PostMapping
+    @RequiresPermission(value = Permission.MEMBERS_MANAGE, also = Permission.OWNERSHIP_MANAGE)
     public ResponseEntity<MemberResponse> add(ActiveOrganization active, IdempotencyKey idempotencyKey,
             @Valid @RequestBody AddMemberRequest body) {
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.userId(),
+        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
                 () -> ResponseEntity.status(HttpStatus.CREATED)
                         .body(MemberResponse.of(memberships.add(active, body.email(), body.role()))));
     }
 
     @PatchMapping("/{userId}")
+    @RequiresPermission(value = Permission.MEMBERS_MANAGE, also = Permission.OWNERSHIP_MANAGE)
     public MemberResponse changeRole(ActiveOrganization active, @PathVariable UUID userId,
             @Valid @RequestBody ChangeRoleRequest body) {
         return MemberResponse.of(memberships.changeRole(active, userId, body.role()));
     }
 
     @DeleteMapping("/{userId}")
+    @RequiresPermission(value = Permission.MEMBERS_MANAGE, also = Permission.OWNERSHIP_MANAGE)
     public ResponseEntity<Void> remove(ActiveOrganization active, @PathVariable UUID userId) {
         memberships.remove(active, userId);
         return ResponseEntity.noContent().build();

@@ -1,0 +1,187 @@
+# API guide
+
+Everything the panel does goes through this API, under `/api/v1`, and a system can do the same with an API token of the
+organization and the scopes it needs, except what only a person does. There is one API: no second set of routes for
+tokens. The OpenAPI document is served at `/api/v1/openapi`; it names, in each operation, the permission it asks for and
+whether an API token may call it. The errors are listed in [problems.md](problems.md), the events in
+[docs/events](../events/README.md).
+
+The examples run against the local stack with the demo data (`make demo`), from a shell with `curl` and the usual text
+tools (`awk`, `grep`, `cut`), which pick a field out of an answer. Every organization, person and figure in them is
+synthetic.
+
+```sh
+API=http://127.0.0.1:8700/api/v1
+```
+
+## Authentication
+
+A request is authenticated by one of two credentials:
+
+- **The panel's session**, a cookie set by `POST /api/v1/auth/login`. Every write with a session also sends the
+  `X-XSRF-TOKEN` header with the value of the `XSRF-TOKEN` cookie (`GET /api/v1/auth/csrf` sets it).
+- **An API token**, in the `Authorization` header with the Bearer scheme. It is a bearer credential with scopes, of this
+  product's own: it is not OAuth nor any other authorization standard. Whoever holds the secret can use it, so it is kept
+  like a password. A request with a token needs no CSRF token, and no cookie: a request that carries a Bearer header is
+  authenticated by the token alone.
+
+An unknown, revoked or expired token is answered `401` with the problem `token-invalid`, the same for the three, on
+purpose. Every 401 carries `WWW-Authenticate: Bearer realm="payments-ledger"`. There is no limit on requests yet.
+
+### Creating a token
+
+Owners and admins create tokens in the panel (Tokens) or through the API, in person. The secret is `plt_` and 43
+characters; it is shown once, in the answer that creates the token, and the server keeps only its SHA-256. A repetition
+of the creation with the same `Idempotency-Key` answers the same token without its secret.
+
+```sh
+# Sign in as the demo owner, with the CSRF token that the session's writes echo.
+curl -s -c jar -b jar -o /dev/null "$API/auth/csrf"
+curl -s -c jar -b jar -H "X-XSRF-TOKEN: $(awk '$6 == "XSRF-TOKEN" {print $7}' jar)" -H 'Content-Type: application/json' \
+  -d '{"email":"demo@example.com","password":"password"}' -o /dev/null "$API/auth/login"
+ORG=$(curl -s -b jar "$API/organizations" | grep -o '"id":"[^"]*","name":"Demo Marketplace SAS"' | cut -d'"' -f4)
+
+# A token that reads the organization, payments and reports, and places holds, for 30 days.
+EXPIRES=$(date -u -d '+30 days' +%Y-%m-%dT%H:%M:%SZ)
+curl -s -b jar -c jar -H "X-XSRF-TOKEN: $(awk '$6 == "XSRF-TOKEN" {print $7}' jar)" -H "Organization-Id: $ORG" \
+  -H 'Content-Type: application/json' -H "Idempotency-Key: guide-token-$(date +%s)" \
+  -d "{\"name\":\"guide-$(date +%s)\",\"scopes\":[\"organization.view\",\"payments.view\",\"reports.view\",\"wallets.view\",\"holds.manage\"],\"expiresAt\":\"$EXPIRES\"}" \
+  "$API/organization/tokens" | tee token.json
+TOKEN=$(grep -o '"secret":"[^"]*"' token.json | cut -d'"' -f4) && rm token.json
+```
+
+A token:
+
+- acts only within its own organization. The `Organization-Id` header may be left out; any organization but its own is
+  answered `404 organization-not-found`, as for a person who is not a member;
+- does at most what its scopes allow, and at most what the member who created it may do now: if that member's role loses a
+  permission, the token loses it too, and if the member leaves the organization, their tokens are revoked;
+- never holds what only a person does: managing members and the ownership of the organization, seeing and managing API
+  tokens, and approving or rejecting a reconciliation adjustment, whose dual approval is by two people. Asking for one of
+  those scopes is answered `422 token-scope-people-only`, and for a scope the creator does not hold,
+  `403 token-scope-not-held`. `GET /api/v1/organization/tokens/scopes` lists both sets. A token may propose an
+  adjustment; neither the token nor the person who created it approves that proposal;
+- records what it does in its own name: the `recordedBy` of its entries, the `createdBy` of its holds and every field of
+  that kind carry the token's identifier, and each comes with a `...Kind` field that says `person`, `token` or `system`.
+  A token's identifier is a UUID version 8; a person's, a version 7; the system's, the nil UUID;
+- remembers when it was last used, written at most once a minute; it is revoked (never deleted) with
+  `POST /api/v1/organization/tokens/{tokenId}/revoke`.
+
+```sh
+curl -s -H "Authorization: Bearer $TOKEN" "$API/organization"
+curl -s -H "Authorization: Bearer $TOKEN" "$API/payments?limit=3"
+curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer plt_not-a-token" "$API/payments"   # 401
+curl -s -H "Authorization: Bearer $TOKEN" "$API/organization/members"                              # permission-denied
+```
+
+## The organization
+
+Organization data is always scoped to one organization: with a session, the one in the `Organization-Id` header, of which
+the person must be a member; with a token, the token's own. A person who is not a member of the organization gets the
+same 404 as for one that does not exist. `GET /api/v1/organization` answers the active organization with what the caller
+may do there (`permissions`).
+
+## Amounts, rates and dates
+
+- Amounts are JSON integers of the currency's minor unit: centavos for COP (`150000` is COP 1,500.00) and cents for USD.
+  Never a decimal: `10.5` where an integer is expected is refused. They go up to 999,999,999,999,999.
+- Rates are JSON integers in thousandths of a percent: `1200` is 1.2 %.
+- Instants are ISO 8601 in UTC with milliseconds, such as `2026-11-27T15:30:00.000Z`; a query parameter takes any ISO
+  8601 instant. A period is `[from, to)`: `from` included, `to` excluded. Colombia's time is UTC−5 (no daylight saving),
+  so a day of Medellín starts at 05:00 UTC.
+
+## Idempotency
+
+Writes take an `Idempotency-Key` header: 8 to 128 letters, digits, dots, underscores, colons or hyphens, bare or as a
+Structured Field string; a random UUID is usual. Writes that record money movements require it. Sending the same request
+again with the same key answers the first response again, byte for byte, with `Idempotent-Replayed: true`, and executes
+nothing; the same key with another request is `422 idempotency-key-reused`. Keys are compared within the organization and
+for the caller (the member, or the API token), and honoured for 24 hours.
+
+```sh
+CAFE_ACCOUNT=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/wallets?q=Manila" | grep -o '"account":{"id":"[^"]*"' | head -1 | cut -d'"' -f6)
+KEY=guide-hold-$(date +%s)
+for attempt in 1 2; do
+  curl -s -D - -o /dev/null -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H "Idempotency-Key: $KEY" \
+    -d "{\"accountId\":\"$CAFE_ACCOUNT\",\"amount\":100,\"currency\":\"COP\",\"expiresIn\":60,\"description\":\"Guide example\"}" \
+    "$API/holds" | grep -iE '^HTTP|^Location|^Idempotent-Replayed'
+done
+```
+
+The second answer repeats the first (the same `Location`) with `Idempotent-Replayed: true`: one hold of COP 1.00, which
+expires a minute later.
+
+## Pagination
+
+Long lists are paged by cursor, newest first unless an operation says otherwise: `limit` sets the page size (each
+operation documents its maximum), and an answer that has more carries `nextCursor`, passed back as `cursor` for the next
+page; the last page has none. A statement is paged the same way, oldest movement first. Seals page by number, with
+`nextBefore` passed back as `before`.
+
+```sh
+curl -s -H "Authorization: Bearer $TOKEN" "$API/payments?limit=2" | grep -o '"nextCursor":[^,}]*'
+```
+
+## Errors
+
+Every error is an RFC 9457 problem (`application/problem+json`) whose `type` ends in `#` and an identifier documented in
+[problems.md](problems.md); a client switches on that identifier, never on `title` or `detail`, which are plain English for
+developers. Some problems add members, such as `permission` on `permission-denied` or `pointer` on a field error.
+
+```sh
+curl -s -H "Authorization: Bearer $TOKEN" "$API/reports/trial-balance?currency=COP"   # invalid-parameter: it needs from
+```
+
+## Reports
+
+Three reports, in JSON to read and in CSV to download (`.csv` after the name of the report). They are management reports of
+this product, made with its example chart of accounts: not financial statements, not certificates, and not reports for any
+authority. A report covers at most 366 days and one answer at most 100,000 rows; past either, it is refused with a problem
+that names the limit.
+
+- `GET /api/v1/reports/statement?accountId=…` (or `walletId=…`) `&from=…&to=…`: the statement of an account, from the
+  movements projection. It says whether it is complete: only once the period has ended and the projection holds every
+  line of it, and the CSV of a complete period gives the same bytes every time.
+- `GET /api/v1/reports/trial-balance?currency=COP&from=…&to=…`: the trial balance, from the ledger, read in one snapshot,
+  with its three equalities and their numbers.
+- `GET /api/v1/reports/merchant-settlement?walletId=…&from=…&to=…`: a merchant's settlement, tied to the ledger by its
+  opening balance, what it adds, what it subtracts and its closing balance.
+
+```sh
+FROM=$(date -u -d "$(date +%Y-%m-01) 05:00" +%Y-%m-%dT%H:%M:%SZ)
+FLORES=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/wallets?q=Flores" | grep -o '"items":\[{"id":"[^"]*"' | cut -d'"' -f6)
+curl -s -H "Authorization: Bearer $TOKEN" "$API/reports/trial-balance?currency=COP&from=$FROM" | grep -o '"checks":.*'
+curl -s -H "Authorization: Bearer $TOKEN" "$API/reports/merchant-settlement?walletId=$FLORES&from=$FROM" | grep -o '"checks":\[[^]]*\]'
+curl -s -H "Authorization: Bearer $TOKEN" -o statement.csv "$API/reports/statement.csv?walletId=$FLORES&from=$FROM"
+```
+
+## The sealed ledger
+
+Every entry ends in one seal of its organization, and only in one. `GET /api/v1/seals` lists them, `GET
+/api/v1/seals/status` says how many entries wait for one and since when; owners and admins (and tokens with
+`seals.manage`) seal now with `POST /api/v1/seals` and verify the chain with `GET /api/v1/seals/verification`. Sealing
+leaves evidence of alteration: it shows later that a sealed entry did not change. It does not prevent changing it, it is
+not a digital signature, it carries no third party's timestamp nor any external anchor, and it does not detect someone who
+controls the database, rewrites the whole chain and is not faced with a copy of the last fingerprint. Each seal also leaves
+as an event of `ledger.seals.v1`, so that the last fingerprint is kept outside the database too.
+
+## Webhooks
+
+The events of payments, returns, refunds, payouts and reconciliation can be delivered to an address of the organization's,
+signed with a secret of that destination, at least once and in no particular order: a receiver is idempotent by the
+event's `id`. [webhooks.md](../events/webhooks.md) tells how to verify a delivery, and `GET /api/v1/webhooks/event-types`
+lists the types a destination may take.
+
+## What changes within /api/v1
+
+Within `/api/v1` nothing published is broken. A compatible change may happen at any time: a new operation, a new optional
+parameter or request field, a new field in an answer, a new value of an open list (an entry's kind, a problem type, a
+reason), a new header in an answer. Clients ignore fields they do not know and handle problem types they do not know as
+failures. An incompatible change is one an existing client would notice: removing or renaming an operation, a field, a
+parameter or a value; changing a field's type, meaning or unit; making something optional required; changing what a
+status code or a problem type means; or tightening what a token or a role may do without a new permission. Such a change
+needs a new version of the API, `/api/v2`, side by side with this one. Events follow their own rules, in
+[docs/events](../events/README.md#versions-and-compatibility).
+
+Clean up when done: revoke the token you created (panel, Tokens, or `POST /api/v1/organization/tokens/{id}/revoke` with
+the session) and remove the `jar` and `statement.csv` files.

@@ -1,6 +1,8 @@
 package com.iamcesarcuellar.ledger.payouts.web;
 
 import com.iamcesarcuellar.ledger.accounts.DocumentType;
+import com.iamcesarcuellar.ledger.common.ids.ActorKind;
+import com.iamcesarcuellar.ledger.common.ids.Actors;
 import com.iamcesarcuellar.ledger.accounts.WalletSummary;
 import com.iamcesarcuellar.ledger.payouts.BankAccountType;
 import com.iamcesarcuellar.ledger.payouts.BankReason;
@@ -51,7 +53,14 @@ public final class PayoutsResponses {
      */
     public record DestinationResponse(UUID id, UUID walletId, String bankCode, String bankName, BankAccountType accountType,
             String accountNumber, HolderResponse holder, DestinationStatus status, Instant createdAt, UUID createdBy,
-            Instant deactivatedAt, UUID deactivatedBy) {
+            ActorKind createdByKind, Instant deactivatedAt, UUID deactivatedBy, ActorKind deactivatedByKind) {
+
+        DestinationResponse(UUID id, UUID walletId, String bankCode, String bankName, BankAccountType accountType,
+                String accountNumber, HolderResponse holder, DestinationStatus status, Instant createdAt, UUID createdBy,
+                Instant deactivatedAt, UUID deactivatedBy) {
+            this(id, walletId, bankCode, bankName, accountType, accountNumber, holder, status, createdAt, createdBy,
+                    Actors.kindOf(createdBy), deactivatedAt, deactivatedBy, Actors.kindOf(deactivatedBy));
+        }
 
         static DestinationResponse of(Destination destination) {
             return destination == null ? null : new DestinationResponse(destination.id(), destination.walletId(),
@@ -81,7 +90,12 @@ public final class PayoutsResponses {
      * actor for what the bank answered).
      */
     public record StepResponse(PayoutStatus step, Instant at, UUID entryId, BankReason reason, CreditedTo creditedTo, UUID by,
-            UUID batchId, Integer batchNumber) {
+            ActorKind byKind, UUID batchId, Integer batchNumber) {
+
+        StepResponse(PayoutStatus step, Instant at, UUID entryId, BankReason reason, CreditedTo creditedTo, UUID by,
+                UUID batchId, Integer batchNumber) {
+            this(step, at, entryId, reason, creditedTo, by, Actors.kindOf(by), batchId, batchNumber);
+        }
     }
 
     /** What one transaction of the bank's files said of the payout, and what it did: applied, repeated, contradictory or waiting. */
@@ -105,8 +119,16 @@ public final class PayoutsResponses {
      */
     public record PayoutResponse(UUID id, PayoutStatus status, long amount, String currency, PayoutWalletResponse wallet,
             DestinationResponse destination, BankReason reason, CreditedTo creditedTo, Instant requestedAt, UUID requestedBy,
-            UUID batchId, Integer batchNumber, Integer batchPosition, List<StepResponse> steps, List<BankAnswerResponse> bankAnswers,
-            WaitingReturnResponse waitingReturn) {
+            ActorKind requestedByKind, UUID batchId, Integer batchNumber, Integer batchPosition, List<StepResponse> steps,
+            List<BankAnswerResponse> bankAnswers, WaitingReturnResponse waitingReturn) {
+
+        PayoutResponse(UUID id, PayoutStatus status, long amount, String currency, PayoutWalletResponse wallet,
+                DestinationResponse destination, BankReason reason, CreditedTo creditedTo, Instant requestedAt,
+                UUID requestedBy, UUID batchId, Integer batchNumber, Integer batchPosition, List<StepResponse> steps,
+                List<BankAnswerResponse> bankAnswers, WaitingReturnResponse waitingReturn) {
+            this(id, status, amount, currency, wallet, destination, reason, creditedTo, requestedAt, requestedBy,
+                    Actors.kindOf(requestedBy), batchId, batchNumber, batchPosition, steps, bankAnswers, waitingReturn);
+        }
 
         static PayoutResponse of(PayoutDetail detail) {
             Payout payout = detail.payout();
@@ -165,12 +187,14 @@ public final class PayoutsResponses {
      * payout in it has the bank's answer.
      */
     public record BatchResponse(UUID id, int number, BatchStatus status, Cutoff cutoff, Instant closedAt, UUID closedBy,
-            int payoutCount, long controlSum, String currency, BatchFileResponse file, Instant sentAt, String bankFileId,
-            int sendAttempts, Instant lastAttemptAt, String lastError, int statusQueries, Instant answeredAt) {
+            ActorKind closedByKind, int payoutCount, long controlSum, String currency, BatchFileResponse file, Instant sentAt,
+            String bankFileId, int sendAttempts, Instant lastAttemptAt, String lastError, int statusQueries,
+            Instant answeredAt) {
 
         static BatchResponse of(Batch batch) {
             return new BatchResponse(batch.id(), batch.number(), batch.status(), batch.cutoff(), batch.closedAt(),
-                    batch.closedBy(), batch.payoutCount(), batch.controlSum(), batch.currency(),
+                    batch.closedBy(), Actors.kindOf(batch.closedBy()), batch.payoutCount(), batch.controlSum(),
+                    batch.currency(),
                     new BatchFileResponse(batch.fileName(), batch.fileType(), batch.messageId(),
                             HexFormat.of().formatHex(batch.fileSha256()), batch.fileSize()),
                     batch.sentAt(), batch.bankFileId(), batch.sendAttempts(), batch.lastAttemptAt(), batch.lastError(),

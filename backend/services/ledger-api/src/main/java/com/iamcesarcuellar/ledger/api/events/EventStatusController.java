@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.api.events;
 
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.events.ConsumerLagStore;
 import com.iamcesarcuellar.ledger.common.events.ConsumerLagStore.PartitionLag;
 import com.iamcesarcuellar.ledger.common.events.EventCatalog;
@@ -69,6 +70,7 @@ public class EventStatusController {
 
     @GetMapping("/status")
     @Transactional(readOnly = true)
+    @RequiresPermission(Permission.EVENTS_VIEW)
     public EventStatusResponse status(ActiveOrganization active) {
         active.require(Permission.EVENTS_VIEW);
         Instant now = clock.instant();

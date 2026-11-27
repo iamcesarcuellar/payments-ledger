@@ -6,7 +6,9 @@ import {
   Check,
   ChevronsUpDown,
   CircleUser,
+  FileSpreadsheet,
   FlaskConical,
+  KeyRound,
   LayoutDashboard,
   ListTree,
   Lock,
@@ -15,6 +17,7 @@ import {
   Plus,
   Scale,
   ScrollText,
+  ShieldCheck,
   Users,
   Wallet,
   Webhook,
@@ -88,9 +91,24 @@ export function AppShell({ me }: { me: Me }) {
               {t('nav.reconciliation')}
             </SidebarLink>
           )}
+          {can('reports.view') && (
+            <SidebarLink to="/reports" icon={<FileSpreadsheet className="size-4" aria-hidden />}>
+              {t('nav.reports')}
+            </SidebarLink>
+          )}
+          {can('seals.view') && (
+            <SidebarLink to="/seals" icon={<ShieldCheck className="size-4" aria-hidden />}>
+              {t('nav.seals')}
+            </SidebarLink>
+          )}
           {can('webhooks.view') && (
             <SidebarLink to="/webhooks" icon={<Webhook className="size-4" aria-hidden />}>
               {t('nav.webhooks')}
+            </SidebarLink>
+          )}
+          {can('tokens.view') && (
+            <SidebarLink to="/tokens" icon={<KeyRound className="size-4" aria-hidden />}>
+              {t('nav.tokens')}
             </SidebarLink>
           )}
           <SidebarLink to="/organization" icon={<Users className="size-4" aria-hidden />}>

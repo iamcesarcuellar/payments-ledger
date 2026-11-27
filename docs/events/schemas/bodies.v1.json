@@ -577,6 +577,48 @@
         "proposedBy": { "$ref": "#/$defs/uuid" }
       },
       "additionalProperties": true
+    },
+    "sha256": {
+      "description": "A SHA-256 fingerprint, in lowercase hexadecimal.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "seal": {
+      "title": "Body of seal.created",
+      "description": "A seal of the organization's ledger (ADR 106 to 108): its number in the organization, the one before it, what it covers, its totals by currency, the SHA-256 of the digests of its entries in identifier order, and its fingerprint chained to the fingerprint of the seal before it. Its key is the organization.",
+      "type": "object",
+      "required": ["number", "previousNumber", "formatVersion", "sealedAt", "sealedBy", "sealedByKind", "entryCount",
+        "lineCount", "firstEntryId", "lastEntryId", "totals", "entriesSha256", "previousSha256", "sha256"],
+      "properties": {
+        "number": { "description": "Consecutive within the organization, from 1.", "type": "integer", "minimum": 1 },
+        "previousNumber": { "description": "The number of the seal before it; null for the first.", "type": ["integer", "null"] },
+        "formatVersion": { "description": "The version of the canonical form its digests follow: 1.", "type": "integer", "const": 1 },
+        "sealedAt": { "$ref": "#/$defs/instant" },
+        "sealedBy": { "description": "Who asked for it: the system actor (the nil UUID) for the worker's job, a person or an API token.", "$ref": "#/$defs/uuid" },
+        "sealedByKind": { "type": "string", "enum": ["system", "person", "token"] },
+        "entryCount": { "type": "integer", "minimum": 1, "maximum": 5000 },
+        "lineCount": { "type": "integer", "minimum": 2 },
+        "firstEntryId": { "$ref": "#/$defs/uuid" },
+        "lastEntryId": { "$ref": "#/$defs/uuid" },
+        "totals": {
+          "description": "What its entries move in each currency: debits equal credits.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["currency", "debits", "credits"],
+            "properties": {
+              "currency": { "$ref": "#/$defs/currency" },
+              "debits": { "type": "integer", "minimum": 1 },
+              "credits": { "type": "integer", "minimum": 1 }
+            },
+            "additionalProperties": true
+          }
+        },
+        "entriesSha256": { "$ref": "#/$defs/sha256" },
+        "previousSha256": { "anyOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      },
+      "additionalProperties": true
     }
   }
 }

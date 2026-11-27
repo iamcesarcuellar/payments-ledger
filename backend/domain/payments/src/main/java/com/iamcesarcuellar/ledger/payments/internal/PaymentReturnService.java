@@ -148,17 +148,17 @@ public class PaymentReturnService {
                 long net = charges.find(organizationId, paymentId).map(ChargeSet::net).orElse(payment.amount());
                 chargesAmount = payment.amount() - net;
                 if (payment.releaseHoldId() != null) {
-                    releaseSchedule(organizationId, payment.releaseHoldId(), active.userId());
+                    releaseSchedule(organizationId, payment.releaseHoldId(), active.actorId());
                 }
                 if (net > 0) {
                     Hold hold = holds.place(new NewHold(organizationId, payment.accountId(), net, "COP",
                             properties.returnHold(), "Return of the incoming payment from " + shorten(payment.debtorName()),
-                            active.userId(), new Origin(Origin.PAYMENT_RETURN, returnId)));
+                            active.actorId(), new Origin(Origin.PAYMENT_RETURN, returnId)));
                     holdId = hold.id();
                 }
             }
             PaymentReturn created = new PaymentReturn(returnId, organizationId, paymentId, payment.status(), payment.amount(),
-                    "COP", reason, ReturnStatus.PENDING, null, messageId(), requestKey, active.userId(), now, null, holdId,
+                    "COP", reason, ReturnStatus.PENDING, null, messageId(), requestKey, active.actorId(), now, null, holdId,
                     null, chargesAmount, null);
             returns.insert(created);
             events.returnChanged(created, payment);

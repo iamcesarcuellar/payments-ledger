@@ -33,11 +33,14 @@ public class OrganizationService {
         return memberships.findOrganizationsOf(userId);
     }
 
+    /** The active organization with the caller's role in it; for an API token, the role its creator holds now. */
     @Transactional(readOnly = true)
     public OrganizationMembershipView describe(ActiveOrganization active) {
         active.require(Permission.ORGANIZATION_VIEW);
-        return memberships.findOrganizationOf(active.userId(), active.organizationId())
+        OrganizationEntity organization = organizations.findById(active.organizationId())
                 .orElseThrow(IdentityProblems::organizationNotFound);
+        return new OrganizationMembershipView(organization.getId(), organization.getName(), active.role(),
+                organization.getCreatedAt());
     }
 
     /** Any user may create an organization; they become its owner. */

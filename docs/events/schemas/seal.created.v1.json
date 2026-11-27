@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/seal.created.v1.json",
+  "title": "seal.created, version 1",
+  "description": "A seal of an organization's ledger was made: what it covers and its fingerprints, so that the last fingerprint of every chain is also kept outside the database. Topic ledger.seals.v1, which never expires, keyed by the organization.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "seal.created" },
+        "schemaVersion": { "const": 1 },
+        "data": { "$ref": "bodies.v1.json#/$defs/seal" }
+      }
+    }
+  ]
+}
