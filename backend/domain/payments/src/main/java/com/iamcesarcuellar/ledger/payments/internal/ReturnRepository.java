@@ -22,7 +22,8 @@ public class ReturnRepository {
 
     private static final String SELECT = """
             SELECT id, organization_id, payment_id, from_status, amount, currency, reason, status, rejection_reason,
-                   rail_message_id, request_key, requested_by, requested_at, resolved_at, hold_id, entry_id
+                   rail_message_id, request_key, requested_by, requested_at, resolved_at, hold_id, entry_id,
+                   charges_amount, charges_entry_id
             FROM payments.payment_returns
             """;
 
@@ -34,7 +35,8 @@ public class ReturnRepository {
                 ReturnStatus.fromCode(rs.getString("status")), rejection == null ? null : StatusReason.fromCode(rejection),
                 rs.getString("rail_message_id"), rs.getString("request_key"), rs.getObject("requested_by", UUID.class),
                 PaymentsSql.instant(rs, "requested_at"), PaymentsSql.instant(rs, "resolved_at"),
-                rs.getObject("hold_id", UUID.class), rs.getObject("entry_id", UUID.class));
+                rs.getObject("hold_id", UUID.class), rs.getObject("entry_id", UUID.class), rs.getLong("charges_amount"),
+                rs.getObject("charges_entry_id", UUID.class));
     };
 
     private final JdbcClient jdbc;
@@ -85,9 +87,9 @@ public class ReturnRepository {
     public void insert(PaymentReturn paymentReturn) {
         jdbc.sql("""
                         INSERT INTO payments.payment_returns (id, organization_id, payment_id, from_status, amount, currency,
-                            reason, status, rail_message_id, request_key, requested_by, requested_at, hold_id)
+                            reason, status, rail_message_id, request_key, requested_by, requested_at, hold_id, charges_amount)
                         VALUES (:id, :organizationId, :paymentId, :fromStatus, :amount, :currency, :reason, 'pending',
-                            :messageId, :requestKey, :requestedBy, :requestedAt, :holdId)""")
+                            :messageId, :requestKey, :requestedBy, :requestedAt, :holdId, :chargesAmount)""")
                 .param("id", paymentReturn.id())
                 .param("organizationId", paymentReturn.organizationId())
                 .param("paymentId", paymentReturn.paymentId())
@@ -100,15 +102,23 @@ public class ReturnRepository {
                 .param("requestedBy", paymentReturn.requestedBy())
                 .param("requestedAt", PaymentsSql.timestamp(paymentReturn.requestedAt()))
                 .param("holdId", paymentReturn.holdId(), Types.OTHER)
+                .param("chargesAmount", paymentReturn.chargesAmount())
                 .update();
     }
 
-    public void completed(UUID returnId, UUID entryId, Instant now) {
+    /**
+     * Completed: {@code entryId} took the money back from where it waited (the capture of the wallet's hold, or the
+     * entry from 2600), empty when the wallet's net was zero; {@code chargesEntryId} gave back what the organization
+     * charged, empty when it charged nothing.
+     */
+    public void completed(UUID returnId, UUID entryId, UUID chargesEntryId, Instant now) {
         jdbc.sql("""
-                        UPDATE payments.payment_returns SET status = 'completed', entry_id = :entryId, resolved_at = :now
+                        UPDATE payments.payment_returns
+                        SET status = 'completed', entry_id = :entryId, charges_entry_id = :chargesEntryId, resolved_at = :now
                         WHERE id = :id AND status = 'pending'""")
                 .param("id", returnId)
-                .param("entryId", entryId)
+                .param("entryId", entryId, Types.OTHER)
+                .param("chargesEntryId", chargesEntryId, Types.OTHER)
                 .param("now", PaymentsSql.timestamp(now))
                 .update();
     }

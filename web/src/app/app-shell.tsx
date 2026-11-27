@@ -10,6 +10,7 @@ import {
   ListTree,
   Lock,
   LogOut,
+  Percent,
   Plus,
   ScrollText,
   Users,
@@ -35,7 +36,7 @@ export function AppShell({ me }: { me: Me }) {
 
   return (
     <div className="flex min-h-screen">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-neutral-200 bg-white">
+      <aside className="flex w-64 shrink-0 flex-col border-r border-neutral-200 bg-white print:hidden">
         <div className="px-5 pt-5 pb-4 text-sm font-semibold tracking-tight text-neutral-900">{t('app.name')}</div>
         <div className="px-3">
           <OrganizationSwitcher />
@@ -69,6 +70,11 @@ export function AppShell({ me }: { me: Me }) {
               {t('nav.payments')}
             </SidebarLink>
           )}
+          {can('pricing.view') && (
+            <SidebarLink to="/pricing" icon={<Percent className="size-4" aria-hidden />}>
+              {t('nav.pricing')}
+            </SidebarLink>
+          )}
           <SidebarLink to="/organization" icon={<Users className="size-4" aria-hidden />}>
             {t('nav.organization')}
           </SidebarLink>
@@ -82,7 +88,7 @@ export function AppShell({ me }: { me: Me }) {
         </div>
       </aside>
       <main className="min-w-0 flex-1">
-        <div className="mx-auto max-w-5xl px-8 py-10">
+        <div className="mx-auto max-w-5xl px-8 py-10 print:max-w-none print:px-0 print:py-0">
           <Outlet />
         </div>
       </main>

@@ -8,11 +8,19 @@ import com.iamcesarcuellar.ledger.common.ids.Actors;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.ledger.Entry;
 import com.iamcesarcuellar.ledger.ledger.EntryKind;
+import com.iamcesarcuellar.ledger.ledger.Hold;
+import com.iamcesarcuellar.ledger.ledger.Holds;
 import com.iamcesarcuellar.ledger.ledger.Ledger;
 import com.iamcesarcuellar.ledger.ledger.NewEntry;
+import com.iamcesarcuellar.ledger.ledger.NewHold;
 import com.iamcesarcuellar.ledger.ledger.NewLine;
 import com.iamcesarcuellar.ledger.ledger.Origin;
 import com.iamcesarcuellar.ledger.ledger.Side;
+import com.iamcesarcuellar.ledger.pricing.Charge;
+import com.iamcesarcuellar.ledger.pricing.ChargeSet;
+import com.iamcesarcuellar.ledger.pricing.Charges;
+import com.iamcesarcuellar.ledger.pricing.PaymentToCharge;
+import com.iamcesarcuellar.ledger.pricing.Rail;
 import com.iamcesarcuellar.ledger.payments.PaymentStatus;
 import com.iamcesarcuellar.ledger.payments.PaymentsProblems;
 import com.iamcesarcuellar.ledger.payments.StatusReason;
@@ -25,6 +33,7 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -40,9 +49,11 @@ import org.springframework.transaction.annotation.Transactional;
  *       rejected with its reason. The same order again (the rail's transaction identifier with the same content)
  *       answers the same decision and changes nothing; the identifier with other content is AM05.</li>
  *   <li>Only the rail's word that it settled credits the money: one entry of kind incoming_payment debits the
- *       rail's clearing account (1100) and credits the wallet, in the transaction that leaves the payment
- *       completed. If the wallet no longer takes it, the entry credits 2600 and the payment is unapplied. If the
- *       rail says it did not settle, the payment fails with no entry.</li>
+ *       rail's clearing account (1100) and credits the wallet, and takes from the wallet what a merchant pays (its
+ *       fee, the VAT on it and its withholdings), in the transaction that leaves the payment completed; a merchant's
+ *       release schedule may then keep the net apart in a hold until its date. If the wallet no longer takes it, the
+ *       entry credits 2600 and the payment is unapplied. If the rail says it did not settle, the payment fails with
+ *       no entry.</li>
  *   <li>Each answer of the rail has one effect: the payment's row is locked first and its status decides; a
  *       repeated notice finds the payment resolved and changes nothing, and the ledger keeps one entry per payment
  *       anyway (a unique index).</li>
@@ -63,19 +74,23 @@ public class IncomingPaymentService {
     private final WalletDirectory wallets;
     private final SystemAccounts systemAccounts;
     private final Ledger ledger;
+    private final Holds holds;
+    private final Charges charges;
     private final PaymentsMetrics metrics;
     private final PaymentsProperties properties;
     private final ObservationRegistry observations;
     private final Clock clock;
 
     public IncomingPaymentService(PaymentRepository payments, KeyRepository keys, WalletDirectory wallets,
-            SystemAccounts systemAccounts, Ledger ledger, PaymentsMetrics metrics, PaymentsProperties properties,
-            ObservationRegistry observations, Clock clock) {
+            SystemAccounts systemAccounts, Ledger ledger, Holds holds, Charges charges, PaymentsMetrics metrics,
+            PaymentsProperties properties, ObservationRegistry observations, Clock clock) {
         this.payments = payments;
         this.keys = keys;
         this.wallets = wallets;
         this.systemAccounts = systemAccounts;
         this.ledger = ledger;
+        this.holds = holds;
+        this.charges = charges;
         this.metrics = metrics;
         this.properties = properties;
         this.observations = observations;
@@ -107,7 +122,7 @@ public class IncomingPaymentService {
                             order.creditorAccount(), blank(order.debtorName()), order.debtorAccount(),
                             blank(order.debtorParticipant()), order.reference(), wallet == null ? null : wallet.id(),
                             wallet == null ? null : wallet.accountId(), PaymentStatus.RECEIVED, null, order.orderedAt(), now,
-                            null, null, null, null, null);
+                            null, null, null, null, null, null, null);
                     if (!payments.insertReceived(payment)) {
                         return repeated(payments.findByTransaction(organizationId, order.transactionId()).orElseThrow(), order);
                     }
@@ -179,28 +194,60 @@ public class IncomingPaymentService {
     }
 
     /**
-     * One entry for what the rail settled: the rail's clearing account (1100) to the wallet, or to 2600 when the
-     * wallet no longer takes it. The wallet's status is read here, before the ledger locks its balance; if the
-     * wallet closes in between, the ledger refuses the entry, this transaction rolls back, and the worker applies
-     * the rail's answer again later, this time into 2600.
+     * One entry for what the rail settled. Into an active wallet: the rail's clearing account (1100) debited and the
+     * wallet credited with the whole amount, and, for each charge the payment pays (ADR 52), the wallet debited and
+     * the charge's account credited (the fee to 4100, its VAT to 2400, each withholding to 2500), a charge of zero
+     * leaving no line; the charges are computed and written by pricing with the prices in force now, in this same
+     * transaction, after the payment's lock (ADR 49, 50). Then, if the merchant's release schedule keeps the net apart,
+     * a hold of the net that comes from this payment and expires at its release date (ADR 54). Into 2600 when the
+     * wallet no longer takes it: no charges and no schedule. The wallet's status is read here, before the ledger locks
+     * its balance; if the wallet closes in between, the ledger refuses the entry, this transaction rolls back, and the
+     * worker applies the rail's answer again later, this time into 2600.
      */
     private void credit(IncomingPayment payment) {
         UUID organizationId = payment.organizationId();
         WalletSummary wallet = wallets.find(organizationId, payment.walletId()).orElseThrow();
-        boolean applies = wallet.isActive();
         UUID clearing = systemAccount(organizationId, AccountPurpose.RAIL_CLEARING);
-        UUID destination = applies ? payment.accountId() : systemAccount(organizationId, AccountPurpose.INCOMING_PAYMENTS_TO_RETURN);
-        String description = applies
-                ? "Incoming payment from " + shorten(payment.debtorName())
-                : "Incoming payment from " + shorten(payment.debtorName()) + ", to return: the wallet was closed";
-        Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.INCOMING_PAYMENT, description, Actors.SYSTEM,
-                new Origin(Origin.INCOMING_PAYMENT, payment.id()),
-                List.of(new NewLine(clearing, Side.DEBIT, payment.amount(), COP),
-                        new NewLine(destination, Side.CREDIT, payment.amount(), COP))));
-        Instant now = after(payment.decidedAt());
-        PaymentStatus outcome = applies ? PaymentStatus.COMPLETED : PaymentStatus.UNAPPLIED;
-        payments.settled(payment.id(), outcome, entry.id(), now);
-        metrics.resolved(outcome, null, payment.orderedAt(), now);
+        Origin origin = new Origin(Origin.INCOMING_PAYMENT, payment.id());
+        if (!wallet.isActive()) {
+            Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.INCOMING_PAYMENT,
+                    "Incoming payment from " + shorten(payment.debtorName()) + ", to return: the wallet was closed",
+                    Actors.SYSTEM, origin,
+                    List.of(new NewLine(clearing, Side.DEBIT, payment.amount(), COP),
+                            new NewLine(systemAccount(organizationId, AccountPurpose.INCOMING_PAYMENTS_TO_RETURN),
+                                    Side.CREDIT, payment.amount(), COP))));
+            Instant now = after(payment.decidedAt());
+            payments.settled(payment.id(), PaymentStatus.UNAPPLIED, entry.id(), now, null, null);
+            metrics.resolved(PaymentStatus.UNAPPLIED, null, payment.orderedAt(), now);
+            return;
+        }
+        ChargeSet charged = charges.charge(new PaymentToCharge(organizationId, payment.id(), wallet.id(), Rail.INSTANT,
+                payment.amount(), COP, payment.decidedAt()));
+        List<NewLine> lines = new ArrayList<>(2 + 2 * charged.charges().size());
+        lines.add(new NewLine(clearing, Side.DEBIT, payment.amount(), COP));
+        lines.add(new NewLine(payment.accountId(), Side.CREDIT, payment.amount(), COP));
+        for (Charge charge : charged.charges()) {
+            if (charge.amount() > 0) {
+                lines.add(new NewLine(payment.accountId(), Side.DEBIT, charge.amount(), COP));
+                lines.add(new NewLine(systemAccount(organizationId, charge.concept().account()), Side.CREDIT,
+                        charge.amount(), COP));
+            }
+        }
+        Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.INCOMING_PAYMENT,
+                "Incoming payment from " + shorten(payment.debtorName()), Actors.SYSTEM, origin, lines));
+        Instant creditedAt = charged.creditedAt();
+        UUID releaseHoldId = null;
+        Instant availableAt = creditedAt;
+        if (charged.net() > 0 && !charged.releaseDelay().isZero()) {
+            Hold held = holds.place(new NewHold(organizationId, payment.accountId(), charged.net(), COP,
+                    charged.releaseDelay(), "Release schedule of the incoming payment from " + shorten(payment.debtorName()),
+                    Actors.SYSTEM, origin));
+            releaseHoldId = held.id();
+            availableAt = held.expiresAt();
+            metrics.releaseHold("placed");
+        }
+        payments.settled(payment.id(), PaymentStatus.COMPLETED, entry.id(), creditedAt, releaseHoldId, availableAt);
+        metrics.resolved(PaymentStatus.COMPLETED, null, payment.orderedAt(), creditedAt);
     }
 
     private void fail(IncomingPayment payment, StatusReason reason) {

@@ -20,6 +20,7 @@ public final class HoldProblems {
     public static final String CAPTURE_EXCEEDS_HOLD = "capture-exceeds-hold";
     public static final String CAPTURE_DESTINATIONS_MISMATCH = "capture-destinations-mismatch";
     public static final String HOLD_EXPIRY_OUT_OF_RANGE = "hold-expiry-out-of-range";
+    public static final String HOLD_FROM_OPERATION = "hold-from-operation";
 
     /** Why an account takes no holds: the {@code reason} member of account-takes-no-holds. */
     public enum NotHoldable {
@@ -101,6 +102,19 @@ public final class HoldProblems {
                 .with("captured", captured)
                 .with("destinations", destinations)
                 .with("difference", destinations - captured);
+    }
+
+    /**
+     * The hold comes from an operation (a return, a payment's release schedule): only the module that placed it
+     * captures or releases it, and the worker still releases it at its expiry (ADR 57).
+     */
+    public static ApiProblem holdFromOperation(UUID holdId, Origin origin) {
+        return new ApiProblem(HttpStatus.CONFLICT, HOLD_FROM_OPERATION, "Hold resolved by its operation",
+                "The hold comes from an operation (" + origin.type() + "), which captures or releases it; it is not "
+                        + "resolved by hand. It is released at its expiry if nothing resolves it before.")
+                .with("holdId", holdId)
+                .with("originType", origin.type())
+                .with("originId", origin.id());
     }
 
     public static ApiProblem holdExpiryOutOfRange() {

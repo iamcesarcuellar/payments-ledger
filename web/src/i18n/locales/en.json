@@ -42,6 +42,7 @@
     "entries": "Entries",
     "holds": "Holds",
     "payments": "Payments",
+    "pricing": "Pricing",
     "simulator": "Simulator"
   },
   "organizationSwitcher": {
@@ -57,7 +58,7 @@
   "home": {
     "title": "Overview",
     "emptyTitle": "Where to look",
-    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, Entries every movement of money, Holds the money set aside until it is captured or released, Payments what arrived through the instant-payment rail, and Simulator the simulated rail itself.",
+    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, Entries every movement of money, Holds the money set aside until it is captured or released, Payments what arrived through the instant-payment rail, Pricing what those payments are charged and withheld, and Simulator the simulated rail itself.",
     "yourRole": "Your role"
   },
   "noOrganization": {
@@ -361,7 +362,16 @@
     "rail-qr-code-invalid": "That content is not a QR code of the simulated rail that can be paid.",
     "rail-end-to-end-id-reused": "That end-to-end identifier was used already with other content.",
     "rail-fault-not-found": "The simulated rail has no fault of that kind.",
-    "rail-key-taken": "That key belongs to another account in the directory."
+    "rail-key-taken": "That key belongs to another account in the directory.",
+    "hold-from-operation": "This hold comes from an operation, which resolves it: it is not captured or released by hand.",
+    "entry-from-operation": "An operation recorded this entry, and only that operation undoes it: it is not reversed by hand.",
+    "withholding-rule-not-found": "That withholding rule does not exist in this organization.",
+    "withholding-agent-required": "The organization’s details as withholding agent are not saved yet; they are saved under Pricing. Rules are switched on, and withholding summaries made, only once they exist.",
+    "withholding-rates-exceed-total": "The rates of the rules that are on would add up to more than 100 %.",
+    "too-many-withholding-rules": "At most 10 withholding rules can be on at once.",
+    "release-delay-out-of-range": "A release delay is either available at once or from 1 minute to 30 days.",
+    "wallet-not-a-merchant": "Pricing exceptions and withholding summaries are for merchant wallets only.",
+    "merchant-document-required": "The merchant has no identity document yet, and a withholding summary needs one. It is given in the Holder’s document card of the wallet."
   },
   "notFound": {
     "title": "Page not found",
@@ -441,7 +451,8 @@
     "openHold": "Open the hold",
     "paymentNote": "This entry records what the instant-payment rail settled for an incoming payment.",
     "openPayment": "Open the payment",
-    "paymentReturnNote": "This entry gives back, through the rail, a payment that its wallet could no longer take.",
+    "paymentReturnNote": "This entry gives back, through the rail, what a return took back from the organization’s accounts: a payment its wallet could no longer take, or the charges a payment paid.",
+    "operationNote": "An operation recorded this entry, and only that operation undoes it: it is not reversed by hand.",
     "lines": "Lines",
     "linesHint": "Each line is in its account’s currency. In every currency, debits equal credits.",
     "columns": {
@@ -536,6 +547,12 @@
     "dueNote": "Its expiry has come: it can no longer be captured, and its amount will be available again within seconds.",
     "capturedNote": "An entry moved the captured amount out of the account.",
     "openEntry": "Open the capture entry",
+    "originNotes": {
+      "incoming_payment": "This hold is the release schedule of an incoming payment: it sets the payment’s net apart until it becomes available. Its operation resolves it, and the worker releases it at its expiry; it is not captured or released by hand.",
+      "payment_return": "This hold sets apart the money of a payment’s return. Its operation resolves it, and the worker releases it at its expiry; it is not captured or released by hand.",
+      "other": "This hold comes from an operation, which resolves it, and the worker releases it at its expiry; it is not captured or released by hand."
+    },
+    "openPayment": "Open the payment",
     "amounts": "Amounts",
     "amountsHint": "What the hold set aside, what its capture moved out of the account, and what became available again.",
     "held": "Held",
@@ -702,8 +719,10 @@
     "returnRejection": "Why the rail rejected it",
     "returnHold": "Money set apart",
     "returnEntry": "Entry",
+    "returnCharges": "Charges given back",
+    "returnChargesEntry": "Entry of the charges",
     "returnFormTitle": "Return the payment",
-    "returnFormHint_completed": "The whole amount goes back to the payer through the rail, once. It is set apart in the wallet first; if the wallet no longer has it available, nothing is sent.",
+    "returnFormHint_completed": "The whole amount goes back to the payer through the rail, once. The wallet gives back the net it received, which is set apart first: if it is no longer available, nothing is sent. The organization gives back what it charged.",
     "returnFormHint_unapplied": "The whole amount, waiting in account 2600, goes back to the payer through the rail, once.",
     "returnConfirm": "Return the whole payment to its payer through the rail? A payment is returned only once.",
     "returnSubmit": "Return the payment",
@@ -899,5 +918,255 @@
       "none": "No key registered yet.",
       "participant": "{{name}} · {{id}}"
     }
+  },
+  "rates": {
+    "percent": "{{rate}} %"
+  },
+  "delays": {
+    "atOnce": "Available at once",
+    "minutes_one": "{{value}} minute",
+    "minutes_other": "{{value}} minutes",
+    "hours_one": "{{value}} hour",
+    "hours_other": "{{value}} hours",
+    "days_one": "{{value}} day",
+    "days_other": "{{value}} days",
+    "seconds_one": "{{value}} second",
+    "seconds_other": "{{value}} seconds"
+  },
+  "delayForm": {
+    "length": "Delay",
+    "unit": "Unit",
+    "units": {
+      "minutes": "Minutes",
+      "hours": "Hours",
+      "days": "Days"
+    },
+    "atOnce": "Available at once",
+    "hint": "A whole number of minutes, hours or days, from 1 minute to 30 days in all; or available at once."
+  },
+  "tariffs": {
+    "rateAndFixed": "{{rate}} + {{fixed}} per payment",
+    "rateOnly": "{{rate}} per payment",
+    "fixedOnly": "{{fixed}} per payment",
+    "minimumAndMaximum": "Minimum {{minimum}} · maximum {{maximum}}",
+    "minimum": "Minimum {{minimum}}",
+    "maximum": "Maximum {{maximum}}",
+    "none": "No fee"
+  },
+  "tariffForm": {
+    "rate": "Rate %",
+    "rateHint": "Of the payment’s amount, with a dot before up to three decimals, such as 1.2. It may be zero.",
+    "ratePlaceholder": "0.0",
+    "fixedAmount": "Fixed amount {{currency}}",
+    "fixedAmountHint": "Per payment, with a dot before the centavos, such as 300.00. Empty for none.",
+    "minimumAmount": "Minimum {{currency}}",
+    "maximumAmount": "Maximum {{currency}}",
+    "limitHint": "Optional. The fee is kept within the minimum and the maximum.",
+    "amountPlaceholder": "0.00",
+    "limitsCrossed": "The minimum may not be above the maximum.",
+    "submit": "Save the tariff"
+  },
+  "pricing": {
+    "title": "Pricing",
+    "description": "What incoming payments through the instant-payment rail are charged and withheld, and when their money becomes available to merchants. Each setting keeps its history of versions.",
+    "taxNote": "Every rate here is configurable, VAT included, and may be zero. Whether a fee is taxed, excluded or exempt, and which withholdings apply, are each organization’s own tax decisions.",
+    "inForce": "In force",
+    "since": "Since {{date}}",
+    "versionHint": "It applies to payments credited from the moment it is saved; payments credited before keep what applied to them.",
+    "history": {
+      "title": "History",
+      "effectiveFrom": "Effective from",
+      "value": "Value",
+      "by": "By",
+      "showAll": "Show all {{count}}",
+      "showFewer": "Show fewer"
+    },
+    "fee": {
+      "title": "Fee on incoming payments",
+      "hint": "What each incoming payment through the instant-payment rail pays when it is credited, unless its merchant has an exception: a rate of its amount, rounded half up, plus a fixed amount, kept within the minimum and the maximum when they are set.",
+      "removed": "No fee from this date",
+      "change": "New tariff",
+      "formTitle": "New tariff",
+      "remove": "Remove the fee",
+      "removing": "Removing…",
+      "removeConfirm": "Remove the fee? Incoming payments credited from now on will pay none, except those of merchants with an exception of their own."
+    },
+    "vat": {
+      "title": "VAT on the fee",
+      "hint": "The VAT rate charged on each fee. It may be zero; while no rate is set, no VAT is charged.",
+      "none": "No rate set",
+      "change": "New rate",
+      "formTitle": "New VAT rate",
+      "rate": "Rate %",
+      "rateHint": "Of the fee, with a dot before up to three decimals, such as 19. It may be zero.",
+      "submit": "Save the rate"
+    },
+    "withholdings": {
+      "title": "Withholdings",
+      "hint": "Each rule that is on withholds its rate of the payment’s amount. When the charges do not fit in a payment, the withholdings go first, from the oldest rule, and the fee shrinks, with its VAT, to fit in what is left.",
+      "limits": "Rules on: {{on}} of at most {{max}}. Their rates add up to {{rate}}, of at most {{maxRate}}.",
+      "agentRequired": "Rules can be switched on only once the withholding agent’s details are saved, further down this page.",
+      "none": "No withholding rule yet.",
+      "columns": {
+        "tax": "Tax",
+        "name": "Name",
+        "rate": "Rate",
+        "status": "Status",
+        "since": "Since",
+        "details": "Details"
+      },
+      "on": "On",
+      "off": "Off",
+      "details": "Details",
+      "detailsOf": "Details of {{name}}",
+      "versionValue": "{{name}} · {{rate}} · {{status}}",
+      "new": "New rule",
+      "form": {
+        "tax": "Tax",
+        "taxHint": "The label the rule carries on withholding summaries. It does not change.",
+        "name": "Name",
+        "nameHint": "As withholding summaries show it.",
+        "rate": "Rate %",
+        "rateHint": "Of the payment’s amount, from 0.001 to 100, with a dot before up to three decimals.",
+        "enabled": "On"
+      },
+      "create": {
+        "title": "New rule",
+        "hint": "Rules apply in the order they were created, so a new rule comes last.",
+        "submit": "Create the rule"
+      },
+      "change": {
+        "title": "Change this rule",
+        "hint": "A new version applies to payments credited from the moment it is saved. The rule keeps its tax.",
+        "submit": "Save the change"
+      }
+    },
+    "release": {
+      "title": "Release schedule",
+      "hint": "How long the net of an incoming payment stays set apart in a merchant’s wallet before it becomes available, unless the merchant has an exception.",
+      "change": "New schedule",
+      "formTitle": "New release schedule",
+      "submit": "Save the schedule"
+    },
+    "agent": {
+      "title": "Withholding agent",
+      "hint": "The organization’s details as withholding agent, as withholding summaries show them.",
+      "none": "No details yet. Withholding rules can be switched on once they are saved.",
+      "legalName": "Legal name",
+      "nit": "NIT",
+      "nitHint": "The number and its check digit, as in 900123456-7.",
+      "address": "Address",
+      "city": "City",
+      "since": "In force since",
+      "add": "Add the details",
+      "change": "Change the details",
+      "formTitle": "Withholding agent’s details",
+      "formHint": "They are kept as a new version; the earlier ones stay in the history.",
+      "submit": "Save the details",
+      "versionValue": "{{legalName}} · NIT {{nit}}"
+    }
+  },
+  "merchantPricing": {
+    "title": "Pricing for this merchant",
+    "hint": "What incoming payments credited to this wallet pay, and when their net becomes available. An exception replaces the organization’s default for this merchant only.",
+    "appliesNow": "Applies now",
+    "setBy": "Set by",
+    "exceptionHistory": "Exception history",
+    "backToDefault": "Back to the organization’s default",
+    "formHint": "It replaces the organization’s default for this merchant’s payments credited from the moment it is saved.",
+    "removing": "Removing…",
+    "fee": {
+      "title": "Fee",
+      "set": "Set an exception",
+      "change": "New exception",
+      "formTitle": "Fee exception for this merchant",
+      "remove": "Remove the exception",
+      "removeConfirm": "Remove this merchant’s fee exception? Its payments credited from now on will pay the organization’s default."
+    },
+    "release": {
+      "title": "Release schedule",
+      "set": "Set an exception",
+      "change": "New exception",
+      "formTitle": "Release exception for this merchant",
+      "submit": "Save the exception",
+      "remove": "Remove the exception",
+      "removeConfirm": "Remove this merchant’s release exception? Its payments credited from now on will follow the organization’s default."
+    }
+  },
+  "pricingSources": {
+    "merchant": "This merchant’s exception",
+    "organization": "The organization’s default",
+    "none": "Nothing set"
+  },
+  "withholdingTaxes": {
+    "income": "Income tax",
+    "vat": "VAT",
+    "ica": "ICA"
+  },
+  "chargeConcepts": {
+    "fee": "Fee",
+    "vat": "VAT on the fee",
+    "withholding": "Withholding: {{name}}"
+  },
+  "charges": {
+    "title": "Breakdown",
+    "hint": "What the payment was charged when it was credited, in the order the charges were applied, and the net its wallet received.",
+    "columns": {
+      "concept": "Concept",
+      "rate": "Rate",
+      "base": "Base",
+      "amount": "Amount"
+    },
+    "paymentAmount": "Amount of the payment",
+    "rateAndFixed": "{{rate}} + {{fixed}}",
+    "cut": "Cut to fit the payment: it came to {{amount}}.",
+    "charged": "Total charged",
+    "net": "Net to the wallet",
+    "available": "Net available",
+    "availableAtOnce": "At once, when it was credited",
+    "availableFrom": "From {{date}}, {{delay}} after it was credited",
+    "releaseHold": "Release schedule",
+    "entry": "Entry",
+    "undoneNote": "The return undid these charges on {{date}}."
+  },
+  "withholdingSummary": {
+    "title": "Withholding summary",
+    "hint": "What was withheld from this merchant’s incoming payments in a taxable year, by rule. Payments count by the day they were credited, in Colombia time; returned payments do not count.",
+    "year": "Taxable year",
+    "printView": "Print view",
+    "empty": "Nothing was withheld from this merchant’s payments in {{year}}.",
+    "columns": {
+      "tax": "Tax",
+      "concept": "Concept",
+      "rate": "Rate",
+      "payments": "Payments",
+      "base": "Base",
+      "withheld": "Withheld"
+    },
+    "total": "Total",
+    "totalsHint": "The total counts each payment once, even when several rules withheld from it."
+  },
+  "paymentConcepts": {
+    "incoming_instant_payments": "Incoming payments through the instant-payment rail"
+  },
+  "certificate": {
+    "back": "Back to the wallet",
+    "print": "Print",
+    "title": "Withholding summary · taxable year {{year}}",
+    "generatedAt": "Generated on {{date}}",
+    "agent": "Withholding agent",
+    "legalName": "Legal name",
+    "nit": "NIT",
+    "address": "Address",
+    "merchant": "Merchant",
+    "name": "Name",
+    "documentType": "Document",
+    "documentNumber": "Number",
+    "year": "Taxable year",
+    "city": "City where the withholdings were made",
+    "concept": "Concept of the payments",
+    "withholdings": "Withholdings",
+    "legalNote": "This summary gathers the data that article 381 of the Estatuto Tributario lists for a certificate of withholding on concepts other than employment. It carries no signature and is not by itself a certificate with legal value; issuing certificates is each organization’s obligation.",
+    "syntheticNote": "Generated with synthetic data."
   }
 }

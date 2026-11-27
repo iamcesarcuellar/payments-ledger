@@ -21,7 +21,10 @@ import { problemMessage } from '@/lib/problems'
 import { queryKeys, useEntry, useMembers } from '@/lib/queries'
 import type { Entry, Organization } from '@/lib/types'
 
-/** One journal entry: its lines in debit and credit columns, its totals per currency and its reversal. */
+/**
+ * One journal entry: its lines in debit and credit columns, its totals per currency and its reversal. Only an
+ * entry the API reverses by hand offers the action; one an operation recorded says that only its operation undoes it.
+ */
 export function EntryPage() {
   const { entryId = '' } = useParams()
   const { active } = useActiveOrganization()
@@ -78,7 +81,12 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
   }
 
   const data = entry.data
-  const reversible = canRecord && data.kind !== 'reversal' && data.reversedBy === null
+  const reversible = canRecord && data.reversible
+  const operationOnly =
+    !data.reversible &&
+    data.reversedBy === null &&
+    data.reverses === null &&
+    (data.kind === 'incoming_payment' || data.kind === 'payment_return' || data.kind === 'hold_capture')
   const currencies = [...new Set(data.lines.map((line) => line.currency))].sort()
   const sideTotal = (currency: string, side: 'debit' | 'credit') =>
     data.lines
@@ -136,6 +144,11 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
       {data.origin?.type === 'payment_return' && (
         <div className="mt-4">
           <Alert>{t('entry.paymentReturnNote')}</Alert>
+        </div>
+      )}
+      {operationOnly && (
+        <div className="mt-4">
+          <Alert>{t('entry.operationNote')}</Alert>
         </div>
       )}
       {data.reverses !== null && (

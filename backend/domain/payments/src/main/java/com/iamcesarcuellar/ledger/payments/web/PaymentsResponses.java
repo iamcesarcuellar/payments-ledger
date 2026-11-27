@@ -12,6 +12,10 @@ import com.iamcesarcuellar.ledger.payments.internal.PaymentQueryService.PaymentD
 import com.iamcesarcuellar.ledger.payments.internal.PaymentReturn;
 import com.iamcesarcuellar.ledger.payments.internal.QrService.QrCode;
 import com.iamcesarcuellar.ledger.payments.internal.WalletKey;
+import com.iamcesarcuellar.ledger.pricing.Charge;
+import com.iamcesarcuellar.ledger.pricing.ChargeConcept;
+import com.iamcesarcuellar.ledger.pricing.ChargeSet;
+import com.iamcesarcuellar.ledger.pricing.WithholdingTax;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -43,18 +47,52 @@ public final class PaymentsResponses {
     }
 
     /**
-     * The return of a payment. {@code holdId} names the hold that kept a completed payment's money apart;
-     * {@code entryId} the entry that gave it back; {@code rejectionReason} why the rail refused it.
+     * The return of a payment, whole. {@code holdId} names the hold that kept the net of a completed payment apart
+     * (none when the net was zero) and {@code entryId} the entry that took it back to the rail (or, for an unapplied
+     * payment, the entry from 2600); {@code chargesAmount} is what the organization gives back of what it charged,
+     * and {@code chargesEntryId} the entry that gives it back; {@code rejectionReason} says why the rail refused it.
      */
     public record ReturnResponse(UUID id, ReturnStatus status, ReturnReason reason, long amount, String currency,
             Instant requestedAt, UUID requestedBy, Instant resolvedAt, StatusReason rejectionReason, UUID holdId,
-            UUID entryId) {
+            UUID entryId, long chargesAmount, UUID chargesEntryId) {
 
         static ReturnResponse of(PaymentReturn paymentReturn) {
             return paymentReturn == null ? null : new ReturnResponse(paymentReturn.id(), paymentReturn.status(),
                     paymentReturn.reason(), paymentReturn.amount(), paymentReturn.currency(), paymentReturn.requestedAt(),
                     paymentReturn.requestedBy(), paymentReturn.resolvedAt(), paymentReturn.rejectionReason(),
-                    paymentReturn.holdId(), paymentReturn.entryId());
+                    paymentReturn.holdId(), paymentReturn.entryId(), paymentReturn.chargesAmount(),
+                    paymentReturn.chargesEntryId());
+        }
+    }
+
+    /**
+     * One charge of a payment, as it was written when the payment was credited: a fee, the VAT on the fee, or a
+     * withholding (with its tax and the rule's name). Rates are thousandths of a percent; {@code calculatedAmount} is
+     * what the rate gave and {@code amount} what was charged, less when the charges did not fit in the payment.
+     */
+    public record ChargeResponse(int number, ChargeConcept concept, WithholdingTax tax, String name, long base, int rate,
+            Long fixedAmount, Long minimumAmount, Long maximumAmount, long calculatedAmount, long amount, UUID versionId,
+            UUID ruleId) {
+
+        static ChargeResponse of(Charge charge) {
+            return new ChargeResponse(charge.number(), charge.concept(), charge.tax(), charge.name(), charge.base(),
+                    charge.rate(), charge.fixedAmount(), charge.minimumAmount(), charge.maximumAmount(),
+                    charge.calculatedAmount(), charge.amount(), charge.versionId(), charge.ruleId());
+        }
+    }
+
+    /**
+     * What a payment credited to a wallet was charged: {@code amount} equals {@code net} plus {@code charged}. Its net
+     * stays apart for {@code releaseDelaySeconds} (zero: available at once). {@code undoneAt} and {@code undoneBy} (the
+     * return) are set when a completed return undid the charges.
+     */
+    public record PaymentChargesResponse(long amount, long charged, long net, String currency, Instant creditedAt,
+            long releaseDelaySeconds, List<ChargeResponse> items, Instant undoneAt, UUID undoneBy) {
+
+        static PaymentChargesResponse of(ChargeSet set) {
+            return set == null ? null : new PaymentChargesResponse(set.amount(), set.charged(), set.net(), set.currency(),
+                    set.creditedAt(), set.releaseDelay().toSeconds(), set.charges().stream().map(ChargeResponse::of).toList(),
+                    set.undoneAt(), set.undoneBy());
         }
     }
 
@@ -62,12 +100,16 @@ public final class PaymentsResponses {
      * An incoming payment. {@code amount} is empty only when a rejected order's amount could not be read;
      * {@code reason} says why a rejected or failed payment is so; {@code entryId} names the entry that recorded
      * what the rail settled; {@code return} is its latest return. {@code orderedAt} is when the rail accepted the
-     * payer's order, {@code receivedAt} when the order reached the ledger.
+     * payer's order, {@code receivedAt} when the order reached the ledger. {@code charges} is what it was charged when
+     * it was credited to a wallet (empty for unapplied payments and those credited before charges existed);
+     * {@code availableAt} is when its net became or becomes available (empty when nothing reached a wallet), and
+     * {@code releaseHoldId} the hold of the release schedule that keeps the net apart until then.
      */
     public record PaymentResponse(UUID id, PaymentStatus status, StatusReason reason, Long amount, String currency,
             PayerResponse payer, PaymentKeyResponse key, String reference, PaymentWalletResponse wallet, UUID entryId,
             String railTransactionId, String endToEndId, Instant orderedAt, Instant receivedAt, Instant decidedAt,
-            Instant settledAt, Instant failedAt, Instant returnedAt, ReturnResponse latestReturn) {
+            Instant settledAt, Instant failedAt, Instant returnedAt, PaymentChargesResponse charges, Instant availableAt,
+            UUID releaseHoldId, ReturnResponse latestReturn) {
 
         static PaymentResponse of(PaymentDetail detail) {
             IncomingPayment payment = detail.payment();
@@ -77,7 +119,20 @@ public final class PaymentsResponses {
                     PaymentWalletResponse.of(payment.walletId(), detail.wallet()), payment.entryId(),
                     payment.railTransactionId(), payment.endToEndId(), payment.orderedAt(), payment.receivedAt(),
                     payment.decidedAt(), payment.settledAt(), payment.failedAt(), payment.returnedAt(),
+                    PaymentChargesResponse.of(detail.charges()), availableAt(detail), payment.releaseHoldId(),
                     ReturnResponse.of(detail.latestReturn()));
+        }
+
+        /** A payment credited to a wallet before release schedules existed was available at once, when credited. */
+        private static Instant availableAt(PaymentDetail detail) {
+            IncomingPayment payment = detail.payment();
+            if (payment.availableAt() != null) {
+                return payment.availableAt();
+            }
+            boolean credited = payment.status() == PaymentStatus.COMPLETED
+                    || (payment.status() == PaymentStatus.RETURNED && detail.latestReturn() != null
+                            && detail.latestReturn().fromStatus() == PaymentStatus.COMPLETED);
+            return credited ? payment.settledAt() : null;
         }
     }
 

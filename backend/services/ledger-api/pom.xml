@@ -34,6 +34,10 @@
         </dependency>
         <dependency>
             <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>pricing</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
             <artifactId>payments</artifactId>
         </dependency>
         <dependency>

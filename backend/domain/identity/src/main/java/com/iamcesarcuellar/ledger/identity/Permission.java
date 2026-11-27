@@ -41,7 +41,14 @@ public enum Permission {
     /** See the payment keys of wallets. */
     KEYS_VIEW,
     /** Register and cancel the payment keys of wallets, and generate their QR codes. */
-    KEYS_MANAGE;
+    KEYS_MANAGE,
+    /**
+     * See the fee on incoming payments, the VAT on it, the withholding rules, the release schedule, the withholding
+     * agent's details, merchants' exceptions and their withholding summaries.
+     */
+    PRICING_VIEW,
+    /** Change the fee, the VAT on it, the withholding rules, the release schedule, the agent's details and exceptions. */
+    PRICING_MANAGE;
 
     /** The stable value used in the API, for example {@code members.manage}. */
     @JsonValue

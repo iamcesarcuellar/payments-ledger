@@ -92,7 +92,11 @@ public class EntryController {
         return EntryResponse.of(entries.get(active, entryId));
     }
 
-    /** Records the reversal of an entry: the same lines with their sides swapped, linked to it. */
+    /**
+     * Records the reversal of an entry: the same lines with their sides swapped, linked to it. An entry that an
+     * operation recorded (a payment's, a return's, the capture of a hold that comes from an operation) is undone only
+     * by that operation: 409 entry-from-operation.
+     */
     @PostMapping("/{entryId}/reverse")
     public ResponseEntity<EntryResponse> reverse(ActiveOrganization active, @PathVariable UUID entryId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey,

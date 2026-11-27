@@ -52,6 +52,25 @@ export function parseAmount(text: string, minorUnits: number): bigint | null {
   return minor > 0n && minor <= MAX_AMOUNT ? minor : null
 }
 
+/** Like parseAmount, but zero is an amount too ("0", "0.00"): the fixed part or a bound of a tariff may be zero. */
+export function parseAmountOrZero(text: string, minorUnits: number): bigint | null {
+  const zero = /^0{1,15}(?:\.(0+))?$/.exec(text.trim())
+  if (zero !== null) {
+    return (zero[1] ?? '').length <= minorUnits ? 0n : null
+  }
+  return parseAmount(text, minorUnits)
+}
+
+/** An amount as a person types it, in major units with a dot before the decimals ("150000.50"): what parseAmount reads. */
+export function toAmountInput(amount: number | bigint, minorUnits: number): string {
+  const minor = toMinor(amount)
+  const negative = minor < 0n
+  const absolute = negative ? -minor : minor
+  const scale = 10n ** BigInt(minorUnits)
+  const fraction = minorUnits > 0 ? `.${(absolute % scale).toString().padStart(minorUnits, '0')}` : ''
+  return `${negative ? '-' : ''}${(absolute / scale).toString()}${fraction}`
+}
+
 /** A BigInt within the API's limits, as the JSON number the API expects. Exact: it never passes 2^53. */
 export function toJsonAmount(minor: bigint): number {
   if (minor > MAX_AMOUNT || minor < -MAX_AMOUNT) {

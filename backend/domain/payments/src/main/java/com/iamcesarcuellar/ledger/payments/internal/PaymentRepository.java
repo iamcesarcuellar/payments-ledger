@@ -25,7 +25,7 @@ public class PaymentRepository {
             SELECT id, organization_id, participant_id, rail_transaction_id, rail_message_id, end_to_end_id, fingerprint,
                    amount, currency, key_type, key_value, creditor_account, debtor_name, debtor_account, debtor_participant,
                    reference, wallet_id, account_id, status, reason, ordered_at, received_at, decided_at, settled_at,
-                   failed_at, returned_at, entry_id
+                   failed_at, returned_at, entry_id, release_hold_id, available_at
             FROM payments.incoming_payments
             """;
 
@@ -41,7 +41,8 @@ public class PaymentRepository {
                 PaymentsSql.instant(rs, "ordered_at"), PaymentsSql.instant(rs, "received_at"),
                 PaymentsSql.instant(rs, "decided_at"), PaymentsSql.instant(rs, "settled_at"),
                 PaymentsSql.instant(rs, "failed_at"), PaymentsSql.instant(rs, "returned_at"),
-                rs.getObject("entry_id", UUID.class));
+                rs.getObject("entry_id", UUID.class), rs.getObject("release_hold_id", UUID.class),
+                PaymentsSql.instant(rs, "available_at"));
     };
 
     private final JdbcClient jdbc;
@@ -131,15 +132,22 @@ public class PaymentRepository {
                 .update();
     }
 
-    /** Completed or unapplied, with the entry that recorded what the rail settled. */
-    public void settled(UUID paymentId, PaymentStatus status, UUID entryId, Instant now) {
+    /**
+     * Completed or unapplied, with the entry that recorded what the rail settled; a completed payment also with the
+     * instant its net is available and the hold of its release schedule, if one keeps the net apart until then.
+     */
+    public void settled(UUID paymentId, PaymentStatus status, UUID entryId, Instant now, UUID releaseHoldId,
+            Instant availableAt) {
         jdbc.sql("""
-                        UPDATE payments.incoming_payments SET status = :status, entry_id = :entryId, settled_at = :now
+                        UPDATE payments.incoming_payments SET status = :status, entry_id = :entryId, settled_at = :now,
+                            release_hold_id = :releaseHoldId, available_at = :availableAt
                         WHERE id = :id AND status = 'accepted'""")
                 .param("id", paymentId)
                 .param("status", status.code())
                 .param("entryId", entryId)
                 .param("now", PaymentsSql.timestamp(now))
+                .param("releaseHoldId", releaseHoldId, Types.OTHER)
+                .param("availableAt", PaymentsSql.timestamp(availableAt), Types.TIMESTAMP_WITH_TIMEZONE)
                 .update();
     }
 

@@ -22,6 +22,7 @@ public final class LedgerProblems {
     public static final String INSUFFICIENT_FUNDS = "insufficient-funds";
     public static final String ENTRY_ALREADY_REVERSED = "entry-already-reversed";
     public static final String REVERSAL_NOT_REVERSIBLE = "reversal-not-reversible";
+    public static final String ENTRY_FROM_OPERATION = "entry-from-operation";
 
     private LedgerProblems() {
     }
@@ -117,6 +118,19 @@ public final class LedgerProblems {
         return new ApiProblem(HttpStatus.CONFLICT, ENTRY_ALREADY_REVERSED, "Entry already reversed",
                 "The entry was already reversed by " + reversalId + ".")
                 .with("reversalId", reversalId);
+    }
+
+    /**
+     * The entry was recorded by an operation (a payment, a return, the capture of a hold that comes from an
+     * operation): only its own module undoes it, so that the ledger and the rail never disagree (ADR 57).
+     */
+    public static ApiProblem entryFromOperation(UUID entryId, Origin origin) {
+        return new ApiProblem(HttpStatus.CONFLICT, ENTRY_FROM_OPERATION, "Entry undone by its operation",
+                "The entry was recorded by an operation (" + origin.type() + "); only that operation undoes it, so it "
+                        + "is not reversed by hand.")
+                .with("entryId", entryId)
+                .with("originType", origin.type())
+                .with("originId", origin.id());
     }
 
     public static ApiProblem reversalNotReversible() {

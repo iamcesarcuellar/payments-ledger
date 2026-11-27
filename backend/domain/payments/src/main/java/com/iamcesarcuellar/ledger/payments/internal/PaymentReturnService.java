@@ -4,6 +4,7 @@ import com.iamcesarcuellar.ledger.accounts.AccountPurpose;
 import com.iamcesarcuellar.ledger.accounts.SystemAccounts;
 import com.iamcesarcuellar.ledger.common.ids.Actors;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
+import com.iamcesarcuellar.ledger.common.problem.ApiProblem;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.ledger.Entry;
@@ -11,6 +12,8 @@ import com.iamcesarcuellar.ledger.ledger.EntryKind;
 import com.iamcesarcuellar.ledger.ledger.Hold;
 import com.iamcesarcuellar.ledger.ledger.HoldCapture;
 import com.iamcesarcuellar.ledger.ledger.HoldDestination;
+import com.iamcesarcuellar.ledger.ledger.HoldProblems;
+import com.iamcesarcuellar.ledger.ledger.HoldStatus;
 import com.iamcesarcuellar.ledger.ledger.Holds;
 import com.iamcesarcuellar.ledger.ledger.Ledger;
 import com.iamcesarcuellar.ledger.ledger.NewEntry;
@@ -26,11 +29,15 @@ import com.iamcesarcuellar.ledger.payments.StatusReason;
 import com.iamcesarcuellar.ledger.payments.rail.InstantPaymentRail;
 import com.iamcesarcuellar.ledger.payments.rail.RailAnswer;
 import com.iamcesarcuellar.ledger.payments.rail.ReturnOrder;
+import com.iamcesarcuellar.ledger.pricing.Charge;
+import com.iamcesarcuellar.ledger.pricing.ChargeSet;
+import com.iamcesarcuellar.ledger.pricing.Charges;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,20 +47,25 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Returns of incoming payments, whole and once (ADR 38), in three steps so that no transaction waits for the rail:
+ * Returns of incoming payments, whole and once (ADR 38), in three steps so that no transaction waits for the rail.
+ * A return gives the payer the whole amount and undoes what the payment was charged (ADR 55): the wallet gives back
+ * the net it kept, and the organization what it charged.
  *
  * <ol>
- *   <li>the return is written pending, after its money is set apart: a completed payment's amount in a hold on
- *       the wallet that lasts longer than any return takes (refused at once, with nothing sent, when the wallet no
- *       longer has it available); an unapplied payment's is in 2600 already;</li>
+ *   <li>the return is written pending, after its money is set apart: a completed payment's net in a hold on the
+ *       wallet that lasts longer than any return takes (refused at once, with nothing sent, when the wallet no longer
+ *       has it available), once the payment's release schedule, if it still keeps the net apart, has let it go; no
+ *       hold when the net was zero; an unapplied payment's money is in 2600 already;</li>
  *   <li>the return message goes to the rail, outside any transaction;</li>
- *   <li>the rail's answer resolves it: settled captures the hold into the rail's clearing account (or records an
- *       entry from 2600 to it) and the payment is returned; rejected releases the hold and the payment may be
- *       returned again; no answer leaves it pending, with the money apart, until the worker asks the rail.</li>
+ *   <li>the rail's answer resolves it: settled undoes the payment's charges, captures the hold into the rail's
+ *       clearing account (or records an entry from 2600 to it), and records one more entry that takes what was charged
+ *       out of 4100, 2400 and 2500 into 1100, so that 1100 gives back the whole amount; the payment is returned.
+ *       Rejected releases the hold, the charges stay, and the payment may be returned again (the schedule is not set
+ *       again); no answer leaves it pending, with the money apart, until the worker asks the rail.</li>
  * </ol>
  *
- * Locks follow ADR 44: the payment's row, then the return's, then the hold's and the balances, through the
- * ledger's entry points.
+ * Locks follow ADR 58: the payment's row, then the return's, then the payment's charges, then the holds and
+ * the balances, through the ledger's entry points.
  */
 @Service
 public class PaymentReturnService {
@@ -68,6 +80,7 @@ public class PaymentReturnService {
     private final SystemAccounts systemAccounts;
     private final Holds holds;
     private final Ledger ledger;
+    private final Charges charges;
     private final InstantPaymentRail rail;
     private final PaymentsMetrics metrics;
     private final PaymentsProperties properties;
@@ -76,15 +89,16 @@ public class PaymentReturnService {
     private final Clock clock;
 
     public PaymentReturnService(PaymentRepository payments, ReturnRepository returns, ParticipantService participants,
-            SystemAccounts systemAccounts, Holds holds, Ledger ledger, InstantPaymentRail rail, PaymentsMetrics metrics,
-            PaymentsProperties properties, ObservationRegistry observations, PlatformTransactionManager transactionManager,
-            Clock clock) {
+            SystemAccounts systemAccounts, Holds holds, Ledger ledger, Charges charges, InstantPaymentRail rail,
+            PaymentsMetrics metrics, PaymentsProperties properties, ObservationRegistry observations,
+            PlatformTransactionManager transactionManager, Clock clock) {
         this.payments = payments;
         this.returns = returns;
         this.participants = participants;
         this.systemAccounts = systemAccounts;
         this.holds = holds;
         this.ledger = ledger;
+        this.charges = charges;
         this.rail = rail;
         this.metrics = metrics;
         this.properties = properties;
@@ -96,7 +110,7 @@ public class PaymentReturnService {
     /**
      * Step 1: writes the return pending, or finds the one a retry of the same request wrote. Refused when the
      * payment is not completed or unapplied, is returned already, has another return pending, or when the wallet
-     * no longer has the amount available.
+     * no longer has its net available.
      */
     public PreparedReturn prepare(ActiveOrganization active, UUID paymentId, ReturnReason reason, String requestKey) {
         active.require(Permission.PAYMENTS_RETURN);
@@ -119,18 +133,47 @@ public class PaymentReturnService {
             Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
             UUID returnId = Ids.newId(now);
             UUID holdId = null;
+            long chargesAmount = 0;
             if (payment.status() == PaymentStatus.COMPLETED) {
-                Hold hold = holds.place(new NewHold(organizationId, payment.accountId(), payment.amount(), "COP",
-                        properties.returnHold(), "Return of the incoming payment from " + shorten(payment.debtorName()),
-                        active.userId(), new Origin(Origin.PAYMENT_RETURN, returnId)));
-                holdId = hold.id();
+                // Payments credited before charges existed kept their whole amount in the wallet.
+                long net = charges.find(organizationId, paymentId).map(ChargeSet::net).orElse(payment.amount());
+                chargesAmount = payment.amount() - net;
+                if (payment.releaseHoldId() != null) {
+                    releaseSchedule(organizationId, payment.releaseHoldId(), active.userId());
+                }
+                if (net > 0) {
+                    Hold hold = holds.place(new NewHold(organizationId, payment.accountId(), net, "COP",
+                            properties.returnHold(), "Return of the incoming payment from " + shorten(payment.debtorName()),
+                            active.userId(), new Origin(Origin.PAYMENT_RETURN, returnId)));
+                    holdId = hold.id();
+                }
             }
             PaymentReturn created = new PaymentReturn(returnId, organizationId, paymentId, payment.status(), payment.amount(),
-                    "COP", reason, ReturnStatus.PENDING, null, messageId(), requestKey, active.userId(), now, null, holdId, null);
+                    "COP", reason, ReturnStatus.PENDING, null, messageId(), requestKey, active.userId(), now, null, holdId,
+                    null, chargesAmount, null);
             returns.insert(created);
             metrics.returnRequested();
             return prepared(payment, created);
         });
+    }
+
+    /**
+     * Lets the payment's release schedule go when it still keeps the net apart, in the transaction that sets the net
+     * apart for the return. A hold that expired meanwhile (its date came, and the worker took it first) is left as it is.
+     */
+    private void releaseSchedule(UUID organizationId, UUID holdId, UUID releasedBy) {
+        Hold schedule = holds.find(organizationId, holdId).orElseThrow();
+        if (schedule.status() != HoldStatus.ACTIVE) {
+            return;
+        }
+        try {
+            holds.release(organizationId, holdId, releasedBy);
+            metrics.releaseHold("released_by_return");
+        } catch (ApiProblem expiredMeanwhile) {
+            if (!HoldProblems.HOLD_NOT_ACTIVE.equals(expiredMeanwhile.slug())) {
+                throw expiredMeanwhile;
+            }
+        }
     }
 
     /** Step 2: the rail settles the return or rejects it; no answer leaves it pending. No transaction is open. */
@@ -157,13 +200,15 @@ public class PaymentReturnService {
         Instant now = after(pending.requestedAt());
         if (answer.outcome() == RailAnswer.Outcome.SETTLED) {
             UUID clearing = systemAccount(organizationId, AccountPurpose.RAIL_CLEARING);
-            UUID entryId;
+            // The charges are undone first: their row comes after the payment's and the return's, before any hold.
+            ChargeSet undone = pending.chargesAmount() > 0 ? charges.undo(organizationId, payment.id(), pending.id()) : null;
+            UUID entryId = null;
             if (pending.holdId() != null) {
                 Hold captured = holds.capture(new HoldCapture(organizationId, pending.holdId(), null,
-                        List.of(new HoldDestination(clearing, pending.amount())),
+                        List.of(new HoldDestination(clearing, holdAmount(pending))),
                         "Incoming payment returned to " + shorten(payment.debtorName()), Actors.SYSTEM));
                 entryId = captured.captureEntryId();
-            } else {
+            } else if (pending.fromStatus() == PaymentStatus.UNAPPLIED) {
                 UUID toReturn = systemAccount(organizationId, AccountPurpose.INCOMING_PAYMENTS_TO_RETURN);
                 Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.PAYMENT_RETURN,
                         "Incoming payment returned to " + shorten(payment.debtorName()) + ": the wallet was closed",
@@ -172,7 +217,8 @@ public class PaymentReturnService {
                                 new NewLine(clearing, Side.CREDIT, pending.amount(), "COP"))));
                 entryId = entry.id();
             }
-            returns.completed(pending.id(), entryId, now);
+            UUID chargesEntryId = undone == null ? null : giveChargesBack(organizationId, payment, pending, undone, clearing);
+            returns.completed(pending.id(), entryId, chargesEntryId, now);
             payments.returned(payment.id(), now);
             metrics.returnResolved(ReturnStatus.COMPLETED);
         } else {
@@ -182,6 +228,37 @@ public class PaymentReturnService {
             returns.rejected(pending.id(), answer.reason() == null ? StatusReason.MS03 : answer.reason(), now);
             metrics.returnResolved(ReturnStatus.REJECTED);
         }
+    }
+
+    /** What the wallet gives back: the whole amount minus what the organization gives back. */
+    private static long holdAmount(PaymentReturn pending) {
+        return pending.amount() - pending.chargesAmount();
+    }
+
+    /**
+     * One entry of kind payment_return, from the return, that gives back through the rail what the payment was charged:
+     * each charge's account (4100, 2400, 2500) debited by what it took, and 1100 credited by their sum.
+     */
+    private UUID giveChargesBack(UUID organizationId, IncomingPayment payment, PaymentReturn pending, ChargeSet undone,
+            UUID clearing) {
+        List<NewLine> lines = new ArrayList<>(undone.charges().size() + 1);
+        long total = 0;
+        for (Charge charge : undone.charges()) {
+            if (charge.amount() > 0) {
+                lines.add(new NewLine(systemAccount(organizationId, charge.concept().account()), Side.DEBIT, charge.amount(),
+                        "COP"));
+                total = Math.addExact(total, charge.amount());
+            }
+        }
+        if (total != pending.chargesAmount()) {
+            throw new IllegalStateException("Return " + pending.id() + " gives back " + pending.chargesAmount()
+                    + " of charges, but payment " + payment.id() + " was charged " + total);
+        }
+        lines.add(new NewLine(clearing, Side.CREDIT, total, "COP"));
+        Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.PAYMENT_RETURN,
+                "Charges given back with the return of the incoming payment from " + shorten(payment.debtorName()),
+                Actors.SYSTEM, new Origin(Origin.PAYMENT_RETURN, pending.id()), lines));
+        return entry.id();
     }
 
     /** The return message, the same every time it is sent for this return. */

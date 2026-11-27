@@ -30,6 +30,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [hold-not-found](#hold-not-found) | 404 | No such hold in the organization |
 | [payment-not-found](#payment-not-found) | 404 | No such payment in the organization |
 | [key-not-found](#key-not-found) | 404 | No such payment key on the wallet |
+| [withholding-rule-not-found](#withholding-rule-not-found) | 404 | No such withholding rule in the organization |
 | [rail-participant-not-found](#rail-participant-not-found) | 404 | Simulator: no such participant |
 | [rail-key-not-resolved](#rail-key-not-resolved) | 404 | Simulator: no active key of the directory has that type and value |
 | [rail-transfer-not-found](#rail-transfer-not-found) | 404 | Simulator: no such transfer |
@@ -58,6 +59,8 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [key-registration-in-progress](#key-registration-in-progress) | 409 | Another request is registering that key |
 | [key-not-active](#key-not-active) | 409 | Only an active key is cancelled or shown in a QR code |
 | [rail-message-rejected](#rail-message-rejected) | 409 | A settlement notice the ledger refuses |
+| [hold-from-operation](#hold-from-operation) | 409 | A hold that comes from an operation is resolved only by that operation |
+| [entry-from-operation](#entry-from-operation) | 409 | An entry an operation recorded is undone only by that operation |
 | [rail-end-to-end-id-reused](#rail-end-to-end-id-reused) | 409 | Simulator: an end-to-end identifier used again with other content |
 | [rail-key-taken](#rail-key-taken) | 409 | Simulator: the key belongs to another account of the directory |
 | [user-not-registered](#user-not-registered) | 422 | Only registered users can be added as members |
@@ -85,6 +88,12 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [wallet-takes-no-keys](#wallet-takes-no-keys) | 422 | Only active wallets in COP take payment keys |
 | [key-type-not-allowed](#key-type-not-allowed) | 422 | The kind of key does not suit the wallet |
 | [key-value-invalid](#key-value-invalid) | 422 | A mobile or email key's value is not valid |
+| [withholding-agent-required](#withholding-agent-required) | 422 | A rule is switched on, and a summary made, only with the withholding agent's details |
+| [withholding-rates-exceed-total](#withholding-rates-exceed-total) | 422 | The rates of the withholding rules that are on would add up to more than 100 % |
+| [too-many-withholding-rules](#too-many-withholding-rules) | 422 | At most ten withholding rules are on at once |
+| [release-delay-out-of-range](#release-delay-out-of-range) | 422 | A release delay is 0 or from 1 minute to 30 days |
+| [wallet-not-a-merchant](#wallet-not-a-merchant) | 422 | Exceptions, release delays and withholding summaries are for merchants' wallets |
+| [merchant-document-required](#merchant-document-required) | 422 | A withholding summary needs the merchant's identity document |
 | [rail-qr-code-invalid](#rail-qr-code-invalid) | 422 | Simulator: the content is not a payable QR code of the simulated rail |
 | [internal-error](#internal-error) | 500 | An unexpected failure, logged on the server |
 | [rail-unavailable](#rail-unavailable) | 503 | The rail did not answer; the ledger settles the operation with it on its own |
@@ -244,6 +253,21 @@ was refused because the hold is resolved already, or the release because it was 
 released hold is simply answered as it is). The `holdId` and `holdStatus` members name the hold and say
 how it was resolved: `captured`, `released` or `expired`.
 
+### hold-from-operation
+
+The hold comes from an operation: a payment's release schedule (origin type `incoming_payment`) or a return
+(`payment_return`). Only the module that placed it captures or releases it, so that the ledger and the rail never
+disagree on what is set apart; the worker still releases it at its expiry. Capturing or releasing it by hand is
+refused. The `holdId`, `originType` and `originId` members name the hold and the operation.
+
+### entry-from-operation
+
+The entry was recorded by an operation: an incoming payment (`incoming_payment`), a return (`payment_return`), or the
+capture of a hold that comes from an operation (then `originType` and `originId` name that hold's operation).
+Reversing it by hand would move money without telling the rail; only its own module undoes it (a payment is undone by
+its return). Manual entries, and captures of holds placed by hand, are still reversed as before. The `entryId` member
+names the entry.
+
 ### hold-expired
 
 The hold's expiry has come, so it can no longer be captured, whether or not the worker has marked it
@@ -396,6 +420,43 @@ A return of this payment was sent and waits for the rail's answer; its money sta
 
 An instant payment carries from 1 minor unit to COP 12,110,000 (1 211 000 000 minor units), the 2026 limit of an
 immediate transfer. The `minimum` and `maximum` members repeat the limits in minor units.
+
+### withholding-rule-not-found
+
+No withholding rule with that identifier exists in this organization.
+
+### withholding-agent-required
+
+A withholding rule is switched on, and a merchant's withholding summary is made, only once the organization has given
+its details as withholding agent (legal name, NIT with its check digit, address and city) with
+`POST /api/v1/pricing/agent`.
+
+### withholding-rates-exceed-total
+
+The rates of the withholding rules that are on, each as its version in force says, would add up to more than 100 %
+(100000 thousandths of a percent). The `total` and `maximum` members give both sums, in thousandths of a percent.
+
+### too-many-withholding-rules
+
+At most ten withholding rules are on at once, so that a payment's entry, with a pair of lines per charge, stays well
+within the 100 lines an entry may have. Switch another rule off first. The `maximum` member repeats the limit.
+
+### release-delay-out-of-range
+
+A release delay is 0 seconds (the money is available as soon as the payment is credited) or from 60 seconds (1 minute)
+to 2592000 seconds (30 days), the shortest and the longest life of a hold. The `minimum` and `maximum` members repeat
+the range in seconds.
+
+### wallet-not-a-merchant
+
+Only merchants pay fees, have their money released on a schedule and receive withholding summaries: exceptions to the
+organization's fee or release delay, and summaries, are asked for a merchant's wallet. The `walletId` member names the
+wallet.
+
+### merchant-document-required
+
+A withholding summary names the merchant by its identity document, and the wallet's holder has none yet. Give it with
+`PUT /api/v1/wallets/{walletId}/holder/document`. The `walletId` member names the wallet.
 
 ### key-not-found
 

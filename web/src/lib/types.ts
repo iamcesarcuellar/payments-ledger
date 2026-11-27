@@ -18,6 +18,8 @@ export type Permission =
   | 'holds.manage'
   | 'payments.view'
   | 'payments.return'
+  | 'pricing.view'
+  | 'pricing.manage'
   | 'keys.view'
   | 'keys.manage'
 
@@ -197,7 +199,11 @@ export interface EntrySummary {
   totals: EntryTotal[]
 }
 
-/** A journal entry with its lines. It never changes; a reversal undoes it. */
+/**
+ * A journal entry with its lines. It never changes; a reversal undoes it. Reversible says whether it may be
+ * reversed by hand: never a reversal, an entry reversed already, or one an operation recorded (a payment's, a
+ * return's, the capture of a hold that comes from an operation), which only its operation undoes.
+ */
 export interface Entry {
   id: string
   kind: EntryKind
@@ -207,6 +213,7 @@ export interface Entry {
   origin: Origin | null
   reverses: string | null
   reversedBy: string | null
+  reversible: boolean
   totals: EntryTotal[]
   lines: EntryLine[]
 }
@@ -266,7 +273,11 @@ export const RETURN_REASONS: readonly ReturnReason[] = [
   'other',
 ]
 
-/** The return of a payment, whole and through the rail; its money stays apart until the rail answers. */
+/**
+ * The return of a payment, whole and through the rail; its money stays apart until the rail answers. The wallet
+ * gives back the net it received (holdId, entryId) and the organization what it charged (chargesAmount, given
+ * back by chargesEntryId once the return is completed). A payment whose net was zero has no hold and no entryId.
+ */
 export interface PaymentReturn {
   id: string
   status: ReturnStatus
@@ -279,9 +290,16 @@ export interface PaymentReturn {
   rejectionReason: StatusReason | null
   holdId: string | null
   entryId: string | null
+  chargesAmount: number
+  chargesEntryId: string | null
 }
 
-/** An incoming payment of the instant-payment rail. The payer is as the rail delivered it. */
+/**
+ * An incoming payment of the instant-payment rail. The payer is as the rail delivered it. Charges are what it was
+ * charged when it was credited to a wallet (null before that, for unapplied payments and for those credited before
+ * charges existed); availableAt is when its net became or becomes available, and releaseHoldId the hold that sets
+ * the net apart until then.
+ */
 export interface Payment {
   id: string
   status: PaymentStatus
@@ -302,6 +320,200 @@ export interface Payment {
   failedAt: string | null
   returnedAt: string | null
   latestReturn: PaymentReturn | null
+  charges: PaymentCharges | null
+  availableAt: string | null
+  releaseHoldId: string | null
+}
+
+export type Rail = 'instant'
+export type WithholdingTax = 'income' | 'vat' | 'ica'
+export type ChargeConcept = 'fee' | 'vat' | 'withholding'
+
+export const WITHHOLDING_TAXES: readonly WithholdingTax[] = ['income', 'vat', 'ica']
+
+/**
+ * Pricing. Rates are integers in thousandths of a percent (1200 is 1.2 %, 100000 is 100 %); delays are whole
+ * seconds (0 is available at once). Every setting is a history of versions, newest first, and a version applies
+ * to the payments credited from the moment it was saved.
+ */
+
+/**
+ * A version of a fee tariff: the organization's default (walletId null) or a merchant's exception. A version
+ * that is not enabled ends the tariff, and its four terms are null: no fee for the default, the organization's
+ * default again for an exception. The fee is the rate of the amount, rounded half up, plus the fixed amount,
+ * kept within the minimum and the maximum when they are set.
+ */
+export interface FeeTariff {
+  id: string
+  rail: Rail
+  walletId: string | null
+  enabled: boolean
+  rate: number | null
+  fixedAmount: number | null
+  minimumAmount: number | null
+  maximumAmount: number | null
+  currency: 'COP'
+  effectiveFrom: string
+  createdBy: string
+}
+
+/** A version of the organization's VAT rate on the fee; it may be zero. */
+export interface VatRate {
+  id: string
+  rate: number
+  effectiveFrom: string
+  createdBy: string
+}
+
+/** A version of a withholding rule: its name, its rate of the payment's amount and whether it is on. */
+export interface WithholdingVersion {
+  id: string
+  ruleId: string
+  name: string
+  rate: number
+  enabled: boolean
+  effectiveFrom: string
+  createdBy: string
+}
+
+/** A withholding rule: its tax, the label it carries on withholding summaries for ever, and its versions. */
+export interface WithholdingRule {
+  id: string
+  tax: WithholdingTax
+  createdAt: string
+  createdBy: string
+  current: WithholdingVersion
+  versions: WithholdingVersion[]
+}
+
+/**
+ * A version of a release delay: the organization's default for merchants (walletId null, always enabled) or a
+ * merchant's exception; an exception that is not enabled sends the merchant back to the default.
+ */
+export interface ReleaseDelay {
+  id: string
+  walletId: string | null
+  enabled: boolean
+  delaySeconds: number | null
+  effectiveFrom: string
+  createdBy: string
+}
+
+/** A version of the organization's details as withholding agent. The NIT carries its check digit. */
+export interface WithholdingAgent {
+  id: string
+  legalName: string
+  nit: string
+  address: string
+  city: string
+  effectiveFrom: string
+  createdBy: string
+}
+
+/** The version in force now (the latest; null when there was never one) and every version, newest first. */
+export interface History<T> {
+  current: T | null
+  versions: T[]
+}
+
+/**
+ * The organization's pricing. Without a fee in force no fee is charged, without a VAT rate no VAT, and without a
+ * release delay the money is available at once; no withholding rule is switched on before the agent's details exist.
+ */
+export interface Pricing {
+  rail: Rail
+  fee: History<FeeTariff>
+  vat: History<VatRate>
+  withholdings: {
+    maxEnabled: number
+    maxTotalRate: number
+    enabledCount: number
+    enabledRate: number
+    /** Oldest first: the order they are applied in when they do not fit. */
+    rules: WithholdingRule[]
+  }
+  release: History<ReleaseDelay>
+  agent: History<WithholdingAgent>
+}
+
+/** Where what applies to a merchant comes from. */
+export type PricingSource = 'merchant' | 'organization' | 'none'
+
+/** A merchant's exceptions, and what a payment credited to its wallet now pays and waits. */
+export interface MerchantPricing {
+  walletId: string
+  fee: {
+    exception: History<FeeTariff>
+    effective: { source: PricingSource; tariff: FeeTariff | null }
+  }
+  release: {
+    exception: History<ReleaseDelay>
+    effective: { source: PricingSource; delay: ReleaseDelay | null }
+  }
+}
+
+export type PaymentConcept = 'incoming_instant_payments'
+
+/** One line of a withholding summary: a rule as it was applied, and the payments it withheld from. */
+export interface WithholdingLine {
+  ruleId: string
+  tax: WithholdingTax
+  concept: string
+  rate: number
+  payments: number
+  base: number
+  withheld: number
+}
+
+/**
+ * What was withheld from a merchant's payments in a year, in Colombia time: the completed payments that were not
+ * returned, by the date they were credited. Payments, totalBase and totalWithheld count each payment once.
+ */
+export interface WithholdingCertificate {
+  year: number
+  city: string
+  agent: { legalName: string; nit: string; address: string; city: string }
+  merchant: { walletId: string; name: string; document: HolderDocument }
+  currency: 'COP'
+  paymentConcept: PaymentConcept
+  payments: number
+  totalBase: number
+  totalWithheld: number
+  lines: WithholdingLine[]
+  generatedAt: string
+}
+
+/**
+ * One charge of a payment, written for good when it was credited. The base is the payment's amount, or the fee
+ * for VAT; amount is less than calculatedAmount when the charge was cut to fit, and may be zero.
+ */
+export interface Charge {
+  number: number
+  concept: ChargeConcept
+  tax: WithholdingTax | null
+  name: string | null
+  base: number
+  rate: number
+  fixedAmount: number | null
+  minimumAmount: number | null
+  maximumAmount: number | null
+  calculatedAmount: number
+  amount: number
+  versionId: string
+  ruleId: string | null
+}
+
+/** What a payment credited to a wallet was charged, in order (fee, VAT, withholdings). Amount is net plus charged. */
+export interface PaymentCharges {
+  amount: number
+  charged: number
+  net: number
+  currency: string
+  creditedAt: string
+  releaseDelaySeconds: number
+  items: Charge[]
+  undoneAt: string | null
+  undoneBy: string | null
 }
 
 export type KeyType = 'document' | 'mobile' | 'email' | 'alphanumeric' | 'merchant_code'

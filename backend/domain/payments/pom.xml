@@ -33,6 +33,11 @@
             <groupId>com.iamcesarcuellar.ledger</groupId>
             <artifactId>ledger</artifactId>
         </dependency>
+        <!-- What a payment is charged is computed and written through pricing's entry point (Charges); pricing knows nothing of payments. -->
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>pricing</artifactId>
+        </dependency>
         <!-- The money path uses explicit SQL through JdbcClient, never JPA (see ADR 13). -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

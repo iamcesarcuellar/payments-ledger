@@ -6,11 +6,13 @@ import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.ledger.Entry;
 import com.iamcesarcuellar.ledger.ledger.EntryKind;
+import com.iamcesarcuellar.ledger.ledger.Hold;
 import com.iamcesarcuellar.ledger.ledger.Ledger;
 import com.iamcesarcuellar.ledger.ledger.LedgerProblems;
 import com.iamcesarcuellar.ledger.ledger.Line;
 import com.iamcesarcuellar.ledger.ledger.NewEntry;
 import com.iamcesarcuellar.ledger.ledger.NewLine;
+import com.iamcesarcuellar.ledger.ledger.Origin;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -19,23 +21,30 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Journal entries of the active organization, as the API offers them: manual entries and reversals
- * go through the same {@link Ledger} entry point as every other module.
+ * go through the same {@link Ledger} entry point as every other module. An entry that an operation recorded (a
+ * payment's, a return's, or the capture of a hold that comes from an operation) is undone only by its own module,
+ * never reversed by hand (ADR 57).
  */
 @Service
 public class EntryService {
 
     private final Ledger ledger;
     private final EntryRepository entries;
+    private final HoldRepository holds;
     private final AccountDirectory directory;
 
-    public EntryService(Ledger ledger, EntryRepository entries, AccountDirectory directory) {
+    public EntryService(Ledger ledger, EntryRepository entries, HoldRepository holds, AccountDirectory directory) {
         this.ledger = ledger;
         this.entries = entries;
+        this.holds = holds;
         this.directory = directory;
     }
 
-    /** An entry with the accounts its lines name, as they are now. */
-    public record EntryDetail(Entry entry, Map<UUID, AccountSummary> accounts) {
+    /**
+     * An entry with the accounts its lines name, as they are now, and whether the API reverses it by hand: not a
+     * reversal, not reversed yet, and not recorded by an operation.
+     */
+    public record EntryDetail(Entry entry, Map<UUID, AccountSummary> accounts, boolean reversible) {
     }
 
     /** A page of entries and, when more remain, the identifier the next page starts after. */
@@ -49,9 +58,15 @@ public class EntryService {
                 active.userId(), null, lines)));
     }
 
+    /** Reverses a manual entry, or the capture of a hold placed by hand; an operation's entries are refused. */
     @Transactional
     public EntryDetail reverse(ActiveOrganization active, UUID entryId, String description) {
         active.require(Permission.ENTRIES_RECORD);
+        Entry original = entries.find(active.organizationId(), entryId).orElseThrow(LedgerProblems::entryNotFound);
+        Origin operation = operation(active.organizationId(), original);
+        if (operation != null) {
+            throw LedgerProblems.entryFromOperation(original.id(), operation);
+        }
         return detail(active, ledger.reverse(active.organizationId(), entryId, active.userId(), description));
     }
 
@@ -72,8 +87,22 @@ public class EntryService {
         return new EntryPage(items, items.getLast().id());
     }
 
+    /**
+     * The operation that recorded the entry, if any: a payment for its entry, a return for its entries, and for the
+     * capture of a hold, the operation that hold comes from. Kinds and origins never change, so nothing is locked.
+     */
+    private Origin operation(UUID organizationId, Entry entry) {
+        return switch (entry.kind()) {
+            case INCOMING_PAYMENT, PAYMENT_RETURN -> entry.origin();
+            case HOLD_CAPTURE -> holds.find(organizationId, entry.origin().id()).map(Hold::origin).orElse(null);
+            case MANUAL, REVERSAL -> null;
+        };
+    }
+
     private EntryDetail detail(ActiveOrganization active, Entry entry) {
+        boolean reversible = entry.kind() != EntryKind.REVERSAL && entry.reversedBy() == null
+                && operation(active.organizationId(), entry) == null;
         return new EntryDetail(entry, directory.find(active.organizationId(),
-                entry.lines().stream().map(Line::accountId).distinct().toList()));
+                entry.lines().stream().map(Line::accountId).distinct().toList()), reversible);
     }
 }

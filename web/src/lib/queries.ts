@@ -13,9 +13,11 @@ import type {
   Items,
   Me,
   Member,
+  MerchantPricing,
   Page,
   Payment,
   PaymentStatus,
+  Pricing,
   SimFault,
   SimKey,
   SimParticipant,
@@ -24,6 +26,7 @@ import type {
   SimTransfer,
   Wallet,
   WalletKey,
+  WithholdingCertificate,
 } from './types'
 import { simulator } from './simulator'
 
@@ -84,6 +87,13 @@ export const queryKeys = {
     ['organization', organizationId, 'payments', 'list', filters] as const,
   payment: (organizationId: string, paymentId: string) => ['organization', organizationId, 'payments', paymentId] as const,
   walletKeys: (organizationId: string, walletId: string) => ['organization', organizationId, 'wallets', walletId, 'keys'] as const,
+  /** The organization's pricing; merchants' pricing lives under it, since what a merchant pays may follow it. */
+  pricing: (organizationId: string) => ['organization', organizationId, 'pricing'] as const,
+  merchantPricing: (organizationId: string, walletId: string) =>
+    ['organization', organizationId, 'pricing', 'wallets', walletId] as const,
+  /** Under the wallet: giving the holder's document changes what its summary answers. */
+  withholdingCertificate: (organizationId: string, walletId: string, year: number) =>
+    ['organization', organizationId, 'wallets', walletId, 'withholding-certificates', year] as const,
   simulator: ['simulator'] as const,
 }
 
@@ -255,6 +265,33 @@ export function useWalletKeys(organizationId: string, walletId: string, enabled 
   return useQuery({
     queryKey: queryKeys.walletKeys(organizationId, walletId),
     queryFn: () => api<Items<WalletKey>>(`/wallets/${encodeURIComponent(walletId)}/keys`, { organizationId }),
+    enabled,
+  })
+}
+
+/** The fee, its VAT, the withholding rules, the release schedule and the withholding agent, each with its history. */
+export function usePricing(organizationId: string) {
+  return useQuery({
+    queryKey: queryKeys.pricing(organizationId),
+    queryFn: () => api<Pricing>('/pricing', { organizationId }),
+  })
+}
+
+/** A merchant's exceptions and what its payments pay and wait now; merchant wallets only. */
+export function useMerchantPricing(organizationId: string, walletId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.merchantPricing(organizationId, walletId),
+    queryFn: () => api<MerchantPricing>(`/wallets/${encodeURIComponent(walletId)}/pricing`, { organizationId }),
+    enabled,
+  })
+}
+
+/** What was withheld from a merchant's payments in a year, with the data a certificate of withholding carries. */
+export function useWithholdingCertificate(organizationId: string, walletId: string, year: number, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.withholdingCertificate(organizationId, walletId, year),
+    queryFn: () =>
+      api<WithholdingCertificate>(`/wallets/${encodeURIComponent(walletId)}/withholding-certificates/${year}`, { organizationId }),
     enabled,
   })
 }

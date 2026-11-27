@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
 import { DetailList } from '@/components/detail-list'
+import { MerchantPricingCard, WithholdingSummaryCard } from '@/components/merchant-pricing'
 import { Money } from '@/components/money'
 import { NewHoldForm } from '@/components/new-hold-form'
 import { NoOrganization } from '@/components/no-organization'
@@ -23,7 +24,8 @@ import type { Organization, Wallet } from '@/lib/types'
 
 /**
  * One wallet: its ledger balance, what holds set aside of it and what is available, its holder and its
- * ledger account, with links to the account's entries and holds and, for those who may, a new hold.
+ * ledger account, with links to the account's entries and holds and, for those who may, a new hold. A
+ * merchant's wallet also shows its pricing and its withholding summary to those who see pricing.
  */
 export function WalletPage() {
   const { walletId = '' } = useParams()
@@ -75,6 +77,7 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
 
   const { holder, account } = wallet.data
   const group = chart.data?.items.find((candidate) => candidate.id === account.parentId)
+  const showsPricing = holder.kind === 'merchant' && organization.permissions.includes('pricing.view')
 
   return (
     <div>
@@ -216,6 +219,12 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
       {organization.permissions.includes('keys.manage') && wallet.data.currency === 'COP' && (
         <div className="mt-6">
           <WalletQrCard organization={organization} wallet={wallet.data} />
+        </div>
+      )}
+      {showsPricing && (
+        <div className="mt-6 flex flex-col gap-6">
+          <MerchantPricingCard organization={organization} wallet={wallet.data} />
+          <WithholdingSummaryCard organization={organization} wallet={wallet.data} />
         </div>
       )}
     </div>

@@ -90,7 +90,8 @@ public class HoldController {
 
     /**
      * Captures the hold, once and before its expiry: one entry moves the captured amount (all of the hold
-     * when absent) from the held account to the destinations, and the rest of the hold is released.
+     * when absent) from the held account to the destinations, and the rest of the hold is released. A hold that
+     * comes from an operation (a return, a payment's release schedule) is captured only by it: 409 hold-from-operation.
      */
     @PostMapping("/{holdId}/capture")
     public ResponseEntity<HoldResponse> capture(ActiveOrganization active, @PathVariable UUID holdId,
@@ -103,7 +104,10 @@ public class HoldController {
                 () -> ResponseEntity.ok(HoldResponse.of(holds.capture(active, holdId, request))));
     }
 
-    /** Releases the hold: its whole amount is available again. A released hold is answered as it is. */
+    /**
+     * Releases the hold: its whole amount is available again. A released hold is answered as it is. A hold that comes
+     * from an operation is released only by it, or at its expiry: 409 hold-from-operation.
+     */
     @PostMapping("/{holdId}/release")
     public HoldResponse release(ActiveOrganization active, @PathVariable UUID holdId) {
         return HoldResponse.of(holds.release(active, holdId));

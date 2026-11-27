@@ -9,8 +9,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * rail the payments, returns and keys its answers left open, and, later, consumes events. It connects to
  * PostgreSQL and Kafka and reports both in its health. It serves no API (ADR 45): of the domain modules it scans
  * the {@code jobs} packages, and the {@code internal} packages of the modules whose entry points those jobs use
- * (accounts, ledger, payments), never a {@code web} package; web security and JPA, which arrive with the modules
- * on the classpath, stay off, so nothing it assembles may need identity's JPA.
+ * (accounts, ledger, pricing, payments), never a {@code web} package; web security and JPA, which arrive with the
+ * modules on the classpath, stay off, so nothing it assembles may need identity's JPA.
  */
 @SpringBootApplication(
         scanBasePackages = {
@@ -19,6 +19,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
             "com.iamcesarcuellar.ledger.ledger.jobs",
             "com.iamcesarcuellar.ledger.accounts.internal",
             "com.iamcesarcuellar.ledger.ledger.internal",
+            "com.iamcesarcuellar.ledger.pricing.internal",
             "com.iamcesarcuellar.ledger.payments.internal",
             "com.iamcesarcuellar.ledger.payments.jobs"
         },

@@ -57,17 +57,29 @@ public class HoldService {
                 request.currency(), request.expiresIn(), request.description(), active.userId(), null)));
     }
 
+    /** A capture by hand; a hold that comes from an operation is captured only by its module (ADR 57). */
     @Transactional
     public HoldDetail capture(ActiveOrganization active, UUID holdId, CaptureHold request) {
         active.require(Permission.HOLDS_MANAGE);
+        refuseOperationHold(active.organizationId(), holdId);
         return detail(active, holds.capture(new HoldCapture(active.organizationId(), holdId, request.amount(),
                 request.destinations(), request.description(), active.userId())));
     }
 
+    /** A release by hand; a hold that comes from an operation is released only by its module or at its expiry (ADR 57). */
     @Transactional
     public HoldDetail release(ActiveOrganization active, UUID holdId) {
         active.require(Permission.HOLDS_MANAGE);
+        refuseOperationHold(active.organizationId(), holdId);
         return detail(active, holds.release(active.organizationId(), holdId, active.userId()));
+    }
+
+    /** A hold's origin never changes, so it is read without a lock, before the entry point takes the hold's row. */
+    private void refuseOperationHold(UUID organizationId, UUID holdId) {
+        Hold hold = repository.find(organizationId, holdId).orElseThrow(HoldProblems::holdNotFound);
+        if (hold.origin() != null) {
+            throw HoldProblems.holdFromOperation(hold.id(), hold.origin());
+        }
     }
 
     @Transactional(readOnly = true)

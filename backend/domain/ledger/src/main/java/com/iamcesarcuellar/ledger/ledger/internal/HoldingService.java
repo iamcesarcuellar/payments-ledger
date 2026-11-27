@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -144,7 +145,7 @@ public class HoldingService implements Holds {
             Hold hold = new Hold(Ids.newId(now), organizationId, account.id(), currency, request.amount(), HoldStatus.ACTIVE,
                     description, now, request.createdBy(), now.plus(expiresIn), request.origin(), null, null, 0, null);
             holds.insert(hold);
-            metrics.holdCreated(currency);
+            metrics.holdCreated(currency, request.origin());
             return hold;
         });
     }
@@ -193,7 +194,7 @@ public class HoldingService implements Holds {
                     request.capturedBy(), Origin.hold(hold.id()), lines), new HeldRelease(hold.accountId(), hold.amount()),
                     CAPTURE_LINES, now);
             Hold resolved = holds.markCaptured(hold.id(), captured, entry.id(), now, request.capturedBy());
-            metrics.holdResolved(HoldStatus.CAPTURED);
+            metrics.holdResolved(HoldStatus.CAPTURED, hold.origin());
             return resolved;
         });
     }
@@ -216,9 +217,15 @@ public class HoldingService implements Holds {
             balances.lockInPlace(organizationId, List.of(hold.accountId()));
             balances.addInPlace(hold.accountId(), 0, 0, -hold.amount(), now);
             Hold resolved = holds.markReleased(hold.id(), now, releasedBy);
-            metrics.holdResolved(HoldStatus.RELEASED);
+            metrics.holdResolved(HoldStatus.RELEASED, hold.origin());
             return resolved;
         });
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Hold> find(UUID organizationId, UUID holdId) {
+        return holds.find(organizationId, holdId);
     }
 
     private Hold observed(String operation, String name, Supplier<Hold> action) {

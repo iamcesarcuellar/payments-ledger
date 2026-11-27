@@ -29,7 +29,11 @@ import type { Hold, Organization } from '@/lib/types'
 /** One line of a capture's entry takes the money out of the held account, so a capture has at most 99 destinations. */
 const MAX_DESTINATIONS = 99
 
-/** One hold: its status, its amounts, its account and expiry, the capture's entry, and the actions on it. */
+/**
+ * One hold: its status, its amounts, its account and expiry, the capture's entry, and the actions on it. A hold
+ * that comes from an operation (a payment's release schedule, a return's money) is resolved by that operation or
+ * released by the worker at its expiry, never by hand, so it shows no actions.
+ */
 export function HoldPage() {
   const { holdId = '' } = useParams()
   const { active } = useActiveOrganization()
@@ -87,6 +91,7 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
   const data = hold.data
   const active = data.status === 'active'
   const due = active && Date.parse(data.expiresAt) <= Date.now()
+  const byHand = canManage && data.origin === null
   const memberName = (userId: string) => actorName(t, members.data?.items, userId)
   const accountLink = data.account.walletId !== null ? `/wallets/${data.account.walletId}` : `/entries?accountId=${data.account.id}`
 
@@ -97,8 +102,8 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
         <PageHeader title={data.description} description={t('hold.subtitle', { date: formatDateTime(data.createdAt, i18n.language) })} />
         <div className="flex items-center gap-3">
           <HoldStatusBadge status={data.status} />
-          {canManage && active && !due && !capturing && <Button onClick={() => setCapturing(true)}>{t('hold.capture')}</Button>}
-          {canManage && active && (
+          {byHand && active && !due && !capturing && <Button onClick={() => setCapturing(true)}>{t('hold.capture')}</Button>}
+          {byHand && active && (
             <Button
               variant="secondary"
               disabled={release.isPending}
@@ -118,6 +123,21 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
           <Alert tone="error">{problemMessage(t, release.error)}</Alert>
         </div>
       )}
+      {data.origin !== null && (
+        <div className="mt-4">
+          <Alert>
+            {t(`hold.originNotes.${data.origin.type === 'incoming_payment' || data.origin.type === 'payment_return' ? data.origin.type : 'other'}`)}
+            {data.origin.type === 'incoming_payment' && (
+              <>
+                {' '}
+                <Link to={`/payments/${data.origin.id}`} className="font-medium underline">
+                  {t('hold.openPayment')}
+                </Link>
+              </>
+            )}
+          </Alert>
+        </div>
+      )}
       {due && (
         <div className="mt-4">
           <Alert>{t('hold.dueNote')}</Alert>
@@ -134,7 +154,7 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
         </div>
       )}
       <div className="mt-8 flex flex-col gap-6">
-        {capturing && active && (
+        {byHand && capturing && active && (
           <CaptureForm
             organization={organization}
             hold={data}

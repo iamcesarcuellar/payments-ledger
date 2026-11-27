@@ -14,8 +14,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  */
 class HoldExpiryRepository {
 
-    /** An active hold whose expiry has come, locked by this job. */
-    record DueHold(UUID id, UUID accountId, long amount) {
+    /** An active hold whose expiry has come, locked by this job, with the type of operation it comes from (or none). */
+    record DueHold(UUID id, UUID accountId, long amount, String originType) {
     }
 
     /** How many holds wait past their expiry (counted up to a cap), and the expiry of the oldest. */
@@ -37,7 +37,7 @@ class HoldExpiryRepository {
      */
     List<DueHold> takeDue(Instant now, int limit) {
         return jdbc.sql("""
-                        SELECT id, account_id, amount FROM ledger.holds
+                        SELECT id, account_id, amount, origin_type FROM ledger.holds
                         WHERE status = 'active' AND expires_at <= :now
                         ORDER BY expires_at, id
                         LIMIT :limit
@@ -45,7 +45,7 @@ class HoldExpiryRepository {
                 .param("now", timestamp(now))
                 .param("limit", limit)
                 .query((rs, row) -> new DueHold(rs.getObject("id", UUID.class), rs.getObject("account_id", UUID.class),
-                        rs.getLong("amount")))
+                        rs.getLong("amount"), rs.getString("origin_type")))
                 .list();
     }
 

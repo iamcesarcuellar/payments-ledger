@@ -1,16 +1,16 @@
 // Synthetic demo data with ledger rules: the demo organizations, their members, their wallets, their
-// journal entries, their holds, their payment keys and the payments of the simulated instant-payment rail,
-// created through the API as the demo owner (and through the simulator's own API) so that the same rules apply
-// to them as to everything else. The people come first from demo-data.sql. Every name, document, phone number,
-// email address and figure is fictional; the story is set in Medellín.
+// journal entries, their holds, their payment keys, their prices and the payments of the simulated instant-payment
+// rail, created through the API as the demo owner (and through the simulator's own API) so that the same rules apply
+// to them as to everything else. The people come first from demo-data.sql. Every name, document, address, phone
+// number, email address and figure is fictional; the story is set in Medellín. The rates are examples.
 //
 // Plain Node, no packages: make demo runs it in a one-off container from the pinned Node image, and it
 // talks to the API and to the simulator through the panel's address, as a browser does. Safe to repeat:
 // organizations are found by name, members and wallets that exist answer 409, each entry and each hold has a
 // fixed idempotency key and is skipped when one with its description exists already, a hold is captured or
-// released only while it is still active, documents and keys are given only when missing, each rail payment
-// has a fixed end-to-end identifier (the rail answers the same transfer again), and a payment is returned only
-// while it is completed.
+// released only while it is still active, documents and keys are given only when missing, a price gets a new
+// version only when the one in force differs, each rail payment has a fixed end-to-end identifier (the rail
+// answers the same transfer again), and a payment is returned only while it is completed.
 
 const API = `${process.env.LEDGER_PANEL_URL ?? 'http://web:8080'}/api/v1`
 const cookies = new Map()
@@ -312,7 +312,89 @@ async function main() {
     await entry(marketplace, existing, 'demo-sales-MER-0002', 'Sales collected through the instant-payment rail for MER-0002', rail, cafe, 1_180_000)
   }
 
+  // Demo Marketplace SAS charges its merchants: its fictional details as withholding agent, an example fee of 1.20 %
+  // plus COP 300 per payment, VAT of 19 % on the fee, the example withholding rule (income tax, 1.5 %) and a release
+  // delay of one day. Flores Demo Santa Elena pays what the organization sets; Café Demo Manila has both exceptions:
+  // a fee of 0.90 % with no fixed part and a delay of seven days. Rates are integers in thousandths of a percent.
+  // Each price is written only when what is in force differs, so repeating make demo adds no version. Demo Wallet
+  // SAS charges nothing. Then both merchants get their document and keys, and six payments arrive through the rail,
+  // one of them returned.
+  {
+    await member(marketplace, 'admin@example.com', 'admin')
+    await member(marketplace, 'operator@example.com', 'operator')
+    await member(marketplace, 'viewer@example.com', 'viewer')
+
+    const prices = expect(await request('GET', '/pricing', { organization: marketplace }), 200)
+    const agent = { legalName: 'Demo Marketplace SAS', nit: '999000111-4', address: 'Calle 10 # 00-00, oficina 101 (synthetic address)',
+      city: 'Medellín' }
+    const currentAgent = prices.agent.current
+    if (currentAgent === null || Object.keys(agent).some((field) => currentAgent[field] !== agent[field])) {
+      expect(await request('POST', '/pricing/agent', { organization: marketplace, body: agent }), 201)
+    }
+    const fee = { rate: 1200, fixedAmount: cop(300), minimumAmount: null, maximumAmount: null }
+    if (!sameFee(prices.fee.current, fee)) {
+      expect(await request('POST', '/pricing/fee', { organization: marketplace, body: fee }), 201)
+    }
+    if (prices.vat.current?.rate !== 19000) {
+      expect(await request('POST', '/pricing/vat', { organization: marketplace, body: { rate: 19000 } }), 201)
+    }
+    const ruleName = 'Income tax withholding (example rate)'
+    const rule = prices.withholdings.rules.find((candidate) => candidate.tax === 'income'
+      && candidate.versions.some((version) => version.name === ruleName))
+    if (rule === undefined) {
+      expect(await request('POST', '/pricing/withholdings', { organization: marketplace,
+        body: { tax: 'income', name: ruleName, rate: 1500, enabled: true } }), 201)
+    } else if (rule.current.name !== ruleName || rule.current.rate !== 1500 || !rule.current.enabled) {
+      expect(await request('POST', `/pricing/withholdings/${rule.id}/versions`, { organization: marketplace,
+        body: { name: ruleName, rate: 1500, enabled: true } }), 201)
+    }
+    if (prices.release.current?.delaySeconds !== 86_400) {
+      expect(await request('POST', '/pricing/release', { organization: marketplace,
+        body: { delaySeconds: 86_400 } }), 201)
+    }
+
+    const flowersWallet = await walletRecord(marketplace, 'merchant', 'MER-0001', 'Flores Demo Santa Elena')
+    const cafeWallet = await walletRecord(marketplace, 'merchant', 'MER-0002', 'Café Demo Manila')
+    const cafePricing = expect(await request('GET', `/wallets/${cafeWallet.id}/pricing`, { organization: marketplace }), 200)
+    const cafeFee = { rate: 900, fixedAmount: 0, minimumAmount: null, maximumAmount: null }
+    if (!sameFee(cafePricing.fee.exception.current, cafeFee)) {
+      expect(await request('POST', `/wallets/${cafeWallet.id}/pricing/fee`, { organization: marketplace,
+        body: cafeFee }), 201)
+    }
+    const cafeRelease = cafePricing.release.exception.current
+    if (cafeRelease === null || !cafeRelease.enabled || cafeRelease.delaySeconds !== 604_800) {
+      expect(await request('POST', `/wallets/${cafeWallet.id}/pricing/release`, { organization: marketplace,
+        body: { delaySeconds: 604_800 } }), 201)
+    }
+
+    await holderDocument(marketplace, flowersWallet, 'nit', '999000222-3')
+    await holderDocument(marketplace, cafeWallet, 'nit', '999000333-2')
+    await paymentKey(marketplace, flowersWallet, 'mobile', '3005550201')
+    await paymentKey(marketplace, cafeWallet, 'mobile', '3005550202')
+    await paymentKey(marketplace, flowersWallet, 'merchant_code')
+    await paymentKey(marketplace, cafeWallet, 'merchant_code')
+
+    const toFlowers = (pesos, payerName) => ({ key: { type: 'mobile', value: '3005550201' }, amount: cop(pesos), payerName })
+    const toCafe = (pesos, payerName) => ({ key: { type: 'mobile', value: '3005550202' }, amount: cop(pesos), payerName })
+    await railPayment(marketplace, 'DEMOMKT0001', toFlowers(85_000, 'Juliana Restrepo (synthetic payer)'))
+    await railPayment(marketplace, 'DEMOMKT0002', toFlowers(142_500, 'Felipe Montoya (synthetic payer)'))
+    const returned = await railPayment(marketplace, 'DEMOMKT0003', toFlowers(36_900, 'Manuela Vásquez (synthetic payer)'))
+    await railPayment(marketplace, 'DEMOMKT0004', toCafe(12_500, 'Alejandro Correa (synthetic payer)'))
+    await railPayment(marketplace, 'DEMOMKT0005', toCafe(48_000, 'Sara Echeverri (synthetic payer)'))
+    await railPayment(marketplace, 'DEMOMKT0006', toCafe(9_800, 'Martín Uribe (synthetic payer)'))
+    if (returned.status === 'completed') {
+      expect(await request('POST', `/payments/${returned.id}/return`, { organization: marketplace,
+        key: 'demo-return-DEMOMKT0003', body: { reason: 'requested_by_holder' } }), 200)
+    }
+  }
+
   expect(await request('POST', '/auth/logout'), 204)
+}
+
+/** Whether the fee in force is this one: on, with the same rate, fixed part and bounds. */
+function sameFee(current, wanted) {
+  return current !== null && current.enabled && current.rate === wanted.rate && current.fixedAmount === wanted.fixedAmount
+    && current.minimumAmount === wanted.minimumAmount && current.maximumAmount === wanted.maximumAmount
 }
 
 try {

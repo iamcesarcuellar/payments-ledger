@@ -70,6 +70,19 @@ public class PaymentsMetrics {
                 .increment());
     }
 
+    /**
+     * A hold of the release schedule placed when a payment was credited, or released early because the payment is
+     * being returned; those that reach their date are counted by the worker as expiries of holds whose origin is an
+     * incoming_payment.
+     */
+    void releaseHold(String outcome) {
+        afterCommit(() -> Counter.builder("ledger.payments.release.holds")
+                .description("Holds of the release schedule placed on credited payments, or released by a return")
+                .tag("outcome", outcome)
+                .register(meters)
+                .increment());
+    }
+
     void returnRequested() {
         afterCommit(() -> Counter.builder("ledger.payments.returns.requested")
                 .description("Returns of incoming payments asked for")

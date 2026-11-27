@@ -39,9 +39,11 @@ public class OpenApiConfiguration {
                         .title("payments-ledger API")
                         .version("v1")
                         .description("Double-entry ledger and payments engine, with incoming payments over a simulated "
-                                + "instant-payment rail. Errors follow RFC 9457. "
+                                + "instant-payment rail and what merchants are charged on them: a fee, the VAT on the "
+                                + "fee, withholdings and a release schedule. Errors follow RFC 9457. "
                                 + "Organization data is scoped by the Organization-Id header. Amounts are JSON "
-                                + "integers of each currency's minor unit. Writes that record money movements "
+                                + "integers of each currency's minor unit; rates are JSON integers in thousandths of a "
+                                + "percent (1200 is 1.2 %). Writes that record money movements "
                                 + "require an Idempotency-Key header; other creations accept one.")
                         .license(new License().name("MIT").url("https://opensource.org/license/mit")))
                 .components(new Components()

@@ -1,6 +1,7 @@
 package com.iamcesarcuellar.ledger.ledger;
 
 import java.time.Duration;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -44,4 +45,7 @@ public interface Holds {
      * expired hold is not released.
      */
     Hold release(UUID organizationId, UUID holdId, UUID releasedBy);
+
+    /** The hold as it is now, read without a lock: a caller that must resolve it locks it through the calls above. */
+    Optional<Hold> find(UUID organizationId, UUID holdId);
 }

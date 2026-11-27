@@ -16,16 +16,28 @@ import { Field } from '@/components/ui/field'
 import { Select } from '@/components/ui/input'
 import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
+import { formatDelay } from '@/lib/delays'
 import { formatDateTime } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
+import { formatMoney, minorUnitsOf, toMinor } from '@/lib/money'
 import { keyTypeName } from '@/lib/payments'
+import { limitsText } from '@/lib/pricing'
 import { problemMessage } from '@/lib/problems'
-import { queryKeys, useMembers, usePayment } from '@/lib/queries'
-import { RETURN_REASONS, type Organization, type Payment, type ReturnReason } from '@/lib/types'
+import { queryKeys, useCurrencies, useMembers, usePayment } from '@/lib/queries'
+import { formatRate } from '@/lib/rates'
+import {
+  RETURN_REASONS,
+  type Charge,
+  type Organization,
+  type Payment,
+  type PaymentCharges,
+  type ReturnReason,
+} from '@/lib/types'
 
 /**
  * One incoming payment: its status and the instant of each step, who paid (as the rail delivered it), the key and
- * reference it came with, the wallet and the entry, and its return, with the action to return it for those who may.
+ * reference it came with, the wallet and the entry, what it was charged when it was credited, and its return, with
+ * the action to return it for those who may.
  */
 export function PaymentPage() {
   const { paymentId = '' } = useParams()
@@ -184,6 +196,7 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
           </Card>
         </div>
       </div>
+      {data.charges !== null && <ChargesCard organization={organization} payment={data} charges={data.charges} />}
       {latest !== null && (
         <Card className="mt-6">
           <CardHeader title={t('payment.returnTitle')} description={t(`returnStatusNotes.${latest.status}`)} />
@@ -227,12 +240,166 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
                         ),
                       },
                     ]),
+                ...(toMinor(latest.chargesAmount) > 0n
+                  ? [
+                      {
+                        label: t('payment.returnCharges'),
+                        value: <Money organizationId={organization.id} amount={latest.chargesAmount} currency={latest.currency} />,
+                      },
+                    ]
+                  : []),
+                ...(latest.chargesEntryId === null
+                  ? []
+                  : [
+                      {
+                        label: t('payment.returnChargesEntry'),
+                        value: (
+                          <Link to={`/entries/${latest.chargesEntryId}`} className="font-medium text-accent-700 hover:underline">
+                            {t('payment.openEntry')}
+                          </Link>
+                        ),
+                      },
+                    ]),
               ]}
             />
           </CardBody>
         </Card>
       )}
     </div>
+  )
+}
+
+/**
+ * What the payment was charged when it was credited, in the order the charges were applied (the fee, its VAT, then
+ * the withholdings), the net its wallet received, and when that net is or was available. A charge cut to fit says
+ * what its rate gave; charges a completed return undid say so.
+ */
+function ChargesCard({ organization, payment, charges }: { organization: Organization; payment: Payment; charges: PaymentCharges }) {
+  const { t, i18n } = useTranslation()
+  const currencies = useCurrencies(organization.id)
+  const minorUnits = minorUnitsOf(currencies.data?.items, charges.currency)
+  const money = (amount: number) => formatMoney(t, i18n.language, amount, charges.currency, minorUnits)
+  const rate = (value: number) => formatRate(t, i18n.language, value)
+  const terms = (item: Charge) => {
+    const fixed = item.fixedAmount ?? 0
+    if (item.concept !== 'fee' || fixed === 0) {
+      return rate(item.rate)
+    }
+    return item.rate === 0 ? money(fixed) : t('charges.rateAndFixed', { rate: rate(item.rate), fixed: money(fixed) })
+  }
+  const limits = (item: Charge) =>
+    item.concept === 'fee'
+      ? limitsText(t, i18n.language, { minimumAmount: item.minimumAmount, maximumAmount: item.maximumAmount, currency: charges.currency }, minorUnits)
+      : null
+  const delay = formatDelay(t, i18n.language, charges.releaseDelaySeconds)
+  const availability =
+    charges.releaseDelaySeconds === 0
+      ? t('charges.availableAtOnce')
+      : payment.availableAt === null
+        ? delay
+        : t('charges.availableFrom', { date: formatDateTime(payment.availableAt, i18n.language), delay })
+
+  return (
+    <Card className="mt-6 overflow-x-auto">
+      <CardHeader title={t('charges.title')} description={t('charges.hint')} />
+      {charges.undoneAt !== null && (
+        <div className="px-6 pt-4">
+          <Alert>{t('charges.undoneNote', { date: formatDateTime(charges.undoneAt, i18n.language) })}</Alert>
+        </div>
+      )}
+      <table className="w-full text-left text-sm">
+        <thead className="border-b border-neutral-200 text-xs text-neutral-500">
+          <tr>
+            <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('charges.columns.concept')}</th>
+            <th scope="col" className="py-2 pr-4 font-medium">{t('charges.columns.rate')}</th>
+            <th scope="col" className="py-2 pr-4 text-right font-medium">{t('charges.columns.base')}</th>
+            <th scope="col" className="py-2 pr-6 text-right font-medium">{t('charges.columns.amount')}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-neutral-100">
+          <tr>
+            <th scope="row" className="py-2.5 pr-4 pl-6 text-left font-normal">{t('charges.paymentAmount')}</th>
+            <td className="py-2.5 pr-4" />
+            <td className="py-2.5 pr-4" />
+            <td className="py-2.5 pr-6 text-right">
+              <Money organizationId={organization.id} amount={charges.amount} currency={charges.currency} />
+            </td>
+          </tr>
+          {charges.items.map((item) => {
+            const bounds = limits(item)
+            return (
+              <tr key={item.number}>
+                <th scope="row" className="py-2.5 pr-4 pl-6 text-left font-normal">
+                  {t(`chargeConcepts.${item.concept}`, { name: item.name ?? '' })}
+                  {item.tax !== null && <div className="text-xs text-neutral-500">{t(`withholdingTaxes.${item.tax}`)}</div>}
+                </th>
+                <td className="py-2.5 pr-4 tabular-nums">
+                  <span className="whitespace-nowrap">{terms(item)}</span>
+                  {bounds !== null && <div className="text-xs text-neutral-500">{bounds}</div>}
+                </td>
+                <td className="py-2.5 pr-4 text-right">
+                  <Money organizationId={organization.id} amount={item.base} currency={charges.currency} />
+                </td>
+                <td className="py-2.5 pr-6 text-right">
+                  <Money organizationId={organization.id} amount={item.amount} currency={charges.currency} />
+                  {toMinor(item.amount) < toMinor(item.calculatedAmount) && (
+                    <div className="text-xs text-amber-700">{t('charges.cut', { amount: money(item.calculatedAmount) })}</div>
+                  )}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+        <tfoot className="border-t border-neutral-200 font-medium">
+          <tr>
+            <th scope="row" colSpan={3} className="py-2.5 pr-4 pl-6 text-left">
+              {t('charges.charged')}
+            </th>
+            <td className="py-2.5 pr-6 text-right">
+              <Money organizationId={organization.id} amount={charges.charged} currency={charges.currency} />
+            </td>
+          </tr>
+          <tr>
+            <th scope="row" colSpan={3} className="py-2.5 pr-4 pl-6 text-left">
+              {t('charges.net')}
+            </th>
+            <td className="py-2.5 pr-6 text-right">
+              <Money organizationId={organization.id} amount={charges.net} currency={charges.currency} className="font-semibold" />
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+      <CardBody className="border-t border-neutral-200">
+        <DetailList
+          items={[
+            { label: t('charges.available'), value: availability },
+            ...(payment.releaseHoldId === null
+              ? []
+              : [
+                  {
+                    label: t('charges.releaseHold'),
+                    value: (
+                      <Link to={`/holds/${payment.releaseHoldId}`} className="font-medium text-accent-700 hover:underline">
+                        {t('payment.openHold')}
+                      </Link>
+                    ),
+                  },
+                ]),
+            {
+              label: t('charges.entry'),
+              value:
+                payment.entryId === null ? (
+                  t('payment.noEntry')
+                ) : (
+                  <Link to={`/entries/${payment.entryId}`} className="font-medium text-accent-700 hover:underline">
+                    {t('payment.openEntry')}
+                  </Link>
+                ),
+            },
+          ]}
+        />
+      </CardBody>
+    </Card>
   )
 }
 

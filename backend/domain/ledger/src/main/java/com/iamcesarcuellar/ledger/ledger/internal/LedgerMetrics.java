@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.ledger.internal;
 
 import com.iamcesarcuellar.ledger.ledger.EntryKind;
 import com.iamcesarcuellar.ledger.ledger.HoldStatus;
+import com.iamcesarcuellar.ledger.ledger.Origin;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;
@@ -46,21 +47,29 @@ public class LedgerMetrics {
                 .increment();
     }
 
-    void holdCreated(String currency) {
+    void holdCreated(String currency, Origin origin) {
         afterCommit(() -> Counter.builder("ledger.holds.created")
-                .description("Holds placed, by currency")
+                .description("Holds placed, by currency and by the type of operation they come from (none when by hand)")
                 .tag("currency", currency)
+                .tag("origin", originTag(origin))
                 .register(meters)
                 .increment());
     }
 
-    /** A hold captured or released here; expiries are counted by the worker. */
-    void holdResolved(HoldStatus outcome) {
+    /** A hold captured or released here; expiries are counted by the worker, with the same tags. */
+    void holdResolved(HoldStatus outcome, Origin origin) {
         afterCommit(() -> Counter.builder("ledger.holds.resolved")
-                .description("Holds resolved, by outcome: captured, released or expired")
+                .description("Holds resolved, by outcome (captured, released or expired) and by the type of operation "
+                        + "they come from: a release schedule's holds come from an incoming_payment")
                 .tag("outcome", outcome.code())
+                .tag("origin", originTag(origin))
                 .register(meters)
                 .increment());
+    }
+
+    /** The type of operation a hold comes from, as a tag: none for holds placed by hand. */
+    public static String originTag(Origin origin) {
+        return origin == null ? "none" : origin.type();
     }
 
     /** A hold operation refused: {@code operation} is place, capture or release. */

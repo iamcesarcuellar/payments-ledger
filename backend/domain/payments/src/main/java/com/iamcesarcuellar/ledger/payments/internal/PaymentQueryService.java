@@ -5,18 +5,24 @@ import com.iamcesarcuellar.ledger.accounts.WalletSummary;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.payments.PaymentsProblems;
+import com.iamcesarcuellar.ledger.pricing.ChargeSet;
+import com.iamcesarcuellar.ledger.pricing.Charges;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** What the API shows of incoming payments: each with its wallet, its entry and its latest return. */
+/** What the API shows of incoming payments: each with its wallet, its entry, its charges and its latest return. */
 @Service
 public class PaymentQueryService {
 
-    /** A payment, the wallet it named (empty when its key was unknown) and its latest return (empty when none). */
-    public record PaymentDetail(IncomingPayment payment, WalletSummary wallet, PaymentReturn latestReturn) {
+    /**
+     * A payment, the wallet it named (empty when its key was unknown), what it was charged (empty unless it was
+     * credited to a wallet since charges exist) and its latest return (empty when none).
+     */
+    public record PaymentDetail(IncomingPayment payment, WalletSummary wallet, ChargeSet charges, PaymentReturn latestReturn) {
     }
 
     /** A page of payments and, when more remain, the identifier the next page starts after. */
@@ -26,11 +32,14 @@ public class PaymentQueryService {
     private final PaymentRepository payments;
     private final ReturnRepository returns;
     private final WalletDirectory wallets;
+    private final Charges charges;
 
-    public PaymentQueryService(PaymentRepository payments, ReturnRepository returns, WalletDirectory wallets) {
+    public PaymentQueryService(PaymentRepository payments, ReturnRepository returns, WalletDirectory wallets,
+            Charges charges) {
         this.payments = payments;
         this.returns = returns;
         this.wallets = wallets;
+        this.charges = charges;
     }
 
     @Transactional(readOnly = true)
@@ -57,11 +66,13 @@ public class PaymentQueryService {
 
     private List<PaymentDetail> describe(UUID organizationId, List<IncomingPayment> items) {
         Map<UUID, WalletSummary> named = wallets.find(organizationId,
-                items.stream().map(IncomingPayment::walletId).filter(java.util.Objects::nonNull).distinct().toList());
-        Map<UUID, PaymentReturn> latest = returns.latest(items.stream().map(IncomingPayment::id).toList());
+                items.stream().map(IncomingPayment::walletId).filter(Objects::nonNull).distinct().toList());
+        List<UUID> ids = items.stream().map(IncomingPayment::id).toList();
+        Map<UUID, PaymentReturn> latest = returns.latest(ids);
+        Map<UUID, ChargeSet> charged = charges.find(organizationId, ids);
         return items.stream()
                 .map(payment -> new PaymentDetail(payment, payment.walletId() == null ? null : named.get(payment.walletId()),
-                        latest.get(payment.id())))
+                        charged.get(payment.id()), latest.get(payment.id())))
                 .toList();
     }
 }

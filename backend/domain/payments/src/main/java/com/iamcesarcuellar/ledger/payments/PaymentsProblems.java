@@ -7,7 +7,7 @@ import org.springframework.http.HttpStatus;
 /**
  * The problems of payments, keys and the rail's endpoints. Each slug is documented in docs/api/problems.md.
  * Returns also report the ledger's own problems: insufficient-available-funds when the wallet no longer has
- * the payment's amount available, and account-takes-no-holds when its wallet closed.
+ * the net it kept of the payment available, and account-takes-no-holds when its wallet closed.
  */
 public final class PaymentsProblems {
 

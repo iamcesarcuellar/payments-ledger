@@ -14,4 +14,25 @@
     <artifactId>pricing</artifactId>
     <name>pricing</name>
     <description>Fees, taxes on fees, withholdings and the funds-release schedule.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>identity</artifactId>
+        </dependency>
+        <!-- Wallets and their holders (who pays, a merchant's document) and the system accounts charges go to. -->
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>accounts</artifactId>
+        </dependency>
+        <!-- Prices and what each payment was charged are on the money path: explicit SQL through JdbcClient (ADR 13). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+    </dependencies>
 </project>

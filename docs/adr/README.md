@@ -26,14 +26,14 @@ supersedes the old one.
 | [18](0018-cursor-pagination.md) | Cursor pagination and trigram search for long lists | Accepted |
 | [19](0019-starter-chart-codes-follow-no-official-catalogue.md) | The starter chart's codes follow no official catalogue | Accepted |
 | [20](0020-demo-data-loader-in-a-container.md) | Demo data loaded by a dependency-free script in a one-off container | Accepted |
-| [21](0021-journal-entry-model.md) | Journal entries: balanced, numbered lines that the database checks and never lets change | Accepted |
+| [21](0021-journal-entry-model.md) | Journal entries: balanced, numbered lines that the database checks and never lets change | Accepted; amended by 57 |
 | [22](0022-balances-and-hot-accounts.md) | Balances: updated in place where they may not go negative, folded from deltas everywhere else | Accepted |
 | [23](0023-lock-order.md) | One lock order for entries, closing and reopening | Superseded by 31 |
 | [24](0024-idempotency-by-header-and-fingerprint.md) | Idempotency by header and fingerprint, stored with the effect | Accepted; amended by 46 |
 | [25](0025-money-in-integers.md) | Money in integers of the minor unit, with limits that fit a JSON number | Accepted |
 | [26](0026-accounts-and-ledger-seams.md) | Accounts and the ledger meet through what accounts declares | Accepted |
 | [27](0027-worker-runs-module-jobs.md) | The worker runs the modules' background jobs and serves no API | Superseded by 45 |
-| [28](0028-holds-set-aside-in-the-balance.md) | Holds set money aside in the balance; they are not entries | Accepted |
+| [28](0028-holds-set-aside-in-the-balance.md) | Holds set money aside in the balance; they are not entries | Accepted; amended by 57 |
 | [29](0029-single-partial-capture.md) | A hold is captured once, all of it or less, by an entry that names it | Accepted; amended by 33 |
 | [30](0030-hold-expiry.md) | Holds expire at their date for captures; the worker returns the money | Accepted |
 | [31](0031-lock-order-with-holds.md) | One lock order for entries, holds, closing and reopening | Superseded by 44 |
@@ -43,14 +43,24 @@ supersedes the old one.
 | [35](0035-accept-then-credit-on-settlement.md) | Incoming payments: accept at once, credit only when the rail settles | Accepted |
 | [36](0036-one-effect-per-rail-message.md) | Each message of the rail has one effect | Accepted |
 | [37](0037-unapplied-payments.md) | Unapplied payments wait in account 2600 until they are returned | Accepted |
-| [38](0038-returns-with-a-hold.md) | A return sets the money apart with a hold until the rail answers | Accepted |
+| [38](0038-returns-with-a-hold.md) | A return sets the money apart with a hold until the rail answers | Accepted; amended by 55 and 57 |
 | [39](0039-rail-messages.md) | Rail messages with the structure of ISO 20022, written by our own code, and no schema file in the repository | Accepted |
 | [40](0040-payment-keys-and-holder-documents.md) | Payment keys live in the ledger and in the rail's directory, or in neither; holders carry their document | Accepted |
 | [41](0041-qr-codes.md) | QR codes in merchant-presented structure with an identifier of the simulator's own | Accepted |
 | [42](0042-signed-rail-messages.md) | Every message between the rail and the ledger is signed with a secret shared per participant | Accepted |
 | [43](0043-simulator-state.md) | The simulator keeps its state in a schema of its own in the stack's PostgreSQL | Accepted |
-| [44](0044-lock-order-with-payments.md) | One lock order for payments, returns, entries, holds, closing and reopening | Accepted; supersedes 31 |
+| [44](0044-lock-order-with-payments.md) | One lock order for payments, returns, entries, holds, closing and reopening | Superseded by 58 |
 | [45](0045-worker-assembles-modules.md) | The worker assembles the modules whose entry points its jobs use | Accepted; supersedes 27 |
 | [46](0046-idempotent-writes-that-wait-for-the-rail.md) | Idempotent writes that wait for the rail store their answer after the rail's answer | Accepted; amends 24 |
 | [47](0047-panel-and-simulator.md) | The panel reaches the simulator through its own origin and draws QR codes itself | Accepted |
 | [48](0048-system-actor.md) | What no person does is recorded by the system actor | Accepted |
+| [49](0049-prices-are-versions-in-force-from-an-instant.md) | Prices are versions in force from an instant, ordered against payments by the organization's price lock | Accepted |
+| [50](0050-charges-written-for-good.md) | What a payment was charged is written once, with its base, rate and version, and never changes | Accepted |
+| [51](0051-charges-in-integers-withholdings-first.md) | Charges are computed in integers, each rounded half up, and withholdings come first when they do not fit | Accepted |
+| [52](0052-charges-are-lines-of-the-payment-entry.md) | A payment's charges are lines of its one entry | Accepted |
+| [53](0053-one-account-for-every-withholding.md) | Every withholding is credited to one account, 2500; its tax is told by the charge | Accepted |
+| [54](0054-release-schedule-with-holds.md) | The release schedule keeps a payment's net apart with a hold that expires on its release date | Accepted |
+| [55](0055-a-return-undoes-the-charges.md) | A return gives the payer the whole amount and undoes the payment's charges | Accepted; amends 38 |
+| [56](0056-the-withholding-summary.md) | The withholding summary gathers what a certificate needs; it is not a certificate | Accepted |
+| [57](0057-operations-resolve-their-own-holds-and-entries.md) | Holds and entries that come from an operation are resolved and undone only by their own module | Accepted; amends 21, 28 and 38 |
+| [58](0058-lock-order-with-prices-and-charges.md) | One lock order for payments, prices, charges, returns, entries, holds, closing and reopening | Accepted; supersedes 44 |

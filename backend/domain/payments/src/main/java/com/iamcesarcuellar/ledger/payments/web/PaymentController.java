@@ -78,11 +78,13 @@ public class PaymentController {
     }
 
     /**
-     * Returns the payment to its payer through the rail, whole and once. A completed payment's amount is first set
-     * apart in the wallet with a hold (422 insufficient-available-funds, with nothing sent, when it is no longer
-     * available); an unapplied payment's waits in 2600. The answer is the payment with its return as the rail left
-     * it: completed, rejected (the hold released; it may be asked again) or pending (no answer yet: the money stays
-     * apart and the worker asks the rail).
+     * Returns the payment to its payer through the rail, whole and once, undoing what it was charged. A completed
+     * payment's net (what the wallet kept after its charges) is first set apart in the wallet with a hold, after the
+     * release schedule lets it go (422 insufficient-available-funds, with nothing sent, when it is no longer
+     * available; no hold when the net was zero); the organization gives back what it charged when the rail settles;
+     * an unapplied payment's money waits in 2600. The answer is the payment with its return as the rail left it:
+     * completed, rejected (the hold released, the charges in place; it may be asked again) or pending (no answer
+     * yet: the money stays apart and the worker asks the rail).
      */
     @PostMapping("/{paymentId}/return")
     public ResponseEntity<PaymentResponse> returnPayment(ActiveOrganization active, @PathVariable UUID paymentId,

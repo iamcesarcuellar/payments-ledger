@@ -85,6 +85,11 @@
             </dependency>
             <dependency>
                 <groupId>com.iamcesarcuellar.ledger</groupId>
+                <artifactId>pricing</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.iamcesarcuellar.ledger</groupId>
                 <artifactId>payments</artifactId>
                 <version>${project.version}</version>
             </dependency>

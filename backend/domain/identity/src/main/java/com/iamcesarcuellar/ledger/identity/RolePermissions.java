@@ -28,7 +28,9 @@ public final class RolePermissions {
                 Permission.PAYMENTS_VIEW,
                 Permission.PAYMENTS_RETURN,
                 Permission.KEYS_VIEW,
-                Permission.KEYS_MANAGE));
+                Permission.KEYS_MANAGE,
+                Permission.PRICING_VIEW,
+                Permission.PRICING_MANAGE));
         GRANTS.put(Role.OPERATOR, EnumSet.of(
                 Permission.ORGANIZATION_VIEW,
                 Permission.MEMBERS_VIEW,
@@ -39,7 +41,8 @@ public final class RolePermissions {
                 Permission.HOLDS_VIEW,
                 Permission.PAYMENTS_VIEW,
                 Permission.KEYS_VIEW,
-                Permission.KEYS_MANAGE));
+                Permission.KEYS_MANAGE,
+                Permission.PRICING_VIEW));
         GRANTS.put(Role.VIEWER, EnumSet.of(
                 Permission.ORGANIZATION_VIEW,
                 Permission.MEMBERS_VIEW,
@@ -48,7 +51,8 @@ public final class RolePermissions {
                 Permission.ENTRIES_VIEW,
                 Permission.HOLDS_VIEW,
                 Permission.PAYMENTS_VIEW,
-                Permission.KEYS_VIEW));
+                Permission.KEYS_VIEW,
+                Permission.PRICING_VIEW));
     }
 
     private RolePermissions() {

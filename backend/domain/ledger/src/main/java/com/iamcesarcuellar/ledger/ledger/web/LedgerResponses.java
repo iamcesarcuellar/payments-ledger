@@ -44,10 +44,13 @@ public final class LedgerResponses {
     /**
      * A journal entry with its lines. {@code reverses} names the entry a reversal undoes, and
      * {@code reversedBy} the reversal of an entry that has one. {@code recordedAt} is the instant the
-     * server recorded it, its only date.
+     * server recorded it, its only date. {@code reversible} says whether the API reverses it by hand: not for a
+     * reversal, an entry reversed already, or an entry an operation recorded (a payment's, a return's, the capture
+     * of a hold that comes from an operation), which only its operation undoes.
      */
     public record EntryResponse(UUID id, EntryKind kind, String description, Instant recordedAt, UUID recordedBy,
-            OriginResponse origin, UUID reverses, UUID reversedBy, List<TotalResponse> totals, List<LineResponse> lines) {
+            OriginResponse origin, UUID reverses, UUID reversedBy, boolean reversible, List<TotalResponse> totals,
+            List<LineResponse> lines) {
 
         static EntryResponse of(EntryDetail detail) {
             Entry entry = detail.entry();
@@ -59,7 +62,7 @@ public final class LedgerResponses {
             }
             return new EntryResponse(entry.id(), entry.kind(), entry.description(), entry.recordedAt(), entry.recordedBy(),
                     entry.origin() == null ? null : new OriginResponse(entry.origin().type(), entry.origin().id()),
-                    entry.reverses(), entry.reversedBy(),
+                    entry.reverses(), entry.reversedBy(), detail.reversible(),
                     debits.entrySet().stream().map(total -> new TotalResponse(total.getKey(), total.getValue())).toList(),
                     entry.lines().stream().map(line -> new LineResponse(line.number(),
                             LineAccountResponse.of(line.accountId(), detail.accounts().get(line.accountId())),

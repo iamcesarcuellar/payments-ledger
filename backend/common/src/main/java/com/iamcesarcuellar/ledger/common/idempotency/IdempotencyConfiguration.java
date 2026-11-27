@@ -14,9 +14,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The idempotency store and its users, in every service that has a database. The rail simulator has
- * none, and gets none of this. Only the worker purges expired keys
- * ({@code ledger.idempotency.purge.enabled}).
+ * The idempotency store and its users, in the services that scan this package: the API and the worker.
+ * The rail simulator keeps its own state in a schema of its own (ADR 43) but does not scan this package,
+ * so it gets none of this. Only the worker purges expired keys ({@code ledger.idempotency.purge.enabled}).
  */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnClass(name = "org.springframework.jdbc.core.simple.JdbcClient")
