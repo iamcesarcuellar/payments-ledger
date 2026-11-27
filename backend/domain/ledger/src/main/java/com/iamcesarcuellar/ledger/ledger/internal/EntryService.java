@@ -88,14 +88,17 @@ public class EntryService {
     }
 
     /**
-     * The operation that recorded the entry, if any: a payment for its entry, a return for its entries, and for the
-     * capture of a hold, the operation that hold comes from. Kinds and origins never change, so nothing is locked.
+     * The operation that recorded the entry, if any: a payment for its entry, a return for its entries, a payout for
+     * the entry of each of its steps, and for the capture of a hold, the operation that hold comes from (a return's or a
+     * refund's). Kinds and origins never change, so nothing is locked.
      */
     private Origin operation(UUID organizationId, Entry entry) {
+        if (entry.kind().isFromOperation()) {
+            return entry.origin();
+        }
         return switch (entry.kind()) {
-            case INCOMING_PAYMENT, PAYMENT_RETURN -> entry.origin();
             case HOLD_CAPTURE -> holds.find(organizationId, entry.origin().id()).map(Hold::origin).orElse(null);
-            case MANUAL, REVERSAL -> null;
+            default -> null;
         };
     }
 

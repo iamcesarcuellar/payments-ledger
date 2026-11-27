@@ -126,7 +126,7 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
       {data.origin !== null && (
         <div className="mt-4">
           <Alert>
-            {t(`hold.originNotes.${data.origin.type === 'incoming_payment' || data.origin.type === 'payment_return' ? data.origin.type : 'other'}`)}
+            {t(`hold.originNotes.${data.origin.type === 'incoming_payment' || data.origin.type === 'payment_return' || data.origin.type === 'payment_refund' ? data.origin.type : 'other'}`)}
             {data.origin.type === 'incoming_payment' && (
               <>
                 {' '}

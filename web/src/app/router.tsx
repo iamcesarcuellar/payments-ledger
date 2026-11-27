@@ -1,6 +1,5 @@
 import { createBrowserRouter } from 'react-router'
 import { AccountsPage } from '@/pages/accounts-page'
-import { CertificatePage } from '@/pages/certificate-page'
 import { EntriesPage } from '@/pages/entries-page'
 import { EntryPage } from '@/pages/entry-page'
 import { HoldPage } from '@/pages/hold-page'
@@ -13,11 +12,16 @@ import { NotFoundPage } from '@/pages/not-found-page'
 import { OrganizationPage } from '@/pages/organization-page'
 import { PaymentPage } from '@/pages/payment-page'
 import { PaymentsPage } from '@/pages/payments-page'
+import { PayoutBatchPage } from '@/pages/payout-batch-page'
+import { PayoutBatchesPage } from '@/pages/payout-batches-page'
+import { PayoutPage } from '@/pages/payout-page'
+import { PayoutsPage } from '@/pages/payouts-page'
 import { PricingPage } from '@/pages/pricing-page'
 import { RegisterPage } from '@/pages/register-page'
 import { SimulatorPage } from '@/pages/simulator-page'
 import { WalletPage } from '@/pages/wallet-page'
 import { WalletsPage } from '@/pages/wallets-page'
+import { WithholdingSummaryPage } from '@/pages/withholding-summary-page'
 import { RequireAuth } from './require-auth'
 
 export const router = createBrowserRouter([
@@ -30,7 +34,7 @@ export const router = createBrowserRouter([
       { path: 'accounts', element: <AccountsPage /> },
       { path: 'wallets', element: <WalletsPage /> },
       { path: 'wallets/:walletId', element: <WalletPage /> },
-      { path: 'wallets/:walletId/certificates/:year', element: <CertificatePage /> },
+      { path: 'wallets/:walletId/withholding-summaries/:year', element: <WithholdingSummaryPage /> },
       { path: 'entries', element: <EntriesPage /> },
       { path: 'entries/new', element: <NewEntryPage /> },
       { path: 'entries/:entryId', element: <EntryPage /> },
@@ -38,6 +42,10 @@ export const router = createBrowserRouter([
       { path: 'holds/:holdId', element: <HoldPage /> },
       { path: 'payments', element: <PaymentsPage /> },
       { path: 'payments/:paymentId', element: <PaymentPage /> },
+      { path: 'payouts', element: <PayoutsPage /> },
+      { path: 'payouts/batches', element: <PayoutBatchesPage /> },
+      { path: 'payouts/batches/:batchId', element: <PayoutBatchPage /> },
+      { path: 'payouts/:payoutId', element: <PayoutPage /> },
       { path: 'pricing', element: <PricingPage /> },
       { path: 'simulator', element: <SimulatorPage /> },
       { path: 'organization', element: <OrganizationPage /> },

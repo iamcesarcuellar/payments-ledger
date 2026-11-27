@@ -20,7 +20,7 @@ public enum AccountPurpose {
     CUSTOMER_WALLETS,
     /** Group of the wallet accounts of merchants. */
     MERCHANT_WALLETS,
-    /** Payouts sent to the bank and not yet answered. */
+    /** Payouts that left their wallet and that the bank has not paid or rejected yet. */
     PAYOUTS_IN_TRANSIT,
     /** VAT charged on fees and owed to the tax authority. */
     VAT_PAYABLE,
@@ -28,6 +28,8 @@ public enum AccountPurpose {
     WITHHOLDINGS_PAYABLE,
     /** Incoming payments the rail settled for a wallet that no longer took them: owed back to the payer. */
     INCOMING_PAYMENTS_TO_RETURN,
+    /** Payouts the bank rejected or returned after their wallet was closed: owed back to the wallet's holder. */
+    PAYOUTS_TO_RETURN,
     /** Class 3: the owners' stake. */
     EQUITY,
     /** Capital contributed by the owners. */

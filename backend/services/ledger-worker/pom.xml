@@ -21,8 +21,9 @@
             <artifactId>common</artifactId>
         </dependency>
         <!--
-            For their background jobs only (folding balance deltas, expiring holds, resolving payments and returns
-            the rail left unanswered); the worker serves no API (ADR 45).
+            For their background jobs only (folding balance deltas, expiring holds, resolving payments, returns and refunds
+            the rail left unanswered, cutting payout batches and exchanging their files with the bank); the worker serves
+            no API (ADR 45).
         -->
         <dependency>
             <groupId>com.iamcesarcuellar.ledger</groupId>
@@ -35,6 +36,10 @@
         <dependency>
             <groupId>com.iamcesarcuellar.ledger</groupId>
             <artifactId>payments</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>payouts</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

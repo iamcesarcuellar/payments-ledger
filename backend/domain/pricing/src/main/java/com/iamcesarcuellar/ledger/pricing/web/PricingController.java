@@ -80,7 +80,7 @@ public class PricingController {
                 body.enabled() == null || body.enabled(), body.delaySeconds())));
     }
 
-    /** A new version of the organization's details as withholding agent, which certificates carry. */
+    /** A new version of the organization's details as withholding agent, which withholding summaries carry. */
     @PostMapping("/agent")
     public ResponseEntity<WithholdingAgentResponse> changeAgent(ActiveOrganization active, IdempotencyKey idempotencyKey,
             @Valid @RequestBody AgentRequest body) {

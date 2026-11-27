@@ -115,6 +115,8 @@ services:
       LEDGER_IDENTITY_SESSION_COOKIE_SECURE: "false"
       LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
       LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
+      # The simulated bank of payouts lives in the simulator (ADR 67).
+      LEDGER_PAYOUTS_BANK_URL: http://simulator:8080
     ports:
       - "127.0.0.1:8700:8080"
     healthcheck: *java-healthcheck
@@ -140,6 +142,8 @@ services:
       <<: [*java-environment, *database-environment, *rail-environment]
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
+      LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
+      LEDGER_PAYOUTS_BANK_URL: http://simulator:8080
     healthcheck: *java-healthcheck
 
   simulator:

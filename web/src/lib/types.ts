@@ -18,6 +18,10 @@ export type Permission =
   | 'holds.manage'
   | 'payments.view'
   | 'payments.return'
+  | 'payments.refund'
+  | 'payouts.view'
+  | 'payouts.request'
+  | 'payout.batches.close'
   | 'pricing.view'
   | 'pricing.manage'
   | 'keys.view'
@@ -150,10 +154,31 @@ export interface Wallet {
   closedAt: string | null
 }
 
-export type EntryKind = 'manual' | 'reversal' | 'hold_capture' | 'incoming_payment' | 'payment_return'
+export type EntryKind =
+  | 'manual'
+  | 'reversal'
+  | 'hold_capture'
+  | 'incoming_payment'
+  | 'payment_return'
+  | 'payout_request'
+  | 'payout_cancellation'
+  | 'payout_settlement'
+  | 'payout_rejection'
+  | 'payout_return'
 export type Side = 'debit' | 'credit'
 
-export const ENTRY_KINDS: readonly EntryKind[] = ['manual', 'reversal', 'hold_capture', 'incoming_payment', 'payment_return']
+export const ENTRY_KINDS: readonly EntryKind[] = [
+  'manual',
+  'reversal',
+  'hold_capture',
+  'incoming_payment',
+  'payment_return',
+  'payout_request',
+  'payout_cancellation',
+  'payout_settlement',
+  'payout_rejection',
+  'payout_return',
+]
 export const SIDES: readonly Side[] = ['debit', 'credit']
 
 /** What an entry moves in one currency: its debits, which equal its credits. */
@@ -298,7 +323,8 @@ export interface PaymentReturn {
  * An incoming payment of the instant-payment rail. The payer is as the rail delivered it. Charges are what it was
  * charged when it was credited to a wallet (null before that, for unapplied payments and for those credited before
  * charges existed); availableAt is when its net became or becomes available, and releaseHoldId the hold that sets
- * the net apart until then.
+ * the net apart until then. refundedAmount is what its completed refunds gave back and refundPendingAmount what its
+ * refunds waiting for the rail keep apart; together they never exceed amount.
  */
 export interface Payment {
   id: string
@@ -323,6 +349,160 @@ export interface Payment {
   charges: PaymentCharges | null
   availableAt: string | null
   releaseHoldId: string | null
+  refundedAmount: number
+  refundPendingAmount: number
+}
+
+export type RefundStatus = 'pending' | 'completed' | 'rejected'
+
+export type RefundReason = 'requested_by_payer' | 'goods_returned' | 'order_cancelled' | 'overpayment' | 'other'
+
+export const REFUND_REASONS: readonly RefundReason[] = ['requested_by_payer', 'goods_returned', 'order_cancelled', 'overpayment', 'other']
+
+/**
+ * A refund of part or all of a payment, through the rail. Its money stays apart in the hold holdId until the rail
+ * answers; entryId is the capture of that hold once the rail settled it. The payment's charges stay as they were.
+ */
+export interface PaymentRefund {
+  id: string
+  paymentId: string
+  status: RefundStatus
+  reason: RefundReason
+  amount: number
+  currency: string
+  requestedAt: string
+  requestedBy: string
+  resolvedAt: string | null
+  rejectionReason: StatusReason | null
+  holdId: string
+  entryId: string | null
+}
+
+export type PayoutStatus = 'requested' | 'cancelled' | 'batched' | 'sent' | 'paid' | 'rejected' | 'returned'
+
+export const PAYOUT_STATUSES: readonly PayoutStatus[] = ['requested', 'cancelled', 'batched', 'sent', 'paid', 'rejected', 'returned']
+
+/** Why the bank rejected or returned a payout: external codes of ISO 20022. */
+export type BankReason = 'AC01' | 'AC04' | 'AC06' | 'AM04' | 'RC01' | 'MS03'
+
+/** Where the money of a cancelled, rejected or returned payout went back: its wallet, or 2700 when it was closed. */
+export type CreditedTo = 'wallet' | 'payouts_to_return'
+
+export type BankAccountType = 'savings' | 'checking'
+
+export const BANK_ACCOUNT_TYPES: readonly BankAccountType[] = ['savings', 'checking']
+
+/** A bank of the bank's directory. */
+export interface DestinationBank {
+  code: string
+  name: string
+}
+
+/**
+ * A bank account a wallet is paid out to, with its holder's name and document as the wallet had them when it was added.
+ * bankName is null when the bank's directory did not list bankCode: the bank then rejects every payout to it.
+ */
+export interface PayoutDestination {
+  id: string
+  walletId: string
+  bankCode: string
+  bankName: string | null
+  accountType: BankAccountType
+  accountNumber: string
+  holder: { name: string; documentType: DocumentType; documentNumber: string }
+  status: 'active' | 'inactive'
+  createdAt: string
+  createdBy: string
+  deactivatedAt: string | null
+  deactivatedBy: string | null
+}
+
+/** One step of a payout's timeline, with its entry when it moved money and the bank's reason when it has one. */
+export interface PayoutStep {
+  step: PayoutStatus
+  at: string
+  entryId: string | null
+  reason: BankReason | null
+  creditedTo: CreditedTo | null
+  by: string | null
+  batchId: string | null
+  batchNumber: number | null
+}
+
+/** What one transaction of the bank's files said of a payout, and what it did here. */
+export interface PayoutBankAnswer {
+  answer: 'paid' | 'rejected' | 'returned'
+  reason: BankReason | null
+  outcome: 'applied' | 'repeated' | 'contradictory' | 'unknown' | 'waiting'
+  recordedAt: string
+}
+
+/**
+ * A payout to a bank account. Its money left the wallet when it was requested and waits in 2300 until the bank
+ * answers. One payout read on its own carries bankAnswers and, when a return of the bank waits for its payment,
+ * waitingReturn.
+ */
+export interface Payout {
+  id: string
+  status: PayoutStatus
+  amount: number
+  currency: string
+  wallet: { id: string; holderName: string | null; accountId: string | null; accountCode: string | null }
+  destination: PayoutDestination | null
+  reason: BankReason | null
+  creditedTo: CreditedTo | null
+  requestedAt: string
+  requestedBy: string
+  batchId: string | null
+  batchNumber: number | null
+  batchPosition: number | null
+  steps: PayoutStep[]
+  bankAnswers: PayoutBankAnswer[]
+  waitingReturn: { reason: BankReason; receivedAt: string } | null
+}
+
+export type BatchStatus = 'closed' | 'sent' | 'answered'
+
+export const BATCH_STATUSES: readonly BatchStatus[] = ['closed', 'sent', 'answered']
+
+/** A batch of payouts and its file, built once; sha256 is the file's fingerprint in hexadecimal. */
+export interface PayoutBatch {
+  id: string
+  number: number
+  status: BatchStatus
+  cutoff: 'scheduled' | 'manual'
+  closedAt: string
+  closedBy: string
+  payoutCount: number
+  controlSum: number
+  currency: string
+  file: { name: string; type: string; messageId: string; sha256: string; size: number }
+  sentAt: string | null
+  bankFileId: string | null
+  sendAttempts: number
+  lastAttemptAt: string | null
+  lastError: string | null
+  statusQueries: number
+  answeredAt: string | null
+}
+
+/** A file the bank published about a batch's payouts, as the ledger took it. */
+export interface PayoutBankFile {
+  id: string
+  bankFileId: string
+  sequence: number
+  type: string
+  messageId: string
+  sha256: string
+  status: 'received' | 'applied' | 'repeated' | 'unreadable'
+  receivedAt: string
+  appliedAt: string | null
+}
+
+export interface PayoutBatchDetail {
+  batch: PayoutBatch
+  payouts: Payout[]
+  bankFiles: PayoutBankFile[]
 }
 
 export type Rail = 'instant'
@@ -469,7 +649,7 @@ export interface WithholdingLine {
  * What was withheld from a merchant's payments in a year, in Colombia time: the completed payments that were not
  * returned, by the date they were credited. Payments, totalBase and totalWithheld count each payment once.
  */
-export interface WithholdingCertificate {
+export interface WithholdingSummary {
   year: number
   city: string
   agent: { legalName: string; nit: string; address: string; city: string }
@@ -655,4 +835,70 @@ export interface SimQrRead {
   merchantCity: string | null
   merchantCategory: string | null
   resolution: SimResolution | null
+}
+
+/** The simulated bank's own records, as the simulator's API shows them. */
+export interface SimDayClose {
+  businessDate: string
+  nextDate: string
+  closedAt: string
+  batches: number
+  paid: number
+  rejected: number
+  returned: number
+  published: number
+}
+
+export interface SimBank {
+  businessDate: string
+  lastClose: SimDayClose | null
+}
+
+export interface SimBankAccount {
+  participantId: string
+  participantName: string
+  participantReference: string | null
+  accountNumber: string
+  currency: string
+  balance: number
+  lastSequence: number
+  openedAt: string
+  updatedAt: string
+}
+
+export interface SimBankDeposit {
+  id: string
+  participantId: string
+  reference: string
+  amount: number
+  businessDate: string
+  depositedAt: string
+}
+
+export interface SimBankFile {
+  id: string
+  participantId: string
+  direction: 'received' | 'published'
+  type: string
+  messageId: string
+  sha256: string
+  size: number
+  businessDate: string
+  createdAt: string
+  batchId: string | null
+  sequence: number | null
+  publishedAt: string | null
+  publishOn: string | null
+  withheld: boolean
+  faults: string[]
+}
+
+export type BankFaultKind = 'late_report' | 'duplicate_report' | 'lost_report' | 'return_paid'
+
+export const BANK_FAULT_KINDS: readonly BankFaultKind[] = ['late_report', 'duplicate_report', 'lost_report', 'return_paid']
+
+export interface SimBankFault {
+  kind: BankFaultKind
+  mode: FaultMode
+  updatedAt: string
 }

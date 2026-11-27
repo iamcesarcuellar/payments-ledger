@@ -82,8 +82,9 @@ public class ParticipantDesk {
 
     /**
      * Decides a return at once, in one transaction with its transfer locked: settled (positions moved back) or
-     * rejected, never twice for the same transfer nor for more than it settled. The same message again answers the
-     * same decision; its identifier with other content is AM05.
+     * rejected. A transfer may be returned in parts, by several returns, while what they add up to stays within what
+     * it settled; one that would go beyond is AM02 (ADR 69). The same message again answers the same decision; its
+     * identifier with other content is AM05.
      */
     public RailReturn returnTransfer(Participant participant, Messages.Return message, AppliedFaults faults) {
         byte[] fingerprint = fingerprint(message);
@@ -102,11 +103,9 @@ public class ParticipantDesk {
             String rejection;
             if (transfer == null || !participant.id().equals(transfer.creditorParticipant()) || !"settled".equals(transfer.status())) {
                 rejection = "MS03";
-            } else if (returns.settledFor(transfer.id())) {
-                rejection = "AM05";
             } else if (!"COP".equals(message.currency())) {
                 rejection = "AM03";
-            } else if (amount == null || amount < 1 || amount > transfer.amount()) {
+            } else if (amount == null || amount < 1 || amount > transfer.amount() - returns.settledAmount(transfer.id())) {
                 rejection = "AM02";
             } else if (faults.has(Fault.REJECT)) {
                 rejection = "MS03";

@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.payments.internal;
 
 import com.iamcesarcuellar.ledger.payments.KeyType;
 import com.iamcesarcuellar.ledger.payments.PaymentStatus;
+import com.iamcesarcuellar.ledger.payments.RefundStatus;
 import com.iamcesarcuellar.ledger.payments.ReturnStatus;
 import com.iamcesarcuellar.ledger.payments.StatusReason;
 import io.micrometer.core.instrument.Counter;
@@ -79,6 +80,21 @@ public class PaymentsMetrics {
         afterCommit(() -> Counter.builder("ledger.payments.release.holds")
                 .description("Holds of the release schedule placed on credited payments, or released by a return")
                 .tag("outcome", outcome)
+                .register(meters)
+                .increment());
+    }
+
+    void refundRequested() {
+        afterCommit(() -> Counter.builder("ledger.payments.refunds.requested")
+                .description("Refunds of incoming payments asked for")
+                .register(meters)
+                .increment());
+    }
+
+    void refundResolved(RefundStatus outcome) {
+        afterCommit(() -> Counter.builder("ledger.payments.refunds.resolved")
+                .description("Refunds of incoming payments, by outcome: completed or rejected")
+                .tag("outcome", outcome.code())
                 .register(meters)
                 .increment());
     }

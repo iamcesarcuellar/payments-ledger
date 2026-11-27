@@ -16,8 +16,20 @@ import type {
   MerchantPricing,
   Page,
   Payment,
+  PaymentRefund,
   PaymentStatus,
+  Payout,
+  PayoutBatch,
+  PayoutBatchDetail,
+  PayoutDestination,
+  PayoutStatus,
+  BatchStatus,
+  DestinationBank,
   Pricing,
+  SimBank,
+  SimBankAccount,
+  SimBankFault,
+  SimBankFile,
   SimFault,
   SimKey,
   SimParticipant,
@@ -26,7 +38,7 @@ import type {
   SimTransfer,
   Wallet,
   WalletKey,
-  WithholdingCertificate,
+  WithholdingSummary,
 } from './types'
 import { simulator } from './simulator'
 
@@ -82,6 +94,18 @@ export const queryKeys = {
   holds: (organizationId: string) => ['organization', organizationId, 'holds'] as const,
   holdList: (organizationId: string, filters: HoldFilters) => ['organization', organizationId, 'holds', 'list', filters] as const,
   hold: (organizationId: string, holdId: string) => ['organization', organizationId, 'holds', holdId] as const,
+  payouts: (organizationId: string) => ['organization', organizationId, 'payouts'] as const,
+  payoutList: (organizationId: string, filters: PayoutFilters) => ['organization', organizationId, 'payouts', 'list', filters] as const,
+  payout: (organizationId: string, payoutId: string) => ['organization', organizationId, 'payouts', payoutId] as const,
+  payoutBatches: (organizationId: string, status: BatchStatus | '') =>
+    ['organization', organizationId, 'payouts', 'batches', status] as const,
+  payoutBatch: (organizationId: string, batchId: string) => ['organization', organizationId, 'payouts', 'batch', batchId] as const,
+  payoutBanks: (organizationId: string) => ['organization', organizationId, 'payouts', 'banks'] as const,
+  /** Under the wallet and under payouts: adding a destination changes both. */
+  walletDestinations: (organizationId: string, walletId: string) =>
+    ['organization', organizationId, 'payouts', 'destinations', walletId] as const,
+  paymentRefunds: (organizationId: string, paymentId: string) =>
+    ['organization', organizationId, 'payments', paymentId, 'refunds'] as const,
   payments: (organizationId: string) => ['organization', organizationId, 'payments'] as const,
   paymentList: (organizationId: string, filters: PaymentFilters) =>
     ['organization', organizationId, 'payments', 'list', filters] as const,
@@ -92,8 +116,8 @@ export const queryKeys = {
   merchantPricing: (organizationId: string, walletId: string) =>
     ['organization', organizationId, 'pricing', 'wallets', walletId] as const,
   /** Under the wallet: giving the holder's document changes what its summary answers. */
-  withholdingCertificate: (organizationId: string, walletId: string, year: number) =>
-    ['organization', organizationId, 'wallets', walletId, 'withholding-certificates', year] as const,
+  withholdingSummary: (organizationId: string, walletId: string, year: number) =>
+    ['organization', organizationId, 'wallets', walletId, 'withholding-summaries', year] as const,
   simulator: ['simulator'] as const,
 }
 
@@ -256,7 +280,10 @@ export function usePayment(organizationId: string, paymentId: string) {
     queryFn: () => api<Payment>(`/payments/${encodeURIComponent(paymentId)}`, { organizationId }),
     refetchInterval: (query) => {
       const payment = query.state.data
-      return payment !== undefined && (payment.status === 'accepted' || payment.latestReturn?.status === 'pending') ? 3000 : false
+      return payment !== undefined &&
+        (payment.status === 'accepted' || payment.latestReturn?.status === 'pending' || payment.refundPendingAmount > 0)
+        ? 3000
+        : false
     },
   })
 }
@@ -286,12 +313,12 @@ export function useMerchantPricing(organizationId: string, walletId: string, ena
   })
 }
 
-/** What was withheld from a merchant's payments in a year, with the data a certificate of withholding carries. */
-export function useWithholdingCertificate(organizationId: string, walletId: string, year: number, enabled = true) {
+/** What was withheld from a merchant's payments in a year, with the data a certificate of withholding needs. */
+export function useWithholdingSummary(organizationId: string, walletId: string, year: number, enabled = true) {
   return useQuery({
-    queryKey: queryKeys.withholdingCertificate(organizationId, walletId, year),
+    queryKey: queryKeys.withholdingSummary(organizationId, walletId, year),
     queryFn: () =>
-      api<WithholdingCertificate>(`/wallets/${encodeURIComponent(walletId)}/withholding-certificates/${year}`, { organizationId }),
+      api<WithholdingSummary>(`/wallets/${encodeURIComponent(walletId)}/withholding-summaries/${year}`, { organizationId }),
     enabled,
   })
 }
@@ -340,5 +367,135 @@ export function useSimulatorDirectory() {
     queryKey: [...queryKeys.simulator, 'directory'] as const,
     queryFn: () => simulator<Items<SimKey>>('/directory?limit=100'),
     refetchInterval: 10000,
+  })
+}
+
+const PAYOUT_PAGE_SIZE = 50
+const BATCH_PAGE_SIZE = 50
+
+/** Filters of the payout list, kept in the address. Dates are days of the reader's calendar; "to" is inclusive. */
+export interface PayoutFilters {
+  status: PayoutStatus | ''
+  walletId: string
+  batchId: string
+  from: string
+  to: string
+}
+
+/** Payouts newest first, one page at a time; asked again while some of them wait for the bank. */
+export function usePayouts(organizationId: string, filters: PayoutFilters) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.payoutList(organizationId, filters),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: String(PAYOUT_PAGE_SIZE) })
+      if (filters.status !== '') params.set('status', filters.status)
+      if (filters.walletId !== '') params.set('walletId', filters.walletId)
+      if (filters.batchId !== '') params.set('batchId', filters.batchId)
+      if (filters.from !== '') params.set('from', startOfDay(filters.from))
+      if (filters.to !== '') params.set('to', startOfDay(filters.to, 1))
+      if (pageParam !== null) params.set('cursor', pageParam)
+      return api<Page<Payout>>(`/payouts?${params.toString()}`, { organizationId })
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    refetchInterval: 10_000,
+  })
+}
+
+/** One payout; asked again every few seconds while the bank has not answered it. */
+export function usePayout(organizationId: string, payoutId: string) {
+  return useQuery({
+    queryKey: queryKeys.payout(organizationId, payoutId),
+    queryFn: () => api<Payout>(`/payouts/${encodeURIComponent(payoutId)}`, { organizationId }),
+    refetchInterval: (query) => {
+      const payout = query.state.data
+      return payout !== undefined && (payout.status === 'batched' || payout.status === 'sent' || payout.status === 'paid')
+        ? 5000
+        : false
+    },
+  })
+}
+
+/** Batches newest first, one page at a time. */
+export function usePayoutBatches(organizationId: string, status: BatchStatus | '') {
+  return useInfiniteQuery({
+    queryKey: queryKeys.payoutBatches(organizationId, status),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: String(BATCH_PAGE_SIZE) })
+      if (status !== '') params.set('status', status)
+      if (pageParam !== null) params.set('cursor', pageParam)
+      return api<Page<PayoutBatch>>(`/payout-batches?${params.toString()}`, { organizationId })
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    refetchInterval: 10_000,
+  })
+}
+
+export function usePayoutBatch(organizationId: string, batchId: string) {
+  return useQuery({
+    queryKey: queryKeys.payoutBatch(organizationId, batchId),
+    queryFn: () => api<PayoutBatchDetail>(`/payout-batches/${encodeURIComponent(batchId)}`, { organizationId }),
+    refetchInterval: (query) => (query.state.data !== undefined && query.state.data.batch.status !== 'answered' ? 5000 : false),
+  })
+}
+
+/** The banks the bank pays to, from its directory. */
+export function usePayoutBanks(organizationId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.payoutBanks(organizationId),
+    queryFn: () => api<Items<DestinationBank>>('/payouts/banks', { organizationId }),
+    staleTime: 600_000,
+    enabled,
+  })
+}
+
+export function useWalletDestinations(organizationId: string, walletId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.walletDestinations(organizationId, walletId),
+    queryFn: () => api<Items<PayoutDestination>>(`/wallets/${encodeURIComponent(walletId)}/payout-destinations`, { organizationId }),
+    enabled,
+  })
+}
+
+/** A payment's refunds, oldest first; asked again while one waits for the rail. */
+export function usePaymentRefunds(organizationId: string, paymentId: string) {
+  return useQuery({
+    queryKey: queryKeys.paymentRefunds(organizationId, paymentId),
+    queryFn: () => api<Items<PaymentRefund>>(`/payments/${encodeURIComponent(paymentId)}/refunds`, { organizationId }),
+    refetchInterval: (query) => ((query.state.data?.items ?? []).some((refund) => refund.status === 'pending') ? 3000 : false),
+  })
+}
+
+/** The simulated bank's own records, asked again every few seconds while the Simulator section is open. */
+export function useSimulatorBank() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'bank'] as const,
+    queryFn: () => simulator<SimBank>('/bank'),
+    refetchInterval: 5000,
+  })
+}
+
+export function useSimulatorBankAccounts() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'bank', 'accounts'] as const,
+    queryFn: () => simulator<Items<SimBankAccount>>('/bank/accounts'),
+    refetchInterval: 5000,
+  })
+}
+
+export function useSimulatorBankFiles(participantId: string | null) {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'bank', 'files', participantId] as const,
+    queryFn: () =>
+      simulator<Items<SimBankFile>>(`/bank/files?limit=30${participantId === null ? '' : `&participantId=${encodeURIComponent(participantId)}`}`),
+    refetchInterval: 5000,
+  })
+}
+
+export function useSimulatorBankFaults() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'bank', 'faults'] as const,
+    queryFn: () => simulator<Items<SimBankFault>>('/bank/faults'),
   })
 }

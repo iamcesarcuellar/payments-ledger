@@ -7,9 +7,9 @@
 
 An organization that withholds on its merchants' payments certifies what it withheld. Article 381 of the Estatuto
 Tributario lists what a certificate of withholding on concepts other than employment contains: the taxable year and
-the city where the withholding was made; the name or business name and NIT of the withholding agent; its address; the
-name or business name and NIT of the person withheld from; the total amount and the concept of the payment subject to
-withholding; the concept and amount of the withholding; and the withholding agent's signature. Norms consulted in
+the city where the withholding was deposited; the name or business name and NIT of the withholding agent; its address;
+the name or business name and NIT of the person withheld from; the total amount and the concept of the payment subject
+to withholding; the concept and amount of the withholding; and the withholding agent's signature. Norms consulted in
 November 2026.
 
 ## Considered options
@@ -20,11 +20,13 @@ November 2026.
 
 ## Decision
 
-Option 2, `GET /api/v1/wallets/{walletId}/withholding-certificates/{year}`, and a print view in the panel.
+Option 2, `GET /api/v1/wallets/{walletId}/withholding-summaries/{year}`, and a print view in the panel at
+`/wallets/{walletId}/withholding-summaries/{year}`.
 
 - **The agent.** The organization's details as withholding agent are a version of their own (ADR 49): legal name, NIT
-  with its check digit (the DIAN's algorithm, as holders' NITs), address and city; the city is where the withholdings
-  were made. Without them no rule is switched on and no summary is made (422 `withholding-agent-required`).
+  with its check digit (the DIAN's algorithm, as holders' NITs), address and city. The summary shows the agent's city
+  as the city where the withholdings were deposited. Without these details no rule is switched on and no summary is
+  made (422 `withholding-agent-required`).
 - **The merchant.** The holder's name and identity document; without a document there is no summary (422
   `merchant-document-required`). Only merchants' wallets have one (422 `wallet-not-a-merchant`).
 - **The figures.** Per rule and rate: the tax, the concept (the rule's name as applied), the rate, the base (the amounts
@@ -34,9 +36,11 @@ Option 2, `GET /api/v1/wallets/{walletId}/withholding-certificates/{year}`, and 
   (ADR 50).
 - **What it is not.** It carries no signature and is not by itself a certificate with legal value; issuing
   certificates is each organization's obligation. The panel says so, and that it is generated with synthetic data.
+  The product's routes, documents and code call it a withholding summary; the word certificate is kept for the
+  document each organization issues.
 
 ## Consequences
 
 - An organization has the data its certificate needs, figure by figure traceable to the charges.
-- A returned payment drops out of the summary the moment its return completes.
+- A returned payment drops out of the summary the moment its return completes, whatever its charges added up to.
 - Signing, numbering or sending certificates, and any other report a tax authority asks for, are outside this product.

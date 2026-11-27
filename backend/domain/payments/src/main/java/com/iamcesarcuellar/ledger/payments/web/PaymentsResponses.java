@@ -4,11 +4,14 @@ import com.iamcesarcuellar.ledger.accounts.WalletSummary;
 import com.iamcesarcuellar.ledger.payments.KeyStatus;
 import com.iamcesarcuellar.ledger.payments.KeyType;
 import com.iamcesarcuellar.ledger.payments.PaymentStatus;
+import com.iamcesarcuellar.ledger.payments.RefundReason;
+import com.iamcesarcuellar.ledger.payments.RefundStatus;
 import com.iamcesarcuellar.ledger.payments.ReturnReason;
 import com.iamcesarcuellar.ledger.payments.ReturnStatus;
 import com.iamcesarcuellar.ledger.payments.StatusReason;
 import com.iamcesarcuellar.ledger.payments.internal.IncomingPayment;
 import com.iamcesarcuellar.ledger.payments.internal.PaymentQueryService.PaymentDetail;
+import com.iamcesarcuellar.ledger.payments.internal.PaymentRefund;
 import com.iamcesarcuellar.ledger.payments.internal.PaymentReturn;
 import com.iamcesarcuellar.ledger.payments.internal.QrService.QrCode;
 import com.iamcesarcuellar.ledger.payments.internal.WalletKey;
@@ -103,13 +106,15 @@ public final class PaymentsResponses {
      * payer's order, {@code receivedAt} when the order reached the ledger. {@code charges} is what it was charged when
      * it was credited to a wallet (empty for unapplied payments and those credited before charges existed);
      * {@code availableAt} is when its net became or becomes available (empty when nothing reached a wallet), and
-     * {@code releaseHoldId} the hold of the release schedule that keeps the net apart until then.
+     * {@code releaseHoldId} the hold of the release schedule that keeps the net apart until then. {@code refundedAmount}
+     * is what its completed refunds gave back and {@code refundPendingAmount} what its refunds waiting for the rail keep
+     * apart; together they never exceed {@code amount}.
      */
     public record PaymentResponse(UUID id, PaymentStatus status, StatusReason reason, Long amount, String currency,
             PayerResponse payer, PaymentKeyResponse key, String reference, PaymentWalletResponse wallet, UUID entryId,
             String railTransactionId, String endToEndId, Instant orderedAt, Instant receivedAt, Instant decidedAt,
             Instant settledAt, Instant failedAt, Instant returnedAt, PaymentChargesResponse charges, Instant availableAt,
-            UUID releaseHoldId, ReturnResponse latestReturn) {
+            UUID releaseHoldId, ReturnResponse latestReturn, long refundedAmount, long refundPendingAmount) {
 
         static PaymentResponse of(PaymentDetail detail) {
             IncomingPayment payment = detail.payment();
@@ -120,7 +125,7 @@ public final class PaymentsResponses {
                     payment.railTransactionId(), payment.endToEndId(), payment.orderedAt(), payment.receivedAt(),
                     payment.decidedAt(), payment.settledAt(), payment.failedAt(), payment.returnedAt(),
                     PaymentChargesResponse.of(detail.charges()), availableAt(detail), payment.releaseHoldId(),
-                    ReturnResponse.of(detail.latestReturn()));
+                    ReturnResponse.of(detail.latestReturn()), detail.refunds().completed(), detail.refunds().pending());
         }
 
         /** A payment credited to a wallet before release schedules existed was available at once, when credited. */
@@ -138,6 +143,25 @@ public final class PaymentsResponses {
 
     /** {@code nextCursor} is absent on the last page; pass it as {@code cursor} to get the next one. */
     public record PaymentPageResponse(List<PaymentResponse> items, String nextCursor) {
+    }
+
+    /**
+     * A refund of part or all of a payment, through the rail. {@code holdId} names the hold that keeps its money apart in
+     * the wallet until the rail answers, and {@code entryId} the capture of that hold into the rail's clearing account
+     * once the rail settled it; {@code rejectionReason} says why the rail refused it. The payment's charges stay.
+     */
+    public record RefundResponse(UUID id, UUID paymentId, RefundStatus status, RefundReason reason, long amount,
+            String currency, Instant requestedAt, UUID requestedBy, Instant resolvedAt, StatusReason rejectionReason,
+            UUID holdId, UUID entryId) {
+
+        static RefundResponse of(PaymentRefund refund) {
+            return new RefundResponse(refund.id(), refund.paymentId(), refund.status(), refund.reason(), refund.amount(),
+                    refund.currency(), refund.requestedAt(), refund.requestedBy(), refund.resolvedAt(),
+                    refund.rejectionReason(), refund.holdId(), refund.entryId());
+        }
+    }
+
+    public record RefundListResponse(List<RefundResponse> items) {
     }
 
     /** A payment key of a wallet; {@code refusal} says why the rail did not take it (taken, no_answer). */

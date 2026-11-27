@@ -27,6 +27,10 @@ public final class RolePermissions {
                 Permission.HOLDS_MANAGE,
                 Permission.PAYMENTS_VIEW,
                 Permission.PAYMENTS_RETURN,
+                Permission.PAYMENTS_REFUND,
+                Permission.PAYOUTS_VIEW,
+                Permission.PAYOUTS_REQUEST,
+                Permission.PAYOUT_BATCHES_CLOSE,
                 Permission.KEYS_VIEW,
                 Permission.KEYS_MANAGE,
                 Permission.PRICING_VIEW,
@@ -40,6 +44,9 @@ public final class RolePermissions {
                 Permission.ENTRIES_VIEW,
                 Permission.HOLDS_VIEW,
                 Permission.PAYMENTS_VIEW,
+                Permission.PAYMENTS_REFUND,
+                Permission.PAYOUTS_VIEW,
+                Permission.PAYOUTS_REQUEST,
                 Permission.KEYS_VIEW,
                 Permission.KEYS_MANAGE,
                 Permission.PRICING_VIEW));
@@ -51,6 +58,7 @@ public final class RolePermissions {
                 Permission.ENTRIES_VIEW,
                 Permission.HOLDS_VIEW,
                 Permission.PAYMENTS_VIEW,
+                Permission.PAYOUTS_VIEW,
                 Permission.KEYS_VIEW,
                 Permission.PRICING_VIEW));
     }

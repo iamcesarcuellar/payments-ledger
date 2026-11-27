@@ -5,9 +5,10 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 
 /**
- * The problems of payments, keys and the rail's endpoints. Each slug is documented in docs/api/problems.md.
- * Returns also report the ledger's own problems: insufficient-available-funds when the wallet no longer has
- * the net it kept of the payment available, and account-takes-no-holds when its wallet closed.
+ * The problems of payments, refunds, keys and the rail's endpoints. Each slug is documented in docs/api/problems.md.
+ * Returns and refunds also report the ledger's own problems: insufficient-available-funds when the wallet does not
+ * have available what they take back (the net it kept, for a return; the amount, for a refund), and
+ * account-takes-no-holds when its wallet closed.
  */
 public final class PaymentsProblems {
 
@@ -27,6 +28,24 @@ public final class PaymentsProblems {
     public static final String RAIL_SIGNATURE_INVALID = "rail-signature-invalid";
     public static final String RAIL_MESSAGE_INVALID = "rail-message-invalid";
     public static final String RAIL_MESSAGE_REJECTED = "rail-message-rejected";
+    public static final String REFUND_NOT_FOUND = "refund-not-found";
+    public static final String PAYMENT_NOT_REFUNDABLE = "payment-not-refundable";
+    public static final String REFUND_EXCEEDS_PAYMENT = "refund-exceeds-payment";
+    public static final String PAYMENT_HAS_REFUNDS = "payment-has-refunds";
+
+    /** Why a payment is not refunded: the {@code reason} member of payment-not-refundable. */
+    public enum NotRefundable {
+        /** It was returned whole. */
+        RETURNED,
+        /** A whole return of it waits for the rail. */
+        RETURN_IN_PROGRESS,
+        /** It is not completed: its money never reached a wallet (unapplied, rejected, failed) or not yet. */
+        NOT_COMPLETED;
+
+        public String code() {
+            return Codes.of(this);
+        }
+    }
 
     /** Why a wallet takes no keys: the {@code reason} member of wallet-takes-no-keys. */
     public enum NoKeys {
@@ -75,6 +94,40 @@ public final class PaymentsProblems {
                 "A return of this payment is waiting for the rail's answer.")
                 .with("paymentId", paymentId)
                 .with("returnId", returnId);
+    }
+
+    public static ApiProblem refundNotFound() {
+        return new ApiProblem(HttpStatus.NOT_FOUND, REFUND_NOT_FOUND, "Refund not found",
+                "No refund with that identifier exists for this payment.");
+    }
+
+    /** Only a completed payment, with no whole return pending or completed, is refunded. */
+    public static ApiProblem paymentNotRefundable(UUID paymentId, NotRefundable reason) {
+        String why = switch (reason) {
+            case RETURNED -> "was returned whole";
+            case RETURN_IN_PROGRESS -> "has a whole return waiting for the rail";
+            case NOT_COMPLETED -> "is not completed: only money that reached a wallet is refunded";
+        };
+        return new ApiProblem(HttpStatus.CONFLICT, PAYMENT_NOT_REFUNDABLE, "Payment not refundable",
+                "The payment " + why + ".")
+                .with("paymentId", paymentId)
+                .with("reason", reason.code());
+    }
+
+    /** The refunds pending and completed of a payment never add up to more than its amount. */
+    public static ApiProblem refundExceedsPayment(UUID paymentId, long refundable) {
+        return new ApiProblem(HttpStatus.CONFLICT, REFUND_EXCEEDS_PAYMENT, "Refund exceeds the payment",
+                "With its refunds pending and completed, the payment has " + refundable + " minor units left to refund.")
+                .with("pointer", "#/amount")
+                .with("paymentId", paymentId)
+                .with("refundable", refundable);
+    }
+
+    /** A payment with refunds pending or completed is not returned whole. */
+    public static ApiProblem paymentHasRefunds(UUID paymentId) {
+        return new ApiProblem(HttpStatus.CONFLICT, PAYMENT_HAS_REFUNDS, "Payment has refunds",
+                "The payment has refunds pending or completed; a payment is either refunded in parts or returned whole.")
+                .with("paymentId", paymentId);
     }
 
     public static ApiProblem paymentAmountOutOfRange(long maximum) {

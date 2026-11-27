@@ -4,8 +4,8 @@ import com.iamcesarcuellar.ledger.accounts.DocumentType;
 import com.iamcesarcuellar.ledger.pricing.PricingLimits;
 import com.iamcesarcuellar.ledger.pricing.Rail;
 import com.iamcesarcuellar.ledger.pricing.WithholdingTax;
-import com.iamcesarcuellar.ledger.pricing.internal.CertificateService.Certificate;
-import com.iamcesarcuellar.ledger.pricing.internal.ChargeRepository.CertificateLine;
+import com.iamcesarcuellar.ledger.pricing.internal.WithholdingSummaryService.WithholdingSummary;
+import com.iamcesarcuellar.ledger.pricing.internal.ChargeRepository.SummaryLine;
 import com.iamcesarcuellar.ledger.pricing.internal.FeeTariff;
 import com.iamcesarcuellar.ledger.pricing.internal.PriceService.History;
 import com.iamcesarcuellar.ledger.pricing.internal.PriceService.MerchantView;
@@ -152,24 +152,24 @@ public final class PricingResponses {
         }
     }
 
-    public record CertificateAgentResponse(String legalName, String nit, String address, String city) {
+    public record SummaryAgentResponse(String legalName, String nit, String address, String city) {
     }
 
-    public record CertificateDocumentResponse(DocumentType type, String number) {
+    public record SummaryDocumentResponse(DocumentType type, String number) {
     }
 
-    public record CertificateMerchantResponse(UUID walletId, String name, CertificateDocumentResponse document) {
+    public record SummaryMerchantResponse(UUID walletId, String name, SummaryDocumentResponse document) {
     }
 
     /**
      * One rule at one rate: how many payments it was applied to, their amounts (the base) and what it withheld.
      * {@code concept} is the rule's name as it was applied.
      */
-    public record CertificateLineResponse(UUID ruleId, WithholdingTax tax, String concept, int rate, long payments, long base,
+    public record SummaryLineResponse(UUID ruleId, WithholdingTax tax, String concept, int rate, long payments, long base,
             long withheld) {
 
-        static CertificateLineResponse of(CertificateLine line) {
-            return new CertificateLineResponse(line.ruleId(), line.tax(), line.concept(), line.rate(), line.payments(),
+        static SummaryLineResponse of(SummaryLine line) {
+            return new SummaryLineResponse(line.ruleId(), line.tax(), line.concept(), line.rate(), line.payments(),
                     line.base(), line.withheld());
         }
     }
@@ -177,22 +177,22 @@ public final class PricingResponses {
     /**
      * A merchant's withholding summary for a taxable year: the data article 381 of the Estatuto Tributario lists for a
      * certificate of withholding on concepts other than employment, without a signature. {@code city} is where the
-     * withholdings were made (the agent's city); {@code paymentConcept} a code of what the payments were; payments
+     * withholdings were deposited (the agent's city); {@code paymentConcept} a code of what the payments were; payments
      * count while completed and not returned, in the year they were credited in Colombia's time.
      */
-    public record CertificateResponse(int year, String city, CertificateAgentResponse agent,
-            CertificateMerchantResponse merchant, String currency, String paymentConcept, long payments, long totalBase,
-            long totalWithheld, List<CertificateLineResponse> lines, Instant generatedAt) {
+    public record WithholdingSummaryResponse(int year, String city, SummaryAgentResponse agent,
+            SummaryMerchantResponse merchant, String currency, String paymentConcept, long payments, long totalBase,
+            long totalWithheld, List<SummaryLineResponse> lines, Instant generatedAt) {
 
-        static CertificateResponse of(Certificate certificate) {
-            WithholdingAgent agent = certificate.agent();
-            return new CertificateResponse(certificate.year(), agent.city(),
-                    new CertificateAgentResponse(agent.legalName(), agent.nit(), agent.address(), agent.city()),
-                    new CertificateMerchantResponse(certificate.merchant().id(), certificate.merchant().holderName(),
-                            new CertificateDocumentResponse(certificate.document().type(), certificate.document().number())),
-                    certificate.currency(), certificate.paymentConcept(), certificate.payments(), certificate.totalBase(),
-                    certificate.totalWithheld(), certificate.lines().stream().map(CertificateLineResponse::of).toList(),
-                    certificate.generatedAt());
+        static WithholdingSummaryResponse of(WithholdingSummary summary) {
+            WithholdingAgent agent = summary.agent();
+            return new WithholdingSummaryResponse(summary.year(), agent.city(),
+                    new SummaryAgentResponse(agent.legalName(), agent.nit(), agent.address(), agent.city()),
+                    new SummaryMerchantResponse(summary.merchant().id(), summary.merchant().holderName(),
+                            new SummaryDocumentResponse(summary.document().type(), summary.document().number())),
+                    summary.currency(), summary.paymentConcept(), summary.payments(), summary.totalBase(),
+                    summary.totalWithheld(), summary.lines().stream().map(SummaryLineResponse::of).toList(),
+                    summary.generatedAt());
         }
     }
 }

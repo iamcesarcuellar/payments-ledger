@@ -20,9 +20,11 @@ public class PaymentQueryService {
 
     /**
      * A payment, the wallet it named (empty when its key was unknown), what it was charged (empty unless it was
-     * credited to a wallet since charges exist) and its latest return (empty when none).
+     * credited to a wallet since charges exist), its latest return (empty when none) and what its refunds add up to,
+     * completed and pending.
      */
-    public record PaymentDetail(IncomingPayment payment, WalletSummary wallet, ChargeSet charges, PaymentReturn latestReturn) {
+    public record PaymentDetail(IncomingPayment payment, WalletSummary wallet, ChargeSet charges, PaymentReturn latestReturn,
+            RefundRepository.Totals refunds) {
     }
 
     /** A page of payments and, when more remain, the identifier the next page starts after. */
@@ -31,13 +33,15 @@ public class PaymentQueryService {
 
     private final PaymentRepository payments;
     private final ReturnRepository returns;
+    private final RefundRepository refunds;
     private final WalletDirectory wallets;
     private final Charges charges;
 
-    public PaymentQueryService(PaymentRepository payments, ReturnRepository returns, WalletDirectory wallets,
-            Charges charges) {
+    public PaymentQueryService(PaymentRepository payments, ReturnRepository returns, RefundRepository refunds,
+            WalletDirectory wallets, Charges charges) {
         this.payments = payments;
         this.returns = returns;
+        this.refunds = refunds;
         this.wallets = wallets;
         this.charges = charges;
     }
@@ -70,9 +74,11 @@ public class PaymentQueryService {
         List<UUID> ids = items.stream().map(IncomingPayment::id).toList();
         Map<UUID, PaymentReturn> latest = returns.latest(ids);
         Map<UUID, ChargeSet> charged = charges.find(organizationId, ids);
+        Map<UUID, RefundRepository.Totals> refunded = refunds.totals(ids);
         return items.stream()
                 .map(payment -> new PaymentDetail(payment, payment.walletId() == null ? null : named.get(payment.walletId()),
-                        charged.get(payment.id()), latest.get(payment.id())))
+                        charged.get(payment.id()), latest.get(payment.id()),
+                        refunded.getOrDefault(payment.id(), RefundRepository.Totals.NONE)))
                 .toList();
     }
 }

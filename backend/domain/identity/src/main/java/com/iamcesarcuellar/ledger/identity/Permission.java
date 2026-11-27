@@ -38,6 +38,14 @@ public enum Permission {
     PAYMENTS_VIEW,
     /** Return an incoming payment to its payer through the rail. */
     PAYMENTS_RETURN,
+    /** Refund part or all of an incoming payment to its payer through the rail. */
+    PAYMENTS_REFUND,
+    /** See payouts, their batches and files, and the bank accounts wallets are paid out to. */
+    PAYOUTS_VIEW,
+    /** Request and cancel payouts, and add and deactivate the bank accounts wallets are paid out to. */
+    PAYOUTS_REQUEST,
+    /** Close the payout batch at once, before the scheduled cutoff. */
+    PAYOUT_BATCHES_CLOSE,
     /** See the payment keys of wallets. */
     KEYS_VIEW,
     /** Register and cancel the payment keys of wallets, and generate their QR codes. */

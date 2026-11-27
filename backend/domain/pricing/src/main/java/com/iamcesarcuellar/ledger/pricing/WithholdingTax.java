@@ -4,8 +4,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
- * The tax a withholding rule withholds on account of: the label it carries on the certificate. Which withholdings
- * apply to an organization, and at which rates, is the organization's own tax decision.
+ * The tax a withholding rule withholds on account of: the label it carries on the withholding summary. Which
+ * withholdings apply to an organization, and at which rates, is the organization's own tax decision.
  */
 public enum WithholdingTax {
     INCOME,

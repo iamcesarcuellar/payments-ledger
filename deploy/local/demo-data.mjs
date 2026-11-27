@@ -1,8 +1,9 @@
 // Synthetic demo data with ledger rules: the demo organizations, their members, their wallets, their
-// journal entries, their holds, their payment keys, their prices and the payments of the simulated instant-payment
-// rail, created through the API as the demo owner (and through the simulator's own API) so that the same rules apply
-// to them as to everything else. The people come first from demo-data.sql. Every name, document, address, phone
-// number, email address and figure is fictional; the story is set in Medellín. The rates are examples.
+// journal entries, their holds, their payment keys, their prices, the payments of the simulated instant-payment
+// rail and a refund, and payouts through the simulated bank, created through the API as the demo owner (and through
+// the simulator's own API) so that the same rules apply to them as to everything else. The people come first from
+// demo-data.sql. Every name, document, address, phone number, email address, bank account and figure is fictional;
+// the destination banks are the simulator's fictitious ones; the story is set in Medellín. The rates are examples.
 //
 // Plain Node, no packages: make demo runs it in a one-off container from the pinned Node image, and it
 // talks to the API and to the simulator through the panel's address, as a browser does. Safe to repeat:
@@ -10,7 +11,9 @@
 // fixed idempotency key and is skipped when one with its description exists already, a hold is captured or
 // released only while it is still active, documents and keys are given only when missing, a price gets a new
 // version only when the one in force differs, each rail payment has a fixed end-to-end identifier (the rail
-// answers the same transfer again), and a payment is returned only while it is completed.
+// answers the same transfer again), a payment is returned only while it is completed and refunded only while it has
+// no refund, each deposit at the bank has a fixed reference, destinations and payouts are found before they are
+// asked for, and the bank's day is closed only while a demo payout waits for it.
 
 const API = `${process.env.LEDGER_PANEL_URL ?? 'http://web:8080'}/api/v1`
 const cookies = new Map()
@@ -388,7 +391,131 @@ async function main() {
     }
   }
 
+  await payoutsAndRefunds(walletCompany, marketplace)
+
   expect(await request('POST', '/auth/logout'), 204)
+}
+
+/** Waits until the check answers something other than undefined, asking every half second for up to a minute. */
+async function waitFor(description, check) {
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const found = await check()
+    if (found !== undefined) return found
+    await pause(500)
+  }
+  throw new Error(`${description} did not happen in time`)
+}
+
+/** Deposits into the organization's account at the simulated bank, once per reference. */
+async function bankDeposit(participantId, amount, reference) {
+  if (participantId === undefined) throw new Error('the organization is not a participant of the simulator')
+  const response = await fetch(`${SIMULATOR}/bank/deposits`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ participantId, amount, reference }),
+  })
+  if (response.status !== 200 && response.status !== 201) {
+    throw new Error(`the simulated bank answered ${response.status} to the deposit ${reference}: ${await response.text()}`)
+  }
+}
+
+/** The wallet's active destination for that bank account, added once. */
+async function destination(organizationId, wallet, bankCode, accountType, accountNumber) {
+  const listed = expect(await request('GET', `/wallets/${wallet.id}/payout-destinations`, { organization: organizationId }), 200)
+  const found = listed.items.find((item) => item.status === 'active' && item.bankCode === bankCode && item.accountNumber === accountNumber)
+  if (found !== undefined) return found
+  return expect(await request('POST', `/wallets/${wallet.id}/payout-destinations`, { organization: organizationId,
+    key: `demo-destination-${wallet.holder.externalReference}-${bankCode}-${accountNumber}`,
+    body: { bankCode, accountType, accountNumber } }), 201)
+}
+
+/** The wallet's payouts, newest first. */
+async function walletPayouts(organizationId, wallet) {
+  return expect(await request('GET', `/payouts?walletId=${wallet.id}&limit=200`, { organization: organizationId }), 200).items
+}
+
+/** The wallet's payout of that amount to that destination, requested once whatever it became since. */
+async function payout(organizationId, wallet, target, pesos) {
+  const found = (await walletPayouts(organizationId, wallet))
+    .find((item) => item.destination?.id === target.id && item.amount === cop(pesos))
+  if (found !== undefined) return found
+  return expect(await request('POST', '/payouts', { organization: organizationId,
+    key: `demo-payout-${wallet.holder.externalReference}-${target.accountNumber}-${pesos}`,
+    body: { walletId: wallet.id, destinationId: target.id, amount: cop(pesos) } }), 201)
+}
+
+async function payoutNow(organizationId, payoutId) {
+  return expect(await request('GET', `/payouts/${payoutId}`, { organization: organizationId }), 200)
+}
+
+/** Waits until every payout is in one of these statuses, and returns them as they are then. */
+async function payoutsIn(description, entries, statuses) {
+  return waitFor(description, async () => {
+    const current = await Promise.all(entries.map(([organizationId, item]) => payoutNow(organizationId, item.id)))
+    return current.every((item) => statuses.includes(item.status)) ? current : undefined
+  })
+}
+
+/**
+ * Payouts by bank batch and a refund, on the simulated bank and rail. Each organization's account at the bank receives,
+ * once, what its 1200 holds as capital. Demo Marketplace SAS pays Flores Demo Santa Elena out twice (one paid, one paid
+ * and returned by the bank) and Café Demo Manila once (rejected: the account is closed); a fourth payout of Flores is
+ * requested after that batch and left waiting for the next one. Demo Wallet SAS pays one customer out. The bank's day is
+ * closed only while a demo payout waits for it, so repeating make demo closes nothing. Then one payment is refunded in
+ * part.
+ */
+async function payoutsAndRefunds(walletCompany, marketplace) {
+  const participants = await simulator('GET', '/participants')
+  const participantOf = (organizationId) => participants.items.find((item) => item.reference === organizationId)?.id
+  await bankDeposit(participantOf(walletCompany), cop(80_000_000), 'DEMO-CAPITAL-CONTRIBUTION')
+  await bankDeposit(participantOf(marketplace), cop(25_000_000), 'DEMO-CAPITAL-CONTRIBUTION')
+  await simulator('GET', '/bank/faults').then((faults) =>
+    Promise.all(faults.items.filter((fault) => fault.mode !== 'off').map((fault) =>
+      simulator('PUT', `/bank/faults/${fault.kind}`, { mode: 'off' }))))
+
+  const flowers = await walletRecord(marketplace, 'merchant', 'MER-0001', 'Flores Demo Santa Elena')
+  const cafe = await walletRecord(marketplace, 'merchant', 'MER-0002', 'Café Demo Manila')
+  const camila = await walletRecord(walletCompany, 'customer', 'CUS-0001', 'Camila Ospina')
+  const flowersPaid = await destination(marketplace, flowers, '9001', 'savings', '4005550201')
+  const flowersReturned = await destination(marketplace, flowers, '9002', 'checking', '4005550090')
+  const cafeClosed = await destination(marketplace, cafe, '9003', 'savings', '4005550004')
+  const camilaAccount = await destination(walletCompany, camila, '9001', 'savings', '4005550101')
+
+  const first = [
+    [marketplace, await payout(marketplace, flowers, flowersPaid, 500_000)],
+    [marketplace, await payout(marketplace, flowers, flowersReturned, 150_000)],
+    [marketplace, await payout(marketplace, cafe, cafeClosed, 200_000)],
+    [walletCompany, await payout(walletCompany, camila, camilaAccount, 100_000)],
+  ]
+  // A cut takes them into a batch; the worker sends it to the bank within seconds.
+  for (const organizationId of [marketplace, walletCompany]) {
+    const waiting = first.filter(([owner, item]) => owner === organizationId && item.status === 'requested')
+    if (waiting.length > 0) {
+      const cut = await request('POST', '/payout-batches', { organization: organizationId })
+      if (cut.status !== 200 && cut.status !== 201) throw new Error(`closing the demo batch answered ${cut.status}`)
+    }
+  }
+  let current = await payoutsIn('the demo batches reaching the bank', first, ['sent', 'paid', 'rejected', 'returned'])
+  if (current.some((item) => item.status === 'sent')) {
+    await simulator('POST', '/bank/day-closes')
+    current = await payoutsIn('the bank answering the demo batches', first, ['paid', 'rejected', 'returned'])
+  }
+  // The payout to the account ending in 0090 was paid; the bank returns it at its next close.
+  const toReturn = current.find((item) => item.destination?.accountNumber === '4005550090')
+  if (toReturn !== undefined && toReturn.status === 'paid') {
+    await simulator('POST', '/bank/day-closes')
+    await payoutsIn('the bank returning the demo payout', [[marketplace, toReturn]], ['returned'])
+  }
+  // Requested after that batch, it waits for the next cut, or for someone to close the batch from the panel.
+  await payout(marketplace, flowers, flowersPaid, 120_000)
+
+  // A refund of part of a payment Flores received, back to its payer through the rail.
+  const payments = expect(await request('GET', '/payments?limit=200', { organization: marketplace }), 200).items
+  const refunded = payments.find((item) => item.endToEndId === 'DEMOMKT0002')
+  if (refunded !== undefined && refunded.status === 'completed' && refunded.refundedAmount + refunded.refundPendingAmount === 0) {
+    expect(await request('POST', `/payments/${refunded.id}/refunds`, { organization: marketplace, key: 'demo-refund-DEMOMKT0002',
+      body: { amount: cop(20_000), reason: 'goods_returned' } }), 201)
+  }
 }
 
 /** Whether the fee in force is this one: on, with the same rate, fixed part and bounds. */

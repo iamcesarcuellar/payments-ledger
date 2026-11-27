@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Undo2 } from 'lucide-react'
+import { ArrowLeft, HandCoins, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -9,6 +9,7 @@ import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { PaymentStatusBadge, ReturnStatusBadge } from '@/components/payment-status-badge'
+import { PaymentRefundsCard, RefundForm } from '@/components/payment-refunds'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -36,8 +37,8 @@ import {
 
 /**
  * One incoming payment: its status and the instant of each step, who paid (as the rail delivered it), the key and
- * reference it came with, the wallet and the entry, what it was charged when it was credited, and its return, with
- * the action to return it for those who may.
+ * reference it came with, the wallet and the entry, what it was charged when it was credited, its refunds and its return,
+ * with the actions to refund it and to return it for those who may.
  */
 export function PaymentPage() {
   const { paymentId = '' } = useParams()
@@ -53,7 +54,9 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
   const payment = usePayment(organization.id, paymentId)
   const members = useMembers(organization.id)
   const canReturn = organization.permissions.includes('payments.return')
+  const canRefund = organization.permissions.includes('payments.refund')
   const [returning, setReturning] = useState(false)
+  const [refunding, setRefunding] = useState(false)
 
   const back = (
     <Link to="/payments" className="inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:underline">
@@ -75,8 +78,13 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
   }
 
   const data = payment.data
+  // A payment is either refunded in parts or returned whole: one with refunds pending or completed is not returned, and
+  // one returned, or with a return pending, is not refunded.
+  const refunded = toMinor(data.refundedAmount) + toMinor(data.refundPendingAmount)
+  const refundable = data.amount === null ? 0n : toMinor(data.amount) - refunded
   const returnable =
-    (data.status === 'completed' || data.status === 'unapplied') && data.latestReturn?.status !== 'pending'
+    (data.status === 'completed' || data.status === 'unapplied') && data.latestReturn?.status !== 'pending' && refunded === 0n
+  const canBeRefunded = data.status === 'completed' && data.latestReturn?.status !== 'pending' && refundable > 0n
   const when = (iso: string | null) => (iso === null ? '' : formatDateTime(iso, i18n.language))
   const latest = data.latestReturn
 
@@ -90,7 +98,13 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
         />
         <div className="flex items-center gap-3">
           <PaymentStatusBadge status={data.status} />
-          {canReturn && returnable && !returning && (
+          {canRefund && canBeRefunded && !refunding && !returning && (
+            <Button variant="secondary" onClick={() => setRefunding(true)}>
+              <HandCoins className="size-4" aria-hidden />
+              {t('payment.refund')}
+            </Button>
+          )}
+          {canReturn && returnable && !returning && !refunding && (
             <Button variant="secondary" onClick={() => setReturning(true)}>
               <Undo2 className="size-4" aria-hidden />
               {t('payment.return')}
@@ -118,6 +132,11 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
       {returning && (
         <div className="mt-6">
           <ReturnForm organization={organization} payment={data} onDone={() => setReturning(false)} />
+        </div>
+      )}
+      {refunding && (
+        <div className="mt-6">
+          <RefundForm organization={organization} payment={data} refundable={refundable} onDone={() => setRefunding(false)} />
         </div>
       )}
       <div className="mt-8 grid gap-6 md:grid-cols-2">
@@ -197,6 +216,7 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
         </div>
       </div>
       {data.charges !== null && <ChargesCard organization={organization} payment={data} charges={data.charges} />}
+      {(data.status === 'completed' || refunded > 0n) && <PaymentRefundsCard organization={organization} payment={data} />}
       {latest !== null && (
         <Card className="mt-6">
           <CardHeader title={t('payment.returnTitle')} description={t(`returnStatusNotes.${latest.status}`)} />

@@ -115,3 +115,34 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
   return data as T
 }
+
+/**
+ * Downloads a file the API serves (a batch's file, for instance) with the session and the organization's header, and
+ * hands it to the browser as a file to save, under the name the API gives it.
+ */
+export async function downloadFile(path: string, options: { organizationId?: string; fallbackName: string }): Promise<void> {
+  const headers: Record<string, string> = { Accept: '*/*' }
+  if (options.organizationId !== undefined) {
+    headers[ORGANIZATION_HEADER] = options.organizationId
+  }
+  const response = await fetch(`/api/v1${path}`, { headers, credentials: 'same-origin' })
+  if (!response.ok) {
+    const data = await parse(response)
+    throw new ApiError(response.status, (data ?? {}) as Problem)
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? options.fallbackName
+  saveBlob(await response.blob(), name)
+}
+
+/** Hands a blob to the browser as a file to save. */
+export function saveBlob(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  document.body.append(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}

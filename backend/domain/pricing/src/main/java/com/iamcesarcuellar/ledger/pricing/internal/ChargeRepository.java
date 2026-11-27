@@ -49,13 +49,13 @@ public class ChargeRepository {
             WHERE l.payment_id IN (:ids)
             ORDER BY l.payment_id, l.line_no""";
 
-    /** A row of the certificate: one rule at one rate, over a merchant's payments of a year. */
-    public record CertificateLine(UUID ruleId, WithholdingTax tax, String concept, int rate, long payments, long base,
+    /** A row of the withholding summary: one rule at one rate, over a merchant's payments of a year. */
+    public record SummaryLine(UUID ruleId, WithholdingTax tax, String concept, int rate, long payments, long base,
             long withheld) {
     }
 
     /** The payments of a merchant's year that had a withholding, counted, and their amounts added up. */
-    record CertificateTotals(long payments, long base) {
+    record SummaryTotals(long payments, long base) {
     }
 
     private final JdbcClient jdbc;
@@ -173,7 +173,7 @@ public class ChargeRepository {
      * The withholdings of a merchant's payments credited in {@code [from, to)} and not undone, one row per rule and
      * rate: how many payments, the amounts they were applied to and what was withheld.
      */
-    List<CertificateLine> certificateLines(UUID organizationId, UUID walletId, Instant from, Instant to) {
+    List<SummaryLine> summaryLines(UUID organizationId, UUID walletId, Instant from, Instant to) {
         return jdbc.sql("""
                         SELECT l.withholding_rule_id, r.tax, v.name, l.rate, count(DISTINCT l.payment_id) AS payments,
                                sum(l.base) AS base, sum(l.amount) AS withheld
@@ -189,14 +189,14 @@ public class ChargeRepository {
                 .param("walletId", walletId)
                 .param("from", PricingSql.timestamp(from))
                 .param("to", PricingSql.timestamp(to))
-                .query((rs, row) -> new CertificateLine(rs.getObject("withholding_rule_id", UUID.class),
+                .query((rs, row) -> new SummaryLine(rs.getObject("withholding_rule_id", UUID.class),
                         WithholdingTax.fromCode(rs.getString("tax")), rs.getString("name"), rs.getInt("rate"),
                         rs.getLong("payments"), rs.getLong("base"), rs.getLong("withheld")))
                 .list();
     }
 
     /** The merchant's payments of {@code [from, to)}, not undone, that had at least one withholding, and their amounts. */
-    CertificateTotals certificateTotals(UUID organizationId, UUID walletId, Instant from, Instant to) {
+    SummaryTotals summaryTotals(UUID organizationId, UUID walletId, Instant from, Instant to) {
         return jdbc.sql("""
                         SELECT count(*) AS payments, coalesce(sum(c.amount), 0) AS base
                         FROM pricing.payment_charges c
@@ -208,7 +208,7 @@ public class ChargeRepository {
                 .param("walletId", walletId)
                 .param("from", PricingSql.timestamp(from))
                 .param("to", PricingSql.timestamp(to))
-                .query((rs, row) -> new CertificateTotals(rs.getLong("payments"), rs.getLong("base")))
+                .query((rs, row) -> new SummaryTotals(rs.getLong("payments"), rs.getLong("base")))
                 .single();
     }
 

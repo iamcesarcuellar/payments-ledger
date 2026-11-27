@@ -76,6 +76,7 @@ public class PaymentReturnService {
 
     private final PaymentRepository payments;
     private final ReturnRepository returns;
+    private final RefundRepository refunds;
     private final ParticipantService participants;
     private final SystemAccounts systemAccounts;
     private final Holds holds;
@@ -88,12 +89,14 @@ public class PaymentReturnService {
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public PaymentReturnService(PaymentRepository payments, ReturnRepository returns, ParticipantService participants,
-            SystemAccounts systemAccounts, Holds holds, Ledger ledger, Charges charges, InstantPaymentRail rail,
+    public PaymentReturnService(PaymentRepository payments, ReturnRepository returns, RefundRepository refunds,
+            ParticipantService participants, SystemAccounts systemAccounts, Holds holds, Ledger ledger, Charges charges,
+            InstantPaymentRail rail,
             PaymentsMetrics metrics, PaymentsProperties properties, ObservationRegistry observations,
             PlatformTransactionManager transactionManager, Clock clock) {
         this.payments = payments;
         this.returns = returns;
+        this.refunds = refunds;
         this.participants = participants;
         this.systemAccounts = systemAccounts;
         this.holds = holds;
@@ -129,6 +132,10 @@ public class PaymentReturnService {
             }
             if (payment.status() != PaymentStatus.COMPLETED && payment.status() != PaymentStatus.UNAPPLIED) {
                 throw PaymentsProblems.paymentNotReturnable(paymentId, payment.status());
+            }
+            // A payment is either refunded in parts or returned whole, never both (ADR 65); the payment's row is locked.
+            if (refunds.totals(List.of(paymentId)).getOrDefault(paymentId, RefundRepository.Totals.NONE).live() > 0) {
+                throw PaymentsProblems.paymentHasRefunds(paymentId);
             }
             Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
             UUID returnId = Ids.newId(now);
@@ -200,8 +207,12 @@ public class PaymentReturnService {
         Instant now = after(pending.requestedAt());
         if (answer.outcome() == RailAnswer.Outcome.SETTLED) {
             UUID clearing = systemAccount(organizationId, AccountPurpose.RAIL_CLEARING);
-            // The charges are undone first: their row comes after the payment's and the return's, before any hold.
-            ChargeSet undone = pending.chargesAmount() > 0 ? charges.undo(organizationId, payment.id(), pending.id()) : null;
+            // A completed return of a payment credited to a wallet leaves its charges undone whatever they add up to,
+            // zero included, so that the payment leaves the withholding summary; only charges above zero need the entry
+            // that gives them back. Their row comes after the payment's and the return's, before any hold (ADR 58).
+            boolean charged = pending.fromStatus() == PaymentStatus.COMPLETED
+                    && charges.find(organizationId, payment.id()).isPresent();
+            ChargeSet undone = charged ? charges.undo(organizationId, payment.id(), pending.id()) : null;
             UUID entryId = null;
             if (pending.holdId() != null) {
                 Hold captured = holds.capture(new HoldCapture(organizationId, pending.holdId(), null,
@@ -217,7 +228,8 @@ public class PaymentReturnService {
                                 new NewLine(clearing, Side.CREDIT, pending.amount(), "COP"))));
                 entryId = entry.id();
             }
-            UUID chargesEntryId = undone == null ? null : giveChargesBack(organizationId, payment, pending, undone, clearing);
+            UUID chargesEntryId = undone == null || pending.chargesAmount() == 0
+                    ? null : giveChargesBack(organizationId, payment, pending, undone, clearing);
             returns.completed(pending.id(), entryId, chargesEntryId, now);
             payments.returned(payment.id(), now);
             metrics.returnResolved(ReturnStatus.COMPLETED);

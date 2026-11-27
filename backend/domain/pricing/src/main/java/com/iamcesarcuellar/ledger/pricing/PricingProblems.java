@@ -26,7 +26,7 @@ public final class PricingProblems {
                 "No withholding rule with that identifier exists in this organization.");
     }
 
-    /** A rule cannot be switched on, nor a certificate made, before the organization's withholding agent details exist. */
+    /** No rule is switched on, and no withholding summary made, before the organization's withholding agent details exist. */
     public static ApiProblem withholdingAgentRequired() {
         return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, WITHHOLDING_AGENT_REQUIRED, "Withholding agent details required",
                 "Give the organization's details as withholding agent (legal name, NIT, address and city) first.");
@@ -57,7 +57,7 @@ public final class PricingProblems {
                 .with("maximum", PricingLimits.MAX_RELEASE_DELAY.toSeconds());
     }
 
-    /** Exceptions, release delays of their own and certificates are for merchants; customers pay no fee. */
+    /** Exceptions, release delays of their own and withholding summaries are for merchants; customers pay no fee. */
     public static ApiProblem walletNotAMerchant(UUID walletId) {
         return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, WALLET_NOT_A_MERCHANT, "Not a merchant's wallet",
                 "Only merchants pay fees, have their money released on a schedule and receive withholding summaries.")

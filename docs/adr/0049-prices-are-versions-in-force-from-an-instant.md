@@ -9,7 +9,7 @@ An organization charges its merchants on the incoming payments they receive: a f
 merchant that replaces it entirely), the VAT on that fee, the withholdings it decides to apply, and a delay before a
 merchant's money is available. Every one of those prices changes over time. A payment must pay what was in force at the
 instant it was credited, a change must apply to the payments credited after it, and the history of every price must
-stay readable for statements, certificates and reconciliation. Changes arrive while payments are being credited: the
+stay readable for statements, withholding summaries and reconciliation. Changes arrive while payments are being credited: the
 instant a version starts and the instant a payment reads the prices must never disagree, even for a payment that reads
 in the milliseconds between a change's insert and its commit.
 

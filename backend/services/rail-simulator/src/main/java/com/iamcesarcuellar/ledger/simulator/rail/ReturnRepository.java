@@ -43,11 +43,12 @@ public class ReturnRepository {
                 .optional();
     }
 
-    public boolean settledFor(UUID transferId) {
-        return jdbc.sql("SELECT count(*) FROM rail.returns WHERE transfer_id = :id AND status = 'settled'")
+    /** What the settled returns of a transfer add up to: none, part of it, or all of it. */
+    public long settledAmount(UUID transferId) {
+        return jdbc.sql("SELECT coalesce(sum(amount), 0) FROM rail.returns WHERE transfer_id = :id AND status = 'settled'")
                 .param("id", transferId)
                 .query(Long.class)
-                .single() > 0;
+                .single();
     }
 
     public List<RailReturn> latest(int limit) {

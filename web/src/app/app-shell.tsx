@@ -2,6 +2,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowDownToLine,
+  ArrowUpFromLine,
   Check,
   ChevronsUpDown,
   CircleUser,
@@ -68,6 +69,11 @@ export function AppShell({ me }: { me: Me }) {
           {can('payments.view') && (
             <SidebarLink to="/payments" icon={<ArrowDownToLine className="size-4" aria-hidden />}>
               {t('nav.payments')}
+            </SidebarLink>
+          )}
+          {can('payouts.view') && (
+            <SidebarLink to="/payouts" icon={<ArrowUpFromLine className="size-4" aria-hidden />}>
+              {t('nav.payouts')}
             </SidebarLink>
           )}
           {can('pricing.view') && (

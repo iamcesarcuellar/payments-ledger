@@ -9,8 +9,8 @@ import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.pricing.PricingProblems;
-import com.iamcesarcuellar.ledger.pricing.internal.ChargeRepository.CertificateLine;
-import com.iamcesarcuellar.ledger.pricing.internal.ChargeRepository.CertificateTotals;
+import com.iamcesarcuellar.ledger.pricing.internal.ChargeRepository.SummaryLine;
+import com.iamcesarcuellar.ledger.pricing.internal.ChargeRepository.SummaryTotals;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  * time, while it is completed and not returned.
  */
 @Service
-public class CertificateService {
+public class WithholdingSummaryService {
 
     /** Colombia's time: the year of a payment is that of the day it was credited there. */
     static final ZoneId COLOMBIA = ZoneId.of("America/Bogota");
@@ -36,9 +36,9 @@ public class CertificateService {
     public static final String PAYMENT_CONCEPT = "incoming_instant_payments";
 
     /** A merchant's summary for one year. */
-    public record Certificate(int year, WithholdingAgent agent, WalletSummary merchant, HolderDocument document,
+    public record WithholdingSummary(int year, WithholdingAgent agent, WalletSummary merchant, HolderDocument document,
             String currency, String paymentConcept, long payments, long totalBase, long totalWithheld,
-            List<CertificateLine> lines, Instant generatedAt) {
+            List<SummaryLine> lines, Instant generatedAt) {
     }
 
     private final PriceRepository prices;
@@ -46,7 +46,7 @@ public class CertificateService {
     private final WalletDirectory wallets;
     private final Clock clock;
 
-    public CertificateService(PriceRepository prices, ChargeRepository charges, WalletDirectory wallets, Clock clock) {
+    public WithholdingSummaryService(PriceRepository prices, ChargeRepository charges, WalletDirectory wallets, Clock clock) {
         this.prices = prices;
         this.charges = charges;
         this.wallets = wallets;
@@ -54,7 +54,7 @@ public class CertificateService {
     }
 
     @Transactional(readOnly = true)
-    public Certificate certificate(ActiveOrganization active, UUID walletId, int year) {
+    public WithholdingSummary summary(ActiveOrganization active, UUID walletId, int year) {
         active.require(Permission.PRICING_VIEW);
         if (year < 2000 || year > 9999) {
             throw CommonProblems.invalidParameter("year", "A taxable year has four digits, from 2000.");
@@ -71,13 +71,13 @@ public class CertificateService {
         WithholdingAgent agent = prices.agentAt(organizationId, now).orElseThrow(PricingProblems::withholdingAgentRequired);
         Instant from = LocalDate.of(year, 1, 1).atStartOfDay(COLOMBIA).toInstant();
         Instant to = LocalDate.of(year + 1, 1, 1).atStartOfDay(COLOMBIA).toInstant();
-        List<CertificateLine> lines = charges.certificateLines(organizationId, walletId, from, to);
-        CertificateTotals totals = charges.certificateTotals(organizationId, walletId, from, to);
+        List<SummaryLine> lines = charges.summaryLines(organizationId, walletId, from, to);
+        SummaryTotals totals = charges.summaryTotals(organizationId, walletId, from, to);
         long withheld = 0;
-        for (CertificateLine line : lines) {
+        for (SummaryLine line : lines) {
             withheld = Math.addExact(withheld, line.withheld());
         }
-        return new Certificate(year, agent, merchant, merchant.document(), "COP", PAYMENT_CONCEPT, totals.payments(),
+        return new WithholdingSummary(year, agent, merchant, merchant.document(), "COP", PAYMENT_CONCEPT, totals.payments(),
                 totals.base(), withheld, lines, now);
     }
 }

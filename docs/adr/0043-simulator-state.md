@@ -1,6 +1,6 @@
 # 43. The simulator keeps its state in a schema of its own in the stack's PostgreSQL
 
-- Status: accepted
+- Status: accepted; amended by [ADR 69](0069-partial-returns-in-the-simulated-rail.md)
 - Date: 2026-11-26
 
 ## Context

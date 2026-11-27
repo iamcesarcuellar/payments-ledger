@@ -42,8 +42,8 @@ ledger:
       interval: PT5M
   payments:
     jobs:
-      # The worker asks the rail about accepted payments whose confirmation did not arrive, returns it did not
-      # answer and keys left half-done, and settles them (ADR 36, 38, 40). The API never asks on its own.
+      # The worker asks the rail about accepted payments whose confirmation did not arrive, returns and refunds it did not
+      # answer and keys left half-done, and settles them (ADR 36, 38, 40, 65). The API never asks on its own.
       enabled: true
       interval: PT5S
       key-interval: PT30S
@@ -51,3 +51,14 @@ ledger:
     rail:
       url: http://localhost:8702
       signing-secret: ${LEDGER_RAIL_SIGNING_SECRET}
+      # Where the rail delivers messages for an organization the worker enrolls (payouts may need it before any key).
+      inbound-url: http://localhost:8700/rail/v1
+  payouts:
+    jobs:
+      # The worker cuts the payout batches at the cutoff, sends their files to the bank, takes the bank's files from its
+      # outbox, applies each once and asks about the batches the bank has not answered (ADR 61, 62, 64).
+      enabled: true
+      interval: PT5S
+      batch-size: 50
+    bank:
+      url: http://localhost:8702

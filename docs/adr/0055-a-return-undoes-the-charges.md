@@ -37,6 +37,6 @@ Option 3.
 ## Consequences
 
 - After a return, the wallet, 4100, 2400 and 2500 are as they were before the payment, and the payment leaves every
-  withholding certificate.
+  withholding summary.
 - Undoing charges already paid to the authorities, once paying them exists, will need a decision of its own.
 - Option 1 contradicts a whole return; option 2 leaves the merchant paid for a sale that did not happen.

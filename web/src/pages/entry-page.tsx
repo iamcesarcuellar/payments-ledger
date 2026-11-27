@@ -146,6 +146,16 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
           <Alert>{t('entry.paymentReturnNote')}</Alert>
         </div>
       )}
+      {data.origin?.type === 'payout' && (
+        <div className="mt-4">
+          <Alert>
+            {t('entry.payoutNote')}{' '}
+            <Link to={`/payouts/${data.origin.id}`} className="font-medium underline">
+              {t('entry.openPayout')}
+            </Link>
+          </Alert>
+        </div>
+      )}
       {operationOnly && (
         <div className="mt-4">
           <Alert>{t('entry.operationNote')}</Alert>

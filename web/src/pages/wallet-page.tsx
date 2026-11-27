@@ -12,6 +12,7 @@ import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { WalletDocumentCard, WalletKeysCard, WalletQrCard } from '@/components/wallet-payments'
+import { RequestPayoutCard, WalletDestinationsCard } from '@/components/wallet-payouts'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -25,7 +26,8 @@ import type { Organization, Wallet } from '@/lib/types'
 /**
  * One wallet: its ledger balance, what holds set aside of it and what is available, its holder and its
  * ledger account, with links to the account's entries and holds and, for those who may, a new hold. A
- * merchant's wallet also shows its pricing and its withholding summary to those who see pricing.
+ * merchant's wallet also shows its pricing and its withholding summary to those who see pricing. A wallet in COP shows
+ * the bank accounts it is paid out to and, for those who may, requesting a payout.
  */
 export function WalletPage() {
   const { walletId = '' } = useParams()
@@ -169,6 +171,11 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
                   {t('wallet.payments')}
                 </Link>
               )}
+              {organization.permissions.includes('payouts.view') && (
+                <Link to={`/payouts?walletId=${wallet.data.id}`} className="text-sm font-medium text-accent-700 hover:underline">
+                  {t('wallet.payouts')}
+                </Link>
+              )}
             </div>
           </CardBody>
         </Card>
@@ -219,6 +226,14 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
       {organization.permissions.includes('keys.manage') && wallet.data.currency === 'COP' && (
         <div className="mt-6">
           <WalletQrCard organization={organization} wallet={wallet.data} />
+        </div>
+      )}
+      {organization.permissions.includes('payouts.view') && wallet.data.currency === 'COP' && (
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <WalletDestinationsCard organization={organization} wallet={wallet.data} />
+          {organization.permissions.includes('payouts.request') && wallet.data.status === 'active' && (
+            <RequestPayoutCard organization={organization} wallet={wallet.data} />
+          )}
         </div>
       )}
       {showsPricing && (

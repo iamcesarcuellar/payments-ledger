@@ -3,6 +3,7 @@ import { FlaskConical } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DetailList } from '@/components/detail-list'
+import { SimulatorBankSection } from '@/components/simulator-bank'
 import { PageHeader } from '@/components/page-header'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -39,8 +40,9 @@ import {
 const MINOR_UNITS = 2
 
 /**
- * The simulated instant-payment rail of the local stack: send a payment from its external participant, switch its
- * faults, and watch its transfers, returns and positions. Everything here is synthetic and local.
+ * The simulated instant-payment rail and bank of the local stack: send a payment from its external participant, switch its
+ * faults, and watch its transfers, returns and positions; and close the bank's day, deposit into the organization's account
+ * and watch the bank's files. Everything here is synthetic and local.
  */
 export function SimulatorPage() {
   const { t } = useTranslation()
@@ -65,6 +67,7 @@ export function SimulatorPage() {
           <Returns />
         </div>
         <Directory />
+        <SimulatorBankSection />
       </div>
     </div>
   )

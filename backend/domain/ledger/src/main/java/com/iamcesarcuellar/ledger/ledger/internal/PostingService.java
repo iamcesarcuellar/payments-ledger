@@ -110,10 +110,10 @@ public class PostingService implements Ledger {
             throw new IllegalArgumentException(
                     "Every entry has a kind; reversals are recorded with reverse() and captures with Holds.capture()");
         }
-        boolean fromPayment = entry.kind() == EntryKind.INCOMING_PAYMENT || entry.kind() == EntryKind.PAYMENT_RETURN;
-        if (fromPayment != (entry.origin() != null && entry.kind().code().equals(entry.origin().type()))) {
-            throw new IllegalArgumentException(
-                    "Entries of the kinds incoming_payment and payment_return, and only they, come from an origin of their own type");
+        String originType = entry.origin() == null ? null : entry.origin().type();
+        if (!java.util.Objects.equals(entry.kind().originType(), originType)) {
+            throw new IllegalArgumentException("Entries of kind " + entry.kind().code() + " come from "
+                    + (entry.kind().originType() == null ? "no operation" : "an origin of type " + entry.kind().originType()));
         }
         return observed(entry.kind(), () -> post(entry, null, null, ENTRY_LINES, null));
     }

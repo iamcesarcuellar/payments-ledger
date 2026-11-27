@@ -5,7 +5,7 @@
 
 ## Context
 
-Prices change (ADR 49), but what a payment paid must not: a statement, a withholding certificate or a reconciliation
+Prices change (ADR 49), but what a payment paid must not: a statement, a withholding summary or a reconciliation
 read months later must find the same figures, and anyone must be able to see how each one was obtained. The amount of a
 payment must split exactly into what the wallet kept and what was charged, whatever the code above the database does.
 

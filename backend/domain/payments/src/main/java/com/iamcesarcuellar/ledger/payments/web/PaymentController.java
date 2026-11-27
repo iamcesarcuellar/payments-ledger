@@ -10,13 +10,19 @@ import com.iamcesarcuellar.ledger.payments.PaymentStatus;
 import com.iamcesarcuellar.ledger.payments.internal.PaymentFilter;
 import com.iamcesarcuellar.ledger.payments.internal.PaymentQueryService;
 import com.iamcesarcuellar.ledger.payments.internal.PaymentQueryService.PaymentPage;
+import com.iamcesarcuellar.ledger.payments.internal.PaymentRefundService;
+import com.iamcesarcuellar.ledger.payments.internal.PaymentRefundService.PreparedRefund;
 import com.iamcesarcuellar.ledger.payments.internal.PaymentReturnService;
 import com.iamcesarcuellar.ledger.payments.internal.PaymentReturnService.PreparedReturn;
 import com.iamcesarcuellar.ledger.payments.rail.RailAnswer;
+import com.iamcesarcuellar.ledger.payments.web.PaymentsRequests.RefundRequest;
 import com.iamcesarcuellar.ledger.payments.web.PaymentsRequests.ReturnPaymentRequest;
 import com.iamcesarcuellar.ledger.payments.web.PaymentsResponses.PaymentPageResponse;
 import com.iamcesarcuellar.ledger.payments.web.PaymentsResponses.PaymentResponse;
+import com.iamcesarcuellar.ledger.payments.web.PaymentsResponses.RefundListResponse;
+import com.iamcesarcuellar.ledger.payments.web.PaymentsResponses.RefundResponse;
 import jakarta.validation.Valid;
+import java.net.URI;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
@@ -31,8 +37,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Incoming payments of the active organization, which arrive through the instant-payment rail, and their returns.
- * Returning moves money, so it requires an Idempotency-Key.
+ * Incoming payments of the active organization, which arrive through the instant-payment rail, their returns and their
+ * refunds. Returning and refunding move money, so they require an Idempotency-Key.
  */
 @RestController
 @RequestMapping("/api/v1/payments")
@@ -42,11 +48,14 @@ public class PaymentController {
 
     private final PaymentQueryService payments;
     private final PaymentReturnService returns;
+    private final PaymentRefundService refunds;
     private final Idempotency idempotency;
 
-    public PaymentController(PaymentQueryService payments, PaymentReturnService returns, Idempotency idempotency) {
+    public PaymentController(PaymentQueryService payments, PaymentReturnService returns, PaymentRefundService refunds,
+            Idempotency idempotency) {
         this.payments = payments;
         this.returns = returns;
+        this.refunds = refunds;
         this.idempotency = idempotency;
     }
 
@@ -100,6 +109,45 @@ public class PaymentController {
         return idempotency.execute(idempotencyKey, scope, active.userId(), () -> {
             returns.resolve(active.organizationId(), prepared.paymentReturn().id(), answer);
             return ResponseEntity.ok(PaymentResponse.of(payments.detail(active.organizationId(), paymentId)));
+        });
+    }
+
+    /** The payment's refunds, oldest first, each with its status, reason and entry. */
+    @GetMapping("/{paymentId}/refunds")
+    public RefundListResponse refunds(ActiveOrganization active, @PathVariable UUID paymentId) {
+        return new RefundListResponse(refunds.list(active, paymentId).stream().map(RefundResponse::of).toList());
+    }
+
+    /** One refund of the payment. */
+    @GetMapping("/{paymentId}/refunds/{refundId}")
+    public RefundResponse refund(ActiveOrganization active, @PathVariable UUID paymentId, @PathVariable UUID refundId) {
+        active.require(Permission.PAYMENTS_VIEW);
+        return RefundResponse.of(refunds.detail(active.organizationId(), paymentId, refundId));
+    }
+
+    /**
+     * Refunds part or all of a completed payment to its payer through the rail. The amount is first set apart in the
+     * wallet with a hold that comes from the refund (422 insufficient-available-funds, with nothing sent, when the wallet
+     * does not have it available: money the release schedule keeps apart does not count); the payment's charges stay. The
+     * refunds pending and completed of a payment never add up to more than its amount (409 refund-exceeds-payment). The
+     * answer is the refund as the rail left it: completed (the hold captured into 1100), rejected (the hold released) or
+     * pending (no answer yet: the worker asks the rail).
+     */
+    @PostMapping("/{paymentId}/refunds")
+    public ResponseEntity<RefundResponse> refundPayment(ActiveOrganization active, @PathVariable UUID paymentId,
+            @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody RefundRequest body) {
+        active.require(Permission.PAYMENTS_REFUND);
+        IdempotencyScope scope = IdempotencyScope.organization(active.organizationId());
+        Optional<ResponseEntity<RefundResponse>> replayed = idempotency.replay(idempotencyKey, scope, active.userId());
+        if (replayed.isPresent()) {
+            return replayed.get();
+        }
+        PreparedRefund prepared = refunds.prepare(active, paymentId, body.amount(), body.reason(), idempotencyKey.value());
+        RailAnswer answer = refunds.send(prepared);
+        return idempotency.execute(idempotencyKey, scope, active.userId(), () -> {
+            refunds.resolve(active.organizationId(), prepared.refund().id(), answer);
+            RefundResponse refund = RefundResponse.of(refunds.detail(active.organizationId(), paymentId, prepared.refund().id()));
+            return ResponseEntity.created(URI.create("/api/v1/payments/" + paymentId + "/refunds/" + refund.id())).body(refund);
         });
     }
 

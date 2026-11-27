@@ -16,9 +16,9 @@ import { formatDelay } from '@/lib/delays'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { currentTaxYear, isMissingData, useRefreshPricing } from '@/lib/pricing'
 import { problemMessage } from '@/lib/problems'
-import { useMerchantPricing, useWithholdingCertificate } from '@/lib/queries'
+import { useMerchantPricing, useWithholdingSummary } from '@/lib/queries'
 import { formatRate } from '@/lib/rates'
-import type { FeeTariff, MerchantPricing, Organization, ReleaseDelay, Wallet, WithholdingCertificate } from '@/lib/types'
+import type { FeeTariff, MerchantPricing, Organization, ReleaseDelay, Wallet, WithholdingSummary } from '@/lib/types'
 
 /** How many taxable years the summary offers: the current one and the three before it. */
 const SUMMARY_YEARS = 4
@@ -233,7 +233,7 @@ export function WithholdingSummaryCard({ organization, wallet }: { organization:
   const { t } = useTranslation()
   const [thisYear] = useState(currentTaxYear)
   const [year, setYear] = useState(thisYear)
-  const summary = useWithholdingCertificate(organization.id, wallet.id, year)
+  const summary = useWithholdingSummary(organization.id, wallet.id, year)
   const years = Array.from({ length: SUMMARY_YEARS }, (_, index) => thisYear - index)
 
   return (
@@ -254,7 +254,7 @@ export function WithholdingSummaryCard({ organization, wallet }: { organization:
           </div>
           {summary.isSuccess && (
             <Link
-              to={`/wallets/${wallet.id}/certificates/${year}`}
+              to={`/wallets/${wallet.id}/withholding-summaries/${year}`}
               className="inline-flex items-center gap-1.5 pb-2 text-sm font-medium text-accent-700 hover:underline"
             >
               <Printer className="size-4" aria-hidden />
@@ -264,19 +264,19 @@ export function WithholdingSummaryCard({ organization, wallet }: { organization:
         </div>
         {summary.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
         {summary.isError && <Alert tone={isMissingData(summary.error) ? 'info' : 'error'}>{problemMessage(t, summary.error)}</Alert>}
-        {summary.isSuccess && <WithholdingLines organizationId={organization.id} certificate={summary.data} />}
+        {summary.isSuccess && <WithholdingLines organizationId={organization.id} summary={summary.data} />}
       </CardBody>
     </Card>
   )
 }
 
 /** The lines of a withholding summary, one per rule as it was applied, and its totals, which count each payment once. */
-export function WithholdingLines({ organizationId, certificate }: { organizationId: string; certificate: WithholdingCertificate }) {
+export function WithholdingLines({ organizationId, summary }: { organizationId: string; summary: WithholdingSummary }) {
   const { t, i18n } = useTranslation()
   const count = (value: number) => new Intl.NumberFormat(i18n.language).format(value)
 
-  if (certificate.lines.length === 0) {
-    return <p className="text-sm text-neutral-600">{t('withholdingSummary.empty', { year: certificate.year })}</p>
+  if (summary.lines.length === 0) {
+    return <p className="text-sm text-neutral-600">{t('withholdingSummary.empty', { year: summary.year })}</p>
   }
   return (
     <div className="flex flex-col gap-2">
@@ -293,17 +293,17 @@ export function WithholdingLines({ organizationId, certificate }: { organization
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
-            {certificate.lines.map((line, index) => (
+            {summary.lines.map((line, index) => (
               <tr key={`${line.ruleId}/${index}`}>
                 <td className="py-2.5 pr-4 whitespace-nowrap">{t(`withholdingTaxes.${line.tax}`)}</td>
                 <td className="py-2.5 pr-4">{line.concept}</td>
                 <td className="py-2.5 pr-4 text-right whitespace-nowrap tabular-nums">{formatRate(t, i18n.language, line.rate)}</td>
                 <td className="py-2.5 pr-4 text-right tabular-nums">{count(line.payments)}</td>
                 <td className="py-2.5 pr-4 text-right">
-                  <Money organizationId={organizationId} amount={line.base} currency={certificate.currency} />
+                  <Money organizationId={organizationId} amount={line.base} currency={summary.currency} />
                 </td>
                 <td className="py-2.5 text-right">
-                  <Money organizationId={organizationId} amount={line.withheld} currency={certificate.currency} />
+                  <Money organizationId={organizationId} amount={line.withheld} currency={summary.currency} />
                 </td>
               </tr>
             ))}
@@ -313,12 +313,12 @@ export function WithholdingLines({ organizationId, certificate }: { organization
               <th scope="row" colSpan={3} className="py-2.5 pr-4 text-left">
                 {t('withholdingSummary.total')}
               </th>
-              <td className="py-2.5 pr-4 text-right tabular-nums">{count(certificate.payments)}</td>
+              <td className="py-2.5 pr-4 text-right tabular-nums">{count(summary.payments)}</td>
               <td className="py-2.5 pr-4 text-right">
-                <Money organizationId={organizationId} amount={certificate.totalBase} currency={certificate.currency} />
+                <Money organizationId={organizationId} amount={summary.totalBase} currency={summary.currency} />
               </td>
               <td className="py-2.5 text-right">
-                <Money organizationId={organizationId} amount={certificate.totalWithheld} currency={certificate.currency} />
+                <Money organizationId={organizationId} amount={summary.totalWithheld} currency={summary.currency} />
               </td>
             </tr>
           </tfoot>

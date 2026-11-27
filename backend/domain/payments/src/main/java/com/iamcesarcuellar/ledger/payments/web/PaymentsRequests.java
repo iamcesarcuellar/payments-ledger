@@ -1,8 +1,10 @@
 package com.iamcesarcuellar.ledger.payments.web;
 
 import com.iamcesarcuellar.ledger.payments.KeyType;
+import com.iamcesarcuellar.ledger.payments.RefundReason;
 import com.iamcesarcuellar.ledger.payments.ReturnReason;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 /** Request bodies of the payments endpoints. */
@@ -13,6 +15,10 @@ public final class PaymentsRequests {
 
     /** The return of a payment, whole, and why. */
     public record ReturnPaymentRequest(@NotNull ReturnReason reason) {
+    }
+
+    /** A refund of part or all of a payment: an amount in minor units of COP, and why. */
+    public record RefundRequest(@NotNull @Positive Long amount, @NotNull RefundReason reason) {
     }
 
     /**

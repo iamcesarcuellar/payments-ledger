@@ -48,7 +48,7 @@ supersedes the old one.
 | [40](0040-payment-keys-and-holder-documents.md) | Payment keys live in the ledger and in the rail's directory, or in neither; holders carry their document | Accepted |
 | [41](0041-qr-codes.md) | QR codes in merchant-presented structure with an identifier of the simulator's own | Accepted |
 | [42](0042-signed-rail-messages.md) | Every message between the rail and the ledger is signed with a secret shared per participant | Accepted |
-| [43](0043-simulator-state.md) | The simulator keeps its state in a schema of its own in the stack's PostgreSQL | Accepted |
+| [43](0043-simulator-state.md) | The simulator keeps its state in a schema of its own in the stack's PostgreSQL | Accepted; amended by 69 |
 | [44](0044-lock-order-with-payments.md) | One lock order for payments, returns, entries, holds, closing and reopening | Superseded by 58 |
 | [45](0045-worker-assembles-modules.md) | The worker assembles the modules whose entry points its jobs use | Accepted; supersedes 27 |
 | [46](0046-idempotent-writes-that-wait-for-the-rail.md) | Idempotent writes that wait for the rail store their answer after the rail's answer | Accepted; amends 24 |
@@ -63,4 +63,15 @@ supersedes the old one.
 | [55](0055-a-return-undoes-the-charges.md) | A return gives the payer the whole amount and undoes the payment's charges | Accepted; amends 38 |
 | [56](0056-the-withholding-summary.md) | The withholding summary gathers what a certificate needs; it is not a certificate | Accepted |
 | [57](0057-operations-resolve-their-own-holds-and-entries.md) | Holds and entries that come from an operation are resolved and undone only by their own module | Accepted; amends 21, 28 and 38 |
-| [58](0058-lock-order-with-prices-and-charges.md) | One lock order for payments, prices, charges, returns, entries, holds, closing and reopening | Accepted; supersedes 44 |
+| [58](0058-lock-order-with-prices-and-charges.md) | One lock order for payments, prices, charges, returns, entries, holds, closing and reopening | Accepted; supersedes 44; amended by 66 |
+| [59](0059-payout-leaves-the-wallet-when-requested.md) | A payout's money leaves the wallet when it is requested, with an entry | Accepted |
+| [60](0060-one-entry-per-payout-step.md) | One entry per step of a payout, and account 2700 for what a closed wallet no longer takes | Accepted |
+| [61](0061-batches-with-a-fixed-file-and-a-cutoff.md) | Payout batches: a cutoff, a size, and a file built once | Accepted |
+| [62](0062-files-through-an-outbox-and-a-status-query.md) | Files through the bank's outbox, read by cursor, and a status query; not notices from the bank | Accepted |
+| [63](0063-the-simulated-bank-day.md) | The simulated bank's business day is closed by hand, and its results depend only on the data | Accepted |
+| [64](0064-each-bank-answer-has-one-effect.md) | Each answer of the bank has one effect: repeated, late, lost, contradictory, and the return before the payment | Accepted |
+| [65](0065-refunds-are-partial-returns-that-keep-the-charges.md) | A refund is a partial return through the rail that keeps the charges, and never mixes with a whole return | Accepted |
+| [66](0066-lock-order-with-payouts-and-refunds.md) | One lock order for payouts, batches, refunds, payments, prices, charges, returns, entries, holds, closing and reopening | Accepted; amends 58 |
+| [67](0067-the-simulated-bank.md) | The simulated bank lives in the simulator, signed like the rail, behind the ledger's own bank interface | Accepted |
+| [68](0068-payout-destinations-and-limits.md) | Destinations copy the holder and never change; the bank decides on a code its directory does not list | Accepted |
+| [69](0069-partial-returns-in-the-simulated-rail.md) | The simulated rail settles several returns of a transfer up to what it settled | Accepted; amends 43 |

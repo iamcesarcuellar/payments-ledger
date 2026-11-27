@@ -13,5 +13,39 @@
 
     <artifactId>payouts</artifactId>
     <name>payouts</name>
-    <description>Payouts by bank batch, returns and refunds.</description>
+    <description>Payouts to bank accounts by batch, and the bank's answers and returns.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>identity</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>accounts</artifactId>
+        </dependency>
+        <!-- Every step of a payout is an entry recorded through the ledger's public entry point, never its tables (ADR 21). -->
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>ledger</artifactId>
+        </dependency>
+        <!--
+            The simulated bank lives in the simulator of the rail and knows its participants: the organization's
+            participant comes from payments, and the bank's adapter signs and writes its messages with the pieces of
+            the rail's adapter (ADR 67). Nothing of payments' internal package is used.
+        -->
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>payments</artifactId>
+        </dependency>
+        <!-- The money path uses explicit SQL through JdbcClient, never JPA (see ADR 13). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+    </dependencies>
 </project>

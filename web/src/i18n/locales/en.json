@@ -42,6 +42,7 @@
     "entries": "Entries",
     "holds": "Holds",
     "payments": "Payments",
+    "payouts": "Payouts",
     "pricing": "Pricing",
     "simulator": "Simulator"
   },
@@ -58,7 +59,7 @@
   "home": {
     "title": "Overview",
     "emptyTitle": "Where to look",
-    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, Entries every movement of money, Holds the money set aside until it is captured or released, Payments what arrived through the instant-payment rail, Pricing what those payments are charged and withheld, and Simulator the simulated rail itself.",
+    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, Entries every movement of money, Holds the money set aside until it is captured or released, Payments what arrived through the instant-payment rail and its refunds, Payouts what wallets sent to bank accounts in batches, Pricing what incoming payments are charged and withheld, and Simulator the simulated rail and bank themselves.",
     "yourRole": "Your role"
   },
   "noOrganization": {
@@ -185,6 +186,7 @@
     "vat_payable": "VAT payable",
     "withholdings_payable": "Withholdings payable",
     "incoming_payments_to_return": "Incoming payments to return",
+    "payouts_to_return": "Payouts to return to holders",
     "equity": "Equity",
     "capital": "Capital",
     "income": "Income",
@@ -266,6 +268,7 @@
     "entries": "View its entries",
     "holds": "View its holds",
     "payments": "View its payments",
+    "payouts": "View its payouts",
     "placeHold": "Place a hold"
   },
   "roles": {
@@ -371,7 +374,28 @@
     "too-many-withholding-rules": "At most 10 withholding rules can be on at once.",
     "release-delay-out-of-range": "A release delay is either available at once or from 1 minute to 30 days.",
     "wallet-not-a-merchant": "Pricing exceptions and withholding summaries are for merchant wallets only.",
-    "merchant-document-required": "The merchant has no identity document yet, and a withholding summary needs one. It is given in the Holder’s document card of the wallet."
+    "merchant-document-required": "The merchant has no identity document yet, and a withholding summary needs one. It is given in the Holder’s document card of the wallet.",
+    "payout-not-found": "That payout does not exist in this organization.",
+    "payout-destination-not-found": "That bank account is not a destination of this wallet.",
+    "payout-batch-not-found": "That payout batch does not exist in this organization.",
+    "wallet-takes-no-payouts": "Only active wallets in COP add bank accounts and request payouts.",
+    "payout-destination-document-required": "A destination carries the holder’s name and identity document, and the holder has none yet. It is given in the Holder’s document card of the wallet.",
+    "payout-destination-inactive": "That bank account was deactivated and takes no more payouts.",
+    "payout-destination-already-exists": "That bank account is already an active destination of this wallet.",
+    "payout-amount-out-of-range": "A payout is from COP 1,000 to COP 50,000,000.",
+    "payout-not-cancellable": "A payout is cancelled only before a batch takes it.",
+    "bank-unavailable": "The bank did not answer. Nothing was changed; try again in a moment.",
+    "refund-not-found": "That refund does not exist for this payment.",
+    "payment-not-refundable": "Only a completed payment, not returned and with no return waiting for the rail, is refunded.",
+    "refund-exceeds-payment": "With its refunds pending and completed, the payment has less than that left to refund.",
+    "payment-has-refunds": "This payment has refunds: a payment is either refunded in parts or returned whole.",
+    "bank-account-not-found": "That participant has no account in the simulated bank yet.",
+    "bank-file-not-found": "That file does not exist in the simulated bank.",
+    "bank-batch-not-found": "The simulated bank received no such batch.",
+    "bank-file-invalid": "The simulated bank cannot read that file.",
+    "bank-file-conflict": "The simulated bank has a file with that message and other content.",
+    "bank-deposit-reference-reused": "That reference was used already for a deposit with another amount: a reference is used once per account.",
+    "bank-fault-not-found": "The simulated bank has no fault of that kind."
   },
   "notFound": {
     "title": "Page not found",
@@ -391,7 +415,12 @@
     "reversal": "Reversal",
     "hold_capture": "Hold capture",
     "incoming_payment": "Incoming payment",
-    "payment_return": "Payment return"
+    "payment_return": "Payment return",
+    "payout_request": "Payout",
+    "payout_cancellation": "Payout cancelled",
+    "payout_settlement": "Payout paid",
+    "payout_rejection": "Payout rejected",
+    "payout_return": "Payout returned"
   },
   "holdStatuses": {
     "active": "Active",
@@ -452,6 +481,8 @@
     "paymentNote": "This entry records what the instant-payment rail settled for an incoming payment.",
     "openPayment": "Open the payment",
     "paymentReturnNote": "This entry gives back, through the rail, what a return took back from the organization’s accounts: a payment its wallet could no longer take, or the charges a payment paid.",
+    "payoutNote": "A payout recorded this entry, one step of its way to the bank; only the payout undoes it.",
+    "openPayout": "Open the payout",
     "operationNote": "An operation recorded this entry, and only that operation undoes it: it is not reversed by hand.",
     "lines": "Lines",
     "linesHint": "Each line is in its account’s currency. In every currency, debits equal credits.",
@@ -550,6 +581,7 @@
     "originNotes": {
       "incoming_payment": "This hold is the release schedule of an incoming payment: it sets the payment’s net apart until it becomes available. Its operation resolves it, and the worker releases it at its expiry; it is not captured or released by hand.",
       "payment_return": "This hold sets apart the money of a payment’s return. Its operation resolves it, and the worker releases it at its expiry; it is not captured or released by hand.",
+      "payment_refund": "This hold sets apart the money of a payment’s refund until the rail answers. Its operation resolves it, and the worker releases it at its expiry; it is not captured or released by hand.",
       "other": "This hold comes from an operation, which resolves it, and the worker releases it at its expiry; it is not captured or released by hand."
     },
     "openPayment": "Open the payment",
@@ -682,6 +714,7 @@
   },
   "payment": {
     "back": "All payments",
+    "refund": "Refund",
     "title": "Payment from {{payer}}",
     "subtitle": "Received on {{date}}",
     "return": "Return",
@@ -814,9 +847,65 @@
   },
   "simulator": {
     "title": "Simulator",
-    "description": "The simulated instant-payment rail of this stack: its key directory, its transfers, its faults and the position of each participant.",
-    "badge": "Simulated rail",
-    "notice": "Simulated rail, local only. It connects to no real rail, bank or institution, and every name, key and figure here is synthetic.",
+    "description": "The simulated instant-payment rail and bank of this stack: the rail’s key directory, its transfers, its faults and the position of each participant; the bank’s business day, accounts, files and faults.",
+    "badge": "Simulated rail and bank",
+    "notice": "Simulated rail and bank, local only. They connect to no real rail, bank, clearing house or institution, and every name, key, account and figure here is synthetic; the destination banks are fictitious, as their names say.",
+    "bank": {
+      "title": "Simulated bank",
+      "description": "The bank that pays payouts, simulated in this stack: it answers each batch when its business day is closed, Monday to Friday, by rules that give the same result for the same data. It models no holidays.",
+      "noOrganization": "Choose an organization to see its account at the simulated bank.",
+      "notParticipant": "This organization is not a participant of the simulator yet: it becomes one with its first payment key or the first time it uses payouts.",
+      "day": {
+        "title": "Business day",
+        "hint": "The bank’s date moves only when its day is closed. Closing it returns what is due, decides the batches received that day in order of arrival and publishes their reports; a batch sent after the close waits for the next one.",
+        "businessDate": "Business date",
+        "lastClose": "Last close, {{date}}: {{batches}} batches, {{paid}} paid, {{rejected}} rejected, {{returned}} returned, {{published}} files published.",
+        "confirm": "Close the bank’s business day? Every batch received today is decided now.",
+        "closing": "Closing…",
+        "close": "Close the bank’s day"
+      },
+      "account": {
+        "title": "The organization’s account",
+        "hint": "Its balance goes up with deposits and with returns and down with each payout paid; it never goes below zero. A payout it cannot cover is rejected with AM04.",
+        "none": "{{name}} has no account at the simulated bank yet: it opens with its first deposit or batch.",
+        "client": "Client",
+        "number": "Account number",
+        "balance": "Balance",
+        "amount": "Amount to deposit",
+        "reference": "Reference",
+        "referenceHint": "Used once per account: the same reference never deposits twice.",
+        "depositing": "Depositing…",
+        "deposit": "Deposit",
+        "deposited": "Deposited {{amount}} with the reference {{reference}}."
+      },
+      "faults": {
+        "title": "Bank faults",
+        "hint": "Each fault acts on the reports of the batches decided while it is on: for the next batch only, or until switched off.",
+        "modes": {
+          "off": "Off",
+          "next": "Next batch",
+          "on": "On"
+        }
+      },
+      "files": {
+        "title": "Files of the account",
+        "hint": "The batches the organization sent and the reports and notices the bank published for it, each with its message and its SHA-256.",
+        "none": "No file yet.",
+        "createdAt": "Date",
+        "type": "Type",
+        "message": "Message",
+        "state": "State",
+        "file": "File",
+        "sha256": "SHA-256 {{value}}…",
+        "states": {
+          "received": "Received",
+          "published": "Published",
+          "late": "Held for the next close",
+          "withheld": "Held until asked"
+        },
+        "download": "Download"
+      }
+    },
     "send": {
       "title": "Send a payment",
       "hint": "From the rail’s simulated external participant, to a key or to the content of a QR code. The payee’s name appears masked before you confirm.",
@@ -1149,7 +1238,7 @@
   "paymentConcepts": {
     "incoming_instant_payments": "Incoming payments through the instant-payment rail"
   },
-  "certificate": {
+  "withholdingSummaryView": {
     "back": "Back to the wallet",
     "print": "Print",
     "title": "Withholding summary · taxable year {{year}}",
@@ -1163,10 +1252,320 @@
     "documentType": "Document",
     "documentNumber": "Number",
     "year": "Taxable year",
-    "city": "City where the withholdings were made",
+    "city": "City where the withholdings were deposited",
     "concept": "Concept of the payments",
     "withholdings": "Withholdings",
     "legalNote": "This summary gathers the data that article 381 of the Estatuto Tributario lists for a certificate of withholding on concepts other than employment. It carries no signature and is not by itself a certificate with legal value; issuing certificates is each organization’s obligation.",
     "syntheticNote": "Generated with synthetic data."
+  },
+  "payouts": {
+    "title": "Payouts",
+    "description": "Money the wallets send to bank accounts. It leaves the wallet when it is requested, waits in payouts in transit, travels in a batch, and the bank answers it when it closes its business day.",
+    "tabs": {
+      "label": "Payouts and batches",
+      "payouts": "Payouts",
+      "batches": "Batches"
+    },
+    "closeNow": {
+      "action": "Close the batch now",
+      "closing": "Closing…",
+      "confirm": "Close the batch now? Every payout requested so far goes into a batch, which is sent to the bank within seconds.",
+      "none": "No payout waited for a batch: no batch was made.",
+      "made_one": "{{numbers}} closed with {{payouts}} payouts.",
+      "made_other": "{{count}} batches closed ({{numbers}}) with {{payouts}} payouts."
+    },
+    "filters": {
+      "wallet": "Wallet",
+      "clearWallet": "Show the payouts of every wallet",
+      "batch": "Batch",
+      "clearBatch": "Show the payouts of every batch",
+      "status": "Status",
+      "all": "All",
+      "from": "From",
+      "to": "To"
+    },
+    "empty": "No payout matches these filters.",
+    "emptyAll": "No payout yet. A wallet in COP requests one from its page, to one of its bank accounts.",
+    "columns": {
+      "requestedAt": "Requested",
+      "wallet": "Wallet",
+      "destination": "Bank account",
+      "batch": "Batch",
+      "status": "Status",
+      "amount": "Amount"
+    },
+    "noBatch": "Not in a batch yet",
+    "batchNumber": "Batch {{number}}",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "shown_one": "{{count}} payout shown",
+    "shown_other": "{{count}} payouts shown"
+  },
+  "payoutStatuses": {
+    "requested": "Requested",
+    "cancelled": "Cancelled",
+    "batched": "In a batch",
+    "sent": "Sent",
+    "paid": "Paid",
+    "rejected": "Rejected",
+    "returned": "Returned"
+  },
+  "payoutStatusNotes": {
+    "requested": "The money left the wallet and waits in payouts in transit for the next batch. It may still be cancelled.",
+    "cancelled": "The payout was cancelled before any batch took it, and its money went back.",
+    "batched": "A batch took this payout; its file goes to the bank within seconds.",
+    "sent": "The bank has the batch and answers it when it closes its business day.",
+    "paid": "The bank paid this payout to the bank account.",
+    "rejected": "The bank rejected this payout: {{reason}}. Its money went back.",
+    "returned": "The bank paid this payout and then returned it: {{reason}}. Its money went back."
+  },
+  "payoutSteps": {
+    "requested": "Requested: the money left the wallet for payouts in transit.",
+    "cancelled": "Cancelled before any batch.",
+    "batched": "Taken into batch {{number}}.",
+    "sent": "The bank acknowledged the batch’s file.",
+    "paid": "Paid by the bank: the money left payouts in transit for the payout bank.",
+    "rejected": "Rejected by the bank: {{reason}}.",
+    "returned": "Returned by the bank after paying: {{reason}}."
+  },
+  "payoutCredits": {
+    "wallet": "The money went back to the wallet.",
+    "payouts_to_return": "The wallet was closed, so the money went to payouts to return to holders (2700)."
+  },
+  "creditedTo": {
+    "wallet": "The wallet",
+    "payouts_to_return": "Payouts to return to holders (2700)"
+  },
+  "bankReasons": {
+    "AC01": "incorrect account number (AC01)",
+    "AC04": "closed account (AC04)",
+    "AC06": "blocked account (AC06)",
+    "AM04": "insufficient funds (AM04)",
+    "RC01": "incorrect bank identifier (RC01)",
+    "MS03": "reason not specified (MS03)"
+  },
+  "bankAnswers": {
+    "paid": "Paid",
+    "rejected": "Rejected",
+    "returned": "Returned"
+  },
+  "bankAnswerOutcomes": {
+    "applied": "Applied",
+    "repeated": "Repeated: no effect",
+    "contradictory": "Contradicts how it ended: no effect",
+    "unknown": "Unknown payout",
+    "waiting": "Waiting for the payment"
+  },
+  "payout": {
+    "back": "All payouts",
+    "title": "Payout of {{holder}}",
+    "subtitle": "Requested on {{date}}",
+    "cancel": "Cancel the payout",
+    "cancelling": "Cancelling…",
+    "cancelConfirm": "Cancel this payout? Its money goes back to the wallet.",
+    "toReturnNote": "Its wallet was closed, so the money waits in payouts to return to holders (2700).",
+    "waitingReturn": "The bank returned this payout ({{reason}}) on {{date}}, before its report of the payment arrived: the return waits and is applied as soon as the payment is.",
+    "details": "Details",
+    "amount": "Amount",
+    "status": "Status",
+    "wallet": "Wallet",
+    "batch": "Batch",
+    "batchPosition": "Batch {{number}}, payout {{position}}",
+    "reason": "Bank’s reason",
+    "creditedTo": "Money went back to",
+    "requestedBy": "Requested by",
+    "identifier": "End-to-end identifier",
+    "destination": "Bank account",
+    "destinationHint": "As it was added to the wallet, with the holder’s name and document.",
+    "noDestination": "The bank account could not be read.",
+    "timeline": "Timeline",
+    "timelineHint": "Each step, with the entry of those that moved money and the bank’s reason when it gave one.",
+    "stepBy": "By {{name}}",
+    "openEntry": "Open the entry",
+    "bankAnswers": "What the bank’s files said",
+    "bankAnswersHint": "Each answer of the bank about this payout and what it did here; a repeated or contradictory answer changes nothing.",
+    "answerColumns": {
+      "recordedAt": "Recorded",
+      "answer": "The bank said",
+      "outcome": "What it did"
+    }
+  },
+  "destinations": {
+    "title": "Bank accounts for payouts",
+    "hint": "The accounts this wallet is paid out to. Each keeps the holder’s name and document as they were when it was added; accounts are added and deactivated, never edited.",
+    "none": "No bank account yet.",
+    "addedOn": "Added on {{date}}",
+    "deactivate": "Deactivate",
+    "deactivateConfirm": "Deactivate the account {{number}}? It takes no more payouts.",
+    "documentNeeded": "A bank account carries the holder’s identity document, and this holder has none yet. It is given in the Holder’s document card.",
+    "walletTakesNone": "Only active wallets in COP add bank accounts and request payouts.",
+    "bank": "Bank",
+    "bankOption": "{{code}} · {{name}}",
+    "unlistedBank": "Bank {{code}} (not in the bank’s directory)",
+    "accountType": "Kind of account",
+    "accountNumber": "Account number",
+    "accountNumberHint": "6 to 20 digits.",
+    "add": "Add the account",
+    "adding": "Adding…",
+    "holder": "Holder",
+    "document": "Document",
+    "line": "{{bank}} · {{type}} {{number}}"
+  },
+  "destinationStatuses": {
+    "active": "Active",
+    "inactive": "Deactivated"
+  },
+  "bankAccountTypes": {
+    "savings": "Savings",
+    "checking": "Checking"
+  },
+  "requestPayout": {
+    "title": "Request a payout",
+    "hint": "The amount leaves the wallet now and waits in payouts in transit until the bank answers. Money set apart by holds, the release schedule included, is not available. No fee is charged.",
+    "available": "Available now:",
+    "noDestination": "Add an active bank account first.",
+    "destination": "To the bank account",
+    "amount": "Amount",
+    "amountHint": "In pesos, with a dot before the centavos. From COP 1,000 to COP 50,000,000.",
+    "confirm": "Request a payout of {{amount}}? It leaves the wallet now.",
+    "submit": "Request the payout",
+    "requesting": "Requesting…",
+    "done": "Payout of {{amount}} requested.",
+    "open": "Open the payout",
+    "walletPayouts": "View this wallet’s payouts"
+  },
+  "batches": {
+    "title": "Payout batches",
+    "description": "Each cut takes the payouts requested so far, in order of arrival, into batches whose file is built once and never changes. The worker sends each file to the bank and applies its answers.",
+    "filters": {
+      "status": "Status",
+      "all": "All"
+    },
+    "empty": "No batch matches this status.",
+    "emptyAll": "No batch yet. The worker cuts them at the cutoff, and those who may close one now.",
+    "columns": {
+      "number": "Batch",
+      "closedAt": "Closed",
+      "status": "Status",
+      "payouts": "Payouts",
+      "total": "Total",
+      "sha256": "SHA-256",
+      "file": "File"
+    },
+    "cutoffs": {
+      "scheduled": "At the cutoff",
+      "manual": "Closed by hand"
+    },
+    "download": "Download the file",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…"
+  },
+  "batchStatuses": {
+    "closed": "Closed",
+    "sent": "Sent",
+    "answered": "Answered"
+  },
+  "batchStatusNotes": {
+    "closed": "The batch’s file is built; the worker sends it to the bank, the same bytes every time, until the bank acknowledges it.",
+    "sent": "The bank has the file and answers its payouts when it closes its business day.",
+    "answered": "Every payout of the batch has the bank’s answer."
+  },
+  "batch": {
+    "back": "All batches",
+    "title": "Batch {{number}}",
+    "subtitle": "Closed on {{date}} · {{cutoff}}",
+    "lastError": "The bank has not acknowledged the file yet ({{attempts}} attempts): {{error}}. The worker sends it again.",
+    "details": "Details",
+    "payouts": "Payouts",
+    "controlSum": "Control sum",
+    "closedBy": "Closed by",
+    "sentAt": "Sent",
+    "notSent": "Not yet",
+    "answeredAt": "Answered",
+    "statusQueries": "Status queries to the bank",
+    "file": "File",
+    "fileHint": "Built once when the batch was closed; its SHA-256 never changes.",
+    "fileName": "Name",
+    "fileType": "Type",
+    "messageId": "Message",
+    "sha256": "SHA-256",
+    "size": "Size",
+    "bytes_one": "{{count}} byte",
+    "bytes_other": "{{count}} bytes",
+    "bankFileId": "File at the bank",
+    "payoutsTitle": "Payouts in the order of the file",
+    "columns": {
+      "position": "#",
+      "wallet": "Wallet",
+      "destination": "Bank account",
+      "status": "Status",
+      "amount": "Amount"
+    },
+    "bankFiles": "The bank’s answers",
+    "bankFilesHint": "The files the bank published about this batch’s payouts, as the worker took them from its outbox.",
+    "noBankFiles": "No answer from the bank yet."
+  },
+  "bankFileTypes": {
+    "batch": "Payout batch",
+    "status_report": "Status report",
+    "return_notice": "Return notice",
+    "other": "File"
+  },
+  "bankFileStatuses": {
+    "received": "Taken, not applied yet",
+    "applied": "Applied",
+    "repeated": "Repeated: no effect",
+    "unreadable": "Unreadable"
+  },
+  "refunds": {
+    "title": "Refunds",
+    "hint": "Part or all of the payment given back to the payer through the rail, at the organization’s request. The payment’s charges stay as they were.",
+    "refunded": "Refunded",
+    "pending": "Being refunded",
+    "none": "No refund yet.",
+    "requestedBy": "Asked for on {{date}} by {{name}}",
+    "resolvedAt": "resolved on {{date}}",
+    "rejection": "The rail rejected it: {{reason}}.",
+    "openHold": "Open its hold",
+    "openEntry": "Open its entry",
+    "formTitle": "Refund the payment",
+    "formHint": "The amount is set apart in the wallet and goes back to the payer through the rail. It must be available: money the release schedule keeps apart does not count.",
+    "amount": "Amount",
+    "amountHint": "Up to {{amount}}, with a dot before the centavos.",
+    "reason": "Reason",
+    "tooMuch": "That is more than is left to refund: {{amount}}.",
+    "confirm": "Refund {{amount}} to the payer?",
+    "submit": "Refund",
+    "submitting": "Refunding…"
+  },
+  "refundStatuses": {
+    "pending": "Pending",
+    "completed": "Completed",
+    "rejected": "Rejected"
+  },
+  "refundReasons": {
+    "requested_by_payer": "Requested by the payer",
+    "goods_returned": "Goods returned",
+    "order_cancelled": "Order cancelled",
+    "overpayment": "Overpayment",
+    "other": "Other"
+  },
+  "bankFaults": {
+    "late_report": {
+      "name": "Late report",
+      "description": "A batch’s status report is published one close later."
+    },
+    "duplicate_report": {
+      "name": "Repeated report",
+      "description": "A batch’s status report is published twice, as two files with the same message."
+    },
+    "lost_report": {
+      "name": "Lost report",
+      "description": "A batch’s status report is published only when the organization asks how the batch stands."
+    },
+    "return_paid": {
+      "name": "Return of what was paid",
+      "description": "The payouts a batch paid are returned at the next close, with MS03."
+    }
   }
 }

@@ -56,3 +56,7 @@ ledger:
       url: http://localhost:8702
       inbound-url: http://localhost:8700/rail/v1
       signing-secret: ${LEDGER_RAIL_SIGNING_SECRET}
+  payouts:
+    bank:
+      # Where the simulated bank is: inside the simulator, signed with each participant's secret of the rail (ADR 67).
+      url: http://localhost:8702

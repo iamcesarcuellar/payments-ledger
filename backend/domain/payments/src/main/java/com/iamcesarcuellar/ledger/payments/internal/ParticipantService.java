@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.payments.internal;
 
 import com.iamcesarcuellar.ledger.identity.OrganizationNames;
 import com.iamcesarcuellar.ledger.payments.PaymentsProblems;
+import com.iamcesarcuellar.ledger.payments.RailParticipants;
 import com.iamcesarcuellar.ledger.payments.rail.InstantPaymentRail;
 import java.time.Clock;
 import java.util.Optional;
@@ -17,7 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * crash or two requests at once never leave an organization with two.
  */
 @Service
-public class ParticipantService {
+public class ParticipantService implements RailParticipants {
 
     private final ParticipantRepository participants;
     private final InstantPaymentRail rail;
@@ -35,6 +36,7 @@ public class ParticipantService {
     }
 
     /** The organization's participant, enrolling it first when needed; no database transaction is open meanwhile. */
+    @Override
     public String ensureEnrolled(UUID organizationId) {
         Optional<String> known = participants.participantOf(organizationId);
         if (known.isPresent()) {
@@ -50,6 +52,7 @@ public class ParticipantService {
         return participants.participantOf(organizationId).orElseThrow();
     }
 
+    @Override
     public Optional<String> participantOf(UUID organizationId) {
         return participants.participantOf(organizationId);
     }

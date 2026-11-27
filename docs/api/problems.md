@@ -16,6 +16,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [idempotency-key-required](#idempotency-key-required) | 400 | The operation records money movements and needs an `Idempotency-Key` |
 | [idempotency-key-invalid](#idempotency-key-invalid) | 400 | The `Idempotency-Key` header does not have the documented shape |
 | [rail-message-invalid](#rail-message-invalid) | 400 | A message to the rail endpoints is not the expected ISO 20022 or JSON message |
+| [bank-file-invalid](#bank-file-invalid) | 400 | Simulator: the body is not a batch file the simulated bank reads |
 | [authentication-required](#authentication-required) | 401 | The request has no valid session |
 | [invalid-credentials](#invalid-credentials) | 401 | Wrong email or password |
 | [rail-signature-invalid](#rail-signature-invalid) | 401 | A rail message carries no valid, recent signature of a participant |
@@ -31,10 +32,18 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [payment-not-found](#payment-not-found) | 404 | No such payment in the organization |
 | [key-not-found](#key-not-found) | 404 | No such payment key on the wallet |
 | [withholding-rule-not-found](#withholding-rule-not-found) | 404 | No such withholding rule in the organization |
+| [refund-not-found](#refund-not-found) | 404 | No such refund of the payment |
+| [payout-not-found](#payout-not-found) | 404 | No such payout in the organization |
+| [payout-destination-not-found](#payout-destination-not-found) | 404 | No such bank account among the wallet's destinations |
+| [payout-batch-not-found](#payout-batch-not-found) | 404 | No such payout batch in the organization |
 | [rail-participant-not-found](#rail-participant-not-found) | 404 | Simulator: no such participant |
 | [rail-key-not-resolved](#rail-key-not-resolved) | 404 | Simulator: no active key of the directory has that type and value |
 | [rail-transfer-not-found](#rail-transfer-not-found) | 404 | Simulator: no such transfer |
 | [rail-fault-not-found](#rail-fault-not-found) | 404 | Simulator: no fault of that kind |
+| [bank-account-not-found](#bank-account-not-found) | 404 | Simulator: the participant has no account at the simulated bank |
+| [bank-file-not-found](#bank-file-not-found) | 404 | Simulator: no such file of the simulated bank |
+| [bank-batch-not-found](#bank-batch-not-found) | 404 | Simulator: the simulated bank received no such batch |
+| [bank-fault-not-found](#bank-fault-not-found) | 404 | Simulator: the simulated bank has no fault of that kind |
 | [email-already-registered](#email-already-registered) | 409 | A user with that email exists |
 | [already-a-member](#already-a-member) | 409 | The user already belongs to the organization |
 | [last-owner](#last-owner) | 409 | The change would leave the organization without an owner |
@@ -55,6 +64,11 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [payment-not-returnable](#payment-not-returnable) | 409 | Only a completed or an unapplied payment is returned |
 | [payment-already-returned](#payment-already-returned) | 409 | The payment was returned already |
 | [payment-return-in-progress](#payment-return-in-progress) | 409 | A return of the payment waits for the rail |
+| [payment-has-refunds](#payment-has-refunds) | 409 | A payment with refunds pending or completed is not returned whole |
+| [payment-not-refundable](#payment-not-refundable) | 409 | Only a completed payment, not returned and with no return pending, is refunded |
+| [refund-exceeds-payment](#refund-exceeds-payment) | 409 | The payment's refunds would add up to more than its amount |
+| [payout-destination-already-exists](#payout-destination-already-exists) | 409 | The bank account is an active destination of the wallet already |
+| [payout-not-cancellable](#payout-not-cancellable) | 409 | A payout is cancelled only before a batch takes it |
 | [key-already-registered](#key-already-registered) | 409 | The key belongs to another wallet or to another account of the directory |
 | [key-registration-in-progress](#key-registration-in-progress) | 409 | Another request is registering that key |
 | [key-not-active](#key-not-active) | 409 | Only an active key is cancelled or shown in a QR code |
@@ -63,6 +77,8 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [entry-from-operation](#entry-from-operation) | 409 | An entry an operation recorded is undone only by that operation |
 | [rail-end-to-end-id-reused](#rail-end-to-end-id-reused) | 409 | Simulator: an end-to-end identifier used again with other content |
 | [rail-key-taken](#rail-key-taken) | 409 | Simulator: the key belongs to another account of the directory |
+| [bank-file-conflict](#bank-file-conflict) | 409 | Simulator: the simulated bank has a file with that message and other content |
+| [bank-deposit-reference-reused](#bank-deposit-reference-reused) | 409 | Simulator: a deposit reference used again with another amount |
 | [user-not-registered](#user-not-registered) | 422 | Only registered users can be added as members |
 | [currency-not-supported](#currency-not-supported) | 422 | The currency is not one of the supported currencies |
 | [parent-account-not-found](#parent-account-not-found) | 422 | The parent account does not exist in the organization |
@@ -94,9 +110,14 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [release-delay-out-of-range](#release-delay-out-of-range) | 422 | A release delay is 0 or from 1 minute to 30 days |
 | [wallet-not-a-merchant](#wallet-not-a-merchant) | 422 | Exceptions, release delays and withholding summaries are for merchants' wallets |
 | [merchant-document-required](#merchant-document-required) | 422 | A withholding summary needs the merchant's identity document |
+| [wallet-takes-no-payouts](#wallet-takes-no-payouts) | 422 | Only active wallets in COP add destinations and request payouts |
+| [payout-destination-document-required](#payout-destination-document-required) | 422 | A destination needs the holder's identity document |
+| [payout-destination-inactive](#payout-destination-inactive) | 422 | The destination was deactivated |
+| [payout-amount-out-of-range](#payout-amount-out-of-range) | 422 | A payout is from COP 1,000 to COP 50,000,000 |
 | [rail-qr-code-invalid](#rail-qr-code-invalid) | 422 | Simulator: the content is not a payable QR code of the simulated rail |
 | [internal-error](#internal-error) | 500 | An unexpected failure, logged on the server |
 | [rail-unavailable](#rail-unavailable) | 503 | The rail did not answer; the ledger settles the operation with it on its own |
+| [bank-unavailable](#bank-unavailable) | 503 | The bank did not answer; nothing was changed |
 
 ### invalid-request
 
@@ -255,18 +276,19 @@ how it was resolved: `captured`, `released` or `expired`.
 
 ### hold-from-operation
 
-The hold comes from an operation: a payment's release schedule (origin type `incoming_payment`) or a return
-(`payment_return`). Only the module that placed it captures or releases it, so that the ledger and the rail never
-disagree on what is set apart; the worker still releases it at its expiry. Capturing or releasing it by hand is
-refused. The `holdId`, `originType` and `originId` members name the hold and the operation.
+The hold comes from an operation: a payment's release schedule (origin type `incoming_payment`), a return
+(`payment_return`) or a refund (`payment_refund`). Only the module that placed it captures or releases it, so that the
+ledger and the rail never disagree on what is set apart; the worker still releases it at its expiry. Capturing or
+releasing it by hand is refused. The `holdId`, `originType` and `originId` members name the hold and the operation.
 
 ### entry-from-operation
 
-The entry was recorded by an operation: an incoming payment (`incoming_payment`), a return (`payment_return`), or the
-capture of a hold that comes from an operation (then `originType` and `originId` name that hold's operation).
-Reversing it by hand would move money without telling the rail; only its own module undoes it (a payment is undone by
-its return). Manual entries, and captures of holds placed by hand, are still reversed as before. The `entryId` member
-names the entry.
+The entry was recorded by an operation: an incoming payment (`incoming_payment`), a return (`payment_return`), a
+step of a payout (`payout`), or the capture of a hold that comes from an operation, a return's or a refund's (then
+`originType` and `originId` name that hold's operation). Reversing it by hand would move money without telling the rail
+or the bank; only its own module undoes it (a payment is undone by its return, a payout by the bank's answers).
+Manual entries, and captures of holds placed by hand, are still reversed as before. The `entryId` member names the
+entry.
 
 ### hold-expired
 
@@ -351,7 +373,8 @@ names the account.
 The account may not go negative (wallets, for instance), and the entry would take its available balance
 below zero: its balance minus what its holds set aside. Held money cannot be spent by an entry until its
 hold is captured or released. The database refused it and nothing was recorded. The `accountId` and
-`currency` members name the account and the currency.
+`currency` members name the account and the currency. A payout answers it when the wallet does not have its amount
+available: money set apart by the release schedule or by any other hold does not leave.
 
 ### account-takes-no-holds
 
@@ -365,7 +388,8 @@ does not exist answers `unknown-account`, and one in another currency `currency-
 
 The hold asks for more than the account has available: its balance minus what its other holds already
 set aside. The database refused it and nothing was held. The `accountId`, `currency` and `amount` members
-(minor units) name the account and what was asked for.
+(minor units) name the account and what was asked for. A return and a refund answer it when the wallet does not
+have available what they take back, with nothing sent to the rail.
 
 ### capture-exceeds-hold
 
@@ -502,15 +526,16 @@ own. Try again in a moment.
 
 ### rail-signature-invalid
 
-On the rail's endpoints (`/rail/v1`, on the ledger and on the simulator): the message carries no valid signature of
-a participant, its signature was made more than 30 seconds away from the receiver's clock, or it is signed for a
-participant the receiver does not know. The panel's session counts for nothing there. See ADR 42 for the headers
-and what they sign.
+On the rail's endpoints (`/rail/v1`, on the ledger and on the simulator) and the simulated bank's (`/bank/v1`): the message
+carries no valid signature of a participant, its signature was made more than 30 seconds away from the receiver's
+clock, or it is signed for a participant the receiver does not know. The panel's session counts for nothing there.
+See ADR 42 for the headers and what they sign.
 
 ### rail-message-invalid
 
 On the rail's endpoints: the body is not the message expected there (a pacs.008, pacs.002, pacs.004 or pacs.028
-with the structure the simulated rail uses, or a JSON key registration), or it is addressed to another participant.
+with the structure the simulated rail uses, or a JSON key registration), or it is addressed to another participant. On
+the simulated bank's endpoints: a JSON request of the outbox or of a batch's state that cannot be read.
 
 ### rail-message-rejected
 
@@ -550,6 +575,105 @@ The simulated rail's own API: the faults are `reject`, `slow_delivery`, `slow_co
 ### rail-key-taken
 
 On the simulator's directory endpoint: the key belongs to another account in the directory.
+
+### refund-not-found
+
+No refund with that identifier belongs to the payment.
+
+### payment-not-refundable
+
+Only a completed payment is refunded: its money reached a wallet, it was not returned whole, and no whole return of it
+waits for the rail. The `reason` member is `returned`, `return_in_progress` or `not_completed` (an unapplied payment's
+money waits in 2600 and goes back by a return); `paymentId` names the payment.
+
+### refund-exceeds-payment
+
+What a payment's refunds pending and completed add up to never exceeds its amount, and this refund would take them
+beyond it. The `refundable` member says how much is left to refund, in minor units; `paymentId` names the payment.
+
+### payment-has-refunds
+
+A payment is either refunded in parts or returned whole: this one has refunds pending or completed, so it is not
+returned. The `paymentId` member names it.
+
+### payout-not-found
+
+No payout with that identifier exists in this organization.
+
+### payout-destination-not-found
+
+No bank account with that identifier is a destination of the wallet: it does not exist, or it belongs to another wallet.
+
+### payout-batch-not-found
+
+No payout batch with that identifier exists in this organization.
+
+### wallet-takes-no-payouts
+
+Destinations are added, and payouts requested, only for active wallets in COP. The `reason` member is `closed` or
+`currency`; `walletId` names the wallet.
+
+### payout-destination-document-required
+
+A destination copies the name and the identity document of the wallet's holder, and the holder has no document yet.
+Give it with `PUT /api/v1/wallets/{walletId}/holder/document`. The `walletId` member names the wallet.
+
+### payout-destination-inactive
+
+The destination was deactivated and takes no more payouts. The `destinationId` member names it.
+
+### payout-destination-already-exists
+
+That bank account (the same bank and number) is an active destination of the wallet already. The `destinationId`
+member names it.
+
+### payout-amount-out-of-range
+
+A payout is from COP 1,000 to COP 50,000,000 (100 000 to 5 000 000 000 minor units), rules of this product set by
+properties. The `minimum` and `maximum` members repeat the limits in minor units.
+
+### payout-not-cancellable
+
+A payout is cancelled only while no batch has taken it. The `payoutStatus` member says where it stands; `payoutId`
+names it. Cancelling a cancelled payout answers it as it is.
+
+### bank-unavailable
+
+The bank did not answer in time while its directory was asked for. Nothing was changed. Try again in a moment.
+
+### bank-file-invalid
+
+On the simulated bank's endpoints (`/bank/v1`): the body is not a pain.001.001.09 the bank reads. It needs one or more
+transactions in COP, each with a creditor bank, an account, a name and an end-to-end identifier of its own, and a
+number of transactions and a control sum that match them.
+
+### bank-file-conflict
+
+On the simulated bank's endpoints: the bank received a file with that message identifier and other content. The same
+message with the same bytes answers the same receipt. The `messageId` member names the message.
+
+### bank-deposit-reference-reused
+
+The simulated bank's own API: the account has a deposit with that reference and another amount. A reference is used
+once per account; the same reference and amount answer the same deposit.
+
+### bank-account-not-found
+
+The simulated bank's own API: the participant is no client of the bank. Only the ledger's participants of the
+simulator are, and their account opens with their first deposit or batch.
+
+### bank-file-not-found
+
+The simulated bank's own API, or its endpoints: no file has that identifier, or it is not a published file of the
+caller's outbox.
+
+### bank-batch-not-found
+
+On the simulated bank's endpoints: the bank received no batch with that message identifier from the caller.
+
+### bank-fault-not-found
+
+The simulated bank's own API: its faults are `late_report`, `duplicate_report`, `lost_report` and `return_paid`.
 
 ### internal-error
 
