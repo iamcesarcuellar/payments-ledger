@@ -14,6 +14,12 @@ spring:
       auto-create: false
 
 management:
+  endpoints:
+    web:
+      exposure:
+        # The operations of the events (ADR 83): rebuild, reprocess, fingerprint, drills. The worker publishes no port; they
+        # are reached from inside its container, by the make targets.
+        include: health,info,events
   endpoint:
     health:
       show-details: always
@@ -62,3 +68,31 @@ ledger:
       batch-size: 50
     bank:
       url: http://localhost:8702
+  events:
+    consumers:
+      # The consumers of events (ADR 76, 77): the movements projection and webhooks, each a group with its inbox, its
+      # offsets committed by hand, three retry topics with growing waits and a failed topic.
+      enabled: true
+      bootstrap-servers: ${spring.kafka.bootstrap-servers}
+      retry-delays: PT5S,PT20S,PT1M
+      lag-interval: PT10S
+      replication-factor: 1
+      # Drill faults may be switched on only where this is true: the local stack sets it in compose.
+      drills: ${LEDGER_EVENTS_DRILLS:false}
+    outbox:
+      # Published events are deleted from the outbox a week after they were published; Kafka keeps them for good.
+      purge:
+        enabled: true
+      retention: P7D
+  webhooks:
+    jobs:
+      # The worker sends the webhook deliveries (ADR 81); the API never calls a destination.
+      enabled: true
+      interval: PT1S
+    max-attempts: 5
+    first-retry: PT5S
+    backoff-multiplier: 2
+    max-retry-wait: PT1H
+    timeout: PT5S
+    disable-after: 3
+    batch-size: 20

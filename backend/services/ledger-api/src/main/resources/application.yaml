@@ -25,6 +25,10 @@ spring:
     default-schema: public
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
   endpoint:
     health:
       show-details: never
@@ -60,3 +64,13 @@ ledger:
     bank:
       # Where the simulated bank is: inside the simulator, signed with each participant's secret of the rail (ADR 67).
       url: http://localhost:8702
+  events:
+    relay:
+      # The relay publishes the outbox to Kafka from threads of its own (ADR 70, 74); requests never wait for it, and the
+      # API starts and answers with Kafka away (ADR 75). One broker locally: one replica of each topic.
+      enabled: true
+      bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+      threads: 2
+      batch-size: 500
+      replication-factor: 1
+      min-insync-replicas: 1

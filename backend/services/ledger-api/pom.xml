@@ -45,6 +45,18 @@
             <artifactId>payouts</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>webhooks</artifactId>
+        </dependency>
+        <!--
+            Only for the relay of the outbox, the one piece that writes to Kafka (ADR 70, 74). The plain client, with no
+            listener container: the API reads no topic, and nothing on its request path waits for Kafka (ADR 75).
+        -->
+        <dependency>
+            <groupId>org.apache.kafka</groupId>
+            <artifactId>kafka-clients</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
         </dependency>

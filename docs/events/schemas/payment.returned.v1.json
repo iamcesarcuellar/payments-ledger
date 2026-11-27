@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/payment.returned.v1.json",
+  "title": "payment.returned, version 1",
+  "description": "The payment's whole return completed: the payment is returned. Topic ledger.payments.v1, keyed by the account of the payment's wallet.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "payment.returned" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/payment",
+          "properties": {
+            "status": { "const": "returned" }
+          }
+        }
+      }
+    }
+  ]
+}

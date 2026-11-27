@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/payment.accepted.v1.json",
+  "title": "payment.accepted, version 1",
+  "description": "The ledger accepted the rail's order of an incoming payment; nothing is credited until the rail settles it. Topic ledger.payments.v1, keyed by the account of the payment's wallet.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "payment.accepted" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/payment",
+          "properties": {
+            "status": { "const": "accepted" }
+          }
+        }
+      }
+    }
+  ]
+}

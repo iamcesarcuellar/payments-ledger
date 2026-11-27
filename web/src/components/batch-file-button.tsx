@@ -7,8 +7,18 @@ import { downloadFile } from '@/lib/api'
 import { problemMessage } from '@/lib/problems'
 import type { Organization, PayoutBatch } from '@/lib/types'
 
-/** Downloads a batch's file, the same bytes every time, under the name the API gives it. */
+/**
+ * Downloads a batch's file, the same bytes every time, under the name the API gives it. The file carries the holders'
+ * documents and bank account numbers, so it is offered only to those who may close batches, as the API asks.
+ */
 export function BatchFileButton({ organization, batch, size = 'md' }: { organization: Organization; batch: PayoutBatch; size?: 'sm' | 'md' }) {
+  if (!organization.permissions.includes('payout.batches.close')) {
+    return null
+  }
+  return <DownloadButton organization={organization} batch={batch} size={size} />
+}
+
+function DownloadButton({ organization, batch, size }: { organization: Organization; batch: PayoutBatch; size: 'sm' | 'md' }) {
   const { t } = useTranslation()
   const download = useMutation({
     mutationFn: () =>

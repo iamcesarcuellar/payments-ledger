@@ -9,10 +9,17 @@ LEDGER_TELEMETRY ?= $(if $(shell $(COMPOSE) $(OBSERVABILITY) ps --quiet --status
 export LEDGER_TELEMETRY
 
 .DEFAULT_GOAL := help
-.PHONY: help up down clean logs ps demo typecheck obs-up obs-down
+.PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
+	reprocess-failed drill-on drill-off
+
+# The operations of the events run inside the worker's container, on its management endpoint (ADR 83).
+WORKER_OPERATION := $(COMPOSE) exec -T worker wget -q -O - --header='Content-Type: application/json'
+WORKER_ENDPOINT := http://127.0.0.1:8080/actuator/events
+CONSUMER ?= movements-projection
+BEFORE ?= all
 
 help: ## List the available targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-24s %s\n", $$1, $$2}'
 
 up: ## Build the images, start the stack and wait until every service is healthy
 	$(COMPOSE) up --detach --build --wait
@@ -45,3 +52,21 @@ obs-up: ## Start the observability container (Grafana on http://127.0.0.1:8703) 
 obs-down: ## Stop the observability container and switch telemetry export off
 	$(COMPOSE) $(OBSERVABILITY) rm --stop --force observability
 	LEDGER_TELEMETRY=false $(COMPOSE) up --detach --wait
+
+events: ## Show the consumers of events, the movements projection and the drills
+	@$(WORKER_OPERATION) $(WORKER_ENDPOINT); echo
+
+projection-rebuild: ## Rebuild the movements projection from the start of its topic
+	@$(WORKER_OPERATION) --post-data='{}' $(WORKER_ENDPOINT)/rebuild/movements-projection/now; echo
+
+projection-fingerprint: ## The movements projection's fingerprint (BEFORE=<ISO instant> for entries recorded before it)
+	@$(WORKER_OPERATION) $(WORKER_ENDPOINT)/fingerprint/$(BEFORE); echo
+
+reprocess-failed: ## Apply once what a consumer's failed topic holds (CONSUMER=movements-projection or webhooks)
+	@$(WORKER_OPERATION) --post-data='{}' $(WORKER_ENDPOINT)/reprocess/$(CONSUMER)/all; echo
+
+drill-on: ## Make a consumer refuse events on purpose, local stack only (CONSUMER=..., ORGANIZATION=<id> to narrow it)
+	@$(WORKER_OPERATION) --post-data='{}' $(WORKER_ENDPOINT)/drill/$(CONSUMER)/$(or $(ORGANIZATION),on); echo
+
+drill-off: ## Switch a consumer's drill off (CONSUMER=...)
+	@$(WORKER_OPERATION) --post-data='{}' $(WORKER_ENDPOINT)/drill/$(CONSUMER)/off; echo

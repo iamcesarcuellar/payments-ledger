@@ -52,20 +52,23 @@ public class BankExchange {
     private final PayoutAnswerService answers;
     private final PayoutBank bank;
     private final PayoutsMetrics metrics;
+    private final PayoutEvents events;
     private final PayoutsProperties properties;
     private final ObservationRegistry observations;
     private final TransactionTemplate transactions;
     private final Clock clock;
 
     public BankExchange(BatchRepository batches, PayoutRepository payouts, BankFileRepository files,
-            PayoutAnswerService answers, PayoutBank bank, PayoutsMetrics metrics, PayoutsProperties properties,
-            ObservationRegistry observations, PlatformTransactionManager transactionManager, Clock clock) {
+            PayoutAnswerService answers, PayoutBank bank, PayoutsMetrics metrics, PayoutEvents events,
+            PayoutsProperties properties, ObservationRegistry observations, PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.batches = batches;
         this.payouts = payouts;
         this.files = files;
         this.answers = answers;
         this.bank = bank;
         this.metrics = metrics;
+        this.events = events;
         this.properties = properties;
         this.observations = observations;
         this.transactions = new TransactionTemplate(transactionManager);
@@ -92,12 +95,15 @@ public class BankExchange {
                 if (locked.status() != com.iamcesarcuellar.ledger.payouts.BatchStatus.CLOSED) {
                     return;
                 }
-                payouts.ofBatch(batch.id(), true);
+                List<Payout> inBatch = payouts.ofBatch(batch.id(), true);
                 Instant now = after(locked.closedAt());
                 batches.sent(batch.id(), upload.fileId(), now);
                 payouts.sent(batch.id(), now);
-                for (int index = 0; index < locked.payoutCount(); index++) {
-                    metrics.step(PayoutStatus.SENT, null);
+                for (Payout payout : inBatch) {
+                    if (payout.status() == PayoutStatus.BATCHED) {
+                        events.changed(payout, PayoutStatus.SENT, payout.batchId(), payout.batchPosition(), null, null, null);
+                        metrics.step(PayoutStatus.SENT, null);
+                    }
                 }
             });
             metrics.fileSent("acknowledged", attempt);

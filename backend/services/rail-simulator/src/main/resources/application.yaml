@@ -18,6 +18,10 @@ spring:
     create-schemas: true
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
   endpoint:
     health:
       show-details: always
@@ -35,3 +39,5 @@ rail:
   signing-secret: ${LEDGER_RAIL_SIGNING_SECRET}
   signature-window: PT30S
   connect-timeout: PT2S
+  # Where the ledger's worker reaches the webhook test receivers inside the stack, shown with each receiver (ADR 82).
+  webhook-receivers-url: http://simulator:8080/webhooks

@@ -14,4 +14,23 @@
     <artifactId>webhooks</artifactId>
     <name>webhooks</name>
     <description>Signed webhook delivery with retries.</description>
+
+    <!--
+        Webhooks know events only through the common catalogue and envelope: no domain module is a dependency. The worker's
+        consumer hands them each event; the API serves their destinations and deliveries.
+    -->
+    <dependencies>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>identity</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+    </dependencies>
 </project>

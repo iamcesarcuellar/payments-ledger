@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/refund.completed.v1.json",
+  "title": "refund.completed, version 1",
+  "description": "The rail settled the refund: its hold was captured into the rail's clearing account. Topic ledger.payments.v1, keyed by the account of the payment's wallet.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "refund.completed" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/refund",
+          "properties": {
+            "status": { "const": "completed" }
+          }
+        }
+      }
+    }
+  ]
+}

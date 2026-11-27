@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
+import { AccountMovementsCard } from '@/components/account-movements'
 import { DetailList } from '@/components/detail-list'
 import { MerchantPricingCard, WithholdingSummaryCard } from '@/components/merchant-pricing'
 import { Money } from '@/components/money'
@@ -24,10 +25,11 @@ import { queryKeys, useAccounts, useWallet } from '@/lib/queries'
 import type { Organization, Wallet } from '@/lib/types'
 
 /**
- * One wallet: its ledger balance, what holds set aside of it and what is available, its holder and its
- * ledger account, with links to the account's entries and holds and, for those who may, a new hold. A
- * merchant's wallet also shows its pricing and its withholding summary to those who see pricing. A wallet in COP shows
- * the bank accounts it is paid out to and, for those who may, requesting a payout.
+ * One wallet: its ledger balance, what holds set aside of it and what is available, its movements in a period
+ * for those who see entries, its holder and its ledger account, with links to the account's entries and holds
+ * and, for those who may, a new hold. A merchant's wallet also shows its pricing and its withholding summary to
+ * those who see pricing. A wallet in COP shows the bank accounts it is paid out to and, for those who may,
+ * requesting a payout.
  */
 export function WalletPage() {
   const { walletId = '' } = useParams()
@@ -179,6 +181,11 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
             </div>
           </CardBody>
         </Card>
+      )}
+      {organization.permissions.includes('entries.view') && (
+        <div className="mt-6">
+          <AccountMovementsCard organization={organization} accountId={account.id} currency={wallet.data.currency} />
+        </div>
       )}
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <Card>

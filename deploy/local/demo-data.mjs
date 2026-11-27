@@ -13,7 +13,8 @@
 // version only when the one in force differs, each rail payment has a fixed end-to-end identifier (the rail
 // answers the same transfer again), a payment is returned only while it is completed and refunded only while it has
 // no refund, each deposit at the bank has a fixed reference, destinations and payouts are found before they are
-// asked for, and the bank's day is closed only while a demo payout waits for it.
+// asked for, the bank's day is closed only while a demo payout waits for it, and the webhook destination is found by
+// its address before it is created (its secret goes to the simulator's test receiver only when the receiver lacks one).
 
 const API = `${process.env.LEDGER_PANEL_URL ?? 'http://web:8080'}/api/v1`
 const cookies = new Map()
@@ -370,6 +371,11 @@ async function main() {
         body: { delaySeconds: 604_800 } }), 201)
     }
 
+    // Before its payments: the marketplace's back office in Medellín hears of every payment and payout through a webhook,
+    // here the simulator's test receiver, which checks each signature with the destination's secret.
+    await webhookDestination(marketplace, 'demo-marketplace',
+      'Back office of the marketplace in Medellín (the simulator\'s test receiver)')
+
     await holderDocument(marketplace, flowersWallet, 'nit', '999000222-3')
     await holderDocument(marketplace, cafeWallet, 'nit', '999000333-2')
     await paymentKey(marketplace, flowersWallet, 'mobile', '3005550201')
@@ -516,6 +522,32 @@ async function payoutsAndRefunds(walletCompany, marketplace) {
     expect(await request('POST', `/payments/${refunded.id}/refunds`, { organization: marketplace, key: 'demo-refund-DEMOMKT0002',
       body: { amount: cop(20_000), reason: 'goods_returned' } }), 201)
   }
+}
+
+/**
+ * The organization's webhook destination to a test receiver of the simulator, subscribed to every type of payments
+ * (with their returns and refunds) and of payouts, created once and found by its address afterwards. The secret, shown
+ * only when the destination is created or rotated, goes to the receiver; when the receiver has none (a first run that
+ * stopped half-way), the secret is rotated once more and given to it.
+ */
+async function webhookDestination(organizationId, receiver, description) {
+  const url = `http://simulator:8080/webhooks/${receiver}`
+  const listed = expect(await request('GET', '/webhooks', { organization: organizationId }), 200)
+  let destination = listed.items.find((item) => item.url === url)
+  if (destination === undefined) {
+    const types = expect(await request('GET', '/webhooks/event-types', { organization: organizationId }), 200)
+    destination = expect(await request('POST', '/webhooks', { organization: organizationId, key: `demo-webhook-${receiver}`,
+      body: { url, description, eventTypes: types.items.map((item) => item.type) } }), 201)
+    if (destination.secret !== undefined) {
+      await simulator('PUT', `/webhook-receivers/${receiver}`, { secret: destination.secret })
+    }
+  }
+  const receivers = await simulator('GET', '/webhook-receivers')
+  if (!receivers.items.some((item) => item.name === receiver && item.secretSet)) {
+    const rotated = expect(await request('POST', `/webhooks/${destination.id}/secret`, { organization: organizationId }), 200)
+    await simulator('PUT', `/webhook-receivers/${receiver}`, { secret: rotated.secret })
+  }
+  return destination
 }
 
 /** Whether the fee in force is this one: on, with the same rate, fixed part and bounds. */

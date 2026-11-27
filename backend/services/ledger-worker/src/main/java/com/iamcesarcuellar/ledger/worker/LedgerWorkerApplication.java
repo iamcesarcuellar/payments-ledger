@@ -5,26 +5,31 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Background work: it folds balance deltas, expires holds, purges expired idempotency keys, settles with the
- * rail the payments, returns, refunds and keys its answers left open, cuts the payout batches at the cutoff and
- * exchanges their files with the bank, and, later, consumes events. It connects to PostgreSQL and Kafka and
- * reports both in its health. It serves no API (ADR 45): of the domain modules it scans the {@code jobs} packages,
- * and the {@code internal} packages of the modules whose entry points those jobs use (accounts, ledger, pricing,
- * payments, payouts), never a {@code web} package; web security and JPA, which arrive with the modules on the
- * classpath, stay off, so nothing it assembles may need identity's JPA.
+ * Background work: it folds balance deltas, expires holds, purges expired idempotency keys and published events,
+ * settles with the rail the payments, returns, refunds and keys its answers left open, cuts the payout batches at the
+ * cutoff and exchanges their files with the bank, consumes the events (the movements projection and webhooks) and
+ * sends the webhook deliveries. It connects to PostgreSQL and Kafka and reports both in its health. It serves no API
+ * (ADR 45): of the domain modules it scans the {@code jobs} packages, the {@code internal} packages of the modules
+ * whose entry points those jobs use (accounts, ledger, pricing, payments, payouts, webhooks) and the ledger's
+ * {@code projection} package, never a {@code web} package; its management endpoint carries the operations of the
+ * events (ADR 83). Web security and JPA, which arrive with the modules on the classpath, stay off, so nothing it
+ * assembles may need identity's JPA.
  */
 @SpringBootApplication(
         scanBasePackages = {
             "com.iamcesarcuellar.ledger.common",
             "com.iamcesarcuellar.ledger.worker",
             "com.iamcesarcuellar.ledger.ledger.jobs",
+            "com.iamcesarcuellar.ledger.ledger.projection",
             "com.iamcesarcuellar.ledger.accounts.internal",
             "com.iamcesarcuellar.ledger.ledger.internal",
             "com.iamcesarcuellar.ledger.pricing.internal",
             "com.iamcesarcuellar.ledger.payments.internal",
             "com.iamcesarcuellar.ledger.payments.jobs",
             "com.iamcesarcuellar.ledger.payouts.internal",
-            "com.iamcesarcuellar.ledger.payouts.jobs"
+            "com.iamcesarcuellar.ledger.payouts.jobs",
+            "com.iamcesarcuellar.ledger.webhooks.internal",
+            "com.iamcesarcuellar.ledger.webhooks.jobs"
         },
         excludeName = {
             "org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration",

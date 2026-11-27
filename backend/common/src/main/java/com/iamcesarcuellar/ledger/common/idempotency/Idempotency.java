@@ -38,7 +38,9 @@ import tools.jackson.databind.json.JsonMapper;
  * </ul>
  *
  * Only the status, the Location header and the JSON body are kept. Both the first answer and the
- * replays carry exactly those bytes; the handler's declared type documents their schema.
+ * replays carry exactly those bytes; the handler's declared type documents their schema. The one
+ * exception is an answer that carries a secret shown once (a webhook's): its body is kept, and
+ * replayed, without the secret (ADR 86).
  */
 public class Idempotency {
 
@@ -73,6 +75,16 @@ public class Idempotency {
      */
     public <T> ResponseEntity<T> execute(IdempotencyKey key, IdempotencyScope scope, UUID callerId,
             Supplier<ResponseEntity<T>> action) {
+        return execute(key, scope, callerId, action, null);
+    }
+
+    /**
+     * As {@link #execute(IdempotencyKey, IdempotencyScope, UUID, Supplier)}, but what is kept under the key, and answered
+     * on every replay, is {@code kept} applied to the first answer's body: an answer that carries a secret to be shown
+     * once keeps it out of the store, and its replays answer without it (ADR 86). The first answer is the action's own.
+     */
+    public <T> ResponseEntity<T> execute(IdempotencyKey key, IdempotencyScope scope, UUID callerId,
+            Supplier<ResponseEntity<T>> action, java.util.function.UnaryOperator<T> kept) {
         if (!key.isPresent()) {
             return action.get();
         }
@@ -82,7 +94,7 @@ public class Idempotency {
                 (byte[]) request.getAttribute(IdempotentBodyCapture.ATTRIBUTE));
         Result<T> result;
         try {
-            result = transactions.execute(status -> run(key, scope, route, fingerprint, action));
+            result = transactions.execute(status -> run(key, scope, route, fingerprint, action, kept));
         } catch (RuntimeException failure) {
             if (failure instanceof ApiProblem problem
                     && IdempotencyProblems.KEY_REUSED.equals(problem.slug())) {
@@ -123,7 +135,7 @@ public class Idempotency {
     }
 
     private <T> Result<T> run(IdempotencyKey key, IdempotencyScope scope, String route, byte[] fingerprint,
-            Supplier<ResponseEntity<T>> action) {
+            Supplier<ResponseEntity<T>> action, java.util.function.UnaryOperator<T> kept) {
         Instant now = clock.instant();
         Optional<IdempotencyStore.StoredResponse> existing =
                 store.claimOrFind(scope, key.value(), route, fingerprint, now, now.plus(keyLifetime));
@@ -140,9 +152,10 @@ public class Idempotency {
                     + response.getStatusCode());
         }
         byte[] body = response.getBody() == null ? null : mapper.writeValueAsBytes(response.getBody());
+        byte[] stored = body == null || kept == null ? body : mapper.writeValueAsBytes(kept.apply(response.getBody()));
         URI location = response.getHeaders().getLocation();
         String locationText = location == null ? null : location.toString();
-        store.complete(scope, key.value(), response.getStatusCode().value(), locationText, body);
+        store.complete(scope, key.value(), response.getStatusCode().value(), locationText, stored);
         return new Result<>(answer(response.getStatusCode().value(), locationText, body, false), Outcome.EXECUTED);
     }
 

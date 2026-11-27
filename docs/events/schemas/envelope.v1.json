@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/envelope.v1.json",
+  "title": "Event envelope, version 1",
+  "description": "The envelope of every event of the ledger: the value of its Kafka record and the body of a webhook delivery. The schema of each type and version fixes type and schemaVersion and describes data.",
+  "type": "object",
+  "required": ["id", "type", "schemaVersion", "occurredAt", "organizationId", "key", "data"],
+  "properties": {
+    "id": {
+      "description": "The event's identifier: a UUID version 7 that carries the instant the event was written. A copy of an event has the same identifier.",
+      "$ref": "#/$defs/uuidV7"
+    },
+    "type": {
+      "description": "The event's type, such as payment.completed.",
+      "type": "string",
+      "pattern": "^[a-z]+(_[a-z]+)*\\.[a-z]+(_[a-z]+)*$"
+    },
+    "schemaVersion": {
+      "description": "The version of the type's schema that the event follows.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurredAt": {
+      "description": "When the event was written, in the transaction of its fact.",
+      "$ref": "#/$defs/instant"
+    },
+    "organizationId": {
+      "description": "The organization the fact belongs to.",
+      "$ref": "#/$defs/uuid"
+    },
+    "key": {
+      "description": "The account whose order the event keeps, also the key of its Kafka record. A payment rejected before any wallet was found has no account and is keyed by its own identifier.",
+      "$ref": "#/$defs/uuid"
+    },
+    "traceparent": {
+      "description": "The W3C trace context of whoever produced the event, or null when nothing was being traced.",
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+    },
+    "data": {
+      "description": "The body, described by the schema of the event's type and version.",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "uuid": {
+      "description": "A UUID in its canonical lowercase form.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "uuidV7": {
+      "description": "A UUID version 7 in its canonical lowercase form.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "instant": {
+      "description": "An ISO 8601 instant in UTC, such as 2026-11-24T15:04:05.120Z.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+    }
+  }
+}

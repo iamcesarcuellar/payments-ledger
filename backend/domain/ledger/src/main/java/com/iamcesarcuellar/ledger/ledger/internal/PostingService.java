@@ -49,7 +49,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>the in-place balances are moved, one statement each, and the database refuses an available
  *       balance below zero; a capture releases its hold in the same statement as the line that takes the
  *       captured amount out of the held account;</li>
- *   <li>the entry and its lines are written, then the deltas of every other line.</li>
+ *   <li>the entry and its lines are written, then the deltas of every other line, then one event per line in the
+ *       outbox (ADR 71).</li>
  * </ol>
  *
  * The database checks the whole entry again when the transaction commits.
@@ -90,15 +91,17 @@ public class PostingService implements Ledger {
     private final BalanceRepository balances;
     private final AccountDirectory directory;
     private final LedgerMetrics metrics;
+    private final LedgerEvents events;
     private final ObservationRegistry observations;
     private final Clock clock;
 
     public PostingService(EntryRepository entries, BalanceRepository balances, AccountDirectory directory,
-            LedgerMetrics metrics, ObservationRegistry observations, Clock clock) {
+            LedgerMetrics metrics, LedgerEvents events, ObservationRegistry observations, Clock clock) {
         this.entries = entries;
         this.balances = balances;
         this.directory = directory;
         this.metrics = metrics;
+        this.events = events;
         this.observations = observations;
         this.clock = clock;
     }
@@ -225,8 +228,11 @@ public class PostingService implements Ledger {
 
         List<Line> recorded = numbered.stream().map(item -> new Line(item.number(), item.line().accountId(),
                 item.line().side(), item.line().amount(), item.line().currency())).toList();
-        return new Entry(entryId, organizationId, request.kind(), description, recordedAt, request.recordedBy(),
+        Entry entry = new Entry(entryId, organizationId, request.kind(), description, recordedAt, request.recordedBy(),
                 request.origin(), reverses, null, recorded);
+        // One event per line, in this transaction and after the locks of the balances (ADR 71, 74).
+        events.movements(entry);
+        return entry;
     }
 
     /**

@@ -84,6 +84,7 @@ public class PaymentReturnService {
     private final Charges charges;
     private final InstantPaymentRail rail;
     private final PaymentsMetrics metrics;
+    private final PaymentEvents events;
     private final PaymentsProperties properties;
     private final ObservationRegistry observations;
     private final TransactionTemplate transactions;
@@ -92,7 +93,7 @@ public class PaymentReturnService {
     public PaymentReturnService(PaymentRepository payments, ReturnRepository returns, RefundRepository refunds,
             ParticipantService participants, SystemAccounts systemAccounts, Holds holds, Ledger ledger, Charges charges,
             InstantPaymentRail rail,
-            PaymentsMetrics metrics, PaymentsProperties properties, ObservationRegistry observations,
+            PaymentsMetrics metrics, PaymentEvents events, PaymentsProperties properties, ObservationRegistry observations,
             PlatformTransactionManager transactionManager, Clock clock) {
         this.payments = payments;
         this.returns = returns;
@@ -104,6 +105,7 @@ public class PaymentReturnService {
         this.charges = charges;
         this.rail = rail;
         this.metrics = metrics;
+        this.events = events;
         this.properties = properties;
         this.observations = observations;
         this.transactions = new TransactionTemplate(transactionManager);
@@ -159,6 +161,7 @@ public class PaymentReturnService {
                     "COP", reason, ReturnStatus.PENDING, null, messageId(), requestKey, active.userId(), now, null, holdId,
                     null, chargesAmount, null);
             returns.insert(created);
+            events.returnChanged(created, payment);
             metrics.returnRequested();
             return prepared(payment, created);
         });
@@ -232,12 +235,17 @@ public class PaymentReturnService {
                     ? null : giveChargesBack(organizationId, payment, pending, undone, clearing);
             returns.completed(pending.id(), entryId, chargesEntryId, now);
             payments.returned(payment.id(), now);
+            events.returnChanged(PaymentEvents.resolved(pending, ReturnStatus.COMPLETED, null, entryId, chargesEntryId, now),
+                    payment);
+            events.returned(payment, pending.id());
             metrics.returnResolved(ReturnStatus.COMPLETED);
         } else {
             if (pending.holdId() != null) {
                 holds.release(organizationId, pending.holdId(), Actors.SYSTEM);
             }
-            returns.rejected(pending.id(), answer.reason() == null ? StatusReason.MS03 : answer.reason(), now);
+            StatusReason reason = answer.reason() == null ? StatusReason.MS03 : answer.reason();
+            returns.rejected(pending.id(), reason, now);
+            events.returnChanged(PaymentEvents.resolved(pending, ReturnStatus.REJECTED, reason, null, null, now), payment);
             metrics.returnResolved(ReturnStatus.REJECTED);
         }
     }

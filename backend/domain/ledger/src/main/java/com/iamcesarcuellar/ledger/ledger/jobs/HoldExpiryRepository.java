@@ -14,8 +14,12 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  */
 class HoldExpiryRepository {
 
-    /** An active hold whose expiry has come, locked by this job, with the type of operation it comes from (or none). */
-    record DueHold(UUID id, UUID accountId, long amount, String originType) {
+    /**
+     * An active hold whose expiry has come, locked by this job, with what its event tells: its organization, account,
+     * amount and currency, when it was placed and was due, and the operation it comes from (or none).
+     */
+    record DueHold(UUID id, UUID organizationId, UUID accountId, long amount, String currency, Instant createdAt,
+            Instant expiresAt, String originType, UUID originId) {
     }
 
     /** How many holds wait past their expiry (counted up to a cap), and the expiry of the oldest. */
@@ -37,15 +41,19 @@ class HoldExpiryRepository {
      */
     List<DueHold> takeDue(Instant now, int limit) {
         return jdbc.sql("""
-                        SELECT id, account_id, amount, origin_type FROM ledger.holds
+                        SELECT id, organization_id, account_id, amount, currency, created_at, expires_at, origin_type, origin_id
+                        FROM ledger.holds
                         WHERE status = 'active' AND expires_at <= :now
                         ORDER BY expires_at, id
                         LIMIT :limit
                         FOR UPDATE SKIP LOCKED""")
                 .param("now", timestamp(now))
                 .param("limit", limit)
-                .query((rs, row) -> new DueHold(rs.getObject("id", UUID.class), rs.getObject("account_id", UUID.class),
-                        rs.getLong("amount"), rs.getString("origin_type")))
+                .query((rs, row) -> new DueHold(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
+                        rs.getObject("account_id", UUID.class), rs.getLong("amount"), rs.getString("currency"),
+                        rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                        rs.getObject("expires_at", OffsetDateTime.class).toInstant(), rs.getString("origin_type"),
+                        rs.getObject("origin_id", UUID.class)))
                 .list();
     }
 

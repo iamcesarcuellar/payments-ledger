@@ -29,7 +29,7 @@ supersedes the old one.
 | [21](0021-journal-entry-model.md) | Journal entries: balanced, numbered lines that the database checks and never lets change | Accepted; amended by 57 |
 | [22](0022-balances-and-hot-accounts.md) | Balances: updated in place where they may not go negative, folded from deltas everywhere else | Accepted |
 | [23](0023-lock-order.md) | One lock order for entries, closing and reopening | Superseded by 31 |
-| [24](0024-idempotency-by-header-and-fingerprint.md) | Idempotency by header and fingerprint, stored with the effect | Accepted; amended by 46 |
+| [24](0024-idempotency-by-header-and-fingerprint.md) | Idempotency by header and fingerprint, stored with the effect | Accepted; amended by 46 and 86 |
 | [25](0025-money-in-integers.md) | Money in integers of the minor unit, with limits that fit a JSON number | Accepted |
 | [26](0026-accounts-and-ledger-seams.md) | Accounts and the ledger meet through what accounts declares | Accepted |
 | [27](0027-worker-runs-module-jobs.md) | The worker runs the modules' background jobs and serves no API | Superseded by 45 |
@@ -66,12 +66,29 @@ supersedes the old one.
 | [58](0058-lock-order-with-prices-and-charges.md) | One lock order for payments, prices, charges, returns, entries, holds, closing and reopening | Accepted; supersedes 44; amended by 66 |
 | [59](0059-payout-leaves-the-wallet-when-requested.md) | A payout's money leaves the wallet when it is requested, with an entry | Accepted |
 | [60](0060-one-entry-per-payout-step.md) | One entry per step of a payout, and account 2700 for what a closed wallet no longer takes | Accepted |
-| [61](0061-batches-with-a-fixed-file-and-a-cutoff.md) | Payout batches: a cutoff, a size, and a file built once | Accepted |
+| [61](0061-batches-with-a-fixed-file-and-a-cutoff.md) | Payout batches: a cutoff, a size, and a file built once | Accepted; amended by 72 |
 | [62](0062-files-through-an-outbox-and-a-status-query.md) | Files through the bank's outbox, read by cursor, and a status query; not notices from the bank | Accepted |
 | [63](0063-the-simulated-bank-day.md) | The simulated bank's business day is closed by hand, and its results depend only on the data | Accepted |
 | [64](0064-each-bank-answer-has-one-effect.md) | Each answer of the bank has one effect: repeated, late, lost, contradictory, and the return before the payment | Accepted |
 | [65](0065-refunds-are-partial-returns-that-keep-the-charges.md) | A refund is a partial return through the rail that keeps the charges, and never mixes with a whole return | Accepted |
-| [66](0066-lock-order-with-payouts-and-refunds.md) | One lock order for payouts, batches, refunds, payments, prices, charges, returns, entries, holds, closing and reopening | Accepted; amends 58 |
+| [66](0066-lock-order-with-payouts-and-refunds.md) | One lock order for payouts, batches, refunds, payments, prices, charges, returns, entries, holds, closing and reopening | Accepted; amends 58; amended by 84 |
 | [67](0067-the-simulated-bank.md) | The simulated bank lives in the simulator, signed like the rail, behind the ledger's own bank interface | Accepted |
 | [68](0068-payout-destinations-and-limits.md) | Destinations copy the holder and never change; the bank decides on a code its directory does not list | Accepted |
 | [69](0069-partial-returns-in-the-simulated-rail.md) | The simulated rail settles several returns of a transfer up to what it settled | Accepted; amends 43 |
+| [70](0070-transactional-outbox-by-polling.md) | Every fact leaves through a transactional outbox, published by polling | Accepted |
+| [71](0071-event-catalogue-topics-and-keys.md) | One topic per kind of fact, keyed by account, and what order holds | Accepted |
+| [72](0072-a-cut-batches-what-it-sees.md) | A cut makes one batch of the payouts it sees when it begins | Accepted; amends 61 |
+| [73](0073-batch-files-need-the-close-permission.md) | A batch's file is downloaded with the permission that closes batches | Accepted |
+| [74](0074-the-relay-keeps-the-order-of-each-key.md) | The relay keeps each key's order: lanes held while published, the confirmed prefix marked | Accepted |
+| [75](0075-the-api-does-not-depend-on-kafka.md) | The API does not depend on Kafka | Accepted |
+| [76](0076-consumers-with-an-inbox-and-manual-commits.md) | Consumers apply each event once: an inbox in the effect's transaction, offsets committed by hand | Accepted |
+| [77](0077-retry-topics-and-a-failed-topic.md) | Retry topics with growing waits, a failed topic with the reason, and a reprocess operation | Accepted |
+| [78](0078-fact-topics-never-expire-projections-rebuilt-by-replay.md) | Topics of facts never expire, and projections are rebuilt by reading them again | Accepted |
+| [79](0079-the-movements-projection.md) | The movements projection: keyed rows, balances added up when read, freshness checked against the ledger, and a fingerprint | Accepted |
+| [80](0080-event-schemas-in-the-repository.md) | Event schemas are versioned JSON Schema files in the repository | Accepted |
+| [81](0081-webhooks.md) | Webhooks: one delivery per event and destination, retried, signed, rotated at once, disabled after failures | Accepted |
+| [82](0082-webhook-test-receiver-in-the-simulator.md) | The webhook test receiver lives in the simulator | Accepted |
+| [83](0083-event-operations-on-the-worker.md) | The operations of the events run on the worker's management endpoint, through make | Accepted |
+| [84](0084-lock-order-with-events-and-webhooks.md) | One lock order with the outbox, the inbox and webhooks | Accepted; amends 66 |
+| [85](0085-consumer-lag-measured-by-the-worker.md) | The consumers' lag is measured by the worker and read by the API from the database | Accepted |
+| [86](0086-replays-without-the-secret.md) | An idempotent replay leaves out a secret shown once | Accepted; amends 24 |

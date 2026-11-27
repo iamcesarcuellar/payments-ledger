@@ -39,11 +39,8 @@ ledger:
     export-enabled: ${TELEMETRY_EXPORT_ENABLED:false}
     otlp-endpoint: ${TELEMETRY_OTLP_ENDPOINT:http://localhost:4318}
 
+# Which management endpoints each service exposes is set in its own application.yaml (the worker adds its events).
 management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
   endpoint:
     health:
       probes:
@@ -58,7 +55,11 @@ management:
     sampling:
       probability: 1.0
     export:
-      enabled: ${ledger.telemetry.export-enabled}
+      # Always on: this flag also governs propagation, and trace context must cross HTTP and Kafka whether or not
+      # anything collects the spans. Only the OTLP exporter follows the switch.
+      enabled: true
+      otlp:
+        enabled: ${ledger.telemetry.export-enabled}
   logging:
     export:
       enabled: ${ledger.telemetry.export-enabled}

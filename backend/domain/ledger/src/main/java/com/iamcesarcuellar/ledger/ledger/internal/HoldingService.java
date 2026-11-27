@@ -93,16 +93,19 @@ public class HoldingService implements Holds {
     private final AccountDirectory directory;
     private final PostingService posting;
     private final LedgerMetrics metrics;
+    private final LedgerEvents events;
     private final ObservationRegistry observations;
     private final Clock clock;
 
     public HoldingService(HoldRepository holds, BalanceRepository balances, AccountDirectory directory,
-            PostingService posting, LedgerMetrics metrics, ObservationRegistry observations, Clock clock) {
+            PostingService posting, LedgerMetrics metrics, LedgerEvents events, ObservationRegistry observations,
+            Clock clock) {
         this.holds = holds;
         this.balances = balances;
         this.directory = directory;
         this.posting = posting;
         this.metrics = metrics;
+        this.events = events;
         this.observations = observations;
         this.clock = clock;
     }
@@ -145,6 +148,7 @@ public class HoldingService implements Holds {
             Hold hold = new Hold(Ids.newId(now), organizationId, account.id(), currency, request.amount(), HoldStatus.ACTIVE,
                     description, now, request.createdBy(), now.plus(expiresIn), request.origin(), null, null, 0, null);
             holds.insert(hold);
+            events.hold(hold);
             metrics.holdCreated(currency, request.origin());
             return hold;
         });
@@ -194,6 +198,7 @@ public class HoldingService implements Holds {
                     request.capturedBy(), Origin.hold(hold.id()), lines), new HeldRelease(hold.accountId(), hold.amount()),
                     CAPTURE_LINES, now);
             Hold resolved = holds.markCaptured(hold.id(), captured, entry.id(), now, request.capturedBy());
+            events.hold(resolved);
             metrics.holdResolved(HoldStatus.CAPTURED, hold.origin());
             return resolved;
         });
@@ -217,6 +222,7 @@ public class HoldingService implements Holds {
             balances.lockInPlace(organizationId, List.of(hold.accountId()));
             balances.addInPlace(hold.accountId(), 0, 0, -hold.amount(), now);
             Hold resolved = holds.markReleased(hold.id(), now, releasedBy);
+            events.hold(resolved);
             metrics.holdResolved(HoldStatus.RELEASED, hold.origin());
             return resolved;
         });

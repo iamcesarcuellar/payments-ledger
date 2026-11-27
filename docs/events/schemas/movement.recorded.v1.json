@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/movement.recorded.v1.json",
+  "title": "movement.recorded, version 1",
+  "description": "One line of a journal entry, written in the entry's transaction: each line of every entry has an event of its own. Topic ledger.movements.v1, keyed by the line's account.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "movement.recorded" },
+        "schemaVersion": { "const": 1 },
+        "data": { "$ref": "bodies.v1.json#/$defs/movement" }
+      }
+    }
+  ]
+}

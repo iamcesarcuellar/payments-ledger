@@ -44,6 +44,7 @@
     "payments": "Payments",
     "payouts": "Payouts",
     "pricing": "Pricing",
+    "webhooks": "Webhooks",
     "simulator": "Simulator"
   },
   "organizationSwitcher": {
@@ -59,7 +60,7 @@
   "home": {
     "title": "Overview",
     "emptyTitle": "Where to look",
-    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, Entries every movement of money, Holds the money set aside until it is captured or released, Payments what arrived through the instant-payment rail and its refunds, Payouts what wallets sent to bank accounts in batches, Pricing what incoming payments are charged and withheld, and Simulator the simulated rail and bank themselves.",
+    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, Entries every movement of money, Holds the money set aside until it is captured or released, Payments what arrived through the instant-payment rail and its refunds, Payouts what wallets sent to bank accounts in batches, Pricing what incoming payments are charged and withheld, Webhooks the addresses the ledger sends its events to, and Simulator the simulated rail and bank themselves, with test receivers for webhooks.",
     "yourRole": "Your role"
   },
   "noOrganization": {
@@ -105,7 +106,9 @@
     "saving": "Saving…",
     "codeAndName": "{{code}} · {{name}}",
     "systemActor": "The system (automatic)",
-    "formerMember": "A former member"
+    "formerMember": "A former member",
+    "copied": "Copied",
+    "copyFailed": "The browser did not allow copying: select the text and copy it by hand."
   },
   "accounts": {
     "title": "Accounts",
@@ -146,6 +149,66 @@
       "submitting": "Creating…",
       "created": "Account {{code}} created."
     }
+  },
+  "account": {
+    "back": "Chart of accounts",
+    "subtitle": "Account {{code}} · {{type}}",
+    "balance": "Balance",
+    "balanceHint": "Its ledger balance on its normal side and the totals of its entries.",
+    "balanceHintHeld": "Its ledger balance on its normal side, what holds set aside of it, what is available, and the totals of its entries.",
+    "debits": "Debits",
+    "credits": "Credits",
+    "entries": "View its entries",
+    "holds": "View its holds",
+    "totals": "Totals",
+    "totalsHint": "What the group holds in each currency, its subgroups included.",
+    "details": "Details",
+    "code": "Code",
+    "name": "Name",
+    "type": "Type",
+    "kind": "Kind",
+    "normalSide": "Normal side",
+    "currency": "Currency",
+    "constraint": "Balance constraint",
+    "group": "Group",
+    "origin": "Origin",
+    "status": "Status",
+    "createdAt": "Created",
+    "closedAt": "Closed",
+    "identifier": "Identifier"
+  },
+  "movements": {
+    "title": "Movements",
+    "hint": "Each entry line that moved this account, newest first, with the balance it left on the account’s normal side. They are read from a view built from the event log, so the newest ones may take a moment to appear.",
+    "from": "From",
+    "to": "To",
+    "thisMonth": "This month",
+    "invalidPeriod": "The first day of the period comes after its last day.",
+    "summary": {
+      "opening": "Opening balance",
+      "debits": "Debits",
+      "credits": "Credits",
+      "closing": "Closing balance",
+      "count": "Movements"
+    },
+    "freshness": {
+      "rebuilding": "The movements are being rebuilt from the event log right now and may be incomplete.",
+      "complete": "Up to date as of {{date}}.",
+      "behind": "Up to date until {{date}}: later movements are still on their way."
+    },
+    "columns": {
+      "recordedAt": "Recorded",
+      "entry": "Entry",
+      "debit": "Debit",
+      "credit": "Credit",
+      "balanceAfter": "Balance after"
+    },
+    "openEntry": "Open the entry",
+    "empty": "No movement in this period.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "shown_one": "{{count}} movement shown",
+    "shown_other": "{{count}} movements shown"
   },
   "accountTypes": {
     "asset": "Asset",
@@ -395,7 +458,12 @@
     "bank-file-invalid": "The simulated bank cannot read that file.",
     "bank-file-conflict": "The simulated bank has a file with that message and other content.",
     "bank-deposit-reference-reused": "That reference was used already for a deposit with another amount: a reference is used once per account.",
-    "bank-fault-not-found": "The simulated bank has no fault of that kind."
+    "bank-fault-not-found": "The simulated bank has no fault of that kind.",
+    "webhook-not-found": "That webhook does not exist in this organization.",
+    "webhook-delivery-not-found": "That delivery does not exist for this webhook.",
+    "webhook-url-invalid": "That address is not a valid URL. Write the whole address, starting with http:// or https://.",
+    "webhook-event-type-not-offered": "One of the event types is not offered to webhooks. Reload the page and choose again.",
+    "webhook-not-active": "This webhook is not active: resume it first."
   },
   "notFound": {
     "title": "Page not found",
@@ -847,7 +915,7 @@
   },
   "simulator": {
     "title": "Simulator",
-    "description": "The simulated instant-payment rail and bank of this stack: the rail’s key directory, its transfers, its faults and the position of each participant; the bank’s business day, accounts, files and faults.",
+    "description": "The simulated instant-payment rail and bank of this stack: the rail’s key directory, its transfers, its faults and the position of each participant; the bank’s business day, accounts, files and faults; and test receivers for the ledger’s webhooks.",
     "badge": "Simulated rail and bank",
     "notice": "Simulated rail and bank, local only. They connect to no real rail, bank, clearing house or institution, and every name, key, account and figure here is synthetic; the destination banks are fictitious, as their names say.",
     "bank": {
@@ -1006,6 +1074,92 @@
       "hint": "Active keys and the participant each one names, with the holder’s name masked.",
       "none": "No key registered yet.",
       "participant": "{{name}} · {{id}}"
+    },
+    "webhookReceiver": {
+      "title": "Webhook test receiver",
+      "description": "Receivers of the simulator that take the ledger’s webhook deliveries, check their signature and answer as told, so that deliveries, retries and failures can be watched without any outside service.",
+      "receivers": {
+        "title": "Receivers",
+        "hint": "Give a receiver’s address to the ledger as a webhook’s address, and give the receiver the secret the ledger shows. A receiver never shows its secret back.",
+        "none": "No receiver yet.",
+        "copyUrl": "Copy address",
+        "received_one": "{{count}} delivery received",
+        "received_other": "{{count}} deliveries received",
+        "noSecret": "No secret: signatures are not checked",
+        "secretSet": "Secret set on {{date}}",
+        "secretSetUndated": "Secret set",
+        "secret": "Secret",
+        "newSecret": "New secret",
+        "secretHint": "The one the ledger showed when the webhook was created or its secret rotated.",
+        "setSecret": "Set secret",
+        "replaceSecret": "Replace secret",
+        "saving": "Saving…",
+        "secretSaved": "Secret saved.",
+        "switchOff": "Switch off",
+        "fail": {
+          "title": "Answer 500",
+          "hint": "The receiver answers 500 to the next deliveries, and the ledger tries them again later.",
+          "count": "Deliveries",
+          "apply_one": "Answer 500 to the next delivery",
+          "apply_other": "Answer 500 to the next {{count}} deliveries",
+          "on_one": "On: it answers 500 to the next delivery.",
+          "on_other": "On: it answers 500 to the next {{count}} deliveries.",
+          "off": "Off."
+        },
+        "slow": {
+          "title": "Answer slower than the time limit",
+          "hint": "The receiver waits that many seconds before answering. The ledger waits 5 seconds for an answer, so a longer wait counts as no answer in time.",
+          "count": "Deliveries",
+          "seconds": "Seconds",
+          "apply_one": "Answer the next delivery after {{seconds}} s",
+          "apply_other": "Answer the next {{count}} deliveries after {{seconds}} s",
+          "on_one": "On: it answers the next delivery after {{seconds}} s.",
+          "on_other": "On: it answers the next {{count}} deliveries after {{seconds}} s.",
+          "off": "Off."
+        }
+      },
+      "add": {
+        "title": "Add a receiver",
+        "hint": "Its address appears in the list once it is added. A name already in use replaces that receiver’s secret.",
+        "name": "Name",
+        "nameHint": "3 to 40 lowercase letters, digits or hyphens.",
+        "secret": "Secret",
+        "secretHint": "16 to 200 characters: the secret the ledger showed for the webhook (or a placeholder until it exists).",
+        "submit": "Add receiver",
+        "submitting": "Adding…",
+        "added": "Receiver {{name}} added: its address is in the list above."
+      },
+      "received": {
+        "title": "Received",
+        "hint": "What the receivers took, newest first, with the signature check and the answer given. Refreshed every few seconds.",
+        "receiver": "Receiver",
+        "all": "All receivers",
+        "empty": "Nothing received yet.",
+        "columns": {
+          "body": "Headers and body",
+          "receivedAt": "Received",
+          "receiver": "Receiver",
+          "event": "Event",
+          "eventId": "Event identifier",
+          "signature": "Signature",
+          "answered": "Answered",
+          "delay": "Delay"
+        },
+        "show": "Show what arrived on {{date}}",
+        "hide": "Hide what arrived on {{date}}",
+        "notStated": "Not stated",
+        "delay": "{{value}} ms",
+        "noDelay": "None",
+        "timestamp": "Timestamp",
+        "signatureHeader": "Signature",
+        "identifier": "Identifier",
+        "body": "Body"
+      },
+      "signatures": {
+        "valid": "Valid",
+        "invalid": "Invalid",
+        "noSecret": "No secret"
+      }
     }
   },
   "rates": {
@@ -1566,6 +1720,187 @@
     "return_paid": {
       "name": "Return of what was paid",
       "description": "The payouts a batch paid are returned at the next close, with MS03."
+    }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "description": "Addresses the ledger sends the organization’s events to, each delivery signed with the webhook’s own secret.",
+    "deliveryNote": "Events are delivered at least once, signed, and in no particular order: the receiver must be idempotent by the event’s identifier, doing its work once however many times an event arrives, and must not rely on the order of arrival.",
+    "new": "New webhook",
+    "untitled": "Webhook without a description",
+    "columns": {
+      "description": "Description",
+      "url": "Address",
+      "types": "Events",
+      "status": "Status",
+      "failures": "Failures in a row",
+      "createdAt": "Created"
+    },
+    "typeCount_one": "{{count}} event type",
+    "typeCount_other": "{{count}} event types",
+    "empty": "This organization has no webhooks yet.",
+    "emptyManage": "This organization has no webhooks yet. Create one to receive the ledger’s events at an address of yours.",
+    "openCreated": "Open the new webhook",
+    "form": {
+      "title": "New webhook",
+      "hint": "The ledger sends each event of the chosen types to this address in a POST request, signed with a secret that is shown only once, right after the webhook is created.",
+      "url": "Address",
+      "urlHint": "On the local stack any address is accepted. The test receivers of the Simulator section give addresses to use here.",
+      "description": "Description",
+      "descriptionHint": "What the webhook is for, as people will read it later.",
+      "eventTypes": "Event types",
+      "eventTypesHint": "Choose at least one. Each type comes with the version of its schema.",
+      "noEventTypes": "No event type is offered to webhooks.",
+      "selectAll": "Select all",
+      "selectNone": "Select none",
+      "typeAndVersion": "{{type}} · v{{version}}",
+      "submit": "Create webhook",
+      "submitting": "Creating…"
+    },
+    "topics": {
+      "payments": "Payments, returns and refunds",
+      "payouts": "Payouts",
+      "other": "Other events"
+    },
+    "secret": {
+      "created": "Webhook created. Its signing secret:",
+      "rotated": "Secret rotated. The new signing secret:",
+      "rotatedNote": "The previous secret stopped working at once: receivers need the new one to check signatures.",
+      "once": "It is shown only this once. Copy it now and keep it where the receiver can read it.",
+      "copy": "Copy secret"
+    }
+  },
+  "webhook": {
+    "back": "All webhooks",
+    "subtitle": "Created on {{date}}",
+    "pause": "Pause",
+    "pausing": "Pausing…",
+    "resume": "Resume",
+    "resuming": "Resuming…",
+    "disable": "Disable",
+    "disabling": "Disabling…",
+    "disableConfirm": "Disable this webhook? No new deliveries are made, and those waiting end failed; they can be resent by hand once it is resumed.",
+    "rotate": "Rotate secret",
+    "rotating": "Rotating…",
+    "rotateConfirm": "Rotate the signing secret? The current secret stops working at once, and the new one is shown only once.",
+    "details": "Details",
+    "url": "Address",
+    "description": "Description",
+    "noDescription": "None",
+    "status": "Status",
+    "statusChanged": "Status changed",
+    "byWhom": "{{date}} by {{name}}",
+    "failures": "Failures in a row",
+    "secretRotatedAt": "Secret in use since",
+    "created": "Created",
+    "identifier": "Identifier",
+    "eventTypes": "Event types",
+    "eventTypesHint": "The events this webhook receives.",
+    "deliveries": {
+      "title": "Deliveries",
+      "hint": "One delivery per event, tried again with growing waits until it is delivered or fails. The list is refreshed every few seconds while a delivery is pending.",
+      "status": "Status",
+      "all": "All",
+      "columns": {
+        "details": "Attempts and event",
+        "event": "Event",
+        "occurredAt": "Occurred",
+        "status": "Status",
+        "attempts": "Attempts",
+        "progress": "Progress"
+      },
+      "show": "Show the attempts of {{type}}",
+      "hide": "Hide the attempts of {{type}}",
+      "deliveredAt": "Delivered on {{date}}",
+      "failedAt": "Failed on {{date}}",
+      "nextAt": "Next attempt on {{date}}",
+      "waiting": "Waiting",
+      "empty": "No delivery has this status.",
+      "emptyAll": "No delivery yet: each new event of the chosen types appears here.",
+      "loadMore": "Load more",
+      "loadingMore": "Loading…",
+      "shown_one": "{{count}} delivery shown",
+      "shown_other": "{{count}} deliveries shown"
+    },
+    "delivery": {
+      "eventId": "Event identifier",
+      "identifier": "Delivery identifier",
+      "resendRequestedAt": "Resend asked for",
+      "resend": "Resend",
+      "resending": "Resending…",
+      "resent": "Resend asked for: the delivery is on its way again.",
+      "resendInactive": "Deliveries are resent only while the webhook is active.",
+      "attempts": "Attempts",
+      "noAttempts": "No attempt yet.",
+      "attemptColumns": {
+        "number": "#",
+        "startedAt": "Started",
+        "duration": "Duration",
+        "statusCode": "HTTP status",
+        "outcome": "Outcome",
+        "trigger": "Made"
+      },
+      "duration": "{{value}} ms",
+      "noStatusCode": "None",
+      "manual": "By hand",
+      "automatic": "Automatically",
+      "event": "Event"
+    }
+  },
+  "webhookStatuses": {
+    "active": "Active",
+    "paused": "Paused",
+    "disabled": "Disabled"
+  },
+  "webhookStatusNotes": {
+    "active": "Active: each new event of its types gets a delivery to its address.",
+    "paused": "Paused: no new deliveries are made, and those waiting stay waiting until it is resumed.",
+    "disabled": "Disabled: no new deliveries are made, and those that were waiting ended failed. They can be resent by hand once it is resumed.",
+    "disabled_by_member": "A member disabled it: no new deliveries are made, and those that were waiting ended failed. They can be resent by hand once it is resumed.",
+    "disabled_consecutive_failures": "The ledger disabled it after failed deliveries in a row: no new deliveries are made, and those that were waiting ended failed. They can be resent by hand once it is resumed."
+  },
+  "webhookDisabledReasons": {
+    "by_member": "By a member",
+    "consecutive_failures": "After failures in a row"
+  },
+  "webhookDeliveryStatuses": {
+    "pending": "Pending",
+    "delivered": "Delivered",
+    "failed": "Failed"
+  },
+  "webhookAttemptOutcomes": {
+    "delivered": "Delivered",
+    "http_error": "Answered with an error",
+    "timeout": "No answer in time",
+    "connection_error": "Could not connect"
+  },
+  "webhookEventTypes": {
+    "payment": {
+      "accepted": "Payment accepted",
+      "rejected": "Payment rejected",
+      "completed": "Payment completed",
+      "unapplied": "Payment unapplied",
+      "failed": "Payment failed",
+      "returned": "Payment returned"
+    },
+    "payment_return": {
+      "requested": "Return requested",
+      "completed": "Return completed",
+      "rejected": "Return rejected"
+    },
+    "refund": {
+      "requested": "Refund requested",
+      "completed": "Refund completed",
+      "rejected": "Refund rejected"
+    },
+    "payout": {
+      "requested": "Payout requested",
+      "cancelled": "Payout cancelled",
+      "batched": "Payout taken into a batch",
+      "sent": "Payout sent to the bank",
+      "paid": "Payout paid",
+      "rejected": "Payout rejected",
+      "returned": "Payout returned"
     }
   }
 }

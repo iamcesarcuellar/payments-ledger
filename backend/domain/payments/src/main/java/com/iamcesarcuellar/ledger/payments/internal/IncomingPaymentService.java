@@ -77,13 +77,14 @@ public class IncomingPaymentService {
     private final Holds holds;
     private final Charges charges;
     private final PaymentsMetrics metrics;
+    private final PaymentEvents events;
     private final PaymentsProperties properties;
     private final ObservationRegistry observations;
     private final Clock clock;
 
     public IncomingPaymentService(PaymentRepository payments, KeyRepository keys, WalletDirectory wallets,
             SystemAccounts systemAccounts, Ledger ledger, Holds holds, Charges charges, PaymentsMetrics metrics,
-            PaymentsProperties properties, ObservationRegistry observations, Clock clock) {
+            PaymentEvents events, PaymentsProperties properties, ObservationRegistry observations, Clock clock) {
         this.payments = payments;
         this.keys = keys;
         this.wallets = wallets;
@@ -92,6 +93,7 @@ public class IncomingPaymentService {
         this.holds = holds;
         this.charges = charges;
         this.metrics = metrics;
+        this.events = events;
         this.properties = properties;
         this.observations = observations;
         this.clock = clock;
@@ -127,6 +129,7 @@ public class IncomingPaymentService {
                         return repeated(payments.findByTransaction(organizationId, order.transactionId()).orElseThrow(), order);
                     }
                     payments.decide(payment.id(), rejection, now);
+                    events.decided(payment, rejection);
                     metrics.decided(rejection == null ? PaymentStatus.ACCEPTED : PaymentStatus.REJECTED, rejection,
                             order.orderedAt(), now);
                     return new Decision(rejection == null, rejection, false);
@@ -218,6 +221,7 @@ public class IncomingPaymentService {
                                     Side.CREDIT, payment.amount(), COP))));
             Instant now = after(payment.decidedAt());
             payments.settled(payment.id(), PaymentStatus.UNAPPLIED, entry.id(), now, null, null);
+            events.settled(payment, PaymentStatus.UNAPPLIED, entry.id(), null, null, null);
             metrics.resolved(PaymentStatus.UNAPPLIED, null, payment.orderedAt(), now);
             return;
         }
@@ -247,12 +251,14 @@ public class IncomingPaymentService {
             metrics.releaseHold("placed");
         }
         payments.settled(payment.id(), PaymentStatus.COMPLETED, entry.id(), creditedAt, releaseHoldId, availableAt);
+        events.settled(payment, PaymentStatus.COMPLETED, entry.id(), charged.net(), availableAt, releaseHoldId);
         metrics.resolved(PaymentStatus.COMPLETED, null, payment.orderedAt(), creditedAt);
     }
 
     private void fail(IncomingPayment payment, StatusReason reason) {
         Instant now = after(payment.decidedAt());
         payments.failed(payment.id(), reason, now);
+        events.failed(payment, reason);
         metrics.resolved(PaymentStatus.FAILED, reason, payment.orderedAt(), now);
     }
 

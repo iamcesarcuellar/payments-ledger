@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/hold.released.v1.json",
+  "title": "hold.released, version 1",
+  "description": "A hold was released: what it held is available again. Topic ledger.holds.v1, keyed by the held account.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "hold.released" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/hold",
+          "properties": {
+            "status": { "const": "released" }
+          }
+        }
+      }
+    }
+  ]
+}

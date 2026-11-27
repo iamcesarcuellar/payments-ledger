@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/payment.failed.v1.json",
+  "title": "payment.failed, version 1",
+  "description": "The rail did not settle a payment the ledger had accepted; nothing moved. Topic ledger.payments.v1, keyed by the account of the payment's wallet.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "payment.failed" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/payment",
+          "properties": {
+            "status": { "const": "failed" }
+          }
+        }
+      }
+    }
+  ]
+}

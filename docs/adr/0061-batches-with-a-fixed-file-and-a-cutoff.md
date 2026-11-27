@@ -1,6 +1,6 @@
 # 61. Payout batches: a cutoff, a size, and a file built once
 
-- Status: accepted
+- Status: accepted; amended by [ADR 72](0072-a-cut-batches-what-it-sees.md)
 - Date: 2026-11-26
 
 ## Context

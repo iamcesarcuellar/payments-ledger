@@ -44,7 +44,10 @@ public enum Permission {
     PAYOUTS_VIEW,
     /** Request and cancel payouts, and add and deactivate the bank accounts wallets are paid out to. */
     PAYOUTS_REQUEST,
-    /** Close the payout batch at once, before the scheduled cutoff. */
+    /**
+     * Close the payout batch at once, before the scheduled cutoff, and download batch files, which carry the holders'
+     * documents and bank account numbers.
+     */
     PAYOUT_BATCHES_CLOSE,
     /** See the payment keys of wallets. */
     KEYS_VIEW,
@@ -56,7 +59,13 @@ public enum Permission {
      */
     PRICING_VIEW,
     /** Change the fee, the VAT on it, the withholding rules, the release schedule, the agent's details and exceptions. */
-    PRICING_MANAGE;
+    PRICING_MANAGE,
+    /** See the webhook destinations, never their secrets, and their deliveries with every attempt. */
+    WEBHOOKS_VIEW,
+    /** Create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries. */
+    WEBHOOKS_MANAGE,
+    /** See how the events are flowing: what waits in the outbox and how far behind each consumer is. */
+    EVENTS_VIEW;
 
     /** The stable value used in the API, for example {@code members.manage}. */
     @JsonValue

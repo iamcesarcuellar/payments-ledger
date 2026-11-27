@@ -16,6 +16,7 @@ import {
   ScrollText,
   Users,
   Wallet,
+  Webhook,
 } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -79,6 +80,11 @@ export function AppShell({ me }: { me: Me }) {
           {can('pricing.view') && (
             <SidebarLink to="/pricing" icon={<Percent className="size-4" aria-hidden />}>
               {t('nav.pricing')}
+            </SidebarLink>
+          )}
+          {can('webhooks.view') && (
+            <SidebarLink to="/webhooks" icon={<Webhook className="size-4" aria-hidden />}>
+              {t('nav.webhooks')}
             </SidebarLink>
           )}
           <SidebarLink to="/organization" icon={<Users className="size-4" aria-hidden />}>

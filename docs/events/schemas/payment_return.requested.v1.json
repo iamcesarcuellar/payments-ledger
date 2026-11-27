@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/payment_return.requested.v1.json",
+  "title": "payment_return.requested, version 1",
+  "description": "A whole return of a payment was asked for and sent to the rail; the wallet's net, when there is one, is set apart by a hold. Topic ledger.payments.v1, keyed by the account of the payment's wallet.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "payment_return.requested" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/paymentReturn",
+          "properties": {
+            "status": { "const": "pending" }
+          }
+        }
+      }
+    }
+  ]
+}

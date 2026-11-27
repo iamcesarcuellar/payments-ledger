@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/payout.sent.v1.json",
+  "title": "payout.sent, version 1",
+  "description": "The file of the payout's batch was sent to the bank. Topic ledger.payouts.v1, keyed by the account of the payout's wallet.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "payout.sent" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/payout",
+          "properties": {
+            "status": { "const": "sent" }
+          }
+        }
+      }
+    }
+  ]
+}

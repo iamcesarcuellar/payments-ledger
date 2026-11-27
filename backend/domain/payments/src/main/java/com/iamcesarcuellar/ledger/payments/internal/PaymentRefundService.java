@@ -70,6 +70,7 @@ public class PaymentRefundService {
     private final Holds holds;
     private final InstantPaymentRail rail;
     private final PaymentsMetrics metrics;
+    private final PaymentEvents events;
     private final PaymentsProperties properties;
     private final ObservationRegistry observations;
     private final TransactionTemplate transactions;
@@ -77,7 +78,7 @@ public class PaymentRefundService {
 
     public PaymentRefundService(PaymentRepository payments, RefundRepository refunds, ReturnRepository returns,
             ParticipantService participants, SystemAccounts systemAccounts, Holds holds, InstantPaymentRail rail,
-            PaymentsMetrics metrics, PaymentsProperties properties, ObservationRegistry observations,
+            PaymentsMetrics metrics, PaymentEvents events, PaymentsProperties properties, ObservationRegistry observations,
             PlatformTransactionManager transactionManager, Clock clock) {
         this.payments = payments;
         this.refunds = refunds;
@@ -87,6 +88,7 @@ public class PaymentRefundService {
         this.holds = holds;
         this.rail = rail;
         this.metrics = metrics;
+        this.events = events;
         this.properties = properties;
         this.observations = observations;
         this.transactions = new TransactionTemplate(transactionManager);
@@ -132,6 +134,7 @@ public class PaymentRefundService {
             PaymentRefund created = new PaymentRefund(refundId, organizationId, paymentId, amount, "COP", reason,
                     RefundStatus.PENDING, null, messageId(), requestKey, active.userId(), now, null, hold.id(), null);
             refunds.insert(created);
+            events.refundChanged(created, payment);
             metrics.refundRequested();
             return prepared(payment, created);
         });
@@ -169,10 +172,14 @@ public class PaymentRefundService {
                     List.of(new HoldDestination(clearing, pending.amount())),
                     "Incoming payment refunded to " + shorten(payment.debtorName()), Actors.SYSTEM));
             refunds.completed(pending.id(), captured.captureEntryId(), now);
+            events.refundChanged(PaymentEvents.resolved(pending, RefundStatus.COMPLETED, null, captured.captureEntryId(), now),
+                    payment);
             metrics.refundResolved(RefundStatus.COMPLETED);
         } else {
             holds.release(organizationId, pending.holdId(), Actors.SYSTEM);
-            refunds.rejected(pending.id(), answer.reason() == null ? StatusReason.MS03 : answer.reason(), now);
+            StatusReason reason = answer.reason() == null ? StatusReason.MS03 : answer.reason();
+            refunds.rejected(pending.id(), reason, now);
+            events.refundChanged(PaymentEvents.resolved(pending, RefundStatus.REJECTED, reason, null, now), payment);
             metrics.refundResolved(RefundStatus.REJECTED);
         }
     }

@@ -1,5 +1,7 @@
 package com.iamcesarcuellar.ledger.ledger.jobs;
 
+import com.iamcesarcuellar.ledger.ledger.Origin;
+import com.iamcesarcuellar.ledger.ledger.internal.LedgerEvents;
 import com.iamcesarcuellar.ledger.ledger.jobs.HoldExpiryRepository.DueHold;
 import com.iamcesarcuellar.ledger.ledger.jobs.HoldExpiryRepository.Waiting;
 import io.micrometer.core.instrument.Counter;
@@ -33,6 +35,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class HoldExpirer {
 
     private final HoldExpiryRepository repository;
+    private final LedgerEvents events;
     private final TransactionTemplate transactions;
     private final ObservationRegistry observations;
     private final MeterRegistry meters;
@@ -41,9 +44,10 @@ class HoldExpirer {
     private final AtomicLong waitingCount = new AtomicLong();
     private final AtomicReference<Instant> oldestWaiting = new AtomicReference<>();
 
-    HoldExpirer(HoldExpiryRepository repository, PlatformTransactionManager transactionManager,
+    HoldExpirer(HoldExpiryRepository repository, LedgerEvents events, PlatformTransactionManager transactionManager,
             ObservationRegistry observations, MeterRegistry meters, Clock clock, int batchSize) {
         this.repository = repository;
+        this.events = events;
         this.transactions = new TransactionTemplate(transactionManager);
         this.observations = observations;
         this.meters = meters;
@@ -91,6 +95,12 @@ class HoldExpirer {
             repository.lockBalances(heldByAccount.keySet());
             heldByAccount.forEach((accountId, amount) -> repository.release(accountId, amount, now));
             repository.markExpired(due.stream().map(DueHold::id).toList(), now);
+            // One event per hold, in this transaction and under the balances' locks (ADR 71, 74).
+            for (DueHold hold : due) {
+                events.expired(hold.id(), hold.organizationId(), hold.accountId(), hold.amount(), hold.currency(),
+                        hold.createdAt(), hold.expiresAt(),
+                        hold.originType() == null ? null : new Origin(hold.originType(), hold.originId()), now);
+            }
             return due;
         });
         return expired == null ? List.of() : expired;

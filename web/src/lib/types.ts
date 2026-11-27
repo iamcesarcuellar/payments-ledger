@@ -26,6 +26,9 @@ export type Permission =
   | 'pricing.manage'
   | 'keys.view'
   | 'keys.manage'
+  | 'webhooks.view'
+  | 'webhooks.manage'
+  | 'events.view'
 
 export interface User {
   id: string
@@ -241,6 +244,57 @@ export interface Entry {
   reversible: boolean
   totals: EntryTotal[]
   lines: EntryLine[]
+}
+
+/**
+ * How far the read projection an answer comes from has come. A consumer builds it from the event log: complete means it
+ * showed every movement the ledger had at checkedAt; otherwise it shows every movement recorded before upToDate. While
+ * it is rebuilt from the start of the event log (rebuilding), it may be incomplete.
+ */
+export interface ProjectionFreshness {
+  status: 'ready' | 'rebuilding'
+  complete: boolean
+  upToDate: string
+  checkedAt: string
+}
+
+/** One line of an entry as a movement of its account, with the balance it left on the account's normal side (it may be negative). */
+export interface Movement {
+  entryId: string
+  lineNumber: number
+  entryKind: EntryKind
+  origin: Origin | null
+  reverses: string | null
+  side: Side
+  amount: number
+  currency: string
+  recordedAt: string
+  balanceAfter: number
+}
+
+/** A page of an account's movements, newest first, and how far their projection has come. */
+export interface MovementPage {
+  accountId: string
+  currency: string
+  normalSide: NormalSide
+  items: Movement[]
+  nextCursor: string | null
+  projection: ProjectionFreshness
+}
+
+/** What moved an account in a period: its balance before and after, on its normal side, and the period's totals. */
+export interface MovementSummary {
+  accountId: string
+  currency: string
+  normalSide: NormalSide
+  from: string | null
+  to: string
+  openingBalance: number
+  debits: number
+  credits: number
+  closingBalance: number
+  movements: number
+  projection: ProjectionFreshness
 }
 
 export type HoldStatus = 'active' | 'captured' | 'released' | 'expired'
@@ -901,4 +955,108 @@ export interface SimBankFault {
   kind: BankFaultKind
   mode: FaultMode
   updatedAt: string
+}
+
+/**
+ * A test receiver of the simulator for the ledger's webhook deliveries: url is the address to give the ledger, inside
+ * the stack. failNext is how many of the next deliveries it answers with 500, and slowNext how many it answers only
+ * after slowSeconds. It never shows its secret back.
+ */
+export interface SimWebhookReceiver {
+  name: string
+  url: string
+  secretSet: boolean
+  secretUpdatedAt: string | null
+  failNext: number
+  slowNext: number
+  slowSeconds: number
+  received: number
+  createdAt: string
+}
+
+/** A delivery a test receiver took, as it arrived. signatureValid is null when the receiver had no secret to check it with. */
+export interface SimWebhookReceived {
+  id: string
+  receiver: string
+  eventId: string | null
+  eventType: string | null
+  timestamp: string | null
+  signature: string | null
+  signatureValid: boolean | null
+  answeredStatus: number
+  delayedMs: number
+  receivedAt: string
+  body: string
+}
+
+export type WebhookStatus = 'active' | 'paused' | 'disabled'
+
+/** Who disabled a webhook: a member, or the ledger itself after failed deliveries in a row. */
+export type WebhookDisabledReason = 'by_member' | 'consecutive_failures'
+
+/**
+ * An address the organization's events are delivered to, each delivery signed with its secret. The API sends the secret
+ * only in the answer that creates the webhook or rotates its secret.
+ */
+export interface Webhook {
+  id: string
+  url: string
+  description: string
+  eventTypes: string[]
+  status: WebhookStatus
+  disabledReason: WebhookDisabledReason | null
+  statusChangedAt: string
+  statusChangedBy: string
+  consecutiveFailures: number
+  secretRotatedAt: string
+  createdAt: string
+  createdBy: string
+  secret?: string
+}
+
+/** An event type a webhook may take, with the version of its schema and the topic its events travel in. */
+export interface WebhookEventType {
+  type: string
+  version: number
+  topic: string
+}
+
+export type WebhookDeliveryStatus = 'pending' | 'delivered' | 'failed'
+
+export const WEBHOOK_DELIVERY_STATUSES: readonly WebhookDeliveryStatus[] = ['pending', 'delivered', 'failed']
+
+/** One event on its way to one webhook, tried again with growing waits until it is delivered or fails. */
+export interface WebhookDelivery {
+  id: string
+  eventId: string
+  eventType: string
+  eventOccurredAt: string
+  status: WebhookDeliveryStatus
+  attemptCount: number
+  nextAttemptAt: string | null
+  lastAttemptAt: string | null
+  deliveredAt: string | null
+  failedAt: string | null
+  resendRequestedAt: string | null
+  createdAt: string
+}
+
+export type WebhookAttemptOutcome = 'delivered' | 'http_error' | 'timeout' | 'connection_error'
+
+/** One try of a delivery: when it started, how long it took, what the receiver answered, and whether a member asked for it. */
+export interface WebhookAttempt {
+  number: number
+  startedAt: string
+  durationMs: number
+  statusCode: number | null
+  outcome: WebhookAttemptOutcome
+  error: string | null
+  manual: boolean
+}
+
+/** A delivery with its attempts and the event it carries. */
+export interface WebhookDeliveryDetail {
+  delivery: WebhookDelivery
+  attempts: WebhookAttempt[]
+  event: unknown
 }

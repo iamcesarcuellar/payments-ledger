@@ -32,3 +32,7 @@ logs is a single switch, `TELEMETRY_EXPORT_ENABLED`, which `make obs-up` turns o
 - Instrumentation covers what Spring observes (HTTP, JDBC through the proxy, Kafka later);
   anything else needs an explicit observation.
 - Turning the collector on or off recreates the Java containers so that they pick up the switch.
+- The switch turns the exporters on and off, never the tracing itself: spans are still made, and
+  their context still crosses HTTP and Kafka, when nothing collects them. Spring Boot's general
+  tracing-export flag also turns propagation off, so it stays on and only the OTLP exporter follows
+  the switch.

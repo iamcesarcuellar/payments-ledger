@@ -114,16 +114,31 @@ public class PayoutRepository {
     }
 
     /**
-     * The organization's payouts that wait for a batch and were requested at or before {@code until}, oldest first, at
-     * most {@code limit}, locked: a payout being cancelled is waited for and then left out, as cancelled.
+     * The organization's payouts that wait for a batch, as one statement sees them: those whose request has committed,
+     * oldest first. Nothing is locked; a cut locks them afterwards, a batch at a time.
      */
-    public List<Payout> lockRequested(UUID organizationId, Instant until, int limit) {
-        return jdbc.sql(SELECT + """
-                        WHERE organization_id = :organizationId AND status = 'requested' AND requested_at <= :until
-                        ORDER BY id LIMIT :limit FOR UPDATE""")
+    public List<UUID> requestedIds(UUID organizationId) {
+        return jdbc.sql("""
+                        SELECT id FROM payouts.payouts WHERE organization_id = :organizationId AND status = 'requested'
+                        ORDER BY id""")
                 .param("organizationId", organizationId)
-                .param("until", PayoutsSql.timestamp(until))
-                .param("limit", limit)
+                .query(UUID.class)
+                .list();
+    }
+
+    /**
+     * Those of the chosen payouts that still wait for a batch, oldest first, locked: a payout being cancelled is waited
+     * for and then left out, as cancelled; one another cut took is left out, as batched.
+     */
+    public List<Payout> lockRequested(UUID organizationId, List<UUID> chosen) {
+        if (chosen.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql(SELECT + """
+                        WHERE organization_id = :organizationId AND id IN (:ids) AND status = 'requested'
+                        ORDER BY id FOR UPDATE""")
+                .param("organizationId", organizationId)
+                .param("ids", List.copyOf(chosen))
                 .query(MAPPER)
                 .list();
     }

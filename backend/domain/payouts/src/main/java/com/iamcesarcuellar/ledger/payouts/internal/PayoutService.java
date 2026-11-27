@@ -66,13 +66,15 @@ public class PayoutService {
     private final SystemAccounts systemAccounts;
     private final Ledger ledger;
     private final PayoutsMetrics metrics;
+    private final PayoutEvents events;
     private final PayoutsProperties properties;
     private final ObservationRegistry observations;
     private final Clock clock;
 
     public PayoutService(PayoutRepository payouts, DestinationRepository destinations, BatchRepository batches,
             BankFileRepository files, WalletDirectory wallets, SystemAccounts systemAccounts, Ledger ledger,
-            PayoutsMetrics metrics, PayoutsProperties properties, ObservationRegistry observations, Clock clock) {
+            PayoutsMetrics metrics, PayoutEvents events, PayoutsProperties properties, ObservationRegistry observations,
+            Clock clock) {
         this.payouts = payouts;
         this.destinations = destinations;
         this.batches = batches;
@@ -81,6 +83,7 @@ public class PayoutService {
         this.systemAccounts = systemAccounts;
         this.ledger = ledger;
         this.metrics = metrics;
+        this.events = events;
         this.properties = properties;
         this.observations = observations;
         this.clock = clock;
@@ -124,6 +127,7 @@ public class PayoutService {
                             request.amount(), "COP", PayoutStatus.REQUESTED, null, null, requestKey, active.userId(), now, null,
                             null, null, null, null, null, null, null, null, null, null, entry.id(), null, null, null, null);
                     payouts.insert(payout);
+                    events.changed(payout, PayoutStatus.REQUESTED, null, null, null, null, entry.id());
                     metrics.step(PayoutStatus.REQUESTED, null);
                     return new PayoutDetail(payout, wallet, destination, null, List.of(), null);
                 });
@@ -154,6 +158,7 @@ public class PayoutService {
                                 "COP"),
                         new NewLine(back.accountId(), Side.CREDIT, payout.amount(), "COP"))));
         payouts.cancelled(payout.id(), active.userId(), entry.id(), back.creditedTo(), now);
+        events.changed(payout, PayoutStatus.CANCELLED, null, null, null, back.creditedTo(), entry.id());
         metrics.step(PayoutStatus.CANCELLED, null);
         return detail(organizationId, payouts.find(organizationId, payoutId).orElseThrow());
     }

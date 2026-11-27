@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/payment.unapplied.v1.json",
+  "title": "payment.unapplied, version 1",
+  "description": "The rail settled the payment, but its wallet no longer took it: its entry credited account 2600 (incoming payments to return), where it waits to be returned. Topic ledger.payments.v1, keyed by the account of the payment's wallet.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "payment.unapplied" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/payment",
+          "properties": {
+            "status": { "const": "unapplied" }
+          }
+        }
+      }
+    }
+  ]
+}

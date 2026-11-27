@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/payout.returned.v1.json",
+  "title": "payout.returned, version 1",
+  "description": "The bank returned a payout it had paid, with its reason: its money came back from account 1200 to the wallet, or to account 2700 when the wallet no longer took entries. Topic ledger.payouts.v1, keyed by the account of the payout's wallet.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "payout.returned" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/payout",
+          "properties": {
+            "status": { "const": "returned" }
+          }
+        }
+      }
+    }
+  ]
+}

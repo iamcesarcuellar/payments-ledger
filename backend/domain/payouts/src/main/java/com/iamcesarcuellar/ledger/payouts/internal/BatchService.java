@@ -31,12 +31,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Batches of payouts (ADR 61). A cut takes the organization's requested payouts in order of arrival, up to the size of
- * a batch, and writes each batch with its file, built once and kept with its SHA-256: downloading a batch's file always
- * gives the same bytes. The rest go into further batches of the same cut; a payout requested after the cut began waits
- * for the next one; with nothing requested no batch is made. Each batch is one short transaction that locks, in order,
- * the organization's batch counter and the payouts it takes (ADR 66), so that requesting or cancelling while a cut runs
- * neither duplicates nor loses a payout, and never leaves a cancelled payout in a batch.
+ * Batches of payouts (ADR 61, 72). A cut takes the organization's requested payouts that it sees when it begins (those
+ * whose request has committed by then), in order of arrival, and makes one batch of them; only when they are more than
+ * the size of a batch does it make more, each of at most that size. A payout whose request commits after the cut began
+ * waits for the next one, however close it came; with nothing requested no batch is made. Each batch is written with its
+ * file, built once and kept with its SHA-256: downloading a batch's file always gives the same bytes. Each batch is one
+ * short transaction that locks, in order, the organization's batch counter and the payouts it takes (ADR 66), so that
+ * requesting or cancelling while a cut runs neither duplicates nor loses a payout, and never leaves a cancelled payout in
+ * a batch.
  */
 @Service
 public class BatchService {
@@ -59,6 +61,7 @@ public class BatchService {
     private final RailParticipants participants;
     private final PayoutBank bank;
     private final PayoutsMetrics metrics;
+    private final PayoutEvents events;
     private final PayoutsProperties properties;
     private final ObservationRegistry observations;
     private final TransactionTemplate transactions;
@@ -66,7 +69,7 @@ public class BatchService {
 
     public BatchService(BatchRepository batches, PayoutRepository payouts, DestinationRepository destinations,
             BankFileRepository files, PayoutService payoutService, RailParticipants participants, PayoutBank bank,
-            PayoutsMetrics metrics, PayoutsProperties properties, ObservationRegistry observations,
+            PayoutsMetrics metrics, PayoutEvents events, PayoutsProperties properties, ObservationRegistry observations,
             PlatformTransactionManager transactionManager, Clock clock) {
         this.batches = batches;
         this.payouts = payouts;
@@ -76,6 +79,7 @@ public class BatchService {
         this.participants = participants;
         this.bank = bank;
         this.metrics = metrics;
+        this.events = events;
         this.properties = properties;
         this.observations = observations;
         this.transactions = new TransactionTemplate(transactionManager);
@@ -89,8 +93,9 @@ public class BatchService {
     }
 
     /**
-     * Cuts the organization's requested payouts into batches: those requested up to now, oldest first, in batches of at
-     * most {@code batchSize}. The organization's participant in the simulator is learnt first, outside any transaction.
+     * Cuts the organization's requested payouts into batches: those it sees requested now, read once, oldest first, in one
+     * batch, or in batches of at most {@code batchSize} when they are more. The organization's participant in the simulator
+     * is learnt first, outside any transaction.
      */
     public List<Batch> cut(UUID organizationId, Cutoff cutoff, UUID closedBy) {
         return Observation.createNotStarted("ledger.payouts.batches.cut", observations)
@@ -98,23 +103,28 @@ public class BatchService {
                 .lowCardinalityKeyValue("cutoff", cutoff.code())
                 .observe(() -> {
                     String participantId = participants.ensureEnrolled(organizationId);
-                    Instant until = clock.instant();
+                    // One reading of what is requested: what commits after it waits for the next cut (ADR 72).
+                    List<UUID> seen = payouts.requestedIds(organizationId);
                     List<Batch> made = new ArrayList<>();
-                    while (true) {
-                        Batch batch = transactions.execute(status -> one(organizationId, cutoff, closedBy, participantId, until));
-                        if (batch == null) {
-                            return made;
+                    for (int from = 0; from < seen.size(); from += properties.batchSize()) {
+                        List<UUID> chunk = seen.subList(from, Math.min(seen.size(), from + properties.batchSize()));
+                        Batch batch = transactions.execute(status -> one(organizationId, cutoff, closedBy, participantId, chunk));
+                        if (batch != null) {
+                            made.add(batch);
                         }
-                        made.add(batch);
                     }
+                    return made;
                 });
     }
 
-    /** One batch of the cut, in a transaction of its own; null when no requested payout is left. */
-    private Batch one(UUID organizationId, Cutoff cutoff, UUID closedBy, String participantId, Instant until) {
+    /**
+     * One batch of the cut, in a transaction of its own, with those of {@code chosen} that are still requested once
+     * locked; null when none is (all of them were cancelled meanwhile, or another cut took them).
+     */
+    private Batch one(UUID organizationId, Cutoff cutoff, UUID closedBy, String participantId, List<UUID> chosen) {
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         int last = batches.lockCounter(organizationId, now);
-        List<Payout> taken = payouts.lockRequested(organizationId, until, properties.batchSize());
+        List<Payout> taken = payouts.lockRequested(organizationId, chosen);
         if (taken.isEmpty()) {
             return null;
         }
@@ -139,8 +149,10 @@ public class BatchService {
                 null, null, null, null, 0, null);
         batches.insert(batch, file.content());
         batches.advanceCounter(organizationId, number, now);
-        for (PayoutToPay payout : toPay) {
+        for (int index = 0; index < toPay.size(); index++) {
+            PayoutToPay payout = toPay.get(index);
             payouts.batched(payout.payoutId(), batchId, payout.position(), now);
+            events.changed(taken.get(index), PayoutStatus.BATCHED, batchId, payout.position(), null, null, null);
             metrics.step(PayoutStatus.BATCHED, null);
         }
         files.ensureCursor(organizationId, participantId, now);
@@ -165,10 +177,13 @@ public class BatchService {
                 files.filesAbout(batchId));
     }
 
-    /** The batch's file, the same bytes every time, with the batch it belongs to. */
+    /**
+     * The batch's file, the same bytes every time, with the batch it belongs to. It carries the holders' documents and
+     * bank account numbers, so it asks for the permission that closes batches, not the one that only reads them.
+     */
     @Transactional(readOnly = true)
     public Download file(ActiveOrganization active, UUID batchId) {
-        active.require(Permission.PAYOUTS_VIEW);
+        active.require(Permission.PAYOUT_BATCHES_CLOSE);
         UUID organizationId = active.organizationId();
         Batch batch = batches.find(organizationId, batchId).orElseThrow(PayoutsProblems::batchNotFound);
         return new Download(batch, batches.file(organizationId, batchId).orElseThrow());

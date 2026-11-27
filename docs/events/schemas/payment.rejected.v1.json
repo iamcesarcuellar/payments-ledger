@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/payment.rejected.v1.json",
+  "title": "payment.rejected, version 1",
+  "description": "The ledger rejected the rail's order of an incoming payment, with its reason; nothing moved. Topic ledger.payments.v1, keyed by the account of the payment's wallet, or by the payment's own identifier when no wallet was found.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "payment.rejected" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/payment",
+          "properties": {
+            "status": { "const": "rejected" }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,415 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/bodies.v1.json",
+  "title": "Event bodies, version 1",
+  "description": "The bodies of the events of version 1, one per family, referenced by the schema of each type. A body is its record as it is after the change the event tells. It carries identifiers, statuses, reasons and amounts in integers of the currency's minor unit; never a person's name, an identity document, a bank account number or a description. Bodies accept members they do not describe: consumers ignore what they do not know.",
+  "$defs": {
+    "uuid": {
+      "$ref": "envelope.v1.json#/$defs/uuid"
+    },
+    "uuidOrNull": {
+      "anyOf": [
+        { "$ref": "envelope.v1.json#/$defs/uuid" },
+        { "type": "null" }
+      ]
+    },
+    "instant": {
+      "$ref": "envelope.v1.json#/$defs/instant"
+    },
+    "instantOrNull": {
+      "anyOf": [
+        { "$ref": "envelope.v1.json#/$defs/instant" },
+        { "type": "null" }
+      ]
+    },
+    "currency": {
+      "description": "An ISO 4217 currency code: COP or USD today.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "origin": {
+      "description": "The operation a record comes from, named by its type and its identifier in the module that owns it; null when it comes from none.",
+      "type": ["object", "null"],
+      "required": ["type", "id"],
+      "properties": {
+        "type": {
+          "description": "The operation's type. Today: hold, incoming_payment, payment_return, payment_refund and payout.",
+          "type": "string",
+          "pattern": "^[a-z]+(_[a-z]+)*$"
+        },
+        "id": {
+          "description": "The operation's identifier.",
+          "$ref": "#/$defs/uuid"
+        }
+      },
+      "additionalProperties": true
+    },
+    "movement": {
+      "title": "Body of movement.recorded",
+      "description": "One line of a journal entry: the movement of one account, which is the event's key.",
+      "type": "object",
+      "required": ["entryId", "lineNumber", "lineCount", "accountId", "side", "amount", "currency", "entryKind", "origin",
+        "reverses", "recordedAt"],
+      "properties": {
+        "entryId": {
+          "description": "The journal entry; its identifier is time-ordered and carries recordedAt.",
+          "$ref": "#/$defs/uuid"
+        },
+        "lineNumber": {
+          "description": "The line's number in its entry, from 1.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "lineCount": {
+          "description": "How many lines the entry has; each line has an event of its own.",
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 100
+        },
+        "accountId": {
+          "description": "The posting account the line moves: the event's key.",
+          "$ref": "#/$defs/uuid"
+        },
+        "side": {
+          "description": "The side of the account the line is on.",
+          "enum": ["debit", "credit"]
+        },
+        "amount": {
+          "description": "A positive integer of the currency's minor unit.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999999999999999
+        },
+        "currency": {
+          "$ref": "#/$defs/currency"
+        },
+        "entryKind": {
+          "description": "Why the entry exists. Today: manual, reversal, hold_capture, incoming_payment, payment_return, payout_request, payout_cancellation, payout_settlement, payout_rejection and payout_return.",
+          "type": "string",
+          "pattern": "^[a-z]+(_[a-z]+)*$"
+        },
+        "origin": {
+          "description": "The operation the entry comes from: the captured hold for hold_capture, the payment, the return or the payout for the kinds of those operations; null for manual entries and reversals.",
+          "$ref": "#/$defs/origin"
+        },
+        "reverses": {
+          "description": "The entry a reversal undoes; null for every other kind.",
+          "$ref": "#/$defs/uuidOrNull"
+        },
+        "recordedAt": {
+          "description": "When the entry was recorded.",
+          "$ref": "#/$defs/instant"
+        }
+      },
+      "additionalProperties": true
+    },
+    "hold": {
+      "title": "Body of the hold events",
+      "description": "A hold as it is after the change the event tells. Its key is the held account. The hold's description is left out: it may name people.",
+      "type": "object",
+      "required": ["holdId", "accountId", "status", "amount", "currency", "createdAt", "expiresAt", "origin", "capturedAmount",
+        "releasedAmount", "captureEntryId", "resolvedAt"],
+      "properties": {
+        "holdId": {
+          "description": "The hold.",
+          "$ref": "#/$defs/uuid"
+        },
+        "accountId": {
+          "description": "The held account: the event's key.",
+          "$ref": "#/$defs/uuid"
+        },
+        "status": {
+          "description": "The hold's status after the change.",
+          "enum": ["active", "captured", "released", "expired"]
+        },
+        "amount": {
+          "description": "What the hold set aside, in minor units.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "currency": {
+          "$ref": "#/$defs/currency"
+        },
+        "createdAt": {
+          "description": "When the hold was placed.",
+          "$ref": "#/$defs/instant"
+        },
+        "expiresAt": {
+          "description": "When the hold expires if it is still active.",
+          "$ref": "#/$defs/instant"
+        },
+        "origin": {
+          "description": "The operation that placed the hold: a payment's release schedule (incoming_payment), a return (payment_return) or a refund (payment_refund); null for a hold placed by hand.",
+          "$ref": "#/$defs/origin"
+        },
+        "capturedAmount": {
+          "description": "What a capture took out of the account; zero otherwise.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "releasedAmount": {
+          "description": "What became available again; zero while the hold is active.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "captureEntryId": {
+          "description": "The entry of the capture; null unless the hold was captured.",
+          "$ref": "#/$defs/uuidOrNull"
+        },
+        "resolvedAt": {
+          "description": "When the hold was captured, released or expired; null while it is active.",
+          "$ref": "#/$defs/instantOrNull"
+        }
+      },
+      "additionalProperties": true
+    },
+    "payment": {
+      "title": "Body of the payment events",
+      "description": "An incoming payment of the instant-payment rail as it is after the change the event tells. Its key is the account of its wallet, or the payment's own identifier when it was rejected before any wallet was found. Nothing about the payer is part of it.",
+      "type": "object",
+      "required": ["paymentId", "walletId", "accountId", "status", "reason", "amount", "currency", "railTransactionId", "entryId",
+        "netAmount", "chargesAmount", "availableAt", "releaseHoldId", "returnId"],
+      "properties": {
+        "paymentId": {
+          "description": "The payment.",
+          "$ref": "#/$defs/uuid"
+        },
+        "walletId": {
+          "description": "The wallet the payment is for; null when it was rejected before any wallet was found.",
+          "$ref": "#/$defs/uuidOrNull"
+        },
+        "accountId": {
+          "description": "The ledger account of that wallet: the event's key. Null with walletId.",
+          "$ref": "#/$defs/uuidOrNull"
+        },
+        "status": {
+          "description": "The payment's status after the change.",
+          "enum": ["accepted", "rejected", "completed", "unapplied", "failed", "returned"]
+        },
+        "reason": {
+          "description": "The ISO 20022 external status reason code of a rejection or a failure (AC03, AC04, AM02, AM03, AM05, AB05, AB06, MS03), or null.",
+          "type": ["string", "null"],
+          "pattern": "^[A-Z0-9]{4}$"
+        },
+        "amount": {
+          "description": "The order's amount in minor units, as the rail sent it (a rejected order may carry one out of range), or null.",
+          "type": ["integer", "null"]
+        },
+        "currency": {
+          "description": "The order's currency, as the rail sent it.",
+          "type": "string"
+        },
+        "railTransactionId": {
+          "description": "The rail's identifier of the transfer, unique in the organization.",
+          "type": "string"
+        },
+        "entryId": {
+          "description": "The entry that credited the payment, to its wallet or to account 2600; null until then.",
+          "$ref": "#/$defs/uuidOrNull"
+        },
+        "netAmount": {
+          "description": "What the wallet kept after the charges, in minor units, or null.",
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "chargesAmount": {
+          "description": "What the payment was charged, in minor units: the fee, the VAT on the fee and the withholdings; or null.",
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "availableAt": {
+          "description": "When the net is available in the wallet, or null.",
+          "$ref": "#/$defs/instantOrNull"
+        },
+        "releaseHoldId": {
+          "description": "The hold that keeps the net apart until availableAt; null when nothing is set apart.",
+          "$ref": "#/$defs/uuidOrNull"
+        },
+        "returnId": {
+          "description": "The return that gave the payment back; null unless it was returned.",
+          "$ref": "#/$defs/uuidOrNull"
+        }
+      },
+      "additionalProperties": true
+    },
+    "paymentReturn": {
+      "title": "Body of the return events",
+      "description": "A return, which gives a whole payment back to its payer through the rail and undoes its charges, as it is after the change the event tells. Its key is the account of the payment's wallet.",
+      "type": "object",
+      "required": ["returnId", "paymentId", "walletId", "accountId", "status", "reason", "rejectionReason", "amount", "currency",
+        "chargesAmount", "holdId", "entryId", "chargesEntryId"],
+      "properties": {
+        "returnId": {
+          "description": "The return.",
+          "$ref": "#/$defs/uuid"
+        },
+        "paymentId": {
+          "description": "The payment it gives back.",
+          "$ref": "#/$defs/uuid"
+        },
+        "walletId": {
+          "description": "The payment's wallet.",
+          "$ref": "#/$defs/uuidOrNull"
+        },
+        "accountId": {
+          "description": "The ledger account of that wallet: the event's key.",
+          "$ref": "#/$defs/uuidOrNull"
+        },
+        "status": {
+          "description": "The return's status after the change.",
+          "enum": ["pending", "completed", "rejected"]
+        },
+        "reason": {
+          "description": "Why the payment goes back. Today: requested_by_holder, not_recognized, duplicate_payment, suspected_fraud, wallet_closed and other.",
+          "type": "string",
+          "pattern": "^[a-z]+(_[a-z]+)*$"
+        },
+        "rejectionReason": {
+          "description": "Why the rail rejected the return; null otherwise.",
+          "type": ["string", "null"]
+        },
+        "amount": {
+          "description": "The payment's whole amount, in minor units.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "currency": {
+          "$ref": "#/$defs/currency"
+        },
+        "chargesAmount": {
+          "description": "What the organization gives back of the charges (the fee, its VAT and the withholdings): the amount minus the wallet's net; zero when there were none.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "holdId": {
+          "description": "The hold that sets the wallet's net apart until the rail answers; null when the net is zero or the payment was unapplied.",
+          "$ref": "#/$defs/uuidOrNull"
+        },
+        "entryId": {
+          "description": "The entry that sends the money to the rail: the capture of the hold, or the entry from account 2600 for an unapplied payment; null while pending or when there was nothing to capture.",
+          "$ref": "#/$defs/uuidOrNull"
+        },
+        "chargesEntryId": {
+          "description": "The entry that undoes the charges; null while pending or when there were none.",
+          "$ref": "#/$defs/uuidOrNull"
+        }
+      },
+      "additionalProperties": true
+    },
+    "refund": {
+      "title": "Body of the refund events",
+      "description": "A refund, which gives part or all of a completed payment back to its payer through the rail and keeps the charges, as it is after the change the event tells. Its key is the account of the payment's wallet.",
+      "type": "object",
+      "required": ["refundId", "paymentId", "walletId", "accountId", "status", "reason", "rejectionReason", "amount", "currency",
+        "holdId", "entryId"],
+      "properties": {
+        "refundId": {
+          "description": "The refund.",
+          "$ref": "#/$defs/uuid"
+        },
+        "paymentId": {
+          "description": "The payment it refunds.",
+          "$ref": "#/$defs/uuid"
+        },
+        "walletId": {
+          "description": "The payment's wallet, where the money comes from.",
+          "$ref": "#/$defs/uuid"
+        },
+        "accountId": {
+          "description": "The ledger account of that wallet: the event's key.",
+          "$ref": "#/$defs/uuid"
+        },
+        "status": {
+          "description": "The refund's status after the change.",
+          "enum": ["pending", "completed", "rejected"]
+        },
+        "reason": {
+          "description": "Why the money goes back. Today: requested_by_payer, goods_returned, order_cancelled, overpayment and other.",
+          "type": "string",
+          "pattern": "^[a-z]+(_[a-z]+)*$"
+        },
+        "rejectionReason": {
+          "description": "Why the rail rejected the refund; null otherwise.",
+          "type": ["string", "null"]
+        },
+        "amount": {
+          "description": "What is refunded, in minor units.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "currency": {
+          "$ref": "#/$defs/currency"
+        },
+        "holdId": {
+          "description": "The hold that sets the amount apart in the wallet until the rail answers.",
+          "$ref": "#/$defs/uuid"
+        },
+        "entryId": {
+          "description": "The capture of that hold into the rail's clearing account; null until the refund is completed.",
+          "$ref": "#/$defs/uuidOrNull"
+        }
+      },
+      "additionalProperties": true
+    },
+    "payout": {
+      "title": "Body of the payout events",
+      "description": "A payout from a wallet to a bank account, through the batches of the simulated bank, as it is after the change the event tells. Its key is the account of its wallet. The destination is named by its identifier only: never its holder, document or account number.",
+      "type": "object",
+      "required": ["payoutId", "walletId", "accountId", "destinationId", "status", "amount", "currency", "batchId", "batchPosition",
+        "reason", "creditedTo", "entryId"],
+      "properties": {
+        "payoutId": {
+          "description": "The payout.",
+          "$ref": "#/$defs/uuid"
+        },
+        "walletId": {
+          "description": "The wallet the money leaves.",
+          "$ref": "#/$defs/uuid"
+        },
+        "accountId": {
+          "description": "The ledger account of that wallet: the event's key.",
+          "$ref": "#/$defs/uuid"
+        },
+        "destinationId": {
+          "description": "The bank account the money goes to, by the destination's own identifier; never its account number.",
+          "$ref": "#/$defs/uuid"
+        },
+        "status": {
+          "description": "The payout's status after the change.",
+          "enum": ["requested", "cancelled", "batched", "sent", "paid", "rejected", "returned"]
+        },
+        "amount": {
+          "description": "The payout's amount, in minor units.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "currency": {
+          "$ref": "#/$defs/currency"
+        },
+        "batchId": {
+          "description": "The batch that carries the payout; null until it is batched.",
+          "$ref": "#/$defs/uuidOrNull"
+        },
+        "batchPosition": {
+          "description": "The payout's position in its batch's file; null until it is batched.",
+          "type": ["integer", "null"]
+        },
+        "reason": {
+          "description": "The bank's reason for a rejection or a return, an ISO 20022 external code (AC01, AC04, AC06, AM04, RC01, MS03); null otherwise.",
+          "type": ["string", "null"],
+          "pattern": "^[A-Z0-9]{4}$"
+        },
+        "creditedTo": {
+          "description": "Where a cancellation, a rejection or a return put the money: the wallet, or account 2700 (payouts_to_return) when the wallet no longer took entries; null until then.",
+          "enum": [null, "wallet", "payouts_to_return"]
+        },
+        "entryId": {
+          "description": "The entry of this step when the step moves money (requested, cancelled, paid, rejected, returned); null for batched and sent.",
+          "$ref": "#/$defs/uuidOrNull"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

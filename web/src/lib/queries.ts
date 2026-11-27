@@ -14,6 +14,8 @@ import type {
   Me,
   Member,
   MerchantPricing,
+  MovementPage,
+  MovementSummary,
   Page,
   Payment,
   PaymentRefund,
@@ -36,8 +38,15 @@ import type {
   SimPosition,
   SimReturn,
   SimTransfer,
+  SimWebhookReceived,
+  SimWebhookReceiver,
   Wallet,
   WalletKey,
+  Webhook,
+  WebhookDelivery,
+  WebhookDeliveryDetail,
+  WebhookDeliveryStatus,
+  WebhookEventType,
   WithholdingSummary,
 } from './types'
 import { simulator } from './simulator'
@@ -118,6 +127,18 @@ export const queryKeys = {
   /** Under the wallet: giving the holder's document changes what its summary answers. */
   withholdingSummary: (organizationId: string, walletId: string, year: number) =>
     ['organization', organizationId, 'wallets', walletId, 'withholding-summaries', year] as const,
+  /** Under the account, and so under the accounts: whatever refreshes the accounts refreshes their movements too. */
+  accountMovements: (organizationId: string, accountId: string) =>
+    ['organization', organizationId, 'accounts', accountId, 'movements'] as const,
+  webhooks: (organizationId: string) => ['organization', organizationId, 'webhooks'] as const,
+  webhookList: (organizationId: string) => ['organization', organizationId, 'webhooks', 'list'] as const,
+  webhookEventTypes: (organizationId: string) => ['organization', organizationId, 'webhooks', 'event-types'] as const,
+  webhook: (organizationId: string, webhookId: string) => ['organization', organizationId, 'webhooks', webhookId] as const,
+  /** Under the webhook: a change of its status refreshes its deliveries, which it may have ended. */
+  webhookDeliveries: (organizationId: string, webhookId: string) =>
+    ['organization', organizationId, 'webhooks', webhookId, 'deliveries'] as const,
+  webhookDelivery: (organizationId: string, webhookId: string, deliveryId: string) =>
+    ['organization', organizationId, 'webhooks', webhookId, 'deliveries', deliveryId] as const,
   simulator: ['simulator'] as const,
 }
 
@@ -229,6 +250,57 @@ export function useAccount(organizationId: string, accountId: string) {
     queryKey: [...queryKeys.accounts(organizationId), accountId] as const,
     queryFn: () => api<Account>(`/accounts/${encodeURIComponent(accountId)}`, { organizationId }),
     enabled: accountId !== '',
+  })
+}
+
+/** A period of an account's movements. Dates are days of the reader's calendar (YYYY-MM-DD); "to" is inclusive; empty is no bound. */
+export interface MovementPeriod {
+  from: string
+  to: string
+}
+
+const MOVEMENT_PAGE_SIZE = 50
+
+/** The period as the API filters on it: the instant its first day starts, and the instant after its last day ends. */
+function periodParams(period: MovementPeriod): URLSearchParams {
+  const params = new URLSearchParams()
+  if (period.from !== '') params.set('from', startOfDay(period.from))
+  if (period.to !== '') params.set('to', startOfDay(period.to, 1))
+  return params
+}
+
+/**
+ * An account's movements in a period, newest first, one page at a time. They come from a projection that keeps moving
+ * behind the ledger, so they are asked again every 10 seconds.
+ */
+export function useAccountMovements(organizationId: string, accountId: string, period: MovementPeriod, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.accountMovements(organizationId, accountId), 'list', period] as const,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const params = periodParams(period)
+      params.set('limit', String(MOVEMENT_PAGE_SIZE))
+      if (pageParam !== null) params.set('cursor', pageParam)
+      return api<MovementPage>(`/accounts/${encodeURIComponent(accountId)}/movements?${params.toString()}`, { organizationId })
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    refetchInterval: 10_000,
+    enabled: enabled && accountId !== '',
+  })
+}
+
+/** What moved an account in a period: its opening and closing balances, its debits and credits, and how many movements. */
+export function useMovementSummary(organizationId: string, accountId: string, period: MovementPeriod, enabled = true) {
+  return useQuery({
+    queryKey: [...queryKeys.accountMovements(organizationId, accountId), 'summary', period] as const,
+    queryFn: () => {
+      const query = periodParams(period).toString()
+      return api<MovementSummary>(`/accounts/${encodeURIComponent(accountId)}/movements/summary${query === '' ? '' : `?${query}`}`, {
+        organizationId,
+      })
+    },
+    refetchInterval: 10_000,
+    enabled: enabled && accountId !== '',
   })
 }
 
@@ -497,5 +569,85 @@ export function useSimulatorBankFaults() {
   return useQuery({
     queryKey: [...queryKeys.simulator, 'bank', 'faults'] as const,
     queryFn: () => simulator<Items<SimBankFault>>('/bank/faults'),
+  })
+}
+
+const DELIVERY_PAGE_SIZE = 50
+const RECEIVED_LIMIT = 50
+
+/** The organization's webhooks. */
+export function useWebhooks(organizationId: string) {
+  return useQuery({
+    queryKey: queryKeys.webhookList(organizationId),
+    queryFn: () => api<Items<Webhook>>('/webhooks', { organizationId }),
+  })
+}
+
+/** The event types a webhook may take; they change only with the ledger's version. */
+export function useWebhookEventTypes(organizationId: string) {
+  return useQuery({
+    queryKey: queryKeys.webhookEventTypes(organizationId),
+    queryFn: () => api<Items<WebhookEventType>>('/webhooks/event-types', { organizationId }),
+    staleTime: Infinity,
+  })
+}
+
+/** One webhook, asked again every 10 seconds: failed deliveries move its count of failures in a row, and may disable it. */
+export function useWebhook(organizationId: string, webhookId: string) {
+  return useQuery({
+    queryKey: queryKeys.webhook(organizationId, webhookId),
+    queryFn: () => api<Webhook>(`/webhooks/${encodeURIComponent(webhookId)}`, { organizationId }),
+    refetchInterval: 10_000,
+  })
+}
+
+/** A webhook's deliveries newest first, one page at a time; asked again every 5 seconds while one of them is pending. */
+export function useWebhookDeliveries(organizationId: string, webhookId: string, status: WebhookDeliveryStatus | '') {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.webhookDeliveries(organizationId, webhookId), 'list', status] as const,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: String(DELIVERY_PAGE_SIZE) })
+      if (status !== '') params.set('status', status)
+      if (pageParam !== null) params.set('cursor', pageParam)
+      return api<Page<WebhookDelivery>>(`/webhooks/${encodeURIComponent(webhookId)}/deliveries?${params.toString()}`, { organizationId })
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    refetchInterval: (query) =>
+      (query.state.data?.pages ?? []).some((page) => page.items.some((delivery) => delivery.status === 'pending')) ? 5000 : false,
+  })
+}
+
+/** One delivery with its attempts and its event; asked again every 5 seconds while it is pending. */
+export function useWebhookDelivery(organizationId: string, webhookId: string, deliveryId: string) {
+  return useQuery({
+    queryKey: queryKeys.webhookDelivery(organizationId, webhookId, deliveryId),
+    queryFn: () =>
+      api<WebhookDeliveryDetail>(`/webhooks/${encodeURIComponent(webhookId)}/deliveries/${encodeURIComponent(deliveryId)}`, {
+        organizationId,
+      }),
+    refetchInterval: (query) => (query.state.data?.delivery.status === 'pending' ? 5000 : false),
+  })
+}
+
+/** The simulator's webhook test receivers, asked again every few seconds: their counts and faults move with each delivery. */
+export function useSimulatorWebhookReceivers() {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'webhook-receivers'] as const,
+    queryFn: () => simulator<Items<SimWebhookReceiver>>('/webhook-receivers'),
+    refetchInterval: 3000,
+  })
+}
+
+/** What the test receivers took, newest first, of one receiver or of all of them (an empty name); asked again every 3 seconds. */
+export function useSimulatorWebhookReceived(receiver: string) {
+  return useQuery({
+    queryKey: [...queryKeys.simulator, 'webhook-receivers', 'received', receiver] as const,
+    queryFn: () => {
+      const params = new URLSearchParams({ limit: String(RECEIVED_LIMIT) })
+      if (receiver !== '') params.set('receiver', receiver)
+      return simulator<Items<SimWebhookReceived>>(`/webhook-receivers/received?${params.toString()}`)
+    },
+    refetchInterval: 3000,
   })
 }

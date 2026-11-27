@@ -117,6 +117,8 @@ services:
       LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
       # The simulated bank of payouts lives in the simulator (ADR 67).
       LEDGER_PAYOUTS_BANK_URL: http://simulator:8080
+      # Where the relay publishes the outbox. The API does not wait for Kafka to start, nor to answer (ADR 75).
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     ports:
       - "127.0.0.1:8700:8080"
     healthcheck: *java-healthcheck
@@ -144,6 +146,8 @@ services:
       LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
       LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
       LEDGER_PAYOUTS_BANK_URL: http://simulator:8080
+      # The drill faults of the consumers may be switched on in the local stack only (ADR 83).
+      LEDGER_EVENTS_DRILLS: "true"
     healthcheck: *java-healthcheck
 
   simulator:

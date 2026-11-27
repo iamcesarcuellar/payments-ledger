@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/payout.paid.v1.json",
+  "title": "payout.paid, version 1",
+  "description": "The bank paid the payout: its money moved from account 2300 to the payout bank's account, 1200. Topic ledger.payouts.v1, keyed by the account of the payout's wallet.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "payout.paid" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/payout",
+          "properties": {
+            "status": { "const": "paid" }
+          }
+        }
+      }
+    }
+  ]
+}

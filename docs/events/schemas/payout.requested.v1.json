@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/payout.requested.v1.json",
+  "title": "payout.requested, version 1",
+  "description": "A payout was requested: its amount left the wallet for account 2300 (payouts in transit) with an entry. Topic ledger.payouts.v1, keyed by the account of the payout's wallet.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "payout.requested" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/payout",
+          "properties": {
+            "status": { "const": "requested" }
+          }
+        }
+      }
+    }
+  ]
+}

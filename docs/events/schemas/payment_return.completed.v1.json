@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/events/schemas/payment_return.completed.v1.json",
+  "title": "payment_return.completed, version 1",
+  "description": "The rail settled the return: the whole amount went back to the payer and the payment's charges were undone. Topic ledger.payments.v1, keyed by the account of the payment's wallet.",
+  "allOf": [
+    { "$ref": "envelope.v1.json" },
+    {
+      "properties": {
+        "type": { "const": "payment_return.completed" },
+        "schemaVersion": { "const": 1 },
+        "data": {
+          "$ref": "bodies.v1.json#/$defs/paymentReturn",
+          "properties": {
+            "status": { "const": "completed" }
+          }
+        }
+      }
+    }
+  ]
+}

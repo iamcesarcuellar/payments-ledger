@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight, Ellipsis, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
 import { HeldAndAvailable } from '@/components/held-and-available'
 import { Money } from '@/components/money'
@@ -22,7 +23,10 @@ import { queryKeys, useAccounts } from '@/lib/queries'
 import type { Account, Organization } from '@/lib/types'
 import { NewAccountForm } from './new-account-form'
 
-/** The chart of accounts as a tree, with the balance of each posting account and the totals of each group. */
+/**
+ * The chart of accounts as a tree, with the balance of each posting account and the totals of each group. Each posting
+ * account opens its own page, with its movements.
+ */
 export function AccountsPage() {
   const { active } = useActiveOrganization()
   if (active === undefined) {
@@ -229,8 +233,12 @@ function AccountRow({
               {t('common.cancel')}
             </Button>
           </form>
+        ) : account.kind === 'group' ? (
+          <div className="font-medium text-neutral-900">{shownName}</div>
         ) : (
-          <div className={account.kind === 'group' ? 'font-medium text-neutral-900' : 'text-neutral-800'}>{shownName}</div>
+          <Link to={`/accounts/${account.id}`} className="text-accent-700 hover:underline">
+            {shownName}
+          </Link>
         )}
         {account.purpose !== null && WALLET_GROUP_PURPOSES.includes(account.purpose) && (
           <div className="text-xs text-neutral-500">{t('accounts.walletGroupHint')}</div>

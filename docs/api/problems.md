@@ -36,6 +36,8 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [payout-not-found](#payout-not-found) | 404 | No such payout in the organization |
 | [payout-destination-not-found](#payout-destination-not-found) | 404 | No such bank account among the wallet's destinations |
 | [payout-batch-not-found](#payout-batch-not-found) | 404 | No such payout batch in the organization |
+| [webhook-not-found](#webhook-not-found) | 404 | No such webhook destination in the organization |
+| [webhook-delivery-not-found](#webhook-delivery-not-found) | 404 | The webhook destination has no such delivery |
 | [rail-participant-not-found](#rail-participant-not-found) | 404 | Simulator: no such participant |
 | [rail-key-not-resolved](#rail-key-not-resolved) | 404 | Simulator: no active key of the directory has that type and value |
 | [rail-transfer-not-found](#rail-transfer-not-found) | 404 | Simulator: no such transfer |
@@ -44,6 +46,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [bank-file-not-found](#bank-file-not-found) | 404 | Simulator: no such file of the simulated bank |
 | [bank-batch-not-found](#bank-batch-not-found) | 404 | Simulator: the simulated bank received no such batch |
 | [bank-fault-not-found](#bank-fault-not-found) | 404 | Simulator: the simulated bank has no fault of that kind |
+| [webhook-receiver-not-found](#webhook-receiver-not-found) | 404 | Simulator: no webhook test receiver of that name |
 | [email-already-registered](#email-already-registered) | 409 | A user with that email exists |
 | [already-a-member](#already-a-member) | 409 | The user already belongs to the organization |
 | [last-owner](#last-owner) | 409 | The change would leave the organization without an owner |
@@ -75,6 +78,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [rail-message-rejected](#rail-message-rejected) | 409 | A settlement notice the ledger refuses |
 | [hold-from-operation](#hold-from-operation) | 409 | A hold that comes from an operation is resolved only by that operation |
 | [entry-from-operation](#entry-from-operation) | 409 | An entry an operation recorded is undone only by that operation |
+| [webhook-not-active](#webhook-not-active) | 409 | The webhook destination is paused or disabled for this action |
 | [rail-end-to-end-id-reused](#rail-end-to-end-id-reused) | 409 | Simulator: an end-to-end identifier used again with other content |
 | [rail-key-taken](#rail-key-taken) | 409 | Simulator: the key belongs to another account of the directory |
 | [bank-file-conflict](#bank-file-conflict) | 409 | Simulator: the simulated bank has a file with that message and other content |
@@ -114,6 +118,8 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [payout-destination-document-required](#payout-destination-document-required) | 422 | A destination needs the holder's identity document |
 | [payout-destination-inactive](#payout-destination-inactive) | 422 | The destination was deactivated |
 | [payout-amount-out-of-range](#payout-amount-out-of-range) | 422 | A payout is from COP 1,000 to COP 50,000,000 |
+| [webhook-url-invalid](#webhook-url-invalid) | 422 | A webhook destination is an absolute http or https URL |
+| [webhook-event-type-not-offered](#webhook-event-type-not-offered) | 422 | Webhooks take the events of payments, returns, refunds and payouts only |
 | [rail-qr-code-invalid](#rail-qr-code-invalid) | 422 | Simulator: the content is not a payable QR code of the simulated rail |
 | [internal-error](#internal-error) | 500 | An unexpected failure, logged on the server |
 | [rail-unavailable](#rail-unavailable) | 503 | The rail did not answer; the ledger settles the operation with it on its own |
@@ -674,6 +680,37 @@ On the simulated bank's endpoints: the bank received no batch with that message 
 ### bank-fault-not-found
 
 The simulated bank's own API: its faults are `late_report`, `duplicate_report`, `lost_report` and `return_paid`.
+
+### webhook-not-found
+
+No webhook destination with that identifier exists in the organization.
+
+### webhook-delivery-not-found
+
+The webhook destination has no delivery with that identifier.
+
+### webhook-not-active
+
+The webhook destination is paused or disabled, so the action does not apply: a paused or disabled destination is not
+paused again, and a delivery is resent only to an active destination. Resume it first. The `webhookId` member names the
+destination and `webhookStatus` says how it stands (`paused` or `disabled`).
+
+### webhook-url-invalid
+
+A webhook destination is an absolute `http` or `https` URL of at most 2000 characters, with a host, and without user
+information, a fragment or spaces. On the local stack any such address is accepted; which addresses a destination may
+point at is not restricted yet.
+
+### webhook-event-type-not-offered
+
+A destination takes the events of payments, their returns, refunds and payouts (`GET /api/v1/webhooks/event-types` lists
+them); movements and holds are not offered, and a type that is not in the catalogue of events is refused. The
+`eventTypes` member lists the types that were refused. Nothing was created.
+
+### webhook-receiver-not-found
+
+The simulator's own API: no webhook test receiver has that name. Giving a receiver its secret
+(`PUT /api/v1/webhook-receivers/<name>`) creates it.
 
 ### internal-error
 

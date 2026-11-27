@@ -13,7 +13,7 @@
 
     <artifactId>ledger-worker</artifactId>
     <name>ledger-worker</name>
-    <description>Background work: balance folding, expiries, and later the event consumers (projections, webhooks, reconciliation, sealing).</description>
+    <description>Background work: balance folding, expiries, the event consumers (the movements projection, webhooks) and later reconciliation and sealing.</description>
 
     <dependencies>
         <dependency>
@@ -40,6 +40,11 @@
         <dependency>
             <groupId>com.iamcesarcuellar.ledger</groupId>
             <artifactId>payouts</artifactId>
+        </dependency>
+        <!-- The webhooks consumer's intake and the sender of deliveries. -->
+        <dependency>
+            <groupId>com.iamcesarcuellar.ledger</groupId>
+            <artifactId>webhooks</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

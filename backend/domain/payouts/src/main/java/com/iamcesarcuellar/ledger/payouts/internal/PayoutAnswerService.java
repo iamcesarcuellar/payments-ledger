@@ -70,15 +70,17 @@ public class PayoutAnswerService {
     private final PayoutService payoutService;
     private final Ledger ledger;
     private final PayoutsMetrics metrics;
+    private final PayoutEvents events;
     private final Clock clock;
 
     public PayoutAnswerService(PayoutRepository payouts, BankFileRepository files, PayoutService payoutService, Ledger ledger,
-            PayoutsMetrics metrics, Clock clock) {
+            PayoutsMetrics metrics, PayoutEvents events, Clock clock) {
         this.payouts = payouts;
         this.files = files;
         this.payoutService = payoutService;
         this.ledger = ledger;
         this.metrics = metrics;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -157,6 +159,7 @@ public class PayoutAnswerService {
                         new NewLine(payoutService.systemAccount(organizationId, AccountPurpose.PAYOUT_BANK), Side.CREDIT,
                                 payout.amount(), "COP"))));
         payouts.paid(payout.id(), entry.id(), messageId, now);
+        events.changed(payout, PayoutStatus.PAID, payout.batchId(), payout.batchPosition(), null, null, entry.id());
         metrics.step(PayoutStatus.PAID, null);
         metrics.answered(PayoutStatus.PAID, payout.requestedAt(), now);
         Optional<WaitingReturn> waiting = files.waitingFor(payout.id());
@@ -179,6 +182,8 @@ public class PayoutAnswerService {
                                 payout.amount(), "COP"),
                         new NewLine(back.accountId(), Side.CREDIT, payout.amount(), "COP"))));
         payouts.rejected(payout.id(), reason, entry.id(), back.creditedTo(), messageId, now);
+        events.changed(payout, PayoutStatus.REJECTED, payout.batchId(), payout.batchPosition(), reason, back.creditedTo(),
+                entry.id());
         metrics.step(PayoutStatus.REJECTED, reason);
         metrics.answered(PayoutStatus.REJECTED, payout.requestedAt(), now);
     }
@@ -195,6 +200,8 @@ public class PayoutAnswerService {
                                 payout.amount(), "COP"),
                         new NewLine(back.accountId(), Side.CREDIT, payout.amount(), "COP"))));
         payouts.returned(payout.id(), reason, entry.id(), back.creditedTo(), messageId, now);
+        events.changed(payout, PayoutStatus.RETURNED, payout.batchId(), payout.batchPosition(), reason, back.creditedTo(),
+                entry.id());
         metrics.step(PayoutStatus.RETURNED, reason);
     }
 

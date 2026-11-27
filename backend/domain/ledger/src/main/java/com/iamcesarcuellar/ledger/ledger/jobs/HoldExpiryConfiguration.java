@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.ledger.jobs;
 
+import com.iamcesarcuellar.ledger.ledger.internal.LedgerEvents;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.ObservationRegistry;
 import java.time.Clock;
@@ -25,9 +26,9 @@ public class HoldExpiryConfiguration {
     }
 
     @Bean
-    HoldExpirer holdExpirer(HoldExpiryRepository repository, PlatformTransactionManager transactionManager,
-            ObservationRegistry observations, MeterRegistry meters, Clock clock,
+    HoldExpirer holdExpirer(HoldExpiryRepository repository, LedgerEvents events,
+            PlatformTransactionManager transactionManager, ObservationRegistry observations, MeterRegistry meters, Clock clock,
             @Value("${ledger.holds.expiry.batch-size:500}") int batchSize) {
-        return new HoldExpirer(repository, transactionManager, observations, meters, clock, batchSize);
+        return new HoldExpirer(repository, events, transactionManager, observations, meters, clock, batchSize);
     }
 }
