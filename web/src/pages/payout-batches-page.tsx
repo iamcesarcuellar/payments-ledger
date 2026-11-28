@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import { DateTime } from '@/components/date-time'
+import { LoadMore } from '@/components/ui/load-more'
+import { DataTable } from '@/components/ui/data-table'
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
@@ -8,13 +12,9 @@ import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { CloseBatchNow, PayoutTabs } from '@/components/payout-section'
 import { BatchStatusBadge } from '@/components/payout-status-badge'
-import { Alert } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Select } from '@/components/ui/input'
-import { formatDateTime } from '@/lib/format'
-import { problemMessage } from '@/lib/problems'
 import { usePayoutBatches } from '@/lib/queries'
 import { BATCH_STATUSES, type BatchStatus, type Organization } from '@/lib/types'
 
@@ -31,7 +31,7 @@ export function PayoutBatchesPage() {
 }
 
 function Batches({ organization }: { organization: Organization }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [status, setStatus] = useState<BatchStatus | ''>('')
   const batches = usePayoutBatches(organization.id, status)
   const items = batches.data?.pages.flatMap((page) => page.items) ?? []
@@ -58,12 +58,12 @@ function Batches({ organization }: { organization: Organization }) {
             </Select>
           </Field>
         </div>
-        {batches.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {batches.isError && <Alert tone="error">{problemMessage(t, batches.error)}</Alert>}
-        {batches.isSuccess && items.length === 0 && <Alert>{status === '' ? t('batches.emptyAll') : t('batches.empty')}</Alert>}
+        {batches.isPending && <LoadingState />}
+        {batches.isError && <ErrorState of={batches} />}
+        {batches.isSuccess && items.length === 0 && <EmptyState>{status === '' ? t('batches.emptyAll') : t('batches.empty')}</EmptyState>}
         {items.length > 0 && (
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <Card>
+            <DataTable label={t('batches.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
                   <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('batches.columns.number')}</th>
@@ -84,7 +84,7 @@ function Batches({ organization }: { organization: Organization }) {
                       </Link>
                       <div className="text-xs text-neutral-500">{t(`batches.cutoffs.${batch.cutoff}`)}</div>
                     </td>
-                    <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600">{formatDateTime(batch.closedAt, i18n.language)}</td>
+                    <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600"><DateTime value={batch.closedAt} /></td>
                     <td className="py-2.5 pr-4">
                       <BatchStatusBadge status={batch.status} />
                     </td>
@@ -103,15 +103,11 @@ function Batches({ organization }: { organization: Organization }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </Card>
         )}
-        {items.length > 0 && batches.hasNextPage && (
-          <div>
-            <Button variant="secondary" disabled={batches.isFetchingNextPage} onClick={() => void batches.fetchNextPage()}>
-              {batches.isFetchingNextPage ? t('batches.loadingMore') : t('batches.loadMore')}
-            </Button>
-          </div>
+        {items.length > 0 && (
+          <LoadMore hasNextPage={batches.hasNextPage} isFetchingNextPage={batches.isFetchingNextPage} fetchNextPage={batches.fetchNextPage} shown={items.length} />
         )}
       </div>
     </div>

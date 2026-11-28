@@ -9,11 +9,11 @@ public final class ReconciliationProblems {
 
     public static final String FILE_NOT_FOUND = "settlement-file-not-found";
     public static final String DIFFERENCE_NOT_FOUND = "difference-not-found";
-    public static final String RESOLUTION_NOT_FOUND = "resolution-not-found";
+    public static final String RESOLUTION_NOT_FOUND = "adjustment-not-found";
     public static final String NOT_A_RAIL_PARTICIPANT = "not-a-rail-participant";
     public static final String DIFFERENCE_NOT_OPEN = "difference-not-open";
-    public static final String RESOLUTION_PENDING = "resolution-pending";
-    public static final String RESOLUTION_NOT_PENDING = "resolution-not-pending";
+    public static final String RESOLUTION_PENDING = "adjustment-pending";
+    public static final String RESOLUTION_NOT_PENDING = "adjustment-not-pending";
     public static final String OWN_PROPOSAL = "own-proposal";
     public static final String NOT_THE_PROPOSER = "not-the-proposer";
 
@@ -31,7 +31,7 @@ public final class ReconciliationProblems {
     }
 
     public static ApiProblem resolutionNotFound() {
-        return new ApiProblem(HttpStatus.NOT_FOUND, RESOLUTION_NOT_FOUND, "Resolution not found",
+        return new ApiProblem(HttpStatus.NOT_FOUND, RESOLUTION_NOT_FOUND, "Adjustment not found",
                 "The organization's reconciliation has no proposed adjustment with that identifier.");
     }
 
@@ -53,26 +53,26 @@ public final class ReconciliationProblems {
                 "The difference has a proposed adjustment waiting for its decision; it takes another once that one is "
                         + "rejected or withdrawn.")
                 .with("differenceId", differenceId)
-                .with("resolutionId", resolutionId);
+                .with("adjustmentId", resolutionId);
     }
 
     public static ApiProblem resolutionNotPending(UUID resolutionId, String status) {
         return new ApiProblem(HttpStatus.CONFLICT, RESOLUTION_NOT_PENDING, "Adjustment decided",
                 "The proposed adjustment was approved, rejected, withdrawn or cancelled already.")
-                .with("resolutionId", resolutionId)
-                .with("resolutionStatus", status);
+                .with("adjustmentId", resolutionId)
+                .with("adjustmentStatus", status);
     }
 
     public static ApiProblem ownProposal(UUID resolutionId) {
         return new ApiProblem(HttpStatus.FORBIDDEN, OWN_PROPOSAL, "Own proposal",
                 "Whoever proposed an adjustment does not approve or reject it: another member with the permission to "
                         + "approve does.")
-                .with("resolutionId", resolutionId);
+                .with("adjustmentId", resolutionId);
     }
 
     public static ApiProblem notTheProposer(UUID resolutionId) {
         return new ApiProblem(HttpStatus.FORBIDDEN, NOT_THE_PROPOSER, "Not the proposer",
                 "Only whoever proposed an adjustment withdraws it.")
-                .with("resolutionId", resolutionId);
+                .with("adjustmentId", resolutionId);
     }
 }

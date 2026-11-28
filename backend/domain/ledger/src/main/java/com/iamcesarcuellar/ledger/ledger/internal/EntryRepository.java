@@ -34,9 +34,10 @@ public class EntryRepository {
 
     private static final String SELECT = """
             SELECT e.id, e.organization_id, e.kind, e.description, e.line_count, e.recorded_at, e.recorded_by,
-                   e.origin_type, e.origin_id, e.reverses_entry_id, r.id AS reversed_by
+                   e.origin_type, e.origin_id, e.reverses_entry_id, r.id AS reversed_by, s.seal_number
             FROM ledger.entries e
             LEFT JOIN ledger.entries r ON r.reverses_entry_id = e.id
+            LEFT JOIN ledger.sealed_entries s ON s.entry_id = e.id
             """;
 
     private final JdbcClient jdbc;
@@ -51,8 +52,8 @@ public class EntryRepository {
     record NumberedLine(int number, NewLine line) {
     }
 
-    /** An entry's row, without its lines. */
-    private record Header(Entry entry, int lineCount) {
+    /** An entry's row, without its lines, and the seal that holds it (null while it waits for one). */
+    private record Header(Entry entry, int lineCount, Long sealNumber) {
     }
 
     void insertEntry(UUID entryId, UUID organizationId, EntryKind kind, String description, int lineCount,
@@ -120,6 +121,44 @@ public class EntryRepository {
                         lines(found.id())));
     }
 
+    /** The number of the seal that holds the entry, if one does. */
+    Long sealOf(UUID entryId) {
+        return jdbc.sql("SELECT seal_number FROM ledger.sealed_entries WHERE entry_id = :entryId")
+                .param("entryId", entryId)
+                .query(Long.class)
+                .optional()
+                .orElse(null);
+    }
+
+    /**
+     * The organization's entries that come from any of these operations, with their lines, in the order they were
+     * recorded: the trail of an operation (ADR 118). Each with the seal that holds it, in {@code seals}.
+     */
+    List<Entry> byOrigins(UUID organizationId, List<Origin> origins, Map<UUID, Long> seals) {
+        if (origins.isEmpty()) {
+            return List.of();
+        }
+        StringBuilder sql = new StringBuilder(SELECT).append("WHERE e.organization_id = :organizationId AND (");
+        Map<String, Object> params = new HashMap<>();
+        params.put("organizationId", organizationId);
+        for (int i = 0; i < origins.size(); i++) {
+            sql.append(i == 0 ? "" : " OR ").append("(e.origin_type = :type").append(i).append(" AND e.origin_id = :id")
+                    .append(i).append(')');
+            params.put("type" + i, origins.get(i).type());
+            params.put("id" + i, origins.get(i).id());
+        }
+        sql.append(") ORDER BY e.id");
+        List<Header> headers = jdbc.sql(sql.toString()).params(params).query((rs, row) -> header(rs)).list();
+        List<Entry> found = new ArrayList<>(headers.size());
+        for (Header header : headers) {
+            Entry entry = header.entry();
+            seals.put(entry.id(), header.sealNumber());
+            found.add(new Entry(entry.id(), entry.organizationId(), entry.kind(), entry.description(), entry.recordedAt(),
+                    entry.recordedBy(), entry.origin(), entry.reverses(), entry.reversedBy(), lines(entry.id())));
+        }
+        return found;
+    }
+
     private List<Line> lines(UUID entryId) {
         return jdbc.sql("""
                         SELECT line_no, account_id, side, amount, currency FROM ledger.entry_lines
@@ -155,6 +194,26 @@ public class EntryRepository {
             sql.append(" AND e.id IN (SELECT l.entry_id FROM ledger.entry_lines l WHERE l.account_id = :accountId)");
             params.put("accountId", filter.accountId());
         }
+        if (filter.originType() != null) {
+            sql.append(" AND e.origin_type = :originType");
+            params.put("originType", filter.originType());
+        }
+        if (filter.originId() != null) {
+            sql.append(" AND e.origin_id = :originId");
+            params.put("originId", filter.originId());
+        }
+        if (filter.recordedByKind() != null) {
+            switch (filter.recordedByKind()) {
+                case SYSTEM -> sql.append(" AND e.recorded_by = '00000000-0000-0000-0000-000000000000'");
+                case TOKEN -> sql.append(" AND uuid_extract_version(e.recorded_by) = 8");
+                case PERSON -> sql.append(" AND e.recorded_by <> '00000000-0000-0000-0000-000000000000'"
+                        + " AND uuid_extract_version(e.recorded_by) <> 8");
+            }
+        }
+        if (filter.recordedBy() != null) {
+            sql.append(" AND e.recorded_by = :recordedBy");
+            params.put("recordedBy", filter.recordedBy());
+        }
         if (after != null) {
             sql.append(" AND e.id < :after");
             params.put("after", after);
@@ -168,7 +227,7 @@ public class EntryRepository {
             Entry entry = header.entry();
             page.add(new EntrySummary(entry.id(), entry.kind(), entry.description(), entry.recordedAt(),
                     entry.recordedBy(), entry.origin(), entry.reverses(), entry.reversedBy(), header.lineCount(),
-                    totals.getOrDefault(entry.id(), List.of())));
+                    totals.getOrDefault(entry.id(), List.of()), header.sealNumber()));
         }
         return page;
     }
@@ -203,6 +262,6 @@ public class EntryRepository {
                 rs.getObject("reverses_entry_id", UUID.class),
                 rs.getObject("reversed_by", UUID.class),
                 List.of());
-        return new Header(entry, rs.getInt("line_count"));
+        return new Header(entry, rs.getInt("line_count"), rs.getObject("seal_number", Long.class));
     }
 }

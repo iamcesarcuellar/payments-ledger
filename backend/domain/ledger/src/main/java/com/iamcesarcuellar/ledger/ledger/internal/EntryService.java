@@ -41,11 +41,18 @@ public class EntryService {
     }
 
     /**
-     * An entry with the accounts its lines name, as they are now, and whether the API reverses it by hand: not a
-     * reversal, not reversed yet, and not recorded by an operation.
+     * An entry with the accounts its lines name, as they are now, whether the API reverses it by hand (not a reversal, not
+     * reversed yet, and not recorded by an operation), and the seal that holds it (null while it waits for one).
      */
-    public record EntryDetail(Entry entry, Map<UUID, AccountSummary> accounts, boolean reversible) {
+    public record EntryDetail(Entry entry, Map<UUID, AccountSummary> accounts, boolean reversible, Long sealNumber) {
     }
+
+    /** The entries of one or several operations, in the order they were recorded, and every account they touch. */
+    public record Trail(List<EntryDetail> entries, Map<UUID, AccountSummary> accounts) {
+    }
+
+    /** At most this many operations in one trail. */
+    public static final int TRAIL_ORIGINS = 20;
 
     /** A page of entries and, when more remain, the identifier the next page starts after. */
     public record EntryPage(List<EntrySummary> items, UUID nextAfter) {
@@ -74,6 +81,23 @@ public class EntryService {
     public EntryDetail get(ActiveOrganization active, UUID entryId) {
         active.require(Permission.ENTRIES_VIEW);
         return detail(active, entries.find(active.organizationId(), entryId).orElseThrow(LedgerProblems::entryNotFound));
+    }
+
+    /**
+     * The trail of an operation (ADR 118): the entries whose origin is any of these, in the order they were recorded, read
+     * in one snapshot. A payment's trail names the payment, its return and the holds of its return and refunds.
+     */
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public Trail trail(ActiveOrganization active, List<Origin> origins) {
+        active.require(Permission.ENTRIES_VIEW);
+        Map<UUID, Long> seals = new java.util.HashMap<>();
+        List<Entry> found = entries.byOrigins(active.organizationId(), origins, seals);
+        Map<UUID, AccountSummary> accounts = directory.find(active.organizationId(), found.stream()
+                .flatMap(entry -> entry.lines().stream()).map(Line::accountId).distinct().toList());
+        List<EntryDetail> details = found.stream().map(entry -> new EntryDetail(entry, accounts,
+                entry.kind() != EntryKind.REVERSAL && entry.reversedBy() == null
+                        && operation(active.organizationId(), entry) == null, seals.get(entry.id()))).toList();
+        return new Trail(details, accounts);
     }
 
     @Transactional(readOnly = true)
@@ -106,6 +130,6 @@ public class EntryService {
         boolean reversible = entry.kind() != EntryKind.REVERSAL && entry.reversedBy() == null
                 && operation(active.organizationId(), entry) == null;
         return new EntryDetail(entry, directory.find(active.organizationId(),
-                entry.lines().stream().map(Line::accountId).distinct().toList()), reversible);
+                entry.lines().stream().map(Line::accountId).distinct().toList()), reversible, entries.sealOf(entry.id()));
     }
 }

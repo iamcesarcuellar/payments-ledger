@@ -1,4 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DateTime } from '@/components/date-time'
+import { DataTable } from '@/components/ui/data-table'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState } from '@/components/ui/states'
 import { FlaskConical } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -13,10 +17,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
-import { formatDateTime } from '@/lib/format'
 import { formatMoney, parseAmount, toJsonAmount } from '@/lib/money'
 import { keyTypeName } from '@/lib/payments'
-import { problemMessage } from '@/lib/problems'
 import {
   queryKeys,
   useSimulatorDirectory,
@@ -85,6 +87,7 @@ function money(t: ReturnType<typeof useTranslation>['t'], language: string, amou
 /** A payment from the external participant: to a key, or to the content of a QR code, confirmed after the payee is seen. */
 function SendPayment() {
   const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const [mode, setMode] = useState<'key' | 'qr'>('key')
   const [keyType, setKeyType] = useState<KeyType>('mobile')
@@ -181,7 +184,7 @@ function SendPayment() {
             {t('simulator.send.check')}
           </Button>
         </div>
-        {check.isError && <Alert tone="error">{problemMessage(t, check.error)}</Alert>}
+        {check.isError && <ErrorState of={check} />}
         {checked !== null && checked.qr !== null && !checked.qr.valid && (
           <Alert tone="error">{t(`simulator.qrProblems.${checked.qr.problem ?? 'format'}`)}</Alert>
         )}
@@ -231,8 +234,8 @@ function SendPayment() {
             </div>
             <Button
               disabled={!payable || send.isPending}
-              onClick={() => {
-                if (amount !== null && window.confirm(t('simulator.send.confirm', {
+              onClick={async () => {
+                if (amount !== null && await confirm(t('simulator.send.confirm', {
                   amount: money(t, i18n.language, toJsonAmount(amount), 'COP'),
                   name: checked.resolution?.maskedName ?? '',
                 }))) {
@@ -244,7 +247,7 @@ function SendPayment() {
             </Button>
           </div>
         )}
-        {send.isError && <Alert tone="error">{problemMessage(t, send.error)}</Alert>}
+        {send.isError && <ErrorState of={send} />}
         {sentId !== null && <SentTransfer transferId={sentId} />}
       </CardBody>
     </Card>
@@ -282,7 +285,7 @@ function Faults() {
     <Card>
       <CardHeader title={t('simulator.faults.title')} description={t('simulator.faults.hint')} />
       <CardBody className="flex flex-col gap-3">
-        {faults.isError && <Alert tone="error">{problemMessage(t, faults.error)}</Alert>}
+        {faults.isError && <ErrorState of={faults} />}
         {(faults.data?.items ?? []).map((fault) => (
           <FaultRow key={`${fault.kind}/${fault.updatedAt}`} fault={fault} />
         ))}
@@ -345,7 +348,7 @@ function FaultRow({ fault }: { fault: SimFault }) {
       <Button variant="secondary" disabled={!changed || save.isPending} onClick={() => save.mutate()}>
         {t('simulator.faults.save')}
       </Button>
-      {save.isError && <Alert tone="error">{problemMessage(t, save.error)}</Alert>}
+      {save.isError && <ErrorState of={save} />}
     </div>
   )
 }
@@ -355,11 +358,11 @@ function Transfers() {
   const transfers = useSimulatorTransfers()
   const items = transfers.data?.items ?? []
   return (
-    <Card className="overflow-x-auto">
+    <Card>
       <CardHeader title={t('simulator.transfers.title')} description={t('simulator.transfers.hint')} />
       {transfers.isError && (
         <CardBody>
-          <Alert tone="error">{problemMessage(t, transfers.error)}</Alert>
+          <ErrorState of={transfers} />
         </CardBody>
       )}
       {items.length === 0 ? (
@@ -367,7 +370,7 @@ function Transfers() {
           <p className="text-sm text-neutral-600">{t('simulator.transfers.none')}</p>
         </CardBody>
       ) : (
-        <table className="w-full text-left text-sm">
+        <DataTable label={t('simulator.transfers.title')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
               <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('simulator.transfers.acceptedAt')}</th>
@@ -380,7 +383,7 @@ function Transfers() {
           <tbody className="divide-y divide-neutral-100">
             {items.map((transfer) => (
               <tr key={transfer.id}>
-                <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600">{formatDateTime(transfer.acceptedAt, i18n.language)}</td>
+                <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600"><DateTime value={transfer.acceptedAt} /></td>
                 <td className="py-2.5 pr-4">
                   <div>{transfer.creditorMaskedName ?? t('simulator.transfers.unresolved')}</div>
                   <div className="text-xs text-neutral-500">{`${keyTypeName(t, transfer.keyType)} · ${transfer.keyValue}`}</div>
@@ -399,7 +402,7 @@ function Transfers() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
     </Card>
   )
@@ -456,7 +459,7 @@ function Returns() {
             {items.map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0">
-                  <span className="block">{formatDateTime(item.receivedAt, i18n.language)}</span>
+                  <span className="block"><DateTime value={item.receivedAt} /></span>
                   <span className="text-xs text-neutral-500">
                     {t(`simulator.returnStatuses.${item.status}`)}
                     {item.rejectionReason !== null && ` · ${t(`paymentReasons.${item.rejectionReason}`)}`}

@@ -1,4 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Identifier } from '@/components/identifier'
+import { DataTable } from '@/components/ui/data-table'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { ChevronDown, ChevronRight, Webhook } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +15,6 @@ import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { cn } from '@/lib/cn'
 import { formatDateTime } from '@/lib/format'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useSimulatorWebhookReceived, useSimulatorWebhookReceivers } from '@/lib/queries'
 import { simulator } from '@/lib/simulator'
 import type { SimWebhookReceived, SimWebhookReceiver } from '@/lib/types'
@@ -63,8 +65,8 @@ export function SimulatorWebhookReceiverSection() {
       <Card>
         <CardHeader title={t('simulator.webhookReceiver.receivers.title')} description={t('simulator.webhookReceiver.receivers.hint')} />
         <CardBody className="flex flex-col gap-4">
-          {receivers.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-          {receivers.isError && <Alert tone="error">{problemMessage(t, receivers.error)}</Alert>}
+          {receivers.isPending && <LoadingState />}
+          {receivers.isError && <ErrorState of={receivers} />}
           {receivers.isSuccess && items.length === 0 && <p className="text-sm text-neutral-600">{t('simulator.webhookReceiver.receivers.none')}</p>}
           {items.map((receiver) => (
             <ReceiverPanel key={receiver.name} receiver={receiver} />
@@ -150,7 +152,7 @@ function ReceiverPanel({ receiver }: { receiver: SimWebhookReceiver }) {
               : t('simulator.webhookReceiver.receivers.setSecret')}
         </Button>
       </form>
-      {saveSecret.isError && <Alert tone="error">{problemMessage(t, saveSecret.error)}</Alert>}
+      {saveSecret.isError && <ErrorState of={saveSecret} />}
       {saveSecret.isSuccess && <Alert tone="success">{t('simulator.webhookReceiver.receivers.secretSaved')}</Alert>}
       <div className="grid gap-4 border-t border-neutral-100 pt-4 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
@@ -250,7 +252,7 @@ function ReceiverPanel({ receiver }: { receiver: SimWebhookReceiver }) {
           </div>
         </div>
       </div>
-      {saveFaults.isError && <Alert tone="error">{problemMessage(t, saveFaults.error)}</Alert>}
+      {saveFaults.isError && <ErrorState of={saveFaults} />}
     </div>
   )
 }
@@ -312,7 +314,7 @@ function NewReceiver() {
           {add.isPending ? t('simulator.webhookReceiver.add.submitting') : t('simulator.webhookReceiver.add.submit')}
         </Button>
       </div>
-      {add.isError && <Alert tone="error">{problemMessage(t, add.error)}</Alert>}
+      {add.isError && <ErrorState of={add} />}
       {added !== null && <Alert tone="success">{t('simulator.webhookReceiver.add.added', { name: added })}</Alert>}
     </form>
   )
@@ -325,7 +327,7 @@ function Received({ receivers }: { receivers: readonly SimWebhookReceiver[] }) {
   const received = useSimulatorWebhookReceived(receiver)
   const items = received.data?.items ?? []
   return (
-    <Card className="overflow-x-auto">
+    <Card>
       <CardHeader title={t('simulator.webhookReceiver.received.title')} description={t('simulator.webhookReceiver.received.hint')} />
       <CardBody className="flex flex-col gap-4">
         <div className="w-56">
@@ -340,11 +342,11 @@ function Received({ receivers }: { receivers: readonly SimWebhookReceiver[] }) {
             </Select>
           </Field>
         </div>
-        {received.isError && <Alert tone="error">{problemMessage(t, received.error)}</Alert>}
+        {received.isError && <ErrorState of={received} />}
         {received.isSuccess && items.length === 0 && <p className="text-sm text-neutral-600">{t('simulator.webhookReceiver.received.empty')}</p>}
       </CardBody>
       {items.length > 0 && (
-        <table className="w-full text-left text-sm">
+        <DataTable label={t('simulator.webhookReceiver.received.title')}>
           <thead className="border-y border-neutral-200 text-xs text-neutral-500">
             <tr>
               <th scope="col" className="w-10 py-2 pl-6">
@@ -364,7 +366,7 @@ function Received({ receivers }: { receivers: readonly SimWebhookReceiver[] }) {
               <ReceivedRows key={item.id} item={item} />
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
     </Card>
   )
@@ -440,12 +442,12 @@ function ReceivedRows({ item }: { item: SimWebhookReceived }) {
                         <span className="font-mono text-xs break-all">{item.signature}</span>
                       ),
                   },
-                  { label: t('simulator.webhookReceiver.received.identifier'), value: <span className="font-mono text-xs break-all">{item.id}</span> },
+                  { label: t('simulator.webhookReceiver.received.identifier'), value: <Identifier value={item.id} /> },
                 ]}
               />
               <div>
                 <div className="text-xs text-neutral-500">{t('simulator.webhookReceiver.received.body')}</div>
-                <pre className="mt-1 max-h-96 overflow-auto rounded-md border border-neutral-200 bg-white p-3 font-mono text-xs text-neutral-800">
+                <pre className="mt-1 max-h-96 overflow-auto rounded-md border border-neutral-200 bg-white p-3 font-mono text-xs break-all whitespace-pre-wrap text-neutral-800">
                   {prettyJson(item.body)}
                 </pre>
               </div>

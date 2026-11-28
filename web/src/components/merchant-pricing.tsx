@@ -1,4 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
+import { DataTable } from '@/components/ui/data-table'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { Plus, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -37,8 +40,8 @@ export function MerchantPricingCard({ organization, wallet }: { organization: Or
     <Card>
       <CardHeader title={t('merchantPricing.title')} description={t('merchantPricing.hint')} />
       <CardBody className="flex flex-col gap-8">
-        {pricing.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {pricing.isError && <Alert tone="error">{problemMessage(t, pricing.error)}</Alert>}
+        {pricing.isPending && <LoadingState />}
+        {pricing.isError && <ErrorState of={pricing} />}
         {pricing.isSuccess && (
           <>
             <MerchantFee organization={organization} wallet={wallet} fee={pricing.data.fee} canManage={canManage} />
@@ -62,6 +65,7 @@ function MerchantFee({
   canManage: boolean
 }) {
   const { t } = useTranslation()
+  const confirm = useConfirm()
   const refresh = useRefreshPricing(organization.id)
   const { keyFor, renew } = useIdempotencyKey()
   const [editing, setEditing] = useState(false)
@@ -103,8 +107,8 @@ function MerchantFee({
               variant="ghost"
               size="sm"
               disabled={remove.isPending}
-              onClick={() => {
-                if (window.confirm(t('merchantPricing.fee.removeConfirm'))) {
+              onClick={async () => {
+                if (await confirm(t('merchantPricing.fee.removeConfirm'))) {
                   remove.mutate()
                 }
               }}
@@ -114,7 +118,7 @@ function MerchantFee({
           )}
         </div>
       )}
-      {remove.isError && <Alert tone="error">{problemMessage(t, remove.error)}</Alert>}
+      {remove.isError && <ErrorState of={remove} />}
       {canManage && editing && (
         <FeeTariffForm
           organization={organization}
@@ -151,6 +155,7 @@ function MerchantRelease({
   canManage: boolean
 }) {
   const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
   const refresh = useRefreshPricing(organization.id)
   const { keyFor, renew } = useIdempotencyKey()
   const [editing, setEditing] = useState(false)
@@ -190,8 +195,8 @@ function MerchantRelease({
               variant="ghost"
               size="sm"
               disabled={remove.isPending}
-              onClick={() => {
-                if (window.confirm(t('merchantPricing.release.removeConfirm'))) {
+              onClick={async () => {
+                if (await confirm(t('merchantPricing.release.removeConfirm'))) {
                   remove.mutate()
                 }
               }}
@@ -201,7 +206,7 @@ function MerchantRelease({
           )}
         </div>
       )}
-      {remove.isError && <Alert tone="error">{problemMessage(t, remove.error)}</Alert>}
+      {remove.isError && <ErrorState of={remove} />}
       {canManage && editing && (
         <ReleaseDelayForm
           organization={organization}
@@ -254,7 +259,7 @@ export function WithholdingSummaryCard({ organization, wallet }: { organization:
           </div>
           {summary.isSuccess && (
             <Link
-              to={`/wallets/${wallet.id}/withholding-summaries/${year}`}
+              to={`/reports/withholding-summary?walletId=${encodeURIComponent(wallet.id)}&year=${year}`}
               className="inline-flex items-center gap-1.5 pb-2 text-sm font-medium text-accent-700 hover:underline"
             >
               <Printer className="size-4" aria-hidden />
@@ -262,7 +267,7 @@ export function WithholdingSummaryCard({ organization, wallet }: { organization:
             </Link>
           )}
         </div>
-        {summary.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
+        {summary.isPending && <LoadingState />}
         {summary.isError && <Alert tone={isMissingData(summary.error) ? 'info' : 'error'}>{problemMessage(t, summary.error)}</Alert>}
         {summary.isSuccess && <WithholdingLines organizationId={organization.id} summary={summary.data} />}
       </CardBody>
@@ -281,7 +286,7 @@ export function WithholdingLines({ organizationId, summary }: { organizationId: 
   return (
     <div className="flex flex-col gap-2">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <DataTable label={t('withholdingSummary.title')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
               <th scope="col" className="py-2 pr-4 font-medium">{t('withholdingSummary.columns.tax')}</th>
@@ -322,7 +327,7 @@ export function WithholdingLines({ organizationId, summary }: { organizationId: 
               </td>
             </tr>
           </tfoot>
-        </table>
+        </DataTable>
       </div>
       <p className="text-xs text-neutral-500">{t('withholdingSummary.totalsHint')}</p>
     </div>

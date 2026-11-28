@@ -55,7 +55,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [webhook-receiver-not-found](#webhook-receiver-not-found) | 404 | Simulator: no webhook test receiver of that name |
 | [settlement-file-not-found](#settlement-file-not-found) | 404 | No such settlement file in the organization |
 | [difference-not-found](#difference-not-found) | 404 | No such difference in the organization's reconciliation |
-| [resolution-not-found](#resolution-not-found) | 404 | No such proposed adjustment in the organization's reconciliation |
+| [adjustment-not-found](#adjustment-not-found) | 404 | No such proposed adjustment in the organization's reconciliation |
 | [token-not-found](#token-not-found) | 404 | No such API token in the organization |
 | [seal-not-found](#seal-not-found) | 404 | No seal of that number in the organization |
 | [rail-file-not-found](#rail-file-not-found) | 404 | Simulator: no such settlement file of the simulated rail for the participant |
@@ -94,8 +94,8 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [webhook-not-active](#webhook-not-active) | 409 | The webhook destination is paused or disabled for this action |
 | [not-a-rail-participant](#not-a-rail-participant) | 409 | The organization is no participant of the rail yet: it has no settlement file |
 | [difference-not-open](#difference-not-open) | 409 | Only an open difference takes a proposed adjustment |
-| [resolution-pending](#resolution-pending) | 409 | The difference has a proposed adjustment waiting for its decision |
-| [resolution-not-pending](#resolution-not-pending) | 409 | The proposed adjustment was decided or cancelled already |
+| [adjustment-pending](#adjustment-pending) | 409 | The difference has a proposed adjustment waiting for its decision |
+| [adjustment-not-pending](#adjustment-not-pending) | 409 | The proposed adjustment was decided or cancelled already |
 | [token-name-taken](#token-name-taken) | 409 | Another API token of the organization that is not revoked has that name |
 | [rail-end-to-end-id-reused](#rail-end-to-end-id-reused) | 409 | Simulator: an end-to-end identifier used again with other content |
 | [rail-key-taken](#rail-key-taken) | 409 | Simulator: the key belongs to another account of the directory |
@@ -747,19 +747,19 @@ organization's mailbox at the rail.
 
 No difference of the organization's reconciliation has that identifier.
 
-### resolution-not-found
+### adjustment-not-found
 
 No proposed adjustment of the organization's reconciliation has that identifier.
 
 ### own-proposal
 
 Whoever proposed an adjustment never approves or rejects it: another member with `reconciliation.approve` decides it, and
-the database refuses a resolution decided by its proposer too. The `resolutionId` member names it. An organization with a
+the database refuses an adjustment decided by its proposer too. The `adjustmentId` member names it. An organization with a
 single member cannot approve anything. Nothing changed.
 
 ### not-the-proposer
 
-Only the member who proposed an adjustment withdraws it, while it is pending. The `resolutionId` member names it.
+Only the member who proposed an adjustment withdraws it, while it is pending. The `adjustmentId` member names it.
 
 ### not-a-rail-participant
 
@@ -771,15 +771,15 @@ has no mailbox and no settlement file for it. It becomes one with its first paym
 Only an open difference takes a proposed adjustment. The `differenceId` member names it and `closedHow` says how it
 closed: `adjusted`, `late` or `reversed`. Nothing was proposed.
 
-### resolution-pending
+### adjustment-pending
 
 The difference has a proposed adjustment waiting for another member's decision; it takes another once that one is
-rejected or withdrawn. The `differenceId` and `resolutionId` members name them. Nothing was proposed.
+rejected or withdrawn. The `differenceId` and `adjustmentId` members name them. Nothing was proposed.
 
-### resolution-not-pending
+### adjustment-not-pending
 
 The proposed adjustment was approved, rejected, withdrawn, or cancelled because its difference closed on its own (late or
-reversed). The `resolutionStatus` member says which; `resolutionId` names it. Nothing changed.
+reversed). The `adjustmentStatus` member says which; `adjustmentId` names it. Nothing changed.
 
 ### rail-file-not-found
 

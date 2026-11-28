@@ -128,6 +128,12 @@ Every error is an RFC 9457 problem (`application/problem+json`) whose `type` end
 [problems.md](problems.md); a client switches on that identifier, never on `title` or `detail`, which are plain English for
 developers. Some problems add members, such as `permission` on `permission-denied` or `pointer` on a field error.
 
+A request is checked in one order, with a session as with a token: without a credential, 401; not a member of the
+organization (or a token of another), 404; without the permission the operation declares (its `x-permission` in the
+OpenAPI document), 403, before anything of the request's content is read, so a body that is not valid is not answered 400
+to whoever may not call the operation; only then the content, 400 when it is not valid. The service checks the permission
+again, with what some requests ask for besides.
+
 ```sh
 curl -s -H "Authorization: Bearer $TOKEN" "$API/reports/trial-balance?currency=COP"   # invalid-parameter: it needs from
 ```
@@ -147,6 +153,9 @@ that names the limit.
 - `GET /api/v1/reports/merchant-settlement?walletId=…&from=…&to=…`: a merchant's settlement, tied to the ledger by its
   opening balance, what it adds, what it subtracts and its closing balance.
 
+A merchant's withholding summary for a year is a report of its own, with the permission `pricing.view`:
+`GET /api/v1/reports/withholding-summary?walletId=…&year=2026`. It gathers what a certificate needs; it is not one.
+
 ```sh
 FROM=$(date -u -d "$(date +%Y-%m-01) 05:00" +%Y-%m-%dT%H:%M:%SZ)
 FLORES=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/wallets?q=Flores" | grep -o '"items":\[{"id":"[^"]*"' | cut -d'"' -f6)
@@ -165,6 +174,60 @@ not a digital signature, it carries no third party's timestamp nor any external 
 controls the database, rewrites the whole chain and is not faced with a copy of the last fingerprint. Each seal also leaves
 as an event of `ledger.seals.v1`, so that the last fingerprint is kept outside the database too.
 
+## Entries and the trail of an operation
+
+`GET /api/v1/entries` lists the entries newest first, filtered by `accountId`, `kind`, `from` and `to`, the operation an
+entry comes from (`originType` and `originId`, such as `payout` and its identifier) and who recorded it (`recordedByKind`:
+`person`, `token` or `system`; `recordedBy`: one actor). Each entry says the seal that holds it (`sealNumber`). An entry
+read alone (`GET /api/v1/entries/{id}`) also comes as T accounts (`tAccounts`: one per account, its debits and credits,
+their totals, the account's normal side and what the entry does to it) with the check of debits and credits per currency.
+
+`GET /api/v1/entries/trail?origin=type:id&origin=type:id` gives the trail of an operation: every entry of those origins, in
+the order they were recorded, each with its T accounts, and the net effect of them all on every account. A payment's trail
+names the payment (`incoming_payment:…`), its return (`payment_return:…` and `hold:` of the return's hold) and the holds of
+its refunds (`hold:…`); a payout's, the payout (`payout:…`); a hold's, the hold; a reconciliation adjustment's, the
+adjustment (`reconciliation_resolution:…`). The panel draws them as T accounts; every figure is an integer of the API.
+
+```sh
+PAYOUT=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/payouts?limit=1" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+curl -s -H "Authorization: Bearer $TOKEN" "$API/entries/trail?origin=payout:$PAYOUT" | grep -o '"netEffect":.*'
+```
+
+## The dashboard
+
+Three reads, with the permission `dashboard.view`, made for the panel's first page and useful to a back office:
+
+- `GET /api/v1/balance`: the organization's balance by purpose of its chart, from the ledger in one snapshot, currency by
+  currency (COP and USD are never added together): the position (money at the rail and at the bank, what is owed to
+  customers' and merchants' wallets with what is held and available, payouts in transit, taxes and withholdings payable,
+  what is to be returned, unidentified funds, equity, income and expenses), the accounting equation with its numbers
+  (assets equal liabilities plus equity plus income minus expenses, from the balances the trial balance reads until now)
+  and the customer-funds indicator (what is owed to customers against the money at the rail and at the bank: an indicator
+  of this product, not a rule of any authority). A management view made with the example chart, not a financial statement.
+- `GET /api/v1/movements/activity`: today, the last seven and the last thirty days, from the movements projection, in the
+  time zone of the product's cutoffs (`timeZone`), with a series by hour and by day, and how far behind the projection is.
+  Each figure has `count` and `amount`: payments received count what the rail brought (gross); `fees` are the fees the
+  period charged, and `feesUndone` what returns undid of them. The result of a period is income minus expenses of the
+  example chart: a management figure, not a tax one.
+- `GET /api/v1/attention`: what asks for attention, each item only to whoever may see what it is about.
+
+## Invariants and the system's health
+
+The invariants are checks the product makes on its own data: rules the data of an organization must meet at every
+moment, each with a stable name and a result with the numbers it compared: `holds`, `fails` (with some identifiers as
+examples) or `not_evaluable` (with the reason: something it depends on is behind by design, which is not a failure). They
+detect an inconsistency; they do not prevent it and they do not repair it. That they hold says the ledger is consistent
+with itself; that it matches what happened outside is what the reconciliation says. `GET /api/v1/invariants`
+(`invariants.view`) gives each rule's last result and the history of failures, each with the instant it began failing and
+the one it recovered; `POST /api/v1/invariants/evaluations` (`invariants.evaluate`, owners and admins) evaluates now and
+answers 200 with the results, or 202 when it takes longer than the wait or another evaluation is running.
+[docs/invariants.md](../invariants.md) describes every rule.
+
+`GET /api/v1/health` (`events.view`) says how the whole system is doing: the outbox, each consumer, each projection and
+every background job, each with when it was measured and a state (`ok`, `attention` or `bad`) by thresholds that are
+operating limits of the local stack. Those figures are counts and ages over every organization, never one organization's
+data; the invariants beside them are the active organization's.
+
 ## Webhooks
 
 The events of payments, returns, refunds, payouts and reconciliation can be delivered to an address of the organization's,
@@ -181,7 +244,8 @@ failures. An incompatible change is one an existing client would notice: removin
 parameter or a value; changing a field's type, meaning or unit; making something optional required; changing what a
 status code or a problem type means; or tightening what a token or a role may do without a new permission. Such a change
 needs a new version of the API, `/api/v2`, side by side with this one. Events follow their own rules, in
-[docs/events](../events/README.md#versions-and-compatibility).
+[docs/events](../events/README.md#versions-and-compatibility). This applies from the first release of the API; until
+then names may still change to follow one vocabulary, as [ADR 114](../adr/0114-the-names-of-the-api.md) records.
 
 Clean up when done: revoke the token you created (panel, Tokens, or `POST /api/v1/organization/tokens/{id}/revoke` with
 the session) and remove the `jar` and `statement.csv` files.

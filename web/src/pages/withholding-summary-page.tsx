@@ -1,6 +1,7 @@
 import { ArrowLeft, Printer } from 'lucide-react'
+import { LoadingState } from '@/components/ui/states'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
 import { DetailList } from '@/components/detail-list'
 import { WithholdingLines } from '@/components/merchant-pricing'
@@ -21,7 +22,9 @@ const YEAR = /^\d{4}$/
  * panel's navigation and this page's own actions.
  */
 export function WithholdingSummaryPage() {
-  const { walletId = '', year = '' } = useParams()
+  const [search] = useSearchParams()
+  const walletId = search.get('walletId') ?? ''
+  const year = search.get('year') ?? ''
   const { active } = useActiveOrganization()
   if (active === undefined) {
     return <NoOrganization />
@@ -50,7 +53,7 @@ function Summary({ organization, walletId, year }: { organization: Organization;
     )
   }
   if (summary.isPending) {
-    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+    return <LoadingState />
   }
   if (summary.isError) {
     return (

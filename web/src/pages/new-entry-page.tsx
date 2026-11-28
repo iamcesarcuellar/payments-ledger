@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ErrorState } from '@/components/ui/states'
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,7 +9,6 @@ import { AccountPicker, type PickedAccount } from '@/components/account-picker'
 import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
@@ -17,7 +17,6 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { minorUnitsOf, parseAmount, toJsonAmount } from '@/lib/money'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useCurrencies } from '@/lib/queries'
 import { SIDES, type Entry, type Organization, type Side } from '@/lib/types'
 
@@ -232,7 +231,7 @@ function NewEntryForm({ organization }: { organization: Organization }) {
             })}
           </CardBody>
         </Card>
-        {create.isError && <Alert tone="error">{problemMessage(t, create.error)}</Alert>}
+        {create.isError && <ErrorState of={create} />}
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={!ready || create.isPending}>
             {create.isPending ? t('newEntry.submitting') : t('newEntry.submit')}

@@ -1,14 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ErrorState } from '@/components/ui/states'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { AuthLayout } from '@/components/auth-layout'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys } from '@/lib/queries'
 import type { Me } from '@/lib/types'
 
@@ -65,7 +64,7 @@ export function RegisterPage() {
         <Field label={t('auth.fields.organizationName')} htmlFor="organizationName">
           <Input id="organizationName" required maxLength={120} value={form.organizationName} onChange={update('organizationName')} />
         </Field>
-        {register.isError && <Alert tone="error">{problemMessage(t, register.error)}</Alert>}
+        {register.isError && <ErrorState of={register} />}
         <Button type="submit" disabled={register.isPending}>
           {register.isPending ? t('auth.register.submitting') : t('auth.register.submit')}
         </Button>

@@ -1,4 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Identifier } from '@/components/identifier'
+import { DateTime } from '@/components/date-time'
+import { LoadMore } from '@/components/ui/load-more'
+import { DataTable } from '@/components/ui/data-table'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { ArrowLeft, Ban, ChevronDown, ChevronRight, KeyRound, Pause, Play, Send } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,7 +24,6 @@ import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useMembers, useWebhook, useWebhookDeliveries, useWebhookDelivery } from '@/lib/queries'
 import {
   WEBHOOK_DELIVERY_STATUSES,
@@ -48,6 +53,7 @@ export function WebhookPage() {
 
 function WebhookDetail({ organization, webhookId }: { organization: Organization; webhookId: string }) {
   const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const webhook = useWebhook(organization.id, webhookId)
   const members = useMembers(organization.id)
@@ -86,13 +92,13 @@ function WebhookDetail({ organization, webhookId }: { organization: Organization
   )
 
   if (webhook.isPending) {
-    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+    return <LoadingState />
   }
   if (webhook.isError) {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <Alert tone="error">{problemMessage(t, webhook.error)}</Alert>
+        <ErrorState of={webhook} />
       </div>
     )
   }
@@ -128,8 +134,8 @@ function WebhookDetail({ organization, webhookId }: { organization: Organization
             <Button
               variant="secondary"
               disabled={busy}
-              onClick={() => {
-                if (window.confirm(t('webhook.disableConfirm'))) {
+              onClick={async () => {
+                if (await confirm(t('webhook.disableConfirm'))) {
                   changeStatus.mutate('disable')
                 }
               }}
@@ -142,8 +148,8 @@ function WebhookDetail({ organization, webhookId }: { organization: Organization
             <Button
               variant="secondary"
               disabled={busy}
-              onClick={() => {
-                if (window.confirm(t('webhook.rotateConfirm'))) {
+              onClick={async () => {
+                if (await confirm(t('webhook.rotateConfirm'))) {
                   setRotatedSecret(null)
                   rotate.mutate()
                 }
@@ -157,7 +163,7 @@ function WebhookDetail({ organization, webhookId }: { organization: Organization
       </div>
       {error !== null && (
         <div className="mt-4">
-          <Alert tone="error">{problemMessage(t, error)}</Alert>
+          <ErrorState error={error} />
         </div>
       )}
       {rotatedSecret !== null && (
@@ -174,7 +180,7 @@ function WebhookDetail({ organization, webhookId }: { organization: Organization
           <CardBody>
             <DetailList
               items={[
-                { label: t('webhook.url'), value: <span className="font-mono text-xs break-all">{data.url}</span> },
+                { label: t('webhook.url'), value: <Identifier value={data.url} /> },
                 { label: t('webhook.description'), value: data.description.trim() === '' ? t('webhook.noDescription') : data.description },
                 {
                   label: t('webhook.status'),
@@ -189,7 +195,7 @@ function WebhookDetail({ organization, webhookId }: { organization: Organization
                 { label: t('webhook.failures'), value: <span className="tabular-nums">{data.consecutiveFailures}</span> },
                 { label: t('webhook.secretRotatedAt'), value: when(data.secretRotatedAt) },
                 { label: t('webhook.created'), value: t('webhook.byWhom', { date: when(data.createdAt), name: who(data.createdBy) }) },
-                { label: t('webhook.identifier'), value: <span className="font-mono text-xs break-all">{data.id}</span> },
+                { label: t('webhook.identifier'), value: <Identifier value={data.id} /> },
               ]}
             />
           </CardBody>
@@ -221,7 +227,7 @@ function Deliveries({ organization, webhook }: { organization: Organization; web
   const items = deliveries.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
-    <Card className="mt-6 overflow-x-auto">
+    <Card className="mt-6">
       <CardHeader title={t('webhook.deliveries.title')} description={t('webhook.deliveries.hint')} />
       <CardBody className="flex flex-col gap-4">
         <p className="text-sm text-neutral-600">{t('webhooks.deliveryNote')}</p>
@@ -237,15 +243,15 @@ function Deliveries({ organization, webhook }: { organization: Organization; web
             </Select>
           </Field>
         </div>
-        {deliveries.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {deliveries.isError && <Alert tone="error">{problemMessage(t, deliveries.error)}</Alert>}
+        {deliveries.isPending && <LoadingState />}
+        {deliveries.isError && <ErrorState of={deliveries} />}
         {deliveries.isSuccess && items.length === 0 && (
           <p className="text-sm text-neutral-600">{status === '' ? t('webhook.deliveries.emptyAll') : t('webhook.deliveries.empty')}</p>
         )}
       </CardBody>
       {items.length > 0 && (
         <>
-          <table className="w-full text-left text-sm">
+          <DataTable label={t('webhook.deliveries.title')}>
             <thead className="border-y border-neutral-200 text-xs text-neutral-500">
               <tr>
                 <th scope="col" className="w-10 py-2 pl-6">
@@ -263,14 +269,9 @@ function Deliveries({ organization, webhook }: { organization: Organization; web
                 <DeliveryRows key={delivery.id} organization={organization} webhook={webhook} delivery={delivery} />
               ))}
             </tbody>
-          </table>
+          </DataTable>
           <div className="flex items-center gap-4 border-t border-neutral-200 px-6 py-3">
-            {deliveries.hasNextPage && (
-              <Button variant="secondary" disabled={deliveries.isFetchingNextPage} onClick={() => void deliveries.fetchNextPage()}>
-                {deliveries.isFetchingNextPage ? t('webhook.deliveries.loadingMore') : t('webhook.deliveries.loadMore')}
-              </Button>
-            )}
-            <span className="text-xs text-neutral-500">{t('webhook.deliveries.shown', { count: items.length })}</span>
+            <LoadMore hasNextPage={deliveries.hasNextPage} isFetchingNextPage={deliveries.isFetchingNextPage} fetchNextPage={deliveries.fetchNextPage} shown={items.length} />
           </div>
         </>
       )}
@@ -314,7 +315,7 @@ function DeliveryRows({ organization, webhook, delivery }: { organization: Organ
           <div className="text-neutral-900">{name}</div>
           <div className="font-mono text-xs text-neutral-500">{delivery.eventType}</div>
         </td>
-        <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600">{formatDateTime(delivery.eventOccurredAt, i18n.language)}</td>
+        <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600"><DateTime value={delivery.eventOccurredAt} /></td>
         <td className="py-2.5 pr-4">
           <WebhookDeliveryStatusBadge status={delivery.status} />
         </td>
@@ -359,10 +360,10 @@ function DeliveryDetail({ organization, webhook, deliveryId }: { organization: O
   })
 
   if (detail.isPending) {
-    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+    return <LoadingState />
   }
   if (detail.isError) {
-    return <Alert tone="error">{problemMessage(t, detail.error)}</Alert>
+    return <ErrorState of={detail} />
   }
 
   const { delivery, attempts, event } = detail.data
@@ -374,8 +375,8 @@ function DeliveryDetail({ organization, webhook, deliveryId }: { organization: O
         <div className="min-w-0 flex-1">
           <DetailList
             items={[
-              { label: t('webhook.delivery.eventId'), value: <span className="font-mono text-xs break-all">{delivery.eventId}</span> },
-              { label: t('webhook.delivery.identifier'), value: <span className="font-mono text-xs break-all">{delivery.id}</span> },
+              { label: t('webhook.delivery.eventId'), value: <Identifier value={delivery.eventId} /> },
+              { label: t('webhook.delivery.identifier'), value: <Identifier value={delivery.id} /> },
               ...(delivery.resendRequestedAt === null
                 ? []
                 : [{ label: t('webhook.delivery.resendRequestedAt'), value: when(delivery.resendRequestedAt) }]),
@@ -400,7 +401,7 @@ function DeliveryDetail({ organization, webhook, deliveryId }: { organization: O
             <p className="max-w-xs text-xs text-neutral-500">{t('webhook.delivery.resendInactive')}</p>
           ))}
       </div>
-      {resend.isError && <Alert tone="error">{problemMessage(t, resend.error)}</Alert>}
+      {resend.isError && <ErrorState of={resend} />}
       {resent && <Alert tone="success">{t('webhook.delivery.resent')}</Alert>}
       <div>
         <h3 className="text-sm font-medium text-neutral-800">{t('webhook.delivery.attempts')}</h3>
@@ -408,7 +409,7 @@ function DeliveryDetail({ organization, webhook, deliveryId }: { organization: O
           <p className="mt-1 text-sm text-neutral-600">{t('webhook.delivery.noAttempts')}</p>
         ) : (
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <DataTable label={t('webhook.deliveries.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
                   <th scope="col" className="py-2 pr-4 font-medium">{t('webhook.delivery.attemptColumns.number')}</th>
@@ -440,13 +441,13 @@ function DeliveryDetail({ organization, webhook, deliveryId }: { organization: O
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         )}
       </div>
       <div>
         <h3 className="text-sm font-medium text-neutral-800">{t('webhook.delivery.event')}</h3>
-        <pre className="mt-2 max-h-96 overflow-auto rounded-md border border-neutral-200 bg-white p-3 font-mono text-xs text-neutral-800">
+        <pre className="mt-2 max-h-96 overflow-auto rounded-md border border-neutral-200 bg-white p-3 font-mono text-xs break-all whitespace-pre-wrap text-neutral-800">
           {prettyJson(event)}
         </pre>
       </div>

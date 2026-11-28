@@ -20,6 +20,9 @@ public interface Seals {
     /** What waits for a seal in the organization, and since when. */
     Waiting waiting(UUID organizationId);
 
+    /** Of what waits for a seal in the organization, the entries recorded before {@code before}: the late ones. */
+    Waiting waitingSince(UUID organizationId, Instant before);
+
     /** What waits for a seal in the whole ledger, and since when. */
     Waiting waitingEverywhere();
 

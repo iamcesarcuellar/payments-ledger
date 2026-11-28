@@ -1,9 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DataTable } from '@/components/ui/data-table'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { ArrowLeft, Ban } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
 import { DetailList } from '@/components/detail-list'
+import { OperationTrail } from '@/components/operation-trail'
 import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
@@ -15,7 +19,6 @@ import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { bankName } from '@/lib/payouts'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useMembers, usePayout, useTokens } from '@/lib/queries'
 import type { Organization, Payout } from '@/lib/types'
 
@@ -35,6 +38,7 @@ export function PayoutPage() {
 
 function PayoutDetail({ organization, payoutId }: { organization: Organization; payoutId: string }) {
   const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const payout = usePayout(organization.id, payoutId)
   const members = useMembers(organization.id)
@@ -58,13 +62,13 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
   )
 
   if (payout.isPending) {
-    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+    return <LoadingState />
   }
   if (payout.isError) {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <Alert tone="error">{problemMessage(t, payout.error)}</Alert>
+        <ErrorState of={payout} />
       </div>
     )
   }
@@ -88,8 +92,8 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
             <Button
               variant="secondary"
               disabled={cancel.isPending}
-              onClick={() => {
-                if (window.confirm(t('payout.cancelConfirm'))) {
+              onClick={async () => {
+                if (await confirm(t('payout.cancelConfirm'))) {
                   cancel.mutate()
                 }
               }}
@@ -102,7 +106,7 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
       </div>
       {cancel.isError && (
         <div className="mt-4">
-          <Alert tone="error">{problemMessage(t, cancel.error)}</Alert>
+          <ErrorState of={cancel} />
         </div>
       )}
       <div className="mt-4">
@@ -217,9 +221,9 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
         </CardBody>
       </Card>
       {data.bankAnswers.length > 0 && (
-        <Card className="mt-6 overflow-x-auto">
+        <Card className="mt-6">
           <CardHeader title={t('payout.bankAnswers')} description={t('payout.bankAnswersHint')} />
-          <table className="w-full text-left text-sm">
+          <DataTable label={t('payout.bankAnswers')}>
             <thead className="border-b border-neutral-200 text-xs text-neutral-500">
               <tr>
                 <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('payout.answerColumns.recordedAt')}</th>
@@ -239,9 +243,12 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </Card>
       )}
+      <div className="mt-6">
+        <OperationTrail organization={organization} origins={[`payout:${data.id}`]} />
+      </div>
     </div>
   )
 }

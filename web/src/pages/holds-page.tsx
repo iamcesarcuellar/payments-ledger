@@ -1,4 +1,8 @@
 import { Plus, X } from 'lucide-react'
+import { DateTime } from '@/components/date-time'
+import { LoadMore } from '@/components/ui/load-more'
+import { DataTable } from '@/components/ui/data-table'
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
@@ -9,14 +13,11 @@ import { Money } from '@/components/money'
 import { NewHoldForm } from '@/components/new-hold-form'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Select } from '@/components/ui/input'
 import { accountName, lineAccountName } from '@/lib/accounts'
-import { formatDateTime } from '@/lib/format'
-import { problemMessage } from '@/lib/problems'
 import { useAccount, useHolds, type HoldFilters } from '@/lib/queries'
 import { HOLD_STATUSES, type HoldStatus, type Organization } from '@/lib/types'
 
@@ -50,7 +51,7 @@ function useFilters(): [HoldFilters, (next: Partial<HoldFilters>) => void] {
 }
 
 function Holds({ organization }: { organization: Organization }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [filters, setFilters] = useFilters()
   const [creating, setCreating] = useState(false)
   const holds = useHolds(organization.id, filters)
@@ -118,12 +119,12 @@ function Holds({ organization }: { organization: Organization }) {
             </Field>
           </div>
         </div>
-        {holds.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {holds.isError && <Alert tone="error">{problemMessage(t, holds.error)}</Alert>}
-        {holds.isSuccess && items.length === 0 && <Alert>{filtered ? t('holds.empty') : t('holds.emptyAll')}</Alert>}
+        {holds.isPending && <LoadingState />}
+        {holds.isError && <ErrorState of={holds} />}
+        {holds.isSuccess && items.length === 0 && <EmptyState>{filtered ? t('holds.empty') : t('holds.emptyAll')}</EmptyState>}
         {items.length > 0 && (
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <Card>
+            <DataTable label={t('holds.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
                   <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('holds.columns.createdAt')}</th>
@@ -137,7 +138,7 @@ function Holds({ organization }: { organization: Organization }) {
               <tbody className="divide-y divide-neutral-100">
                 {items.map((hold) => (
                   <tr key={hold.id}>
-                    <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600">{formatDateTime(hold.createdAt, i18n.language)}</td>
+                    <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600"><DateTime value={hold.createdAt} /></td>
                     <td className="py-2.5 pr-4">
                       <Link to={`/holds/${hold.id}`} className="font-medium text-accent-700 hover:underline">
                         {hold.description}
@@ -153,21 +154,16 @@ function Holds({ organization }: { organization: Organization }) {
                     <td className="py-2.5 pr-4 text-right">
                       <Money organizationId={organization.id} amount={hold.amount} currency={hold.currency} />
                     </td>
-                    <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600">{formatDateTime(hold.expiresAt, i18n.language)}</td>
+                    <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600"><DateTime value={hold.expiresAt} /></td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </Card>
         )}
         {items.length > 0 && (
           <div className="flex items-center gap-4">
-            {holds.hasNextPage && (
-              <Button variant="secondary" disabled={holds.isFetchingNextPage} onClick={() => void holds.fetchNextPage()}>
-                {holds.isFetchingNextPage ? t('holds.loadingMore') : t('holds.loadMore')}
-              </Button>
-            )}
-            <span className="text-xs text-neutral-500">{t('holds.shown', { count: items.length })}</span>
+            <LoadMore hasNextPage={holds.hasNextPage} isFetchingNextPage={holds.isFetchingNextPage} fetchNextPage={holds.fetchNextPage} shown={items.length} />
           </div>
         )}
       </div>

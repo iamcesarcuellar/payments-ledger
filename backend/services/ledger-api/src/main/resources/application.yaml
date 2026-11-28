@@ -65,6 +65,28 @@ ledger:
     max-period: P366D
     max-rows: 100000
     settle-margin: PT5S
+  invariants:
+    # The invariants (ADR 115): how many identifiers a failing rule keeps as examples, how long an evaluation asked for
+    # through the API is waited for before it answers 202 and goes on, and the longest a statement of a check may run.
+    example-limit: 10
+    request-wait: PT10S
+    statement-timeout: PT2M
+  health:
+    # The system's health (ADR 116): a measurement older than stale-after is shown as old; the thresholds below are
+    # operating limits of this local stack, not performance figures.
+    stale-after: PT1M
+    outbox:
+      attention-age: PT30S
+      bad-age: PT2M
+    consumers:
+      attention-lag: 100
+      bad-lag: 1000
+    jobs:
+      attention-age: PT2M
+      bad-age: PT10M
+  dashboard:
+    # Tokens that expire within this long are shown as asking for attention.
+    tokens-expiring-within: P7D
   seals:
     # What the API seals when an owner or an admin asks (ADR 106); the worker seals on its own every interval.
     max-entries: 1000

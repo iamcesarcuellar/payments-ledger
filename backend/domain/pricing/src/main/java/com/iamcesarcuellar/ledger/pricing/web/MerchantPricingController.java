@@ -7,11 +7,9 @@ import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.pricing.Rail;
-import com.iamcesarcuellar.ledger.pricing.internal.WithholdingSummaryService;
 import com.iamcesarcuellar.ledger.pricing.internal.PriceService;
 import com.iamcesarcuellar.ledger.pricing.web.PricingRequests.FeeRequest;
 import com.iamcesarcuellar.ledger.pricing.web.PricingRequests.ReleaseRequest;
-import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.WithholdingSummaryResponse;
 import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.FeeTariffResponse;
 import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.MerchantPricingResponse;
 import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.ReleaseDelayResponse;
@@ -29,20 +27,18 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * What a merchant pays and when its money is available: its exceptions to the organization's fee and release delay,
- * each with its history, and its withholding summary for a year. Only merchants' wallets have them (422
- * wallet-not-a-merchant). Changes accept an Idempotency-Key.
+ * each with its history. Only merchants' wallets have them (422 wallet-not-a-merchant). Changes accept an
+ * Idempotency-Key. A merchant's withholding summary is among the reports ({@link WithholdingSummaryController}).
  */
 @RestController
 @RequestMapping("/api/v1/wallets/{walletId}")
 public class MerchantPricingController {
 
     private final PriceService prices;
-    private final WithholdingSummaryService summaries;
     private final Idempotency idempotency;
 
-    public MerchantPricingController(PriceService prices, WithholdingSummaryService summaries, Idempotency idempotency) {
+    public MerchantPricingController(PriceService prices, Idempotency idempotency) {
         this.prices = prices;
-        this.summaries = summaries;
         this.idempotency = idempotency;
     }
 
@@ -69,17 +65,6 @@ public class MerchantPricingController {
             IdempotencyKey idempotencyKey, @Valid @RequestBody ReleaseRequest body) {
         return created(active, idempotencyKey, () -> ReleaseDelayResponse.of(prices.changeRelease(active, walletId,
                 body.enabled() == null || body.enabled(), body.delaySeconds())));
-    }
-
-    /**
-     * The merchant's withholding summary for a taxable year, in Colombia's time: the agent's and the merchant's
-     * details and, per withholding rule and rate, the base and what was withheld, over the payments completed and not
-     * returned. It carries no signature: issuing certificates is each organization's obligation.
-     */
-    @GetMapping("/withholding-summaries/{year}")
-    @RequiresPermission(Permission.PRICING_VIEW)
-    public WithholdingSummaryResponse summary(ActiveOrganization active, @PathVariable UUID walletId, @PathVariable int year) {
-        return WithholdingSummaryResponse.of(summaries.summary(active, walletId, year));
     }
 
     private <T> ResponseEntity<T> created(ActiveOrganization active, IdempotencyKey key, Supplier<T> change) {

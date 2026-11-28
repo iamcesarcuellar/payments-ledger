@@ -65,9 +65,11 @@ public class EntryController {
     }
 
     /**
-     * Newest first, paged by cursor. Filters combine: {@code accountId} (entries with a line on that
-     * account), {@code kind} (manual, reversal, hold_capture), and {@code from} (inclusive) and {@code to}
-     * (exclusive), instants in ISO 8601 such as 2026-11-26T05:00:00Z.
+     * Newest first, paged by cursor. Filters combine: {@code accountId} (entries with a line on that account), {@code kind}
+     * (one of the entry kinds), {@code from} (inclusive) and {@code to} (exclusive), instants in ISO 8601 such as
+     * 2026-11-26T05:00:00Z, {@code originType} and {@code originId} (the operation an entry comes from, such as
+     * {@code payout} and its identifier), {@code recordedByKind} (person, token or system) and {@code recordedBy} (one
+     * actor's identifier). Each entry says the seal that holds it ({@code sealNumber}, absent while it waits).
      */
     @GetMapping
     @RequiresPermission(Permission.ENTRIES_VIEW)
@@ -76,6 +78,10 @@ public class EntryController {
             @RequestParam(required = false) String kind,
             @RequestParam(required = false) Instant from,
             @RequestParam(required = false) Instant to,
+            @RequestParam(required = false) String originType,
+            @RequestParam(required = false) UUID originId,
+            @RequestParam(required = false) String recordedByKind,
+            @RequestParam(required = false) UUID recordedBy,
             @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "50") int limit) {
         if (limit < 1 || limit > MAX_LIMIT) {
@@ -84,7 +90,12 @@ public class EntryController {
         if (from != null && to != null && !from.isBefore(to)) {
             throw CommonProblems.invalidParameter("to", "The end of the range must come after its start.");
         }
-        EntryFilter filter = new EntryFilter(accountId, kind(kind), from, to);
+        if (originType != null && !originType.isBlank() && !originType.strip().matches("[a-z]+(_[a-z]+)*")) {
+            throw CommonProblems.invalidParameter("originType", "The value of originType is not an origin type.");
+        }
+        EntryFilter filter = new EntryFilter(accountId, kind(kind), from, to,
+                originType == null || originType.isBlank() ? null : originType.strip(), originId,
+                actorKind(recordedByKind), recordedBy);
         UUID after = cursor == null || cursor.isBlank() ? null : PageCursor.decode(cursor);
         EntryPage page = entries.list(active, filter, after, limit);
         return new EntryPageResponse(page.items().stream().map(EntrySummaryResponse::of).toList(),
@@ -95,6 +106,34 @@ public class EntryController {
     @RequiresPermission(Permission.ENTRIES_VIEW)
     public EntryResponse get(ActiveOrganization active, @PathVariable UUID entryId) {
         return EntryResponse.of(entries.get(active, entryId));
+    }
+
+    /**
+     * The trail of one or several operations (ADR 118): every entry whose origin is one of the {@code origin} parameters,
+     * each {@code type:identifier} (such as {@code payout:01a2...} or {@code hold:01a2...}), at most 20, in the order they
+     * were recorded, each with its T accounts, and the net effect of them all on every account they touch.
+     */
+    @GetMapping("/trail")
+    @RequiresPermission(Permission.ENTRIES_VIEW)
+    public LedgerResponses.TrailResponse trail(ActiveOrganization active, @RequestParam List<String> origin) {
+        if (origin.isEmpty() || origin.size() > EntryService.TRAIL_ORIGINS) {
+            throw CommonProblems.invalidParameter("origin",
+                    "A trail names from 1 to " + EntryService.TRAIL_ORIGINS + " operations.");
+        }
+        List<com.iamcesarcuellar.ledger.ledger.Origin> origins = new java.util.ArrayList<>();
+        for (String value : origin) {
+            int colon = value.indexOf(':');
+            String type = colon < 0 ? "" : value.substring(0, colon).strip();
+            if (!type.matches("[a-z]+(_[a-z]+)*")) {
+                throw CommonProblems.invalidParameter("origin", "Each origin is a type and an identifier: type:identifier.");
+            }
+            try {
+                origins.add(new com.iamcesarcuellar.ledger.ledger.Origin(type, UUID.fromString(value.substring(colon + 1).strip())));
+            } catch (IllegalArgumentException malformed) {
+                throw CommonProblems.invalidParameter("origin", "Each origin is a type and an identifier: type:identifier.");
+            }
+        }
+        return LedgerResponses.TrailResponse.of(entries.trail(active, origins));
     }
 
     /**
@@ -114,6 +153,18 @@ public class EntryController {
 
     private static ResponseEntity<EntryResponse> created(EntryDetail detail) {
         return ResponseEntity.created(URI.create("/api/v1/entries/" + detail.entry().id())).body(EntryResponse.of(detail));
+    }
+
+    private static com.iamcesarcuellar.ledger.common.ids.ActorKind actorKind(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        for (com.iamcesarcuellar.ledger.common.ids.ActorKind kind : com.iamcesarcuellar.ledger.common.ids.ActorKind.values()) {
+            if (kind.code().equals(value.strip())) {
+                return kind;
+            }
+        }
+        throw CommonProblems.invalidParameter("recordedByKind", "The value of recordedByKind is person, token or system.");
     }
 
     private static EntryKind kind(String value) {

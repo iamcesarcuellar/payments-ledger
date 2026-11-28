@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ErrorState } from '@/components/ui/states'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { AccountPicker, type PickedAccount } from '@/components/account-picker'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
@@ -12,7 +12,6 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { minorUnitsOf, parseAmount, toJsonAmount } from '@/lib/money'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useCurrencies } from '@/lib/queries'
 import type { Hold, Organization } from '@/lib/types'
 
@@ -152,7 +151,7 @@ export function NewHoldForm({
               onChange={(event) => setDescription(event.target.value)}
             />
           </Field>
-          {create.isError && <Alert tone="error">{problemMessage(t, create.error)}</Alert>}
+          {create.isError && <ErrorState of={create} />}
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={!ready || create.isPending}>
               {create.isPending ? t('holds.form.submitting') : t('holds.form.submit')}

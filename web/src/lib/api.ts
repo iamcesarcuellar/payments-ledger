@@ -22,11 +22,15 @@ export class ApiError extends Error {
   readonly status: number
   readonly problem: Problem
 
-  constructor(status: number, problem: Problem) {
+  /** The API path the request went to, such as /entries: a signed-out session is told apart from a failed sign-in. */
+  readonly path: string
+
+  constructor(status: number, problem: Problem, path = '') {
     super(problem.title ?? `HTTP ${status}`)
     this.name = 'ApiError'
     this.status = status
     this.problem = problem
+    this.path = path
   }
 
   /** The problem type's slug (the fragment of its URI), or http-<status> for untyped problems. */
@@ -111,7 +115,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
   const data = await parse(response)
   if (!response.ok) {
-    throw new ApiError(response.status, (data ?? {}) as Problem)
+    throw new ApiError(response.status, (data ?? {}) as Problem, path)
   }
   return data as T
 }
@@ -128,7 +132,7 @@ export async function downloadFile(path: string, options: { organizationId?: str
   const response = await fetch(`/api/v1${path}`, { headers, credentials: 'same-origin' })
   if (!response.ok) {
     const data = await parse(response)
-    throw new ApiError(response.status, (data ?? {}) as Problem)
+    throw new ApiError(response.status, (data ?? {}) as Problem, path)
   }
   const disposition = response.headers.get('Content-Disposition') ?? ''
   const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? options.fallbackName

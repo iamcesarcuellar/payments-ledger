@@ -220,6 +220,18 @@ public class SealRepository {
                 .single();
     }
 
+    Waiting waitingBefore(UUID organizationId, Instant before) {
+        return jdbc.sql("""
+                        SELECT count(*) AS entries, coalesce(sum(e.line_count), 0) AS lines, min(e.recorded_at) AS oldest
+                        FROM ledger.entries e
+                        WHERE e.organization_id = :organizationId AND e.recorded_at < :before
+                            AND NOT EXISTS (SELECT 1 FROM ledger.sealed_entries s WHERE s.entry_id = e.id)""")
+                .param("organizationId", organizationId)
+                .param("before", java.time.OffsetDateTime.ofInstant(before, java.time.ZoneOffset.UTC))
+                .query((rs, row) -> new Waiting(rs.getLong("entries"), rs.getLong("lines"), instant(rs, "oldest")))
+                .single();
+    }
+
     Waiting waitingEverywhere() {
         return jdbc.sql("""
                         SELECT count(*) AS entries, coalesce(sum(e.line_count), 0) AS lines, min(e.recorded_at) AS oldest

@@ -1,17 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ErrorState } from '@/components/ui/states'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
 import { PageHeader } from '@/components/page-header'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { useIdempotencyKey } from '@/lib/idempotency'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys } from '@/lib/queries'
 import type { Organization } from '@/lib/types'
 
@@ -49,7 +48,7 @@ export function NewOrganizationPage() {
             <Field label={t('organization.name')} htmlFor="organizationName">
               <Input id="organizationName" required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
             </Field>
-            {create.isError && <Alert tone="error">{problemMessage(t, create.error)}</Alert>}
+            {create.isError && <ErrorState of={create} />}
             <div className="flex items-center gap-3">
               <Button type="submit" disabled={create.isPending}>
                 {create.isPending ? t('newOrganization.submitting') : t('newOrganization.submit')}

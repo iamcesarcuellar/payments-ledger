@@ -45,7 +45,7 @@ import type {
   DifferenceType,
   ReconciliationDifference,
   ReconciliationProof,
-  Resolution,
+  Adjustment,
   SettlementFile,
   SettlementFileDetail,
   SettlementFileStatus,
@@ -70,6 +70,14 @@ import type {
   Statement,
   TokenScopes,
   TrialBalance,
+  ActorKind,
+  Attention,
+  Health,
+  Invariants,
+  OrganizationActivity,
+  OrganizationBalance,
+  Seal,
+  Trail,
 } from './types'
 import { simulator } from './simulator'
 
@@ -86,6 +94,9 @@ export interface EntryFilters {
   kind: EntryKind | ''
   from: string
   to: string
+  originType: string
+  originId: string
+  recordedByKind: ActorKind | ''
 }
 
 /** Filters of the hold list, kept in the address like those of the entry list. */
@@ -148,7 +159,7 @@ export const queryKeys = {
     ['organization', organizationId, 'pricing', 'wallets', walletId] as const,
   /** Under the wallet: giving the holder's document changes what its summary answers. */
   withholdingSummary: (organizationId: string, walletId: string, year: number) =>
-    ['organization', organizationId, 'wallets', walletId, 'withholding-summaries', year] as const,
+    ['organization', organizationId, 'wallets', walletId, 'withholding-summary', year] as const,
   /** Under the account, and so under the accounts: whatever refreshes the accounts refreshes their movements too. */
   accountMovements: (organizationId: string, accountId: string) =>
     ['organization', organizationId, 'accounts', accountId, 'movements'] as const,
@@ -169,6 +180,12 @@ export const queryKeys = {
   reports: (organizationId: string) => ['organization', organizationId, 'reports'] as const,
   /** The seals and what waits for one. */
   seals: (organizationId: string) => ['organization', organizationId, 'seals'] as const,
+  /** The dashboard's balance, activity and attention. */
+  dashboard: (organizationId: string) => ['organization', organizationId, 'dashboard'] as const,
+  /** The system's health, as the active organization reads it. */
+  health: (organizationId: string) => ['organization', organizationId, 'health'] as const,
+  /** The organization's invariants. */
+  invariants: (organizationId: string) => ['organization', organizationId, 'invariants'] as const,
   simulator: ['simulator'] as const,
 }
 
@@ -260,6 +277,9 @@ export function useEntries(organizationId: string, filters: EntryFilters) {
       if (filters.kind !== '') params.set('kind', filters.kind)
       if (filters.from !== '') params.set('from', startOfDay(filters.from))
       if (filters.to !== '') params.set('to', startOfDay(filters.to, 1))
+      if (filters.originType !== '') params.set('originType', filters.originType)
+      if (filters.originId !== '') params.set('originId', filters.originId)
+      if (filters.recordedByKind !== '') params.set('recordedByKind', filters.recordedByKind)
       if (pageParam !== null) params.set('cursor', pageParam)
       return api<Page<EntrySummary>>(`/entries?${params.toString()}`, { organizationId })
     },
@@ -271,6 +291,73 @@ export function useEntry(organizationId: string, entryId: string) {
   return useQuery({
     queryKey: queryKeys.entry(organizationId, entryId),
     queryFn: () => api<Entry>(`/entries/${encodeURIComponent(entryId)}`, { organizationId }),
+  })
+}
+
+/** The trail of an operation: the entries of these origins (type:identifier), in order, with their net effect. */
+export function useTrail(organizationId: string, origins: string[], enabled = true) {
+  return useQuery({
+    queryKey: [...queryKeys.entries(organizationId), 'trail', origins] as const,
+    queryFn: () => {
+      const params = new URLSearchParams()
+      origins.forEach((origin) => params.append('origin', origin))
+      return api<Trail>(`/entries/trail?${params.toString()}`, { organizationId })
+    },
+    enabled: enabled && origins.length > 0,
+  })
+}
+
+/** The organization's balance by purpose, from the ledger: the dashboard's position, equation and customer funds. */
+export function useBalance(organizationId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...queryKeys.dashboard(organizationId), 'balance'] as const,
+    queryFn: () => api<OrganizationBalance>('/balance', { organizationId }),
+    enabled,
+  })
+}
+
+/** The organization's activity, from the movements projection. */
+export function useActivity(organizationId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...queryKeys.dashboard(organizationId), 'activity'] as const,
+    queryFn: () => api<OrganizationActivity>('/movements/activity', { organizationId }),
+    enabled,
+  })
+}
+
+/** What asks for attention in the organization, only what the role may see. */
+export function useAttention(organizationId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...queryKeys.dashboard(organizationId), 'attention'] as const,
+    queryFn: () => api<Attention>('/attention', { organizationId }),
+    enabled,
+  })
+}
+
+/** The system's health and the organization's invariants, read again every ten seconds while shown. */
+export function useHealth(organizationId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.health(organizationId),
+    queryFn: () => api<Health>('/health', { organizationId }),
+    enabled,
+    refetchInterval: 10_000,
+  })
+}
+
+/** The organization's invariants: each rule's last result and the history of failures. */
+export function useInvariants(organizationId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.invariants(organizationId),
+    queryFn: () => api<Invariants>('/invariants', { organizationId }),
+    enabled,
+  })
+}
+
+/** One seal of the ledger. */
+export function useSeal(organizationId: string, number: string) {
+  return useQuery({
+    queryKey: [...queryKeys.seals(organizationId), 'seal', number] as const,
+    queryFn: () => api<Seal>(`/seals/${encodeURIComponent(number)}`, { organizationId }),
   })
 }
 
@@ -393,7 +480,7 @@ export function usePayment(organizationId: string, paymentId: string) {
 export function useWalletKeys(organizationId: string, walletId: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.walletKeys(organizationId, walletId),
-    queryFn: () => api<Items<WalletKey>>(`/wallets/${encodeURIComponent(walletId)}/keys`, { organizationId }),
+    queryFn: () => api<Items<WalletKey>>(`/wallets/${encodeURIComponent(walletId)}/payment-keys`, { organizationId }),
     enabled,
   })
 }
@@ -420,7 +507,7 @@ export function useWithholdingSummary(organizationId: string, walletId: string, 
   return useQuery({
     queryKey: queryKeys.withholdingSummary(organizationId, walletId, year),
     queryFn: () =>
-      api<WithholdingSummary>(`/wallets/${encodeURIComponent(walletId)}/withholding-summaries/${year}`, { organizationId }),
+      api<WithholdingSummary>(`/reports/withholding-summary?walletId=${encodeURIComponent(walletId)}&year=${year}`, { organizationId }),
     enabled,
   })
 }
@@ -527,7 +614,7 @@ export function usePayoutBatches(organizationId: string, status: BatchStatus | '
       const params = new URLSearchParams({ limit: String(BATCH_PAGE_SIZE) })
       if (status !== '') params.set('status', status)
       if (pageParam !== null) params.set('cursor', pageParam)
-      return api<Page<PayoutBatch>>(`/payout-batches?${params.toString()}`, { organizationId })
+      return api<Page<PayoutBatch>>(`/payouts/batches?${params.toString()}`, { organizationId })
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     refetchInterval: 10_000,
@@ -537,7 +624,7 @@ export function usePayoutBatches(organizationId: string, status: BatchStatus | '
 export function usePayoutBatch(organizationId: string, batchId: string) {
   return useQuery({
     queryKey: queryKeys.payoutBatch(organizationId, batchId),
-    queryFn: () => api<PayoutBatchDetail>(`/payout-batches/${encodeURIComponent(batchId)}`, { organizationId }),
+    queryFn: () => api<PayoutBatchDetail>(`/payouts/batches/${encodeURIComponent(batchId)}`, { organizationId }),
     refetchInterval: (query) => (query.state.data !== undefined && query.state.data.batch.status !== 'answered' ? 5000 : false),
   })
 }
@@ -709,7 +796,7 @@ export function useSettlementFiles(organizationId: string, status: SettlementFil
       const params = new URLSearchParams({ limit: String(RECONCILIATION_PAGE_SIZE) })
       if (status !== '') params.set('status', status)
       if (pageParam !== null) params.set('cursor', pageParam)
-      return api<Page<SettlementFile>>(`/reconciliation/files?${params.toString()}`, { organizationId })
+      return api<Page<SettlementFile>>(`/reconciliation/settlement-files?${params.toString()}`, { organizationId })
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     refetchInterval: 5000,
@@ -720,7 +807,7 @@ export function useSettlementFiles(organizationId: string, status: SettlementFil
 export function useSettlementFile(organizationId: string, fileId: string) {
   return useQuery({
     queryKey: [...queryKeys.reconciliation(organizationId), 'file', fileId] as const,
-    queryFn: () => api<SettlementFileDetail>(`/reconciliation/files/${encodeURIComponent(fileId)}`, { organizationId }),
+    queryFn: () => api<SettlementFileDetail>(`/reconciliation/settlement-files/${encodeURIComponent(fileId)}`, { organizationId }),
     refetchInterval: (query) =>
       query.state.data !== undefined && ['waiting_previous', 'validated'].includes(query.state.data.file.status) ? 3000 : false,
   })
@@ -754,10 +841,10 @@ export function useDifference(organizationId: string, differenceId: string) {
 }
 
 /** One proposed adjustment: what an adjusting entry's origin names. */
-export function useResolution(organizationId: string, resolutionId: string) {
+export function useAdjustment(organizationId: string, adjustmentId: string) {
   return useQuery({
-    queryKey: [...queryKeys.reconciliation(organizationId), 'resolution', resolutionId] as const,
-    queryFn: () => api<Resolution>(`/reconciliation/resolutions/${encodeURIComponent(resolutionId)}`, { organizationId }),
+    queryKey: [...queryKeys.reconciliation(organizationId), 'adjustment', adjustmentId] as const,
+    queryFn: () => api<Adjustment>(`/reconciliation/adjustments/${encodeURIComponent(adjustmentId)}`, { organizationId }),
   })
 }
 

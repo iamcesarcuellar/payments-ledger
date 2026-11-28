@@ -1,4 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DateTime } from '@/components/date-time'
+import { DataTable } from '@/components/ui/data-table'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState } from '@/components/ui/states'
 import { CalendarCheck, Download, Landmark } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -11,10 +15,9 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { ApiError, saveBlob, type Problem } from '@/lib/api'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import { formatMoney, parseAmount, toJsonAmount } from '@/lib/money'
 import { bankFileKind } from '@/lib/payouts'
-import { problemMessage } from '@/lib/problems'
 import {
   queryKeys,
   useSimulatorBank,
@@ -65,6 +68,7 @@ export function SimulatorBankSection() {
 /** The business date, and closing the day: it decides the day's batches and publishes their reports. */
 function BankDay() {
   const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const bank = useSimulatorBank()
   const [closed, setClosed] = useState<SimDayClose | null>(null)
@@ -79,7 +83,7 @@ function BankDay() {
       <CardHeader title={t('simulator.bank.day.title')} description={t('simulator.bank.day.hint')} />
       <CardBody className="flex flex-wrap items-end justify-between gap-6">
         <div className="flex flex-col gap-3">
-          {bank.isError && <Alert tone="error">{problemMessage(t, bank.error)}</Alert>}
+          {bank.isError && <ErrorState of={bank} />}
           {bank.data !== undefined && (
             <div>
               <div className="text-xs text-neutral-500">{t('simulator.bank.day.businessDate')}</div>
@@ -101,8 +105,8 @@ function BankDay() {
         </div>
         <Button
           disabled={close.isPending}
-          onClick={() => {
-            if (window.confirm(t('simulator.bank.day.confirm'))) {
+          onClick={async () => {
+            if (await confirm(t('simulator.bank.day.confirm'))) {
               close.mutate()
             }
           }}
@@ -110,7 +114,7 @@ function BankDay() {
           <CalendarCheck className="size-4" aria-hidden />
           {close.isPending ? t('simulator.bank.day.closing') : t('simulator.bank.day.close')}
         </Button>
-        {close.isError && <Alert tone="error">{problemMessage(t, close.error)}</Alert>}
+        {close.isError && <ErrorState of={close} />}
       </CardBody>
     </Card>
   )
@@ -183,7 +187,7 @@ function BankAccount({ participantId, participantName }: { participantId: string
             {deposit.isPending ? t('simulator.bank.account.depositing') : t('simulator.bank.account.deposit')}
           </Button>
         </form>
-        {deposit.isError && <Alert tone="error">{problemMessage(t, deposit.error)}</Alert>}
+        {deposit.isError && <ErrorState of={deposit} />}
         {done !== null && <Alert tone="success">{t('simulator.bank.account.deposited', { amount: money(done.amount), reference: done.reference })}</Alert>}
       </CardBody>
     </Card>
@@ -199,7 +203,7 @@ function BankFaults() {
     <Card>
       <CardHeader title={t('simulator.bank.faults.title')} description={t('simulator.bank.faults.hint')} />
       <CardBody className="flex flex-col gap-3">
-        {faults.isError && <Alert tone="error">{problemMessage(t, faults.error)}</Alert>}
+        {faults.isError && <ErrorState of={faults} />}
         {BANK_FAULT_KINDS.map((kind) => {
           const fault = byKind.get(kind)
           return fault === undefined ? null : <BankFaultRow key={`${fault.kind}/${fault.updatedAt}`} fault={fault} />
@@ -237,14 +241,14 @@ function BankFaultRow({ fault }: { fault: SimBankFault }) {
       <Button variant="secondary" disabled={mode === fault.mode || save.isPending} onClick={() => save.mutate()}>
         {t('simulator.faults.save')}
       </Button>
-      {save.isError && <Alert tone="error">{problemMessage(t, save.error)}</Alert>}
+      {save.isError && <ErrorState of={save} />}
     </div>
   )
 }
 
 /** The files of the organization's account: the batches it sent and the reports and notices the bank published for it. */
 function BankFiles({ participantId }: { participantId: string }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const files = useSimulatorBankFiles(participantId)
   const items = files.data?.items ?? []
   const download = useMutation({
@@ -257,11 +261,11 @@ function BankFiles({ participantId }: { participantId: string }) {
     },
   })
   return (
-    <Card className="overflow-x-auto">
+    <Card>
       <CardHeader title={t('simulator.bank.files.title')} description={t('simulator.bank.files.hint')} />
       {files.isError && (
         <CardBody>
-          <Alert tone="error">{problemMessage(t, files.error)}</Alert>
+          <ErrorState of={files} />
         </CardBody>
       )}
       {items.length === 0 ? (
@@ -269,7 +273,7 @@ function BankFiles({ participantId }: { participantId: string }) {
           <p className="text-sm text-neutral-600">{t('simulator.bank.files.none')}</p>
         </CardBody>
       ) : (
-        <table className="w-full text-left text-sm">
+        <DataTable label={t('simulator.bank.files.title')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
               <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('simulator.bank.files.createdAt')}</th>
@@ -282,7 +286,7 @@ function BankFiles({ participantId }: { participantId: string }) {
           <tbody className="divide-y divide-neutral-100">
             {items.map((file) => (
               <tr key={file.id}>
-                <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600">{formatDateTime(file.createdAt, i18n.language)}</td>
+                <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600"><DateTime value={file.createdAt} /></td>
                 <td className="py-2.5 pr-4">
                   <div>{t(`bankFileTypes.${bankFileKind(file.type)}`)}</div>
                   <div className="text-xs text-neutral-500">{file.type}</div>
@@ -310,11 +314,11 @@ function BankFiles({ participantId }: { participantId: string }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
       {download.isError && (
         <CardBody>
-          <Alert tone="error">{problemMessage(t, download.error)}</Alert>
+          <ErrorState of={download} />
         </CardBody>
       )}
     </Card>

@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import { DateTime } from '@/components/date-time'
+import { LoadMore } from '@/components/ui/load-more'
+import { DataTable } from '@/components/ui/data-table'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { EntryKindBadge } from '@/components/entry-kind-badge'
@@ -9,7 +13,6 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { formatDateTime } from '@/lib/format'
-import { problemMessage } from '@/lib/problems'
 import { useAccountMovements, useMovementSummary, type MovementPeriod } from '@/lib/queries'
 import type { Organization, ProjectionFreshness } from '@/lib/types'
 
@@ -32,7 +35,7 @@ function thisMonth(): MovementPeriod {
  * projection a consumer builds from the event log, so the card says how far that projection has come.
  */
 export function AccountMovementsCard({ organization, accountId, currency }: { organization: Organization; accountId: string; currency: string }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [period, setPeriod] = useState<MovementPeriod>(thisMonth)
   const valid = period.from === '' || period.to === '' || period.from <= period.to
   const movements = useAccountMovements(organization.id, accountId, period, valid)
@@ -44,7 +47,7 @@ export function AccountMovementsCard({ organization, accountId, currency }: { or
   )
 
   return (
-    <Card className="overflow-x-auto">
+    <Card>
       <CardHeader title={t('movements.title')} description={t('movements.hint')} />
       <CardBody className="flex flex-col gap-5">
         <div className="flex flex-wrap items-end gap-3">
@@ -81,7 +84,7 @@ export function AccountMovementsCard({ organization, accountId, currency }: { or
           </Button>
         </div>
         {!valid && <Alert tone="error">{t('movements.invalidPeriod')}</Alert>}
-        {valid && summary.isError && <Alert tone="error">{problemMessage(t, summary.error)}</Alert>}
+        {valid && summary.isError && <ErrorState of={summary} />}
         {valid && summary.data !== undefined && (
           <dl className="flex flex-wrap gap-x-10 gap-y-3">
             <div>
@@ -107,13 +110,13 @@ export function AccountMovementsCard({ organization, accountId, currency }: { or
           </dl>
         )}
         {valid && projection !== undefined && <Freshness projection={projection} />}
-        {valid && movements.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {valid && movements.isError && <Alert tone="error">{problemMessage(t, movements.error)}</Alert>}
+        {valid && movements.isPending && <LoadingState />}
+        {valid && movements.isError && <ErrorState of={movements} />}
         {valid && movements.isSuccess && items.length === 0 && <p className="text-sm text-neutral-600">{t('movements.empty')}</p>}
       </CardBody>
       {valid && items.length > 0 && (
         <>
-          <table className="w-full text-left text-sm">
+          <DataTable label={t('movements.title')}>
             <thead className="border-y border-neutral-200 text-xs text-neutral-500">
               <tr>
                 <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('movements.columns.recordedAt')}</th>
@@ -126,7 +129,7 @@ export function AccountMovementsCard({ organization, accountId, currency }: { or
             <tbody className="divide-y divide-neutral-100">
               {items.map((movement) => (
                 <tr key={`${movement.entryId}/${String(movement.lineNumber)}`}>
-                  <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600">{formatDateTime(movement.recordedAt, i18n.language)}</td>
+                  <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600"><DateTime value={movement.recordedAt} /></td>
                   <td className="py-2.5 pr-4">
                     <Link
                       to={`/entries/${movement.entryId}`}
@@ -142,14 +145,9 @@ export function AccountMovementsCard({ organization, accountId, currency }: { or
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
           <div className="flex items-center gap-4 border-t border-neutral-200 px-6 py-3">
-            {movements.hasNextPage && (
-              <Button variant="secondary" disabled={movements.isFetchingNextPage} onClick={() => void movements.fetchNextPage()}>
-                {movements.isFetchingNextPage ? t('movements.loadingMore') : t('movements.loadMore')}
-              </Button>
-            )}
-            <span className="text-xs text-neutral-500">{t('movements.shown', { count: items.length })}</span>
+            <LoadMore hasNextPage={movements.hasNextPage} isFetchingNextPage={movements.isFetchingNextPage} fetchNextPage={movements.fetchNextPage} shown={items.length} />
           </div>
         </>
       )}

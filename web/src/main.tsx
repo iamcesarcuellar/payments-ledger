@@ -1,13 +1,33 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
 import { router } from './app/router'
+import { ConfirmProvider } from './components/ui/confirm-dialog'
 import { ApiError } from './lib/api'
 import './i18n'
 import './index.css'
 
+/**
+ * A session that ended (expired, or signed out elsewhere) sends the reader to sign in, and back to where they were once
+ * they have. Only a 401 of the API does: a 403 is a permission the role lacks, shown on its screen, and a failed sign-in
+ * is answered on the sign-in page itself.
+ */
+function sessionEnded(error: unknown): void {
+  if (!(error instanceof ApiError) || error.status !== 401 || error.path.startsWith('/auth/')) {
+    return
+  }
+  const here = window.location.pathname
+  if (here === '/login' || here === '/register') {
+    return
+  }
+  queryClient.clear()
+  void router.navigate('/login', { replace: true, state: { from: here + window.location.search, expired: true } })
+}
+
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: sessionEnded }),
+  mutationCache: new MutationCache({ onError: sessionEnded }),
   defaultOptions: {
     queries: {
       // A 4xx answer will not change on retry; only network failures and 5xx are retried, twice.
@@ -25,7 +45,9 @@ if (container === null) {
 createRoot(container).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ConfirmProvider>
+        <RouterProvider router={router} />
+      </ConfirmProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

@@ -48,7 +48,7 @@ public class WalletKeyController {
     }
 
     /** Every key the wallet has had, newest first, whatever its status. */
-    @GetMapping("/keys")
+    @GetMapping("/payment-keys")
     @RequiresPermission(Permission.KEYS_VIEW)
     public KeyListResponse list(ActiveOrganization active, @PathVariable UUID walletId) {
         return new KeyListResponse(keys.list(active, walletId).stream().map(KeyResponse::of).toList());
@@ -59,7 +59,7 @@ public class WalletKeyController {
      * key-already-registered when it belongs to another wallet or another account of the directory; 503
      * rail-unavailable when the rail did not answer (nothing stays registered).
      */
-    @PostMapping("/keys")
+    @PostMapping("/payment-keys")
     @RequiresPermission(Permission.KEYS_MANAGE)
     public ResponseEntity<KeyResponse> register(ActiveOrganization active, @PathVariable UUID walletId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody RegisterKeyRequest body) {
@@ -78,13 +78,13 @@ public class WalletKeyController {
         }
         return idempotency.execute(idempotencyKey, scope, active.actorId(), () -> {
             WalletKey key = keys.activate(pending.key().id());
-            return ResponseEntity.created(URI.create("/api/v1/wallets/" + walletId + "/keys/" + key.id()))
+            return ResponseEntity.created(URI.create("/api/v1/wallets/" + walletId + "/payment-keys/" + key.id()))
                     .body(KeyResponse.of(key));
         });
     }
 
     /** Cancels the key: no payment reaches it any more, in the ledger or in the rail. A cancelled key is answered as it is. */
-    @PostMapping("/keys/{keyId}/cancel")
+    @PostMapping("/payment-keys/{keyId}/cancel")
     @RequiresPermission(Permission.KEYS_MANAGE)
     public KeyResponse cancel(ActiveOrganization active, @PathVariable UUID walletId, @PathVariable UUID keyId) {
         return KeyResponse.of(keys.cancel(active, walletId, keyId));
@@ -94,9 +94,9 @@ public class WalletKeyController {
      * A QR code for one of the wallet's active keys: static without an amount; dynamic with an amount (in minor
      * units of COP) and a reference, generated when none is given. For the simulated rail only.
      */
-    @GetMapping("/qr")
+    @GetMapping("/payment-keys/{keyId}/qr-code")
     @RequiresPermission(Permission.KEYS_MANAGE)
-    public QrCodeResponse qr(ActiveOrganization active, @PathVariable UUID walletId, @RequestParam UUID keyId,
+    public QrCodeResponse qr(ActiveOrganization active, @PathVariable UUID walletId, @PathVariable UUID keyId,
             @RequestParam(required = false) Long amount, @RequestParam(required = false) String reference,
             @RequestParam(required = false) String merchantCategory) {
         return QrCodeResponse.of(codes.generate(active, walletId, keyId, amount,

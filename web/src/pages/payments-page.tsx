@@ -1,4 +1,8 @@
 import { X } from 'lucide-react'
+import { DateTime } from '@/components/date-time'
+import { LoadMore } from '@/components/ui/load-more'
+import { DataTable } from '@/components/ui/data-table'
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
@@ -7,14 +11,10 @@ import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { PaymentStatusBadge } from '@/components/payment-status-badge'
-import { Alert } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
-import { formatDateTime } from '@/lib/format'
 import { keyTypeName } from '@/lib/payments'
-import { problemMessage } from '@/lib/problems'
 import { usePayments, useWallet, type PaymentFilters } from '@/lib/queries'
 import { PAYMENT_STATUSES, type Organization, type PaymentStatus } from '@/lib/types'
 
@@ -51,7 +51,7 @@ function useFilters(): [PaymentFilters, (next: Partial<PaymentFilters>) => void]
 }
 
 function Payments({ organization }: { organization: Organization }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [filters, setFilters] = useFilters()
   const payments = usePayments(organization.id, filters)
   const wallet = useWallet(organization.id, filters.walletId)
@@ -105,12 +105,12 @@ function Payments({ organization }: { organization: Organization }) {
             </Field>
           </div>
         </div>
-        {payments.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {payments.isError && <Alert tone="error">{problemMessage(t, payments.error)}</Alert>}
-        {payments.isSuccess && items.length === 0 && <Alert>{filtered ? t('payments.empty') : t('payments.emptyAll')}</Alert>}
+        {payments.isPending && <LoadingState />}
+        {payments.isError && <ErrorState of={payments} />}
+        {payments.isSuccess && items.length === 0 && <EmptyState>{filtered ? t('payments.empty') : t('payments.emptyAll')}</EmptyState>}
         {items.length > 0 && (
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <Card>
+            <DataTable label={t('payments.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
                   <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('payments.columns.receivedAt')}</th>
@@ -123,7 +123,7 @@ function Payments({ organization }: { organization: Organization }) {
               <tbody className="divide-y divide-neutral-100">
                 {items.map((payment) => (
                   <tr key={payment.id}>
-                    <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600">{formatDateTime(payment.receivedAt, i18n.language)}</td>
+                    <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600"><DateTime value={payment.receivedAt} /></td>
                     <td className="py-2.5 pr-4">
                       <Link to={`/payments/${payment.id}`} className="font-medium text-accent-700 hover:underline">
                         {payment.payer.name === '' ? t('payments.unnamedPayer') : payment.payer.name}
@@ -155,17 +155,12 @@ function Payments({ organization }: { organization: Organization }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </Card>
         )}
         {items.length > 0 && (
           <div className="flex items-center gap-4">
-            {payments.hasNextPage && (
-              <Button variant="secondary" disabled={payments.isFetchingNextPage} onClick={() => void payments.fetchNextPage()}>
-                {payments.isFetchingNextPage ? t('payments.loadingMore') : t('payments.loadMore')}
-              </Button>
-            )}
-            <span className="text-xs text-neutral-500">{t('payments.shown', { count: items.length })}</span>
+            <LoadMore hasNextPage={payments.hasNextPage} isFetchingNextPage={payments.isFetchingNextPage} fetchNextPage={payments.fetchNextPage} shown={items.length} />
           </div>
         )}
       </div>

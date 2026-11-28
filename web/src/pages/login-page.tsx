@@ -1,14 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Alert } from '@/components/ui/alert'
+import { ErrorState } from '@/components/ui/states'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { AuthLayout } from '@/components/auth-layout'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys } from '@/lib/queries'
 import type { Me } from '@/lib/types'
 
@@ -51,7 +51,8 @@ export function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
           />
         </Field>
-        {login.isError && <Alert tone="error">{problemMessage(t, login.error)}</Alert>}
+        {login.isError && <ErrorState of={login} />}
+        {!login.isError && (location.state as { expired?: boolean } | null)?.expired === true && <Alert>{t('auth.login.expired')}</Alert>}
         <Button type="submit" disabled={login.isPending}>
           {login.isPending ? t('auth.login.submitting') : t('auth.login.submit')}
         </Button>

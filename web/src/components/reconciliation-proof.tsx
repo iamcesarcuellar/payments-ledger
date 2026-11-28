@@ -1,10 +1,10 @@
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useTranslation } from 'react-i18next'
 import { Money } from '@/components/money'
 import { Alert } from '@/components/ui/alert'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { formatDate, formatDateTime } from '@/lib/format'
-import { problemMessage } from '@/lib/problems'
 import { useReconciliationProof } from '@/lib/queries'
 import { railDay } from '@/lib/reconciliation'
 import type { Organization } from '@/lib/types'
@@ -24,8 +24,8 @@ export function ReconciliationProof({ organization }: { organization: Organizati
     <Card>
       <CardHeader title={t('reconciliation.proof.title')} description={t('reconciliation.proof.hint')} />
       <CardBody className="flex flex-col gap-4">
-        {proof.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {proof.isError && <Alert tone="error">{problemMessage(t, proof.error)}</Alert>}
+        {proof.isPending && <LoadingState />}
+        {proof.isError && <ErrorState of={proof} />}
         {proof.data !== undefined && !proof.data.reconciled && <Alert>{t('reconciliation.proof.noFile')}</Alert>}
         {proof.data !== undefined && proof.data.reconciled && proof.data.file !== null && (
           <>

@@ -20,7 +20,7 @@ management:
       exposure:
         # The operations of the events (ADR 83): rebuild, reprocess, fingerprint, drills. The worker publishes no port; they
         # are reached from inside its container, by the make targets.
-        include: health,info,events,seals
+        include: health,info,events,seals,invariants
   endpoint:
     health:
       show-details: always
@@ -42,6 +42,19 @@ ledger:
       enabled: true
       interval: PT5S
       batch-size: 500
+  invariants:
+    job:
+      # The worker evaluates, every interval, the invariants of the organizations with activity since their last evaluation,
+      # and of those whose last evaluation left a rule that fails or cannot be evaluated now
+      # (ADR 115); the API evaluates only when an owner or an admin asks, and make invariants through this worker.
+      enabled: true
+      interval: PT30S
+  health:
+    jobs:
+      monitor:
+        # The worker measures every background job (pending work and its age, last run) for the API to read (ADR 116).
+        enabled: true
+        interval: PT5S
   seals:
     sealing:
       # The worker seals, every interval, the organizations with entries that wait for a seal (ADR 106); the API seals

@@ -1,4 +1,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import { DataTable } from '@/components/ui/data-table'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight, Ellipsis, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -99,12 +102,12 @@ function Chart({ organization }: { organization: Organization }) {
             }}
           />
         )}
-        {accounts.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {accounts.isError && <Alert tone="error">{problemMessage(t, accounts.error)}</Alert>}
-        {accounts.isSuccess && rows.length === 0 && <Alert>{t('accounts.empty')}</Alert>}
+        {accounts.isPending && <LoadingState />}
+        {accounts.isError && <ErrorState of={accounts} />}
+        {accounts.isSuccess && rows.length === 0 && <EmptyState>{t('accounts.empty')}</EmptyState>}
         {rows.length > 0 && (
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <Card>
+            <DataTable label={t('accounts.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
                   <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('accounts.columns.code')}</th>
@@ -136,7 +139,7 @@ function Chart({ organization }: { organization: Organization }) {
                   />
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </Card>
         )}
       </div>
@@ -162,6 +165,7 @@ function AccountRow({
   canManage: boolean
 }) {
   const { t } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState(account.name)
@@ -305,8 +309,8 @@ function AccountRow({
                   {account.status === 'active' ? (
                     <DropdownMenu.Item
                       className={menuItemClass}
-                      onSelect={() => {
-                        if (window.confirm(t('accounts.closeConfirm', { code: account.code, name: shownName }))) {
+                      onSelect={async () => {
+                        if (await confirm(t('accounts.closeConfirm', { code: account.code, name: shownName }))) {
                           close.mutate()
                         }
                       }}

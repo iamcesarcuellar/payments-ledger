@@ -1,4 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
+import { Identifier } from '@/components/identifier'
+import { DateTime } from '@/components/date-time'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
@@ -10,11 +13,8 @@ import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
-import { Alert } from '@/components/ui/alert'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { accountName } from '@/lib/accounts'
-import { formatDate } from '@/lib/format'
-import { problemMessage } from '@/lib/problems'
 import { useAccount, useAccounts } from '@/lib/queries'
 import type { Organization } from '@/lib/types'
 
@@ -32,7 +32,7 @@ export function AccountPage() {
 }
 
 function AccountDetail({ organization, accountId }: { organization: Organization; accountId: string }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const account = useAccount(organization.id, accountId)
   const chart = useAccounts(organization.id)
   const canSeeEntries = organization.permissions.includes('entries.view')
@@ -45,13 +45,13 @@ function AccountDetail({ organization, accountId }: { organization: Organization
   )
 
   if (account.isPending) {
-    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+    return <LoadingState />
   }
   if (account.isError) {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <Alert tone="error">{problemMessage(t, account.error)}</Alert>
+        <ErrorState of={account} />
       </div>
     )
   }
@@ -139,7 +139,7 @@ function AccountDetail({ organization, accountId }: { organization: Organization
         <CardBody>
           <DetailList
             items={[
-              { label: t('account.code'), value: <span className="font-mono text-xs">{data.code}</span> },
+              { label: t('account.code'), value: <Identifier value={data.code} /> },
               { label: t('account.name'), value: name },
               { label: t('account.type'), value: t(`accountTypes.${data.type}`) },
               { label: t('account.kind'), value: t(`accountKinds.${data.kind}`) },
@@ -163,9 +163,9 @@ function AccountDetail({ organization, accountId }: { organization: Organization
                   ]),
               { label: t('account.origin'), value: t(`accountOrigins.${data.origin}`) },
               { label: t('account.status'), value: <StatusBadge status={data.status} /> },
-              { label: t('account.createdAt'), value: formatDate(data.createdAt, i18n.language) },
-              ...(data.closedAt === null ? [] : [{ label: t('account.closedAt'), value: formatDate(data.closedAt, i18n.language) }]),
-              { label: t('account.identifier'), value: <span className="font-mono text-xs">{data.id}</span> },
+              { label: t('account.createdAt'), value: <DateTime value={data.createdAt} date /> },
+              ...(data.closedAt === null ? [] : [{ label: t('account.closedAt'), value: <DateTime value={data.closedAt} date /> }]),
+              { label: t('account.identifier'), value: <Identifier value={data.id} /> },
             ]}
           />
         </CardBody>

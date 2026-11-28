@@ -37,6 +37,9 @@ export type Permission =
   | 'reports.view'
   | 'seals.view'
   | 'seals.manage'
+  | 'invariants.view'
+  | 'invariants.evaluate'
+  | 'dashboard.view'
 
 export interface User {
   id: string
@@ -235,6 +238,8 @@ export interface EntrySummary {
   reversedBy: string | null
   lineCount: number
   totals: EntryTotal[]
+  /** The seal that holds the entry; null while it waits for one. */
+  sealNumber: number | null
 }
 
 /**
@@ -254,6 +259,9 @@ export interface Entry {
   reversible: boolean
   totals: EntryTotal[]
   lines: EntryLine[]
+  sealNumber: number | null
+  tAccounts: TAccount[]
+  checks: BalanceCheck[]
 }
 
 /**
@@ -1200,12 +1208,12 @@ export interface PlannedEntry {
   currency: string
 }
 
-export type ResolutionStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn' | 'cancelled'
+export type AdjustmentStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn' | 'cancelled'
 
-export interface Resolution {
+export interface Adjustment {
   id: string
   differenceId: string
-  status: ResolutionStatus
+  status: AdjustmentStatus
   amount: number
   effect: number
   debitAccountId: string
@@ -1225,7 +1233,7 @@ export type DifferenceHistoryWhat = 'opened' | 'proposed' | 'approved' | 'reject
 export interface DifferenceHistoryItem {
   what: DifferenceHistoryWhat
   actor: string
-  resolutionId: string | null
+  adjustmentId: string | null
   detail: string | null
   at: string
 }
@@ -1236,7 +1244,7 @@ export interface DifferenceDetail {
   ledgerLines: ClearingLine[]
   entry: PlannedEntry
   file: SettlementFile | null
-  resolutions: Resolution[]
+  adjustments: Adjustment[]
   history: DifferenceHistoryItem[]
   undoes: ReconciliationDifference | null
 }
@@ -1603,4 +1611,259 @@ export interface SealVerification {
   mismatches: SealMismatch[]
   warnings: SealWarning[]
   waiting: { entries: number; lines: number; oldestRecordedAt: string | null }
+}
+
+/** One line in a T account: the entry and the line it is, and its amount. */
+export interface TLine {
+  entryId: string
+  number: number
+  amount: number
+}
+
+/**
+ * An account as a T: debits on the left, credits on the right, each side's total, its normal side and what the lines do
+ * to its balance on that side (change, positive when it grows; effect).
+ */
+export interface TAccount {
+  account: LineAccount
+  currency: string
+  type: AccountType | null
+  normalSide: Side | null
+  debits: TLine[]
+  credits: TLine[]
+  totalDebits: number
+  totalCredits: number
+  change: number
+  effect: 'increase' | 'decrease' | 'none' | null
+}
+
+/** In one currency, the debits equal the credits. */
+export interface BalanceCheck {
+  currency: string
+  debits: number
+  credits: number
+  balanced: boolean
+}
+
+/** The trail of an operation: its entries in order, and their net effect on every account. */
+export interface Trail {
+  entries: Entry[]
+  netEffect: TAccount[]
+  checks: BalanceCheck[]
+}
+
+/** One line of the position: a purpose of the chart and its balance; wallets also say what is held and available. */
+export interface PositionLine {
+  purpose: string
+  balance: number
+  held: number | null
+  available: number | null
+  accountIds: string[]
+  groupId: string | null
+  accounts: number
+}
+
+export interface Equation {
+  assets: number
+  liabilities: number
+  equity: number
+  income: number
+  expenses: number
+  left: number
+  right: number
+  holds: boolean
+}
+
+export interface CustomerFunds {
+  customerWallets: number
+  merchantWallets: number
+  payoutsInTransit: number
+  incomingPaymentsToReturn: number
+  payoutsToReturn: number
+  unidentifiedRailFunds: number
+  owed: number
+  railClearing: number
+  payoutBank: number
+  available: number
+  difference: number
+}
+
+export interface CurrencyPosition {
+  currency: string
+  position: PositionLine[]
+  equation: Equation
+  customerFunds: CustomerFunds
+}
+
+/** The organization's balance by purpose, from the ledger, at asOf. */
+export interface OrganizationBalance {
+  organizationId: string
+  asOf: string
+  currencies: CurrencyPosition[]
+}
+
+export interface ActivityFigure {
+  count: number
+  amount: number
+}
+
+export interface Activity {
+  paymentsReceived: ActivityFigure
+  returns: ActivityFigure
+  refunds: ActivityFigure
+  payoutsRequested: ActivityFigure
+  payoutsPaid: ActivityFigure
+  fees: ActivityFigure
+  feesUndone: number
+  income: number
+  expenses: number
+  result: number
+}
+
+export interface ActivityPeriod {
+  name: 'today' | 'last_7_days' | 'last_30_days'
+  from: string
+  to: string
+  currencies: Record<string, Activity>
+}
+
+export interface ActivityBucket {
+  from: string
+  currencies: Record<string, Activity>
+}
+
+/** The organization's activity, from the movements projection, with how far behind it is. */
+export interface OrganizationActivity {
+  organizationId: string
+  timeZone: string
+  asOf: string
+  projection: { consumerLag: number; lagMeasuredAt: string | null; missingLines: number; upToDate: string }
+  currencies: string[]
+  periods: ActivityPeriod[]
+  hourly: ActivityBucket[]
+  daily: ActivityBucket[]
+}
+
+export type AttentionKind =
+  | 'differences_open'
+  | 'adjustments_pending'
+  | 'payouts_late'
+  | 'webhook_destinations_disabled'
+  | 'webhook_deliveries_failed'
+  | 'invariants_failing'
+  | 'entries_waiting_for_seal'
+  | 'tokens_expiring'
+
+export interface AttentionItem {
+  kind: AttentionKind
+  count: number
+  since: string | null
+  canApprove: number | null
+}
+
+export interface Attention {
+  organizationId: string
+  asOf: string
+  items: AttentionItem[]
+}
+
+export type HealthState = 'ok' | 'attention' | 'bad'
+
+export interface HealthThresholds {
+  staleAfterSeconds: number
+  outboxAttentionSeconds: number
+  outboxBadSeconds: number
+  consumerAttentionLag: number
+  consumerBadLag: number
+  jobAttentionSeconds: number
+  jobBadSeconds: number
+}
+
+export interface HealthConsumer {
+  consumer: string
+  state: HealthState
+  lag: number
+  retrying: number
+  failed: number
+  measuredAt: string | null
+  stale: boolean
+}
+
+export interface HealthJob {
+  job: string
+  state: HealthState
+  enabled: boolean
+  lastSucceededAt: string | null
+  lastFailedAt: string | null
+  lastFailure: string | null
+  pending: number
+  oldestPendingAt: string | null
+  oldestPendingAgeSeconds: number
+  details: Record<string, number>
+  measuredAt: string
+  stale: boolean
+}
+
+/** The system's health: counts and ages of the whole system, and the active organization's invariants. */
+export interface Health {
+  state: HealthState
+  checkedAt: string
+  thresholds: HealthThresholds
+  outbox: { state: HealthState; pending: number; oldestPendingAt: string | null; oldestPendingAgeSeconds: number; measuredAt: string; stale: boolean }
+  consumers: HealthConsumer[]
+  projections: { name: string; state: HealthState; status: 'ready' | 'rebuilding'; generation: number; measuredAt: string }[]
+  jobs: HealthJob[]
+  invariants: {
+    organizationId: string
+    state: HealthState
+    rules: number
+    holding: number
+    failing: number
+    notEvaluable: number
+    notEvaluated: number
+    evaluatedAt: string | null
+  } | null
+}
+
+export type InvariantStatus = 'holds' | 'fails' | 'not_evaluable' | 'not_evaluated'
+
+export interface InvariantRule {
+  invariant: string
+  requirement: string
+  status: InvariantStatus
+  figures: Record<string, number>
+  examples: string[]
+  reason: string | null
+  note: string | null
+  checkedSince: string | null
+  evaluatedAt: string | null
+  trigger: 'job' | 'request' | 'command' | null
+}
+
+export interface InvariantFailure {
+  id: string
+  invariant: string
+  failingSince: string
+  lastSeenAt: string
+  recoveredAt: string | null
+  firstFigures: Record<string, number>
+  lastFigures: Record<string, number>
+  examples: string[]
+  evaluations: number
+}
+
+/** The organization's invariants: each rule's last result and the history of failures. */
+export interface Invariants {
+  organizationId: string
+  evaluation: {
+    startedAt: string | null
+    finishedAt: string | null
+    trigger: string | null
+    runningSince: string | null
+    runningTrigger: string | null
+  }
+  rules: InvariantRule[]
+  failing: number
+  notEvaluable: number
+  failures: InvariantFailure[]
 }

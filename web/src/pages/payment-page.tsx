@@ -1,4 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Identifier } from '@/components/identifier'
+import { DataTable } from '@/components/ui/data-table'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { ArrowLeft, HandCoins, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +13,7 @@ import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { PaymentStatusBadge, ReturnStatusBadge } from '@/components/payment-status-badge'
+import { OperationTrail } from '@/components/operation-trail'
 import { PaymentRefundsCard, RefundForm } from '@/components/payment-refunds'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -23,8 +28,7 @@ import { useIdempotencyKey } from '@/lib/idempotency'
 import { formatMoney, minorUnitsOf, toMinor } from '@/lib/money'
 import { keyTypeName } from '@/lib/payments'
 import { limitsText } from '@/lib/pricing'
-import { problemMessage } from '@/lib/problems'
-import { queryKeys, useCurrencies, useMembers, usePayment } from '@/lib/queries'
+import { queryKeys, useCurrencies, useMembers, usePayment, usePaymentRefunds } from '@/lib/queries'
 import { formatRate } from '@/lib/rates'
 import {
   RETURN_REASONS,
@@ -66,13 +70,13 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
   )
 
   if (payment.isPending) {
-    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+    return <LoadingState />
   }
   if (payment.isError) {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <Alert tone="error">{problemMessage(t, payment.error)}</Alert>
+        <ErrorState of={payment} />
       </div>
     )
   }
@@ -179,8 +183,8 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
                       </Link>
                     ),
                 },
-                { label: t('payment.railTransactionId'), value: <span className="font-mono text-xs">{data.railTransactionId}</span> },
-                { label: t('payment.endToEndId'), value: <span className="font-mono text-xs">{data.endToEndId}</span> },
+                { label: t('payment.railTransactionId'), value: <Identifier value={data.railTransactionId} /> },
+                { label: t('payment.endToEndId'), value: <Identifier value={data.endToEndId} /> },
               ]}
             />
           </CardBody>
@@ -193,7 +197,7 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
                 items={[
                   { label: t('payment.payerName'), value: data.payer.name === '' ? t('payments.unnamedPayer') : data.payer.name },
                   { label: t('payment.payerAccount'), value: <span className="font-mono text-xs">{data.payer.account ?? ''}</span> },
-                  { label: t('payment.payerParticipant'), value: <span className="font-mono text-xs">{data.payer.participant}</span> },
+                  { label: t('payment.payerParticipant'), value: <Identifier value={data.payer.participant} /> },
                 ]}
               />
             </CardBody>
@@ -217,6 +221,11 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
       </div>
       {data.charges !== null && <ChargesCard organization={organization} payment={data} charges={data.charges} />}
       {(data.status === 'completed' || refunded > 0n) && <PaymentRefundsCard organization={organization} payment={data} />}
+      {data.entryId !== null && (
+        <div className="mt-6">
+          <PaymentTrail organization={organization} payment={data} />
+        </div>
+      )}
       {latest !== null && (
         <Card className="mt-6">
           <CardHeader title={t('payment.returnTitle')} description={t(`returnStatusNotes.${latest.status}`)} />
@@ -320,14 +329,14 @@ function ChargesCard({ organization, payment, charges }: { organization: Organiz
         : t('charges.availableFrom', { date: formatDateTime(payment.availableAt, i18n.language), delay })
 
   return (
-    <Card className="mt-6 overflow-x-auto">
+    <Card className="mt-6">
       <CardHeader title={t('charges.title')} description={t('charges.hint')} />
       {charges.undoneAt !== null && (
         <div className="px-6 pt-4">
           <Alert>{t('charges.undoneNote', { date: formatDateTime(charges.undoneAt, i18n.language) })}</Alert>
         </div>
       )}
-      <table className="w-full text-left text-sm">
+      <DataTable label={t('charges.title')}>
         <thead className="border-b border-neutral-200 text-xs text-neutral-500">
           <tr>
             <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('charges.columns.concept')}</th>
@@ -388,7 +397,7 @@ function ChargesCard({ organization, payment, charges }: { organization: Organiz
             </td>
           </tr>
         </tfoot>
-      </table>
+      </DataTable>
       <CardBody className="border-t border-neutral-200">
         <DetailList
           items={[
@@ -426,6 +435,7 @@ function ChargesCard({ organization, payment, charges }: { organization: Organiz
 /** Returns the payment, whole, with a reason, after a confirmation. The idempotency key covers every retry. */
 function ReturnForm({ organization, payment, onDone }: { organization: Organization; payment: Payment; onDone: () => void }) {
   const { t } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const { keyFor, renew } = useIdempotencyKey()
   const [reason, setReason] = useState<ReturnReason>(payment.status === 'unapplied' ? 'wallet_closed' : 'requested_by_holder')
@@ -468,12 +478,12 @@ function ReturnForm({ organization, payment, onDone }: { organization: Organizat
             </Select>
           </Field>
         </div>
-        {submit.isError && <Alert tone="error">{problemMessage(t, submit.error)}</Alert>}
+        {submit.isError && <ErrorState of={submit} />}
         <div className="flex gap-3">
           <Button
             disabled={submit.isPending}
-            onClick={() => {
-              if (window.confirm(t('payment.returnConfirm'))) {
+            onClick={async () => {
+              if (await confirm(t('payment.returnConfirm'))) {
                 submit.mutate()
               }
             }}
@@ -486,5 +496,50 @@ function ReturnForm({ organization, payment, onDone }: { organization: Organizat
         </div>
       </CardBody>
     </Card>
+  )
+}
+
+/**
+ * The trail of the payment (ADR 118): its own entry, its return's and its refunds', in order; or the trail of only its
+ * return or of one of its refunds.
+ */
+function PaymentTrail({ organization, payment }: { organization: Organization; payment: Payment }) {
+  const { t } = useTranslation()
+  const refunds = usePaymentRefunds(organization.id, payment.id)
+  const latest = payment.latestReturn
+  const returnOrigins = latest === null ? [] : [`payment_return:${latest.id}`, ...(latest.holdId === null ? [] : [`hold:${latest.holdId}`])]
+  const refundScopes = (refunds.data?.items ?? []).map((refund, index) => ({
+    id: refund.id,
+    label: t('trail.scopes.refund', { number: index + 1 }),
+    origins: [`hold:${refund.holdId}`],
+  }))
+  const scopes = [
+    {
+      id: 'payment',
+      label: t('trail.scopes.payment'),
+      origins: [`incoming_payment:${payment.id}`, ...returnOrigins, ...refundScopes.flatMap((scope) => scope.origins)],
+    },
+    ...(latest === null ? [] : [{ id: 'return', label: t('trail.scopes.return'), origins: returnOrigins }]),
+    ...refundScopes,
+  ]
+  const [chosen, setChosen] = useState('payment')
+  const scope = scopes.find((candidate) => candidate.id === chosen) ?? scopes[0]
+  return (
+    <div className="flex flex-col gap-3">
+      {scopes.length > 1 && (
+        <div className="max-w-xs">
+          <Field label={t('trail.scope')} htmlFor="trailScope">
+            <Select id="trailScope" value={scope?.id} onChange={(event) => setChosen(event.target.value)}>
+              {scopes.map((candidate) => (
+                <option key={candidate.id} value={candidate.id}>
+                  {candidate.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+      )}
+      {scope !== undefined && <OperationTrail organization={organization} origins={scope.origins} />}
+    </div>
   )
 }

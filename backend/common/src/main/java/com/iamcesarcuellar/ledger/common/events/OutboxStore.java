@@ -119,6 +119,61 @@ public class OutboxStore {
                 .single();
     }
 
+    /**
+     * How many events of one type the outbox holds for each fact of an organization (ADR 115): the fact named by fields of
+     * the event's body (such as {@code entryId} and {@code lineNumber}), joined by colons. Read in the caller's
+     * transaction; events purged after their retention are not here. Field names are of the bodies' schemas, never input.
+     */
+    public java.util.Map<String, Long> factCounts(UUID organizationId, String eventType, java.util.List<String> fields) {
+        if (fields.isEmpty() || fields.stream().anyMatch(field -> !field.matches("[a-zA-Z]+"))) {
+            throw new IllegalArgumentException("Fields of an event body are plain names");
+        }
+        String fact = fields.stream().map(field -> "(o.message::jsonb -> 'data' ->> '" + field + "')")
+                .collect(java.util.stream.Collectors.joining(", ", "concat_ws(':', ", ")"));
+        java.util.Map<String, Long> counts = new java.util.HashMap<>();
+        jdbc.sql("SELECT " + fact + " AS fact, count(*) AS events FROM common.outbox o "
+                        + "WHERE o.organization_id = :organizationId AND o.event_type = :eventType GROUP BY 1")
+                .param("organizationId", organizationId)
+                .param("eventType", eventType)
+                .query((rs, row) -> counts.put(rs.getString("fact"), rs.getLong("events")))
+                .list();
+        return counts;
+    }
+
+    /**
+     * Since when the facts of each topic have their events (ADR 115): a topic not named has them since its first fact. The
+     * outbox began after some holds, payments and payouts had happened; those have no event.
+     */
+    public java.util.Map<String, Instant> coverage() {
+        java.util.Map<String, Instant> since = new java.util.HashMap<>();
+        jdbc.sql("SELECT topic, since FROM common.event_coverage")
+                .query((rs, row) -> since.put(rs.getString("topic"), instant(rs, "since")))
+                .list();
+        return since;
+    }
+
+    /** What waits in the outbox of one topic for one organization: how many, and how many were published after an instant. */
+    public record Flow(long unpublished, long publishedAfter) {
+    }
+
+    /**
+     * Of one organization's events of a topic, those not published yet and those published after {@code after}: what may
+     * not have reached a consumer whose lag was measured at that instant.
+     */
+    public Flow flow(UUID organizationId, String topic, Instant after) {
+        return jdbc.sql("""
+                        SELECT count(*) FILTER (WHERE published_at IS NULL) AS unpublished,
+                               count(*) FILTER (WHERE published_at > :after) AS published_after
+                        FROM common.outbox
+                        WHERE organization_id = :organizationId AND topic = :topic
+                            AND (published_at IS NULL OR published_at > :after)""")
+                .param("organizationId", organizationId)
+                .param("topic", topic)
+                .param("after", timestamp(after))
+                .query((rs, row) -> new Flow(rs.getLong("unpublished"), rs.getLong("published_after")))
+                .single();
+    }
+
     /** Deletes up to {@code limit} events published before {@code before}, oldest first. */
     public int purgePublished(Instant before, int limit) {
         return jdbc.sql("""

@@ -1,4 +1,8 @@
 import { X } from 'lucide-react'
+import { DateTime } from '@/components/date-time'
+import { LoadMore } from '@/components/ui/load-more'
+import { DataTable } from '@/components/ui/data-table'
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
@@ -8,14 +12,10 @@ import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { CloseBatchNow, PayoutTabs } from '@/components/payout-section'
 import { PayoutStatusBadge } from '@/components/payout-status-badge'
-import { Alert } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
-import { formatDateTime } from '@/lib/format'
 import { destinationText } from '@/lib/payouts'
-import { problemMessage } from '@/lib/problems'
 import { usePayouts, useWallet, type PayoutFilters } from '@/lib/queries'
 import { PAYOUT_STATUSES, type Organization, type PayoutStatus } from '@/lib/types'
 
@@ -53,7 +53,7 @@ function useFilters(): [PayoutFilters, (next: Partial<PayoutFilters>) => void] {
 }
 
 function Payouts({ organization }: { organization: Organization }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [filters, setFilters] = useFilters()
   const payouts = usePayouts(organization.id, filters)
   const wallet = useWallet(organization.id, filters.walletId)
@@ -132,12 +132,12 @@ function Payouts({ organization }: { organization: Organization }) {
             </Field>
           </div>
         </div>
-        {payouts.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {payouts.isError && <Alert tone="error">{problemMessage(t, payouts.error)}</Alert>}
-        {payouts.isSuccess && items.length === 0 && <Alert>{filtered ? t('payouts.empty') : t('payouts.emptyAll')}</Alert>}
+        {payouts.isPending && <LoadingState />}
+        {payouts.isError && <ErrorState of={payouts} />}
+        {payouts.isSuccess && items.length === 0 && <EmptyState>{filtered ? t('payouts.empty') : t('payouts.emptyAll')}</EmptyState>}
         {items.length > 0 && (
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <Card>
+            <DataTable label={t('payouts.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
                   <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('payouts.columns.requestedAt')}</th>
@@ -153,7 +153,7 @@ function Payouts({ organization }: { organization: Organization }) {
                   <tr key={payout.id}>
                     <td className="py-2.5 pr-4 pl-6 whitespace-nowrap">
                       <Link to={`/payouts/${payout.id}`} className="font-medium text-accent-700 hover:underline">
-                        {formatDateTime(payout.requestedAt, i18n.language)}
+                        <DateTime value={payout.requestedAt} />
                       </Link>
                     </td>
                     <td className="py-2.5 pr-4">
@@ -183,17 +183,12 @@ function Payouts({ organization }: { organization: Organization }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </Card>
         )}
         {items.length > 0 && (
           <div className="flex items-center gap-4">
-            {payouts.hasNextPage && (
-              <Button variant="secondary" disabled={payouts.isFetchingNextPage} onClick={() => void payouts.fetchNextPage()}>
-                {payouts.isFetchingNextPage ? t('payouts.loadingMore') : t('payouts.loadMore')}
-              </Button>
-            )}
-            <span className="text-xs text-neutral-500">{t('payouts.shown', { count: items.length })}</span>
+            <LoadMore hasNextPage={payouts.hasNextPage} isFetchingNextPage={payouts.isFetchingNextPage} fetchNextPage={payouts.fetchNextPage} shown={items.length} />
           </div>
         )}
       </div>

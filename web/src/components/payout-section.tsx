@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState } from '@/components/ui/states'
 import { PackageCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +9,6 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys } from '@/lib/queries'
 import type { Items, Organization, PayoutBatch } from '@/lib/types'
 
@@ -37,10 +38,11 @@ export function PayoutTabs() {
  */
 export function CloseBatchNow({ organization }: { organization: Organization }) {
   const { t } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const [made, setMade] = useState<PayoutBatch[] | null>(null)
   const close = useMutation({
-    mutationFn: () => api<Items<PayoutBatch>>('/payout-batches', { method: 'POST', organizationId: organization.id }),
+    mutationFn: () => api<Items<PayoutBatch>>('/payouts/batches', { method: 'POST', organizationId: organization.id }),
     onSuccess: (answer) => setMade(answer.items),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.payouts(organization.id) }),
   })
@@ -52,8 +54,8 @@ export function CloseBatchNow({ organization }: { organization: Organization }) 
       <Button
         variant="secondary"
         disabled={close.isPending}
-        onClick={() => {
-          if (window.confirm(t('payouts.closeNow.confirm'))) {
+        onClick={async () => {
+          if (await confirm(t('payouts.closeNow.confirm'))) {
             setMade(null)
             close.mutate()
           }
@@ -62,7 +64,7 @@ export function CloseBatchNow({ organization }: { organization: Organization }) 
         <PackageCheck className="size-4" aria-hidden />
         {close.isPending ? t('payouts.closeNow.closing') : t('payouts.closeNow.action')}
       </Button>
-      {close.isError && <Alert tone="error">{problemMessage(t, close.error)}</Alert>}
+      {close.isError && <ErrorState of={close} />}
       {made !== null && (
         <Alert tone={made.length === 0 ? 'info' : 'success'}>
           {made.length === 0

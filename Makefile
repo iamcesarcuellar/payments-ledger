@@ -10,12 +10,13 @@ export LEDGER_TELEMETRY
 
 .DEFAULT_GOAL := help
 .PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
-	reprocess-failed drill-on drill-off seals seals-verify
+	reprocess-failed drill-on drill-off seals seals-verify invariants
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83).
 WORKER_OPERATION := $(COMPOSE) exec -T worker wget -q -O - --header='Content-Type: application/json'
 WORKER_ENDPOINT := http://127.0.0.1:8080/actuator/events
 SEALS_ENDPOINT := http://127.0.0.1:8080/actuator/seals
+INVARIANTS_ENDPOINT := http://127.0.0.1:8080/actuator/invariants
 CONSUMER ?= movements-projection
 BEFORE ?= all
 
@@ -78,3 +79,7 @@ seals: ## What waits for a seal over the whole ledger
 seals-verify: ## Recompute every chain of seals (ORGANIZATION=<id> for one) and end with an error if anything does not match
 	@out=$$($(WORKER_OPERATION) $(SEALS_ENDPOINT)/verify/$(or $(ORGANIZATION),all)) || exit 1; echo "$$out"; \
 	case "$$out" in *'"ok":true'*) ;; *) echo "The seals do not match: see the first mismatch of each organization above." >&2; exit 1 ;; esac
+
+invariants: ## Evaluate the invariants of every organization now (ORGANIZATION=<id> for one) and end with an error if a rule fails
+	@out=$$($(WORKER_OPERATION) --post-data='{}' $(INVARIANTS_ENDPOINT)/$(or $(ORGANIZATION),all)) || exit 1; echo "$$out"; \
+	case "$$out" in *'"ok":true'*) ;; *) echo "An invariant fails: see the organizations and rules above." >&2; exit 1 ;; esac

@@ -1,10 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
+import { ErrorState } from '@/components/ui/states'
 import { Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { downloadFile } from '@/lib/api'
-import { problemMessage } from '@/lib/problems'
 import type { Organization, PayoutBatch } from '@/lib/types'
 
 /**
@@ -22,7 +21,7 @@ function DownloadButton({ organization, batch, size }: { organization: Organizat
   const { t } = useTranslation()
   const download = useMutation({
     mutationFn: () =>
-      downloadFile(`/payout-batches/${encodeURIComponent(batch.id)}/file`, {
+      downloadFile(`/payouts/batches/${encodeURIComponent(batch.id)}/file`, {
         organizationId: organization.id,
         fallbackName: batch.file.name,
       }),
@@ -33,7 +32,7 @@ function DownloadButton({ organization, batch, size }: { organization: Organizat
         <Download className="size-4" aria-hidden />
         {t('batches.download')}
       </Button>
-      {download.isError && <Alert tone="error">{problemMessage(t, download.error)}</Alert>}
+      {download.isError && <ErrorState of={download} />}
     </div>
   )
 }

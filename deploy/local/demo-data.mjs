@@ -189,11 +189,11 @@ async function holderDocument(organizationId, wallet, type, number) {
 
 /** The wallet's active key of that kind (and value, when given), registered once. */
 async function paymentKey(organizationId, wallet, type, value) {
-  const keys = expect(await request('GET', `/wallets/${wallet.id}/keys`, { organization: organizationId }), 200)
+  const keys = expect(await request('GET', `/wallets/${wallet.id}/payment-keys`, { organization: organizationId }), 200)
   const found = keys.items.find((key) => key.status === 'active' && key.type === type && (value === undefined || key.value === value))
   if (found !== undefined) return found
   const body = value === undefined ? { type } : { type, value }
-  return expect(await request('POST', `/wallets/${wallet.id}/keys`, { organization: organizationId,
+  return expect(await request('POST', `/wallets/${wallet.id}/payment-keys`, { organization: organizationId,
     key: `demo-key-${wallet.holder.externalReference}-${type}`, body }), 201)
 }
 
@@ -304,10 +304,10 @@ async function main() {
       expect(await request('POST', `/wallets/${formerWallet.id}/close`, { organization: walletCompany }), 200)
     }
 
-    const staticCode = expect(await request('GET', `/wallets/${bakeryWallet.id}/qr?keyId=${bakeryKey.id}`,
+    const staticCode = expect(await request('GET', `/wallets/${bakeryWallet.id}/payment-keys/${bakeryKey.id}/qr-code`,
       { organization: walletCompany }), 200)
     const dynamicCode = expect(await request('GET',
-      `/wallets/${hardwareWallet.id}/qr?keyId=${hardwareKey.id}&amount=${cop(186_900)}&reference=FACT-1047`,
+      `/wallets/${hardwareWallet.id}/payment-keys/${hardwareKey.id}/qr-code?amount=${cop(186_900)}&reference=FACT-1047`,
       { organization: walletCompany }), 200)
     await railPayment(walletCompany, 'DEMOPAY0001', { key: { type: 'mobile', value: andresKey.value }, amount: cop(230_000),
       payerName: 'Mariana Londoño (synthetic payer)' })
@@ -426,7 +426,32 @@ async function main() {
   await sealNow(walletCompany)
   await sealNow(marketplace)
 
+  // The invariants of both demo organizations are evaluated now: every rule must hold. Nothing is made up to make one pass.
+  await invariantsHold(walletCompany)
+  await invariantsHold(marketplace)
+
   expect(await request('POST', '/auth/logout'), 204)
+}
+
+/**
+ * Evaluates the organization's invariants (ADR 115) until every rule holds. A rule that cannot be evaluated yet (the
+ * movements projection still catching up with the demo's last entries) is evaluated again a moment later; a rule that
+ * fails ends the loader with its numbers.
+ */
+async function invariantsHold(organizationId) {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const answer = await request('POST', '/invariants/evaluations', { organization: organizationId })
+    if (answer.status !== 200 && answer.status !== 202) {
+      expect(answer, 200)
+    }
+    const failing = answer.body.rules.filter((rule) => rule.status === 'fails')
+    if (failing.length > 0) {
+      throw new Error(`an invariant fails: ${failing.map((rule) => `${rule.invariant} ${JSON.stringify(rule.figures)}`).join('; ')}`)
+    }
+    if (answer.status === 200 && answer.body.rules.every((rule) => rule.status === 'holds')) return
+    await pause(1000)
+  }
+  throw new Error('the invariants did not all hold in time')
 }
 
 /**
@@ -476,7 +501,7 @@ async function railFiles(participantId) {
 async function reconciled(organizationId, sequence) {
   expect(await request('POST', '/reconciliation/mailbox/read', { organization: organizationId }), 200)
   return waitFor(`file ${sequence} of the demo reconciled`, async () => {
-    const files = expect(await request('GET', '/reconciliation/files?limit=50', { organization: organizationId }), 200).items
+    const files = expect(await request('GET', '/reconciliation/settlement-files?limit=50', { organization: organizationId }), 200).items
     const file = files.find((item) => item.sequence === sequence)
     if (file === undefined) {
       expect(await request('POST', '/reconciliation/mailbox/read', { organization: organizationId }), 200)
@@ -568,22 +593,22 @@ async function reconciliation(walletCompany, marketplace) {
   const mismatch = found.find((item) => item.type === 'amount_mismatch')
   if (mismatch !== undefined) {
     const detail = expect(await request('GET', `/reconciliation/differences/${mismatch.id}`, { organization: marketplace }), 200)
-    let proposal = detail.resolutions.find((item) => item.status === 'pending' || item.status === 'approved')
+    let proposal = detail.adjustments.find((item) => item.status === 'pending' || item.status === 'approved')
     if (proposal === undefined && mismatch.status === 'open') {
-      proposal = expect(await operator('POST', `/reconciliation/differences/${mismatch.id}/resolutions`,
+      proposal = expect(await operator('POST', `/reconciliation/differences/${mismatch.id}/adjustments`,
         { organization: marketplace, key: 'demo-propose-amount-mismatch',
           body: { note: 'The rail settled another amount for this payment: adjust the clearing account to it.' } }), 201)
     }
     if (proposal !== undefined && proposal.status === 'pending') {
-      expect(await admin('POST', `/reconciliation/resolutions/${proposal.id}/approve`,
+      expect(await admin('POST', `/reconciliation/adjustments/${proposal.id}/approve`,
         { organization: marketplace, key: 'demo-approve-amount-mismatch', body: { note: 'Checked against the settlement file.' } }), 200)
     }
   }
   const duplicate = found.find((item) => item.type === 'duplicate')
   if (duplicate !== undefined && duplicate.status === 'open') {
     const detail = expect(await request('GET', `/reconciliation/differences/${duplicate.id}`, { organization: marketplace }), 200)
-    if (detail.resolutions.length === 0) {
-      expect(await operator('POST', `/reconciliation/differences/${duplicate.id}/resolutions`,
+    if (detail.adjustments.length === 0) {
+      expect(await operator('POST', `/reconciliation/differences/${duplicate.id}/adjustments`,
         { organization: marketplace, key: 'demo-propose-duplicate',
           body: { note: 'The settlement file carries this payment twice: hold the extra amount as unidentified funds.' } }), 201)
     }
@@ -694,7 +719,7 @@ async function payoutsAndRefunds(walletCompany, marketplace) {
   for (const organizationId of [marketplace, walletCompany]) {
     const waiting = first.filter(([owner, item]) => owner === organizationId && item.status === 'requested')
     if (waiting.length > 0) {
-      const cut = await request('POST', '/payout-batches', { organization: organizationId })
+      const cut = await request('POST', '/payouts/batches', { organization: organizationId })
       if (cut.status !== 200 && cut.status !== 201) throw new Error(`closing the demo batch answered ${cut.status}`)
     }
   }

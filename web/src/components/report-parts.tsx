@@ -1,13 +1,12 @@
 import { useMutation } from '@tanstack/react-query'
+import { ErrorState } from '@/components/ui/states'
 import { CircleCheck, CircleX, Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Money } from '@/components/money'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { downloadFile } from '@/lib/api'
-import { problemMessage } from '@/lib/problems'
 import type { ReportPeriod } from '@/lib/queries'
 import type { ReportCheck } from '@/lib/types'
 
@@ -112,7 +111,7 @@ export function CsvDownloadButton({ organizationId, path, fallbackName, disabled
         <Download className="size-4" aria-hidden />
         {download.isPending ? t('reports.downloading') : t('reports.downloadCsv')}
       </Button>
-      {download.isError && <Alert tone="error">{problemMessage(t, download.error)}</Alert>}
+      {download.isError && <ErrorState of={download} />}
     </div>
   )
 }

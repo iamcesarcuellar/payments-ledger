@@ -1,4 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DateTime } from '@/components/date-time'
+import { LoadMore } from '@/components/ui/load-more'
+import { DataTable } from '@/components/ui/data-table'
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,7 +18,6 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { ApiError, api } from '@/lib/api'
-import { formatDate } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { problemMessage } from '@/lib/problems'
 import { queryKeys, useCurrencies, useWallets, type WalletFilters } from '@/lib/queries'
@@ -39,7 +42,7 @@ export function WalletsPage() {
 }
 
 function Wallets({ organization }: { organization: Organization }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState<WalletFilters>({ q: '', holderKind: '', currency: '', status: '' })
   const [creating, setCreating] = useState(false)
@@ -128,12 +131,12 @@ function Wallets({ organization }: { organization: Organization }) {
             </Field>
           </div>
         </div>
-        {wallets.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {wallets.isError && <Alert tone="error">{problemMessage(t, wallets.error)}</Alert>}
-        {wallets.isSuccess && items.length === 0 && <Alert>{filtered ? t('wallets.empty') : t('wallets.emptyAll')}</Alert>}
+        {wallets.isPending && <LoadingState />}
+        {wallets.isError && <ErrorState of={wallets} />}
+        {wallets.isSuccess && items.length === 0 && <EmptyState>{filtered ? t('wallets.empty') : t('wallets.emptyAll')}</EmptyState>}
         {items.length > 0 && (
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <Card>
+            <DataTable label={t('wallets.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
                   <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('wallets.columns.holder')}</th>
@@ -175,21 +178,16 @@ function Wallets({ organization }: { organization: Organization }) {
                         <Money organizationId={organization.id} amount={wallet.account.balance.available} currency={wallet.currency} />
                       )}
                     </td>
-                    <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600">{formatDate(wallet.createdAt, i18n.language)}</td>
+                    <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600"><DateTime value={wallet.createdAt} date /></td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </Card>
         )}
         {items.length > 0 && (
           <div className="flex items-center gap-4">
-            {wallets.hasNextPage && (
-              <Button variant="secondary" disabled={wallets.isFetchingNextPage} onClick={() => void wallets.fetchNextPage()}>
-                {wallets.isFetchingNextPage ? t('wallets.loadingMore') : t('wallets.loadMore')}
-              </Button>
-            )}
-            <span className="text-xs text-neutral-500">{t('wallets.shown', { count: items.length })}</span>
+            <LoadMore hasNextPage={wallets.hasNextPage} isFetchingNextPage={wallets.isFetchingNextPage} fetchNextPage={wallets.fetchNextPage} shown={items.length} />
           </div>
         )}
       </div>

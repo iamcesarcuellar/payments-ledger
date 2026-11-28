@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { ArrowLeft, Lock } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,13 +18,11 @@ import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { WalletDocumentCard, WalletKeysCard, WalletQrCard } from '@/components/wallet-payments'
 import { RequestPayoutCard, WalletDestinationsCard } from '@/components/wallet-payouts'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { accountName } from '@/lib/accounts'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useAccounts, useWallet } from '@/lib/queries'
 import type { Organization, Wallet } from '@/lib/types'
 
@@ -44,6 +44,7 @@ export function WalletPage() {
 
 function WalletDetail({ organization, walletId }: { organization: Organization; walletId: string }) {
   const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const wallet = useWallet(organization.id, walletId)
   const chart = useAccounts(organization.id)
@@ -70,13 +71,13 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
   )
 
   if (wallet.isPending) {
-    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+    return <LoadingState />
   }
   if (wallet.isError) {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <Alert tone="error">{problemMessage(t, wallet.error)}</Alert>
+        <ErrorState of={wallet} />
       </div>
     )
   }
@@ -106,8 +107,8 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
               <Button
                 variant="secondary"
                 disabled={close.isPending}
-                onClick={() => {
-                  if (window.confirm(t('wallet.closeConfirm', { name: holder.name }))) {
+                onClick={async () => {
+                  if (await confirm(t('wallet.closeConfirm', { name: holder.name }))) {
                     close.mutate()
                   }
                 }}
@@ -123,7 +124,7 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
       </div>
       {error !== null && (
         <div className="mt-4">
-          <Alert tone="error">{problemMessage(t, error)}</Alert>
+          <ErrorState error={error} />
         </div>
       )}
       {holding && (

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { DataTable } from '@/components/ui/data-table'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
@@ -12,7 +14,6 @@ import { Field } from '@/components/ui/field'
 import { Select } from '@/components/ui/input'
 import { cn } from '@/lib/cn'
 import { formatDateTime } from '@/lib/format'
-import { problemMessage } from '@/lib/problems'
 import { reportQuery, useCurrencies, useTrialBalance, type ReportPeriod } from '@/lib/queries'
 import type { Organization, TrialBalance } from '@/lib/types'
 
@@ -44,7 +45,7 @@ function Reports({ organization }: { organization: Organization }) {
         <Alert>{t('reports.note')}</Alert>
       </div>
       <div className="mt-6">
-        <Card className="overflow-x-auto">
+        <Card>
           <CardHeader title={t('trialBalance.title')} description={t('trialBalance.hint')} />
           <CardBody className="flex flex-col gap-5">
             <div className="flex flex-wrap items-end justify-between gap-3">
@@ -70,8 +71,8 @@ function Reports({ organization }: { organization: Organization }) {
               />
             </div>
             {!valid && <Alert tone="error">{t('reports.period.invalid')}</Alert>}
-            {valid && report.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-            {valid && report.isError && <Alert tone="error">{problemMessage(t, report.error)}</Alert>}
+            {valid && report.isPending && <LoadingState />}
+            {valid && report.isError && <ErrorState of={report} />}
             {report.data !== undefined && (
               <>
                 <p className="text-xs text-neutral-500">
@@ -103,7 +104,7 @@ function Rows({ organization, report }: { organization: Organization; report: Tr
   const { t } = useTranslation()
   const money = (amount: number) => <Money organizationId={organization.id} amount={amount} currency={report.currency} />
   return (
-    <table className="w-full text-left text-sm">
+    <DataTable label={t('trialBalance.title')}>
       <thead className="border-y border-neutral-200 text-xs text-neutral-500">
         <tr>
           <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('trialBalance.columns.account')}</th>
@@ -142,6 +143,6 @@ function Rows({ organization, report }: { organization: Organization; report: Tr
           <td />
         </tr>
       </tbody>
-    </table>
+    </DataTable>
   )
 }

@@ -1,4 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DateTime } from '@/components/date-time'
+import { LoadMore } from '@/components/ui/load-more'
+import { DataTable } from '@/components/ui/data-table'
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { ShieldCheck, Stamp } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -13,7 +17,6 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useMembers, useSeals, useSealStatus, useTokens } from '@/lib/queries'
 import type { Organization, SealNow, SealVerification } from '@/lib/types'
 
@@ -79,19 +82,19 @@ function Seals({ organization }: { organization: Organization }) {
         <Alert>{t('seals.note')}</Alert>
       </div>
       <div className="mt-6 flex flex-col gap-6">
-        {sealNow.isError && <Alert tone="error">{problemMessage(t, sealNow.error)}</Alert>}
+        {sealNow.isError && <ErrorState of={sealNow} />}
         {sealed !== null && (
           <Alert tone="success">
             {sealed.created.length === 0 ? t('seals.nothingToSeal') : t('seals.sealedNow', { count: sealed.created.length })}
           </Alert>
         )}
-        {verify.isError && <Alert tone="error">{problemMessage(t, verify.error)}</Alert>}
+        {verify.isError && <ErrorState of={verify} />}
         {verification !== null && <VerificationResult verification={verification} />}
         <Card>
           <CardHeader title={t('seals.status.title')} />
           <CardBody>
-            {status.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-            {status.isError && <Alert tone="error">{problemMessage(t, status.error)}</Alert>}
+            {status.isPending && <LoadingState />}
+            {status.isError && <ErrorState of={status} />}
             {status.data !== undefined && (
               <dl className="grid gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
@@ -127,12 +130,12 @@ function Seals({ organization }: { organization: Organization }) {
             )}
           </CardBody>
         </Card>
-        {seals.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {seals.isError && <Alert tone="error">{problemMessage(t, seals.error)}</Alert>}
-        {seals.isSuccess && items.length === 0 && <Alert>{t('seals.empty')}</Alert>}
+        {seals.isPending && <LoadingState />}
+        {seals.isError && <ErrorState of={seals} />}
+        {seals.isSuccess && items.length === 0 && <EmptyState>{t('seals.empty')}</EmptyState>}
         {items.length > 0 && (
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <Card>
+            <DataTable label={t('seals.status.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
                   <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('seals.columns.number')}</th>
@@ -148,7 +151,7 @@ function Seals({ organization }: { organization: Organization }) {
                   <tr key={seal.number} className="align-top">
                     <td className="py-2.5 pr-4 pl-6 font-medium tabular-nums">{seal.number}</td>
                     <td className="py-2.5 pr-4 text-neutral-600">
-                      <div className="whitespace-nowrap">{formatDateTime(seal.sealedAt, i18n.language)}</div>
+                      <div className="whitespace-nowrap"><DateTime value={seal.sealedAt} /></div>
                       <div className="text-xs text-neutral-500">{actorName(t, members.data?.items, seal.sealedBy, tokens.data?.items)}</div>
                     </td>
                     <td className="py-2.5 pr-4 text-right tabular-nums">
@@ -170,14 +173,10 @@ function Seals({ organization }: { organization: Organization }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
-            {seals.hasNextPage && (
-              <div className="border-t border-neutral-200 px-6 py-3">
-                <Button variant="secondary" disabled={seals.isFetchingNextPage} onClick={() => void seals.fetchNextPage()}>
-                  {seals.isFetchingNextPage ? t('seals.loadingMore') : t('seals.loadMore')}
-                </Button>
-              </div>
-            )}
+            </DataTable>
+            <div className="border-t border-neutral-200 px-6 py-3">
+              <LoadMore hasNextPage={seals.hasNextPage} isFetchingNextPage={seals.isFetchingNextPage} fetchNextPage={seals.fetchNextPage} shown={items.length} />
+            </div>
           </Card>
         )}
       </div>

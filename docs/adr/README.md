@@ -46,7 +46,7 @@ supersedes the old one.
 | [38](0038-returns-with-a-hold.md) | A return sets the money apart with a hold until the rail answers | Accepted; amended by 55 and 57 |
 | [39](0039-rail-messages.md) | Rail messages with the structure of ISO 20022, written by our own code, and no schema file in the repository | Accepted |
 | [40](0040-payment-keys-and-holder-documents.md) | Payment keys live in the ledger and in the rail's directory, or in neither; holders carry their document | Accepted |
-| [41](0041-qr-codes.md) | QR codes in merchant-presented structure with an identifier of the simulator's own | Accepted |
+| [41](0041-qr-codes.md) | QR codes in merchant-presented structure with an identifier of the simulator's own | Accepted; amended by 114 |
 | [42](0042-signed-rail-messages.md) | Every message between the rail and the ledger is signed with a secret shared per participant | Accepted |
 | [43](0043-simulator-state.md) | The simulator keeps its state in a schema of its own in the stack's PostgreSQL | Accepted; amended by 69 |
 | [44](0044-lock-order-with-payments.md) | One lock order for payments, returns, entries, holds, closing and reopening | Superseded by 58 |
@@ -61,12 +61,12 @@ supersedes the old one.
 | [53](0053-one-account-for-every-withholding.md) | Every withholding is credited to one account, 2500; its tax is told by the charge | Accepted |
 | [54](0054-release-schedule-with-holds.md) | The release schedule keeps a payment's net apart with a hold that expires on its release date | Accepted |
 | [55](0055-a-return-undoes-the-charges.md) | A return gives the payer the whole amount and undoes the payment's charges | Accepted; amends 38 |
-| [56](0056-the-withholding-summary.md) | The withholding summary gathers what a certificate needs; it is not a certificate | Accepted |
+| [56](0056-the-withholding-summary.md) | The withholding summary gathers what a certificate needs; it is not a certificate | Accepted; amended by 114 |
 | [57](0057-operations-resolve-their-own-holds-and-entries.md) | Holds and entries that come from an operation are resolved and undone only by their own module | Accepted; amends 21, 28 and 38 |
 | [58](0058-lock-order-with-prices-and-charges.md) | One lock order for payments, prices, charges, returns, entries, holds, closing and reopening | Accepted; supersedes 44; amended by 66 |
 | [59](0059-payout-leaves-the-wallet-when-requested.md) | A payout's money leaves the wallet when it is requested, with an entry | Accepted |
 | [60](0060-one-entry-per-payout-step.md) | One entry per step of a payout, and account 2700 for what a closed wallet no longer takes | Accepted |
-| [61](0061-batches-with-a-fixed-file-and-a-cutoff.md) | Payout batches: a cutoff, a size, and a file built once | Accepted; amended by 72 |
+| [61](0061-batches-with-a-fixed-file-and-a-cutoff.md) | Payout batches: a cutoff, a size, and a file built once | Accepted; amended by 72 and 114 |
 | [62](0062-files-through-an-outbox-and-a-status-query.md) | Files through the bank's outbox, read by cursor, and a status query; not notices from the bank | Accepted |
 | [63](0063-the-simulated-bank-day.md) | The simulated bank's business day is closed by hand, and its results depend only on the data | Accepted |
 | [64](0064-each-bank-answer-has-one-effect.md) | Each answer of the bank has one effect: repeated, late, lost, contradictory, and the return before the payment | Accepted |
@@ -90,7 +90,7 @@ supersedes the old one.
 | [82](0082-webhook-test-receiver-in-the-simulator.md) | The webhook test receiver lives in the simulator | Accepted |
 | [83](0083-event-operations-on-the-worker.md) | The operations of the events run on the worker's management endpoint, through make | Accepted |
 | [84](0084-lock-order-with-events-and-webhooks.md) | One lock order with the outbox, the inbox and webhooks | Accepted; amends 66; amended by 99 |
-| [85](0085-consumer-lag-measured-by-the-worker.md) | The consumers' lag is measured by the worker and read by the API from the database | Accepted |
+| [85](0085-consumer-lag-measured-by-the-worker.md) | The consumers' lag is measured by the worker and read by the API from the database | Accepted; amended by 114 and 116 |
 | [86](0086-replays-without-the-secret.md) | An idempotent replay leaves out a secret shown once | Accepted; amends 24 |
 | [87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md) | The relay's producer never gives up a send while a round waits for it | Accepted; amends 74 |
 | [88](0088-the-rail-settlement-day-and-its-file.md) | The rail's settlement day is closed by hand, and each close leaves every participant the file of its position | Accepted |
@@ -117,4 +117,14 @@ supersedes the old one.
 | [109](0109-what-the-verification-detects.md) | What the verification detects, and what it does not | Accepted |
 | [110](0110-the-limits-of-reports.md) | The limits of reports | Accepted |
 | [111](0111-lock-order-with-tokens-and-seals.md) | One lock order with tokens and seals | Accepted; amends 99 |
-| [112](0112-the-permission-of-each-operation.md) | The permission of each operation, told by an annotation and shown in the OpenAPI document | Accepted |
+| [112](0112-the-permission-of-each-operation.md) | The permission of each operation, told by an annotation and shown in the OpenAPI document | Accepted; amended by 113 |
+| [113](0113-the-permission-before-the-content.md) | The permission an operation declares is checked before its content is read | Accepted; amends 112 |
+| [114](0114-the-names-of-the-api.md) | The names of the API follow one vocabulary | Accepted; amends 41, 56, 61 and 85 |
+| [115](0115-invariants.md) | Invariants: one list, checked by each module in a read-only snapshot, three outcomes | Accepted |
+| [116](0116-the-health-of-the-system.md) | The system's health: counts and ages of the whole system, measured by the worker, with states by thresholds | Accepted; amends 85 |
+| [117](0117-the-dashboard.md) | The dashboard: three reads, each figure from the ledger or its projection, days in the cutoffs' time zone | Accepted |
+| [118](0118-t-accounts-and-the-trail.md) | T accounts from the API, and the trail of an operation by the entries' origins | Accepted |
+| [119](0119-the-menu-and-the-shared-components.md) | One menu by groups, and shared components for every state, table, list and confirmation | Accepted |
+| [120](0120-pages-loaded-by-route.md) | Every page of the panel is loaded when it is first visited | Accepted |
+| [121](0121-what-the-invariants-detect.md) | What the invariants detect, and what they do not | Accepted |
+| [122](0122-the-customer-funds-indicator.md) | The customer-funds indicator: what is owed to customers against the money at the rail and at the bank | Accepted |

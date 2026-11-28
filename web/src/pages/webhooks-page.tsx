@@ -1,4 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DateTime } from '@/components/date-time'
+import { DataTable } from '@/components/ui/data-table'
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,9 +17,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
-import { formatDate } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useWebhookEventTypes, useWebhooks } from '@/lib/queries'
 import type { Organization, Webhook, WebhookEventType } from '@/lib/types'
 import { eventTypeName, topicGroup } from '@/lib/webhooks'
@@ -34,7 +35,7 @@ export function WebhooksPage() {
 }
 
 function Webhooks({ organization }: { organization: Organization }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const webhooks = useWebhooks(organization.id)
   const canManage = organization.permissions.includes('webhooks.manage')
   const [creating, setCreating] = useState(false)
@@ -79,12 +80,12 @@ function Webhooks({ organization }: { organization: Organization }) {
             }}
           />
         )}
-        {webhooks.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {webhooks.isError && <Alert tone="error">{problemMessage(t, webhooks.error)}</Alert>}
-        {webhooks.isSuccess && items.length === 0 && <Alert>{canManage ? t('webhooks.emptyManage') : t('webhooks.empty')}</Alert>}
+        {webhooks.isPending && <LoadingState />}
+        {webhooks.isError && <ErrorState of={webhooks} />}
+        {webhooks.isSuccess && items.length === 0 && <EmptyState>{canManage ? t('webhooks.emptyManage') : t('webhooks.empty')}</EmptyState>}
         {items.length > 0 && (
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <Card>
+            <DataTable label={t('webhooks.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
                   <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('webhooks.columns.description')}</th>
@@ -116,11 +117,11 @@ function Webhooks({ organization }: { organization: Organization }) {
                       </div>
                     </td>
                     <td className="py-2.5 pr-4 text-right tabular-nums">{webhook.consecutiveFailures}</td>
-                    <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600">{formatDate(webhook.createdAt, i18n.language)}</td>
+                    <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600"><DateTime value={webhook.createdAt} date /></td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </Card>
         )}
       </div>
@@ -245,8 +246,8 @@ function NewWebhookForm({
               <div className="text-sm font-medium text-neutral-800">{t('webhooks.form.eventTypes')}</div>
               <p className="text-xs text-neutral-500">{t('webhooks.form.eventTypesHint')}</p>
             </div>
-            {eventTypes.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-            {eventTypes.isError && <Alert tone="error">{problemMessage(t, eventTypes.error)}</Alert>}
+            {eventTypes.isPending && <LoadingState />}
+            {eventTypes.isError && <ErrorState of={eventTypes} />}
             {eventTypes.isSuccess && groups.length === 0 && <p className="text-sm text-neutral-600">{t('webhooks.form.noEventTypes')}</p>}
             {groups.map((group) => (
               <fieldset key={group.topic} className="rounded-md border border-neutral-200 px-4 pt-2 pb-4">
@@ -284,7 +285,7 @@ function NewWebhookForm({
               </fieldset>
             ))}
           </div>
-          {create.isError && <Alert tone="error">{problemMessage(t, create.error)}</Alert>}
+          {create.isError && <ErrorState of={create} />}
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={create.isPending || !ready}>
               {create.isPending ? t('webhooks.form.submitting') : t('webhooks.form.submit')}

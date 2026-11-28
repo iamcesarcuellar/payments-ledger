@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState } from '@/components/ui/states'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -14,7 +16,6 @@ import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { formatMoney, minorUnitsOf, parseAmount, toJsonAmount } from '@/lib/money'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useCurrencies, useMembers, usePaymentRefunds, useTokens } from '@/lib/queries'
 import { REFUND_REASONS, type Organization, type Payment, type PaymentRefund, type RefundReason } from '@/lib/types'
 
@@ -44,7 +45,7 @@ export function PaymentRefundsCard({ organization, payment }: { organization: Or
             <Money organizationId={organization.id} amount={payment.refundPendingAmount} currency={payment.currency} className="text-lg font-semibold" />
           </div>
         </div>
-        {refunds.isError && <Alert tone="error">{problemMessage(t, refunds.error)}</Alert>}
+        {refunds.isError && <ErrorState of={refunds} />}
         {refunds.isSuccess && items.length === 0 && <p className="text-sm text-neutral-600">{t('refunds.none')}</p>}
         {items.length > 0 && (
           <ul className="divide-y divide-neutral-100 text-sm">
@@ -99,6 +100,7 @@ export function RefundForm({
   onDone: () => void
 }) {
   const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const currencies = useCurrencies(organization.id)
   const minorUnits = minorUnitsOf(currencies.data?.items, payment.currency)
@@ -158,12 +160,12 @@ export function RefundForm({
           </div>
         </div>
         {tooMuch && <Alert tone="error">{t('refunds.tooMuch', { amount: left })}</Alert>}
-        {submit.isError && <Alert tone="error">{problemMessage(t, submit.error)}</Alert>}
+        {submit.isError && <ErrorState of={submit} />}
         <div className="flex gap-3">
           <Button
             disabled={submit.isPending || amount === null || tooMuch}
-            onClick={() => {
-              if (amount !== null && window.confirm(t('refunds.confirm', {
+            onClick={async () => {
+              if (amount !== null && await confirm(t('refunds.confirm', {
                 amount: formatMoney(t, i18n.language, amount, payment.currency, minorUnits),
               }))) {
                 submit.mutate()

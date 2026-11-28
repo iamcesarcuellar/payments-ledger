@@ -1,4 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DateTime } from '@/components/date-time'
+import { LoadMore } from '@/components/ui/load-more'
+import { DataTable } from '@/components/ui/data-table'
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { Inbox } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,15 +12,13 @@ import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
 import { ReconciliationProof } from '@/components/reconciliation-proof'
-import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Select } from '@/components/ui/input'
 import { api } from '@/lib/api'
-import { formatDate, formatDateTime } from '@/lib/format'
-import { problemMessage } from '@/lib/problems'
+import { formatDate } from '@/lib/format'
 import { queryKeys, useDifferences, useSettlementFiles, type DifferenceFilters } from '@/lib/queries'
 import { differenceState, differenceTone, fileName, fileTone, railDay } from '@/lib/reconciliation'
 import {
@@ -77,7 +79,7 @@ function ReadMailboxNow({ organization }: { organization: Organization }) {
         <Inbox className="size-4" aria-hidden />
         {mutation.isPending ? t('reconciliation.mailbox.reading') : t('reconciliation.mailbox.read')}
       </Button>
-      {mutation.isError && <Alert tone="error">{problemMessage(t, mutation.error)}</Alert>}
+      {mutation.isError && <ErrorState of={mutation} />}
       {read !== null && (
         <p className="text-right text-xs text-neutral-600">
           {read.entries === 0
@@ -95,7 +97,7 @@ function Files({ organization }: { organization: Organization }) {
   const files = useSettlementFiles(organization.id, status)
   const items = files.data?.pages.flatMap((page) => page.items) ?? []
   return (
-    <Card className="overflow-x-auto">
+    <Card>
       <CardHeader title={t('reconciliation.files.title')} description={t('reconciliation.files.hint')} />
       <CardBody className="flex flex-col gap-4">
         <div className="w-52">
@@ -110,12 +112,12 @@ function Files({ organization }: { organization: Organization }) {
             </Select>
           </Field>
         </div>
-        {files.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {files.isError && <Alert tone="error">{problemMessage(t, files.error)}</Alert>}
-        {files.isSuccess && items.length === 0 && <Alert>{t('reconciliation.files.empty')}</Alert>}
+        {files.isPending && <LoadingState />}
+        {files.isError && <ErrorState of={files} />}
+        {files.isSuccess && items.length === 0 && <EmptyState>{t('reconciliation.files.empty')}</EmptyState>}
       </CardBody>
       {items.length > 0 && (
-        <table className="w-full text-left text-sm">
+        <DataTable label={t('reconciliation.files.title')}>
           <thead className="border-y border-neutral-200 text-xs text-neutral-500">
             <tr>
               <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('reconciliation.files.columns.file')}</th>
@@ -132,10 +134,10 @@ function Files({ organization }: { organization: Organization }) {
               return (
                 <tr key={file.id}>
                   <td className="py-2.5 pr-4 pl-6">
-                    <Link to={`/reconciliation/files/${file.id}`} className="font-medium text-accent-700 hover:underline">
+                    <Link to={`/reconciliation/settlement-files/${file.id}`} className="font-medium text-accent-700 hover:underline">
                       {fileName(t, file.sequence)}
                     </Link>
-                    <div className="text-xs text-neutral-500">{formatDateTime(file.receivedAt, i18n.language)}</div>
+                    <div className="text-xs text-neutral-500"><DateTime value={file.receivedAt} /></div>
                   </td>
                   <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-700">
                     {file.settlementDate === null ? '' : formatDate(railDay(file.settlementDate), i18n.language)}
@@ -154,13 +156,11 @@ function Files({ organization }: { organization: Organization }) {
               )
             })}
           </tbody>
-        </table>
+        </DataTable>
       )}
-      {items.length > 0 && files.hasNextPage && (
+      {items.length > 0 && (
         <CardBody>
-          <Button variant="secondary" disabled={files.isFetchingNextPage} onClick={() => void files.fetchNextPage()}>
-            {files.isFetchingNextPage ? t('reconciliation.loadingMore') : t('reconciliation.loadMore')}
-          </Button>
+          <LoadMore hasNextPage={files.hasNextPage} isFetchingNextPage={files.isFetchingNextPage} fetchNextPage={files.fetchNextPage} shown={items.length} />
         </CardBody>
       )}
     </Card>
@@ -169,7 +169,7 @@ function Files({ organization }: { organization: Organization }) {
 
 /** The differences, with filters by type, status and file kept in the address. */
 export function Differences({ organization, fileId }: { organization: Organization; fileId?: string }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
   const filters: DifferenceFilters = {
     type: (params.get('type') ?? '') as DifferenceType | '',
@@ -184,7 +184,7 @@ export function Differences({ organization, fileId }: { organization: Organizati
   const differences = useDifferences(organization.id, filters)
   const items = differences.data?.pages.flatMap((page) => page.items) ?? []
   return (
-    <Card className="overflow-x-auto">
+    <Card>
       <CardHeader title={t('reconciliation.differences.title')} description={t('reconciliation.differences.hint')} />
       <CardBody className="flex flex-wrap gap-4">
         <div className="w-52">
@@ -218,21 +218,21 @@ export function Differences({ organization, fileId }: { organization: Organizati
       </CardBody>
       {differences.isPending && (
         <CardBody>
-          <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+          <LoadingState />
         </CardBody>
       )}
       {differences.isError && (
         <CardBody>
-          <Alert tone="error">{problemMessage(t, differences.error)}</Alert>
+          <ErrorState of={differences} />
         </CardBody>
       )}
       {differences.isSuccess && items.length === 0 && (
         <CardBody>
-          <Alert>{t('reconciliation.differences.empty')}</Alert>
+          <EmptyState>{t('reconciliation.differences.empty')}</EmptyState>
         </CardBody>
       )}
       {items.length > 0 && (
-        <table className="w-full text-left text-sm">
+        <DataTable label={t('reconciliation.differences.title')}>
           <thead className="border-y border-neutral-200 text-xs text-neutral-500">
             <tr>
               <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('reconciliation.differences.columns.type')}</th>
@@ -256,18 +256,21 @@ export function Differences({ organization, fileId }: { organization: Organizati
                 <td className="max-w-56 truncate py-2.5 pr-4 font-mono text-xs text-neutral-600" title={difference.reference ?? ''}>
                   {difference.reference ?? t('reconciliation.differences.noReference')}
                 </td>
-                <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600">{formatDateTime(difference.openedAt, i18n.language)}</td>
+                <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600"><DateTime value={difference.openedAt} /></td>
                 <td className="py-2.5 pr-6 text-neutral-700">{differenceState(t, difference)}</td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
-      {items.length > 0 && differences.hasNextPage && (
+      {items.length > 0 && (
         <CardBody>
-          <Button variant="secondary" disabled={differences.isFetchingNextPage} onClick={() => void differences.fetchNextPage()}>
-            {differences.isFetchingNextPage ? t('reconciliation.loadingMore') : t('reconciliation.loadMore')}
-          </Button>
+          <LoadMore
+            hasNextPage={differences.hasNextPage}
+            isFetchingNextPage={differences.isFetchingNextPage}
+            fetchNextPage={differences.fetchNextPage}
+            shown={items.length}
+          />
         </CardBody>
       )}
     </Card>

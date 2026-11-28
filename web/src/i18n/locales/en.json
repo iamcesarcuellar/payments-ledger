@@ -1,7 +1,6 @@
 {
   "app": {
-    "name": "payments-ledger",
-    "loading": "Loading…"
+    "name": "payments-ledger"
   },
   "demo": {
     "notice": "Demo environment. Every organization, person and figure here is synthetic.",
@@ -19,6 +18,7 @@
     "login": {
       "title": "Sign in",
       "subtitle": "Use the email and password of your account.",
+      "expired": "Your session ended. Sign in again to go back where you were.",
       "submit": "Sign in",
       "submitting": "Signing in…",
       "noAccount": "No account yet?",
@@ -35,7 +35,21 @@
   },
   "nav": {
     "main": "Main navigation",
-    "overview": "Overview",
+    "skip": "Skip to the content",
+    "open": "Menu",
+    "close": "Close the menu",
+    "groups": {
+      "overview": "Overview",
+      "ledger": "Ledger",
+      "money": "Money in and out",
+      "control": "Control",
+      "integrations": "Integrations",
+      "organization": "Organization"
+    },
+    "dashboard": "Dashboard",
+    "health": "System health",
+    "simulatedTitle": "Simulated rail and bank",
+    "simulatedBody": "Not part of the product: the instant-payment rail and the bank this stack simulates.",
     "organization": "Organization",
     "accounts": "Accounts",
     "wallets": "Wallets",
@@ -61,11 +75,378 @@
     "signedInAs": "Signed in as {{email}}",
     "signOut": "Sign out"
   },
-  "home": {
-    "title": "Overview",
-    "emptyTitle": "Where to look",
-    "emptyBody": "Accounts shows the chart of accounts with its balances, Wallets the balance of each customer and merchant, Entries every movement of money, Holds the money set aside until it is captured or released, Payments what arrived through the instant-payment rail and its refunds, Payouts what wallets sent to bank accounts in batches, Pricing what incoming payments are charged and withheld, Reports the trial balance (statements and settlements are on each account and wallet), Seals the chain that shows later that a sealed entry did not change, Webhooks the addresses the ledger sends its events to, Tokens the credentials systems use the API with, and Simulator the simulated rail and bank themselves, with test receivers for webhooks.",
-    "yourRole": "Your role"
+  "states": {
+    "loading": "Loading…",
+    "loadingPage": "Loading the page…",
+    "retry": "Try again",
+    "problemTitle": "The API answered {{status}}: {{title}}",
+    "forbiddenTitle": "Your role cannot see this",
+    "forbiddenBody": "Ask an owner or an admin of the organization if you need it.",
+    "forbiddenPermission": "It needs the permission {{permission}}. Ask an owner or an admin of the organization if you need it."
+  },
+  "pagination": {
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "shown_one": "{{count}} shown",
+    "shown_other": "{{count}} shown"
+  },
+  "confirm": {
+    "ok": "Confirm",
+    "cancel": "Cancel"
+  },
+  "identifier": {
+    "copy": "Copy {{value}}"
+  },
+  "actorKinds": {
+    "person": "A person",
+    "token": "An API token",
+    "system": "The system"
+  },
+  "originTypes": {
+    "incoming_payment": "Incoming payment",
+    "payment_return": "Return of a payment",
+    "hold": "Hold",
+    "payout": "Payout",
+    "reconciliation_resolution": "Reconciliation adjustment"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "management": "A management view of the organization, made with the product's example chart of accounts: it is not a financial statement. Every figure links to the screen that shows it.",
+    "currency": "Currency",
+    "attention": {
+      "title": "What asks for attention",
+      "hint": "Only what your role may see.",
+      "none": "Nothing asks for attention now.",
+      "since": "Oldest since",
+      "soonest": "The first expires on",
+      "canApprove_one": "You may approve {{count}} of them.",
+      "canApprove_other": "You may approve {{count}} of them.",
+      "reconciliationNote": "Reconciliation compares the ledger with the rail's settlement files: it says whether the ledger matches what happened outside.",
+      "kinds": {
+        "differences_open_one": "{{count}} reconciliation difference open",
+        "differences_open_other": "{{count}} reconciliation differences open",
+        "adjustments_pending_one": "{{count}} adjustment waiting for its approval",
+        "adjustments_pending_other": "{{count}} adjustments waiting for their approval",
+        "payouts_late_one": "{{count}} payout in transit for longer than one bank close",
+        "payouts_late_other": "{{count}} payouts in transit for longer than one bank close",
+        "webhook_destinations_disabled_one": "{{count}} webhook destination disabled",
+        "webhook_destinations_disabled_other": "{{count}} webhook destinations disabled",
+        "webhook_deliveries_failed_one": "{{count}} webhook delivery failed",
+        "webhook_deliveries_failed_other": "{{count}} webhook deliveries failed",
+        "invariants_failing_one": "{{count}} invariant fails",
+        "invariants_failing_other": "{{count}} invariants fail",
+        "entries_waiting_for_seal_one": "{{count}} entry waiting for a seal for longer than its margin",
+        "entries_waiting_for_seal_other": "{{count}} entries waiting for a seal for longer than their margin",
+        "tokens_expiring_one": "{{count}} API token about to expire",
+        "tokens_expiring_other": "{{count}} API tokens about to expire"
+      }
+    },
+    "balance": {
+      "title": "Balance in {{currency}}",
+      "asOf": "From the ledger, as of"
+    },
+    "position": {
+      "title": "Position",
+      "hint": "Each figure is the ledger balance of the accounts of that purpose of the chart, on their normal side.",
+      "purposes": {
+        "rail_clearing": "Money at the rail",
+        "payout_bank": "Money at the bank",
+        "customer_wallets": "Owed to customers' wallets",
+        "merchant_wallets": "Owed to merchants' wallets",
+        "payouts_in_transit": "Payouts in transit",
+        "vat_payable": "VAT payable",
+        "withholdings_payable": "Withholdings payable",
+        "incoming_payments_to_return": "Incoming payments to return",
+        "payouts_to_return": "Payouts to return to holders",
+        "unidentified_rail_funds": "Unidentified rail funds",
+        "equity": "Equity",
+        "income": "Income",
+        "expenses": "Expenses"
+      }
+    },
+    "equation": {
+      "title": "Accounting equation",
+      "hint": "Assets equal liabilities plus equity plus income minus expenses, from the same balances the trial balance reads until now.",
+      "assets": "Assets",
+      "liabilities": "Liabilities",
+      "equity": "Equity",
+      "income": "Income",
+      "expenses": "Expenses",
+      "holds": "It holds:",
+      "fails": "It does not hold, which is a defect of the product:",
+      "open": "Open the trial balance"
+    },
+    "funds": {
+      "title": "Customer funds",
+      "hint": "What the organization owes its customers, against the money it has at the rail and at the bank to pay it.",
+      "owed": "Owed to customers",
+      "available": "Money at the rail and at the bank",
+      "difference": "Difference (money minus what is owed)",
+      "note": "An indicator of this product. It does not tell whether any rule of safeguarding, reserves or any authority is met."
+    },
+    "activity": {
+      "title": "Activity in {{currency}}",
+      "timeZone": "Days in {{zone}}, the time zone of the product's cutoffs",
+      "table": "Activity by period",
+      "figure": "What",
+      "count_one": "{{count}} operation",
+      "count_other": "{{count}} operations",
+      "result": "Result of the period",
+      "feesUndone": "Fees undone by returns",
+      "resultNote": "The result of the period is income minus expenses of the example chart, from the movements of the period: a management figure, not a tax one. Fees are what the period charged; what returns undid of them shows on a line of its own.",
+      "periods": {
+        "today": "Today",
+        "last_7_days": "Last 7 days",
+        "last_30_days": "Last 30 days"
+      },
+      "figures": {
+        "paymentsReceived": "Payments received",
+        "returns": "Returns",
+        "refunds": "Refunds",
+        "payoutsRequested": "Payouts requested",
+        "payoutsPaid": "Payouts paid",
+        "fees": "Fees"
+      },
+      "upToDate": "From the movements projection, which holds every line of the ledger. Up to date as of",
+      "behind_one": "From the movements projection, which does not show {{count}} line of the ledger yet. Up to date until",
+      "behind_other": "From the movements projection, which does not show {{count}} lines of the ledger yet. Up to date until",
+      "openHealth": "See the system's health",
+      "hourly": "Payments received, by hour, last 24 hours",
+      "daily": "Payments received, by day, last 30 days",
+      "noHistory": "Nothing to show: the organization has no movements in this time yet."
+    }
+  },
+  "health": {
+    "title": "System health",
+    "description": "The organization's invariants, and how the events and the background jobs of the whole system are doing.",
+    "overall": "Overall",
+    "checkedAt": "Checked at",
+    "measured": "Measured at",
+    "stale": "Old measurement, from",
+    "neverMeasured": "Not measured yet",
+    "nothingWaits": "Nothing waits",
+    "seconds": "{{value}} s",
+    "thresholds": "States follow operating limits of this local stack, not performance figures: a measurement is old after {{stale}} s; the outbox asks for attention after {{outboxAttention}} s and is bad after {{outboxBad}} s; a consumer asks for attention from {{lagAttention}} events behind and is bad from {{lagBad}}; a job asks for attention after {{jobAttention}} s and is bad after {{jobBad}} s.",
+    "states": {
+      "ok": "Good",
+      "attention": "Attention",
+      "bad": "Bad"
+    },
+    "columns": {
+      "state": "State",
+      "measured": "Measured"
+    },
+    "invariants": {
+      "title": "This organization's invariants",
+      "scope": "Checks the product makes on its own data. They detect an inconsistency; they do not prevent it (the database's constraints and the way the ledger writes do) and they do not repair it. That they hold says the ledger is consistent with itself; whether it matches what happened outside is what the reconciliation says.",
+      "rules": "Rules",
+      "meaning": "Each rule holds, fails with its numbers and some identifiers, or cannot be evaluated now, with the reason: that is not a failure. Amounts are integers of the currency's minor unit.",
+      "never": "Not evaluated yet.",
+      "lastEvaluation": "Last evaluated ({{trigger}}) at",
+      "evaluate": "Evaluate now",
+      "evaluating": "Evaluating…",
+      "running": "An evaluation is running since",
+      "failures": "History of failures",
+      "failuresHint": "Every period a rule failed: since when, with the numbers it found, and when it recovered. Kept for good.",
+      "noFailures": "No rule has failed in this organization.",
+      "stillFailing": "Still failing",
+      "evaluations_one": "Seen failing by {{count}} evaluation",
+      "evaluations_other": "Seen failing by {{count}} evaluations",
+      "columns": {
+        "rule": "Rule",
+        "status": "Result",
+        "figures": "Numbers",
+        "failingSince": "Failing since",
+        "recoveredAt": "Recovered",
+        "firstFigures": "Numbers when it began"
+      }
+    },
+    "system": {
+      "title": "The whole system",
+      "scope": "Counts and ages over every organization of this stack, never one organization's data: the outbox, the consumers' offsets and the background jobs are not kept per organization."
+    },
+    "outbox": {
+      "title": "Outbox",
+      "hint": "Events written with their facts and not yet published to Apache Kafka. Read now.",
+      "pending": "Waiting",
+      "oldest": "Oldest waiting for"
+    },
+    "consumers": {
+      "title": "Consumers",
+      "hint": "How far behind each consumer of events is, as the worker last measured it.",
+      "none": "No consumer has been measured yet.",
+      "consumer": "Consumer",
+      "lag": "Behind",
+      "retrying": "Retrying",
+      "failed": "Failed",
+      "names": {
+        "movements-projection": "Movements projection",
+        "webhooks": "Webhooks",
+        "reconciliation-movements": "Ledger side of reconciliation"
+      }
+    },
+    "projections": {
+      "title": "Projections",
+      "hint": "Read models built from the events.",
+      "generation": "Generation {{generation}}",
+      "names": {
+        "movements": "Movements"
+      },
+      "statuses": {
+        "ready": "Ready",
+        "rebuilding": "Rebuilding from the start of its topic"
+      }
+    },
+    "jobs": {
+      "title": "Background jobs",
+      "hint": "Each job of the worker: whether it is on, when it last finished well, what it has pending and for how long, as the worker last measured it.",
+      "none": "No background job has been measured yet.",
+      "job": "Job",
+      "lastSucceeded": "Last finished well",
+      "notYet": "Not yet",
+      "lastFailed": "Last failed ({{failure}}) at",
+      "pending": "Pending",
+      "oldest": "Oldest pending for",
+      "off": "Switched off",
+      "names": {
+        "balance-folding": "Balances to fold",
+        "hold-expiry": "Holds to expire",
+        "sealing": "Sealing",
+        "payment-resolution": "Incoming payments, returns and refunds to settle with the rail",
+        "payout-batches": "Payout batches to send",
+        "webhook-delivery": "Webhook deliveries",
+        "reconciliation-mailbox": "Reconciliation mailbox",
+        "invariant-evaluation": "Invariant evaluation"
+      },
+      "details": {
+        "payments_one": "{{count}} payment",
+        "payments_other": "{{count}} payments",
+        "returns_one": "{{count}} return",
+        "returns_other": "{{count}} returns",
+        "refunds_one": "{{count}} refund",
+        "refunds_other": "{{count}} refunds",
+        "unanswered_one": "{{count}} batch sent and not answered by the bank yet",
+        "unanswered_other": "{{count}} batches sent and not answered by the bank yet",
+        "waitingForCutoff_one": "{{count}} payout waiting for the next cutoff",
+        "waitingForCutoff_other": "{{count}} payouts waiting for the next cutoff",
+        "waitingForRetry_one": "{{count}} delivery waiting for a later retry",
+        "waitingForRetry_other": "{{count}} deliveries waiting for a later retry",
+        "failed_one": "{{count}} delivery failed",
+        "failed_other": "{{count}} deliveries failed",
+        "destinationsDisabled_one": "{{count}} destination disabled",
+        "destinationsDisabled_other": "{{count}} destinations disabled",
+        "waitingForPrevious_one": "{{count}} file waiting for the one before it",
+        "waitingForPrevious_other": "{{count}} files waiting for the one before them",
+        "participants_one": "{{count}} organization enrolled",
+        "participants_other": "{{count}} organizations enrolled"
+      }
+    }
+  },
+  "invariants": {
+    "examples": "Identifiers of what does not meet it:",
+    "checkedSince": "Checked strictly since",
+    "statuses": {
+      "holds": "Holds",
+      "fails": "Fails",
+      "not_evaluable": "Not evaluable now",
+      "not_evaluated": "Not evaluated yet"
+    },
+    "triggers": {
+      "job": "by the worker",
+      "request": "on request",
+      "command": "by the make command"
+    },
+    "rules": {
+      "entries-balance": "Entries balance",
+      "balances-match-lines": "Balances are their lines",
+      "held-matches-holds": "Held is the active holds",
+      "available-not-negative": "No negative available balance",
+      "one-event-per-fact": "One event per fact",
+      "projection-matches-ledger": "The projection is the ledger",
+      "operations-have-entries": "Operations and their entries",
+      "reconciliation-explained": "Nothing left unexplained",
+      "seal-chain-verifies": "The chain of seals verifies"
+    },
+    "requirements": {
+      "entries-balance": "Every entry balances in each of its currencies, and the ledger's debits equal its credits in each currency.",
+      "balances-match-lines": "In every account, the materialized balance plus what waits to be folded into it is the sum of its lines.",
+      "held-matches-holds": "In every account, what is held is the sum of its active holds.",
+      "available-not-negative": "No account that may not go negative has a negative available balance.",
+      "one-event-per-fact": "Every fact has exactly one event written: each line of an entry, each step of a hold, a payment, a return, a refund and a payout, each fact of the reconciliation, and each seal.",
+      "projection-matches-ledger": "Once the projection has caught up, its movements are the ledger's lines, account by account.",
+      "operations-have-entries": "Every operation that moves money has its entry, and every entry of an operation has its operation: payments, returns, refunds, payouts and reconciliation adjustments.",
+      "reconciliation-explained": "In an organization enrolled in the reconciliation, what the proof of balance leaves unexplained is zero.",
+      "seal-chain-verifies": "The organization's chain of seals verifies: every sealed entry is as it was sealed, and every seal follows the one before."
+    },
+    "reasons": {
+      "projection_behind": "The projection has not caught up: some of the organization's movements are still on their way.",
+      "projection_rebuilding": "The projection is being rebuilt from the start of its topic.",
+      "lag_not_measured": "The consumer's lag has not been measured lately (is the worker running?).",
+      "check_error": "The check could not run; the API's log says why.",
+      "part_missing": "A module's part of the rule is not there."
+    },
+    "notes": {
+      "not_enrolled": "The organization is not enrolled in the reconciliation: there is nothing to prove.",
+      "no_file_yet": "No settlement file reconciled yet: everything the ledger holds is in transit."
+    }
+  },
+  "tAccount": {
+    "debits": "Debits",
+    "credits": "Credits",
+    "total": "Total",
+    "periodTotals": "Period total",
+    "nothing": "Nothing",
+    "line": "Line {{number}}",
+    "opening": "Opening balance",
+    "closing": "Closing balance, on the {{side}} side",
+    "statementTitle": "The account in the period",
+    "normalSide": "Normal side: {{side}}",
+    "balanced": "Balanced",
+    "unbalanced": "Unbalanced",
+    "checkIn": "In {{currency}}, debits and credits:",
+    "sides": {
+      "debit": "debit",
+      "credit": "credit"
+    },
+    "effects": {
+      "increase": "Increases it",
+      "decrease": "Decreases it",
+      "none": "Leaves it as it was"
+    }
+  },
+  "trail": {
+    "title": "Trail",
+    "hint": "Every entry of this operation, in the order it was recorded, as T accounts, and at the end the net effect on every account.",
+    "empty": "This operation has recorded no entry yet.",
+    "step": "{{number}}.",
+    "seal": "Seal {{number}}",
+    "notSealed": "Waiting for a seal",
+    "netEffect": "Net effect",
+    "netEffectHint": "What all these entries together did to each account.",
+    "scope": "Trail of",
+    "scopes": {
+      "payment": "The whole payment",
+      "return": "Its return",
+      "refund": "Refund {{number}}"
+    }
+  },
+  "seal": {
+    "back": "All seals",
+    "title": "Seal {{number}}",
+    "description": "A lot of the ledger's entries, with the SHA-256 of each and a fingerprint chained to the seal before it.",
+    "details": "Details",
+    "sealedAt": "Sealed",
+    "sealedBy": "Sealed by",
+    "entries": "Entries",
+    "entryCount": "{{entries}} entries, {{lines}} lines",
+    "totals": "What its entries move",
+    "entriesSha256": "SHA-256 of its entries",
+    "sha256": "Chained fingerprint",
+    "previous": "Seal before it",
+    "first": "This is the first seal of the chain.",
+    "range": "Its entries",
+    "firstEntry": "Its first entry",
+    "lastEntry": "Its last entry"
   },
   "noOrganization": {
     "title": "You do not belong to any organization",
@@ -210,11 +591,7 @@
       "balanceAfter": "Balance after"
     },
     "openEntry": "Open the entry",
-    "empty": "No movement in this period.",
-    "loadMore": "Load more",
-    "loadingMore": "Loading…",
-    "shown_one": "{{count}} movement shown",
-    "shown_other": "{{count}} movements shown"
+    "empty": "No movement in this period."
   },
   "accountTypes": {
     "asset": "Asset",
@@ -295,9 +672,6 @@
     },
     "empty": "No wallet matches these filters.",
     "emptyAll": "This organization has no wallets yet.",
-    "loadMore": "Load more",
-    "loadingMore": "Loading…",
-    "shown": "{{count}} shown",
     "form": {
       "title": "New wallet",
       "hint": "The holder is found by its external reference; a new reference creates the holder. One wallet per holder and currency.",
@@ -473,11 +847,11 @@
     "webhook-not-active": "This webhook is not active: resume it first.",
     "settlement-file-not-found": "That settlement file does not exist in this organization.",
     "difference-not-found": "That difference does not exist in this organization's reconciliation.",
-    "resolution-not-found": "That proposed adjustment does not exist in this organization's reconciliation.",
+    "adjustment-not-found": "That proposed adjustment does not exist in this organization's reconciliation.",
     "not-a-rail-participant": "This organization is not a participant of the rail yet: it becomes one with its first payment key, and has no settlement file until then.",
     "difference-not-open": "This difference is closed already: only an open difference takes an adjustment.",
-    "resolution-pending": "This difference has a proposed adjustment waiting for its decision. Decide or withdraw that one first.",
-    "resolution-not-pending": "This proposed adjustment was decided already, or cancelled when its difference closed on its own.",
+    "adjustment-pending": "This difference has a proposed adjustment waiting for its decision. Decide or withdraw that one first.",
+    "adjustment-not-pending": "This proposed adjustment was decided already, or cancelled when its difference closed on its own.",
     "own-proposal": "You proposed this adjustment: another member with the permission to approve decides it.",
     "not-the-proposer": "Only the member who proposed this adjustment withdraws it.",
     "rail-file-not-found": "The simulated rail has no such settlement file.",
@@ -548,44 +922,66 @@
       "kind": "Kind",
       "from": "From",
       "to": "To",
-      "all": "All"
+      "all": "All",
+      "recordedBy": "Recorded by",
+      "anyone": "Anyone",
+      "originType": "Operation",
+      "anyOrigin": "Any operation",
+      "originId": "Operation identifier",
+      "originIdHint": "The identifier of a payment, a return, a hold, a payout or an adjustment."
     },
     "columns": {
       "recordedAt": "Recorded",
       "description": "Description",
       "kind": "Kind",
       "lines": "Lines",
+      "recordedBy": "Recorded by",
+      "links": "Links",
       "amount": "Amount"
     },
-    "reversedNote": "Reversed",
-    "empty": "No entry matches these filters.",
-    "emptyAll": "This organization has no entries yet.",
-    "loadMore": "Load more",
-    "loadingMore": "Loading…",
-    "shown": "{{count}} shown"
+    "links": {
+      "operation": "Its operation",
+      "reverses": "The entry it reverses",
+      "reversedBy": "Its reversal",
+      "seal": "Seal {{number}}",
+      "notSealed": "Waiting for a seal"
+    },
+    "empty": "No entry matches these filters. Change them, or clear them to see every entry.",
+    "emptyAll": "This organization has no entries yet. Record a manual entry, or receive a payment through the simulator.",
+    "clearFilters": "Clear the filters"
   },
   "entry": {
     "back": "All entries",
     "subtitle": "Recorded on {{date}}",
     "reverse": "Reverse",
     "reversing": "Reversing…",
+    "reverseTitle": "Reverse this entry?",
     "reverseConfirm": "Reverse “{{description}}”? A new entry with the same lines on the opposite sides will undo it. An entry is reversed only once.",
     "reversesNote": "This entry reverses another one.",
     "openOriginal": "Open the original entry",
     "reversedNote": "This entry has been reversed.",
     "openReversal": "Open its reversal",
-    "holdNote": "This entry captures a hold.",
-    "openHold": "Open the hold",
-    "paymentNote": "This entry records what the instant-payment rail settled for an incoming payment.",
-    "openPayment": "Open the payment",
-    "paymentReturnNote": "This entry gives back, through the rail, what a return took back from the organization’s accounts: a payment its wallet could no longer take, or the charges a payment paid.",
-    "payoutNote": "A payout recorded this entry, one step of its way to the bank; only the payout undoes it.",
-    "openPayout": "Open the payout",
-    "adjustmentNote": "Reconciliation recorded this entry when another member approved the adjustment of a difference with the rail's settlement file; only reconciliation undoes it.",
-    "openDifference": "Open the difference",
+    "originNotes": {
+      "hold": "This entry captures a hold.",
+      "incoming_payment": "This entry records what the instant-payment rail settled for an incoming payment.",
+      "payment_return": "This entry gives back, through the rail, what a return took back from the organization’s accounts: a payment its wallet could no longer take, or the charges a payment paid.",
+      "payout": "A payout recorded this entry, one step of its way to the bank; only the payout undoes it.",
+      "reconciliation_resolution": "Reconciliation recorded this entry when another member approved the adjustment of a difference with the rail's settlement file; only reconciliation undoes it.",
+      "other": "An operation recorded this entry."
+    },
+    "openOperation": "Open the operation",
     "operationNote": "An operation recorded this entry, and only that operation undoes it: it is not reversed by hand.",
     "lines": "Lines",
     "linesHint": "Each line is in its account’s currency. In every currency, debits equal credits.",
+    "tHint": "One T account per account the entry touches: debits on the left, credits on the right, and what the entry does to the account's balance on its normal side.",
+    "view": "Show the lines",
+    "views": {
+      "table": "Table",
+      "t": "T accounts"
+    },
+    "seal": "Seal",
+    "sealNumber": "Seal {{number}}",
+    "notSealed": "Waiting for a seal",
     "columns": {
       "number": "#",
       "account": "Account",
@@ -597,7 +993,6 @@
     "kind": "Kind",
     "recordedAt": "Recorded",
     "recordedBy": "Recorded by",
-    "formerMember": "A former member",
     "identifier": "Identifier"
   },
   "newEntry": {
@@ -643,9 +1038,6 @@
     },
     "empty": "No hold matches these filters.",
     "emptyAll": "This organization has no holds yet.",
-    "loadMore": "Load more",
-    "loadingMore": "Loading…",
-    "shown": "{{count}} shown",
     "form": {
       "title": "New hold",
       "hint": "The amount stays in the account’s balance but stops being available until the hold is captured, released or expires.",
@@ -699,7 +1091,6 @@
     "resolvedAt": "Resolved",
     "resolvedBy": "Resolved by",
     "byWorker": "The ledger, at its expiry",
-    "formerMember": "A former member",
     "identifier": "Identifier",
     "captureForm": {
       "title": "Capture",
@@ -807,10 +1198,7 @@
     "noWallet": "No wallet of this organization",
     "unreadableAmount": "Unreadable amount",
     "empty": "No payment matches these filters.",
-    "emptyAll": "No payment has arrived yet. Send one from the Simulator section.",
-    "loadMore": "Load more",
-    "loadingMore": "Loading…",
-    "shown": "{{count}} shown"
+    "emptyAll": "No payment has arrived yet. Send one from the Simulator section."
   },
   "payment": {
     "back": "All payments",
@@ -1558,11 +1946,7 @@
       "amount": "Amount"
     },
     "noBatch": "Not in a batch yet",
-    "batchNumber": "Batch {{number}}",
-    "loadMore": "Load more",
-    "loadingMore": "Loading…",
-    "shown_one": "{{count}} payout shown",
-    "shown_other": "{{count}} payouts shown"
+    "batchNumber": "Batch {{number}}"
   },
   "payoutStatuses": {
     "requested": "Requested",
@@ -1719,9 +2103,7 @@
       "scheduled": "At the cutoff",
       "manual": "Closed by hand"
     },
-    "download": "Download the file",
-    "loadMore": "Load more",
-    "loadingMore": "Loading…"
+    "download": "Download the file"
   },
   "batchStatuses": {
     "closed": "Closed",
@@ -1926,11 +2308,7 @@
       "nextAt": "Next attempt on {{date}}",
       "waiting": "Waiting",
       "empty": "No delivery has this status.",
-      "emptyAll": "No delivery yet: each new event of the chosen types appears here.",
-      "loadMore": "Load more",
-      "loadingMore": "Loading…",
-      "shown_one": "{{count}} delivery shown",
-      "shown_other": "{{count}} deliveries shown"
+      "emptyAll": "No delivery yet: each new event of the chosen types appears here."
     },
     "delivery": {
       "eventId": "Event identifier",
@@ -2031,8 +2409,6 @@
   "reconciliation": {
     "title": "Reconciliation",
     "description": "The rail clearing account (1100) against the settlement files of the simulated rail: every line of the account is explained by a line of a file, an approved adjustment or its reversal, and every line of a file by a line of the account or an adjustment.",
-    "loadMore": "Load more",
-    "loadingMore": "Loading…",
     "mailbox": {
       "read": "Read the mailbox now",
       "reading": "Reading the mailbox…",
@@ -2221,8 +2597,8 @@
       "entry": "Adjusting entry",
       "entryHint": "Fixed by the difference: nobody types accounts or amounts. Approving it records this entry; afterwards the ledger and the file say the same of this operation.",
       "account": "Account",
-      "resolutions": "Proposed adjustments",
-      "noResolutions": "No adjustment proposed yet.",
+      "adjustments": "Proposed adjustments",
+      "noAdjustments": "No adjustment proposed yet.",
       "history": "History",
       "proposedBy": "Proposed by {{name}}",
       "decidedBy": {
@@ -2251,7 +2627,7 @@
       "reversed": "the line was reversed",
       "adjusted": "adjusted"
     },
-    "resolutionStatuses": {
+    "adjustmentStatuses": {
       "pending": "Waiting for approval",
       "approved": "Approved",
       "rejected": "Rejected",
@@ -2391,6 +2767,11 @@
     "credits": "Credits",
     "closing": "Closing balance",
     "movements": "Movements",
+    "view": "Show the statement",
+    "views": {
+      "table": "Table",
+      "t": "T account"
+    },
     "equality": {
       "credit": "This account's balance grows with credits: opening plus credits minus debits.",
       "debit": "This account's balance grows with debits: opening plus debits minus credits."
@@ -2408,10 +2789,7 @@
       "credit": "Credit",
       "balanceAfter": "Balance after"
     },
-    "openEntry": "Open the entry",
-    "loadMore": "Load more",
-    "loadingMore": "Loading…",
-    "shown": "{{count}} of {{total}} movements shown"
+    "openEntry": "Open the entry"
   },
   "trialBalance": {
     "title": "Trial balance",
@@ -2490,8 +2868,6 @@
     "sealedNow_other": "{{count}} seals made.",
     "empty": "This organization has no seals yet. The worker seals the entries that wait every few seconds.",
     "firstEntry": "Open its first entry",
-    "loadMore": "Load more",
-    "loadingMore": "Loading…",
     "status": {
       "title": "Waiting for a seal",
       "waiting": "Entries waiting",

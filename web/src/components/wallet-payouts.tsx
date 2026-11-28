@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState } from '@/components/ui/states'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -14,7 +16,6 @@ import { formatDate } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { formatMoney, minorUnitsOf, parseAmount, toJsonAmount, toMinor } from '@/lib/money'
 import { bankName } from '@/lib/payouts'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useCurrencies, usePayoutBanks, useWalletDestinations } from '@/lib/queries'
 import { BANK_ACCOUNT_TYPES, type BankAccountType, type Organization, type Payout, type PayoutDestination, type Wallet } from '@/lib/types'
 
@@ -25,6 +26,7 @@ import { BANK_ACCOUNT_TYPES, type BankAccountType, type Organization, type Payou
  */
 export function WalletDestinationsCard({ organization, wallet }: { organization: Organization; wallet: Wallet }) {
   const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const destinations = useWalletDestinations(organization.id, wallet.id)
   const canManage = organization.permissions.includes('payouts.request')
@@ -68,7 +70,7 @@ export function WalletDestinationsCard({ organization, wallet }: { organization:
     <Card>
       <CardHeader title={t('destinations.title')} description={t('destinations.hint')} />
       <CardBody className="flex flex-col gap-4">
-        {destinations.isError && <Alert tone="error">{problemMessage(t, destinations.error)}</Alert>}
+        {destinations.isError && <ErrorState of={destinations} />}
         {destinations.isSuccess && items.length === 0 && <p className="text-sm text-neutral-600">{t('destinations.none')}</p>}
         {items.length > 0 && (
           <ul className="divide-y divide-neutral-100 text-sm">
@@ -90,8 +92,8 @@ export function WalletDestinationsCard({ organization, wallet }: { organization:
                       variant="ghost"
                       size="sm"
                       disabled={deactivate.isPending}
-                      onClick={() => {
-                        if (window.confirm(t('destinations.deactivateConfirm', { number: destination.accountNumber }))) {
+                      onClick={async () => {
+                        if (await confirm(t('destinations.deactivateConfirm', { number: destination.accountNumber }))) {
                           deactivate.mutate(destination.id)
                         }
                       }}
@@ -104,7 +106,7 @@ export function WalletDestinationsCard({ organization, wallet }: { organization:
             ))}
           </ul>
         )}
-        {deactivate.isError && <Alert tone="error">{problemMessage(t, deactivate.error)}</Alert>}
+        {deactivate.isError && <ErrorState of={deactivate} />}
         {canManage && takesPayouts && wallet.holder.document === null && <Alert>{t('destinations.documentNeeded')}</Alert>}
         {canManage && !takesPayouts && <Alert>{t('destinations.walletTakesNone')}</Alert>}
         {adding && (
@@ -155,8 +157,8 @@ export function WalletDestinationsCard({ organization, wallet }: { organization:
             </Button>
           </form>
         )}
-        {adding && banks.isError && <Alert tone="error">{problemMessage(t, banks.error)}</Alert>}
-        {add.isError && <Alert tone="error">{problemMessage(t, add.error)}</Alert>}
+        {adding && banks.isError && <ErrorState of={banks} />}
+        {add.isError && <ErrorState of={add} />}
       </CardBody>
     </Card>
   )
@@ -169,6 +171,7 @@ export function WalletDestinationsCard({ organization, wallet }: { organization:
  */
 export function RequestPayoutCard({ organization, wallet }: { organization: Organization; wallet: Wallet }) {
   const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const currencies = useCurrencies(organization.id)
   const minorUnits = minorUnitsOf(currencies.data?.items, wallet.currency)
@@ -218,9 +221,9 @@ export function RequestPayoutCard({ organization, wallet }: { organization: Orga
         ) : (
           <form
             className="flex flex-wrap items-end gap-3"
-            onSubmit={(event) => {
+            onSubmit={async (event) => {
               event.preventDefault()
-              if (amount !== null && chosen !== '' && window.confirm(t('requestPayout.confirm', {
+              if (amount !== null && chosen !== '' && await confirm(t('requestPayout.confirm', {
                 amount: formatMoney(t, i18n.language, amount, wallet.currency, minorUnits),
               }))) {
                 setRequested(null)
@@ -249,7 +252,7 @@ export function RequestPayoutCard({ organization, wallet }: { organization: Orga
             </Button>
           </form>
         )}
-        {request.isError && <Alert tone="error">{problemMessage(t, request.error)}</Alert>}
+        {request.isError && <ErrorState of={request} />}
         {requested !== null && (
           <Alert tone="success">
             {t('requestPayout.done', { amount: formatMoney(t, i18n.language, requested.amount, requested.currency, minorUnits) })}{' '}

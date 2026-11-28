@@ -26,6 +26,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.iamcesarcuellar.ledger.common.jobs.JobRuns;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Scheduled;
 
@@ -41,6 +42,7 @@ class DeliverySender {
     private static final Logger log = LoggerFactory.getLogger(DeliverySender.class);
 
     private final DeliveryService deliveries;
+    private final JobRuns runs;
     private final WebhooksProperties properties;
     private final ObjectProvider<Tracer> tracer;
     private final ObjectProvider<Propagator> propagator;
@@ -48,7 +50,8 @@ class DeliverySender {
     private final HttpClient http;
 
     DeliverySender(DeliveryService deliveries, WebhooksProperties properties, ObjectProvider<Tracer> tracer,
-            ObjectProvider<Propagator> propagator, Clock clock) {
+            ObjectProvider<Propagator> propagator, Clock clock, JobRuns runs) {
+        this.runs = runs;
         this.deliveries = deliveries;
         this.properties = properties;
         this.tracer = tracer;
@@ -65,6 +68,16 @@ class DeliverySender {
     @Scheduled(initialDelayString = "${ledger.webhooks.jobs.initial-delay:PT5S}",
             fixedDelayString = "${ledger.webhooks.jobs.interval:PT1S}")
     void sendDue() {
+        try {
+            sendBatches();
+            runs.succeeded(WebhookJobsHealth.NAME);
+        } catch (RuntimeException failed) {
+            runs.failed(WebhookJobsHealth.NAME, failed);
+            throw failed;
+        }
+    }
+
+    private void sendBatches() {
         List<Due> due;
         do {
             due = deliveries.takeDue(properties.batchSize());

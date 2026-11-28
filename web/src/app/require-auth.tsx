@@ -1,28 +1,26 @@
-import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { ApiError } from '@/lib/api'
-import { problemMessage } from '@/lib/problems'
 import { useMe } from '@/lib/queries'
 import { ActiveOrganizationProvider } from './active-organization'
 import { AppShell } from './app-shell'
 
-/** Everything inside the panel needs a session; without one the visitor is sent to sign in. */
+/** Everything inside the panel needs a session; without one the visitor is sent to sign in, and back here afterwards. */
 export function RequireAuth() {
-  const { t } = useTranslation()
   const location = useLocation()
   const me = useMe()
 
   if (me.isPending) {
-    return <p className="p-10 text-sm text-neutral-500">{t('app.loading')}</p>
+    return <LoadingState className="p-10" />
   }
   if (me.isError) {
     if (me.error instanceof ApiError && me.error.status === 401) {
-      return <Navigate to="/login" replace state={{ from: location.pathname }} />
+      return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
     }
     return (
-      <p role="alert" className="p-10 text-sm text-red-700">
-        {problemMessage(t, me.error)}
-      </p>
+      <div className="p-10">
+        <ErrorState of={me} />
+      </div>
     )
   }
   return (

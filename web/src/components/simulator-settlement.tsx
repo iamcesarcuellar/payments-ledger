@@ -1,4 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DataTable } from '@/components/ui/data-table'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState } from '@/components/ui/states'
 import { CalendarCheck, Download, FileSpreadsheet } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -13,7 +16,6 @@ import { Input, Select } from '@/components/ui/input'
 import { ApiError, saveBlob, type Problem } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
-import { problemMessage } from '@/lib/problems'
 import {
   queryKeys,
   useSimulatorMailboxFaults,
@@ -86,6 +88,7 @@ function money(t: ReturnType<typeof useTranslation>['t'], language: string, amou
 /** The settlement date and closing the day: one file per participant, published in its mailbox, and the date moves on. */
 function SettlementDayCard() {
   const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const settlement = useSimulatorSettlement()
   const [closed, setClosed] = useState<SimSettlementClose | null>(null)
@@ -100,7 +103,7 @@ function SettlementDayCard() {
       <CardHeader title={t('simulator.settlement.day.title')} description={t('simulator.settlement.day.hint')} />
       <CardBody className="flex flex-wrap items-end justify-between gap-6">
         <div className="flex flex-col gap-3">
-          {settlement.isError && <Alert tone="error">{problemMessage(t, settlement.error)}</Alert>}
+          {settlement.isError && <ErrorState of={settlement} />}
           {settlement.data !== undefined && (
             <div>
               <div className="text-xs text-neutral-500">{t('simulator.settlement.day.date')}</div>
@@ -120,8 +123,8 @@ function SettlementDayCard() {
         </div>
         <Button
           disabled={close.isPending}
-          onClick={() => {
-            if (window.confirm(t('simulator.settlement.day.confirm'))) {
+          onClick={async () => {
+            if (await confirm(t('simulator.settlement.day.confirm'))) {
               close.mutate()
             }
           }}
@@ -129,7 +132,7 @@ function SettlementDayCard() {
           <CalendarCheck className="size-4" aria-hidden />
           {close.isPending ? t('simulator.settlement.day.closing') : t('simulator.settlement.day.close')}
         </Button>
-        {close.isError && <Alert tone="error">{problemMessage(t, close.error)}</Alert>}
+        {close.isError && <ErrorState of={close} />}
       </CardBody>
     </Card>
   )
@@ -143,7 +146,7 @@ function MailboxFault() {
     <Card>
       <CardHeader title={t('simulator.settlement.fault.title')} description={t('simulator.settlement.fault.hint')} />
       <CardBody className="flex flex-col gap-3">
-        {faults.isError && <Alert tone="error">{problemMessage(t, faults.error)}</Alert>}
+        {faults.isError && <ErrorState of={faults} />}
         {(faults.data?.items ?? []).map((fault) => (
           <MailboxFaultRow key={`${fault.kind}/${fault.updatedAt}`} fault={fault} />
         ))}
@@ -180,7 +183,7 @@ function MailboxFaultRow({ fault }: { fault: SimMailboxFault }) {
       <Button variant="secondary" disabled={mode === fault.mode || save.isPending} onClick={() => save.mutate()}>
         {t('simulator.faults.save')}
       </Button>
-      {save.isError && <Alert tone="error">{problemMessage(t, save.error)}</Alert>}
+      {save.isError && <ErrorState of={save} />}
     </div>
   )
 }
@@ -194,7 +197,7 @@ function Position({ participantId }: { participantId: string }) {
     <Card>
       <CardHeader title={t('simulator.settlement.position.title')} description={t('simulator.settlement.position.hint')} />
       <CardBody>
-        {positions.isError && <Alert tone="error">{problemMessage(t, positions.error)}</Alert>}
+        {positions.isError && <ErrorState of={positions} />}
         {position !== undefined && (
           <DetailList
             items={[
@@ -283,7 +286,7 @@ function DifferencesRequest({ participantId }: { participantId: string }) {
           </Button>
         </div>
         <p className="text-xs text-neutral-500">{t('simulator.settlement.request.rule')}</p>
-        {save.isError && <Alert tone="error">{problemMessage(t, save.error)}</Alert>}
+        {save.isError && <ErrorState of={save} />}
         {saved && <Alert tone="success">{t('simulator.settlement.request.saved')}</Alert>}
       </CardBody>
     </Card>
@@ -305,11 +308,11 @@ function Statements({ participantId }: { participantId: string }) {
     },
   })
   return (
-    <Card className="overflow-x-auto">
+    <Card>
       <CardHeader title={t('simulator.settlement.files.title')} description={t('simulator.settlement.files.hint')} />
       {files.isError && (
         <CardBody>
-          <Alert tone="error">{problemMessage(t, files.error)}</Alert>
+          <ErrorState of={files} />
         </CardBody>
       )}
       {items.length === 0 ? (
@@ -317,7 +320,7 @@ function Statements({ participantId }: { participantId: string }) {
           <p className="text-sm text-neutral-600">{t('simulator.settlement.files.none')}</p>
         </CardBody>
       ) : (
-        <table className="w-full text-left text-sm">
+        <DataTable label={t('simulator.settlement.files.title')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
               <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('simulator.settlement.files.number')}</th>
@@ -349,11 +352,11 @@ function Statements({ participantId }: { participantId: string }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
       {download.isError && (
         <CardBody>
-          <Alert tone="error">{problemMessage(t, download.error)}</Alert>
+          <ErrorState of={download} />
         </CardBody>
       )}
     </Card>
@@ -368,11 +371,11 @@ function PutDifferences({ participantId }: { participantId: string }) {
   const numberOf = new Map((files.data?.items ?? []).map((file) => [file.id, file.sequence] as const))
   const items = differences.data?.items ?? []
   return (
-    <Card className="overflow-x-auto">
+    <Card>
       <CardHeader title={t('simulator.settlement.put.title')} description={t('simulator.settlement.put.hint')} />
       {differences.isError && (
         <CardBody>
-          <Alert tone="error">{problemMessage(t, differences.error)}</Alert>
+          <ErrorState of={differences} />
         </CardBody>
       )}
       {items.length === 0 ? (
@@ -380,7 +383,7 @@ function PutDifferences({ participantId }: { participantId: string }) {
           <p className="text-sm text-neutral-600">{t('simulator.settlement.put.none')}</p>
         </CardBody>
       ) : (
-        <table className="w-full text-left text-sm">
+        <DataTable label={t('simulator.settlement.put.title')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
               <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('simulator.settlement.put.file')}</th>
@@ -412,7 +415,7 @@ function PutDifferences({ participantId }: { participantId: string }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
     </Card>
   )

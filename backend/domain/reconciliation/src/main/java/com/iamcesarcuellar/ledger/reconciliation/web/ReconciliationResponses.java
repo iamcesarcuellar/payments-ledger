@@ -168,7 +168,7 @@ public final class ReconciliationResponses {
     }
 
     /** A change in a difference's history: opened, proposed, approved, rejected, withdrawn, cancelled or closed. */
-    public record HistoryResponse(String what, UUID actor, ActorKind actorKind, UUID resolutionId, String detail, Instant at) {
+    public record HistoryResponse(String what, UUID actor, ActorKind actorKind, UUID adjustmentId, String detail, Instant at) {
 
         static HistoryResponse of(HistoryEvent event) {
             return new HistoryResponse(event.what(), event.actor(), Actors.kindOf(event.actor()), event.resolutionId(),
@@ -178,7 +178,7 @@ public final class ReconciliationResponses {
 
     public record DifferenceDetailResponse(DifferenceResponse difference, FileLineResponse fileLine,
             List<LedgerLineResponse> ledgerLines, PlannedEntryResponse entry, FileResponse file,
-            List<ResolutionResponse> resolutions, List<HistoryResponse> history, DifferenceResponse undoes) {
+            List<ResolutionResponse> adjustments, List<HistoryResponse> history, DifferenceResponse undoes) {
 
         static DifferenceDetailResponse of(DifferenceDetail detail, JsonMapper json) {
             return new DifferenceDetailResponse(DifferenceResponse.of(detail.difference()),

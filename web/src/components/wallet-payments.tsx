@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DetailList } from '@/components/detail-list'
@@ -13,7 +15,6 @@ import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { formatMoney, minorUnitsOf, parseAmount, toJsonAmount } from '@/lib/money'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useCurrencies, useWalletKeys } from '@/lib/queries'
 import {
   DOCUMENT_TYPES,
@@ -87,7 +88,7 @@ export function WalletDocumentCard({ organization, wallet }: { organization: Org
             </Button>
           </form>
         )}
-        {save.isError && <Alert tone="error">{problemMessage(t, save.error)}</Alert>}
+        {save.isError && <ErrorState of={save} />}
       </CardBody>
     </Card>
   )
@@ -96,6 +97,7 @@ export function WalletDocumentCard({ organization, wallet }: { organization: Org
 /** The wallet's payment keys, with registering by type and cancelling for those who manage keys. */
 export function WalletKeysCard({ organization, wallet }: { organization: Organization; wallet: Wallet }) {
   const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const keys = useWalletKeys(organization.id, wallet.id)
   const canManage = organization.permissions.includes('keys.manage')
@@ -107,7 +109,7 @@ export function WalletKeysCard({ organization, wallet }: { organization: Organiz
   const register = useMutation({
     mutationFn: () => {
       const body = needsValue ? { type, value } : { type }
-      return api<WalletKey>(`/wallets/${encodeURIComponent(wallet.id)}/keys`, {
+      return api<WalletKey>(`/wallets/${encodeURIComponent(wallet.id)}/payment-keys`, {
         method: 'POST',
         organizationId: organization.id,
         idempotencyKey: keyFor(body),
@@ -122,7 +124,7 @@ export function WalletKeysCard({ organization, wallet }: { organization: Organiz
   })
   const cancel = useMutation({
     mutationFn: (key: WalletKey) =>
-      api<WalletKey>(`/wallets/${encodeURIComponent(wallet.id)}/keys/${encodeURIComponent(key.id)}/cancel`, {
+      api<WalletKey>(`/wallets/${encodeURIComponent(wallet.id)}/payment-keys/${encodeURIComponent(key.id)}/cancel`, {
         method: 'POST',
         organizationId: organization.id,
       }),
@@ -135,8 +137,8 @@ export function WalletKeysCard({ organization, wallet }: { organization: Organiz
     <Card>
       <CardHeader title={t('walletKeys.title')} description={t('walletKeys.hint')} />
       <CardBody className="flex flex-col gap-4">
-        {keys.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {keys.isError && <Alert tone="error">{problemMessage(t, keys.error)}</Alert>}
+        {keys.isPending && <LoadingState />}
+        {keys.isError && <ErrorState of={keys} />}
         {keys.isSuccess && items.length === 0 && <p className="text-sm text-neutral-600">{t('walletKeys.none')}</p>}
         {items.length > 0 && (
           <ul className="divide-y divide-neutral-100 text-sm">
@@ -157,8 +159,8 @@ export function WalletKeysCard({ organization, wallet }: { organization: Organiz
                       variant="ghost"
                       size="sm"
                       disabled={cancel.isPending}
-                      onClick={() => {
-                        if (window.confirm(t('walletKeys.cancelConfirm', { value: key.value }))) {
+                      onClick={async () => {
+                        if (await confirm(t('walletKeys.cancelConfirm', { value: key.value }))) {
                           cancel.mutate(key)
                         }
                       }}
@@ -171,7 +173,7 @@ export function WalletKeysCard({ organization, wallet }: { organization: Organiz
             ))}
           </ul>
         )}
-        {cancel.isError && <Alert tone="error">{problemMessage(t, cancel.error)}</Alert>}
+        {cancel.isError && <ErrorState of={cancel} />}
         {canManage && takesKeys && (
           <form
             className="flex flex-wrap items-end gap-3 border-t border-neutral-100 pt-4"
@@ -211,7 +213,7 @@ export function WalletKeysCard({ organization, wallet }: { organization: Organiz
             </Button>
           </form>
         )}
-        {register.isError && <Alert tone="error">{problemMessage(t, register.error)}</Alert>}
+        {register.isError && <ErrorState of={register} />}
         {canManage && !takesKeys && <p className="text-xs text-neutral-500">{t('walletKeys.notEligible')}</p>}
       </CardBody>
     </Card>
@@ -234,12 +236,15 @@ export function WalletQrCard({ organization, wallet }: { organization: Organizat
   const code = useQuery({
     queryKey: [...queryKeys.walletKeys(organization.id, wallet.id), 'qr', request] as const,
     queryFn: () => {
-      const params = new URLSearchParams({ keyId: request?.keyId ?? '' })
+      const params = new URLSearchParams()
       if (request?.amount != null) {
         params.set('amount', String(request.amount))
         if (request.reference.trim() !== '') params.set('reference', request.reference.trim())
       }
-      return api<QrCode>(`/wallets/${encodeURIComponent(wallet.id)}/qr?${params.toString()}`, { organizationId: organization.id })
+      return api<QrCode>(
+        `/wallets/${encodeURIComponent(wallet.id)}/payment-keys/${encodeURIComponent(request?.keyId ?? '')}/qr-code?${params.toString()}`,
+        { organizationId: organization.id },
+      )
     },
     enabled: request !== null,
     staleTime: Infinity,
@@ -294,7 +299,7 @@ export function WalletQrCard({ organization, wallet }: { organization: Organizat
           </form>
         )}
         {amountText.trim() !== '' && amount === null && <p className="text-xs text-red-700">{t('walletQr.amountInvalid')}</p>}
-        {code.isError && <Alert tone="error">{problemMessage(t, code.error)}</Alert>}
+        {code.isError && <ErrorState of={code} />}
         {code.data !== undefined && (
           <div className="flex flex-wrap items-start gap-6">
             <QrImage content={code.data.content} label={t('walletQr.imageLabel')} className="size-48 rounded-md border border-neutral-200" />

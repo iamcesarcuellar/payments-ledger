@@ -1,4 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
+import { Identifier } from '@/components/identifier'
+import { DataTable } from '@/components/ui/data-table'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
@@ -13,7 +16,6 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { actorName } from '@/lib/actors'
 import { formatDateTime } from '@/lib/format'
 import { bankFileKind, destinationText } from '@/lib/payouts'
-import { problemMessage } from '@/lib/problems'
 import { useMembers, usePayoutBatch } from '@/lib/queries'
 import type { Organization } from '@/lib/types'
 
@@ -43,13 +45,13 @@ function BatchDetail({ organization, batchId }: { organization: Organization; ba
   )
 
   if (detail.isPending) {
-    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+    return <LoadingState />
   }
   if (detail.isError) {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <Alert tone="error">{problemMessage(t, detail.error)}</Alert>
+        <ErrorState of={detail} />
       </div>
     )
   }
@@ -102,22 +104,22 @@ function BatchDetail({ organization, batchId }: { organization: Organization; ba
           <CardBody>
             <DetailList
               items={[
-                { label: t('batch.fileName'), value: <span className="font-mono text-xs">{batch.file.name}</span> },
+                { label: t('batch.fileName'), value: <Identifier value={batch.file.name} /> },
                 { label: t('batch.fileType'), value: batch.file.type },
-                { label: t('batch.messageId'), value: <span className="font-mono text-xs break-all">{batch.file.messageId}</span> },
-                { label: t('batch.sha256'), value: <span className="font-mono text-xs break-all">{batch.file.sha256}</span> },
+                { label: t('batch.messageId'), value: <Identifier value={batch.file.messageId} /> },
+                { label: t('batch.sha256'), value: <Identifier value={batch.file.sha256} /> },
                 { label: t('batch.size'), value: t('batch.bytes', { count: batch.file.size }) },
                 ...(batch.bankFileId === null
                   ? []
-                  : [{ label: t('batch.bankFileId'), value: <span className="font-mono text-xs break-all">{batch.bankFileId}</span> }]),
+                  : [{ label: t('batch.bankFileId'), value: <Identifier value={batch.bankFileId} /> }]),
               ]}
             />
           </CardBody>
         </Card>
       </div>
-      <Card className="mt-6 overflow-x-auto">
+      <Card className="mt-6">
         <CardHeader title={t('batch.payoutsTitle')} />
-        <table className="w-full text-left text-sm">
+        <DataTable label={t('batch.payoutsTitle')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
               <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('batch.columns.position')}</th>
@@ -149,7 +151,7 @@ function BatchDetail({ organization, batchId }: { organization: Organization; ba
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </Card>
       <Card className="mt-6">
         <CardHeader title={t('batch.bankFiles')} description={t('batch.bankFilesHint')} />

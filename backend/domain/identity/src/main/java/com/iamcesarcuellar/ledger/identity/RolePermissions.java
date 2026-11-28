@@ -61,7 +61,10 @@ public final class RolePermissions {
                 Permission.TOKENS_MANAGE,
                 Permission.REPORTS_VIEW,
                 Permission.SEALS_VIEW,
-                Permission.SEALS_MANAGE));
+                Permission.SEALS_MANAGE,
+                Permission.INVARIANTS_VIEW,
+                Permission.INVARIANTS_EVALUATE,
+                Permission.DASHBOARD_VIEW));
         GRANTS.put(Role.OPERATOR, EnumSet.of(
                 Permission.ORGANIZATION_VIEW,
                 Permission.MEMBERS_VIEW,
@@ -82,7 +85,9 @@ public final class RolePermissions {
                 Permission.RECONCILIATION_VIEW,
                 Permission.RECONCILIATION_RESOLVE,
                 Permission.REPORTS_VIEW,
-                Permission.SEALS_VIEW));
+                Permission.SEALS_VIEW,
+                Permission.INVARIANTS_VIEW,
+                Permission.DASHBOARD_VIEW));
         GRANTS.put(Role.VIEWER, EnumSet.of(
                 Permission.ORGANIZATION_VIEW,
                 Permission.MEMBERS_VIEW,
@@ -98,7 +103,9 @@ public final class RolePermissions {
                 Permission.EVENTS_VIEW,
                 Permission.RECONCILIATION_VIEW,
                 Permission.REPORTS_VIEW,
-                Permission.SEALS_VIEW));
+                Permission.SEALS_VIEW,
+                Permission.INVARIANTS_VIEW,
+                Permission.DASHBOARD_VIEW));
     }
 
     private RolePermissions() {

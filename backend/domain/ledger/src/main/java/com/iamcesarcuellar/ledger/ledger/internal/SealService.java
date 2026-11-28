@@ -187,6 +187,12 @@ public class SealService implements Seals {
     }
 
     @Override
+    public Waiting waitingSince(UUID organizationId, Instant before) {
+        SealRepository.Waiting waiting = snapshot.execute(status -> seals.waitingBefore(organizationId, before));
+        return new Waiting(waiting.entries(), waiting.lines(), waiting.oldest());
+    }
+
+    @Override
     public Waiting waitingEverywhere() {
         SealRepository.Waiting waiting = snapshot.execute(status -> seals.waitingEverywhere());
         return new Waiting(waiting.entries(), waiting.lines(), waiting.oldest());

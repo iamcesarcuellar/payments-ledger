@@ -1,6 +1,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
+  Activity,
   ArrowDownToLine,
   ArrowUpFromLine,
   Check,
@@ -13,6 +14,7 @@ import {
   ListTree,
   Lock,
   LogOut,
+  Menu,
   Percent,
   Plus,
   Scale,
@@ -21,110 +23,162 @@ import {
   Users,
   Wallet,
   Webhook,
+  X,
+  type LucideIcon,
 } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate, useNavigation } from 'react-router'
 import { menuContentClass, menuItemClass, menuLabelClass, menuSeparatorClass } from '@/components/ui/menu'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import type { Me, Permission, User } from '@/lib/types'
 import { useActiveOrganization } from './active-organization'
 
+/** One entry of the menu, shown only to whoever holds its permission. */
+interface NavItem {
+  to: string
+  label: string
+  icon: LucideIcon
+  permission?: Permission
+  end?: boolean
+}
+
+/**
+ * The menu by groups (ADR 119), the dashboard first. The simulator is not part of the product: it is the simulated rail
+ * and bank, so it sits apart, below everything else, framed and labelled as such.
+ */
+const GROUPS: { id: string; items: NavItem[] }[] = [
+  { id: 'overview', items: [{ to: '/', end: true, label: 'nav.dashboard', icon: LayoutDashboard, permission: 'dashboard.view' }] },
+  {
+    id: 'ledger',
+    items: [
+      { to: '/accounts', label: 'nav.accounts', icon: ListTree, permission: 'accounts.view' },
+      { to: '/wallets', label: 'nav.wallets', icon: Wallet, permission: 'wallets.view' },
+      { to: '/entries', label: 'nav.entries', icon: ScrollText, permission: 'entries.view' },
+      { to: '/holds', label: 'nav.holds', icon: Lock, permission: 'holds.view' },
+      { to: '/seals', label: 'nav.seals', icon: ShieldCheck, permission: 'seals.view' },
+    ],
+  },
+  {
+    id: 'money',
+    items: [
+      { to: '/payments', label: 'nav.payments', icon: ArrowDownToLine, permission: 'payments.view' },
+      { to: '/payouts', label: 'nav.payouts', icon: ArrowUpFromLine, permission: 'payouts.view' },
+      { to: '/pricing', label: 'nav.pricing', icon: Percent, permission: 'pricing.view' },
+    ],
+  },
+  {
+    id: 'control',
+    items: [
+      { to: '/reconciliation', label: 'nav.reconciliation', icon: Scale, permission: 'reconciliation.view' },
+      { to: '/reports', label: 'nav.reports', icon: FileSpreadsheet, permission: 'reports.view' },
+      { to: '/health', label: 'nav.health', icon: Activity, permission: 'events.view' },
+    ],
+  },
+  {
+    id: 'integrations',
+    items: [
+      { to: '/webhooks', label: 'nav.webhooks', icon: Webhook, permission: 'webhooks.view' },
+      { to: '/tokens', label: 'nav.tokens', icon: KeyRound, permission: 'tokens.view' },
+    ],
+  },
+  { id: 'organization', items: [{ to: '/organization', label: 'nav.organization', icon: Users }] },
+]
+
 export function AppShell({ me }: { me: Me }) {
   const { t } = useTranslation()
   const { active } = useActiveOrganization()
-  const can = (permission: Permission) => active?.permissions.includes(permission) ?? false
+  const location = useLocation()
+  const navigation = useNavigation()
+  const [open, setOpen] = useState(false)
+  const navId = useId()
+  const can = (permission?: Permission) => permission === undefined || (active?.permissions.includes(permission) ?? false)
 
   useEffect(() => {
     document.title = t('app.name')
   }, [t])
 
+  // A page chosen in the menu closes it on a narrow screen.
+  useEffect(() => {
+    setOpen(false)
+  }, [location.pathname])
+
   return (
-    <div className="flex min-h-screen">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-neutral-200 bg-white print:hidden">
-        <div className="px-5 pt-5 pb-4 text-sm font-semibold tracking-tight text-neutral-900">{t('app.name')}</div>
-        <div className="px-3">
-          <OrganizationSwitcher />
+    <div className="flex min-h-screen flex-col lg:flex-row">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-white px-3 py-2 text-sm font-medium text-accent-700 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:outline-2 focus:outline-accent-600"
+      >
+        {t('nav.skip')}
+      </a>
+      <aside className="flex shrink-0 flex-col border-b border-neutral-200 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:overflow-y-auto lg:border-r lg:border-b-0 print:hidden">
+        <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-4">
+          <span className="text-sm font-semibold tracking-tight text-neutral-900">{t('app.name')}</span>
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm text-neutral-800 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-accent-600 lg:hidden"
+            aria-expanded={open}
+            aria-controls={navId}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? <X className="size-4" aria-hidden /> : <Menu className="size-4" aria-hidden />}
+            {open ? t('nav.close') : t('nav.open')}
+          </button>
         </div>
-        <nav aria-label={t('nav.main')} className="mt-5 flex flex-col gap-0.5 px-3">
-          <SidebarLink to="/" end icon={<LayoutDashboard className="size-4" aria-hidden />}>
-            {t('nav.overview')}
-          </SidebarLink>
-          {can('accounts.view') && (
-            <SidebarLink to="/accounts" icon={<ListTree className="size-4" aria-hidden />}>
-              {t('nav.accounts')}
-            </SidebarLink>
-          )}
-          {can('wallets.view') && (
-            <SidebarLink to="/wallets" icon={<Wallet className="size-4" aria-hidden />}>
-              {t('nav.wallets')}
-            </SidebarLink>
-          )}
-          {can('entries.view') && (
-            <SidebarLink to="/entries" icon={<ScrollText className="size-4" aria-hidden />}>
-              {t('nav.entries')}
-            </SidebarLink>
-          )}
-          {can('holds.view') && (
-            <SidebarLink to="/holds" icon={<Lock className="size-4" aria-hidden />}>
-              {t('nav.holds')}
-            </SidebarLink>
-          )}
-          {can('payments.view') && (
-            <SidebarLink to="/payments" icon={<ArrowDownToLine className="size-4" aria-hidden />}>
-              {t('nav.payments')}
-            </SidebarLink>
-          )}
-          {can('payouts.view') && (
-            <SidebarLink to="/payouts" icon={<ArrowUpFromLine className="size-4" aria-hidden />}>
-              {t('nav.payouts')}
-            </SidebarLink>
-          )}
-          {can('pricing.view') && (
-            <SidebarLink to="/pricing" icon={<Percent className="size-4" aria-hidden />}>
-              {t('nav.pricing')}
-            </SidebarLink>
-          )}
-          {can('reconciliation.view') && (
-            <SidebarLink to="/reconciliation" icon={<Scale className="size-4" aria-hidden />}>
-              {t('nav.reconciliation')}
-            </SidebarLink>
-          )}
-          {can('reports.view') && (
-            <SidebarLink to="/reports" icon={<FileSpreadsheet className="size-4" aria-hidden />}>
-              {t('nav.reports')}
-            </SidebarLink>
-          )}
-          {can('seals.view') && (
-            <SidebarLink to="/seals" icon={<ShieldCheck className="size-4" aria-hidden />}>
-              {t('nav.seals')}
-            </SidebarLink>
-          )}
-          {can('webhooks.view') && (
-            <SidebarLink to="/webhooks" icon={<Webhook className="size-4" aria-hidden />}>
-              {t('nav.webhooks')}
-            </SidebarLink>
-          )}
-          {can('tokens.view') && (
-            <SidebarLink to="/tokens" icon={<KeyRound className="size-4" aria-hidden />}>
-              {t('nav.tokens')}
-            </SidebarLink>
-          )}
-          <SidebarLink to="/organization" icon={<Users className="size-4" aria-hidden />}>
-            {t('nav.organization')}
-          </SidebarLink>
-          <SidebarLink to="/simulator" icon={<FlaskConical className="size-4" aria-hidden />}>
-            {t('nav.simulator')}
-          </SidebarLink>
-        </nav>
-        <div className="mt-auto flex flex-col gap-3 p-3">
-          <p className="rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-500">{t('demo.badge')}</p>
-          <UserMenu user={me.user} />
+        <div id={navId} className={cn('flex-col lg:flex lg:flex-1', open ? 'flex' : 'hidden')}>
+          <div className="px-3">
+            <OrganizationSwitcher />
+          </div>
+          <nav aria-label={t('nav.main')} className="mt-4 flex flex-col gap-4 px-3">
+            {GROUPS.map((group) => {
+              const items = group.items.filter((item) => can(item.permission))
+              if (items.length === 0) {
+                return null
+              }
+              const headingId = `${navId}-${group.id}`
+              return (
+                <div key={group.id} role="group" aria-labelledby={headingId}>
+                  <p id={headingId} className="px-3 pb-1 text-xs font-semibold tracking-wide text-neutral-600 uppercase">
+                    {t(`nav.groups.${group.id}`)}
+                  </p>
+                  <div className="flex flex-col gap-0.5">
+                    {items.map((item) => (
+                      <SidebarLink key={item.to} to={item.to} end={item.end} icon={<item.icon className="size-4" aria-hidden />}>
+                        {t(item.label)}
+                      </SidebarLink>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </nav>
+          <div className="mt-6 flex flex-col gap-3 p-3 lg:mt-auto">
+            <section
+              aria-labelledby={`${navId}-simulated`}
+              className="rounded-md border border-dashed border-amber-300 bg-amber-50/60 p-2"
+            >
+              <p id={`${navId}-simulated`} className="flex items-center gap-1.5 px-1 pb-1 text-xs font-semibold text-amber-900">
+                <FlaskConical className="size-3.5" aria-hidden />
+                {t('nav.simulatedTitle')}
+              </p>
+              <p className="px-1 pb-2 text-xs text-amber-900">{t('nav.simulatedBody')}</p>
+              <SidebarLink to="/simulator" icon={<FlaskConical className="size-4" aria-hidden />}>
+                {t('nav.simulator')}
+              </SidebarLink>
+            </section>
+            <p className="rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-600">{t('demo.badge')}</p>
+            <UserMenu user={me.user} />
+          </div>
         </div>
       </aside>
-      <main className="min-w-0 flex-1">
-        <div className="mx-auto max-w-5xl px-8 py-10 print:max-w-none print:px-0 print:py-0">
+      <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
+        {navigation.state === 'loading' && (
+          <div role="status" className="h-0.5 w-full animate-pulse bg-accent-600 motion-reduce:animate-none">
+            <span className="sr-only">{t('states.loadingPage')}</span>
+          </div>
+        )}
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10 print:max-w-none print:px-0 print:py-0">
           <Outlet />
         </div>
       </main>
@@ -139,7 +193,7 @@ function SidebarLink({ to, end, icon, children }: { to: string; end?: boolean; i
       end={end}
       className={({ isActive }) =>
         cn(
-          'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors',
+          'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent-600',
           isActive ? 'bg-accent-50 font-medium text-accent-700' : 'text-neutral-700 hover:bg-neutral-100',
         )
       }
@@ -165,9 +219,9 @@ function OrganizationSwitcher() {
         >
           <span className="min-w-0">
             <span className="block truncate font-medium text-neutral-900">{active?.name ?? t('organizationSwitcher.none')}</span>
-            {active !== undefined && <span className="block text-xs text-neutral-500">{t(`roles.${active.role}`)}</span>}
+            {active !== undefined && <span className="block text-xs text-neutral-600">{t(`roles.${active.role}`)}</span>}
           </span>
-          <ChevronsUpDown className="size-4 shrink-0 text-neutral-400" aria-hidden />
+          <ChevronsUpDown className="size-4 shrink-0 text-neutral-500" aria-hidden />
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
@@ -212,7 +266,7 @@ function UserMenu({ user }: { user: User }) {
           <CircleUser className="size-5 shrink-0 text-neutral-500" aria-hidden />
           <span className="min-w-0">
             <span className="block truncate font-medium text-neutral-900">{user.displayName}</span>
-            <span className="block truncate text-xs text-neutral-500">{user.email}</span>
+            <span className="block truncate text-xs text-neutral-600">{user.email}</span>
           </span>
         </button>
       </DropdownMenu.Trigger>

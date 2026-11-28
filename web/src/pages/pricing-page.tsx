@@ -1,4 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
+import { DateTime } from '@/components/date-time'
+import { DataTable } from '@/components/ui/data-table'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -25,10 +29,8 @@ import { Input, Select } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { formatDelay } from '@/lib/delays'
-import { formatDate, formatDateTime } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { useRefreshPricing } from '@/lib/pricing'
-import { problemMessage } from '@/lib/problems'
 import { usePricing } from '@/lib/queries'
 import { formatRate, parseRate, rateInput } from '@/lib/rates'
 import {
@@ -69,8 +71,8 @@ function PricingDetail({ organization }: { organization: Organization }) {
         <Alert>{t('pricing.taxNote')}</Alert>
       </div>
       <div className="mt-8 flex flex-col gap-6">
-        {pricing.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {pricing.isError && <Alert tone="error">{problemMessage(t, pricing.error)}</Alert>}
+        {pricing.isPending && <LoadingState />}
+        {pricing.isError && <ErrorState of={pricing} />}
         {pricing.isSuccess && (
           <>
             <FeeCard organization={organization} fee={pricing.data.fee} canManage={canManage} />
@@ -93,6 +95,7 @@ function PricingDetail({ organization }: { organization: Organization }) {
 /** The organization's fee: the tariff in force, a new tariff or its removal for those who may, and its versions. */
 function FeeCard({ organization, fee, canManage }: { organization: Organization; fee: History<FeeTariff>; canManage: boolean }) {
   const { t } = useTranslation()
+  const confirm = useConfirm()
   const refresh = useRefreshPricing(organization.id)
   const { keyFor, renew } = useIdempotencyKey()
   const [editing, setEditing] = useState(false)
@@ -127,8 +130,8 @@ function FeeCard({ organization, fee, canManage }: { organization: Organization;
               <Button
                 variant="ghost"
                 disabled={remove.isPending}
-                onClick={() => {
-                  if (window.confirm(t('pricing.fee.removeConfirm'))) {
+                onClick={async () => {
+                  if (await confirm(t('pricing.fee.removeConfirm'))) {
                     remove.mutate()
                   }
                 }}
@@ -138,7 +141,7 @@ function FeeCard({ organization, fee, canManage }: { organization: Organization;
             )}
           </div>
         )}
-        {remove.isError && <Alert tone="error">{problemMessage(t, remove.error)}</Alert>}
+        {remove.isError && <ErrorState of={remove} />}
         {canManage && editing && (
           <FeeTariffForm
             organization={organization}
@@ -235,7 +238,7 @@ function VatForm({ organization, initial, onClose }: { organization: Organizatio
           />
         </Field>
       </div>
-      {save.isError && <Alert tone="error">{problemMessage(t, save.error)}</Alert>}
+      {save.isError && <ErrorState of={save} />}
       <FormActions ready={parsed !== null} pending={save.isPending} submitLabel={t('pricing.vat.submit')} onCancel={onClose} />
     </VersionForm>
   )
@@ -277,7 +280,7 @@ function WithholdingsCard({
           <p className="text-sm text-neutral-600">{t('pricing.withholdings.none')}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <DataTable label={t('pricing.withholdings.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
                   <th scope="col" className="py-2 pr-4 font-medium">{t('pricing.withholdings.columns.tax')}</th>
@@ -295,7 +298,7 @@ function WithholdingsCard({
                   <RuleRows key={rule.id} organization={organization} rule={rule} agentReady={agentReady} canManage={canManage} />
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         )}
         {canManage &&
@@ -349,7 +352,7 @@ function RuleRows({
         <td className="py-2.5 pr-4">
           <RuleStatus enabled={current.enabled} />
         </td>
-        <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600">{formatDate(current.effectiveFrom, i18n.language)}</td>
+        <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600"><DateTime value={current.effectiveFrom} date /></td>
         <td className="py-2.5 text-right">
           <Button
             variant="ghost"
@@ -451,7 +454,7 @@ function RuleVersionForm({ organization, rule, agentReady }: { organization: Org
         disabled={!agentReady && !current.enabled}
         onChange={setEnabled}
       />
-      {save.isError && <Alert tone="error">{problemMessage(t, save.error)}</Alert>}
+      {save.isError && <ErrorState of={save} />}
       <FormActions ready={ready} pending={save.isPending} submitLabel={t('pricing.withholdings.change.submit')} />
     </VersionForm>
   )
@@ -524,7 +527,7 @@ function NewRuleForm({ organization, agentReady, onClose }: { organization: Orga
           />
         </div>
       </div>
-      {create.isError && <Alert tone="error">{problemMessage(t, create.error)}</Alert>}
+      {create.isError && <ErrorState of={create} />}
       <FormActions ready={ready} pending={create.isPending} submitLabel={t('pricing.withholdings.create.submit')} onCancel={onClose} />
     </VersionForm>
   )
@@ -575,7 +578,7 @@ function ReleaseCard({ organization, release, canManage }: { organization: Organ
 
 /** The organization's details as withholding agent, as withholding summaries show them. */
 function AgentCard({ organization, agent, canManage }: { organization: Organization; agent: History<WithholdingAgent>; canManage: boolean }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
   const current = agent.current
 
@@ -592,7 +595,7 @@ function AgentCard({ organization, agent, canManage }: { organization: Organizat
               { label: t('pricing.agent.nit'), value: <span className="font-mono text-xs">{current.nit}</span> },
               { label: t('pricing.agent.address'), value: current.address },
               { label: t('pricing.agent.city'), value: current.city },
-              { label: t('pricing.agent.since'), value: formatDateTime(current.effectiveFrom, i18n.language) },
+              { label: t('pricing.agent.since'), value: <DateTime value={current.effectiveFrom} /> },
             ]}
           />
         )}
@@ -664,7 +667,7 @@ function AgentForm({ organization, initial, onClose }: { organization: Organizat
           <Input id="agentCity" required maxLength={100} value={city} onChange={(event) => setCity(event.target.value)} />
         </Field>
       </div>
-      {save.isError && <Alert tone="error">{problemMessage(t, save.error)}</Alert>}
+      {save.isError && <ErrorState of={save} />}
       <FormActions ready={ready} pending={save.isPending} submitLabel={t('pricing.agent.submit')} onCancel={onClose} />
     </VersionForm>
   )

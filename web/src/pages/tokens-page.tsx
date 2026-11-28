@@ -1,4 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DateTime } from '@/components/date-time'
+import { DataTable } from '@/components/ui/data-table'
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,9 +18,8 @@ import { Input, Select } from '@/components/ui/input'
 import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDateTime } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useMembers, useTokenScopes, useTokens } from '@/lib/queries'
 import type { ApiToken, ApiTokenStatus, Organization, Permission } from '@/lib/types'
 
@@ -85,12 +87,12 @@ function Tokens({ organization }: { organization: Organization }) {
             }}
           />
         )}
-        {tokens.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {tokens.isError && <Alert tone="error">{problemMessage(t, tokens.error)}</Alert>}
-        {tokens.isSuccess && items.length === 0 && <Alert>{canManage ? t('tokens.emptyManage') : t('tokens.empty')}</Alert>}
+        {tokens.isPending && <LoadingState />}
+        {tokens.isError && <ErrorState of={tokens} />}
+        {tokens.isSuccess && items.length === 0 && <EmptyState>{canManage ? t('tokens.emptyManage') : t('tokens.empty')}</EmptyState>}
         {items.length > 0 && (
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <Card>
+            <DataTable label={t('tokens.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
                   <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('tokens.columns.name')}</th>
@@ -108,7 +110,7 @@ function Tokens({ organization }: { organization: Organization }) {
                   <TokenRow key={token.id} organization={organization} token={token} members={members.data?.items} canManage={canManage} />
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </Card>
         )}
       </div>
@@ -165,7 +167,7 @@ function TokenRow({
         {token.lastUsedAt === null ? t('tokens.neverUsed') : formatDateTime(token.lastUsedAt, i18n.language)}
       </td>
       <td className="py-2.5 pr-4 text-neutral-600">
-        <div className="whitespace-nowrap">{formatDate(token.createdAt, i18n.language)}</div>
+        <div className="whitespace-nowrap"><DateTime value={token.createdAt} date /></div>
         <div className="text-xs text-neutral-500">{actorName(t, members, token.createdBy)}</div>
       </td>
       <td className="py-2.5 pr-6 text-right">
@@ -185,7 +187,7 @@ function TokenRow({
                 {t('common.cancel')}
               </Button>
             </div>
-            {revoke.isError && <Alert tone="error">{problemMessage(t, revoke.error)}</Alert>}
+            {revoke.isError && <ErrorState of={revoke} />}
           </div>
         )}
       </td>
@@ -309,8 +311,8 @@ function NewTokenForm({ organization, onCancel, onCreated }: { organization: Org
           <fieldset className="rounded-md border border-neutral-200 px-4 pt-2 pb-4">
             <legend className="px-1 text-sm font-medium text-neutral-900">{t('tokens.form.scopes')}</legend>
             <p className="text-xs text-neutral-500">{t('tokens.form.scopesHint')}</p>
-            {scopes.isPending && <p className="mt-2 text-sm text-neutral-500">{t('app.loading')}</p>}
-            {scopes.isError && <Alert tone="error">{problemMessage(t, scopes.error)}</Alert>}
+            {scopes.isPending && <LoadingState className="mt-2" />}
+            {scopes.isError && <ErrorState of={scopes} />}
             <div className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
               {offered.map((scope) => (
                 <label key={scope} htmlFor={`scope-${scope}`} className="flex items-start gap-2 text-sm text-neutral-800">
@@ -334,7 +336,7 @@ function NewTokenForm({ organization, onCancel, onCreated }: { organization: Org
               </p>
             )}
           </fieldset>
-          {create.isError && <Alert tone="error">{problemMessage(t, create.error)}</Alert>}
+          {create.isError && <ErrorState of={create} />}
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={create.isPending || !ready}>
               {create.isPending ? t('tokens.form.submitting') : t('tokens.form.submit')}

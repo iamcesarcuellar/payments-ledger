@@ -1,4 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DateTime } from '@/components/date-time'
+import { DataTable } from '@/components/ui/data-table'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,6 +10,7 @@ import { Link, Navigate, useParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
 import { DetailList } from '@/components/detail-list'
 import { EntryKindBadge } from '@/components/entry-kind-badge'
+import { OperationTrail } from '@/components/operation-trail'
 import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
@@ -19,16 +24,15 @@ import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
-import { problemMessage } from '@/lib/problems'
-import { queryKeys, useDifference, useMe, useMembers, useResolution } from '@/lib/queries'
+import { queryKeys, useDifference, useMe, useMembers, useAdjustment } from '@/lib/queries'
 import { differenceState, differenceTone, fileName, railDay } from '@/lib/reconciliation'
-import type { DifferenceDetail, Member, Organization, Resolution } from '@/lib/types'
+import type { DifferenceDetail, Member, Organization, Adjustment } from '@/lib/types'
 
 /**
  * One difference: its type, its amount and where it stands; its two sides next to each other (the line of the settlement
  * file and the lines of the rail clearing account that formed it); the adjusting entry it would record, which the
  * difference fixes; the actions each member's permissions allow (propose; approve or reject another member's proposal;
- * withdraw one's own); its resolutions and its history.
+ * withdraw one's own); its adjustments and its history.
  */
 export function DifferencePage() {
   const { differenceId = '' } = useParams()
@@ -42,26 +46,25 @@ export function DifferencePage() {
   )
 }
 
-/** An adjusting entry names its resolution as its origin: this opens the difference it resolved. */
-export function ResolutionRedirect() {
-  const { resolutionId = '' } = useParams()
+/** An adjusting entry names its adjustment as its origin: this opens the difference it resolved. */
+export function AdjustmentRedirect() {
+  const { adjustmentId = '' } = useParams()
   const { active } = useActiveOrganization()
   if (active === undefined) {
     return <NoOrganization />
   }
-  return <ResolutionTarget organization={active} resolutionId={resolutionId} />
+  return <AdjustmentTarget organization={active} adjustmentId={adjustmentId} />
 }
 
-function ResolutionTarget({ organization, resolutionId }: { organization: Organization; resolutionId: string }) {
-  const { t } = useTranslation()
-  const resolution = useResolution(organization.id, resolutionId)
-  if (resolution.isPending) {
-    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+function AdjustmentTarget({ organization, adjustmentId }: { organization: Organization; adjustmentId: string }) {
+  const adjustment = useAdjustment(organization.id, adjustmentId)
+  if (adjustment.isPending) {
+    return <LoadingState />
   }
-  if (resolution.isError) {
-    return <Alert tone="error">{problemMessage(t, resolution.error)}</Alert>
+  if (adjustment.isError) {
+    return <ErrorState of={adjustment} />
   }
-  return <Navigate to={`/reconciliation/differences/${resolution.data.differenceId}`} replace />
+  return <Navigate to={`/reconciliation/differences/${adjustment.data.differenceId}`} replace />
 }
 
 function Difference({ organization, differenceId, userId }: { organization: Organization; differenceId: string; userId: string }) {
@@ -75,19 +78,19 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
     </Link>
   )
   if (detail.isPending) {
-    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+    return <LoadingState />
   }
   if (detail.isError) {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <Alert tone="error">{problemMessage(t, detail.error)}</Alert>
+        <ErrorState of={detail} />
       </div>
     )
   }
   const data = detail.data
   const { difference } = data
-  const pending = data.resolutions.find((resolution) => resolution.status === 'pending')
+  const pending = data.adjustments.find((adjustment) => adjustment.status === 'pending')
   const money = (amount: number, className?: string) => (
     <Money organizationId={organization.id} amount={amount} currency="COP" className={className} />
   )
@@ -122,13 +125,13 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
                     data.file === null ? (
                       ''
                     ) : (
-                      <Link to={`/reconciliation/files/${data.file.id}`} className="text-accent-700 hover:underline">
+                      <Link to={`/reconciliation/settlement-files/${data.file.id}`} className="text-accent-700 hover:underline">
                         {fileName(t, data.file.sequence)}
                         {data.file.settlementDate === null ? '' : ` · ${formatDate(railDay(data.file.settlementDate), i18n.language)}`}
                       </Link>
                     ),
                 },
-                { label: t('reconciliation.difference.foundAsOf'), value: formatDateTime(difference.dueAt, i18n.language) },
+                { label: t('reconciliation.difference.foundAsOf'), value: <DateTime value={difference.dueAt} /> },
                 ...(data.undoes === null
                   ? []
                   : [
@@ -153,7 +156,7 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
               {data.fileLine === null ? (
                 <p className="mt-2 text-sm text-neutral-600">{t('reconciliation.difference.noFileLine')}</p>
               ) : (
-                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
                   <dt className="text-neutral-500">{t('reconciliation.difference.line')}</dt>
                   <dd>{data.fileLine.lineNo}</dd>
                   <dt className="text-neutral-500">{t('reconciliation.difference.kind')}</dt>
@@ -200,7 +203,7 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
       <Card className="mt-6">
         <CardHeader title={t('reconciliation.difference.entry')} description={t('reconciliation.difference.entryHint')} />
         <CardBody>
-          <table className="w-full text-left text-sm">
+          <DataTable label={t('reconciliation.difference.entry')}>
             <thead className="text-xs text-neutral-500">
               <tr>
                 <th scope="col" className="py-1 pr-4 font-medium">{t('reconciliation.difference.account')}</th>
@@ -220,24 +223,34 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
                 <td className="py-1.5 text-right">{money(data.entry.amount)}</td>
               </tr>
             </tbody>
-          </table>
+          </DataTable>
         </CardBody>
       </Card>
       <Actions organization={organization} detail={data} pending={pending} userId={userId} members={members.data?.items} />
       <Card className="mt-6">
-        <CardHeader title={t('reconciliation.difference.resolutions')} />
+        <CardHeader title={t('reconciliation.difference.adjustments')} />
         <CardBody>
-          {data.resolutions.length === 0 ? (
-            <p className="text-sm text-neutral-600">{t('reconciliation.difference.noResolutions')}</p>
+          {data.adjustments.length === 0 ? (
+            <p className="text-sm text-neutral-600">{t('reconciliation.difference.noAdjustments')}</p>
           ) : (
             <ul className="divide-y divide-neutral-100 text-sm">
-              {data.resolutions.map((resolution) => (
-                <ResolutionItem key={resolution.id} resolution={resolution} members={members.data?.items} />
+              {data.adjustments.map((adjustment) => (
+                <AdjustmentItem key={adjustment.id} adjustment={adjustment} members={members.data?.items} />
               ))}
             </ul>
           )}
         </CardBody>
       </Card>
+      {data.adjustments.some((adjustment) => adjustment.status === 'approved') && (
+        <div className="mt-6">
+          <OperationTrail
+            organization={organization}
+            origins={data.adjustments
+              .filter((adjustment) => adjustment.status === 'approved')
+              .map((adjustment) => `reconciliation_resolution:${adjustment.id}`)}
+          />
+        </div>
+      )}
       <Card className="mt-6">
         <CardHeader title={t('reconciliation.difference.history')} />
         <CardBody>
@@ -250,7 +263,7 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
                     detail: item.detail === null ? '' : t(`reconciliation.historyDetails.${item.detail}`, { defaultValue: item.detail }),
                   })}
                 </span>
-                <span className="text-xs text-neutral-500">{formatDateTime(item.at, i18n.language)}</span>
+                <span className="text-xs text-neutral-500"><DateTime value={item.at} /></span>
               </li>
             ))}
           </ol>
@@ -260,28 +273,28 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
   )
 }
 
-function ResolutionItem({ resolution, members }: { resolution: Resolution; members: readonly Member[] | undefined }) {
-  const { t, i18n } = useTranslation()
+function AdjustmentItem({ adjustment, members }: { adjustment: Adjustment; members: readonly Member[] | undefined }) {
+  const { t } = useTranslation()
   return (
     <li className="flex flex-col gap-1 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Badge>{t(`reconciliation.resolutionStatuses.${resolution.status}`)}</Badge>
-        <span className="text-xs text-neutral-500">{formatDateTime(resolution.proposedAt, i18n.language)}</span>
+        <Badge>{t(`reconciliation.adjustmentStatuses.${adjustment.status}`)}</Badge>
+        <span className="text-xs text-neutral-500"><DateTime value={adjustment.proposedAt} /></span>
       </div>
       <p className="text-neutral-800">
-        {t('reconciliation.difference.proposedBy', { name: actorName(t, members, resolution.proposedBy) })}: {resolution.proposalNote}
+        {t('reconciliation.difference.proposedBy', { name: actorName(t, members, adjustment.proposedBy) })}: {adjustment.proposalNote}
       </p>
-      {resolution.decidedBy !== null && resolution.status !== 'pending' && (
+      {adjustment.decidedBy !== null && adjustment.status !== 'pending' && (
         <p className="text-neutral-700">
-          {t(`reconciliation.difference.decidedBy.${resolution.status}`, {
-            name: actorName(t, members, resolution.decidedBy),
-            reason: resolution.cancelReason === null ? '' : t(`reconciliation.cancelReasons.${resolution.cancelReason}`),
+          {t(`reconciliation.difference.decidedBy.${adjustment.status}`, {
+            name: actorName(t, members, adjustment.decidedBy),
+            reason: adjustment.cancelReason === null ? '' : t(`reconciliation.cancelReasons.${adjustment.cancelReason}`),
           })}
-          {resolution.decisionNote === null ? '' : `: ${resolution.decisionNote}`}
+          {adjustment.decisionNote === null ? '' : `: ${adjustment.decisionNote}`}
         </p>
       )}
-      {resolution.entryId !== null && (
-        <Link to={`/entries/${resolution.entryId}`} className="text-xs text-accent-700 hover:underline">
+      {adjustment.entryId !== null && (
+        <Link to={`/entries/${adjustment.entryId}`} className="text-xs text-accent-700 hover:underline">
           {t('reconciliation.difference.openAdjustment')}
         </Link>
       )}
@@ -303,11 +316,12 @@ function Actions({
 }: {
   organization: Organization
   detail: DifferenceDetail
-  pending: Resolution | undefined
+  pending: Adjustment | undefined
   userId: string
   members: readonly Member[] | undefined
 }) {
   const { t } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const [note, setNote] = useState('')
   const { keyFor, renew } = useIdempotencyKey()
@@ -320,9 +334,9 @@ function Actions({
       const body = action === 'withdraw' ? {} : action === 'approve' ? { note: note.trim() === '' ? null : note.trim() } : { note: note.trim() }
       const path =
         action === 'propose'
-          ? `/reconciliation/differences/${encodeURIComponent(detail.difference.id)}/resolutions`
-          : `/reconciliation/resolutions/${encodeURIComponent(pending?.id ?? '')}/${action}`
-      return api<Resolution>(path, {
+          ? `/reconciliation/differences/${encodeURIComponent(detail.difference.id)}/adjustments`
+          : `/reconciliation/adjustments/${encodeURIComponent(pending?.id ?? '')}/${action}`
+      return api<Adjustment>(path, {
         method: 'POST',
         organizationId: organization.id,
         idempotencyKey: keyFor({ action, path, body }),
@@ -367,10 +381,10 @@ function Actions({
         {(mayPropose || mayDecide) && (
           <Field
             label={mayPropose ? t('reconciliation.actions.note') : t('reconciliation.actions.decisionNote')}
-            htmlFor="resolutionNote"
+            htmlFor="adjustmentNote"
             hint={mayPropose ? t('reconciliation.actions.noteHint') : t('reconciliation.actions.decisionNoteHint')}
           >
-            <Textarea id="resolutionNote" rows={3} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />
+            <Textarea id="adjustmentNote" rows={3} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />
           </Field>
         )}
         <div className="flex flex-wrap gap-3">
@@ -383,8 +397,8 @@ function Actions({
             <>
               <Button
                 disabled={act.isPending}
-                onClick={() => {
-                  if (window.confirm(t('reconciliation.actions.approveConfirm'))) {
+                onClick={async () => {
+                  if (await confirm(t('reconciliation.actions.approveConfirm'))) {
                     act.mutate('approve')
                   }
                 }}
@@ -402,7 +416,7 @@ function Actions({
             </Button>
           )}
         </div>
-        {act.isError && <Alert tone="error">{problemMessage(t, act.error)}</Alert>}
+        {act.isError && <ErrorState of={act} />}
       </CardBody>
     </Card>
   )

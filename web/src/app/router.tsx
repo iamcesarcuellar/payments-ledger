@@ -1,75 +1,119 @@
-import { createBrowserRouter } from 'react-router'
-import { AccountPage } from '@/pages/account-page'
-import { AccountsPage } from '@/pages/accounts-page'
-import { EntriesPage } from '@/pages/entries-page'
-import { EntryPage } from '@/pages/entry-page'
-import { HoldPage } from '@/pages/hold-page'
-import { HoldsPage } from '@/pages/holds-page'
-import { HomePage } from '@/pages/home-page'
-import { LoginPage } from '@/pages/login-page'
-import { NewEntryPage } from '@/pages/new-entry-page'
-import { NewOrganizationPage } from '@/pages/new-organization-page'
-import { NotFoundPage } from '@/pages/not-found-page'
-import { OrganizationPage } from '@/pages/organization-page'
-import { PaymentPage } from '@/pages/payment-page'
-import { PaymentsPage } from '@/pages/payments-page'
-import { PayoutBatchPage } from '@/pages/payout-batch-page'
-import { PayoutBatchesPage } from '@/pages/payout-batches-page'
-import { PayoutPage } from '@/pages/payout-page'
-import { PayoutsPage } from '@/pages/payouts-page'
-import { PricingPage } from '@/pages/pricing-page'
-import { DifferencePage, ResolutionRedirect } from '@/pages/difference-page'
-import { ReconciliationFilePage } from '@/pages/reconciliation-file-page'
-import { ReconciliationPage } from '@/pages/reconciliation-page'
-import { RegisterPage } from '@/pages/register-page'
-import { ReportsPage } from '@/pages/reports-page'
-import { SealsPage } from '@/pages/seals-page'
-import { TokensPage } from '@/pages/tokens-page'
-import { SimulatorPage } from '@/pages/simulator-page'
-import { WalletPage } from '@/pages/wallet-page'
-import { WalletsPage } from '@/pages/wallets-page'
-import { WebhookPage } from '@/pages/webhook-page'
-import { WebhooksPage } from '@/pages/webhooks-page'
-import { WithholdingSummaryPage } from '@/pages/withholding-summary-page'
+import type { ComponentType } from 'react'
+import { createBrowserRouter, type RouteObject } from 'react-router'
+import { LoadingState } from '@/components/ui/states'
 import { RequireAuth } from './require-auth'
 
+/**
+ * Every page is loaded when it is first visited (ADR 120): the start of the panel brings the shell, the session and the
+ * active organization, never the simulator nor a screen nobody opened.
+ */
+function page(load: () => Promise<{ Component: ComponentType }>): Pick<RouteObject, 'lazy'> {
+  return { lazy: load }
+}
+
+function InitialLoading() {
+  return <LoadingState className="p-10" />
+}
+
 export const router = createBrowserRouter([
-  { path: '/login', element: <LoginPage /> },
-  { path: '/register', element: <RegisterPage /> },
+  {
+    path: '/login',
+    HydrateFallback: InitialLoading,
+    ...page(() => import('@/pages/login-page').then((module) => ({ Component: module.LoginPage }))),
+  },
+  {
+    path: '/register',
+    HydrateFallback: InitialLoading,
+    ...page(() => import('@/pages/register-page').then((module) => ({ Component: module.RegisterPage }))),
+  },
   {
     element: <RequireAuth />,
+    HydrateFallback: InitialLoading,
     children: [
-      { index: true, element: <HomePage /> },
-      { path: 'accounts', element: <AccountsPage /> },
-      { path: 'accounts/:accountId', element: <AccountPage /> },
-      { path: 'wallets', element: <WalletsPage /> },
-      { path: 'wallets/:walletId', element: <WalletPage /> },
-      { path: 'wallets/:walletId/withholding-summaries/:year', element: <WithholdingSummaryPage /> },
-      { path: 'entries', element: <EntriesPage /> },
-      { path: 'entries/new', element: <NewEntryPage /> },
-      { path: 'entries/:entryId', element: <EntryPage /> },
-      { path: 'holds', element: <HoldsPage /> },
-      { path: 'holds/:holdId', element: <HoldPage /> },
-      { path: 'payments', element: <PaymentsPage /> },
-      { path: 'payments/:paymentId', element: <PaymentPage /> },
-      { path: 'payouts', element: <PayoutsPage /> },
-      { path: 'payouts/batches', element: <PayoutBatchesPage /> },
-      { path: 'payouts/batches/:batchId', element: <PayoutBatchPage /> },
-      { path: 'payouts/:payoutId', element: <PayoutPage /> },
-      { path: 'pricing', element: <PricingPage /> },
-      { path: 'reconciliation', element: <ReconciliationPage /> },
-      { path: 'reconciliation/files/:fileId', element: <ReconciliationFilePage /> },
-      { path: 'reconciliation/differences/:differenceId', element: <DifferencePage /> },
-      { path: 'reconciliation/resolutions/:resolutionId', element: <ResolutionRedirect /> },
-      { path: 'reports', element: <ReportsPage /> },
-      { path: 'seals', element: <SealsPage /> },
-      { path: 'tokens', element: <TokensPage /> },
-      { path: 'webhooks', element: <WebhooksPage /> },
-      { path: 'webhooks/:webhookId', element: <WebhookPage /> },
-      { path: 'simulator', element: <SimulatorPage /> },
-      { path: 'organization', element: <OrganizationPage /> },
-      { path: 'organizations/new', element: <NewOrganizationPage /> },
-      { path: '*', element: <NotFoundPage /> },
+      { index: true, ...page(() => import('@/pages/home-page').then((module) => ({ Component: module.HomePage }))) },
+      { path: 'accounts', ...page(() => import('@/pages/accounts-page').then((module) => ({ Component: module.AccountsPage }))) },
+      {
+        path: 'accounts/:accountId',
+        ...page(() => import('@/pages/account-page').then((module) => ({ Component: module.AccountPage }))),
+      },
+      { path: 'wallets', ...page(() => import('@/pages/wallets-page').then((module) => ({ Component: module.WalletsPage }))) },
+      {
+        path: 'wallets/:walletId',
+        ...page(() => import('@/pages/wallet-page').then((module) => ({ Component: module.WalletPage }))),
+      },
+      {
+        path: 'reports/withholding-summary',
+        ...page(() => import('@/pages/withholding-summary-page').then((module) => ({ Component: module.WithholdingSummaryPage }))),
+      },
+      { path: 'entries', ...page(() => import('@/pages/entries-page').then((module) => ({ Component: module.EntriesPage }))) },
+      {
+        path: 'entries/new',
+        ...page(() => import('@/pages/new-entry-page').then((module) => ({ Component: module.NewEntryPage }))),
+      },
+      {
+        path: 'entries/:entryId',
+        ...page(() => import('@/pages/entry-page').then((module) => ({ Component: module.EntryPage }))),
+      },
+      { path: 'holds', ...page(() => import('@/pages/holds-page').then((module) => ({ Component: module.HoldsPage }))) },
+      { path: 'holds/:holdId', ...page(() => import('@/pages/hold-page').then((module) => ({ Component: module.HoldPage }))) },
+      { path: 'payments', ...page(() => import('@/pages/payments-page').then((module) => ({ Component: module.PaymentsPage }))) },
+      {
+        path: 'payments/:paymentId',
+        ...page(() => import('@/pages/payment-page').then((module) => ({ Component: module.PaymentPage }))),
+      },
+      { path: 'payouts', ...page(() => import('@/pages/payouts-page').then((module) => ({ Component: module.PayoutsPage }))) },
+      {
+        path: 'payouts/batches',
+        ...page(() => import('@/pages/payout-batches-page').then((module) => ({ Component: module.PayoutBatchesPage }))),
+      },
+      {
+        path: 'payouts/batches/:batchId',
+        ...page(() => import('@/pages/payout-batch-page').then((module) => ({ Component: module.PayoutBatchPage }))),
+      },
+      {
+        path: 'payouts/:payoutId',
+        ...page(() => import('@/pages/payout-page').then((module) => ({ Component: module.PayoutPage }))),
+      },
+      { path: 'pricing', ...page(() => import('@/pages/pricing-page').then((module) => ({ Component: module.PricingPage }))) },
+      {
+        path: 'reconciliation',
+        ...page(() => import('@/pages/reconciliation-page').then((module) => ({ Component: module.ReconciliationPage }))),
+      },
+      {
+        path: 'reconciliation/settlement-files/:fileId',
+        ...page(() => import('@/pages/reconciliation-file-page').then((module) => ({ Component: module.ReconciliationFilePage }))),
+      },
+      {
+        path: 'reconciliation/differences/:differenceId',
+        ...page(() => import('@/pages/difference-page').then((module) => ({ Component: module.DifferencePage }))),
+      },
+      {
+        path: 'reconciliation/adjustments/:adjustmentId',
+        ...page(() => import('@/pages/difference-page').then((module) => ({ Component: module.AdjustmentRedirect }))),
+      },
+      { path: 'reports', ...page(() => import('@/pages/reports-page').then((module) => ({ Component: module.ReportsPage }))) },
+      { path: 'health', ...page(() => import('@/pages/health-page').then((module) => ({ Component: module.HealthPage }))) },
+      { path: 'seals', ...page(() => import('@/pages/seals-page').then((module) => ({ Component: module.SealsPage }))) },
+      { path: 'seals/:number', ...page(() => import('@/pages/seal-page').then((module) => ({ Component: module.SealPage }))) },
+      { path: 'tokens', ...page(() => import('@/pages/tokens-page').then((module) => ({ Component: module.TokensPage }))) },
+      { path: 'webhooks', ...page(() => import('@/pages/webhooks-page').then((module) => ({ Component: module.WebhooksPage }))) },
+      {
+        path: 'webhooks/:webhookId',
+        ...page(() => import('@/pages/webhook-page').then((module) => ({ Component: module.WebhookPage }))),
+      },
+      {
+        path: 'simulator',
+        ...page(() => import('@/pages/simulator-page').then((module) => ({ Component: module.SimulatorPage }))),
+      },
+      {
+        path: 'organization',
+        ...page(() => import('@/pages/organization-page').then((module) => ({ Component: module.OrganizationPage }))),
+      },
+      {
+        path: 'organizations/new',
+        ...page(() => import('@/pages/new-organization-page').then((module) => ({ Component: module.NewOrganizationPage }))),
+      },
+      { path: '*', ...page(() => import('@/pages/not-found-page').then((module) => ({ Component: module.NotFoundPage }))) },
     ],
   },
 ])

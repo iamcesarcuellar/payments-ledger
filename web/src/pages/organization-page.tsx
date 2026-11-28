@@ -1,4 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DateTime } from '@/components/date-time'
+import { DataTable } from '@/components/ui/data-table'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useActiveOrganization } from '@/app/active-organization'
@@ -13,7 +17,6 @@ import { Input, Select } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useMe, useMembers } from '@/lib/queries'
 import { ROLES, type Member, type Organization, type Role } from '@/lib/types'
 
@@ -70,7 +73,7 @@ function DetailsCard({ organization }: { organization: Organization }) {
                 </Button>
               </div>
             </Field>
-            {rename.isError && <Alert tone="error">{problemMessage(t, rename.error)}</Alert>}
+            {rename.isError && <ErrorState of={rename} />}
             {rename.isSuccess && <Alert tone="success">{t('organization.saved')}</Alert>}
           </form>
         ) : (
@@ -85,7 +88,8 @@ function DetailsCard({ organization }: { organization: Organization }) {
 }
 
 function MembersCard({ organization }: { organization: Organization }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const me = useMe()
   const members = useMembers(organization.id)
@@ -114,12 +118,12 @@ function MembersCard({ organization }: { organization: Organization }) {
     <Card>
       <CardHeader title={t('organization.members')} description={t('organization.membersHint')} />
       <CardBody className="flex flex-col gap-6">
-        {error !== null && <Alert tone="error">{problemMessage(t, error)}</Alert>}
-        {members.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {members.isError && <Alert tone="error">{problemMessage(t, members.error)}</Alert>}
+        {error !== null && <ErrorState error={error} />}
+        {members.isPending && <LoadingState />}
+        {members.isError && <ErrorState of={members} />}
         {members.isSuccess && (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <DataTable label={t('organization.members')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
                   <th scope="col" className="py-2 pr-4 font-medium">
@@ -170,7 +174,7 @@ function MembersCard({ organization }: { organization: Organization }) {
                           <RoleBadge role={member.role} />
                         )}
                       </td>
-                      <td className="py-3 pr-4 text-neutral-600">{formatDate(member.joinedAt, i18n.language)}</td>
+                      <td className="py-3 pr-4 text-neutral-600"><DateTime value={member.joinedAt} date /></td>
                       {canManage && (
                         <td className="py-3 text-right">
                           {editable && (
@@ -178,12 +182,12 @@ function MembersCard({ organization }: { organization: Organization }) {
                               variant="danger"
                               size="sm"
                               disabled={remove.isPending}
-                              onClick={() => {
+                              onClick={async () => {
                                 const question = t('organization.removeConfirm', {
                                   name: member.displayName,
                                   organization: organization.name,
                                 })
-                                if (window.confirm(question)) {
+                                if (await confirm(question)) {
                                   remove.mutate(member.userId)
                                 }
                               }}
@@ -197,7 +201,7 @@ function MembersCard({ organization }: { organization: Organization }) {
                   )
                 })}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         )}
         {canManage && <AddMemberForm organization={organization} roles={assignableRoles} onAdded={refresh} />}
@@ -268,7 +272,7 @@ function AddMemberForm({
           {add.isPending ? t('organization.adding') : t('organization.add')}
         </Button>
       </div>
-      {add.isError && <Alert tone="error">{problemMessage(t, add.error)}</Alert>}
+      {add.isError && <ErrorState of={add} />}
     </form>
   )
 }

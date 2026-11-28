@@ -34,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
  * {@code Repr-Digest} header carries its SHA-256.
  */
 @RestController
-@RequestMapping("/api/v1/payout-batches")
+@RequestMapping("/api/v1/payouts/batches")
 public class BatchController {
 
     private static final int MAX_LIMIT = 200;

@@ -65,7 +65,10 @@ public enum Permission {
     WEBHOOKS_VIEW,
     /** Create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries. */
     WEBHOOKS_MANAGE,
-    /** See how the events are flowing: what waits in the outbox and how far behind each consumer is. */
+    /**
+     * See the system's health: what waits in the outbox, how far behind each consumer is, the projections and the
+     * background jobs, as counts and ages of the whole system, never another organization's data (ADR 116).
+     */
     EVENTS_VIEW,
     /**
      * See the reconciliation against the rail: the settlement files (and download them: they carry no personal data),
@@ -85,7 +88,16 @@ public enum Permission {
     /** See the seals of the ledger: what each covers, its fingerprints, and how many entries wait for one. */
     SEALS_VIEW,
     /** Seal now the entries that wait for a seal, and verify the organization's chain of seals. */
-    SEALS_MANAGE;
+    SEALS_MANAGE,
+    /** See the results of the organization's invariants, with their numbers, and the history of their failures. */
+    INVARIANTS_VIEW,
+    /** Evaluate the organization's invariants now. */
+    INVARIANTS_EVALUATE,
+    /**
+     * See the dashboard: the organization's balance by purpose, its accounting equation, the customer-funds indicator, its
+     * activity and what asks for attention (each item only to whoever may see what it is about).
+     */
+    DASHBOARD_VIEW;
 
     /** The stable value used in the API, for example {@code members.manage}. */
     @JsonValue

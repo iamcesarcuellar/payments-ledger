@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ErrorState } from '@/components/ui/states'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
@@ -9,7 +9,6 @@ import { Input, Select } from '@/components/ui/input'
 import { accountName, WALLET_GROUP_PURPOSES } from '@/lib/accounts'
 import { api } from '@/lib/api'
 import { useIdempotencyKey } from '@/lib/idempotency'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useCurrencies } from '@/lib/queries'
 import { BALANCE_CONSTRAINTS, type Account, type AccountKind, type BalanceConstraint, type Organization } from '@/lib/types'
 
@@ -143,7 +142,7 @@ export function NewAccountForm({
               </>
             )}
           </div>
-          {create.isError && <Alert tone="error">{problemMessage(t, create.error)}</Alert>}
+          {create.isError && <ErrorState of={create} />}
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={create.isPending || parent === undefined}>
               {create.isPending ? t('accounts.form.submitting') : t('accounts.form.submit')}

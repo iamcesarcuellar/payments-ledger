@@ -1,4 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DateTime } from '@/components/date-time'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,6 +9,8 @@ import { Link, useParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
 import { AccountPicker, type PickedAccount } from '@/components/account-picker'
 import { DetailList } from '@/components/detail-list'
+import { Identifier } from '@/components/identifier'
+import { OperationTrail } from '@/components/operation-trail'
 import { HoldStatusBadge } from '@/components/hold-status-badge'
 import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
@@ -22,7 +27,6 @@ import { cn } from '@/lib/cn'
 import { formatDateTime } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { minorUnitsOf, parseAmount, toJsonAmount, toMinor } from '@/lib/money'
-import { problemMessage } from '@/lib/problems'
 import { queryKeys, useCurrencies, useHold, useMembers } from '@/lib/queries'
 import type { Hold, Organization } from '@/lib/types'
 
@@ -57,6 +61,7 @@ function useRefresh(organizationId: string) {
 
 function HoldDetail({ organization, holdId }: { organization: Organization; holdId: string }) {
   const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
   const hold = useHold(organization.id, holdId)
   const members = useMembers(organization.id)
   const refresh = useRefresh(organization.id)
@@ -77,13 +82,13 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
   )
 
   if (hold.isPending) {
-    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+    return <LoadingState />
   }
   if (hold.isError) {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <Alert tone="error">{problemMessage(t, hold.error)}</Alert>
+        <ErrorState of={hold} />
       </div>
     )
   }
@@ -107,8 +112,8 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
             <Button
               variant="secondary"
               disabled={release.isPending}
-              onClick={() => {
-                if (window.confirm(t('hold.releaseConfirm', { description: data.description }))) {
+              onClick={async () => {
+                if (await confirm(t('hold.releaseConfirm', { description: data.description }))) {
                   release.mutate()
                 }
               }}
@@ -120,7 +125,7 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
       </div>
       {release.isError && (
         <div className="mt-4">
-          <Alert tone="error">{problemMessage(t, release.error)}</Alert>
+          <ErrorState of={release} />
         </div>
       )}
       {data.origin !== null && (
@@ -194,20 +199,21 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
                   ),
                 },
                 { label: t('hold.currency'), value: data.currency },
-                { label: t('hold.expiresAt'), value: formatDateTime(data.expiresAt, i18n.language) },
-                { label: t('hold.createdAt'), value: formatDateTime(data.createdAt, i18n.language) },
+                { label: t('hold.expiresAt'), value: <DateTime value={data.expiresAt} /> },
+                { label: t('hold.createdAt'), value: <DateTime value={data.createdAt} /> },
                 { label: t('hold.createdBy'), value: memberName(data.createdBy) },
                 ...(data.resolvedAt === null
                   ? []
                   : [
-                      { label: t('hold.resolvedAt'), value: formatDateTime(data.resolvedAt, i18n.language) },
+                      { label: t('hold.resolvedAt'), value: <DateTime value={data.resolvedAt} /> },
                       { label: t('hold.resolvedBy'), value: data.resolvedBy === null ? t('hold.byWorker') : memberName(data.resolvedBy) },
                     ]),
-                { label: t('hold.identifier'), value: <span className="font-mono text-xs">{data.id}</span> },
+                { label: t('hold.identifier'), value: <Identifier value={data.id} /> },
               ]}
             />
           </CardBody>
         </Card>
+        {data.status === 'captured' && <OperationTrail organization={organization} origins={[`hold:${data.id}`]} />}
       </div>
     </div>
   )
@@ -395,7 +401,7 @@ function CaptureForm({
               <span className="font-medium text-red-700">{t('hold.captureForm.differs')}</span>
             )}
           </div>
-          {capture.isError && <Alert tone="error">{problemMessage(t, capture.error)}</Alert>}
+          {capture.isError && <ErrorState of={capture} />}
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={!ready || capture.isPending}>
               {capture.isPending ? t('hold.captureForm.submitting') : t('hold.captureForm.submit')}

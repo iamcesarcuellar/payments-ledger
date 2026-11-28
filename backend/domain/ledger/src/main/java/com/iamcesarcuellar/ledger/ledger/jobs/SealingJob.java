@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.ledger.jobs;
 import com.iamcesarcuellar.ledger.common.ids.Actors;
 import com.iamcesarcuellar.ledger.ledger.Seals;
 import com.iamcesarcuellar.ledger.ledger.Seals.Waiting;
+import com.iamcesarcuellar.ledger.common.jobs.JobRuns;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
@@ -27,11 +28,13 @@ class SealingJob {
     private static final Logger log = LoggerFactory.getLogger(SealingJob.class);
 
     private final Seals seals;
+    private final JobRuns runs;
     private final Clock clock;
     private final AtomicLong waitingEntries = new AtomicLong();
     private final AtomicReference<Instant> oldestWaiting = new AtomicReference<>();
 
-    SealingJob(Seals seals, MeterRegistry meters, Clock clock) {
+    SealingJob(Seals seals, JobRuns runs, MeterRegistry meters, Clock clock) {
+        this.runs = runs;
         this.seals = seals;
         this.clock = clock;
         Gauge.builder("ledger.seals.entries.waiting", waitingEntries, AtomicLong::get)
@@ -57,6 +60,7 @@ class SealingJob {
         Waiting waiting = seals.waitingEverywhere();
         waitingEntries.set(waiting.entries());
         oldestWaiting.set(waiting.oldestRecordedAt());
+        runs.succeeded(LedgerJobsHealth.SEALING);
     }
 
     private double oldestAgeSeconds() {

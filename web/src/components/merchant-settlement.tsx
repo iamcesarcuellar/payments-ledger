@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react'
+import { DateTime } from '@/components/date-time'
+import { DataTable } from '@/components/ui/data-table'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Money } from '@/components/money'
 import { CsvDownloadButton, isValidPeriod, PeriodPicker, ReportChecks, thisMonthPeriod } from '@/components/report-parts'
 import { Alert } from '@/components/ui/alert'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
-import { formatDateTime } from '@/lib/format'
-import { problemMessage } from '@/lib/problems'
 import { reportQuery, useMerchantSettlement, type ReportPeriod } from '@/lib/queries'
 import type { MerchantSettlement, Organization, SettlementCategory, SettlementOperation } from '@/lib/types'
 
@@ -23,7 +24,7 @@ export function MerchantSettlementCard({ organization, walletId, currency }: { o
   const query = valid ? reportQuery(period, { walletId }) : ''
 
   return (
-    <Card className="overflow-x-auto">
+    <Card>
       <CardHeader title={t('settlement.title')} description={t('settlement.hint')} />
       <CardBody className="flex flex-col gap-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -36,8 +37,8 @@ export function MerchantSettlementCard({ organization, walletId, currency }: { o
           />
         </div>
         {!valid && <Alert tone="error">{t('reports.period.invalid')}</Alert>}
-        {valid && settlement.isPending && <p className="text-sm text-neutral-500">{t('app.loading')}</p>}
-        {valid && settlement.isError && <Alert tone="error">{problemMessage(t, settlement.error)}</Alert>}
+        {valid && settlement.isPending && <LoadingState />}
+        {valid && settlement.isError && <ErrorState of={settlement} />}
         {settlement.data !== undefined && (
           <SettlementBody organization={organization} currency={currency} settlement={settlement.data} />
         )}
@@ -70,7 +71,7 @@ function SettlementBody({ organization, currency, settlement }: { organization: 
 
   return (
     <div className="flex flex-col gap-5">
-      <table className="w-full max-w-xl text-sm">
+      <DataTable label={t('settlement.title')} className="max-w-xl">
         <tbody>
           {line(t('settlement.opening'), '', settlement.openingBalance)}
           {line(t('settlement.paymentsNet'), '+', payments.net, payments.count)}
@@ -90,7 +91,7 @@ function SettlementBody({ organization, currency, settlement }: { organization: 
           {line(t('settlement.closing'), '', settlement.closingBalance)}
           {settlement.ledgerBalance !== null && line(t('settlement.ledgerBalance'), '', settlement.ledgerBalance)}
         </tbody>
-      </table>
+      </DataTable>
       <ReportChecks organizationId={organization.id} currency={currency} checks={settlement.checks} />
       <div className="grid gap-4 md:grid-cols-2">
         <dl className="flex flex-col gap-1 text-sm">
@@ -116,7 +117,7 @@ function SettlementBody({ organization, currency, settlement }: { organization: 
 }
 
 function Operations({ organization, currency, operations }: { organization: Organization; currency: string; operations: readonly SettlementOperation[] }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const money = (amount: number | null) =>
     amount === null ? null : <Money organizationId={organization.id} amount={amount} currency={currency} />
   const target = (operation: SettlementOperation): string | null => {
@@ -127,7 +128,7 @@ function Operations({ organization, currency, operations }: { organization: Orga
     return operation.entryId === null ? null : `/entries/${operation.entryId}`
   }
   return (
-    <table className="w-full text-left text-sm">
+    <DataTable label={t('settlement.title')}>
       <thead className="border-y border-neutral-200 text-xs text-neutral-500">
         <tr>
           <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('settlement.columns.recordedAt')}</th>
@@ -143,7 +144,7 @@ function Operations({ organization, currency, operations }: { organization: Orga
           const charges = operation.fee === null ? null : (operation.fee ?? 0) + (operation.vat ?? 0) + (operation.withholdings ?? 0)
           return (
             <tr key={`${operation.type}/${operation.operationId ?? ''}/${operation.entryId ?? String(index)}`}>
-              <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600">{formatDateTime(operation.recordedAt, i18n.language)}</td>
+              <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600"><DateTime value={operation.recordedAt} /></td>
               <td className="py-2.5 pr-4">
                 {link === null ? (
                   t(`settlement.operations.${operation.type}`)
@@ -163,6 +164,6 @@ function Operations({ organization, currency, operations }: { organization: Orga
           )
         })}
       </tbody>
-    </table>
+    </DataTable>
   )
 }

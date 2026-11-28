@@ -1,7 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
+import { DateTime } from '@/components/date-time'
+import { DataTable } from '@/components/ui/data-table'
+import { ErrorState } from '@/components/ui/states'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
@@ -14,7 +16,6 @@ import { formatDateTime } from '@/lib/format'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { minorUnitsOf, parseAmountOrZero, toAmountInput, toJsonAmount } from '@/lib/money'
 import { limitsText, tariffTerms, termsText, TARIFF_CURRENCY, useRefreshPricing } from '@/lib/pricing'
-import { problemMessage } from '@/lib/problems'
 import { useCurrencies, useMembers } from '@/lib/queries'
 import { parseRate, rateInput } from '@/lib/rates'
 import type { FeeTariff, Organization, ReleaseDelay } from '@/lib/types'
@@ -72,7 +73,7 @@ export function VersionHistory<T extends Version>({
   value: (version: T) => ReactNode
   title?: string
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const members = useMembers(organizationId)
   const [all, setAll] = useState(false)
   if (versions.length === 0) {
@@ -83,7 +84,7 @@ export function VersionHistory<T extends Version>({
     <div className="flex flex-col gap-2">
       <h3 className="text-sm font-medium text-neutral-800">{title ?? t('pricing.history.title')}</h3>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <DataTable label={title ?? t('pricing.history.title')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
               <th scope="col" className="py-2 pr-4 font-medium">{t('pricing.history.effectiveFrom')}</th>
@@ -95,7 +96,7 @@ export function VersionHistory<T extends Version>({
             {shown.map((version) => (
               <tr key={version.id}>
                 <td className="py-2 pr-4 whitespace-nowrap text-neutral-600">
-                  {formatDateTime(version.effectiveFrom, i18n.language)}
+                  <DateTime value={version.effectiveFrom} />
                   {version.id === currentId && (
                     <Badge className="ml-2 border-emerald-200 bg-emerald-50 text-emerald-800">{t('pricing.inForce')}</Badge>
                   )}
@@ -105,7 +106,7 @@ export function VersionHistory<T extends Version>({
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </div>
       {versions.length > HISTORY_ROWS && (
         <div>
@@ -189,7 +190,7 @@ export function Checkbox({
   onChange: (checked: boolean) => void
 }) {
   return (
-    <label htmlFor={id} className={cn('flex h-9 items-center gap-2 text-sm text-neutral-800', disabled && 'text-neutral-400')}>
+    <label htmlFor={id} className={cn('flex h-9 items-center gap-2 text-sm text-neutral-800', disabled && 'text-neutral-500')}>
       <input
         id={id}
         type="checkbox"
@@ -334,7 +335,7 @@ export function FeeTariffForm({
         </Field>
       </div>
       {crossed && <p className="text-xs text-red-700">{t('tariffForm.limitsCrossed')}</p>}
-      {save.isError && <Alert tone="error">{problemMessage(t, save.error)}</Alert>}
+      {save.isError && <ErrorState of={save} />}
       <FormActions ready={ready} pending={save.isPending} submitLabel={t('tariffForm.submit')} onCancel={onClose} />
     </VersionForm>
   )
@@ -435,7 +436,7 @@ export function ReleaseDelayForm({
         />
       </div>
       <p className={cn('text-xs', invalid ? 'text-red-700' : 'text-neutral-500')}>{t('delayForm.hint')}</p>
-      {save.isError && <Alert tone="error">{problemMessage(t, save.error)}</Alert>}
+      {save.isError && <ErrorState of={save} />}
       <FormActions ready={seconds !== null} pending={save.isPending} submitLabel={submitLabel} onCancel={onClose} />
     </VersionForm>
   )

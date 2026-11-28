@@ -1,4 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
+import { Identifier } from '@/components/identifier'
+import { DataTable } from '@/components/ui/data-table'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { ArrowLeft, Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -13,7 +16,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { downloadFile } from '@/lib/api'
 import { formatDate, formatDateTime } from '@/lib/format'
-import { problemMessage } from '@/lib/problems'
 import { useSettlementFile } from '@/lib/queries'
 import { differenceState, differenceTone, fileName, fileTone, railDay } from '@/lib/reconciliation'
 import { DIFFERENCE_TYPES, type Organization, type SettlementFile, type SettlementFileLine } from '@/lib/types'
@@ -42,13 +44,13 @@ function FileDetail({ organization, fileId }: { organization: Organization; file
     </Link>
   )
   if (detail.isPending) {
-    return <p className="text-sm text-neutral-500">{t('app.loading')}</p>
+    return <LoadingState />
   }
   if (detail.isError) {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <Alert tone="error">{problemMessage(t, detail.error)}</Alert>
+        <ErrorState of={detail} />
       </div>
     )
   }
@@ -96,8 +98,8 @@ function FileDetail({ organization, fileId }: { organization: Organization; file
                   value: money(file.debitSum),
                 },
                 { label: t('reconciliation.file.closing'), value: money(file.closingBalance, 'font-semibold') },
-                { label: t('reconciliation.file.messageId'), value: <span className="font-mono text-xs break-all">{file.messageId}</span> },
-                { label: t('reconciliation.file.sha256'), value: <span className="font-mono text-xs break-all">{file.sha256}</span> },
+                { label: t('reconciliation.file.messageId'), value: <Identifier value={file.messageId} /> },
+                { label: t('reconciliation.file.sha256'), value: <Identifier value={file.sha256} /> },
                 { label: t('reconciliation.file.size'), value: t('reconciliation.file.bytes', { count: file.size }) },
                 { label: t('reconciliation.file.receivedAt'), value: when(file.receivedAt) },
               ]}
@@ -128,14 +130,14 @@ function FileDetail({ organization, fileId }: { organization: Organization; file
           </CardBody>
         </Card>
       </div>
-      <Card className="mt-6 overflow-x-auto">
+      <Card className="mt-6">
         <CardHeader title={t('reconciliation.file.lines')} description={t('reconciliation.file.linesHint')} />
         {lines.length === 0 ? (
           <CardBody>
             <p className="text-sm text-neutral-600">{t('reconciliation.file.noLines')}</p>
           </CardBody>
         ) : (
-          <table className="w-full text-left text-sm">
+          <DataTable label={t('reconciliation.file.lines')}>
             <thead className="border-b border-neutral-200 text-xs text-neutral-500">
               <tr>
                 <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('reconciliation.file.columns.line')}</th>
@@ -167,10 +169,10 @@ function FileDetail({ organization, fileId }: { organization: Organization; file
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         )}
       </Card>
-      <Card className="mt-6 overflow-x-auto">
+      <Card className="mt-6">
         <CardHeader title={t('reconciliation.file.differences')} />
         {differences.length === 0 ? (
           <CardBody>
@@ -237,7 +239,7 @@ function DownloadButton({ organization, file }: { organization: Organization; fi
   const { t } = useTranslation()
   const download = useMutation({
     mutationFn: () =>
-      downloadFile(`/reconciliation/files/${encodeURIComponent(file.id)}/content`, {
+      downloadFile(`/reconciliation/settlement-files/${encodeURIComponent(file.id)}/content`, {
         organizationId: organization.id,
         fallbackName: `settlement-file-${file.sequence ?? file.id}.xml`,
       }),
@@ -248,7 +250,7 @@ function DownloadButton({ organization, file }: { organization: Organization; fi
         <Download className="size-4" aria-hidden />
         {t('reconciliation.file.download')}
       </Button>
-      {download.isError && <Alert tone="error">{problemMessage(t, download.error)}</Alert>}
+      {download.isError && <ErrorState of={download} />}
     </div>
   )
 }
