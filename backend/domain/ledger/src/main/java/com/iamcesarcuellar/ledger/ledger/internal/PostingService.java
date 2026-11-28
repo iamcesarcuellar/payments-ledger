@@ -223,7 +223,15 @@ public class PostingService implements Ledger {
         entries.insertEntry(entryId, organizationId, request.kind(), description, lines.size(), recordedAt,
                 request.recordedBy(), request.origin(), reverses);
         entries.insertLines(entryId, organizationId, lines.size(), numbered);
-        entries.insertDeltas(entryId, deltas, recordedAt);
+        try {
+            entries.insertDeltas(entryId, deltas, recordedAt);
+        } catch (DataIntegrityViolationException refused) {
+            // The database checks the turnover of an account moved by deltas, which no entry locks (ADR 132).
+            if ("balance_deltas_turnover_limit".equals(LedgerSql.refusedConstraint(refused))) {
+                throw LedgerProblems.turnoverOutOfRange(UUID.fromString(LedgerSql.refusedDetail(refused)));
+            }
+            throw refused;
+        }
         metrics.recorded(request.kind(), lines.size());
 
         List<Line> recorded = numbered.stream().map(item -> new Line(item.number(), item.line().accountId(),

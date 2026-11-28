@@ -29,8 +29,8 @@ supersedes the old one.
 | [21](0021-journal-entry-model.md) | Journal entries: balanced, numbered lines that the database checks and never lets change | Accepted; amended by 57 |
 | [22](0022-balances-and-hot-accounts.md) | Balances: updated in place where they may not go negative, folded from deltas everywhere else | Accepted |
 | [23](0023-lock-order.md) | One lock order for entries, closing and reopening | Superseded by 31 |
-| [24](0024-idempotency-by-header-and-fingerprint.md) | Idempotency by header and fingerprint, stored with the effect | Accepted; amended by 46 and 86 |
-| [25](0025-money-in-integers.md) | Money in integers of the minor unit, with limits that fit a JSON number | Accepted |
+| [24](0024-idempotency-by-header-and-fingerprint.md) | Idempotency by header and fingerprint, stored with the effect | Accepted; amended by 46, 86 and 134 |
+| [25](0025-money-in-integers.md) | Money in integers of the minor unit, with limits that fit a JSON number | Accepted; amended by 132 |
 | [26](0026-accounts-and-ledger-seams.md) | Accounts and the ledger meet through what accounts declares | Accepted |
 | [27](0027-worker-runs-module-jobs.md) | The worker runs the modules' background jobs and serves no API | Superseded by 45 |
 | [28](0028-holds-set-aside-in-the-balance.md) | Holds set money aside in the balance; they are not entries | Accepted; amended by 57 |
@@ -128,3 +128,11 @@ supersedes the old one.
 | [120](0120-pages-loaded-by-route.md) | Every page of the panel is loaded when it is first visited | Accepted |
 | [121](0121-what-the-invariants-detect.md) | What the invariants detect, and what they do not | Accepted |
 | [122](0122-the-customer-funds-indicator.md) | The customer-funds indicator: what is owed to customers against the money at the rail and at the bank | Accepted |
+| [123](0123-how-the-backend-is-tested.md) | How the backend is tested, and what is tested later | Accepted |
+| [124](0124-a-test-database-of-the-project.md) | A test database of the project, not containers started by the tests | Accepted |
+| [127](0127-the-tests-point-of-failure.md) | The tests' point of failure: a connection cut at a chosen step | Accepted |
+| [128](0128-the-inventory-of-guarantees.md) | The inventory of guarantees, and one test for each | Accepted |
+| [129](0129-two-sizes-of-run-and-the-tests-clock.md) | Two sizes of run, and the product's clock in the tests' hands | Accepted |
+| [130](0130-one-test-application.md) | One test application: the API and the worker's jobs, with doubles at the ports | Accepted |
+| [132](0132-the-turnover-limit-of-accounts-moved-by-deltas.md) | The turnover limit of the accounts moved by deltas | Accepted; amends 25 |
+| [134](0134-rules-the-database-takes-over.md) | Rules the database takes over, and rules that stay in the services | Accepted; amends 24 |

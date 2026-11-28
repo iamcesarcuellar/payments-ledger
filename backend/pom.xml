@@ -108,6 +108,22 @@
                 <artifactId>webhooks</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <!-- The three services, for the tests module only: it assembles their pieces in its own test application. -->
+            <dependency>
+                <groupId>com.iamcesarcuellar.ledger</groupId>
+                <artifactId>ledger-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.iamcesarcuellar.ledger</groupId>
+                <artifactId>ledger-worker</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.iamcesarcuellar.ledger</groupId>
+                <artifactId>rail-simulator</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
@@ -125,4 +141,17 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+
+    <profiles>
+        <!--
+            The backend's tests live in a module of their own, built only with this profile (make test and its sets run it
+            in the tests' container): the images never compile them, carry them or download what they use (ADR 123).
+        -->
+        <profile>
+            <id>tests</id>
+            <modules>
+                <module>tests</module>
+            </modules>
+        </profile>
+    </profiles>
 </project>

@@ -47,7 +47,7 @@ public class ElementRepository {
     /**
      * The element of a line of the ledger: the rail's operation it comes from, by its reference and the direction the file
      * gives it (a debit of the clearing account is a credit of the file), or, without a reference, the line itself,
-     * which its reversal joins (C.4).
+     * which its reversal joins.
      */
     static String ofLedgerLine(LedgerLine line) {
         if (line.reference() != null) {

@@ -9,7 +9,7 @@ A wallet needs two balances: what it holds (the ledger balance) and what it may 
 balance). A payment waiting for its confirmation, a payout waiting for the bank's answer the next day,
 or a merchant's sales waiting for their release date must not be spent, yet that money has not moved.
 Three things must hold even under thousands of concurrent operations: nobody spends held money, a hold is
-resolved exactly once, and nothing breaks the lock order of the ledger. Payments, payouts and the release
+resolved once and only once, and nothing breaks the lock order of the ledger. Payments, payouts and the release
 schedule will all place holds from their own transactions.
 
 ## Considered options

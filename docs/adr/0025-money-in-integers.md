@@ -1,6 +1,6 @@
 # 25. Money in integers of the minor unit, with limits that fit a JSON number
 
-- Status: accepted
+- Status: accepted; amended by [ADR 132](0132-the-turnover-limit-of-accounts-moved-by-deltas.md)
 - Date: 2026-11-26
 
 ## Context

@@ -225,6 +225,69 @@ services:
       start_period: 120s
       start_interval: 2s
 
+  # The test database (make test and its sets): another PostgreSQL instance, never the development one. Its data live in
+  # memory and vanish with the container, which every run creates afresh; it publishes no port and joins only the tests'
+  # network. The setting ledger.environment marks this server as the test one: the tests refuse any other (ADR 124).
+  test-database:
+    image: *postgres-image
+    profiles: ["test"]
+    restart: "no"
+    # Its data count against this limit: the soak run, which keeps many more rows, gives it more of both (Makefile).
+    mem_limit: ${LEDGER_TEST_DATABASE_MEMORY:-2g}
+    memswap_limit: ${LEDGER_TEST_DATABASE_MEMORY:-2g}
+    # Parallel queries share memory through /dev/shm, which Docker sizes at 64 MB: too little once the soak's tables are
+    # large and many connections query them at once.
+    shm_size: 512m
+    environment:
+      POSTGRES_DB: ledger_test
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ledger-test-only
+      TZ: UTC
+      PGTZ: UTC
+    # Durability is pointless for a database that lives in memory and is thrown away: no fsync and no full pages.
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC", "-c", "shared_buffers=192MB",
+              "-c", "max_connections=200", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off",
+              "-c", "max_wal_size=256MB", "-c", "log_lock_waits=on", "-c", "ledger.environment=test"]
+    tmpfs:
+      - /var/lib/postgresql:size=${LEDGER_TEST_DATABASE_SPACE:-1200m}
+    networks: [tests]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ledger", "-d", "ledger_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+      start_interval: 1s
+
+  # The tests' runner: Maven with the pinned JDK, as the host's user, over the backend's sources. Its dependency cache is
+  # a volume of the project. It joins only the tests' network, where the development database does not exist, and the
+  # make targets start it with --no-deps and the test database beside it.
+  tests:
+    image: *java-jdk-image
+    profiles: ["test"]
+    restart: "no"
+    mem_limit: 3g
+    memswap_limit: 3g
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    working_dir: /workspace
+    environment:
+      HOME: /maven
+      TZ: UTC
+      MAVEN_OPTS: -Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      LEDGER_TEST_DATABASE_URL: jdbc:postgresql://test-database:5432/ledger_test
+      LEDGER_TEST_DATABASE_USER: ledger
+      LEDGER_TEST_DATABASE_PASSWORD: ledger-test-only
+    volumes:
+      - ./backend:/workspace
+      - maven-repository:/maven
+    networks: [tests]
+    command: ["sh", "-c", "echo 'The tests run through make test and its sets (docs/testing.md).'"]
+
+networks:
+  # Only the tests and their database. The development stack stays on the default network, out of the tests' reach.
+  tests:
+
 volumes:
   postgres-data:
   kafka-data:
+  maven-repository:

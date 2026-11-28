@@ -396,7 +396,8 @@ number where an integer is expected is a `malformed-request`. The `pointer`, `mi
 members locate the amount and the limits. Holds, captures and their destinations obey the same limits
 and answer the same type. It also answers an entry that would take an account's total of debits or
 credits past 9 007 199 254 740 991, the largest integer a JSON number carries exactly; then `accountId`
-names the account.
+names the account. That holds for every account, the ones that may go negative included, and an account
+whose pending movements could not be folded within that limit takes no more entries (ADR 132).
 
 ### insufficient-funds
 

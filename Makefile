@@ -3,6 +3,7 @@ SHELL := /bin/sh
 COMPOSE := docker compose
 OBSERVABILITY := --profile observability
 DEMO := --profile demo
+TEST := --profile test
 
 # Telemetry export follows the observability container: on while it runs, off otherwise.
 LEDGER_TELEMETRY ?= $(if $(shell $(COMPOSE) $(OBSERVABILITY) ps --quiet --status running observability 2>/dev/null),true,false)
@@ -10,7 +11,8 @@ export LEDGER_TELEMETRY
 
 .DEFAULT_GOAL := help
 .PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
-	reprocess-failed drill-on drill-off seals seals-verify invariants
+	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
+	test-concurrency test-edge-cases test-soak guarantees-doc test-run
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83).
 WORKER_OPERATION := $(COMPOSE) exec -T worker wget -q -O - --header='Content-Type: application/json'
@@ -28,10 +30,10 @@ up: ## Build the images, start the stack and wait until every service is healthy
 	@echo "Panel http://127.0.0.1:8701 | API http://127.0.0.1:8700 | Simulator http://127.0.0.1:8702"
 
 down: ## Stop and remove every container of the project (data volumes are kept)
-	$(COMPOSE) $(OBSERVABILITY) $(DEMO) down --remove-orphans
+	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) down --remove-orphans
 
 clean: ## Remove the project's containers, volumes and built images (shared base images stay)
-	$(COMPOSE) $(OBSERVABILITY) $(DEMO) down --volumes --rmi local --remove-orphans
+	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) down --volumes --rmi local --remove-orphans
 
 logs: ## Follow the logs of every running service
 	$(COMPOSE) $(OBSERVABILITY) logs --follow --tail=200
@@ -83,3 +85,59 @@ seals-verify: ## Recompute every chain of seals (ORGANIZATION=<id> for one) and 
 invariants: ## Evaluate the invariants of every organization now (ORGANIZATION=<id> for one) and end with an error if a rule fails
 	@out=$$($(WORKER_OPERATION) --post-data='{}' $(INVARIANTS_ENDPOINT)/$(or $(ORGANIZATION),all)) || exit 1; echo "$$out"; \
 	case "$$out" in *'"ok":true'*) ;; *) echo "An invariant fails: see the organizations and rules above." >&2; exit 1 ;; esac
+
+# The tests (docs/testing.md, ADR 123 to 131): Maven with the pinned JDK in the tests' container, as the host's user, over
+# a test database created afresh for each run (in memory, on a network of its own) and removed at the end, also when the
+# run fails. SEED=<number> repeats a run's random choices; every summary and every failure prints the seed it used.
+SEED ?=
+TEST_SIZE ?= normal
+TEST_GROUPS ?=
+TEST_DATABASE ?= required
+export LEDGER_TEST_USER := $(shell id -u):$(shell id -g)
+# The test database keeps its data in memory, within its own limit: the soak run, which keeps many more rows than the
+# normal one, sets both higher.
+export LEDGER_TEST_DATABASE_SPACE ?= 1200m
+export LEDGER_TEST_DATABASE_MEMORY ?= 2g
+TEST_COMPOSE := $(COMPOSE) $(TEST)
+TEST_MAVEN := ./mvnw --batch-mode --no-transfer-progress --quiet -P tests -pl tests -am test \
+	-Dsurefire.failIfNoSpecifiedTests=false -Dledger.tests.size=$(TEST_SIZE) -Dledger.tests.seed=$(SEED) \
+	-Dledger.tests.database=$(TEST_DATABASE) $(if $(TEST_GROUPS),-Dgroups=$(TEST_GROUPS)) $(if $(TEST_ONLY),-Dtest=$(TEST_ONLY))
+TEST_SUMMARY := backend/tests/target/test-summary.txt
+
+test: ## Run every set of tests against a test database created afresh, and print the run's summary
+	@$(MAKE) --no-print-directory test-run
+
+test-unit: ## Run the tests that need no database (no test database is started)
+	@$(MAKE) --no-print-directory test-run TEST_GROUPS=unit TEST_DATABASE=none
+
+test-guarantees: ## Try to break each guarantee of the database by SQL, one at a time, on the test database
+	@$(MAKE) --no-print-directory test-run TEST_GROUPS=guarantees
+
+test-properties: ## Check the rules of the money for generated cases (SEED=<n> repeats a run)
+	@$(MAKE) --no-print-directory test-run TEST_GROUPS=properties
+
+test-concurrency: ## Release many operations at once on the same wallets, holds, batches and seals, in rounds
+	@$(MAKE) --no-print-directory test-run TEST_GROUPS=concurrency
+
+test-edge-cases: ## Run the backend's edge cases, one test per case
+	@$(MAKE) --no-print-directory test-run TEST_GROUPS=edge-cases
+
+test-soak: ## The long run, apart from make test: every set with more cases, threads and rounds
+	@$(MAKE) --no-print-directory test-run TEST_SIZE=soak LEDGER_TEST_DATABASE_SPACE=2500m LEDGER_TEST_DATABASE_MEMORY=4g
+
+guarantees-doc: ## Write docs/guarantees.md from the inventory of the test database's guarantees
+	@$(MAKE) --no-print-directory test-run TEST_ONLY=GuaranteeDocument
+	@cp backend/tests/target/guarantees.md docs/guarantees.md && echo "docs/guarantees.md written from the inventory."
+
+test-run:
+	@rm -f $(TEST_SUMMARY)
+	@$(TEST_COMPOSE) run --rm --no-deps --user 0:0 --entrypoint chown tests $(LEDGER_TEST_USER) /maven
+	@if [ "$(TEST_DATABASE)" = required ]; then \
+		$(TEST_COMPOSE) up --detach --wait --force-recreate test-database >/dev/null 2>&1 \
+			|| { echo "The test database did not start." >&2; exit 1; }; fi
+	@status=0; $(TEST_COMPOSE) run --rm --no-deps tests $(TEST_MAVEN) || status=$$?; \
+	$(TEST_COMPOSE) rm --stop --force --volumes test-database >/dev/null 2>&1; \
+	if [ -f $(TEST_SUMMARY) ]; then cat $(TEST_SUMMARY); else echo "No summary: the run stopped before its tests."; fi; \
+	if [ "$(TEST_DATABASE)" = required ] && [ -f $(TEST_SUMMARY) ] && ! grep -q 'counted 0 deadlocks' $(TEST_SUMMARY); then \
+		echo "The test database counted deadlocks: a concurrency defect (ADR 126)." >&2; status=1; fi; \
+	exit $$status

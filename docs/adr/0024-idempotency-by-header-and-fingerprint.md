@@ -1,6 +1,6 @@
 # 24. Idempotency by header and fingerprint, stored with the effect
 
-- Status: accepted; amended by [ADR 46](0046-idempotent-writes-that-wait-for-the-rail.md) and [ADR 86](0086-replays-without-the-secret.md)
+- Status: accepted; amended by [ADR 46](0046-idempotent-writes-that-wait-for-the-rail.md), [ADR 86](0086-replays-without-the-secret.md) and [ADR 134](0134-rules-the-database-takes-over.md)
 - Date: 2026-11-26
 
 ## Context

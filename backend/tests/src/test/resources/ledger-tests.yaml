@@ -1,0 +1,165 @@
+# The tests' application (ADR 130): the API's settings and the worker's, with every job built but none scheduled, the
+# relay and the consumers of Kafka off (the tests publish the outbox themselves), and the rail, the bank and the mailbox
+# of settlement files replaced by doubles at the ledger's ports. The database's address is given by TestApplication.
+spring:
+  application:
+    name: ledger-tests
+  config:
+    import: classpath:ledger-defaults.yaml
+  datasource:
+    hikari:
+      pool-name: ledger-tests
+      # The concurrency scenarios release up to 64 threads at once through the server and the jobs.
+      maximum-pool-size: 40
+      connection-timeout: 30000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    default-schema: public
+  kafka:
+    admin:
+      auto-create: false
+
+server:
+  # Answers longer than a hold of the database's lock are never waited for in the tests.
+  tomcat:
+    threads:
+      max: 200
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: false
+
+logging:
+  level:
+    root: WARN
+    org.springframework.boot.autoconfigure: WARN
+
+ledger:
+  accounts:
+    upgrade-charts-at-start: true
+  identity:
+    sessions:
+      purge:
+        enabled: true
+    session:
+      idle-timeout: 2h
+      absolute-timeout: 12h
+      cookie:
+        name: ledger_session
+        secure: false
+    tokens:
+      max-lifetime: P366D
+      touch-interval: PT1M
+  reports:
+    max-period: P366D
+    max-rows: 100000
+    settle-margin: PT5S
+  invariants:
+    example-limit: 10
+    request-wait: PT10S
+    statement-timeout: PT2M
+    job:
+      enabled: true
+      interval: PT30S
+  health:
+    stale-after: PT1M
+    outbox:
+      attention-age: PT30S
+      bad-age: PT2M
+    consumers:
+      attention-lag: 100
+      bad-lag: 1000
+    jobs:
+      attention-age: PT2M
+      bad-age: PT10M
+      monitor:
+        enabled: true
+        interval: PT5S
+  dashboard:
+    tokens-expiring-within: P7D
+  seals:
+    max-entries: 1000
+    late-entry-margin: PT1M
+    sealing:
+      enabled: true
+      interval: PT10S
+  balances:
+    folding:
+      enabled: true
+      interval: PT1S
+      batch-size: 500
+  holds:
+    expiry:
+      enabled: true
+      interval: PT5S
+      batch-size: 500
+  idempotency:
+    purge:
+      enabled: true
+      interval: PT5M
+  payments:
+    jobs:
+      enabled: true
+      interval: PT5S
+      key-interval: PT30S
+      # The jobs run by hand take everything that waits in the test database in one call, whatever earlier tests left:
+      # a test's own payment, return, refund or key is never behind another test's backlog.
+      batch-size: 10000
+    rail:
+      # Never called: the tests' rail answers in their place (TestRail). The adapter is built all the same.
+      url: http://127.0.0.1:9
+      inbound-url: http://127.0.0.1:9/rail/v1
+      signing-secret: rail-signing-tests-only
+  payouts:
+    jobs:
+      enabled: true
+      interval: PT5S
+      # As for payments: one exchange with the bank takes every batch and file that waits.
+      batch-size: 10000
+    bank:
+      url: http://127.0.0.1:9
+  reconciliation:
+    jobs:
+      enabled: true
+      interval: PT2S
+      mailbox-interval: PT30S
+      measure-interval: PT10S
+    mailbox-limit: 50
+    watermark-margin: PT5S
+  events:
+    relay:
+      enabled: false
+    outbox:
+      purge:
+        enabled: true
+      retention: P7D
+  webhooks:
+    jobs:
+      enabled: true
+      interval: PT1S
+    max-attempts: 5
+    first-retry: PT5S
+    backoff-multiplier: 2
+    max-retry-wait: PT1H
+    # Shorter than the stack's five seconds: a test of a destination that does not answer waits this long, once.
+    timeout: PT2S
+    disable-after: 3
+    batch-size: 20

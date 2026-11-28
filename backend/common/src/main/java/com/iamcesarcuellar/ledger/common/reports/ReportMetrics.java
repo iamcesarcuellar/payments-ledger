@@ -7,7 +7,7 @@ import io.micrometer.core.instrument.Timer;
 import java.time.Duration;
 
 /**
- * What reports measure (E.3): each report served, by report, format and outcome; its rows and its bytes; and how long it
+ * What reports measure: each report served, by report, format and outcome; its rows and its bytes; and how long it
  * took. A report refused by its limits counts with the problem that refused it.
  */
 public class ReportMetrics {

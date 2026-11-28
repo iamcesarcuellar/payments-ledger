@@ -1,0 +1,102 @@
+package com.iamcesarcuellar.ledger.testing;
+
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * A destination of webhooks in the tests: an HTTP server of the JDK on the tests' container, which keeps every delivery
+ * it receives with its headers. It may answer the next ones with an error, or hold them without an answer until the test
+ * lets them go, so that the sender's wait runs out (a destination that times out) without the test sleeping.
+ */
+public final class WebhookReceiver {
+
+    /** One delivery as the destination received it. */
+    public record Received(Map<String, List<String>> headers, String body) {
+
+        public String header(String name) {
+            return headers.entrySet().stream().filter(entry -> entry.getKey().equalsIgnoreCase(name))
+                    .map(entry -> entry.getValue().getFirst()).findFirst().orElse(null);
+        }
+    }
+
+    private final HttpServer server;
+    private final List<Received> received = new CopyOnWriteArrayList<>();
+    private final AtomicInteger failures = new AtomicInteger();
+    private final AtomicInteger holds = new AtomicInteger();
+    private volatile CountDownLatch released = new CountDownLatch(1);
+
+    private WebhookReceiver(HttpServer server) {
+        this.server = server;
+    }
+
+    public static WebhookReceiver start() {
+        try {
+            HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            WebhookReceiver receiver = new WebhookReceiver(server);
+            server.createContext("/hook", exchange -> {
+                byte[] body = exchange.getRequestBody().readAllBytes();
+                receiver.received.add(new Received(Map.copyOf(exchange.getRequestHeaders()),
+                        new String(body, StandardCharsets.UTF_8)));
+                int status = 200;
+                if (receiver.holds.getAndUpdate(count -> Math.max(0, count - 1)) > 0) {
+                    try {
+                        receiver.released.await(2, TimeUnit.MINUTES);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                } else if (receiver.failures.getAndUpdate(count -> Math.max(0, count - 1)) > 0) {
+                    status = 500;
+                }
+                try {
+                    exchange.sendResponseHeaders(status, -1);
+                } catch (IOException gone) {
+                    // The sender gave up waiting: what a destination that times out looks like from its side.
+                }
+                exchange.close();
+            });
+            server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+            server.start();
+            return receiver;
+        } catch (IOException failed) {
+            throw new UncheckedIOException(failed);
+        }
+    }
+
+    public String url() {
+        return "http://127.0.0.1:" + server.getAddress().getPort() + "/hook";
+    }
+
+    /** The next {@code count} deliveries are answered 500. */
+    public void failNext(int count) {
+        failures.set(count);
+    }
+
+    /** The next {@code count} deliveries get no answer until {@link #release()}. */
+    public void holdNext(int count) {
+        released = new CountDownLatch(1);
+        holds.set(count);
+    }
+
+    public void release() {
+        released.countDown();
+    }
+
+    public List<Received> received() {
+        return List.copyOf(received);
+    }
+
+    public void stop() {
+        release();
+        server.stop(0);
+    }
+}
