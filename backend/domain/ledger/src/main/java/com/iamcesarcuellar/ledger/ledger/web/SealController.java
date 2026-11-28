@@ -116,8 +116,8 @@ public class SealController {
     @PostMapping
     @RequiresPermission(Permission.SEALS_MANAGE)
     public SealNowResponse sealNow(ActiveOrganization active) {
-        List<SealResponse> created = seals.sealNow(active).stream().map(SealResponse::of).toList();
-        return new SealNowResponse(created, seals.status(active).waiting().entries());
+        SealQueries.SealedNow sealed = seals.sealNow(active);
+        return new SealNowResponse(sealed.created().stream().map(SealResponse::of).toList(), sealed.waitingEntries());
     }
 
     /**

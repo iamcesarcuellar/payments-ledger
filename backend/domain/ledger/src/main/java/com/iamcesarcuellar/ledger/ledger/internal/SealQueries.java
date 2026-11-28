@@ -58,10 +58,18 @@ public class SealQueries {
         return new Status(seals.waiting(active.organizationId()), head.orElse(new Head(0, null, null)));
     }
 
-    /** Seals now what waits, as the caller (a person or a token): no seal when nothing waits. */
-    public List<Seals.Seal> sealNow(ActiveOrganization active) {
+    /** The seals one call made and how many entries still wait after it. */
+    public record SealedNow(List<Seals.Seal> created, long waitingEntries) {
+    }
+
+    /**
+     * Seals now what waits, as the caller (a person or a token): no seal when nothing waits. What still waits is part of
+     * the answer and needs no other permission: a caller who may seal but not view gets the whole answer.
+     */
+    public SealedNow sealNow(ActiveOrganization active) {
         active.require(Permission.SEALS_MANAGE);
-        return seals.sealPending(active.organizationId(), active.actorId());
+        List<Seals.Seal> created = seals.sealPending(active.organizationId(), active.actorId());
+        return new SealedNow(created, seals.waiting(active.organizationId()).entries());
     }
 
     public Seals.Verification verify(ActiveOrganization active) {

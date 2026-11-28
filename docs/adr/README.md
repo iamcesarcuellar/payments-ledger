@@ -130,6 +130,7 @@ supersedes the old one.
 | [122](0122-the-customer-funds-indicator.md) | The customer-funds indicator: what is owed to customers against the money at the rail and at the bank | Accepted |
 | [123](0123-how-the-backend-is-tested.md) | How the backend is tested, and what is tested later | Accepted |
 | [124](0124-a-test-database-of-the-project.md) | A test database of the project, not containers started by the tests | Accepted |
+| [125](0125-properties-with-a-harness-of-our-own.md) | Property tests with a small harness of our own | Accepted |
 | [127](0127-the-tests-point-of-failure.md) | The tests' point of failure: a connection cut at a chosen step | Accepted |
 | [128](0128-the-inventory-of-guarantees.md) | The inventory of guarantees, and one test for each | Accepted |
 | [129](0129-two-sizes-of-run-and-the-tests-clock.md) | Two sizes of run, and the product's clock in the tests' hands | Accepted |
