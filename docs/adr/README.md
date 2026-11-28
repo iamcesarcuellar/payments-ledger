@@ -9,7 +9,7 @@ supersedes the old one.
 | [1](0001-one-repository-three-services.md) | One repository, three Java services and a separate panel | Accepted |
 | [2](0002-module-boundaries.md) | Module boundaries: Maven modules now, architecture tests on top | Accepted |
 | [3](0003-virtual-threads.md) | Virtual threads for request handling | Accepted |
-| [4](0004-panel-session-same-origin-cookie.md) | Panel sessions: a same-origin cookie, not tokens in the browser | Accepted |
+| [4](0004-panel-session-same-origin-cookie.md) | Panel sessions: a same-origin cookie, not tokens in the browser | Accepted; amended by 139 |
 | [5](0005-identifiers.md) | Identifiers: UUID version 7, assigned by the application | Accepted |
 | [6](0006-plain-sql-migrations.md) | Database migrations in plain SQL, run by the API at start-up | Accepted |
 | [7](0007-api-errors-problem-types.md) | API errors as RFC 9457 problems with documented types | Accepted |
@@ -45,7 +45,7 @@ supersedes the old one.
 | [37](0037-unapplied-payments.md) | Unapplied payments wait in account 2600 until they are returned | Accepted |
 | [38](0038-returns-with-a-hold.md) | A return sets the money apart with a hold until the rail answers | Accepted; amended by 55 and 57 |
 | [39](0039-rail-messages.md) | Rail messages with the structure of ISO 20022, written by our own code, and no schema file in the repository | Accepted |
-| [40](0040-payment-keys-and-holder-documents.md) | Payment keys live in the ledger and in the rail's directory, or in neither; holders carry their document | Accepted |
+| [40](0040-payment-keys-and-holder-documents.md) | Payment keys live in the ledger and in the rail's directory, or in neither; holders carry their document | Accepted; amended by 138 |
 | [41](0041-qr-codes.md) | QR codes in merchant-presented structure with an identifier of the simulator's own | Accepted; amended by 114 |
 | [42](0042-signed-rail-messages.md) | Every message between the rail and the ledger is signed with a secret shared per participant | Accepted |
 | [43](0043-simulator-state.md) | The simulator keeps its state in a schema of its own in the stack's PostgreSQL | Accepted; amended by 69 |
@@ -67,7 +67,7 @@ supersedes the old one.
 | [59](0059-payout-leaves-the-wallet-when-requested.md) | A payout's money leaves the wallet when it is requested, with an entry | Accepted |
 | [60](0060-one-entry-per-payout-step.md) | One entry per step of a payout, and account 2700 for what a closed wallet no longer takes | Accepted |
 | [61](0061-batches-with-a-fixed-file-and-a-cutoff.md) | Payout batches: a cutoff, a size, and a file built once | Accepted; amended by 72 and 114 |
-| [62](0062-files-through-an-outbox-and-a-status-query.md) | Files through the bank's outbox, read by cursor, and a status query; not notices from the bank | Accepted |
+| [62](0062-files-through-an-outbox-and-a-status-query.md) | Files through the bank's outbox, read by cursor, and a status query; not notices from the bank | Accepted; amended by 138 |
 | [63](0063-the-simulated-bank-day.md) | The simulated bank's business day is closed by hand, and its results depend only on the data | Accepted |
 | [64](0064-each-bank-answer-has-one-effect.md) | Each answer of the bank has one effect: repeated, late, lost, contradictory, and the return before the payment | Accepted |
 | [65](0065-refunds-are-partial-returns-that-keep-the-charges.md) | A refund is a partial return through the rail that keeps the charges, and never mixes with a whole return | Accepted |
@@ -79,7 +79,7 @@ supersedes the old one.
 | [71](0071-event-catalogue-topics-and-keys.md) | One topic per kind of fact, keyed by account, and what order holds | Accepted |
 | [72](0072-a-cut-batches-what-it-sees.md) | A cut makes one batch of the payouts it sees when it begins | Accepted; amends 61 |
 | [73](0073-batch-files-need-the-close-permission.md) | A batch's file is downloaded with the permission that closes batches | Accepted |
-| [74](0074-the-relay-keeps-the-order-of-each-key.md) | The relay keeps each key's order: lanes held while published, the confirmed prefix marked | Accepted; amended by 87 |
+| [74](0074-the-relay-keeps-the-order-of-each-key.md) | The relay keeps each key's order: lanes held while published, the confirmed prefix marked | Accepted; amended by 87 and 137 |
 | [75](0075-the-api-does-not-depend-on-kafka.md) | The API does not depend on Kafka | Accepted |
 | [76](0076-consumers-with-an-inbox-and-manual-commits.md) | Consumers apply each event once: an inbox in the effect's transaction, offsets committed by hand | Accepted |
 | [77](0077-retry-topics-and-a-failed-topic.md) | Retry topics with growing waits, a failed topic with the reason, and a reprocess operation | Accepted |
@@ -92,7 +92,7 @@ supersedes the old one.
 | [84](0084-lock-order-with-events-and-webhooks.md) | One lock order with the outbox, the inbox and webhooks | Accepted; amends 66; amended by 99 |
 | [85](0085-consumer-lag-measured-by-the-worker.md) | The consumers' lag is measured by the worker and read by the API from the database | Accepted; amended by 114 and 116 |
 | [86](0086-replays-without-the-secret.md) | An idempotent replay leaves out a secret shown once | Accepted; amends 24 |
-| [87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md) | The relay's producer never gives up a send while a round waits for it | Accepted; amends 74 |
+| [87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md) | The relay's producer never gives up a send while a round waits for it | Accepted; amends 74; amended by 137 |
 | [88](0088-the-rail-settlement-day-and-its-file.md) | The rail's settlement day is closed by hand, and each close leaves every participant the file of its position | Accepted |
 | [89](0089-reconcile-the-account-not-the-operations.md) | Reconcile the rail clearing account, not a table of operations | Accepted |
 | [90](0090-settlement-files-through-a-mailbox-one-effect-each.md) | Settlement files through a mailbox read by cursor, each with one effect, validated whole before anything applies | Accepted |
@@ -131,9 +131,17 @@ supersedes the old one.
 | [123](0123-how-the-backend-is-tested.md) | How the backend is tested, and what is tested later | Accepted |
 | [124](0124-a-test-database-of-the-project.md) | A test database of the project, not containers started by the tests | Accepted |
 | [125](0125-properties-with-a-harness-of-our-own.md) | Property tests with a small harness of our own | Accepted |
+| [126](0126-what-a-concurrency-test-asserts.md) | What a concurrency test asserts | Accepted |
 | [127](0127-the-tests-point-of-failure.md) | The tests' point of failure: a connection cut at a chosen step | Accepted |
 | [128](0128-the-inventory-of-guarantees.md) | The inventory of guarantees, and one test for each | Accepted |
 | [129](0129-two-sizes-of-run-and-the-tests-clock.md) | Two sizes of run, and the product's clock in the tests' hands | Accepted |
 | [130](0130-one-test-application.md) | One test application: the API and the worker's jobs, with doubles at the ports | Accepted |
+| [131](0131-the-relays-producer-as-a-seam.md) | The relay's producer is given to it, not built by it | Accepted |
 | [132](0132-the-turnover-limit-of-accounts-moved-by-deltas.md) | The turnover limit of the accounts moved by deltas | Accepted; amends 25 |
+| [133](0133-text-the-database-cannot-keep.md) | Text the database cannot keep is refused at the door | Accepted |
 | [134](0134-rules-the-database-takes-over.md) | Rules the database takes over, and rules that stay in the services | Accepted; amends 24 |
+| [135](0135-where-the-ledger-takes-its-time-from.md) | Where the ledger takes its time from | Accepted |
+| [136](0136-old-sessions-are-deleted.md) | Sessions are deleted a week after they end | Accepted |
+| [137](0137-a-lane-stops-at-an-event-refused-for-good.md) | A lane of the outbox stops at an event Kafka refuses for good | Accepted; amends 74 and 87 |
+| [138](0138-the-workers-jobs-take-one-item-at-a-time.md) | The worker's jobs take what waits one item at a time | Accepted; amends 40 and 62 |
+| [139](0139-the-csrf-token-lasts-as-long-as-its-session.md) | The CSRF token lasts as long as its session | Accepted; amends 4 |

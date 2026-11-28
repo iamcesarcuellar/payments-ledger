@@ -33,15 +33,37 @@ public class OutboxStore {
     }
 
     /**
-     * Claims, in the caller's transaction and until it ends, a lane that has events to publish and that no other relay
-     * holds: the one claimed longest ago first, so that every lane gets its turn.
+     * Stops a lane, in the caller's transaction, because Kafka refused one of its events for good (ADR 137): no relay
+     * claims it again until the stop is cleared. It answers whether this call stopped it.
+     */
+    public boolean stopLane(int lane, UUID eventId, String reason, Instant now) {
+        String said = reason == null || reason.isBlank() ? "refused" : reason.strip();
+        return jdbc.sql("""
+                        UPDATE common.outbox_lanes SET stopped_at = :now, stopped_by_event = :event, stopped_reason = :reason
+                        WHERE lane = :lane AND stopped_at IS NULL""")
+                .param("now", timestamp(now))
+                .param("event", eventId)
+                .param("reason", said.length() > 500 ? said.substring(0, 500) : said)
+                .param("lane", lane)
+                .update() == 1;
+    }
+
+    /** How many lanes are stopped. */
+    public long stoppedLanes() {
+        return jdbc.sql("SELECT count(*) FROM common.outbox_lanes WHERE stopped_at IS NOT NULL").query(Long.class).single();
+    }
+
+    /**
+     * Claims, in the caller's transaction and until it ends, a lane that has events to publish, that no other relay
+     * holds and that is not stopped: the one claimed longest ago first, so that every lane gets its turn.
      */
     public Optional<Integer> claimLane(Instant now) {
         return jdbc.sql("""
                         UPDATE common.outbox_lanes SET last_claimed_at = :now
                         WHERE lane = (
                             SELECT l.lane FROM common.outbox_lanes l
-                            WHERE EXISTS (SELECT 1 FROM common.outbox o WHERE o.lane = l.lane AND o.published_at IS NULL)
+                            WHERE l.stopped_at IS NULL
+                              AND EXISTS (SELECT 1 FROM common.outbox o WHERE o.lane = l.lane AND o.published_at IS NULL)
                             ORDER BY l.last_claimed_at NULLS FIRST, l.lane
                             LIMIT 1
                             FOR UPDATE SKIP LOCKED)

@@ -1,6 +1,6 @@
 # 4. Panel sessions: a same-origin cookie, not tokens in the browser
 
-- Status: accepted
+- Status: accepted; amended by [ADR 139](0139-the-csrf-token-lasts-as-long-as-its-session.md)
 - Date: 2026-11-26
 
 ## Context

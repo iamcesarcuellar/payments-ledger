@@ -24,7 +24,9 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
-import org.apache.kafka.clients.producer.KafkaProducer;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import org.apache.kafka.clients.producer.Producer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.kafka.common.header.Header;
@@ -51,6 +53,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <p>Kafka down never reaches the API's requests: the relay runs on threads of its own, the events wait in the outbox,
  * and the relay empties it when Kafka is back. The API's health does not include Kafka (ADR 75).
+ *
+ * <p>It takes its producers and declares its topics through what it is given (Kafka's producer and admin client in the
+ * API), so that the tests run several relays over one outbox with a publisher of their own (ADR 131).
  */
 class OutboxRelay implements SmartLifecycle {
 
@@ -58,7 +63,8 @@ class OutboxRelay implements SmartLifecycle {
 
     private final OutboxStore store;
     private final RelaySettings settings;
-    private final TopicDeclarations topics;
+    private final Supplier<Producer<byte[], byte[]>> producers;
+    private final Consumer<List<EventCatalog.Topic>> topics;
     private final TransactionTemplate transactions;
     private final TransactionTemplate apart;
     private final JdbcClient jdbc;
@@ -66,8 +72,9 @@ class OutboxRelay implements SmartLifecycle {
     private final ObjectProvider<Propagator> propagator;
     private final MeterRegistry meters;
     private final Clock clock;
-    private final AtomicReference<KafkaProducer<byte[], byte[]>> producer = new AtomicReference<>();
+    private final AtomicReference<Producer<byte[], byte[]>> producer = new AtomicReference<>();
     private final AtomicLong pending = new AtomicLong();
+    private final AtomicLong stoppedLanes = new AtomicLong();
     private final AtomicReference<Instant> oldestPending = new AtomicReference<>();
     private final AtomicReference<String> lastProblem = new AtomicReference<>();
     private final List<Thread> threads = new ArrayList<>();
@@ -75,11 +82,12 @@ class OutboxRelay implements SmartLifecycle {
     private volatile boolean topicsReady;
     private volatile Instant lastMeasured = Instant.EPOCH;
 
-    OutboxRelay(OutboxStore store, RelaySettings settings, TopicDeclarations topics,
-            PlatformTransactionManager transactionManager, JdbcClient jdbc, ObjectProvider<Tracer> tracer,
-            ObjectProvider<Propagator> propagator, MeterRegistry meters, Clock clock) {
+    OutboxRelay(OutboxStore store, RelaySettings settings, Supplier<Producer<byte[], byte[]>> producers,
+            Consumer<List<EventCatalog.Topic>> topics, PlatformTransactionManager transactionManager, JdbcClient jdbc,
+            ObjectProvider<Tracer> tracer, ObjectProvider<Propagator> propagator, MeterRegistry meters, Clock clock) {
         this.store = store;
         this.settings = settings;
+        this.producers = producers;
         this.topics = topics;
         this.transactions = new TransactionTemplate(transactionManager);
         this.apart = new TransactionTemplate(transactionManager);
@@ -95,6 +103,9 @@ class OutboxRelay implements SmartLifecycle {
         Gauge.builder("ledger.events.outbox.oldest.age", this, OutboxRelay::oldestAgeSeconds)
                 .description("How long the oldest event waiting in the outbox has waited; it keeps growing while Kafka is away")
                 .baseUnit("seconds")
+                .register(meters);
+        Gauge.builder("ledger.events.outbox.lanes.stopped", stoppedLanes, AtomicLong::get)
+                .description("Lanes of the outbox stopped because Kafka refused one of their events for good")
                 .register(meters);
     }
 
@@ -153,9 +164,9 @@ class OutboxRelay implements SmartLifecycle {
 
     /** One lane, in one transaction: claim it, send its oldest events, wait for Kafka, mark the confirmed prefix. */
     private boolean round() {
-        KafkaProducer<byte[], byte[]> kafka = producer();
+        Producer<byte[], byte[]> kafka = producer();
         if (!topicsReady) {
-            topics.ensure(EventCatalog.TOPICS);
+            topics.accept(EventCatalog.TOPICS);
             topicsReady = true;
         }
         Outcome outcome = transactions.execute(status -> {
@@ -172,7 +183,7 @@ class OutboxRelay implements SmartLifecycle {
             long sentBefore = store.lastSent(lane.get());
             long last = events.getLast().position();
             apart.executeWithoutResult(inner -> store.recordSent(lane.get(), last, now));
-            return publish(kafka, events, sentBefore);
+            return publish(kafka, lane.get(), events, sentBefore);
         });
         if (outcome == null || outcome == Outcome.NOTHING) {
             return false;
@@ -190,9 +201,10 @@ class OutboxRelay implements SmartLifecycle {
     /**
      * Sends the events in order, waits for each confirmation, and marks published the prefix Kafka confirmed. It stops
      * sending at the first event the producer refuses at once (no metadata within its blocking limit): the rest of the
-     * lane waits for a later round, so a round never blocks once per event while Kafka is away.
+     * lane waits for a later round, so a round never blocks once per event while Kafka is away. When the first event
+     * that failed was refused for good (a record Kafka will never take), the lane stops with it (ADR 137).
      */
-    private Outcome publish(KafkaProducer<byte[], byte[]> kafka, List<Pending> events, long sentBefore) {
+    private Outcome publish(Producer<byte[], byte[]> kafka, int lane, List<Pending> events, long sentBefore) {
         List<Future<RecordMetadata>> sent = new ArrayList<>(events.size());
         List<Span> spans = new ArrayList<>(events.size());
         // The round's wait is counted from its first send, the earliest instant any of its sends can time out from, so
@@ -223,6 +235,14 @@ class OutboxRelay implements SmartLifecycle {
             } catch (Exception failed) {
                 if (missing == null) {
                     missing = new IllegalStateException(failed.getClass().getSimpleName() + ": " + failed.getMessage());
+                    Throwable cause = failed instanceof ExecutionException wrapped && wrapped.getCause() != null
+                            ? wrapped.getCause() : failed;
+                    if (refusedForGood(cause) && store.stopLane(lane, event.eventId(),
+                            cause.getClass().getSimpleName() + ": " + cause.getMessage(), clock.instant())) {
+                        log.error("Kafka refused event {} of lane {} for good ({}): the lane is stopped until the cause "
+                                + "is fixed and its stop cleared (ADR 137)", event.eventId(), lane,
+                                cause.getClass().getSimpleName());
+                    }
                 }
                 if (span != null) {
                     span.error(failed);
@@ -252,6 +272,18 @@ class OutboxRelay implements SmartLifecycle {
     }
 
     /** The producer span's context when there is one, so the consumer's span hangs from it; the event's own otherwise. */
+    /**
+     * Whether Kafka refused this one record for good: it is too large, or not a valid record. Errors that may pass
+     * (retriable ones, timeouts) and errors of the whole topic or connection (authorization, an unknown topic) leave the
+     * lane to try again, since they hold back every later event too.
+     */
+    private static boolean refusedForGood(Throwable cause) {
+        return cause instanceof org.apache.kafka.common.errors.RecordTooLargeException
+                || cause instanceof org.apache.kafka.common.errors.RecordBatchTooLargeException
+                || cause instanceof org.apache.kafka.common.InvalidRecordException
+                || cause instanceof org.apache.kafka.common.errors.SerializationException;
+    }
+
     /** Whether the producer failed the send before it left: its future is already done, with an error. */
     private static boolean refusedAtOnce(Future<RecordMetadata> future) {
         if (!future.isDone()) {
@@ -329,6 +361,7 @@ class OutboxRelay implements SmartLifecycle {
         Status status = store.status();
         pending.set(status.pending());
         oldestPending.set(status.oldestPendingAt());
+        stoppedLanes.set(store.stoppedLanes());
     }
 
     private double oldestAgeSeconds() {
@@ -336,12 +369,12 @@ class OutboxRelay implements SmartLifecycle {
         return oldest == null ? 0 : Math.max(0, Duration.between(oldest, clock.instant()).toMillis() / 1000.0);
     }
 
-    private KafkaProducer<byte[], byte[]> producer() {
-        KafkaProducer<byte[], byte[]> current = producer.get();
+    private Producer<byte[], byte[]> producer() {
+        Producer<byte[], byte[]> current = producer.get();
         if (current != null) {
             return current;
         }
-        KafkaProducer<byte[], byte[]> created = settings.newProducer();
+        Producer<byte[], byte[]> created = producers.get();
         if (!producer.compareAndSet(null, created)) {
             created.close(Duration.ZERO);
             return producer.get();
@@ -350,7 +383,7 @@ class OutboxRelay implements SmartLifecycle {
     }
 
     private void closeProducer() {
-        KafkaProducer<byte[], byte[]> current = producer.getAndSet(null);
+        Producer<byte[], byte[]> current = producer.getAndSet(null);
         if (current != null) {
             try {
                 current.close(settings.closeLimit());

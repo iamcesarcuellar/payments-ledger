@@ -61,6 +61,10 @@ public final class Jobs {
         WebhookJobs.sendDue(TestApplication.context());
     }
 
+    public static void purgeSessions() {
+        TestApplication.bean(com.iamcesarcuellar.ledger.identity.jobs.SessionPurge.class).purge();
+    }
+
     public static void purgeIdempotencyKeys() {
         TestApplication.bean(IdempotencyKeyPurge.class).purge();
     }

@@ -82,7 +82,10 @@ public class PayoutsMetrics {
         });
     }
 
-    /** A file sent to the bank: acknowledged, refused or not answered (and then sent again). */
+    /**
+     * A file sent to the bank: acknowledged, refused, not answered, or failed with an error of the worker's own (the last
+     * three are sent again).
+     */
     public void fileSent(String outcome, int attempt) {
         Counter.builder("ledger.payouts.bank.files.sent")
                 .description("Batch files sent to the bank, by outcome")

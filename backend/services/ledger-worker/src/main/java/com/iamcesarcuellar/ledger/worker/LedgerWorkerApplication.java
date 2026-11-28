@@ -20,6 +20,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
         scanBasePackages = {
             "com.iamcesarcuellar.ledger.common",
             "com.iamcesarcuellar.ledger.worker",
+            "com.iamcesarcuellar.ledger.identity.jobs",
             "com.iamcesarcuellar.ledger.ledger.jobs",
             "com.iamcesarcuellar.ledger.ledger.projection",
             "com.iamcesarcuellar.ledger.accounts.internal",

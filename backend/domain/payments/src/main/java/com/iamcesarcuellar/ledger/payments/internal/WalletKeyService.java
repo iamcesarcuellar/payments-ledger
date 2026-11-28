@@ -103,6 +103,9 @@ public class WalletKeyService {
             throw CommonProblems.invalidRequest(List.of(new InvalidField("#/value", "Null",
                     "The ledger writes the value of a " + type.code() + " key itself.")));
         }
+        // The key's type and value are checked before the rail is asked anything: a key the ledger refuses is refused as
+        // such, whether or not the rail answers the enrollment.
+        String value = value(type, typedValue, wallet);
         String participantId = participants.ensureEnrolled(organizationId);
         boolean merchant = wallet.holderKind() == HolderKind.MERCHANT;
         PendingKey pending = transactions.execute(status -> {
@@ -115,22 +118,22 @@ public class WalletKeyService {
                 }
                 return new PendingKey(own.get(), participantId, wallet.accountCode(), wallet.holderName(), merchant);
             }
-            String value = value(type, typedValue, wallet);
+            String candidate = value;
             for (int attempt = 0; attempt < 5; attempt++) {
                 Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-                WalletKey key = new WalletKey(Ids.newId(now), organizationId, walletId, type, value, KeyStatus.PENDING,
-                        requestKey, now, active.actorId(), null, null, null, null, null, null);
+                WalletKey key = new WalletKey(Ids.newId(now), organizationId, walletId, type, candidate,
+                        KeyStatus.PENDING, requestKey, now, active.actorId(), null, null, null, null, null, null);
                 if (keys.insertPending(key)) {
                     return new PendingKey(key, participantId, wallet.accountCode(), wallet.holderName(), merchant);
                 }
                 if (type != KeyType.ALPHANUMERIC && type != KeyType.MERCHANT_CODE) {
-                    WalletKey taken = keys.findLive(organizationId, type, value).orElse(null);
+                    WalletKey taken = keys.findLive(organizationId, type, candidate).orElse(null);
                     if (taken != null && taken.walletId().equals(walletId) && taken.status() == KeyStatus.PENDING) {
                         throw PaymentsProblems.keyRegistrationInProgress(taken.id());
                     }
                     throw PaymentsProblems.keyAlreadyRegistered(type, taken == null ? null : taken.walletId());
                 }
-                value = value(type, null, wallet);
+                candidate = value(type, null, wallet);
             }
             throw new IllegalStateException("No free " + type.code() + " value after five attempts");
         });

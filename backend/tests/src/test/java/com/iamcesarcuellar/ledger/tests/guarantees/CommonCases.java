@@ -19,6 +19,8 @@ final class CommonCases {
     /** An event of version 7 that no row has. */
     private static final String UNPUBLISHED = "'019b0000-0000-7000-8000-0000000e0001'";
     private static final String UNPUBLISHED_EVENT = "event_id = " + UNPUBLISHED;
+    /** The event a stopped lane names. */
+    private static final String LANE_EVENT = "'019b0000-0000-7000-8000-0000000e0002'";
     /** An identifier of version 4, which carries no instant. */
     private static final String VERSION_4 = "'6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b'";
     /** An identifier whose version digit says 7 but whose variant is not RFC 9562's, so it has no version. */
@@ -223,6 +225,24 @@ final class CommonCases {
                 Case.violates("common.outbox.outbox_no_truncate", "the outbox truncated")
                         .truncate("common.outbox").state("23001").saying("common.outbox is never truncated"),
 
+                Case.violates("common.outbox_lanes.outbox_lanes_stopped", "a lane stopped by no event")
+                        .update("common.outbox_lanes", "lane = 3", "stopped_at = now(), stopped_reason = 'refused'"),
+                Case.violates("common.outbox_lanes.outbox_lanes_stopped", "a lane stopped with no reason")
+                        .update("common.outbox_lanes", "lane = 3", "stopped_at = now(), stopped_by_event = " + LANE_EVENT),
+                Case.accepts("common.outbox_lanes.outbox_lanes_stopped", "a lane stopped, then cleared")
+                        .update("common.outbox_lanes", "lane = 3", "stopped_at = now(), stopped_by_event = "
+                                + LANE_EVENT + ", stopped_reason = 'RecordTooLargeException: too large'")
+                        .update("common.outbox_lanes", "lane = 3",
+                                "stopped_at = NULL, stopped_by_event = NULL, stopped_reason = NULL"),
+                Case.violates("common.outbox_lanes.outbox_lanes_stopped_reason_length", "an empty reason")
+                        .update("common.outbox_lanes", "lane = 3", "stopped_at = now(), stopped_by_event = "
+                                + LANE_EVENT + ", stopped_reason = ''"),
+                Case.violates("common.outbox_lanes.outbox_lanes_stopped_reason_length", "a reason of 501 characters")
+                        .update("common.outbox_lanes", "lane = 3", "stopped_at = now(), stopped_by_event = "
+                                + LANE_EVENT + ", stopped_reason = repeat('r', 501)"),
+                Case.accepts("common.outbox_lanes.outbox_lanes_stopped_reason_length", "a reason of 500 characters")
+                        .update("common.outbox_lanes", "lane = 3", "stopped_at = now(), stopped_by_event = "
+                                + LANE_EVENT + ", stopped_reason = repeat('r', 500)"),
                 Case.violates("common.outbox_lanes.outbox_lanes_range", "a ninth lane")
                         .update("common.outbox_lanes", "lane = 7", "lane = 8"),
                 Case.violates("common.outbox_lanes.outbox_lanes_range", "a lane below zero")

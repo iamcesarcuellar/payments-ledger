@@ -122,7 +122,7 @@ public class ResolutionService {
         return Observation.createNotStarted("ledger.reconciliation.approve", observations)
                 .contextualName("approve an adjustment")
                 .observe(() -> {
-                    Participant participant = lockOrganization(active);
+                    Participant participant = lockOrganizationOf(active);
                     Resolution resolution = pendingResolution(active, resolutionId);
                     if (samePerson(active, resolution.proposedBy())) {
                         throw ReconciliationProblems.ownProposal(resolution.id());
@@ -158,7 +158,7 @@ public class ResolutionService {
     @Transactional
     public Resolution reject(ActiveOrganization active, UUID resolutionId, String note) {
         active.require(Permission.RECONCILIATION_APPROVE);
-        Participant participant = lockOrganization(active);
+        Participant participant = lockOrganizationOf(active);
         Resolution resolution = pendingResolution(active, resolutionId);
         if (samePerson(active, resolution.proposedBy())) {
             throw ReconciliationProblems.ownProposal(resolution.id());
@@ -189,7 +189,7 @@ public class ResolutionService {
     @Transactional
     public Resolution withdraw(ActiveOrganization active, UUID resolutionId) {
         active.require(Permission.RECONCILIATION_RESOLVE);
-        Participant participant = lockOrganization(active);
+        Participant participant = lockOrganizationOf(active);
         Resolution resolution = pendingResolution(active, resolutionId);
         if (!resolution.proposedBy().equals(active.actorId())) {
             throw ReconciliationProblems.notTheProposer(resolution.id());
@@ -224,6 +224,14 @@ public class ResolutionService {
 
     private Participant lockOrganization(ActiveOrganization active) {
         return participants.lock(active.organizationId()).orElseThrow(ReconciliationProblems::differenceNotFound);
+    }
+
+    /**
+     * The same lock, for a decision on an adjustment: an organization that was never reconciled has no adjustment, so
+     * the one asked for is not found.
+     */
+    private Participant lockOrganizationOf(ActiveOrganization active) {
+        return participants.lock(active.organizationId()).orElseThrow(ReconciliationProblems::resolutionNotFound);
     }
 
     private Resolution pendingResolution(ActiveOrganization active, UUID resolutionId) {

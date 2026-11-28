@@ -46,6 +46,13 @@ public interface Holds {
      */
     Hold release(UUID organizationId, UUID holdId, UUID releasedBy);
 
+    /**
+     * Releases the hold if it is still active, and answers whether this call released it; a hold that ended otherwise
+     * (released, captured or expired) is left as it is and answers false. It refuses nothing that way, so a caller
+     * inside a larger transaction can go on: a refusal inside it would mark the whole transaction for rollback.
+     */
+    boolean releaseIfActive(UUID organizationId, UUID holdId, UUID releasedBy);
+
     /** The hold as it is now, read without a lock: a caller that must resolve it locks it through the calls above. */
     Optional<Hold> find(UUID organizationId, UUID holdId);
 }

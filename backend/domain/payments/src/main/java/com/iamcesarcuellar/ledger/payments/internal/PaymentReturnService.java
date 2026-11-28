@@ -4,7 +4,6 @@ import com.iamcesarcuellar.ledger.accounts.AccountPurpose;
 import com.iamcesarcuellar.ledger.accounts.SystemAccounts;
 import com.iamcesarcuellar.ledger.common.ids.Actors;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
-import com.iamcesarcuellar.ledger.common.problem.ApiProblem;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.ledger.Entry;
@@ -12,8 +11,6 @@ import com.iamcesarcuellar.ledger.ledger.EntryKind;
 import com.iamcesarcuellar.ledger.ledger.Hold;
 import com.iamcesarcuellar.ledger.ledger.HoldCapture;
 import com.iamcesarcuellar.ledger.ledger.HoldDestination;
-import com.iamcesarcuellar.ledger.ledger.HoldProblems;
-import com.iamcesarcuellar.ledger.ledger.HoldStatus;
 import com.iamcesarcuellar.ledger.ledger.Holds;
 import com.iamcesarcuellar.ledger.ledger.Ledger;
 import com.iamcesarcuellar.ledger.ledger.NewEntry;
@@ -169,20 +166,12 @@ public class PaymentReturnService {
 
     /**
      * Lets the payment's release schedule go when it still keeps the net apart, in the transaction that sets the net
-     * apart for the return. A hold that expired meanwhile (its date came, and the worker took it first) is left as it is.
+     * apart for the return. A hold that expired meanwhile (its date came, and the worker took it first) is left as it is,
+     * and the release says so rather than refusing: a refusal here would roll the return's whole transaction back.
      */
     private void releaseSchedule(UUID organizationId, UUID holdId, UUID releasedBy) {
-        Hold schedule = holds.find(organizationId, holdId).orElseThrow();
-        if (schedule.status() != HoldStatus.ACTIVE) {
-            return;
-        }
-        try {
-            holds.release(organizationId, holdId, releasedBy);
+        if (holds.releaseIfActive(organizationId, holdId, releasedBy)) {
             metrics.releaseHold("released_by_return");
-        } catch (ApiProblem expiredMeanwhile) {
-            if (!HoldProblems.HOLD_NOT_ACTIVE.equals(expiredMeanwhile.slug())) {
-                throw expiredMeanwhile;
-            }
         }
     }
 

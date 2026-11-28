@@ -17,6 +17,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 
 /**
@@ -57,7 +58,12 @@ public class SecurityConfiguration {
     SecurityFilterChain apiSecurity(HttpSecurity http, List<CredentialResolver> credentialResolvers,
             CsrfTokenRepository csrfTokenRepository, ProblemSecurityHandlers problems, MeterRegistry meters) throws Exception {
         http
+                // The CSRF token changes when a session begins or ends, where signing in and out set it (ADR 139). Each
+                // request authenticates again, since no HTTP session exists, and Spring's own strategy took every request
+                // for a new sign-in and replaced the token in every answer: a write of the session built while another
+                // answer was on its way went out with a token its cookie no longer had.
                 .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository)
+                        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                         .ignoringRequestMatchers(BearerRequests::matches))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)

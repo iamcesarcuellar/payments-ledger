@@ -28,6 +28,7 @@ class RelayConfiguration {
     OutboxRelay outboxRelay(OutboxStore store, RelaySettings settings, TopicDeclarations topics,
             PlatformTransactionManager transactionManager, JdbcClient jdbc, ObjectProvider<Tracer> tracer,
             ObjectProvider<Propagator> propagator, MeterRegistry meters, Clock clock) {
-        return new OutboxRelay(store, settings, topics, transactionManager, jdbc, tracer, propagator, meters, clock);
+        return new OutboxRelay(store, settings, settings::newProducer, topics::ensure, transactionManager, jdbc, tracer,
+                propagator, meters, clock);
     }
 }

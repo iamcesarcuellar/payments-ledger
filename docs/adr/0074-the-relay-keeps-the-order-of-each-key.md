@@ -1,6 +1,6 @@
 # 74. The relay keeps each key's order: lanes held while published, the confirmed prefix marked
 
-- Status: accepted; amended by [ADR 87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md)
+- Status: accepted; amended by [ADR 87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md) and [ADR 137](0137-a-lane-stops-at-an-event-refused-for-good.md)
 - Date: 2026-11-27
 
 ## Context

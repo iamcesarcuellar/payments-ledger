@@ -1,13 +1,13 @@
 # 62. Files through the bank's outbox, read by cursor, and a status query; not notices from the bank
 
-- Status: accepted
+- Status: accepted; amended by [ADR 138](0138-the-workers-jobs-take-one-item-at-a-time.md)
 - Date: 2026-11-26
 
 ## Context
 
 A batch goes to the bank as a file; the bank answers, a day later, with files of its own: a status report per batch and
-notices of payouts it returns after paying. The ledger must send each batch until the bank has it, take every answer
-exactly once, survive a crash between taking a file and applying it, and recover an answer the bank never published.
+notices of payouts it returns after paying. The ledger must send each batch until the bank has it, apply every answer
+once, survive a crash between taking a file and applying it, and recover an answer the bank never published.
 
 ## Considered options
 

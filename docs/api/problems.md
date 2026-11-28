@@ -155,7 +155,10 @@ The body was read but some fields break their constraints. The `errors` member l
 (an account code must be its parent's code, a dot and 1 to 12 letters or digits), `NotNull` on
 `currency` (a posting account needs one) and `Null` on `currency` or `balanceConstraint` (a group
 has neither). The destinations of a capture add `NotHeldAccount` (captured money goes to another account
-than the held one) and `Unique` (each destination account appears once).
+than the held one) and `Unique` (each destination account appears once). Prices add `NotAboveMaximum` on
+`minimumAmount` (a fee's minimum above its maximum) and `AssertTrue` on `enabled` (a release delay switched
+off for the organization as a whole). Any text that carries the character U+0000, which the database cannot
+keep, is refused with the code `Characters` at its pointer, before anything runs.
 
 ### malformed-request
 
@@ -165,7 +168,8 @@ The body is empty, is not JSON, or has a value of the wrong type (an unknown rol
 
 A query or path parameter is missing, has the wrong type (an identifier that is not a UUID), is out
 of range (a `limit` above 200) or is not one of its documented codes. The `parameter` member names it.
-A list cursor that was not returned by the API is refused the same way.
+A list cursor that was not returned by the API is refused the same way, and so is a query parameter whose
+name or value carries the character U+0000.
 
 ### idempotency-key-required
 
@@ -200,7 +204,8 @@ The email or the password is wrong. The answer does not say which.
 ### csrf-token-invalid
 
 Writes from a browser must echo the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header. Fetch
-`GET /api/v1/auth/csrf` to obtain the cookie.
+`GET /api/v1/auth/csrf` to obtain the cookie. The token lasts as long as the session: signing in sets a new one and
+signing out clears it.
 
 ### access-denied
 

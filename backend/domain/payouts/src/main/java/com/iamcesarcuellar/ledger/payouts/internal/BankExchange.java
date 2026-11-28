@@ -40,6 +40,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li><b>Ask.</b> About a batch sent a while ago and still unanswered, the worker asks the bank; a report the bank
  *       held back is published then, and the next reading of the outbox takes it.</li>
  * </ol>
+ *
+ * <p>Each step takes its batches, organizations or files one at a time (ADR 138): one that fails with an error of its
+ * own is logged and left for the next exchange, and the step goes on with the next one.
  */
 @Service
 public class BankExchange {
@@ -75,12 +78,23 @@ public class BankExchange {
         this.clock = clock;
     }
 
-    /** Step 1: sends every batch the bank has not acknowledged yet. */
+    /**
+     * Step 1: sends every batch the bank has not acknowledged yet, those never tried first. A batch whose sending fails
+     * with an error of its own is recorded as an attempt like one the bank refused, so it goes behind the others.
+     */
     public void send(int limit) {
         for (Batch batch : batches.unsent(limit)) {
-            Observation.createNotStarted("ledger.payouts.batch.send", observations)
-                    .contextualName("send payout batch")
-                    .observe(() -> sendOne(batch));
+            try {
+                Observation.createNotStarted("ledger.payouts.batch.send", observations)
+                        .contextualName("send payout batch")
+                        .observe(() -> sendOne(batch));
+            } catch (RuntimeException failed) {
+                log.error("Batch {} of organization {} could not be sent: {}", batch.number(), batch.organizationId(),
+                        failed.toString());
+                transactions.executeWithoutResult(status -> batches.attempted(batch.id(),
+                        "failed: the worker could not send the file", now()));
+                metrics.fileSent("failed", batch.sendAttempts() + 1);
+            }
         }
     }
 
@@ -123,9 +137,14 @@ public class BankExchange {
     /** Step 2: takes from each organization's outbox the files after its cursor. */
     public void take(int limit) {
         for (Cursor cursor : files.cursors()) {
-            Observation.createNotStarted("ledger.payouts.bank.take", observations)
-                    .contextualName("take bank files")
-                    .observe(() -> takeFor(cursor, limit));
+            try {
+                Observation.createNotStarted("ledger.payouts.bank.take", observations)
+                        .contextualName("take bank files")
+                        .observe(() -> takeFor(cursor, limit));
+            } catch (RuntimeException failed) {
+                log.error("The bank's outbox of organization {} could not be read this time: {}", cursor.organizationId(),
+                        failed.toString());
+            }
         }
     }
 
@@ -166,10 +185,14 @@ public class BankExchange {
         Set<java.util.UUID> organizations = new HashSet<>();
         for (BankFile file : files.pending(limit)) {
             organizations.add(file.organizationId());
-            Observation.createNotStarted("ledger.payouts.bank.apply", observations)
-                    .contextualName("apply bank file")
-                    .lowCardinalityKeyValue("file.type", file.fileType())
-                    .observe(() -> applyOne(file));
+            try {
+                Observation.createNotStarted("ledger.payouts.bank.apply", observations)
+                        .contextualName("apply bank file")
+                        .lowCardinalityKeyValue("file.type", file.fileType())
+                        .observe(() -> applyOne(file));
+            } catch (RuntimeException failed) {
+                log.error("The bank's file {} could not be applied this time: {}", file.bankFileId(), failed.toString());
+            }
         }
         for (java.util.UUID organizationId : organizations) {
             for (java.util.UUID batchId : batches.sentOf(organizationId)) {
@@ -232,12 +255,17 @@ public class BankExchange {
     public void ask(int limit) {
         Instant now = clock.instant();
         for (Batch batch : batches.unanswered(now.minus(properties.statusWait()), now.minus(properties.statusInterval()), limit)) {
-            BatchState state = bank.batchState(batch.participantId(), batch.messageId());
-            metrics.statusQueried(state.state().name().toLowerCase(Locale.ROOT), state.recovered());
-            transactions.executeWithoutResult(status -> batches.queried(batch.id(), now()));
-            if (state.recovered()) {
-                log.info("The bank published the report of batch {} of organization {} when asked", batch.number(),
-                        batch.organizationId());
+            try {
+                BatchState state = bank.batchState(batch.participantId(), batch.messageId());
+                metrics.statusQueried(state.state().name().toLowerCase(Locale.ROOT), state.recovered());
+                transactions.executeWithoutResult(status -> batches.queried(batch.id(), now()));
+                if (state.recovered()) {
+                    log.info("The bank published the report of batch {} of organization {} when asked", batch.number(),
+                            batch.organizationId());
+                }
+            } catch (RuntimeException failed) {
+                log.error("The bank could not be asked about batch {} of organization {} this time: {}", batch.number(),
+                        batch.organizationId(), failed.toString());
             }
         }
     }

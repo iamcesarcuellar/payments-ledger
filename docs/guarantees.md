@@ -8,7 +8,7 @@ Besides these, every table is tried by table: each required column left empty, i
 | --- | --- | --- | --- |
 | accounts | 5 | 50 | 75 |
 | bank | 9 | 47 | 78 |
-| common | 11 | 49 | 83 |
+| common | 11 | 51 | 89 |
 | identity | 5 | 27 | 47 |
 | ledger | 11 | 98 | 178 |
 | payments | 5 | 81 | 140 |
@@ -289,6 +289,8 @@ Besides these, every table is tried by table: each required column left empty, i
 | Rule | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `outbox_lanes_range` | check | `CHECK (((lane >= 0) AND (lane <= 7)))` | 3 |
+| `outbox_lanes_stopped` | check | `CHECK ((((stopped_at IS NULL) = (stopped_by_event IS NULL)) AND ((stopped_at IS NULL) = (stopped_reason IS NULL))))` | 3 |
+| `outbox_lanes_stopped_reason_length` | check | `CHECK (((char_length(stopped_reason) >= 1) AND (char_length(stopped_reason) <= 500)))` | 3 |
 
 ### common.outbox_sent
 

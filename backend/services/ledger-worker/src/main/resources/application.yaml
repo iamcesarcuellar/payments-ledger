@@ -68,6 +68,13 @@ ledger:
       # Expired idempotency keys are deleted here, never by the API (ADR 24).
       enabled: true
       interval: PT5M
+  identity:
+    sessions:
+      purge:
+        # Sessions are deleted here a week after they expired or were revoked, never by the API (ADR 136).
+        enabled: true
+        interval: PT1H
+        retention: P7D
   payments:
     jobs:
       # The worker asks the rail about accepted payments whose confirmation did not arrive, returns and refunds it did not

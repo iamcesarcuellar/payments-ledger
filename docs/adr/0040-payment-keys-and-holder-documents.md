@@ -1,6 +1,6 @@
 # 40. Payment keys live in the ledger and in the rail's directory, or in neither; holders carry their document
 
-- Status: accepted
+- Status: accepted; amended by [ADR 138](0138-the-workers-jobs-take-one-item-at-a-time.md)
 - Date: 2026-11-26
 
 ## Context

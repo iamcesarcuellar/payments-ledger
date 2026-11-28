@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.common.problem;
 
+import com.iamcesarcuellar.ledger.common.text.StorableText;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +51,13 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof StorableText.Refused refused) {
+                ProblemDetail invalid = CommonProblems.invalidRequest(List.of(
+                        new InvalidField(refused.pointer(), StorableText.CODE, StorableText.RULE))).getBody();
+                return handleExceptionInternal(ex, invalid, headers, HttpStatus.BAD_REQUEST, request);
+            }
+        }
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST, "The request body is missing or is not valid JSON.");
         problem.setType(ProblemTypes.of(ProblemTypes.MALFORMED_REQUEST));

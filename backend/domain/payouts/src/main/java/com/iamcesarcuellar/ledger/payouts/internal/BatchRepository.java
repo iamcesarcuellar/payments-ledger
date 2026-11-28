@@ -156,9 +156,12 @@ public class BatchRepository {
         return statement.query(MAPPER).list();
     }
 
-    /** Batches whose file the bank has not acknowledged yet, oldest first. */
+    /**
+     * Batches whose file the bank has not acknowledged yet: those never tried first, then the one tried longest ago, so
+     * that batches the bank keeps refusing never hold back a newer one.
+     */
     public List<Batch> unsent(int limit) {
-        return jdbc.sql(SELECT + "WHERE status = 'closed' ORDER BY id LIMIT :limit")
+        return jdbc.sql(SELECT + "WHERE status = 'closed' ORDER BY last_attempt_at NULLS FIRST, id LIMIT :limit")
                 .param("limit", limit)
                 .query(MAPPER)
                 .list();

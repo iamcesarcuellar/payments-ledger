@@ -218,14 +218,33 @@ public class HoldingService implements Holds {
             if (hold.status() != HoldStatus.ACTIVE) {
                 throw HoldProblems.holdNotActive(hold.id(), hold.status());
             }
-            Instant now = instantAfter(hold.createdAt());
-            balances.lockInPlace(organizationId, List.of(hold.accountId()));
-            balances.addInPlace(hold.accountId(), 0, 0, -hold.amount(), now);
-            Hold resolved = holds.markReleased(hold.id(), now, releasedBy);
-            events.hold(resolved);
-            metrics.holdResolved(HoldStatus.RELEASED, hold.origin());
-            return resolved;
+            return released(organizationId, hold, releasedBy);
         });
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean releaseIfActive(UUID organizationId, UUID holdId, UUID releasedBy) {
+        if (releasedBy == null) {
+            throw new IllegalArgumentException("A hold is released by someone");
+        }
+        Hold hold = holds.lockForUpdate(organizationId, holdId).orElseThrow(HoldProblems::holdNotFound);
+        if (hold.status() != HoldStatus.ACTIVE) {
+            return false;
+        }
+        released(organizationId, hold, releasedBy);
+        return true;
+    }
+
+    /** Releases an active hold, already locked: its amount is available again. */
+    private Hold released(UUID organizationId, Hold hold, UUID releasedBy) {
+        Instant now = instantAfter(hold.createdAt());
+        balances.lockInPlace(organizationId, List.of(hold.accountId()));
+        balances.addInPlace(hold.accountId(), 0, 0, -hold.amount(), now);
+        Hold resolved = holds.markReleased(hold.id(), now, releasedBy);
+        events.hold(resolved);
+        metrics.holdResolved(HoldStatus.RELEASED, hold.origin());
+        return resolved;
     }
 
     @Override

@@ -11,6 +11,8 @@ import com.iamcesarcuellar.ledger.payments.rail.InstantPaymentRail.KeyRegistrati
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.time.Clock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 
@@ -20,6 +22,8 @@ import org.springframework.scheduling.annotation.Scheduled;
  * cancelling is taken out of it and cancelled. Either way it ends in neither place, as its owner last asked.
  */
 class KeyRegistrationJanitor {
+
+    private static final Logger log = LoggerFactory.getLogger(KeyRegistrationJanitor.class);
 
     private final KeyRepository keys;
     private final WalletKeyService service;
@@ -50,17 +54,27 @@ class KeyRegistrationJanitor {
                 .contextualName("settle unfinished keys")
                 .observe(() -> {
                     for (WalletKey key : keys.unsettled(clock.instant().minus(properties.keyWait()), batchSize)) {
-                        String participantId = participants.participantOf(key.organizationId()).orElse(null);
-                        if (participantId == null
-                                || rail.cancelKey(participantId, key.type(), key.value()).result() != KeyRegistration.Result.DONE) {
-                            continue;
-                        }
-                        if (key.status() == KeyStatus.PENDING) {
-                            service.refuseUnanswered(key);
-                        } else {
-                            service.finishCancelling(key);
+                        try {
+                            settle(key);
+                        } catch (RuntimeException failed) {
+                            // One key at a time (ADR 138): the next run tries it again, and the keys after it go on.
+                            log.error("Key {} of organization {} could not be settled this time: {}", key.id(),
+                                    key.organizationId(), failed.toString());
                         }
                     }
                 });
+    }
+
+    private void settle(WalletKey key) {
+        String participantId = participants.participantOf(key.organizationId()).orElse(null);
+        if (participantId == null
+                || rail.cancelKey(participantId, key.type(), key.value()).result() != KeyRegistration.Result.DONE) {
+            return;
+        }
+        if (key.status() == KeyStatus.PENDING) {
+            service.refuseUnanswered(key);
+        } else {
+            service.finishCancelling(key);
+        }
     }
 }

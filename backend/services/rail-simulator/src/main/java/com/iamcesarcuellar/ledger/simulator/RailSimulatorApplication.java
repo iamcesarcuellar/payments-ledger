@@ -11,11 +11,12 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * once; and a simulated bank that pays the ledger's payouts in batches answered when its business day closes
  * (ADR 63, 67). It never connects to a real rail, bank, clearing house or institution, and every piece of its data
  * is synthetic (ADR 34). It shares no domain code and no table with the ledger: of the common module it takes only
- * the problem types and the telemetry, and the two talk over HTTP alone.
+ * the problem types, the guard on the text of requests and the telemetry, and the two talk over HTTP alone.
  */
 @SpringBootApplication(scanBasePackages = {
     "com.iamcesarcuellar.ledger.simulator",
     "com.iamcesarcuellar.ledger.common.problem",
+    "com.iamcesarcuellar.ledger.common.text",
     "com.iamcesarcuellar.ledger.common.telemetry"
 })
 @EnableConfigurationProperties(SimulatorProperties.class)
