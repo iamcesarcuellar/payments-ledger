@@ -1,0 +1,13 @@
+# Incompatible changes to versions of events that main has, declared on purpose (ADR 142). make test-contracts compares
+# the schemas of a branch with main's and accepts an incompatible change only under a path listed here: the schema's file
+# and the pointer within it. Each path has a comment above it that says why. Any other incompatible change needs a new
+# version of its type.
+
+# The adjustment's fields were renamed from resolutionId and cancelledResolutionId to adjustmentId and
+# cancelledAdjustmentId before version 1 of these bodies was frozen, when nothing consumed them outside this repository
+# (ADR 140).
+bodies.v1.json/$defs/differenceClosed
+bodies.v1.json/$defs/adjustmentProposed
+bodies.v1.json/$defs/adjustmentApproved
+bodies.v1.json/$defs/adjustmentRejected
+bodies.v1.json/$defs/adjustmentWithdrawn

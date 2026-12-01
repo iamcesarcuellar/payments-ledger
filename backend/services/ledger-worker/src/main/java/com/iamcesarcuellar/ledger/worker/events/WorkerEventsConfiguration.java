@@ -109,7 +109,16 @@ class WorkerEventsConfiguration {
                     }
                 },
                 null);
-        return new ConsumerRuntime(List.of(movements, deliveries, clearing), settings, processor, mapper, clock);
+        List<ConsumerDefinition> all = List.of(movements, deliveries, clearing);
+        List<String> unknown = settings.names().stream()
+                .filter(name -> all.stream().noneMatch(definition -> definition.name().equals(name))).toList();
+        if (!unknown.isEmpty()) {
+            throw new IllegalStateException("ledger.events.consumers.names names consumers the worker does not have: "
+                    + unknown + "; it has " + all.stream().map(ConsumerDefinition::name).toList());
+        }
+        // A worker may run some of the consumers only (ADR 144): each group then lives in the instances that run it.
+        return new ConsumerRuntime(all.stream().filter(definition -> settings.runs(definition.name())).toList(), settings,
+                processor, mapper, clock);
     }
 
     @Bean

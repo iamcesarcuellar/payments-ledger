@@ -37,6 +37,9 @@ management:
           include: readinessState,db
 
 springdoc:
+  # The document's members in the order of their names: the same document on every instance and at every start, as
+  # docs/api/openapi.json keeps it (ADR 142).
+  writer-with-order-by-keys: true
   api-docs:
     enabled: true
     path: /api/v1/openapi

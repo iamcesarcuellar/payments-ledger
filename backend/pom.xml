@@ -42,6 +42,10 @@
         <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
         <opentelemetry-instrumentation.version>2.34.0-alpha</opentelemetry-instrumentation.version>
 
+        <!-- Used by the tests module only -->
+        <json-schema-validator.version>3.0.9</json-schema-validator.version>
+        <archunit.version>1.5.1</archunit.version>
+
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     </properties>
@@ -138,6 +142,16 @@
                 <groupId>io.opentelemetry.instrumentation</groupId>
                 <artifactId>opentelemetry-logback-appender-1.0</artifactId>
                 <version>${opentelemetry-instrumentation.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.networknt</groupId>
+                <artifactId>json-schema-validator</artifactId>
+                <version>${json-schema-validator.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit</artifactId>
+                <version>${archunit.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

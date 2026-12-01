@@ -21,6 +21,7 @@ import io.swagger.v3.oas.models.media.UUIDSchema;
 import io.swagger.v3.oas.models.parameters.HeaderParameter;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -70,6 +71,8 @@ public class OpenApiConfiguration {
                                 + "1.2 %). Writes that record money movements require an Idempotency-Key header; other "
                                 + "creations accept one. There is no rate limit yet. The guide is in docs/api.")
                         .license(new License().name("MIT").url("https://opensource.org/license/mit")))
+                // Where it is served from, whatever the host that asked: the same document on every instance (ADR 142).
+                .servers(List.of(new Server().url("/").description("The address this document was read from")))
                 .components(new Components()
                         .addSecuritySchemes(SESSION, new SecurityScheme()
                                 .type(SecurityScheme.Type.APIKEY)

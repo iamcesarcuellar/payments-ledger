@@ -9,6 +9,9 @@ x-base-images:
   postgres: &postgres-image postgres:18.7-alpine3.24
   kafka: &kafka-image apache/kafka:4.4.0
   observability: &observability-image grafana/otel-lgtm:0.41.1
+  # Tools of the tests and checks only, never part of a service.
+  curl: &curl-image curlimages/curl:8.23.0
+  oasdiff: &oasdiff-image tufin/oasdiff:v1.41.0
 
 # Settings shared by the three Java services.
 x-java-environment: &java-environment
@@ -20,6 +23,35 @@ x-java-environment: &java-environment
   # Telemetry leaves the services only while the observability profile is up (make obs-up).
   TELEMETRY_EXPORT_ENABLED: ${LEDGER_TELEMETRY:-false}
   TELEMETRY_OTLP_ENDPOINT: http://observability:4318
+
+# The single Kafka node, in KRaft mode: shared by the development stack and the stack under test.
+x-kafka-environment: &kafka-environment
+  CLUSTER_ID: HHBpBMJJTcO9SAEF6J7h6Q
+  KAFKA_NODE_ID: 1
+  KAFKA_PROCESS_ROLES: broker,controller
+  KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+  KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+  KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+  KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+  KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+  KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+  KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+  KAFKA_LOG_DIRS: /var/lib/kafka/data
+  KAFKA_HEAP_OPTS: -Xms192m -Xmx384m
+
+x-kafka-healthcheck: &kafka-healthcheck
+  test: ["CMD", "nc", "-z", "127.0.0.1", "9092"]
+  interval: 10s
+  timeout: 3s
+  retries: 3
+  start_period: 60s
+  start_interval: 1s
 
 x-java-healthcheck: &java-healthcheck
   test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health/readiness"]
@@ -67,34 +99,12 @@ services:
     restart: "no"
     mem_limit: 768m
     memswap_limit: 768m
-    environment:
-      CLUSTER_ID: HHBpBMJJTcO9SAEF6J7h6Q
-      KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
-      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
-      KAFKA_LOG_DIRS: /var/lib/kafka/data
-      KAFKA_HEAP_OPTS: -Xms192m -Xmx384m
+    environment: *kafka-environment
     volumes:
       - kafka-data:/var/lib/kafka/data
-    healthcheck:
-      test: ["CMD", "nc", "-z", "127.0.0.1", "9092"]
-      interval: 10s
-      timeout: 3s
-      retries: 3
-      start_period: 60s
-      start_interval: 1s
+    # A TCP probe: the broker's port is open. The worker's readiness asks the cluster itself (describeCluster), and the
+    # stack waits for the worker (ADR 143).
+    healthcheck: *kafka-healthcheck
 
   api:
     build:
@@ -158,8 +168,10 @@ services:
         JRE_IMAGE: *java-jre-image
         SERVICE: rail-simulator
     restart: "no"
-    mem_limit: 384m
-    memswap_limit: 384m
+    # Measured under the chaos of make test-stack: 327 MB of 384 with its heap still growing; 60 % of 384 MB of heap and
+    # what a JVM needs beside it do not fit, so it has as much as a worker.
+    mem_limit: 512m
+    memswap_limit: 512m
     # Its state lives in a schema of its own (rail) of the stack's PostgreSQL, which publishes no port (ADR 43).
     depends_on:
       postgres:
@@ -279,15 +291,312 @@ services:
       LEDGER_TEST_DATABASE_PASSWORD: ledger-test-only
     volumes:
       - ./backend:/workspace
-      - maven-repository:/maven
+      # The documents the contracts are checked against: problems, the OpenAPI document and the events' schemas.
+      - ./docs:/docs:ro
+      - ${LEDGER_MAVEN_CACHE:-maven-repository}:/maven
     networks: [tests]
     command: ["sh", "-c", "echo 'The tests run through make test and its sets (docs/testing.md).'"]
+
+  # The full stack under test (make test-stack, ADR 143): the images of the development stack, run again as other
+  # containers with a database, a Kafka and a volume of their own, on a network of their own where they answer to the
+  # development names (postgres, kafka, api, simulator, worker, web). Nothing is published on the host; the runners of
+  # the tests join that network. Two API instances relay the outbox at once, and each consumer of events runs in a
+  # worker of its own, so that each can be killed alone (ADR 144). make test-stack creates it and removes it.
+  stack-database:
+    image: *postgres-image
+    profiles: ["stack"]
+    restart: "no"
+    # Its data, in memory, count against this limit together with the server's own memory and that of every connection.
+    mem_limit: 2560m
+    memswap_limit: 2560m
+    shm_size: 256m
+    environment:
+      POSTGRES_DB: ledger
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger-local-only}
+      TZ: UTC
+      PGTZ: UTC
+    # Its data live in memory and vanish with the container; ledger.environment marks it as the stack under test, and the
+    # tests that write in it by SQL refuse any other server. A commit waits for its WAL, as in the development database:
+    # a server process that dies (killed by the chaos or by the kernel) must not take with it a commit already answered,
+    # which is what the chaos checks. fsync and full pages guard against the machine stopping, which does not happen to
+    # data in memory; the WAL kept between checkpoints is bounded so that it does not fill that memory.
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC", "-c", "shared_buffers=128MB",
+              "-c", "max_connections=200", "-c", "fsync=off", "-c", "full_page_writes=off", "-c", "max_wal_size=256MB",
+              "-c", "min_wal_size=64MB", "-c", "ledger.environment=stack"]
+    tmpfs:
+      - /var/lib/postgresql:size=1536m
+    networks:
+      stack:
+        aliases: [postgres]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ledger", "-d", "ledger"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+      start_interval: 1s
+
+  stack-kafka:
+    image: *kafka-image
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 768m
+    memswap_limit: 768m
+    environment:
+      <<: *kafka-environment
+      # The broker takes records of up to 256 KB, under the relay producer's 1 MB: a test sends one it accepts and the
+      # broker refuses (ADR 137).
+      KAFKA_MESSAGE_MAX_BYTES: 262144
+    # A volume, not memory: Kafka is killed and started again in the middle of the tests and must find its log.
+    volumes:
+      - stack-kafka-data:/var/lib/kafka/data
+    networks:
+      stack:
+        aliases: [kafka]
+    healthcheck: *kafka-healthcheck
+
+  stack-simulator:
+    image: payments-ledger-simulator
+    pull_policy: never
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 512m
+    memswap_limit: 512m
+    depends_on:
+      stack-database:
+        condition: service_healthy
+    environment:
+      <<: [*java-environment, *database-environment, *rail-environment]
+      # A transfer gets 8 seconds instead of 20, so that a test of the deadline waits less; never more than 20 (ADR 35).
+      RAIL_TRANSFERTIMEOUT: PT8S
+    networks:
+      stack:
+        aliases: [simulator]
+    healthcheck: *java-healthcheck
+
+  stack-api:
+    image: payments-ledger-api
+    pull_policy: never
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 768m
+    memswap_limit: 768m
+    depends_on:
+      stack-database:
+        condition: service_healthy
+    environment: &stack-api-environment
+      <<: [*java-environment, *database-environment, *rail-environment]
+      LEDGER_IDENTITY_SESSION_COOKIE_SECURE: "false"
+      LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
+      LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
+      LEDGER_PAYOUTS_BANK_URL: http://simulator:8080
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      # A relay frozen in the middle of a round loses its lane after 15 seconds instead of 60 (ADR 74).
+      LEDGER_EVENTS_RELAY_HOLDLIMIT: PT15S
+      # The bank's directory is asked for again after a second instead of ten minutes, so that a test sees the bank away.
+      LEDGER_PAYOUTS_BANK_DIRECTORYTTL: PT1S
+    networks:
+      stack:
+        aliases: [api]
+    healthcheck: *java-healthcheck
+
+  # A second instance of the API: it answers under the same name and relays the same outbox at once.
+  stack-api-2:
+    image: payments-ledger-api
+    pull_policy: never
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 768m
+    memswap_limit: 768m
+    depends_on:
+      stack-api:
+        condition: service_healthy
+    environment: *stack-api-environment
+    networks:
+      stack:
+        aliases: [api]
+    healthcheck: *java-healthcheck
+
+  # The worker that keeps the movements projection, and the make targets' worker (rebuild, fingerprint, invariants).
+  stack-worker:
+    image: payments-ledger-worker
+    pull_policy: never
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 512m
+    memswap_limit: 512m
+    depends_on:
+      stack-kafka:
+        condition: service_healthy
+      stack-api:
+        condition: service_healthy
+    environment: &stack-worker-environment
+      <<: [*java-environment, *database-environment, *rail-environment]
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
+      LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
+      LEDGER_PAYOUTS_BANK_URL: http://simulator:8080
+      LEDGER_EVENTS_DRILLS: "true"
+      LEDGER_EVENTS_CONSUMERS_NAMES: movements-projection
+      # Shorter waits between the retry topics than the local stack's 5 s, 20 s and 1 min (ADR 77).
+      LEDGER_EVENTS_CONSUMERS_RETRYDELAYS: PT1S,PT2S,PT3S
+    networks:
+      stack:
+        aliases: [worker]
+    healthcheck: *java-healthcheck
+
+  stack-worker-webhooks:
+    image: payments-ledger-worker
+    pull_policy: never
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 512m
+    memswap_limit: 512m
+    depends_on:
+      stack-kafka:
+        condition: service_healthy
+      stack-api:
+        condition: service_healthy
+    environment:
+      <<: *stack-worker-environment
+      LEDGER_EVENTS_CONSUMERS_NAMES: webhooks
+    networks: [stack]
+    healthcheck: *java-healthcheck
+
+  stack-worker-reconciliation:
+    image: payments-ledger-worker
+    pull_policy: never
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 512m
+    memswap_limit: 512m
+    depends_on:
+      stack-kafka:
+        condition: service_healthy
+      stack-api:
+        condition: service_healthy
+    environment:
+      <<: *stack-worker-environment
+      LEDGER_EVENTS_CONSUMERS_NAMES: reconciliation-movements
+    networks: [stack]
+    healthcheck: *java-healthcheck
+
+  stack-web:
+    image: payments-ledger-web
+    pull_policy: never
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 64m
+    memswap_limit: 64m
+    depends_on:
+      stack-api:
+        condition: service_healthy
+    networks:
+      stack:
+        aliases: [web]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  # The demo data loaded into the stack under test, twice, as make demo loads it into the development stack.
+  stack-demo:
+    image: *node-image
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 128m
+    memswap_limit: 128m
+    user: node
+    environment:
+      LEDGER_PANEL_URL: http://web:8080
+    volumes:
+      - ./deploy/local/demo-data.mjs:/demo/demo-data.mjs:ro
+    networks: [stack]
+    command: ["node", "/demo/demo-data.mjs"]
+
+  # The runner of the stack's tests: the same JDK and Maven as the tests' runner, on the stack's network.
+  stack-tests:
+    image: *java-jdk-image
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 2g
+    memswap_limit: 2g
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    working_dir: /workspace
+    environment:
+      HOME: /maven
+      TZ: UTC
+      MAVEN_OPTS: -Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      # The stack's own credentials, which its tests use to read its database and to sign as its participants.
+      LEDGER_DB_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger-local-only}
+      LEDGER_RAIL_SIGNING_SECRET: ${LEDGER_RAIL_SIGNING_SECRET:-rail-signing-local-only}
+    volumes:
+      - ./backend:/workspace
+      - ./docs:/docs:ro
+      - ${LEDGER_MAVEN_CACHE:-maven-repository}:/maven
+    networks: [stack]
+    command: ["sh", "-c", "echo 'The stack is tested through make test-stack (docs/testing.md).'"]
+
+  # The examples of the API guide, run as written against the stack, with curl and the usual text tools.
+  stack-guide:
+    image: *curl-image
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 64m
+    memswap_limit: 64m
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    working_dir: /guide
+    volumes:
+      - ./docs/api/README.md:/guide/README.md:ro
+      - ./deploy/test/api-guide.sh:/guide/api-guide.sh:ro
+    tmpfs:
+      - /work
+    networks: [stack]
+    entrypoint: ["sh", "/guide/api-guide.sh", "/guide/README.md"]
+
+  # The checks' tools (make test-contracts and the other checks, here and in the CI): one-off containers of pinned
+  # images, as the host's user, over the repository read-only, with no network unless the tool needs one.
+  check-oasdiff:
+    image: *oasdiff-image
+    profiles: ["checks"]
+    restart: "no"
+    mem_limit: 256m
+    memswap_limit: 256m
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    network_mode: none
+    working_dir: /repository
+    volumes:
+      - .:/repository:ro
+
+  # The download of the official ISO 20022 schemas (make test-iso20022, ADR 145): only into the tests' build folder,
+  # which git ignores; the schemas never enter the repository or an image.
+  check-iso20022-download:
+    image: *curl-image
+    profiles: ["checks"]
+    restart: "no"
+    mem_limit: 128m
+    memswap_limit: 128m
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    networks: [downloads]
+    working_dir: /out
+    volumes:
+      - ./backend/tests/target/iso20022:/out
 
 networks:
   # Only the tests and their database. The development stack stays on the default network, out of the tests' reach.
   tests:
+  # The checks that download something when they run, apart from every stack.
+  downloads:
+  # The stack under test and its runners: the development stack is not on it.
+  stack:
 
 volumes:
   postgres-data:
   kafka-data:
   maven-repository:
+  # The log of the stack's Kafka, removed with the stack.
+  stack-kafka-data:

@@ -27,7 +27,8 @@ import org.junit.platform.launcher.TestPlan;
  */
 public class RunSummary implements TestExecutionListener {
 
-    private static final List<String> SETS = List.of("unit", "guarantees", "properties", "concurrency", "edge-cases");
+    private static final List<String> SETS = List.of("unit", "guarantees", "properties", "concurrency", "edge-cases",
+            "contracts", "iso20022", "stack", "stack-chaos", "stack-away", "stack-last");
 
     private final AtomicLong passed = new AtomicLong();
     private final AtomicLong failed = new AtomicLong();
@@ -105,8 +106,19 @@ public class RunSummary implements TestExecutionListener {
             scenarios.forEach((name, count) -> lines.add("    " + name + ": " + count.threads() + " threads, "
                     + count.operations() + " operations, " + count.rounds() + " rounds"));
         }
+        Map<String, Long> checked = EventSchemas.checked();
+        if (!checked.isEmpty()) {
+            lines.add("  events checked against their JSON Schema: " + checked.values().stream().mapToLong(Long::longValue)
+                    .sum() + ", of " + checked.size() + " types");
+        }
+        problems(lines);
         if (TestRun.needsDatabase()) {
             lines.add("  the test database counted " + databaseDeadlocks() + " deadlocks");
+        }
+        if (Stack.running()) {
+            lines.add("  the stack's database counted " + Stack.jdbc().sql(
+                    "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()").query(Long.class).single()
+                    + " deadlocks");
         }
         if (!failures.isEmpty()) {
             lines.add("  failed:");
@@ -114,6 +126,45 @@ public class RunSummary implements TestExecutionListener {
             lines.add("  " + TestRun.repeat());
         }
         write(lines);
+    }
+
+    /**
+     * The problem types this run provoked (ADR 142). A complete make test must provoke every documented type but those
+     * only the stack can (make checks the line that says so); a run of the stack keeps what it provoked for its last run,
+     * which checks those. Other runs only say how many they provoked.
+     */
+    private static void problems(List<String> lines) {
+        java.util.Set<String> seen = ProblemsSeen.seen();
+        if (seen.isEmpty()) {
+            return;
+        }
+        java.util.Set<String> documented = ProblemsSeen.documented();
+        java.util.Set<String> undocumented = new java.util.TreeSet<>(seen);
+        undocumented.removeAll(documented);
+        lines.add("  problem types provoked: " + seen.size() + " of the " + documented.size() + " documented"
+                + (undocumented.isEmpty() ? "" : "; answered but not documented: " + undocumented));
+        if (Boolean.getBoolean("ledger.tests.complete")) {
+            java.util.Set<String> missing = new java.util.TreeSet<>(documented);
+            missing.removeAll(seen);
+            missing.removeAll(ProblemsSeen.ONLY_IN_THE_STACK);
+            missing.removeAll(ProblemsSeen.NO_REQUEST_REACHES.keySet());
+            if (!missing.isEmpty()) {
+                lines.add("  problem types never provoked: " + missing);
+            } else if (undocumented.isEmpty()) {
+                lines.add("  every documented problem type was provoked, but those only the stack provokes and those no"
+                        + " request reaches today: " + ProblemsSeen.NO_REQUEST_REACHES.keySet());
+            }
+        }
+        if (Stack.running()) {
+            try {
+                Path marks = Path.of(System.getProperty("ledger.tests.marks", "/workspace/tests/target/stack"));
+                Files.createDirectories(marks);
+                Files.writeString(marks.resolve("problems-seen-" + ProcessHandle.current().pid() + ".txt"),
+                        String.join("\n", seen) + "\n", StandardCharsets.UTF_8);
+            } catch (IOException unwritable) {
+                lines.add("  the problem types this run provoked could not be kept: " + unwritable.getMessage());
+            }
+        }
     }
 
     private static String databaseDeadlocks() {

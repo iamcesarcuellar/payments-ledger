@@ -195,7 +195,7 @@ public final class Api {
         }
 
         public Reply send() {
-            HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + TestApplication.port() + path))
+            HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(base() + path))
                     .timeout(timeout)
                     .header("Accept", "application/json, application/problem+json, text/csv, application/xml");
             if (bearer != null) {
@@ -245,8 +245,19 @@ public final class Api {
             if (bytes.length > 0 && type.contains("json")) {
                 json = JSON.readTree(bytes);
             }
-            return new Reply(response.statusCode(), response.headers(), bytes, json);
+            Reply reply = new Reply(response.statusCode(), response.headers(), bytes, json);
+            ProblemsSeen.record(reply);
+            return reply;
         }
+    }
+
+    /**
+     * Where the requests go: the tests' own application, or the stack under test when the run names its address
+     * ({@code -Dledger.tests.api}, ADR 143), which the panel's web server fronts as it does for a browser.
+     */
+    public static String base() {
+        String stack = System.getProperty("ledger.tests.api", "");
+        return stack.isBlank() ? "http://127.0.0.1:" + TestApplication.port() : stack.strip();
     }
 
     /** The value of a cookie of this session's jar, or null when it holds none of that name. */

@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class WebhookReceiver {
 
     /** One delivery as the destination received it. */
-    public record Received(Map<String, List<String>> headers, String body) {
+    public record Received(Map<String, List<String>> headers, String body, byte[] raw, String method) {
 
         public String header(String name) {
             return headers.entrySet().stream().filter(entry -> entry.getKey().equalsIgnoreCase(name))
@@ -36,18 +36,37 @@ public final class WebhookReceiver {
     private final AtomicInteger holds = new AtomicInteger();
     private volatile CountDownLatch released = new CountDownLatch(1);
 
-    private WebhookReceiver(HttpServer server) {
+    private final String advertised;
+
+    private WebhookReceiver(HttpServer server, String advertised) {
         this.server = server;
+        this.advertised = advertised;
     }
 
     public static WebhookReceiver start() {
+        return start("127.0.0.1", "127.0.0.1");
+    }
+
+    /**
+     * A receiver the stack's workers reach (ADR 143): it listens on every address of the runner, and is reached at the
+     * runner's own address on the stack's network.
+     */
+    public static WebhookReceiver onTheStack() {
         try {
-            HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-            WebhookReceiver receiver = new WebhookReceiver(server);
+            return start("0.0.0.0", java.net.InetAddress.getLocalHost().getHostAddress());
+        } catch (java.net.UnknownHostException unknown) {
+            throw new IllegalStateException("The runner's own address on the stack's network is unknown", unknown);
+        }
+    }
+
+    private static WebhookReceiver start(String listen, String advertised) {
+        try {
+            HttpServer server = HttpServer.create(new InetSocketAddress(listen, 0), 0);
+            WebhookReceiver receiver = new WebhookReceiver(server, advertised);
             server.createContext("/hook", exchange -> {
                 byte[] body = exchange.getRequestBody().readAllBytes();
                 receiver.received.add(new Received(Map.copyOf(exchange.getRequestHeaders()),
-                        new String(body, StandardCharsets.UTF_8)));
+                        new String(body, StandardCharsets.UTF_8), body, exchange.getRequestMethod()));
                 int status = 200;
                 if (receiver.holds.getAndUpdate(count -> Math.max(0, count - 1)) > 0) {
                     try {
@@ -76,7 +95,7 @@ public final class WebhookReceiver {
     }
 
     public String url() {
-        return "http://127.0.0.1:" + server.getAddress().getPort() + "/hook";
+        return "http://" + advertised + ":" + server.getAddress().getPort() + "/hook";
     }
 
     /** The next {@code count} deliveries are answered 500. */

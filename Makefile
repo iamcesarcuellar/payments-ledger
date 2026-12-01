@@ -4,6 +4,7 @@ COMPOSE := docker compose
 OBSERVABILITY := --profile observability
 DEMO := --profile demo
 TEST := --profile test
+STACK := --profile stack
 
 # Telemetry export follows the observability container: on while it runs, off otherwise.
 LEDGER_TELEMETRY ?= $(if $(shell $(COMPOSE) $(OBSERVABILITY) ps --quiet --status running observability 2>/dev/null),true,false)
@@ -12,10 +13,12 @@ export LEDGER_TELEMETRY
 .DEFAULT_GOAL := help
 .PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
-	test-concurrency test-edge-cases test-soak guarantees-doc test-run
+	test-concurrency test-edge-cases test-soak guarantees-doc test-run test-stack test-contracts test-iso20022 openapi
 
-# The operations of the events run inside the worker's container, on its management endpoint (ADR 83).
-WORKER_OPERATION := $(COMPOSE) exec -T worker wget -q -O - --header='Content-Type: application/json'
+# The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
+# runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
+WORKER_SERVICE ?= worker
+WORKER_OPERATION := $(COMPOSE) exec -T $(WORKER_SERVICE) wget -q -O - --header='Content-Type: application/json'
 WORKER_ENDPOINT := http://127.0.0.1:8080/actuator/events
 SEALS_ENDPOINT := http://127.0.0.1:8080/actuator/seals
 INVARIANTS_ENDPOINT := http://127.0.0.1:8080/actuator/invariants
@@ -30,10 +33,10 @@ up: ## Build the images, start the stack and wait until every service is healthy
 	@echo "Panel http://127.0.0.1:8701 | API http://127.0.0.1:8700 | Simulator http://127.0.0.1:8702"
 
 down: ## Stop and remove every container of the project (data volumes are kept)
-	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) down --remove-orphans
+	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) $(STACK) down --remove-orphans
 
 clean: ## Remove the project's containers, volumes and built images (shared base images stay)
-	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) down --volumes --rmi local --remove-orphans
+	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) $(STACK) down --volumes --rmi local --remove-orphans
 
 logs: ## Follow the logs of every running service
 	$(COMPOSE) $(OBSERVABILITY) logs --follow --tail=200
@@ -99,9 +102,12 @@ export LEDGER_TEST_USER := $(shell id -u):$(shell id -g)
 export LEDGER_TEST_DATABASE_SPACE ?= 1200m
 export LEDGER_TEST_DATABASE_MEMORY ?= 2g
 TEST_COMPOSE := $(COMPOSE) $(TEST)
+# A run of every set counts the problem types it provoked against the catalogue (ADR 142).
+TEST_COMPLETE := $(if $(or $(TEST_GROUPS),$(TEST_ONLY)),false,true)
 TEST_MAVEN := ./mvnw --batch-mode --no-transfer-progress --quiet -P tests -pl tests -am test \
 	-Dsurefire.failIfNoSpecifiedTests=false -Dledger.tests.size=$(TEST_SIZE) -Dledger.tests.seed=$(SEED) \
-	-Dledger.tests.database=$(TEST_DATABASE) $(if $(TEST_GROUPS),-Dgroups=$(TEST_GROUPS)) $(if $(TEST_ONLY),-Dtest=$(TEST_ONLY))
+	-Dledger.tests.database=$(TEST_DATABASE) -Dledger.tests.complete=$(TEST_COMPLETE) \
+	$(if $(TEST_GROUPS),-Dgroups=$(TEST_GROUPS)) $(if $(TEST_ONLY),-Dtest=$(TEST_ONLY))
 TEST_SUMMARY := backend/tests/target/test-summary.txt
 
 test: ## Run every set of tests against a test database created afresh, and print the run's summary
@@ -140,4 +146,24 @@ test-run:
 	if [ -f $(TEST_SUMMARY) ]; then cat $(TEST_SUMMARY); else echo "No summary: the run stopped before its tests."; fi; \
 	if [ "$(TEST_DATABASE)" = required ] && [ -f $(TEST_SUMMARY) ] && ! grep -q 'counted 0 deadlocks' $(TEST_SUMMARY); then \
 		echo "The test database counted deadlocks: a concurrency defect (ADR 126)." >&2; status=1; fi; \
+	if [ -f $(TEST_SUMMARY) ] && grep -q 'problem types never provoked' $(TEST_SUMMARY); then \
+		echo "Documented problem types were never provoked by the tests (ADR 142)." >&2; status=1; fi; \
+	if [ -f $(TEST_SUMMARY) ] && grep -q 'answered but not documented' $(TEST_SUMMARY); then \
+		echo "The API answered problem types docs/api/problems.md does not document (ADR 142)." >&2; status=1; fi; \
 	exit $$status
+
+# The full stack under test, with real Kafka (docs/testing.md, ADR 143): its own database, Kafka and volume, created for
+# the run and removed at its end. The development stack must be down (make down): one stack at a time.
+test-stack: ## Start the full stack under test (its own database, Kafka and volume), run its tests, kill pieces of it under load, and remove it
+	@sh deploy/test/stack.sh
+
+# The contracts (docs/testing.md, ADR 142): what a branch publishes against what main publishes.
+test-contracts: ## Compare the OpenAPI document and the events' schemas with main's (CONTRACTS_BASE=<commit> for another base)
+	@sh deploy/test/contracts.sh
+
+# The official ISO 20022 schemas are downloaded when this runs, never copied into the repository (ADR 145).
+test-iso20022: ## Validate the rail's messages and the bank's files against the official ISO 20022 schemas, downloaded when it runs (ISO20022_SCHEMAS=<folder> for ones already downloaded)
+	@sh deploy/test/iso20022.sh
+
+openapi: ## Write docs/api/openapi.json from what the API serves (an API and a database of their own, removed at the end)
+	@sh deploy/test/openapi.sh

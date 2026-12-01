@@ -18,12 +18,17 @@ public final class Await {
     }
 
     public static void until(String what, Duration limit, BooleanSupplier condition) {
+        until(what, limit, pause(), condition);
+    }
+
+    /** As {@link #until(String, Duration, BooleanSupplier)}, asking every {@code pause}. */
+    public static void until(String what, Duration limit, Duration pause, BooleanSupplier condition) {
         long deadline = System.nanoTime() + limit.toNanos();
         while (!condition.getAsBoolean()) {
             if (System.nanoTime() > deadline) {
                 throw new AssertionError("Waited " + limit + " for " + what + ", and it did not happen");
             }
-            LockSupport.parkNanos(PAUSE_NANOS);
+            LockSupport.parkNanos(pause.toNanos());
         }
     }
 
@@ -35,9 +40,17 @@ public final class Await {
             if (System.nanoTime() > deadline) {
                 throw new AssertionError("Waited " + limit + " for " + what + ", and it did not happen");
             }
-            LockSupport.parkNanos(PAUSE_NANOS);
+            LockSupport.parkNanos(pause().toNanos());
             value = answer.get();
         }
         return value;
+    }
+
+    /**
+     * How long a wait pauses between two questions: a few milliseconds in the tests' own application, a quarter of a
+     * second against the stack under test, whose every question is a request to another service.
+     */
+    private static Duration pause() {
+        return Stack.running() ? Duration.ofMillis(250) : Duration.ofNanos(PAUSE_NANOS);
     }
 }

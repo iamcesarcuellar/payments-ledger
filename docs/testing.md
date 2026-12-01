@@ -1,10 +1,10 @@
-# Testing the backend
+# Testing
 
 The backend's tests live in `backend/tests`, a Maven module of their own that only the profile `tests` builds; the
-services' images never compile it (ADR 123). They drive the API and run the worker's jobs in one JVM, against a test
-database that `make` creates empty for every run and removes at the end (ADR 124, 130). Nothing runs on the host: Maven
-and the JDK run in the project's pinned JDK image, as the host's user, with the dependencies kept in a volume of the
-project.
+services' images never compile it (ADR 123). Most of them drive the API and run the worker's jobs in one JVM, against a
+test database that `make` creates empty for every run and removes at the end (ADR 124, 130); the tests of the full
+stack drive the real services in containers (ADR 143). Nothing runs on the host: Maven and the JDK run in the project's
+pinned JDK image, as the host's user, with the dependencies kept in a volume of the project.
 
 ## Running them
 
@@ -18,6 +18,12 @@ project.
 | `make test-edge-cases` | the backend's edge cases, one test per case |
 | `make test-soak` | every set at the soak size: more generated cases, threads and rounds |
 | `make guarantees-doc` | writes [guarantees.md](guarantees.md) from the inventory of the test database |
+| `make test-stack` | the full stack under test, with real Kafka: its paths, its chaos, and then it is removed |
+| `make test-contracts` | the OpenAPI document and the events' schemas against main's |
+| `make openapi` | writes [api/openapi.json](api/openapi.json) from what the API serves |
+| `make test-iso20022` | the rail's messages and the bank's files against the official ISO 20022 schemas |
+
+`make test-stack` and `make openapi` need the development stack down (`make down`): one stack at a time.
 
 `SEED=<number>` repeats a run's random choices; `TEST_ONLY=<class>` runs one test class. Every run ends with its
 summary, written by the tests themselves: the size and the seed; how many tests ran and how they ended, by set; how many
@@ -65,6 +71,59 @@ larger one and more room for its data.
 - **A point of failure** (ADR 127). A request can ask for its database connection to be cut at a chosen statement or at
   its commit, as if the process had died there.
 
+## The full stack under test
+
+`make test-stack` (ADR 143) runs the development stack's images again as other containers, behind the compose profile
+`stack`: a database in memory, one Kafka node with a volume of its own, the simulator, two API instances that relay the
+same outbox, three workers (one per consumer of events, ADR 144) and the panel's server. They share a network of their
+own, where they answer to the development names; nothing is published on the host, every container has a memory limit
+and none restarts. Its phases, in order:
+
+1. The images are built, and the stack starts on an empty database.
+2. The demo data are loaded twice; the second load must change nothing.
+3. The examples of the [API guide](api/README.md) run against it as they are written.
+4. Its tests: whole paths of money through the rail and the bank, reconciled, sealed and verified; returns and refunds;
+   the events in their topics, each valid against its schema and in each account's order; a projection rebuilt from
+   its topic with the fingerprint it had; an event refused through its retries to its failed topic and reprocessed
+   once; the contracts that need the stack (below); the simulator's own answers and faults.
+5. The chaos: under load, Kafka, each API instance and the worker of each consumer are killed one at a time, at moments
+   drawn from the run's seed, and one relay is frozen past its hold on a lane. Then every write must have been kept
+   once, every event must be in its topic and valid, every consumer must have applied each event once, and every
+   organization's invariants must hold.
+6. `make invariants` over every organization, and over one.
+7. The simulator is stopped while the ledger is asked to use it, and started again.
+8. Last, a record the broker refuses stops its lane until the cause is fixed, and the problem types that only the stack
+   can provoke are provoked.
+
+The summary names the run's seed; `SEED=<number>` repeats the chaos's timings, and `STACK_ONLY=<phase>` runs one phase
+to look into it. The stack is removed at the end, also when a phase fails; every service's log and state, and the
+memory each container used during the chaos, stay in `backend/tests/target/stack`.
+
+## The contracts
+
+`make test-contracts` (ADR 142) compares what the branch publishes with what main publishes: the OpenAPI document with
+oasdiff, which fails on an incompatible change that [api/declared-changes.md](api/declared-changes.md) does not declare,
+and each version of the events' schemas, which may only gain optional fields unless
+[events/declared-changes.txt](events/declared-changes.txt) declares the change with its reason.
+`CONTRACTS_BASE=<commit>` compares with another base. Beside it:
+
+- `make openapi` writes `docs/api/openapi.json` from an API and a database of its own; the stack's tests check that the
+  API serves exactly that file.
+- Every event any test produces is validated against its schema.
+- A run of every set fails when a problem type of [api/problems.md](api/problems.md) was never provoked (except the
+  ones only the full stack provokes, and `access-denied`, which no request reaches today, ADR 142) or when the API
+  answered one the catalogue does not have; and the catalogue and the code must name the same types.
+- Both examples of verification in [events/webhooks.md](events/webhooks.md) are run against a real delivery.
+- An architecture test keeps each module within its boundaries and each module's SQL within its own schema.
+
+## The official ISO 20022 schemas
+
+`make test-iso20022` (ADR 145) writes one example of each message of the rail, the bank and the settlement with the
+services' own writers, and validates it against the official schema of its exact version. The schemas are not in the
+repository: the check downloads them from the official archive when it runs, or takes them from a folder outside the
+repository, `ISO20022_SCHEMAS=<folder>`. When the archive refuses the download, the check fails and says so; it never
+passes without validating.
+
 ## Adding a test
 
 - A rule of the database: add its case to the schema's class in `tests/guarantees` (`IdentityCases`, `LedgerCases` and
@@ -74,14 +133,11 @@ larger one and more room for its data.
 - A concurrency scenario: `Concurrency.round(name, threads, operations, operation)` inside a loop of
   `Concurrency.rounds()`.
 - An edge case: one test method in `tests/edgecases`, tagged `edge-cases`.
-
-## What is tested later
-
-Kafka, the simulator and the panel in real containers; the API's and the events' contracts; end-to-end flows; the
-panel's own tests and the mechanical check of its screens; the architecture rules of the modules; static analysis and
-coverage; CI; security; load and chaos.
+- A path through the real services: a test in `tests/stack`, tagged `stack`, that makes its own organization through
+  the API (`TestOrg`) and waits for conditions, never for a fixed time.
 
 ## Test dependencies
 
-JUnit and AssertJ, in the versions Spring Boot's parent manages, used only by the tests; they are listed with their
-licences in [NOTICE](../NOTICE).
+JUnit and AssertJ, in the versions Spring Boot's parent manages; json-schema-validator, for the events' schemas; and
+ArchUnit, for the boundaries of the modules. They are used only by the tests, and are listed with their licences in
+[NOTICE](../NOTICE), with the images of the checks' tools (oasdiff and curl).

@@ -41,11 +41,11 @@ curl -s -c jar -b jar -H "X-XSRF-TOKEN: $(awk '$6 == "XSRF-TOKEN" {print $7}' ja
   -d '{"email":"demo@example.com","password":"password"}' -o /dev/null "$API/auth/login"
 ORG=$(curl -s -b jar "$API/organizations" | grep -o '"id":"[^"]*","name":"Demo Marketplace SAS"' | cut -d'"' -f4)
 
-# A token that reads the organization, payments and reports, and places holds, for 30 days.
-EXPIRES=$(date -u -d '+30 days' +%Y-%m-%dT%H:%M:%SZ)
+# A token that reads the organization, its wallets, payments, payouts, entries and reports, and places holds, for 30 days.
+EXPIRES=$(date -u -d "@$(( $(date +%s) + 30 * 86400 ))" +%Y-%m-%dT%H:%M:%SZ)
 curl -s -b jar -c jar -H "X-XSRF-TOKEN: $(awk '$6 == "XSRF-TOKEN" {print $7}' jar)" -H "Organization-Id: $ORG" \
   -H 'Content-Type: application/json' -H "Idempotency-Key: guide-token-$(date +%s)" \
-  -d "{\"name\":\"guide-$(date +%s)\",\"scopes\":[\"organization.view\",\"payments.view\",\"reports.view\",\"wallets.view\",\"holds.manage\"],\"expiresAt\":\"$EXPIRES\"}" \
+  -d "{\"name\":\"guide-$(date +%s)\",\"scopes\":[\"organization.view\",\"wallets.view\",\"payments.view\",\"payouts.view\",\"entries.view\",\"reports.view\",\"holds.manage\"],\"expiresAt\":\"$EXPIRES\"}" \
   "$API/organization/tokens" | tee token.json
 TOKEN=$(grep -o '"secret":"[^"]*"' token.json | cut -d'"' -f4) && rm token.json
 ```

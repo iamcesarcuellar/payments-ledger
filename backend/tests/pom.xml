@@ -15,7 +15,9 @@
     <name>tests</name>
     <description>
         The backend's tests (ADR 123): the database's guarantees, properties over generated cases, concurrency and the
-        edge cases, run by make test in the tests' container against the test database. Only test sources live here.
+        edge cases, run by make test in the tests' container against the test database; the contracts and the module
+        boundaries; and the tests of the whole stack under test, run by make test-stack (ADR 143). Only test sources live
+        here.
     </description>
 
     <properties>
@@ -25,6 +27,22 @@
         <ledger.tests.seed></ledger.tests.seed>
         <!-- required: the run needs the test database, and checks it is the test one before the first test (ADR 124). -->
         <ledger.tests.database>required</ledger.tests.database>
+        <!--
+            The sets make test leaves out, each run by a target of its own: the stack under test's (make test-stack, ADR 143),
+            the contracts against main's (make test-contracts, ADR 142) and the official ISO 20022 schemas' (make
+            test-iso20022, ADR 145).
+        -->
+        <ledger.tests.excluded>stack,stack-chaos,stack-away,stack-last,contracts,iso20022,openapi</ledger.tests.excluded>
+        <!-- Where the run writes its summary; the stack's runs write one each. -->
+        <ledger.tests.summary>${project.build.directory}/test-summary.txt</ledger.tests.summary>
+        <!-- Whether every set of make test runs: only then are the problem types it provoked counted against the catalogue. -->
+        <ledger.tests.complete>false</ledger.tests.complete>
+        <!-- The stack under test's address, as its runner on the stack's network reaches the panel's web server. -->
+        <ledger.tests.api></ledger.tests.api>
+        <!-- The repository's documents, mounted read-only into the runners. -->
+        <ledger.tests.docs>/docs</ledger.tests.docs>
+        <!-- Where a run of the stack and make test-stack leave each other their marks. -->
+        <ledger.tests.marks>${project.build.directory}/stack</ledger.tests.marks>
         <maven.install.skip>true</maven.install.skip>
         <maven.deploy.skip>true</maven.deploy.skip>
     </properties>
@@ -97,7 +115,7 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- The test tools, at the versions Spring Boot's parent manages: JUnit and AssertJ, nothing else (ADR 125). -->
+        <!-- The test tools, at the versions Spring Boot's parent manages: JUnit and AssertJ (ADR 125). -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -111,6 +129,17 @@
         <dependency>
             <groupId>org.assertj</groupId>
             <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The contracts (ADR 142): every event checked against its JSON Schema, and the modules' boundaries. -->
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -128,12 +157,21 @@
                     <!-- Each class's output goes to its file in target/surefire-reports; the console keeps the results. -->
                     <redirectTestOutputToFile>true</redirectTestOutputToFile>
                     <!-- The tests' own memory budget inside the 3 GB of their container (ADR 124). -->
-                    <argLine>-Xmx1280m -XX:MaxMetaspaceSize=384m -XX:+UseCompactObjectHeaders -XX:+ExitOnOutOfMemoryError -Duser.timezone=UTC -Dfile.encoding=UTF-8</argLine>
+                    <!--
+                        The JDK's HTTP client tries a failed connection once more on a channel it has already closed, and
+                        then reports only that; without its retry, a refused connection says why it was refused.
+                    -->
+                    <argLine>-Xmx1280m -XX:MaxMetaspaceSize=384m -XX:+UseCompactObjectHeaders -XX:+ExitOnOutOfMemoryError -Duser.timezone=UTC -Dfile.encoding=UTF-8 -Djdk.httpclient.disableRetryConnect=true</argLine>
+                    <excludedGroups>${ledger.tests.excluded}</excludedGroups>
                     <systemPropertyVariables>
                         <ledger.tests.size>${ledger.tests.size}</ledger.tests.size>
                         <ledger.tests.seed>${ledger.tests.seed}</ledger.tests.seed>
                         <ledger.tests.database>${ledger.tests.database}</ledger.tests.database>
-                        <ledger.tests.summary>${project.build.directory}/test-summary.txt</ledger.tests.summary>
+                        <ledger.tests.summary>${ledger.tests.summary}</ledger.tests.summary>
+                        <ledger.tests.complete>${ledger.tests.complete}</ledger.tests.complete>
+                        <ledger.tests.api>${ledger.tests.api}</ledger.tests.api>
+                        <ledger.tests.docs>${ledger.tests.docs}</ledger.tests.docs>
+                        <ledger.tests.marks>${ledger.tests.marks}</ledger.tests.marks>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>

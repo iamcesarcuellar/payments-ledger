@@ -22,10 +22,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param lagInterval       how often the lag of every consumer is measured and kept
  * @param replicationFactor replicas of the retry and failed topics the worker declares
  * @param drills            whether the drill faults may be switched on (the local stack only)
+ * @param names             the consumers this worker runs, by name; every one when empty (ADR 144)
  */
 @ConfigurationProperties("ledger.events.consumers")
 public record ConsumerSettings(String bootstrapServers, List<Duration> retryDelays, Duration pollTimeout,
-        Duration lagInterval, Short replicationFactor, Boolean drills) {
+        Duration lagInterval, Short replicationFactor, Boolean drills, List<String> names) {
 
     public ConsumerSettings {
         bootstrapServers = bootstrapServers == null || bootstrapServers.isBlank() ? "localhost:9092" : bootstrapServers;
@@ -35,6 +36,12 @@ public record ConsumerSettings(String bootstrapServers, List<Duration> retryDela
         lagInterval = lagInterval == null ? Duration.ofSeconds(10) : lagInterval;
         replicationFactor = replicationFactor == null ? 1 : replicationFactor;
         drills = drills != null && drills;
+        names = names == null ? List.of() : names.stream().map(String::strip).filter(name -> !name.isEmpty()).toList();
+    }
+
+    /** Whether this worker runs the consumer of that name. */
+    boolean runs(String name) {
+        return names.isEmpty() || names.contains(name);
     }
 
     Map<String, Object> consumer(String groupId, String clientId) {

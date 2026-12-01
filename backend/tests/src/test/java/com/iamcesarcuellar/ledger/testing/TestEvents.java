@@ -11,7 +11,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * The tests' publisher (ADR 130): what the relay publishes to Kafka and the worker's consumers read from it, done in one
  * step. Every event the outbox holds unpublished, oldest first, is handed to each consumer of its topic with the worker's
  * own processor and then marked published, as the relay marks what Kafka confirmed. A consumer that cannot apply an
- * event fails the test: in the product it would retry and end in the failed topic.
+ * event fails the test: in the product it would retry and end in the failed topic. Each event is first checked against
+ * the JSON Schema of its type and version (EventSchemas).
  */
 public final class TestEvents {
 
@@ -43,6 +44,8 @@ public final class TestEvents {
             }
             List<Long> positions = new ArrayList<>();
             for (Pending event : pending) {
+                // Every event the product writes follows the schema of its type in the repository (ADR 142).
+                EventSchemas.require(event.message());
                 deliver(event.topic(), event.key(), event.message());
                 positions.add(event.position());
             }

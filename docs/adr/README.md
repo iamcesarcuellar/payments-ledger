@@ -147,3 +147,7 @@ supersedes the old one.
 | [139](0139-the-csrf-token-lasts-as-long-as-its-session.md) | The CSRF token lasts as long as its session | Accepted; amends 4 |
 | [140](0140-the-events-say-adjustment.md) | The events say adjustment before their contracts are frozen | Accepted; amends 114 |
 | [141](0141-a-period-that-does-not-start-before-it-ends-is-refused.md) | A period that does not start before it ends is refused | Accepted |
+| [142](0142-contracts-live-in-the-repository-and-are-compared-with-main.md) | Contracts live in the repository and are compared with main | Accepted |
+| [143](0143-the-full-stack-under-test-is-a-compose-profile.md) | The full stack under test is a profile of the compose file | Accepted |
+| [144](0144-a-worker-may-run-some-consumers-only.md) | A worker may run some of the consumers only | Accepted |
+| [145](0145-the-official-iso-20022-schemas-are-downloaded-not-copied.md) | The official ISO 20022 schemas are downloaded when the check runs, never copied | Accepted |
