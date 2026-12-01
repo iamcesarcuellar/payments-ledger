@@ -22,9 +22,7 @@ public record ReportLimits(@DefaultValue("P366D") Duration maxPeriod, @DefaultVa
         if (from == null) {
             throw CommonProblems.invalidParameter("from", "A report needs the start of its period: from, an ISO 8601 instant.");
         }
-        if (!from.isBefore(to)) {
-            throw CommonProblems.invalidParameter("to", "The end of the period comes after its start.");
-        }
+        CommonProblems.requirePeriod(from, to);
         if (Duration.between(from, to).compareTo(maxPeriod) > 0) {
             throw ReportProblems.periodTooLong(maxPeriod);
         }

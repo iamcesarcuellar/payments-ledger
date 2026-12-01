@@ -169,7 +169,8 @@ The body is empty, is not JSON, or has a value of the wrong type (an unknown rol
 A query or path parameter is missing, has the wrong type (an identifier that is not a UUID), is out
 of range (a `limit` above 200) or is not one of its documented codes. The `parameter` member names it.
 A list cursor that was not returned by the API is refused the same way, and so is a query parameter whose
-name or value carries the character U+0000.
+name or value carries the character U+0000. Every list and report that takes a period refuses one whose `from`
+is not before its `to` with this problem on `to`.
 
 ### idempotency-key-required
 

@@ -71,6 +71,7 @@ public class MovementQueries {
             Integer afterLine, int limit) {
         active.require(Permission.ENTRIES_VIEW);
         AccountSummary account = postingAccount(active, accountId);
+        CommonProblems.requirePeriod(from, to);
         String normal = account.type().normalSide().code();
         List<Movement> rows = movements.page(active.organizationId(), accountId, from == null ? null : Ids.lowestAt(from),
                 to == null ? null : Ids.lowestAt(to), afterEntry, afterLine, limit + 1);
@@ -95,9 +96,7 @@ public class MovementQueries {
         active.require(Permission.ENTRIES_VIEW);
         AccountSummary account = postingAccount(active, accountId);
         Instant until = to == null ? clock.instant() : to;
-        if (from != null && !from.isBefore(until)) {
-            throw CommonProblems.invalidParameter("to", "The end of the period comes after its start.");
-        }
+        CommonProblems.requirePeriod(from, until);
         String normal = account.type().normalSide().code();
         UUID fromId = from == null ? null : Ids.lowestAt(from);
         UUID toId = Ids.lowestAt(until);

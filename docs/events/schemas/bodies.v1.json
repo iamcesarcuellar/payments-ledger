@@ -500,8 +500,8 @@
       "title": "Body of reconciliation_difference.closed",
       "description": "A difference closed: by an approved adjustment, on its own as late, or on its own because its line was reversed. Its key is the organization's rail clearing account.",
       "type": "object",
-      "required": ["differenceId", "fileId", "type", "amount", "currency", "closedHow", "lateByMs", "resolutionId", "entryId",
-        "cancelledResolutionId"],
+      "required": ["differenceId", "fileId", "type", "amount", "currency", "closedHow", "lateByMs", "adjustmentId", "entryId",
+        "cancelledAdjustmentId"],
       "properties": {
         "differenceId": { "$ref": "#/$defs/uuid" },
         "fileId": { "$ref": "#/$defs/uuid" },
@@ -510,9 +510,9 @@
         "currency": { "$ref": "#/$defs/currency" },
         "closedHow": { "enum": ["adjusted", "late", "reversed"] },
         "lateByMs": { "description": "How long the missing part took, in milliseconds, when it closed on its own; null when adjusted.", "type": ["integer", "null"], "minimum": 0 },
-        "resolutionId": { "description": "The approved resolution, when adjusted.", "$ref": "#/$defs/uuidOrNull" },
+        "adjustmentId": { "description": "The approved adjustment, when adjusted.", "$ref": "#/$defs/uuidOrNull" },
         "entryId": { "description": "The adjusting entry, when adjusted.", "$ref": "#/$defs/uuidOrNull" },
-        "cancelledResolutionId": { "description": "The pending proposal cancelled because the difference closed on its own; null when none was pending.", "$ref": "#/$defs/uuidOrNull" }
+        "cancelledAdjustmentId": { "description": "The pending proposal cancelled because the difference closed on its own; null when none was pending.", "$ref": "#/$defs/uuidOrNull" }
       },
       "additionalProperties": true
     },
@@ -520,9 +520,9 @@
       "title": "Body of reconciliation_adjustment.proposed",
       "description": "The adjusting entry of a difference proposed by a member, with the two accounts and the amount the difference fixes. The note is never in the event: it may name people. Its key is the organization's rail clearing account.",
       "type": "object",
-      "required": ["resolutionId", "differenceId", "amount", "effect", "currency", "debitAccountId", "creditAccountId", "proposedBy"],
+      "required": ["adjustmentId", "differenceId", "amount", "effect", "currency", "debitAccountId", "creditAccountId", "proposedBy"],
       "properties": {
-        "resolutionId": { "$ref": "#/$defs/uuid" },
+        "adjustmentId": { "$ref": "#/$defs/uuid" },
         "differenceId": { "$ref": "#/$defs/uuid" },
         "amount": { "description": "The entry's amount, in minor units.", "type": "integer", "minimum": 1 },
         "effect": { "description": "What the entry adds to the clearing account, with its sign: the difference's amount.", "$ref": "#/$defs/signedAmount" },
@@ -537,10 +537,10 @@
       "title": "Body of reconciliation_adjustment.approved",
       "description": "Another member approved the proposal: its adjusting entry was recorded in the same transaction. Its key is the organization's rail clearing account.",
       "type": "object",
-      "required": ["resolutionId", "differenceId", "entryId", "amount", "effect", "currency", "debitAccountId", "creditAccountId",
+      "required": ["adjustmentId", "differenceId", "entryId", "amount", "effect", "currency", "debitAccountId", "creditAccountId",
         "proposedBy", "approvedBy"],
       "properties": {
-        "resolutionId": { "$ref": "#/$defs/uuid" },
+        "adjustmentId": { "$ref": "#/$defs/uuid" },
         "differenceId": { "$ref": "#/$defs/uuid" },
         "entryId": { "description": "The adjusting entry, of kind reconciliation_adjustment.", "$ref": "#/$defs/uuid" },
         "amount": { "type": "integer", "minimum": 1 },
@@ -557,9 +557,9 @@
       "title": "Body of reconciliation_adjustment.rejected",
       "description": "Another member rejected the proposal; the difference stays open. The note is never in the event. Its key is the organization's rail clearing account.",
       "type": "object",
-      "required": ["resolutionId", "differenceId", "proposedBy", "rejectedBy"],
+      "required": ["adjustmentId", "differenceId", "proposedBy", "rejectedBy"],
       "properties": {
-        "resolutionId": { "$ref": "#/$defs/uuid" },
+        "adjustmentId": { "$ref": "#/$defs/uuid" },
         "differenceId": { "$ref": "#/$defs/uuid" },
         "proposedBy": { "$ref": "#/$defs/uuid" },
         "rejectedBy": { "$ref": "#/$defs/uuid" }
@@ -570,9 +570,9 @@
       "title": "Body of reconciliation_adjustment.withdrawn",
       "description": "Whoever proposed it withdrew the proposal; the difference stays open. Its key is the organization's rail clearing account.",
       "type": "object",
-      "required": ["resolutionId", "differenceId", "proposedBy"],
+      "required": ["adjustmentId", "differenceId", "proposedBy"],
       "properties": {
-        "resolutionId": { "$ref": "#/$defs/uuid" },
+        "adjustmentId": { "$ref": "#/$defs/uuid" },
         "differenceId": { "$ref": "#/$defs/uuid" },
         "proposedBy": { "$ref": "#/$defs/uuid" }
       },

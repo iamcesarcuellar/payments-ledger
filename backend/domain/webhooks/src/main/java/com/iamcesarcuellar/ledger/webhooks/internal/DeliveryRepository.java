@@ -169,6 +169,23 @@ public class DeliveryRepository {
                 .update();
     }
 
+    /**
+     * Records an attempt of a locked delivery whose resend was asked for while the attempt was out: it stays pending, due
+     * at the instant the resend was asked for, with the request kept, so that the attempt asked for by hand comes next.
+     */
+    void afterAttemptWithResendWaiting(UUID deliveryId, int attempts, Instant at, boolean delivered) {
+        jdbc.sql("""
+                        UPDATE webhooks.deliveries
+                        SET attempts = :attempts, last_attempt_at = :at,
+                            delivered_at = CASE WHEN :delivered THEN :at ELSE delivered_at END
+                        WHERE id = :id AND status = 'pending' AND resend_requested_at IS NOT NULL""")
+                .param("id", deliveryId)
+                .param("attempts", attempts)
+                .param("at", timestamp(at))
+                .param("delivered", delivered)
+                .update();
+    }
+
     /** Ends failed every pending delivery of a locked destination that is being disabled. */
     int failPending(UUID endpointId, Instant at) {
         return jdbc.sql("""

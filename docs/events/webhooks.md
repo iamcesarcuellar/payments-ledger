@@ -24,15 +24,21 @@ tried again on the usual schedule.
 
 - **One per event and destination.** The worker's `webhooks` consumer creates a delivery for every active destination
   subscribed to the event's type, once, however many times the event reaches it.
-- **Sending.** A job sends each delivery outside any database transaction and waits at most 5 seconds for the answer. A
-  2xx answer delivers it; any other answer, or none in time, is a failed attempt.
+- **Sending.** A job sends each delivery outside any database transaction: it waits at most 5 seconds for the answer,
+  connecting included, and never reads the answer's body. A 2xx answer delivers it; any other answer, or none in time,
+  is a failed attempt.
 - **Retries.** A failed attempt is tried again after 5 seconds, then after 10, 20 and 40 seconds: five attempts in all.
   When they run out, the delivery is failed.
 - **Disabling.** After 3 failed deliveries in a row, the system disables the destination and says why: its
   `disabledReason` is `consecutive_failures`.
-- **Paused.** A paused destination gets no new deliveries; those already waiting stay until it is resumed.
-- **Disabled.** A disabled destination gets no new deliveries, and those waiting end failed.
-- **Resending.** A delivery can be sent again by hand: one attempt, at once.
+- **Paused.** A paused destination gets no new deliveries; those already waiting stay until it is resumed. Events that
+  happen while it is paused are never delivered to it, not even once it is resumed.
+- **Disabled.** A disabled destination gets no new deliveries, and those waiting end failed. An attempt that was out
+  when it was disabled is kept in its delivery's record: the delivery is delivered if that attempt delivered it, and
+  stays failed otherwise.
+- **Resending.** A delivery can be sent again by hand, whatever it became: one attempt, at once, and the delivery ends
+  as that attempt says (a delivered delivery resent without success is failed). A resend asked for while an attempt is
+  out comes right after that attempt, even when it was the last of the schedule.
 
 The schedule comes from `ledger.webhooks.max-attempts` (5, the first attempt included), `ledger.webhooks.first-retry`
 (5 seconds), `ledger.webhooks.backoff-multiplier` (2: each wait doubles the one before) and

@@ -16,7 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * A destination of webhooks in the tests: an HTTP server of the JDK on the tests' container, which keeps every delivery
  * it receives with its headers. It may answer the next ones with an error, or hold them without an answer until the test
- * lets them go, so that the sender's wait runs out (a destination that times out) without the test sleeping.
+ * lets them go, so that the sender's wait runs out (a destination that times out) without the test sleeping, or so that
+ * the test acts while an attempt is out; a held delivery let go is answered with an error if one is due.
  */
 public final class WebhookReceiver {
 
@@ -54,7 +55,9 @@ public final class WebhookReceiver {
                     } catch (InterruptedException interrupted) {
                         Thread.currentThread().interrupt();
                     }
-                } else if (receiver.failures.getAndUpdate(count -> Math.max(0, count - 1)) > 0) {
+                }
+                // A held delivery may be answered with an error too, once it is let go.
+                if (receiver.failures.getAndUpdate(count -> Math.max(0, count - 1)) > 0) {
                     status = 500;
                 }
                 try {

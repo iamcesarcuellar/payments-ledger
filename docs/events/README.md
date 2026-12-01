@@ -194,9 +194,12 @@ that has the `lineCount` lines of an entry has all of it.
 | `amount` | integer | A positive amount in minor units, up to 999,999,999,999,999. |
 | `currency` | string | The account's currency, three letters: `COP` or `USD`. |
 | `entryKind` | string | Why the entry exists: `manual`, `reversal`, `hold_capture`, `incoming_payment`, `payment_return`, `payout_request`, `payout_cancellation`, `payout_settlement`, `payout_rejection`, `payout_return` or `reconciliation_adjustment`. |
-| `origin` | object or null | The operation the entry comes from, as its `type` and `id`: the captured hold (`hold`) for `hold_capture`; the payment (`incoming_payment`), the return (`payment_return`) or the payout (`payout`) for the kinds of those operations; the approved resolution (`reconciliation_resolution`) for `reconciliation_adjustment`; null for `manual` and `reversal`. |
+| `origin` | object or null | The operation the entry comes from, as its `type` and `id`: the captured hold (`hold`) for `hold_capture`; the payment (`incoming_payment`), the return (`payment_return`) or the payout (`payout`) for the kinds of those operations; the approved adjustment (`reconciliation_resolution`) for `reconciliation_adjustment`; null for `manual` and `reversal`. |
 | `reverses` | uuid or null | The entry a reversal undoes; null for every other kind. |
 | `recordedAt` | instant | When the entry was recorded. |
+
+An adjustment's origin type keeps the name `reconciliation_resolution`, an earlier name of the adjustment, because sealed
+entries carry it (ADR 140).
 
 Line 2 of the eight lines of a payment's entry: the credit of a merchant's wallet with the whole payment, COP
 150,000.00. Line 1 debits the rail's clearing account (1100) with the same amount; lines 3 to 8 debit the wallet and
@@ -549,11 +552,15 @@ No body carries a note: notes may name people.
 | `settlement_file.rejected` | `fileId`, `sequence` and `settlementDate` (null when unreadable), `reason`, `sha256` |
 | `settlement_file.reconciled` | `fileId`, `sequence`, `settlementDate`, `matchedLines`, `differencesOpened` (by type), `ledgerBalance`, `closingBalance`, `inTransit`, `openAmount`, `unexplained` (always 0), `currency` |
 | `reconciliation_difference.opened` | `differenceId`, `fileId`, `type` (`missing_in_ledger`, `missing_in_rail`, `amount_mismatch`, `duplicate`, `late`), `amount` (signed), `currency`, `reference` (the rail's reference, or null), `cause` (for `late`: `rail`, `ledger` or `reversal`), `undoesDifferenceId` |
-| `reconciliation_difference.closed` | `differenceId`, `fileId`, `type`, `amount`, `currency`, `closedHow` (`adjusted`, `late` or `reversed`), `lateByMs`, `resolutionId` and `entryId` (when adjusted), `cancelledResolutionId` (a pending proposal it cancelled) |
-| `reconciliation_adjustment.proposed` | `resolutionId`, `differenceId`, `amount`, `effect` (signed), `currency`, `debitAccountId`, `creditAccountId`, `proposedBy` |
+| `reconciliation_difference.closed` | `differenceId`, `fileId`, `type`, `amount`, `currency`, `closedHow` (`adjusted`, `late` or `reversed`), `lateByMs`, `adjustmentId` and `entryId` (when adjusted), `cancelledAdjustmentId` (a pending proposal it cancelled) |
+| `reconciliation_adjustment.proposed` | `adjustmentId`, `differenceId`, `amount`, `effect` (signed), `currency`, `debitAccountId`, `creditAccountId`, `proposedBy` |
 | `reconciliation_adjustment.approved` | as proposed, with `entryId` and `approvedBy` |
-| `reconciliation_adjustment.rejected` | `resolutionId`, `differenceId`, `proposedBy`, `rejectedBy` |
-| `reconciliation_adjustment.withdrawn` | `resolutionId`, `differenceId`, `proposedBy` |
+| `reconciliation_adjustment.rejected` | `adjustmentId`, `differenceId`, `proposedBy`, `rejectedBy` |
+| `reconciliation_adjustment.withdrawn` | `adjustmentId`, `differenceId`, `proposedBy` |
+
+Before version 1 of these bodies was frozen, the adjustment's fields were called `resolutionId` and
+`cancelledResolutionId`; events of a local stack written then keep those names, and the readers of this repository take
+both (ADR 140).
 
 A late line that arrived in the next file and closed, on its own and with no entry, the difference it had opened as missing
 in the rail:
@@ -575,9 +582,9 @@ in the rail:
     "currency": "COP",
     "closedHow": "late",
     "lateByMs": 86400000,
-    "resolutionId": null,
+    "adjustmentId": null,
     "entryId": null,
-    "cancelledResolutionId": null
+    "cancelledAdjustmentId": null
   }
 }
 ```

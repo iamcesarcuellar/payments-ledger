@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * delivered; anything else, or no answer within the timeout, is a failed attempt, retried after a growing wait until
  * the attempts run out; then the delivery is failed, and a destination with that many failed deliveries in a row
  * ({@code ledger.webhooks.disable-after}) is disabled by the system, which says so. A resend by hand is one attempt now:
- * delivered, or failed again.
+ * delivered, or failed again; asked for while an attempt is out, it comes right after that attempt.
  */
 @Service
 public class DeliveryService {
@@ -116,6 +116,16 @@ public class DeliveryService {
                 shorten(result.error()), manual));
         metrics.attempt(result.outcome(), manual);
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
+        if (delivery.status() == DeliveryStatus.PENDING && delivery.resendRequestedAt() != null
+                && !delivery.resendRequestedAt().equals(taken.resendRequestedAt())) {
+            // Someone asked for a resend while this attempt was out: the attempt is recorded as it ended, and the one asked
+            // for by hand follows it at once, whatever this one said and whether or not it was the last.
+            deliveries.afterAttemptWithResendWaiting(delivery.id(), number, now, result.delivered());
+            if (result.delivered()) {
+                endpoints.delivered(endpoint.id());
+            }
+            return;
+        }
         if (result.delivered()) {
             deliveries.afterAttempt(delivery.id(), DeliveryStatus.DELIVERED, number, now, null);
             endpoints.delivered(endpoint.id());

@@ -87,9 +87,7 @@ public class EntryController {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw CommonProblems.invalidParameter("limit", "The limit must be between 1 and " + MAX_LIMIT + ".");
         }
-        if (from != null && to != null && !from.isBefore(to)) {
-            throw CommonProblems.invalidParameter("to", "The end of the range must come after its start.");
-        }
+        CommonProblems.requirePeriod(from, to);
         if (originType != null && !originType.isBlank() && !originType.strip().matches("[a-z]+(_[a-z]+)*")) {
             throw CommonProblems.invalidParameter("originType", "The value of originType is not an origin type.");
         }

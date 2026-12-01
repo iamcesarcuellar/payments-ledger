@@ -169,8 +169,9 @@ the difference's amount, on accounts of the product's example chart (not the PUC
 | Late: it undoes an earlier adjustment | The earlier entry's credit account | The earlier entry's debit account | The inverse of that entry, on its same two accounts |
 
 After the entry, the ledger and the file say the same of that element. The entry is of kind `reconciliation_adjustment`,
-its origin is the approved resolution (one entry per resolution, the database keeps it so), and it is never reversed by
-hand. It is an internal record of this product.
+its origin is the approved adjustment (one entry per adjustment, the database keeps it so; the origin type keeps an
+earlier name, `reconciliation_resolution`, because sealed entries carry it), and it is never reversed by hand. It is an
+internal record of this product.
 
 **Two people** (ADR 95): a member with `reconciliation.resolve` (owner, admin, operator) proposes it, with a note;
 another member with `reconciliation.approve` (owner, admin) approves it (the entry is recorded in the same transaction;
@@ -208,5 +209,5 @@ can also publish a file twice (the fault `repeated_file`).
 
 The panel's **Reconciliation** section shows the proof of balance, the files with their status and their photo, and the
 differences with both sides, the entry they would record and their history; **Simulator** closes the rail's day and asks
-for differences. The API is under `/api/v1/reconciliation` (files, differences, resolutions, the proof and reading the
-mailbox), and its facts leave as events of `ledger.reconciliation.v1` ([events](events/README.md)).
+for differences. The API is under `/api/v1/reconciliation` (settlement files, differences, adjustments, the proof and
+reading the mailbox), and its facts leave as events of `ledger.reconciliation.v1` ([events](events/README.md)).

@@ -76,9 +76,11 @@ public class PaymentController {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw CommonProblems.invalidParameter("limit", "The limit must be between 1 and " + MAX_LIMIT + ".");
         }
+        Instant start = instant("from", from);
+        Instant end = instant("to", to);
+        CommonProblems.requirePeriod(start, end);
         UUID after = cursor == null || cursor.isBlank() ? null : PaymentCursor.decode(cursor);
-        PaymentPage page = payments.list(active, new PaymentFilter(status(status), walletId, instant("from", from),
-                instant("to", to)), after, limit);
+        PaymentPage page = payments.list(active, new PaymentFilter(status(status), walletId, start, end), after, limit);
         return new PaymentPageResponse(page.items().stream().map(PaymentResponse::of).toList(),
                 page.nextAfter() == null ? null : PaymentCursor.encode(page.nextAfter()));
     }

@@ -119,7 +119,7 @@ supersedes the old one.
 | [111](0111-lock-order-with-tokens-and-seals.md) | One lock order with tokens and seals | Accepted; amends 99 |
 | [112](0112-the-permission-of-each-operation.md) | The permission of each operation, told by an annotation and shown in the OpenAPI document | Accepted; amended by 113 |
 | [113](0113-the-permission-before-the-content.md) | The permission an operation declares is checked before its content is read | Accepted; amends 112 |
-| [114](0114-the-names-of-the-api.md) | The names of the API follow one vocabulary | Accepted; amends 41, 56, 61 and 85 |
+| [114](0114-the-names-of-the-api.md) | The names of the API follow one vocabulary | Accepted; amends 41, 56, 61 and 85; amended by 140 |
 | [115](0115-invariants.md) | Invariants: one list, checked by each module in a read-only snapshot, three outcomes | Accepted |
 | [116](0116-the-health-of-the-system.md) | The system's health: counts and ages of the whole system, measured by the worker, with states by thresholds | Accepted; amends 85 |
 | [117](0117-the-dashboard.md) | The dashboard: three reads, each figure from the ledger or its projection, days in the cutoffs' time zone | Accepted |
@@ -145,3 +145,5 @@ supersedes the old one.
 | [137](0137-a-lane-stops-at-an-event-refused-for-good.md) | A lane of the outbox stops at an event Kafka refuses for good | Accepted; amends 74 and 87 |
 | [138](0138-the-workers-jobs-take-one-item-at-a-time.md) | The worker's jobs take what waits one item at a time | Accepted; amends 40 and 62 |
 | [139](0139-the-csrf-token-lasts-as-long-as-its-session.md) | The CSRF token lasts as long as its session | Accepted; amends 4 |
+| [140](0140-the-events-say-adjustment.md) | The events say adjustment before their contracts are frozen | Accepted; amends 114 |
+| [141](0141-a-period-that-does-not-start-before-it-ends-is-refused.md) | A period that does not start before it ends is refused | Accepted |

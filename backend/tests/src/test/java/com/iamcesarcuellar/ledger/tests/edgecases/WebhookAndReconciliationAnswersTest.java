@@ -539,8 +539,56 @@ class WebhookAndReconciliationAnswersTest {
         JsonNode closing = closings.getFirst().at("/data");
         assertThat(closing.path("differenceId").asString(null)).isEqualTo(difference.toString());
         assertThat(closing.path("closedHow").asString(null)).isEqualTo("late");
-        assertThat(closing.path("cancelledResolutionId").asString(null)).isEqualTo(proposal.toString());
+        assertThat(closing.path("cancelledAdjustmentId").asString(null)).isEqualTo(proposal.toString());
         assertThat(adjustingEntries(organization.id)).isZero();
+        Invariants.hold(organization.id);
+    }
+
+    /**
+     * The events of an adjustment called it {@code resolutionId} until version 1 of their bodies was frozen (ADR 140). An
+     * event written under that name, as a local topic may still hold, still counts as the adjustment's event: the rule of
+     * events finds it, neither missing nor unexplained.
+     */
+    @Test
+    void anAdjustmentsEventWrittenUnderTheFieldsEarlierNameStillCounts() {
+        TestOrg organization = TestOrg.create();
+        Api api = organization.api();
+        Api owner = organization.owner();
+        String key = Scenario.mobileKey(api, organization.wallet("customer"));
+        String participant = participant(organization);
+        Scenario.pay(api, key, 54_000);
+        TestEvents.publish();
+        SettlementDay.of(participant).addPhantom(15_000).publish();
+        reconcile(api);
+        UUID difference = id(onlyOpen(api));
+        UUID proposal = owner.post(adjustments(difference), Map.of("note", "A synthetic note"), Keys.fresh())
+                .expect(201).id();
+        TestEvents.publish();
+
+        // The proposal's event, published, is written again as an event of before the rename: its envelope as it was,
+        // its body with the field's earlier name.
+        String type = "reconciliation_adjustment.proposed";
+        Map<String, Object> row = TestApplication.jdbc().sql("""
+                        SELECT event_id, topic, schema_version, event_key, occurred_at, traceparent, message, published_at
+                        FROM common.outbox WHERE organization_id = :org AND event_type = :type""")
+                .param("org", organization.id).param("type", type).query().singleRow();
+        String renamed = ((String) row.get("message")).replace("\"adjustmentId\":", "\"resolutionId\":");
+        assertThat(renamed).contains("\"resolutionId\":\"" + proposal + "\"").doesNotContain("adjustmentId");
+        TestApplication.jdbc().sql("DELETE FROM common.outbox WHERE event_id = :id")
+                .param("id", row.get("event_id")).update();
+        TestApplication.jdbc().sql("""
+                        INSERT INTO common.outbox (event_id, topic, event_type, schema_version, organization_id, event_key,
+                                                   occurred_at, traceparent, message, published_at)
+                        VALUES (:id, :topic, :type, :version, :org, :key, :occurredAt, :traceparent, :message, :publishedAt)""")
+                .param("id", row.get("event_id")).param("topic", row.get("topic")).param("type", type)
+                .param("version", row.get("schema_version")).param("org", organization.id)
+                .param("key", row.get("event_key")).param("occurredAt", row.get("occurred_at"))
+                .param("traceparent", row.get("traceparent")).param("message", renamed)
+                .param("publishedAt", row.get("published_at")).update();
+
+        assertThat(outboxEvents(organization.id, type)).singleElement()
+                .satisfies(event -> assertThat(event.at("/data/resolutionId").asString(null))
+                        .isEqualTo(proposal.toString()));
         Invariants.hold(organization.id);
     }
 

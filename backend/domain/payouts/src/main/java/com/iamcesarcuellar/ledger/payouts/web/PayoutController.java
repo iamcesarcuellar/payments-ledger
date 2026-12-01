@@ -76,8 +76,11 @@ public class PayoutController {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw CommonProblems.invalidParameter("limit", "The limit must be between 1 and " + MAX_LIMIT + ".");
         }
-        PayoutPage page = payouts.list(active, new PayoutFilter(status(status), walletId, batchId, instant("from", from),
-                instant("to", to)), PayoutCursor.decode(cursor), limit);
+        Instant start = instant("from", from);
+        Instant end = instant("to", to);
+        CommonProblems.requirePeriod(start, end);
+        PayoutPage page = payouts.list(active, new PayoutFilter(status(status), walletId, batchId, start, end),
+                PayoutCursor.decode(cursor), limit);
         return new PayoutPageResponse(page.items().stream().map(PayoutResponse::of).toList(),
                 PayoutCursor.encode(page.nextAfter()));
     }

@@ -59,8 +59,10 @@ A token:
 - never holds what only a person does: managing members and the ownership of the organization, seeing and managing API
   tokens, and approving or rejecting a reconciliation adjustment, whose dual approval is by two people. Asking for one of
   those scopes is answered `422 token-scope-people-only`, and for a scope the creator does not hold,
-  `403 token-scope-not-held`. `GET /api/v1/organization/tokens/scopes` lists both sets. A token may propose an
-  adjustment; neither the token nor the person who created it approves that proposal;
+  `403 token-scope-not-held`. `GET /api/v1/organization/tokens/scopes` lists both sets. Three permission codes keep
+  earlier names because tokens keep them as scopes: `keys.view` and `keys.manage` (a wallet's payment keys) and
+  `events.view` (the system's health). A token may propose an adjustment; neither the token nor the person who created
+  it approves that proposal;
 - records what it does in its own name: the `recordedBy` of its entries, the `createdBy` of its holds and every field of
   that kind carry the token's identifier, and each comes with a `...Kind` field that says `person`, `token` or `system`.
   A token's identifier is a UUID version 8; a person's, a version 7; the system's, the nil UUID;
@@ -186,7 +188,8 @@ their totals, the account's normal side and what the entry does to it) with the 
 the order they were recorded, each with its T accounts, and the net effect of them all on every account. A payment's trail
 names the payment (`incoming_payment:…`), its return (`payment_return:…` and `hold:` of the return's hold) and the holds of
 its refunds (`hold:…`); a payout's, the payout (`payout:…`); a hold's, the hold; a reconciliation adjustment's, the
-adjustment (`reconciliation_resolution:…`). The panel draws them as T accounts; every figure is an integer of the API.
+adjustment (`reconciliation_resolution:…`). That origin type keeps an earlier name of the adjustment because sealed
+entries carry it. The panel draws them as T accounts; every figure is an integer of the API.
 
 ```sh
 PAYOUT=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/payouts?limit=1" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)

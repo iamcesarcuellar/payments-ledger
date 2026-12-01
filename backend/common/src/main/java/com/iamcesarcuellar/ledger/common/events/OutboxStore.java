@@ -143,14 +143,19 @@ public class OutboxStore {
 
     /**
      * How many events of one type the outbox holds for each fact of an organization (ADR 115): the fact named by fields of
-     * the event's body (such as {@code entryId} and {@code lineNumber}), joined by colons. Read in the caller's
-     * transaction; events purged after their retention are not here. Field names are of the bodies' schemas, never input.
+     * the event's body (such as {@code entryId} and {@code lineNumber}), joined by colons. A field may name the same value
+     * under its current name and an earlier one, separated by a bar ({@code adjustmentId|resolutionId}): the first present
+     * is taken, so events written before a field was renamed are still read (ADR 140). Read in the caller's transaction;
+     * events purged after their retention are not here. Field names are of the bodies' schemas, never input.
      */
     public java.util.Map<String, Long> factCounts(UUID organizationId, String eventType, java.util.List<String> fields) {
-        if (fields.isEmpty() || fields.stream().anyMatch(field -> !field.matches("[a-zA-Z]+"))) {
+        if (fields.isEmpty() || fields.stream().anyMatch(field -> !field.matches("[a-zA-Z]+(\\|[a-zA-Z]+)*"))) {
             throw new IllegalArgumentException("Fields of an event body are plain names");
         }
-        String fact = fields.stream().map(field -> "(o.message::jsonb -> 'data' ->> '" + field + "')")
+        String fact = fields.stream()
+                .map(field -> java.util.Arrays.stream(field.split("\\|"))
+                        .map(name -> "(o.message::jsonb -> 'data' ->> '" + name + "')")
+                        .collect(java.util.stream.Collectors.joining(", ", "coalesce(", ")")))
                 .collect(java.util.stream.Collectors.joining(", ", "concat_ws(':', ", ")"));
         java.util.Map<String, Long> counts = new java.util.HashMap<>();
         jdbc.sql("SELECT " + fact + " AS fact, count(*) AS events FROM common.outbox o "

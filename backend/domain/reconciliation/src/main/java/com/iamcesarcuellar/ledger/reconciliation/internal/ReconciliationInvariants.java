@@ -39,6 +39,9 @@ public class ReconciliationInvariants {
 
     static final String PART = "reconciliation";
 
+    /** The field that names an adjustment in its events, and the name it had before version 1 was frozen (ADR 140). */
+    private static final String ADJUSTMENT = "adjustmentId|resolutionId";
+
     @Bean
     InvariantCheck reconciliationEventsCheck(JdbcClient jdbc, OutboxStore outbox) {
         return InvariantCheck.of(Invariant.ONE_EVENT_PER_FACT, PART, (organizationId, context) -> {
@@ -99,12 +102,13 @@ public class ReconciliationInvariants {
                     new Expectation(EventCatalog.SETTLEMENT_FILE_RECONCILED.name(), List.of("fileId"), reconciled, Set.of()),
                     new Expectation(EventCatalog.DIFFERENCE_OPENED.name(), List.of("differenceId"), opened, Set.of()),
                     new Expectation(EventCatalog.DIFFERENCE_CLOSED.name(), List.of("differenceId"), closed, Set.of()),
-                    new Expectation(EventCatalog.ADJUSTMENT_PROPOSED.name(), List.of("resolutionId"), proposed, Set.of()),
-                    new Expectation(EventCatalog.ADJUSTMENT_APPROVED.name(), List.of("resolutionId"),
+                    // Events written before the field was renamed call the adjustment resolutionId (ADR 140).
+                    new Expectation(EventCatalog.ADJUSTMENT_PROPOSED.name(), List.of(ADJUSTMENT), proposed, Set.of()),
+                    new Expectation(EventCatalog.ADJUSTMENT_APPROVED.name(), List.of(ADJUSTMENT),
                             decided.getOrDefault("approved", Map.of()), Set.of()),
-                    new Expectation(EventCatalog.ADJUSTMENT_REJECTED.name(), List.of("resolutionId"),
+                    new Expectation(EventCatalog.ADJUSTMENT_REJECTED.name(), List.of(ADJUSTMENT),
                             decided.getOrDefault("rejected", Map.of()), Set.of()),
-                    new Expectation(EventCatalog.ADJUSTMENT_WITHDRAWN.name(), List.of("resolutionId"),
+                    new Expectation(EventCatalog.ADJUSTMENT_WITHDRAWN.name(), List.of(ADJUSTMENT),
                             decided.getOrDefault("withdrawn", Map.of()), Set.of()));
             return FactEvents.check(outbox, organizationId, context, expectations);
         });

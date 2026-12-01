@@ -44,27 +44,31 @@ public class ReconciliationEvents {
             String cause, UUID undoesDifferenceId) {
     }
 
-    /** The body of {@code reconciliation_difference.closed}: how (adjusted, late or reversed), and the proposal it cancelled. */
+    /**
+     * The body of {@code reconciliation_difference.closed}: how (adjusted, late or reversed), and the proposal it cancelled.
+     * Its adjustment fields were called {@code resolutionId} and {@code cancelledResolutionId} before version 1 was frozen
+     * (ADR 140); the readers of this repository take both names.
+     */
     public record DifferenceClosed(UUID differenceId, UUID fileId, String type, long amount, String currency, String closedHow,
-            Long lateByMs, UUID resolutionId, UUID entryId, UUID cancelledResolutionId) {
+            Long lateByMs, UUID adjustmentId, UUID entryId, UUID cancelledAdjustmentId) {
     }
 
     /** The body of {@code reconciliation_adjustment.proposed}. */
-    public record AdjustmentProposed(UUID resolutionId, UUID differenceId, long amount, long effect, String currency,
+    public record AdjustmentProposed(UUID adjustmentId, UUID differenceId, long amount, long effect, String currency,
             UUID debitAccountId, UUID creditAccountId, UUID proposedBy) {
     }
 
     /** The body of {@code reconciliation_adjustment.approved}: the entry it recorded. */
-    public record AdjustmentApproved(UUID resolutionId, UUID differenceId, UUID entryId, long amount, long effect,
+    public record AdjustmentApproved(UUID adjustmentId, UUID differenceId, UUID entryId, long amount, long effect,
             String currency, UUID debitAccountId, UUID creditAccountId, UUID proposedBy, UUID approvedBy) {
     }
 
     /** The body of {@code reconciliation_adjustment.rejected}. */
-    public record AdjustmentRejected(UUID resolutionId, UUID differenceId, UUID proposedBy, UUID rejectedBy) {
+    public record AdjustmentRejected(UUID adjustmentId, UUID differenceId, UUID proposedBy, UUID rejectedBy) {
     }
 
     /** The body of {@code reconciliation_adjustment.withdrawn}. */
-    public record AdjustmentWithdrawn(UUID resolutionId, UUID differenceId, UUID proposedBy) {
+    public record AdjustmentWithdrawn(UUID adjustmentId, UUID differenceId, UUID proposedBy) {
     }
 
     static final String CURRENCY = "COP";
@@ -99,11 +103,11 @@ public class ReconciliationEvents {
                 difference.cause(), difference.undoesId()));
     }
 
-    void closed(UUID clearingAccount, Difference difference, String how, Long lateByMs, UUID resolutionId, UUID entryId,
-            UUID cancelledResolutionId) {
+    void closed(UUID clearingAccount, Difference difference, String how, Long lateByMs, UUID adjustmentId, UUID entryId,
+            UUID cancelledAdjustmentId) {
         outbox.append(EventCatalog.DIFFERENCE_CLOSED, difference.organizationId(), clearingAccount, new DifferenceClosed(
                 difference.id(), difference.fileId(), difference.type(), difference.amount(), CURRENCY, how, lateByMs,
-                resolutionId, entryId, cancelledResolutionId));
+                adjustmentId, entryId, cancelledAdjustmentId));
     }
 
     void proposed(UUID clearingAccount, Resolution resolution) {
