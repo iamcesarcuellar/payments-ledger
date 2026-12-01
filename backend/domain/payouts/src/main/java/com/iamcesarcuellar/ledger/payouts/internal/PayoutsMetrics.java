@@ -34,18 +34,23 @@ public class PayoutsMetrics {
     public PayoutsMetrics(MeterRegistry meters) {
         this.meters = meters;
         Gauge.builder("ledger.payouts.batches.unsent", unsentBatches, AtomicLong::get)
-                .description("Batches cut whose file the bank has not acknowledged yet").register(meters);
+                .description("Batches cut whose file the bank has not acknowledged yet")
+                .register(meters);
         Gauge.builder("ledger.payouts.batches.unanswered", unansweredBatches, AtomicLong::get)
-                .description("Batches sent that the bank has not answered whole yet").register(meters);
+                .description("Batches sent that the bank has not answered whole yet")
+                .register(meters);
         Gauge.builder("ledger.payouts.returns.waiting", waitingReturns, AtomicLong::get)
-                .description("Returns from the bank that wait for their payout to be paid").register(meters);
+                .description("Returns from the bank that wait for their payout to be paid")
+                .register(meters);
         Gauge.builder("ledger.payouts.in_transit.amount", inTransitAmount, AtomicLong::get)
-                .description("What payouts not answered yet keep in 2300, in minor units of COP").register(meters);
+                .description("What payouts not answered yet keep in 2300, in minor units of COP")
+                .register(meters);
         Gauge.builder("ledger.payouts.to_return.amount", toReturnAmount, AtomicLong::get)
                 .description("What rejected or returned payouts of closed wallets left in 2700, in minor units of COP")
                 .register(meters);
         Gauge.builder("ledger.payouts.to_return.count", toReturnCount, AtomicLong::get)
-                .description("Payouts whose money went to 2700 because their wallet was closed").register(meters);
+                .description("Payouts whose money went to 2700 because their wallet was closed")
+                .register(meters);
     }
 
     /** A payout that reached a step, with the bank's reason when it has one. */
@@ -135,7 +140,8 @@ public class PayoutsMetrics {
         }
     }
 
-    public void measured(long unsent, long unanswered, long waiting, long inTransit, long toReturn, long toReturnPayouts) {
+    public void measured(
+            long unsent, long unanswered, long waiting, long inTransit, long toReturn, long toReturnPayouts) {
         unsentBatches.set(unsent);
         unansweredBatches.set(unanswered);
         waitingReturns.set(waiting);

@@ -46,8 +46,13 @@ class LagMonitor {
     private Admin admin;
     private boolean failing;
 
-    LagMonitor(ConsumerRuntime runtime, ConsumerSettings settings, ConsumerLagStore store, MovementProjection projection,
-            MeterRegistry meters, Clock clock) {
+    LagMonitor(
+            ConsumerRuntime runtime,
+            ConsumerSettings settings,
+            ConsumerLagStore store,
+            MovementProjection projection,
+            MeterRegistry meters,
+            Clock clock) {
         this.runtime = runtime;
         this.settings = settings;
         this.store = store;
@@ -56,7 +61,8 @@ class LagMonitor {
         this.clock = clock;
     }
 
-    @Scheduled(initialDelayString = "${ledger.events.consumers.lag-initial-delay:PT15S}",
+    @Scheduled(
+            initialDelayString = "${ledger.events.consumers.lag-initial-delay:PT15S}",
             fixedDelayString = "${ledger.events.consumers.lag-interval:PT10S}")
     synchronized void measure() {
         try {
@@ -94,12 +100,16 @@ class LagMonitor {
         List<String> read = new ArrayList<>(definition.sourceTopics());
         read.addAll(definition.retryTopics(settings.retryDelays().size()));
         Map<TopicPartition, OffsetAndMetadata> committed = admin.listConsumerGroupOffsets(definition.groupId())
-                .partitionsToOffsetAndMetadata().get(10, TimeUnit.SECONDS);
-        Map<TopicPartition, OffsetAndMetadata> reprocessed = admin.listConsumerGroupOffsets(definition.reprocessGroupId())
-                .partitionsToOffsetAndMetadata().get(10, TimeUnit.SECONDS);
+                .partitionsToOffsetAndMetadata()
+                .get(10, TimeUnit.SECONDS);
+        Map<TopicPartition, OffsetAndMetadata> reprocessed = admin.listConsumerGroupOffsets(
+                        definition.reprocessGroupId())
+                .partitionsToOffsetAndMetadata()
+                .get(10, TimeUnit.SECONDS);
         List<String> all = new ArrayList<>(read);
         all.add(definition.failedTopic());
-        Map<String, TopicDescription> described = admin.describeTopics(all).allTopicNames().get(10, TimeUnit.SECONDS);
+        Map<String, TopicDescription> described =
+                admin.describeTopics(all).allTopicNames().get(10, TimeUnit.SECONDS);
         Map<TopicPartition, OffsetSpec> latest = new HashMap<>();
         Map<TopicPartition, OffsetSpec> earliest = new HashMap<>();
         for (TopicDescription topic : described.values()) {
@@ -109,8 +119,10 @@ class LagMonitor {
                 earliest.put(key, OffsetSpec.earliest());
             }
         }
-        Map<TopicPartition, ListOffsetsResultInfo> ends = admin.listOffsets(latest).all().get(10, TimeUnit.SECONDS);
-        Map<TopicPartition, ListOffsetsResultInfo> starts = admin.listOffsets(earliest).all().get(10, TimeUnit.SECONDS);
+        Map<TopicPartition, ListOffsetsResultInfo> ends =
+                admin.listOffsets(latest).all().get(10, TimeUnit.SECONDS);
+        Map<TopicPartition, ListOffsetsResultInfo> starts =
+                admin.listOffsets(earliest).all().get(10, TimeUnit.SECONDS);
         List<PartitionLag> lags = new ArrayList<>();
         long lag = 0;
         long retrying = 0;
@@ -121,8 +133,13 @@ class LagMonitor {
             OffsetAndMetadata done = (failedTopic ? reprocessed : committed).get(partition);
             long start = starts.get(partition).offset();
             long position = done == null ? start : Math.max(start, done.offset());
-            PartitionLag measured = new PartitionLag(definition.name(), partition.topic(), partition.partition(), position,
-                    end.getValue().offset(), now);
+            PartitionLag measured = new PartitionLag(
+                    definition.name(),
+                    partition.topic(),
+                    partition.partition(),
+                    position,
+                    end.getValue().offset(),
+                    now);
             lags.add(measured);
             if (failedTopic) {
                 failed += measured.lag();
@@ -141,13 +158,16 @@ class LagMonitor {
             AtomicLong[] created = {new AtomicLong(), new AtomicLong(), new AtomicLong()};
             Gauge.builder("ledger.events.consumer.lag", created[0], AtomicLong::get)
                     .description("Events of the topics of facts a consumer has not read yet")
-                    .tag("consumer", name).register(meters);
+                    .tag("consumer", name)
+                    .register(meters);
             Gauge.builder("ledger.events.consumer.retrying", created[1], AtomicLong::get)
                     .description("Events waiting in a consumer's retry topics")
-                    .tag("consumer", name).register(meters);
+                    .tag("consumer", name)
+                    .register(meters);
             Gauge.builder("ledger.events.consumer.failed", created[2], AtomicLong::get)
                     .description("Events in a consumer's failed topic that were not reprocessed")
-                    .tag("consumer", name).register(meters);
+                    .tag("consumer", name)
+                    .register(meters);
             return created;
         });
         values[0].set(lag);

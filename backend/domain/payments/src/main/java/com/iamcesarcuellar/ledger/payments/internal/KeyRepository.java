@@ -22,12 +22,21 @@ public class KeyRepository {
             """;
 
     private static final RowMapper<WalletKey> MAPPER = (rs, row) -> new WalletKey(
-            rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class), rs.getObject("wallet_id", UUID.class),
-            KeyType.fromCode(rs.getString("key_type")), rs.getString("key_value"), KeyStatus.fromCode(rs.getString("status")),
-            rs.getString("request_key"), PaymentsSql.instant(rs, "created_at"), rs.getObject("created_by", UUID.class),
-            PaymentsSql.instant(rs, "activated_at"), PaymentsSql.instant(rs, "cancel_requested_at"),
-            rs.getObject("cancelled_by", UUID.class), PaymentsSql.instant(rs, "cancelled_at"),
-            PaymentsSql.instant(rs, "refused_at"), rs.getString("refusal"));
+            rs.getObject("id", UUID.class),
+            rs.getObject("organization_id", UUID.class),
+            rs.getObject("wallet_id", UUID.class),
+            KeyType.fromCode(rs.getString("key_type")),
+            rs.getString("key_value"),
+            KeyStatus.fromCode(rs.getString("status")),
+            rs.getString("request_key"),
+            PaymentsSql.instant(rs, "created_at"),
+            rs.getObject("created_by", UUID.class),
+            PaymentsSql.instant(rs, "activated_at"),
+            PaymentsSql.instant(rs, "cancel_requested_at"),
+            rs.getObject("cancelled_by", UUID.class),
+            PaymentsSql.instant(rs, "cancelled_at"),
+            PaymentsSql.instant(rs, "refused_at"),
+            rs.getString("refusal"));
 
     private final JdbcClient jdbc;
 
@@ -91,19 +100,21 @@ public class KeyRepository {
                         VALUES (:id, :organizationId, :walletId, :type, :value, 'pending', :requestKey, :createdAt, :createdBy)
                         ON CONFLICT (organization_id, key_type, key_value) WHERE status IN ('pending', 'active', 'cancelling')
                         DO NOTHING""")
-                .param("id", key.id())
-                .param("organizationId", key.organizationId())
-                .param("walletId", key.walletId())
-                .param("type", key.type().code())
-                .param("value", key.value())
-                .param("requestKey", key.requestKey(), Types.VARCHAR)
-                .param("createdAt", PaymentsSql.timestamp(key.createdAt()))
-                .param("createdBy", key.createdBy())
-                .update() == 1;
+                        .param("id", key.id())
+                        .param("organizationId", key.organizationId())
+                        .param("walletId", key.walletId())
+                        .param("type", key.type().code())
+                        .param("value", key.value())
+                        .param("requestKey", key.requestKey(), Types.VARCHAR)
+                        .param("createdAt", PaymentsSql.timestamp(key.createdAt()))
+                        .param("createdBy", key.createdBy())
+                        .update()
+                == 1;
     }
 
     public void activate(UUID keyId, Instant now) {
-        jdbc.sql("UPDATE payments.wallet_keys SET status = 'active', activated_at = :now WHERE id = :id AND status = 'pending'")
+        jdbc.sql(
+                        "UPDATE payments.wallet_keys SET status = 'active', activated_at = :now WHERE id = :id AND status = 'pending'")
                 .param("id", keyId)
                 .param("now", PaymentsSql.timestamp(now))
                 .update();
@@ -130,7 +141,8 @@ public class KeyRepository {
     }
 
     public void cancelled(UUID keyId, Instant now) {
-        jdbc.sql("UPDATE payments.wallet_keys SET status = 'cancelled', cancelled_at = :now WHERE id = :id AND status = 'cancelling'")
+        jdbc.sql(
+                        "UPDATE payments.wallet_keys SET status = 'cancelled', cancelled_at = :now WHERE id = :id AND status = 'cancelling'")
                 .param("id", keyId)
                 .param("now", PaymentsSql.timestamp(now))
                 .update();

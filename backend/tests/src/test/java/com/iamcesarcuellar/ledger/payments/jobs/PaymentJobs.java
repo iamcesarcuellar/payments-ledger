@@ -5,8 +5,7 @@ import org.springframework.context.ApplicationContext;
 /** The payments' jobs, run by hand from the tests: they are built in the tests' application but never scheduled. */
 public final class PaymentJobs {
 
-    private PaymentJobs() {
-    }
+    private PaymentJobs() {}
 
     public static void resolveAwaitingPayments(ApplicationContext context) {
         context.getBean(PendingPaymentResolver.class).resolveAwaiting();

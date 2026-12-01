@@ -69,10 +69,19 @@ function Dashboard({ organization }: { organization: Organization }) {
                   key={code}
                   className={cn(
                     'cursor-pointer rounded-md border px-3 py-1.5 text-sm focus-within:outline-2 focus-within:outline-accent-600',
-                    code === currency ? 'border-accent-600 bg-accent-50 font-medium text-accent-700' : 'border-neutral-300 bg-white',
+                    code === currency
+                      ? 'border-accent-600 bg-accent-50 font-medium text-accent-700'
+                      : 'border-neutral-300 bg-white',
                   )}
                 >
-                  <input type="radio" name="dashboard-currency" value={code} checked={code === currency} onChange={() => setChosen(code)} className="sr-only" />
+                  <input
+                    type="radio"
+                    name="dashboard-currency"
+                    value={code}
+                    checked={code === currency}
+                    onChange={() => setChosen(code)}
+                    className="sr-only"
+                  />
                   {code}
                 </label>
               ))}
@@ -101,7 +110,13 @@ function Dashboard({ organization }: { organization: Organization }) {
 }
 
 /** What asks for attention, each item with its link; only what the role may see came from the API. */
-function AttentionCard({ organization, query }: { organization: Organization; query: ReturnType<typeof useAttention> }) {
+function AttentionCard({
+  organization,
+  query,
+}: {
+  organization: Organization
+  query: ReturnType<typeof useAttention>
+}) {
   const { t } = useTranslation()
   const items = query.data?.items.filter((item) => item.count > 0) ?? []
   return (
@@ -122,11 +137,15 @@ function AttentionCard({ organization, query }: { organization: Organization; qu
                       {t(`dashboard.attention.kinds.${item.kind}`, { count: item.count })}
                     </Link>
                     {item.canApprove !== null && (
-                      <p className="text-xs text-neutral-600">{t('dashboard.attention.canApprove', { count: item.canApprove })}</p>
+                      <p className="text-xs text-neutral-600">
+                        {t('dashboard.attention.canApprove', { count: item.canApprove })}
+                      </p>
                     )}
                     {item.since !== null && (
                       <p className="text-xs text-neutral-600">
-                        {t(item.kind === 'tokens_expiring' ? 'dashboard.attention.soonest' : 'dashboard.attention.since')}{' '}
+                        {t(
+                          item.kind === 'tokens_expiring' ? 'dashboard.attention.soonest' : 'dashboard.attention.since',
+                        )}{' '}
                         <DateTime value={item.since} />
                       </p>
                     )}
@@ -220,8 +239,8 @@ function PositionView({ organization, position }: { organization: Organization; 
               <dd className="text-right">{money(equation.expenses)}</dd>
             </dl>
             <Verdict holds={equation.holds}>
-              {equation.holds ? t('dashboard.equation.holds') : t('dashboard.equation.fails')}{' '}
-              {money(equation.left)} {equation.holds ? '=' : '≠'} {money(equation.right)}
+              {equation.holds ? t('dashboard.equation.holds') : t('dashboard.equation.fails')} {money(equation.left)}{' '}
+              {equation.holds ? '=' : '≠'} {money(equation.right)}
             </Verdict>
             <Link to="/reports" className="text-sm text-accent-700 hover:underline">
               {t('dashboard.equation.open')}
@@ -272,7 +291,11 @@ function Verdict({ holds, children }: { holds: boolean; children: ReactNode }) {
         holds ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-red-200 bg-red-50 text-red-900',
       )}
     >
-      {holds ? <CheckCircle2 className="size-4 shrink-0" aria-hidden /> : <XCircle className="size-4 shrink-0" aria-hidden />}
+      {holds ? (
+        <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+      ) : (
+        <XCircle className="size-4 shrink-0" aria-hidden />
+      )}
       {children}
     </p>
   )
@@ -310,7 +333,9 @@ function ActivitySection({
             <DataTable label={t('dashboard.activity.table')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-600">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('dashboard.activity.figure')}</th>
+                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                    {t('dashboard.activity.figure')}
+                  </th>
                   {data.periods.map((period) => (
                     <th key={period.name} scope="col" className="py-2 pr-6 text-right font-medium">
                       {t(`dashboard.activity.periods.${period.name}`)}
@@ -328,8 +353,13 @@ function ActivitySection({
                       const value = period.currencies[currency]?.[figure]
                       return (
                         <td key={period.name} className="py-2.5 pr-6 text-right">
-                          <Link to={activityLink(figure, period.from, period.to, data.timeZone)} className="hover:underline">
-                            <span className="block text-neutral-700">{t('dashboard.activity.count', { count: value?.count ?? 0 })}</span>
+                          <Link
+                            to={activityLink(figure, period.from, period.to, data.timeZone)}
+                            className="hover:underline"
+                          >
+                            <span className="block text-neutral-700">
+                              {t('dashboard.activity.count', { count: value?.count ?? 0 })}
+                            </span>
                             <Money organizationId={organization.id} amount={value?.amount ?? 0} currency={currency} />
                           </Link>
                         </td>
@@ -344,7 +374,11 @@ function ActivitySection({
                   {data.periods.map((period) => (
                     <td key={period.name} className="py-2.5 pr-6 text-right">
                       <Link to="/reports" className="hover:underline">
-                        <Money organizationId={organization.id} amount={period.currencies[currency]?.feesUndone ?? 0} currency={currency} />
+                        <Money
+                          organizationId={organization.id}
+                          amount={period.currencies[currency]?.feesUndone ?? 0}
+                          currency={currency}
+                        />
                       </Link>
                     </td>
                   ))}
@@ -356,7 +390,11 @@ function ActivitySection({
                   {data.periods.map((period) => (
                     <td key={period.name} className="py-2.5 pr-6 text-right font-medium">
                       <Link to="/reports" className="hover:underline">
-                        <Money organizationId={organization.id} amount={period.currencies[currency]?.result ?? 0} currency={currency} />
+                        <Money
+                          organizationId={organization.id}
+                          amount={period.currencies[currency]?.result ?? 0}
+                          currency={currency}
+                        />
                       </Link>
                     </td>
                   ))}
@@ -368,12 +406,24 @@ function ActivitySection({
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <Card>
               <CardBody>
-                <SeriesChart organization={organization} buckets={data.hourly} currency={currency} timeZone={data.timeZone} hourly />
+                <SeriesChart
+                  organization={organization}
+                  buckets={data.hourly}
+                  currency={currency}
+                  timeZone={data.timeZone}
+                  hourly
+                />
               </CardBody>
             </Card>
             <Card>
               <CardBody>
-                <SeriesChart organization={organization} buckets={data.daily} currency={currency} timeZone={data.timeZone} hourly={false} />
+                <SeriesChart
+                  organization={organization}
+                  buckets={data.daily}
+                  currency={currency}
+                  timeZone={data.timeZone}
+                  hourly={false}
+                />
               </CardBody>
             </Card>
           </div>
@@ -389,7 +439,11 @@ function Freshness({ organization, activity }: { organization: Organization; act
   const behind = activity.projection.missingLines > 0
   return (
     <p className={cn('flex flex-wrap items-center gap-2 text-sm', behind ? 'text-amber-900' : 'text-neutral-600')}>
-      {behind ? <CircleAlert className="size-4 shrink-0" aria-hidden /> : <CheckCircle2 className="size-4 shrink-0 text-emerald-700" aria-hidden />}
+      {behind ? (
+        <CircleAlert className="size-4 shrink-0" aria-hidden />
+      ) : (
+        <CheckCircle2 className="size-4 shrink-0 text-emerald-700" aria-hidden />
+      )}
       {behind
         ? t('dashboard.activity.behind', { count: activity.projection.missingLines })
         : t('dashboard.activity.upToDate')}{' '}
@@ -405,7 +459,9 @@ function Freshness({ organization, activity }: { organization: Organization; act
 
 /** The day in the time zone of the cutoffs, as YYYY-MM-DD, for the lists' filters. */
 function dayIn(instant: string, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instant))
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    new Date(instant),
+  )
 }
 
 function activityLink(figure: (typeof FIGURES)[number], from: string, to: string, timeZone: string): string {
@@ -442,7 +498,10 @@ function SeriesChart({
   const { t, i18n } = useTranslation()
   const currencies = useCurrencies(organization.id)
   const minorUnits = minorUnitsOf(currencies.data?.items, currency)
-  const label = new Intl.DateTimeFormat(i18n.language, hourly ? { timeZone, hour: '2-digit', minute: '2-digit' } : { timeZone, month: 'short', day: 'numeric' })
+  const label = new Intl.DateTimeFormat(
+    i18n.language,
+    hourly ? { timeZone, hour: '2-digit', minute: '2-digit' } : { timeZone, month: 'short', day: 'numeric' },
+  )
   const bars: Bar[] = buckets.map((bucket) => {
     const activity: Activity | undefined = bucket.currencies[currency]
     const amount = activity?.paymentsReceived.amount ?? 0

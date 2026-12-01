@@ -10,7 +10,13 @@ import { accountName, WALLET_GROUP_PURPOSES } from '@/lib/accounts'
 import { api } from '@/lib/api'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { queryKeys, useCurrencies } from '@/lib/queries'
-import { BALANCE_CONSTRAINTS, type Account, type AccountKind, type BalanceConstraint, type Organization } from '@/lib/types'
+import {
+  BALANCE_CONSTRAINTS,
+  type Account,
+  type AccountKind,
+  type BalanceConstraint,
+  type Organization,
+} from '@/lib/types'
 
 interface CreateAccountBody {
   parentId: string
@@ -53,7 +59,12 @@ export function NewAccountForm({
 
   const create = useMutation({
     mutationFn: (body: CreateAccountBody) =>
-      api<Account>('/accounts', { method: 'POST', body, organizationId: organization.id, idempotencyKey: idempotency.keyFor(body) }),
+      api<Account>('/accounts', {
+        method: 'POST',
+        body,
+        organizationId: organization.id,
+        idempotencyKey: idempotency.keyFor(body),
+      }),
     onSuccess: async (account) => {
       idempotency.renew()
       await queryClient.invalidateQueries({ queryKey: queryKeys.accounts(organization.id) })
@@ -88,7 +99,12 @@ export function NewAccountForm({
         >
           <div className="grid gap-4 md:grid-cols-2">
             <Field label={t('accounts.form.parent')} htmlFor="accountParent">
-              <Select id="accountParent" required value={parentId} onChange={(event) => changeParent(event.target.value)}>
+              <Select
+                id="accountParent"
+                required
+                value={parentId}
+                onChange={(event) => changeParent(event.target.value)}
+              >
                 {parents.map((account) => (
                   <option key={account.id} value={account.id}>
                     {t('common.codeAndName', { code: account.code, name: accountName(t, account) })}
@@ -113,7 +129,13 @@ export function NewAccountForm({
               />
             </Field>
             <Field label={t('accounts.form.name')} htmlFor="accountName">
-              <Input id="accountName" required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
+              <Input
+                id="accountName"
+                required
+                maxLength={120}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
             </Field>
             {kind === 'posting' && (
               <>
@@ -121,7 +143,10 @@ export function NewAccountForm({
                   <Select id="accountCurrency" value={currency} onChange={(event) => setCurrency(event.target.value)}>
                     {(currencies.data?.items ?? []).map((option) => (
                       <option key={option.code} value={option.code}>
-                        {t('common.codeAndName', { code: option.code, name: t(`currencies.${option.code}`, { defaultValue: option.code }) })}
+                        {t('common.codeAndName', {
+                          code: option.code,
+                          name: t(`currencies.${option.code}`, { defaultValue: option.code }),
+                        })}
                       </option>
                     ))}
                   </Select>

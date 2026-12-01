@@ -10,9 +10,22 @@ import java.util.UUID;
  * out of the account; what was not captured, and the whole amount of a released or expired hold, became
  * available again at {@code resolvedAt}. {@code resolvedBy} is empty for expiries, which the worker does.
  */
-public record Hold(UUID id, UUID organizationId, UUID accountId, String currency, long amount, HoldStatus status,
-        String description, Instant createdAt, UUID createdBy, Instant expiresAt, Origin origin, Instant resolvedAt,
-        UUID resolvedBy, long capturedAmount, UUID captureEntryId) {
+public record Hold(
+        UUID id,
+        UUID organizationId,
+        UUID accountId,
+        String currency,
+        long amount,
+        HoldStatus status,
+        String description,
+        Instant createdAt,
+        UUID createdBy,
+        Instant expiresAt,
+        Origin origin,
+        Instant resolvedAt,
+        UUID resolvedBy,
+        long capturedAmount,
+        UUID captureEntryId) {
 
     /** What became available again: nothing while active, the rest after a capture, all of it otherwise. */
     public long releasedAmount() {

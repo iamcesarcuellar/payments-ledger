@@ -23,7 +23,8 @@ import org.junit.jupiter.api.Test;
 @Tag("stack-away")
 class AwayTest {
 
-    private static final Path MARKS = Path.of(System.getProperty("ledger.tests.marks", "/workspace/tests/target/stack"));
+    private static final Path MARKS =
+            Path.of(System.getProperty("ledger.tests.marks", "/workspace/tests/target/stack"));
 
     @Test
     void withTheSimulatorAwayTheLedgerAnswersItsProblemsAndChangesNothing() throws Exception {
@@ -34,7 +35,9 @@ class AwayTest {
         StackScenario.participant(organization.id);
         Files.createDirectories(MARKS);
         Files.writeString(MARKS.resolve("away-ready"), organization.id.toString());
-        Await.until("the simulator stopped by make test-stack", Duration.ofMinutes(3),
+        Await.until(
+                "the simulator stopped by make test-stack",
+                Duration.ofMinutes(3),
                 () -> Files.exists(MARKS.resolve("simulator-stopped")));
         try {
             Api.Reply banks = api.get("/api/v1/payouts/banks");
@@ -43,7 +46,8 @@ class AwayTest {
             Api.Reply mailbox = api.post("/api/v1/reconciliation/mailbox/read", null);
             assertThat(mailbox.status()).as(mailbox.text()).isEqualTo(503);
             assertThat(mailbox.problem()).isEqualTo("rail-unavailable");
-            Api.Reply key = api.post("/api/v1/wallets/" + merchant.id() + "/payment-keys",
+            Api.Reply key = api.post(
+                    "/api/v1/wallets/" + merchant.id() + "/payment-keys",
                     Map.of("type", "mobile", "value", "3" + String.format("%09d", System.nanoTime() % 1_000_000_000L)),
                     Keys.fresh());
             assertThat(key.status()).as(key.text()).isEqualTo(503);

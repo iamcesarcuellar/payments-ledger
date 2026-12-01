@@ -20,21 +20,37 @@ public final class StatementMessages {
     public static final String PARTICIPANT_SCHEME = "SIMULATED-RAIL-PARTICIPANT";
     /** The proprietary transaction codes of the entries: a transfer received and a return sent. */
     public static final String TRANSFER_CODE = "TRANSFER";
+
     public static final String RETURN_CODE = "RETURN";
 
     /** The header of a file: who it is for, its numbers and its totals. */
-    public record Header(String messageId, String participantId, int sequence, LocalDate settlementDate, Instant periodFrom,
-            Instant periodTo, long openingBalance, long closingBalance, int creditCount, long creditSum, int debitCount,
-            long debitSum) {
-    }
+    public record Header(
+            String messageId,
+            String participantId,
+            int sequence,
+            LocalDate settlementDate,
+            Instant periodFrom,
+            Instant periodTo,
+            long openingBalance,
+            long closingBalance,
+            int creditCount,
+            long creditSum,
+            int debitCount,
+            long debitSum) {}
 
     /** One entry: a transfer (its transaction and end-to-end identifiers) or a return (the participant's identifier of it and the transfer it returns). */
-    public record Line(int number, String kind, String direction, long amount, LocalDate settlementDate, Instant settledAt,
-            String reference, String endToEndId, String originalTransactionId) {
-    }
+    public record Line(
+            int number,
+            String kind,
+            String direction,
+            long amount,
+            LocalDate settlementDate,
+            Instant settledAt,
+            String reference,
+            String endToEndId,
+            String originalTransactionId) {}
 
-    private StatementMessages() {
-    }
+    private StatementMessages() {}
 
     public static byte[] statement(Header header, List<Line> lines) {
         String date = header.settlementDate().toString();
@@ -53,10 +69,22 @@ public final class StatementMessages {
                 .leaf("ToDtTm", Messages.dateTime(header.periodTo()))
                 .close()
                 .open("Acct")
-                .open("Id").open("Othr").leaf("Id", header.participantId())
-                .open("SchmeNm").leaf("Prtry", PARTICIPANT_SCHEME).close().close().close()
+                .open("Id")
+                .open("Othr")
+                .leaf("Id", header.participantId())
+                .open("SchmeNm")
+                .leaf("Prtry", PARTICIPANT_SCHEME)
+                .close()
+                .close()
+                .close()
                 .leaf("Ccy", "COP")
-                .open("Svcr").open("FinInstnId").open("Othr").leaf("Id", Messages.CLEARING_SYSTEM).close().close().close()
+                .open("Svcr")
+                .open("FinInstnId")
+                .open("Othr")
+                .leaf("Id", Messages.CLEARING_SYSTEM)
+                .close()
+                .close()
+                .close()
                 .close();
         balance(xml, "OPBD", header.openingBalance(), date);
         balance(xml, "CLBD", header.closingBalance(), date);
@@ -65,7 +93,9 @@ public final class StatementMessages {
                 .open("TtlNtries")
                 .leaf("NbOfNtries", Integer.toString(header.creditCount() + header.debitCount()))
                 .leaf("Sum", Messages.amount(header.creditSum() + header.debitSum()))
-                .open("TtlNetNtry").leaf("Amt", Messages.amount(Math.abs(net))).leaf("CdtDbtInd", net < 0 ? "DBIT" : "CRDT")
+                .open("TtlNetNtry")
+                .leaf("Amt", Messages.amount(Math.abs(net)))
+                .leaf("CdtDbtInd", net < 0 ? "DBIT" : "CRDT")
                 .close()
                 .close()
                 .open("TtlCdtNtries")
@@ -83,12 +113,24 @@ public final class StatementMessages {
                     .leaf("NtryRef", Integer.toString(line.number()))
                     .leaf("Amt", "Ccy", "COP", Messages.amount(line.amount()))
                     .leaf("CdtDbtInd", "credit".equals(line.direction()) ? "CRDT" : "DBIT")
-                    .open("Sts").leaf("Cd", "BOOK").close()
-                    .open("BookgDt").leaf("DtTm", Messages.dateTime(line.settledAt())).close()
-                    .open("ValDt").leaf("Dt", line.settlementDate().toString()).close()
-                    .open("BkTxCd").open("Prtry").leaf("Cd", transfer ? TRANSFER_CODE : RETURN_CODE)
-                    .leaf("Issr", Messages.CLEARING_SYSTEM).close().close()
-                    .open("NtryDtls").open("TxDtls").open("Refs");
+                    .open("Sts")
+                    .leaf("Cd", "BOOK")
+                    .close()
+                    .open("BookgDt")
+                    .leaf("DtTm", Messages.dateTime(line.settledAt()))
+                    .close()
+                    .open("ValDt")
+                    .leaf("Dt", line.settlementDate().toString())
+                    .close()
+                    .open("BkTxCd")
+                    .open("Prtry")
+                    .leaf("Cd", transfer ? TRANSFER_CODE : RETURN_CODE)
+                    .leaf("Issr", Messages.CLEARING_SYSTEM)
+                    .close()
+                    .close()
+                    .open("NtryDtls")
+                    .open("TxDtls")
+                    .open("Refs");
             if (transfer) {
                 xml.leaf("EndToEndId", line.endToEndId()).leaf("TxId", line.reference());
             } else {
@@ -101,10 +143,16 @@ public final class StatementMessages {
 
     private static void balance(Xml.Writer xml, String code, long amount, String date) {
         xml.open("Bal")
-                .open("Tp").open("CdOrPrtry").leaf("Cd", code).close().close()
+                .open("Tp")
+                .open("CdOrPrtry")
+                .leaf("Cd", code)
+                .close()
+                .close()
                 .leaf("Amt", "Ccy", "COP", Messages.amount(Math.abs(amount)))
                 .leaf("CdtDbtInd", amount < 0 ? "DBIT" : "CRDT")
-                .open("Dt").leaf("Dt", date).close()
+                .open("Dt")
+                .leaf("Dt", date)
+                .close()
                 .close();
     }
 }

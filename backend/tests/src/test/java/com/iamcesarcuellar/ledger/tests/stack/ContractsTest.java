@@ -44,8 +44,10 @@ class ContractsTest {
         assertThat(file).as("docs/api/openapi.json, written by make openapi").exists();
         JsonNode written = Api.JSON.readTree(Files.readString(file, StandardCharsets.UTF_8));
         JsonNode served = Api.anonymous().get("/api/v1/openapi").expect(200).json();
-        assertThat(differences(written, served, "")).as("what the API serves against docs/api/openapi.json "
-                + "(run make openapi after a change of the API, and declare an incompatible one)").isEmpty();
+        assertThat(differences(written, served, ""))
+                .as("what the API serves against docs/api/openapi.json "
+                        + "(run make openapi after a change of the API, and declare an incompatible one)")
+                .isEmpty();
     }
 
     /**
@@ -59,40 +61,75 @@ class ContractsTest {
         Api api = organization.api();
         WebhookReceiver receiver = WebhookReceiver.onTheStack();
         try {
-            Api.Reply destination = api.post("/api/v1/webhooks", Map.of("url", receiver.url(), "description",
-                    "The tests' receiver", "eventTypes", List.of("payment.completed")), Keys.fresh()).expect(201);
+            Api.Reply destination = api.post(
+                            "/api/v1/webhooks",
+                            Map.of(
+                                    "url",
+                                    receiver.url(),
+                                    "description",
+                                    "The tests' receiver",
+                                    "eventTypes",
+                                    List.of("payment.completed")),
+                            Keys.fresh())
+                    .expect(201);
             String secret = destination.string("/secret");
             String key = StackScenario.mobileKey(api, FlowsTest.merchant(organization));
             JsonNode payment = StackScenario.pay(api, key, 250_000);
-            WebhookReceiver.Received delivery = Await.value("the delivery at the tests' receiver", StackScenario.WAIT,
+            WebhookReceiver.Received delivery = Await.value(
+                    "the delivery at the tests' receiver",
+                    StackScenario.WAIT,
                     () -> receiver.received().stream().findFirst().orElse(null));
-            String message = Stack.jdbc().sql("""
+            String message = Stack.jdbc()
+                    .sql("""
                             SELECT message FROM common.outbox WHERE organization_id = :org AND event_type = 'payment.completed'""")
-                    .param("org", organization.id).query(String.class).single();
+                    .param("org", organization.id)
+                    .query(String.class)
+                    .single();
             JsonNode event = Api.JSON.readTree(message);
 
             assertThat(delivery.method()).isEqualTo("POST");
             assertThat(delivery.body()).as("the event as the outbox holds it").isEqualTo(message);
-            assertThat(event.at("/data/paymentId").asString()).isEqualTo(payment.path("id").asString());
+            assertThat(event.at("/data/paymentId").asString())
+                    .isEqualTo(payment.path("id").asString());
             assertThat(delivery.header("Content-Type")).startsWith("application/json");
-            assertThat(delivery.header("Ledger-Event-Id")).isEqualTo(event.path("id").asString());
+            assertThat(delivery.header("Ledger-Event-Id"))
+                    .isEqualTo(event.path("id").asString());
             assertThat(delivery.header("Ledger-Event-Type")).isEqualTo("payment.completed");
             long timestamp = Long.parseLong(delivery.header("Ledger-Timestamp"));
-            assertThat(Math.abs(Instant.now().getEpochSecond() - timestamp)).as("the attempt's instant").isLessThan(300);
+            assertThat(Math.abs(Instant.now().getEpochSecond() - timestamp))
+                    .as("the attempt's instant")
+                    .isLessThan(300);
             assertThat(delivery.header("Ledger-Signature")).matches("v1=[0-9a-f]{64}");
-            assertThat(delivery.header("traceparent")).as("no trace context goes to the receiver").isNull();
+            assertThat(delivery.header("traceparent"))
+                    .as("no trace context goes to the receiver")
+                    .isNull();
 
             Object verifier = javaExample(secret);
-            var verify = verifier.getClass().getMethod("verify", String.class, String.class, String.class, byte[].class);
-            assertThat(verify.invoke(verifier, delivery.header("Ledger-Event-Id"), delivery.header("Ledger-Timestamp"),
-                    delivery.header("Ledger-Signature"), delivery.raw())).as("the Java example").isEqualTo(true);
+            var verify =
+                    verifier.getClass().getMethod("verify", String.class, String.class, String.class, byte[].class);
+            assertThat(verify.invoke(
+                            verifier,
+                            delivery.header("Ledger-Event-Id"),
+                            delivery.header("Ledger-Timestamp"),
+                            delivery.header("Ledger-Signature"),
+                            delivery.raw()))
+                    .as("the Java example")
+                    .isEqualTo(true);
             byte[] changed = delivery.raw().clone();
             changed[changed.length - 2] = (byte) (changed[changed.length - 2] == '0' ? '1' : '0');
-            assertThat(verify.invoke(verifier, delivery.header("Ledger-Event-Id"), delivery.header("Ledger-Timestamp"),
-                    delivery.header("Ledger-Signature"), changed)).as("the Java example, a byte changed").isEqualTo(false);
-            assertThat(shellExample(secret, delivery, delivery.raw())).as("the shell example")
+            assertThat(verify.invoke(
+                            verifier,
+                            delivery.header("Ledger-Event-Id"),
+                            delivery.header("Ledger-Timestamp"),
+                            delivery.header("Ledger-Signature"),
+                            changed))
+                    .as("the Java example, a byte changed")
+                    .isEqualTo(false);
+            assertThat(shellExample(secret, delivery, delivery.raw()))
+                    .as("the shell example")
                     .contains("the signature matches");
-            assertThat(shellExample(secret, delivery, changed)).as("the shell example, a byte changed")
+            assertThat(shellExample(secret, delivery, changed))
+                    .as("the shell example, a byte changed")
                     .contains("the signature does not match");
         } finally {
             receiver.stop();
@@ -106,9 +143,14 @@ class ContractsTest {
         Path file = directory.resolve("WebhookSignatureVerifier.java");
         Files.writeString(file, source, StandardCharsets.UTF_8);
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
-        assertThat(compiler.run(null, null, null, "-d", directory.toString(), file.toString())).as("it compiles").isZero();
-        try (URLClassLoader loader = new URLClassLoader(new URL[] {directory.toUri().toURL()})) {
-            return loader.loadClass("WebhookSignatureVerifier").getConstructor(String.class).newInstance(secret);
+        assertThat(compiler.run(null, null, null, "-d", directory.toString(), file.toString()))
+                .as("it compiles")
+                .isZero();
+        try (URLClassLoader loader =
+                new URLClassLoader(new URL[] {directory.toUri().toURL()})) {
+            return loader.loadClass("WebhookSignatureVerifier")
+                    .getConstructor(String.class)
+                    .newInstance(secret);
         }
     }
 
@@ -131,7 +173,9 @@ class ContractsTest {
         Path directory = Files.createTempDirectory("webhook-shell");
         Files.write(directory.resolve("body.json"), body);
         Files.writeString(directory.resolve("check.sh"), String.join("\n", lines) + "\n", StandardCharsets.UTF_8);
-        Process process = new ProcessBuilder("sh", "check.sh").directory(directory.toFile()).redirectErrorStream(true)
+        Process process = new ProcessBuilder("sh", "check.sh")
+                .directory(directory.toFile())
+                .redirectErrorStream(true)
                 .start();
         String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertThat(process.waitFor()).as("the shell example's exit: " + output).isZero();
@@ -143,8 +187,11 @@ class ContractsTest {
         String text = Files.readString(document, StandardCharsets.UTF_8);
         int start = text.indexOf(heading);
         assertThat(start).as(heading + " in " + document).isNotNegative();
-        Matcher fenced = Pattern.compile("```" + language + "\\n(.*?)\\n```", Pattern.DOTALL).matcher(text);
-        assertThat(fenced.find(start)).as("a " + language + " block after " + heading).isTrue();
+        Matcher fenced = Pattern.compile("```" + language + "\\n(.*?)\\n```", Pattern.DOTALL)
+                .matcher(text);
+        assertThat(fenced.find(start))
+                .as("a " + language + " block after " + heading)
+                .isTrue();
         return fenced.group(1);
     }
 

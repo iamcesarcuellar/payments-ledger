@@ -19,8 +19,13 @@ import org.springframework.context.annotation.Configuration;
 public class WebhookJobsConfiguration {
 
     @Bean
-    DeliverySender deliverySender(DeliveryService deliveries, WebhooksProperties properties, ObjectProvider<Tracer> tracer,
-            ObjectProvider<Propagator> propagator, Clock clock, com.iamcesarcuellar.ledger.common.jobs.JobRuns runs) {
+    DeliverySender deliverySender(
+            DeliveryService deliveries,
+            WebhooksProperties properties,
+            ObjectProvider<Tracer> tracer,
+            ObjectProvider<Propagator> propagator,
+            Clock clock,
+            com.iamcesarcuellar.ledger.common.jobs.JobRuns runs) {
         return new DeliverySender(deliveries, properties, tracer, propagator, clock, runs);
     }
 }

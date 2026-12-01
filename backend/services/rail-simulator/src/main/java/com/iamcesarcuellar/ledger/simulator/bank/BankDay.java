@@ -55,7 +55,8 @@ public class BankDay {
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public BankDay(BankRepository bank, BankMetrics metrics, PlatformTransactionManager transactionManager, Clock clock) {
+    public BankDay(
+            BankRepository bank, BankMetrics metrics, PlatformTransactionManager transactionManager, Clock clock) {
         this.bank = bank;
         this.metrics = metrics;
         this.transactions = new TransactionTemplate(transactionManager);
@@ -66,8 +67,14 @@ public class BankDay {
     public BankRepository.DayClose close() {
         BankRepository.DayClose close = transactions.execute(status -> closeDay());
         metrics.dayClosed();
-        log.info("Bank day {} closed: {} batches, {} paid, {} rejected, {} returned, {} files published; next day {}",
-                close.businessDate(), close.batches(), close.paid(), close.rejected(), close.returned(), close.published(),
+        log.info(
+                "Bank day {} closed: {} batches, {} paid, {} rejected, {} returned, {} files published; next day {}",
+                close.businessDate(),
+                close.batches(),
+                close.paid(),
+                close.rejected(),
+                close.returned(),
+                close.published(),
                 close.nextDate());
         return close;
     }
@@ -83,8 +90,10 @@ public class BankDay {
         for (BankRepository.Transaction due : bank.lockReturnsDue(date)) {
             bank.returned(due.id(), date);
             bank.credit(due.participantId(), due.amount(), now);
-            returnsByClient.computeIfAbsent(due.participantId(), client -> new ArrayList<>())
-                    .add(new BankMessages.Returned(due.instructionId(), due.endToEndId(), due.amount(), due.returnReason()));
+            returnsByClient
+                    .computeIfAbsent(due.participantId(), client -> new ArrayList<>())
+                    .add(new BankMessages.Returned(
+                            due.instructionId(), due.endToEndId(), due.amount(), due.returnReason()));
             metrics.returned(due.returnReason());
         }
         int returned = 0;
@@ -92,8 +101,20 @@ public class BankDay {
             String accountNumber = bank.account(client.getKey()).orElseThrow().accountNumber();
             String messageId = Ids.newId(now).toString().replace("-", "");
             byte[] notice = BankMessages.returnNotice(messageId, now, accountNumber, date, client.getValue());
-            bank.insertFile(Ids.newId(now), client.getKey(), "published", BankMessages.CAMT_054, messageId,
-                    BankDesk.sha256(notice), notice, date, now, null, bank.nextSequence(client.getKey(), now), null, false,
+            bank.insertFile(
+                    Ids.newId(now),
+                    client.getKey(),
+                    "published",
+                    BankMessages.CAMT_054,
+                    messageId,
+                    BankDesk.sha256(notice),
+                    notice,
+                    date,
+                    now,
+                    null,
+                    bank.nextSequence(client.getKey(), now),
+                    null,
+                    false,
                     List.of());
             metrics.filePublished(BankMessages.CAMT_054, "close");
             published++;
@@ -108,7 +129,8 @@ public class BankDay {
         }
 
         // 3. The batches of the day, in order of arrival.
-        Set<String> directory = bank.directory().stream().map(BankRepository.DestinationBank::code)
+        Set<String> directory = bank.directory().stream()
+                .map(BankRepository.DestinationBank::code)
                 .collect(java.util.stream.Collectors.toSet());
         int batches = 0;
         int paid = 0;
@@ -123,7 +145,8 @@ public class BankDay {
                     reason = "AM04";
                 }
                 if (reason == null) {
-                    String returnReason = transaction.accountNumber().endsWith("0090") ? "AC04"
+                    String returnReason = transaction.accountNumber().endsWith("0090")
+                            ? "AC04"
                             : faults.contains(RETURN_PAID) ? "MS03" : null;
                     bank.paid(transaction.id(), date, returnReason == null ? null : next, returnReason);
                     paid++;
@@ -133,20 +156,43 @@ public class BankDay {
                     rejected++;
                     metrics.decided("rejected", reason);
                 }
-                decisions.add(new BankMessages.Decision(transaction.instructionId(), transaction.endToEndId(), reason == null,
-                        reason, transaction.amount()));
+                decisions.add(new BankMessages.Decision(
+                        transaction.instructionId(),
+                        transaction.endToEndId(),
+                        reason == null,
+                        reason,
+                        transaction.amount()));
             }
             String messageId = Ids.newId(now).toString().replace("-", "");
-            byte[] report = BankMessages.statusReport(messageId, now, batch.messageId(), batch.paymentInfoId(),
-                    batch.transactionCount(), batch.controlSum(), decisions);
+            byte[] report = BankMessages.statusReport(
+                    messageId,
+                    now,
+                    batch.messageId(),
+                    batch.paymentInfoId(),
+                    batch.transactionCount(),
+                    batch.controlSum(),
+                    decisions);
             byte[] sha256 = BankDesk.sha256(report);
             boolean lost = faults.contains(LOST_REPORT);
             boolean late = !lost && faults.contains(LATE_REPORT);
             int copies = faults.contains(DUPLICATE_REPORT) ? 2 : 1;
             for (int copy = 0; copy < copies; copy++) {
                 Long sequence = lost || late ? null : bank.nextSequence(batch.participantId(), now);
-                bank.insertFile(Ids.newId(now), batch.participantId(), "published", BankMessages.PAIN_002, messageId, sha256,
-                        report, date, now, batch.id(), sequence, late ? next : null, lost, faults);
+                bank.insertFile(
+                        Ids.newId(now),
+                        batch.participantId(),
+                        "published",
+                        BankMessages.PAIN_002,
+                        messageId,
+                        sha256,
+                        report,
+                        date,
+                        now,
+                        batch.id(),
+                        sequence,
+                        late ? next : null,
+                        lost,
+                        faults);
                 if (sequence != null) {
                     metrics.filePublished(BankMessages.PAIN_002, copy == 0 ? "close" : "duplicate");
                     published++;
@@ -158,7 +204,8 @@ public class BankDay {
 
         // 4. The next business day.
         bank.advance(next, now);
-        BankRepository.DayClose close = new BankRepository.DayClose(date, next, now, batches, paid, rejected, returned, published);
+        BankRepository.DayClose close =
+                new BankRepository.DayClose(date, next, now, batches, paid, rejected, returned, published);
         bank.recordClose(close);
         return close;
     }

@@ -44,6 +44,7 @@ class HoldAndPricingAnswersTest {
     private static final ZoneId COLOMBIA = ZoneId.of("America/Bogota");
     /** One more than the largest amount the ledger takes (ADR 25). */
     private static final long TOO_LARGE = 1_000_000_000_000_000L;
+
     private static final long ONE_MINUTE = 60;
     private static final long ONE_HOUR = 3_600;
     private static final long ONE_DAY = 86_400;
@@ -61,8 +62,8 @@ class HoldAndPricingAnswersTest {
         TestOrg.Wallet merchant = organization.wallet("merchant");
         TestOrg.Wallet foreignWallet = other.wallet("customer");
         other.fund(foreignWallet, 10_000);
-        UUID foreign = placeHold(other.api(), foreignWallet.accountId(), 1_000,
-                "Synthetic hold of another organization", ONE_HOUR);
+        UUID foreign = placeHold(
+                other.api(), foreignWallet.accountId(), 1_000, "Synthetic hold of another organization", ONE_HOUR);
         Map<String, Object> captureBody = capture(1_000L, List.of(to(merchant.accountId(), 1_000)));
         Footprint before = Footprint.of(organization.id);
         Footprint otherBefore = Footprint.of(other.id);
@@ -73,7 +74,8 @@ class HoldAndPricingAnswersTest {
         }
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
         assertThat(Footprint.of(other.id)).isEqualTo(otherBefore);
-        assertThat(other.api().get("/api/v1/holds/" + foreign).expect(200).string("/status")).isEqualTo("active");
+        assertThat(other.api().get("/api/v1/holds/" + foreign).expect(200).string("/status"))
+                .isEqualTo("active");
     }
 
     /**
@@ -84,9 +86,12 @@ class HoldAndPricingAnswersTest {
     void anAccountThatTakesNoHoldsSaysWhyGroupClosedOrNoBalanceConstraint() {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
-        UUID wallets = UUID.fromString(group(chart(api), "customer_wallets").get("id").asString());
+        UUID wallets =
+                UUID.fromString(group(chart(api), "customer_wallets").get("id").asString());
         UUID closed = postingAccount(api, "SHUT", "non_negative");
-        assertThat(api.post("/api/v1/accounts/" + closed + "/close", null).expect(200).string("/status"))
+        assertThat(api.post("/api/v1/accounts/" + closed + "/close", null)
+                        .expect(200)
+                        .string("/status"))
                 .isEqualTo("closed");
         UUID open = postingAccount(api, "OPEN", "none");
         UUID capital = organization.account("capital");
@@ -107,18 +112,24 @@ class HoldAndPricingAnswersTest {
         organization.fund(wallet, 100_000);
         Footprint before = Footprint.of(organization.id);
         for (UUID unknown : List.of(UUID.randomUUID(), foreign.accountId())) {
-            Api.Reply missing = refused(api.post("/api/v1/holds", holdBody(unknown, 1_000, "COP", ONE_HOUR),
-                    Keys.fresh()), 422, "unknown-account");
+            Api.Reply missing = refused(
+                    api.post("/api/v1/holds", holdBody(unknown, 1_000, "COP", ONE_HOUR), Keys.fresh()),
+                    422,
+                    "unknown-account");
             assertThat(missing.string("/accountId")).isEqualTo(unknown.toString());
             assertThat(missing.string("/pointer")).isEqualTo("#/accountId");
         }
-        Api.Reply dollars = refused(api.post("/api/v1/holds", holdBody(wallet.accountId(), 1_000, "USD", ONE_HOUR),
-                Keys.fresh()), 422, "currency-mismatch");
+        Api.Reply dollars = refused(
+                api.post("/api/v1/holds", holdBody(wallet.accountId(), 1_000, "USD", ONE_HOUR), Keys.fresh()),
+                422,
+                "currency-mismatch");
         assertThat(dollars.string("/accountCurrency")).isEqualTo("COP");
         assertThat(dollars.string("/pointer")).isEqualTo("#/currency");
         for (long amount : new long[] {0, -1, TOO_LARGE}) {
-            Api.Reply outOfRange = refused(api.post("/api/v1/holds", holdBody(wallet.accountId(), amount, "COP",
-                    ONE_HOUR), Keys.fresh()), 422, "amount-out-of-range");
+            Api.Reply outOfRange = refused(
+                    api.post("/api/v1/holds", holdBody(wallet.accountId(), amount, "COP", ONE_HOUR), Keys.fresh()),
+                    422,
+                    "amount-out-of-range");
             assertThat(outOfRange.string("/pointer")).as("amount " + amount).isEqualTo("#/amount");
             assertThat(outOfRange.number("/maximum")).isEqualTo(TOO_LARGE - 1);
         }
@@ -134,8 +145,10 @@ class HoldAndPricingAnswersTest {
         organization.fund(wallet, 100_000);
         Footprint before = Footprint.of(organization.id);
         for (long seconds : new long[] {ONE_MINUTE - 1, 0, -ONE_MINUTE, THIRTY_DAYS + 1}) {
-            Api.Reply refusal = refused(api.post("/api/v1/holds", holdBody(wallet.accountId(), 1_000, "COP",
-                    seconds), Keys.fresh()), 422, "hold-expiry-out-of-range");
+            Api.Reply refusal = refused(
+                    api.post("/api/v1/holds", holdBody(wallet.accountId(), 1_000, "COP", seconds), Keys.fresh()),
+                    422,
+                    "hold-expiry-out-of-range");
             assertThat(refusal.number("/minimum")).as(seconds + " seconds").isEqualTo(ONE_MINUTE);
             assertThat(refusal.number("/maximum")).isEqualTo(THIRTY_DAYS);
             assertThat(refusal.string("/pointer")).isEqualTo("#/expiresIn");
@@ -143,7 +156,9 @@ class HoldAndPricingAnswersTest {
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
         assertThat(lifetime(api, wallet.accountId(), ONE_MINUTE)).isEqualTo(Duration.ofMinutes(1));
         assertThat(lifetime(api, wallet.accountId(), THIRTY_DAYS)).isEqualTo(Duration.ofDays(30));
-        assertThat(lifetime(api, wallet.accountId(), null)).as("without expiresIn").isEqualTo(Duration.ofDays(7));
+        assertThat(lifetime(api, wallet.accountId(), null))
+                .as("without expiresIn")
+                .isEqualTo(Duration.ofDays(7));
         Invariants.hold(organization.id);
     }
 
@@ -158,32 +173,47 @@ class HoldAndPricingAnswersTest {
         UUID hold = placeHold(api, wallet.accountId(), 10_000, "Synthetic hold to capture", ONE_HOUR);
         String path = "/api/v1/holds/" + hold + "/capture";
         Footprint before = Footprint.of(organization.id);
-        Api.Reply more = refused(api.post(path, capture(10_001L, List.of(to(merchant, 10_001))), Keys.fresh()), 422,
+        Api.Reply more = refused(
+                api.post(path, capture(10_001L, List.of(to(merchant, 10_001))), Keys.fresh()),
+                422,
                 "capture-exceeds-hold");
         assertThat(more.number("/amount")).isEqualTo(10_001);
         assertThat(more.number("/held")).isEqualTo(10_000);
-        Api.Reply fewer = refused(api.post(path, capture(6_000L, List.of(to(merchant, 5_000))), Keys.fresh()), 422,
+        Api.Reply fewer = refused(
+                api.post(path, capture(6_000L, List.of(to(merchant, 5_000))), Keys.fresh()),
+                422,
                 "capture-destinations-mismatch");
         assertThat(fewer.number("/captured")).isEqualTo(6_000);
         assertThat(fewer.number("/destinations")).isEqualTo(5_000);
         assertThat(fewer.number("/difference")).isEqualTo(-1_000);
-        Api.Reply whole = refused(api.post(path, capture(null, List.of(to(merchant, 6_000), to(capital, 4_001))),
-                Keys.fresh()), 422, "capture-destinations-mismatch");
-        assertThat(whole.number("/captured")).as("without an amount it takes the whole hold").isEqualTo(10_000);
+        Api.Reply whole = refused(
+                api.post(path, capture(null, List.of(to(merchant, 6_000), to(capital, 4_001))), Keys.fresh()),
+                422,
+                "capture-destinations-mismatch");
+        assertThat(whole.number("/captured"))
+                .as("without an amount it takes the whole hold")
+                .isEqualTo(10_000);
         assertThat(whole.number("/difference")).isEqualTo(1);
         for (long amount : new long[] {0, -1, TOO_LARGE}) {
-            Api.Reply captured = refused(api.post(path, capture(amount, List.of(to(merchant, 1_000))), Keys.fresh()),
-                    422, "amount-out-of-range");
+            Api.Reply captured = refused(
+                    api.post(path, capture(amount, List.of(to(merchant, 1_000))), Keys.fresh()),
+                    422,
+                    "amount-out-of-range");
             assertThat(captured.string("/pointer")).as("amount " + amount).isEqualTo("#/amount");
         }
-        Api.Reply nothing = refused(api.post(path, capture(1_000L, List.of(to(merchant, 1_000), to(capital, 0))),
-                Keys.fresh()), 422, "amount-out-of-range");
+        Api.Reply nothing = refused(
+                api.post(path, capture(1_000L, List.of(to(merchant, 1_000), to(capital, 0))), Keys.fresh()),
+                422,
+                "amount-out-of-range");
         assertThat(nothing.string("/pointer")).isEqualTo("#/destinations/1/amount");
-        Api.Reply huge = refused(api.post(path, capture(null, List.of(to(merchant, TOO_LARGE))), Keys.fresh()), 422,
+        Api.Reply huge = refused(
+                api.post(path, capture(null, List.of(to(merchant, TOO_LARGE))), Keys.fresh()),
+                422,
                 "amount-out-of-range");
         assertThat(huge.string("/pointer")).isEqualTo("#/destinations/0/amount");
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        assertThat(api.get("/api/v1/holds/" + hold).expect(200).string("/status")).isEqualTo("active");
+        assertThat(api.get("/api/v1/holds/" + hold).expect(200).string("/status"))
+                .isEqualTo("active");
     }
 
     @Test
@@ -200,14 +230,19 @@ class HoldAndPricingAnswersTest {
             hundred.add(to(merchant, 10));
         }
         Footprint before = Footprint.of(organization.id);
-        invalidField(api.post(path, capture(1_000L, List.of(to(wallet.accountId(), 1_000))), Keys.fresh()),
-                "#/destinations/0/accountId", "NotHeldAccount");
-        invalidField(api.post(path, capture(1_000L, List.of(to(merchant, 500), to(merchant, 500))), Keys.fresh()),
-                "#/destinations/1/accountId", "Unique");
+        invalidField(
+                api.post(path, capture(1_000L, List.of(to(wallet.accountId(), 1_000))), Keys.fresh()),
+                "#/destinations/0/accountId",
+                "NotHeldAccount");
+        invalidField(
+                api.post(path, capture(1_000L, List.of(to(merchant, 500), to(merchant, 500))), Keys.fresh()),
+                "#/destinations/1/accountId",
+                "Unique");
         invalidField(api.post(path, capture(1_000L, List.of()), Keys.fresh()), "#/destinations", "Size");
         invalidField(api.post(path, capture(1_000L, hundred), Keys.fresh()), "#/destinations", "Size");
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        assertThat(api.get("/api/v1/holds/" + hold).expect(200).string("/status")).isEqualTo("active");
+        assertThat(api.get("/api/v1/holds/" + hold).expect(200).string("/status"))
+                .isEqualTo("active");
     }
 
     /**
@@ -239,16 +274,20 @@ class HoldAndPricingAnswersTest {
         assertThat(holdIds(api, "?status=captured")).containsExactly(captured);
         assertThat(holdIds(api, "?status=released")).containsExactly(released);
         assertThat(holdIds(api, "?status=expired")).isEmpty();
-        JsonNode page = api.get("/api/v1/holds" + onFirst + "&limit=2").expect(200).json();
+        JsonNode page =
+                api.get("/api/v1/holds" + onFirst + "&limit=2").expect(200).json();
         List<UUID> paged = ids(page);
         assertThat(paged).hasSize(2);
         String cursor = text(page, "/nextCursor");
         assertThat(cursor).as("a cursor after a full page").isNotNull();
         JsonNode last = api.get("/api/v1/holds" + onFirst + "&limit=2&cursor="
-                + URLEncoder.encode(cursor, StandardCharsets.UTF_8)).expect(200).json();
+                        + URLEncoder.encode(cursor, StandardCharsets.UTF_8))
+                .expect(200)
+                .json();
         assertThat(text(last, "/nextCursor")).as("none after the last page").isNull();
         paged.addAll(ids(last));
-        assertThat(paged).as("each hold of the account once, newest first across the pages")
+        assertThat(paged)
+                .as("each hold of the account once, newest first across the pages")
                 .containsExactlyInAnyOrder(captured, released, active)
                 .isSortedAccordingTo(Comparator.<UUID>reverseOrder());
         refusedParameter(api.get("/api/v1/holds?status=frozen"), "status");
@@ -274,17 +313,19 @@ class HoldAndPricingAnswersTest {
         api.post("/api/v1/holds/" + released + "/release", null).expect(200);
         TestApplication.CLOCK.advance(Duration.ofSeconds(ONE_MINUTE + 1));
         Jobs.expireHolds();
-        assertThat(api.get("/api/v1/holds/" + expiring).expect(200).string("/status")).isEqualTo("expired");
+        assertThat(api.get("/api/v1/holds/" + expiring).expect(200).string("/status"))
+                .isEqualTo("expired");
         Footprint before = Footprint.of(organization.id);
-        Api.Reply expired = refused(api.post("/api/v1/holds/" + expiring + "/release", null), 409,
-                "hold-not-active");
+        Api.Reply expired = refused(api.post("/api/v1/holds/" + expiring + "/release", null), 409, "hold-not-active");
         assertThat(expired.string("/holdStatus")).isEqualTo("expired");
         assertThat(expired.string("/holdId")).isEqualTo(expiring.toString());
-        Api.Reply spent = refused(api.post("/api/v1/holds/" + captured + "/release", null), 409,
-                "hold-not-active");
+        Api.Reply spent = refused(api.post("/api/v1/holds/" + captured + "/release", null), 409, "hold-not-active");
         assertThat(spent.string("/holdStatus")).isEqualTo("captured");
-        assertThat(api.post("/api/v1/holds/" + released + "/release", null).expect(200).string("/status"))
-                .as("a released hold is answered as it is").isEqualTo("released");
+        assertThat(api.post("/api/v1/holds/" + released + "/release", null)
+                        .expect(200)
+                        .string("/status"))
+                .as("a released hold is answered as it is")
+                .isEqualTo("released");
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
         assertThat(balance(api, wallet.accountId())).isEqualTo(List.of(9_000L, 0L, 9_000L));
         Invariants.hold(organization.id);
@@ -300,17 +341,26 @@ class HoldAndPricingAnswersTest {
         UUID friend = organization.wallet("customer").accountId();
         organization.fund(wallet, 100_000);
         UUID hold = placeHold(api, wallet.accountId(), 10_000, "Synthetic order split three ways", ONE_HOUR);
-        Api.Reply captured = api.post("/api/v1/holds/" + hold + "/capture", capture(9_000L, List.of(to(shop, 5_000),
-                to(courier, 3_000), to(friend, 1_000))), Keys.fresh()).expect(200);
+        Api.Reply captured = api.post(
+                        "/api/v1/holds/" + hold + "/capture",
+                        capture(9_000L, List.of(to(shop, 5_000), to(courier, 3_000), to(friend, 1_000))),
+                        Keys.fresh())
+                .expect(200);
         assertThat(captured.string("/status")).isEqualTo("captured");
         assertThat(captured.number("/capturedAmount")).isEqualTo(9_000);
         assertThat(captured.number("/releasedAmount")).isEqualTo(1_000);
-        JsonNode entry = api.get("/api/v1/entries/" + captured.string("/captureEntryId")).expect(200).json();
+        JsonNode entry = api.get("/api/v1/entries/" + captured.string("/captureEntryId"))
+                .expect(200)
+                .json();
         assertThat(entry.get("kind").asString()).isEqualTo("hold_capture");
         assertThat(entry.at("/origin/type").asString()).isEqualTo("hold");
         assertThat(entry.at("/origin/id").asString()).isEqualTo(hold.toString());
-        assertThat(lines(entry)).containsExactlyInAnyOrder("1 " + wallet.accountId() + " debit 9000",
-                "2 " + shop + " credit 5000", "3 " + courier + " credit 3000", "4 " + friend + " credit 1000");
+        assertThat(lines(entry))
+                .containsExactlyInAnyOrder(
+                        "1 " + wallet.accountId() + " debit 9000",
+                        "2 " + shop + " credit 5000",
+                        "3 " + courier + " credit 3000",
+                        "4 " + friend + " credit 1000");
         assertThat(balance(api, wallet.accountId())).isEqualTo(List.of(91_000L, 0L, 91_000L));
         assertThat(balance(api, shop)).isEqualTo(List.of(5_000L, 0L, 5_000L));
         assertThat(balance(api, courier)).isEqualTo(List.of(3_000L, 0L, 3_000L));
@@ -338,7 +388,8 @@ class HoldAndPricingAnswersTest {
         assertThat(refusal.string("/accountId")).isEqualTo(vault.toString());
         assertThat(refusal.string("/currency")).isEqualTo("COP");
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        assertThat(api.get("/api/v1/holds/" + hold).expect(200).string("/status")).isEqualTo("active");
+        assertThat(api.get("/api/v1/holds/" + hold).expect(200).string("/status"))
+                .isEqualTo("active");
         assertThat(balance(api, wallet.accountId())).isEqualTo(List.of(20_000L, 5_000L, 15_000L));
         organization.entry(vault, organization.account("capital"), 5_000);
         api.post(path, intoTheVault, Keys.fresh()).expect(200);
@@ -358,7 +409,8 @@ class HoldAndPricingAnswersTest {
         UUID blank = placeHold(api, wallet.accountId(), 1_000, "Synthetic order 1002, set aside", ONE_HOUR);
         UUID own = placeHold(api, wallet.accountId(), 1_000, "Synthetic order 1003, set aside", ONE_HOUR);
         assertThat(captureDescription(api, none, merchant, null)).isEqualTo("Synthetic order 1001, set aside");
-        assertThat(captureDescription(api, blank, merchant, "   ")).as("a blank description is none")
+        assertThat(captureDescription(api, blank, merchant, "   "))
+                .as("a blank description is none")
                 .isEqualTo("Synthetic order 1002, set aside");
         assertThat(captureDescription(api, own, merchant, "Synthetic order 1003, delivered"))
                 .isEqualTo("Synthetic order 1003, delivered");
@@ -378,13 +430,18 @@ class HoldAndPricingAnswersTest {
         assertThat(onVault.string("/account/id")).isEqualTo(vault.toString());
         assertThat(onVault.string("/account/code")).endsWith(".VAULT");
         assertThat(onVault.string("/account/origin")).isEqualTo("custom");
-        assertThat(onVault.string("/account/walletId")).as("an account that is no wallet's").isNull();
-        Api.Reply onWallet = api.post("/api/v1/holds", holdBody(wallet.accountId(), 3_000, "COP", ONE_HOUR),
-                Keys.fresh()).expect(201);
+        assertThat(onVault.string("/account/walletId"))
+                .as("an account that is no wallet's")
+                .isNull();
+        Api.Reply onWallet = api.post(
+                        "/api/v1/holds", holdBody(wallet.accountId(), 3_000, "COP", ONE_HOUR), Keys.fresh())
+                .expect(201);
         assertThat(onWallet.string("/account/origin")).isEqualTo("wallet");
         assertThat(onWallet.string("/account/walletId")).isEqualTo(wallet.id().toString());
-        assertThat(api.get("/api/v1/holds/" + onVault.id()).expect(200).string("/account/walletId")).isNull();
-        JsonNode listed = api.get("/api/v1/holds?accountId=" + vault).expect(200).at("/items/0");
+        assertThat(api.get("/api/v1/holds/" + onVault.id()).expect(200).string("/account/walletId"))
+                .isNull();
+        JsonNode listed =
+                api.get("/api/v1/holds?accountId=" + vault).expect(200).at("/items/0");
         assertThat(text(listed, "/id")).isEqualTo(onVault.id().toString());
         assertThat(text(listed, "/account/walletId")).isNull();
         Invariants.hold(organization.id);
@@ -439,13 +496,16 @@ class HoldAndPricingAnswersTest {
         JsonNode chart = chart(api);
         assertThat(totalInPesos(chart, "customer_wallets")).isEqualTo(List.of(60_000L, 20_000L, 40_000L));
         assertThat(totalInPesos(chart, "merchant_wallets")).isEqualTo(List.of(7_000L, 2_000L, 5_000L));
-        assertThat(totalInPesos(chart, "liabilities")).as("with its groups of wallets")
+        assertThat(totalInPesos(chart, "liabilities"))
+                .as("with its groups of wallets")
                 .isEqualTo(List.of(67_000L, 22_000L, 45_000L));
-        assertThat(totalInPesos(chart, "assets")).as("the payout bank and the vault")
+        assertThat(totalInPesos(chart, "assets"))
+                .as("the payout bank and the vault")
                 .isEqualTo(List.of(97_000L, 4_000L, 93_000L));
         assertThat(totalInPesos(chart, "equity")).isEqualTo(List.of(30_000L, 0L, 30_000L));
         assertThat(figures(account(chart, vault).get("balance"))).isEqualTo(List.of(30_000L, 4_000L, 26_000L));
-        assertThat(figures(account(chart, capital).get("balance"))).as("an account that takes no holds")
+        assertThat(figures(account(chart, capital).get("balance")))
+                .as("an account that takes no holds")
                 .isEqualTo(List.of(30_000L, 0L, 30_000L));
         Invariants.hold(organization.id);
     }
@@ -457,18 +517,23 @@ class HoldAndPricingAnswersTest {
         TestOrg organization = TestOrg.create();
         TestOrg other = TestOrg.create();
         Api api = organization.api();
-        other.api().post("/api/v1/pricing/agent", agent(AGENT_NIT), Keys.fresh()).expect(201);
+        other.api()
+                .post("/api/v1/pricing/agent", agent(AGENT_NIT), Keys.fresh())
+                .expect(201);
         UUID foreign = rule(other.api(), "income", "Synthetic withholding of another organization", 1_500);
         Map<String, Object> version = Map.of("name", "Synthetic withholding", "rate", 1_000, "enabled", false);
         JsonNode pricing = prices(api);
         Footprint before = Footprint.of(organization.id);
         for (UUID missing : List.of(UUID.randomUUID(), foreign)) {
-            refused(api.post("/api/v1/pricing/withholdings/" + missing + "/versions", version, Keys.fresh()), 404,
+            refused(
+                    api.post("/api/v1/pricing/withholdings/" + missing + "/versions", version, Keys.fresh()),
+                    404,
                     "withholding-rule-not-found");
         }
         assertThat(prices(api)).isEqualTo(pricing);
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        assertThat(prices(other.api()).at("/withholdings/rules/0/versions").size()).as("the other's rule as it was")
+        assertThat(prices(other.api()).at("/withholdings/rules/0/versions").size())
+                .as("the other's rule as it was")
                 .isEqualTo(1);
     }
 
@@ -481,24 +546,30 @@ class HoldAndPricingAnswersTest {
         for (int number = 1; number <= 10; number++) {
             rules.add(rule(api, "ica", "Synthetic withholding " + number, 1_000));
         }
-        Map<String, Object> eleventh = new HashMap<>(Map.of("tax", "ica", "name", "Synthetic withholding 11",
-                "rate", 1_000));
+        Map<String, Object> eleventh =
+                new HashMap<>(Map.of("tax", "ica", "name", "Synthetic withholding 11", "rate", 1_000));
         JsonNode pricing = prices(api);
         Footprint before = Footprint.of(organization.id);
-        Api.Reply refusal = refused(api.post("/api/v1/pricing/withholdings", eleventh, Keys.fresh()), 422,
-                "too-many-withholding-rules");
+        Api.Reply refusal = refused(
+                api.post("/api/v1/pricing/withholdings", eleventh, Keys.fresh()), 422, "too-many-withholding-rules");
         assertThat(refusal.number("/maximum")).isEqualTo(10);
         assertThat(refusal.string("/pointer")).isEqualTo("#/enabled");
         assertThat(prices(api)).isEqualTo(pricing);
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
         eleventh.put("enabled", false);
-        Api.Reply off = api.post("/api/v1/pricing/withholdings", eleventh, Keys.fresh()).expect(201);
-        assertThat(off.at("/current/enabled").asBoolean()).as("an eleventh rule switched off is kept").isFalse();
+        Api.Reply off =
+                api.post("/api/v1/pricing/withholdings", eleventh, Keys.fresh()).expect(201);
+        assertThat(off.at("/current/enabled").asBoolean())
+                .as("an eleventh rule switched off is kept")
+                .isFalse();
         String versions = "/api/v1/pricing/withholdings/" + off.id() + "/versions";
         Map<String, Object> on = Map.of("name", "Synthetic withholding 11", "rate", 1_000, "enabled", true);
         refused(api.post(versions, on, Keys.fresh()), 422, "too-many-withholding-rules");
-        api.post("/api/v1/pricing/withholdings/" + rules.getFirst() + "/versions", Map.of("name",
-                "Synthetic withholding 1", "rate", 1_000, "enabled", false), Keys.fresh()).expect(201);
+        api.post(
+                        "/api/v1/pricing/withholdings/" + rules.getFirst() + "/versions",
+                        Map.of("name", "Synthetic withholding 1", "rate", 1_000, "enabled", false),
+                        Keys.fresh())
+                .expect(201);
         api.post(versions, on, Keys.fresh()).expect(201);
         JsonNode withholdings = prices(api).at("/withholdings");
         assertThat(withholdings.get("enabledCount").asInt()).isEqualTo(10);
@@ -515,23 +586,31 @@ class HoldAndPricingAnswersTest {
         JsonNode merchant = api.get(exception).expect(200).json();
         Footprint before = Footprint.of(organization.id);
         for (long seconds : new long[] {1, ONE_MINUTE - 1, THIRTY_DAYS + 1, -1}) {
-            Api.Reply refusal = refused(api.post("/api/v1/pricing/release", Map.of("delaySeconds", seconds),
-                    Keys.fresh()), 422, "release-delay-out-of-range");
+            Api.Reply refusal = refused(
+                    api.post("/api/v1/pricing/release", Map.of("delaySeconds", seconds), Keys.fresh()),
+                    422,
+                    "release-delay-out-of-range");
             assertThat(refusal.number("/minimum")).as(seconds + " seconds").isEqualTo(ONE_MINUTE);
             assertThat(refusal.number("/maximum")).isEqualTo(THIRTY_DAYS);
             assertThat(refusal.string("/pointer")).isEqualTo("#/delaySeconds");
         }
-        refused(api.post(exception + "/release", Map.of("delaySeconds", 30), Keys.fresh()), 422,
+        refused(
+                api.post(exception + "/release", Map.of("delaySeconds", 30), Keys.fresh()),
+                422,
                 "release-delay-out-of-range");
         assertThat(prices(api)).isEqualTo(pricing);
         assertThat(api.get(exception).expect(200).json()).isEqualTo(merchant);
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
         for (long seconds : new long[] {0, ONE_MINUTE, THIRTY_DAYS}) {
-            assertThat(api.post("/api/v1/pricing/release", Map.of("delaySeconds", seconds), Keys.fresh()).expect(201)
-                    .number("/delaySeconds")).isEqualTo(seconds);
+            assertThat(api.post("/api/v1/pricing/release", Map.of("delaySeconds", seconds), Keys.fresh())
+                            .expect(201)
+                            .number("/delaySeconds"))
+                    .isEqualTo(seconds);
         }
-        assertThat(api.post(exception + "/release", Map.of("delaySeconds", ONE_MINUTE), Keys.fresh()).expect(201)
-                .number("/delaySeconds")).isEqualTo(ONE_MINUTE);
+        assertThat(api.post(exception + "/release", Map.of("delaySeconds", ONE_MINUTE), Keys.fresh())
+                        .expect(201)
+                        .number("/delaySeconds"))
+                .isEqualTo(ONE_MINUTE);
         assertThat(prices(api).at("/release/versions").size()).isEqualTo(3);
     }
 
@@ -541,7 +620,8 @@ class HoldAndPricingAnswersTest {
         Api api = organization.api();
         TestOrg.Wallet customer = organization.wallet("customer");
         String wallet = "/api/v1/wallets/" + customer.id();
-        int year = LocalDate.ofInstant(TestApplication.CLOCK.instant(), COLOMBIA).getYear();
+        int year =
+                LocalDate.ofInstant(TestApplication.CLOCK.instant(), COLOMBIA).getYear();
         JsonNode pricing = prices(api);
         Footprint before = Footprint.of(organization.id);
         List<Api.Reply> refusals = List.of(
@@ -553,8 +633,13 @@ class HoldAndPricingAnswersTest {
             refused(refusal, 422, "wallet-not-a-merchant");
             assertThat(refusal.string("/walletId")).isEqualTo(customer.id().toString());
         }
-        refused(api.post("/api/v1/wallets/" + UUID.randomUUID() + "/pricing/fee", fee(900, 0L, null, null),
-                Keys.fresh()), 404, "wallet-not-found");
+        refused(
+                api.post(
+                        "/api/v1/wallets/" + UUID.randomUUID() + "/pricing/fee",
+                        fee(900, 0L, null, null),
+                        Keys.fresh()),
+                404,
+                "wallet-not-found");
         assertThat(prices(api)).isEqualTo(pricing);
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
     }
@@ -566,23 +651,31 @@ class HoldAndPricingAnswersTest {
         Api api = organization.api();
         JsonNode pricing = prices(api);
         Footprint before = Footprint.of(organization.id);
-        Api.Reply digit = refused(api.post("/api/v1/pricing/agent", agent("999000111-5"), Keys.fresh()), 422,
-                "document-invalid");
+        Api.Reply digit =
+                refused(api.post("/api/v1/pricing/agent", agent("999000111-5"), Keys.fresh()), 422, "document-invalid");
         assertThat(digit.string("/reason")).isEqualTo("check_digit");
         assertThat(digit.string("/documentType")).isEqualTo("nit");
         assertThat(digit.string("/pointer")).isEqualTo("#/nit");
         for (String nit : List.of("12-3", "NIT-ABCDE-1", "9990001114567890123")) {
-            Api.Reply shape = refused(api.post("/api/v1/pricing/agent", agent(nit), Keys.fresh()), 422,
-                    "document-invalid");
+            Api.Reply shape =
+                    refused(api.post("/api/v1/pricing/agent", agent(nit), Keys.fresh()), 422, "document-invalid");
             assertThat(shape.string("/reason")).as(nit).isEqualTo("format");
             assertThat(shape.string("/pointer")).isEqualTo("#/nit");
         }
         assertThat(prices(api)).isEqualTo(pricing);
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        refused(api.post("/api/v1/pricing/withholdings", Map.of("tax", "income", "name", "Synthetic withholding",
-                "rate", 1_500), Keys.fresh()), 422, "withholding-agent-required");
-        assertThat(api.post("/api/v1/pricing/agent", agent("999.000.111 4"), Keys.fresh()).expect(201).string("/nit"))
-                .as("dots and spaces left out, the hyphen put").isEqualTo(AGENT_NIT);
+        refused(
+                api.post(
+                        "/api/v1/pricing/withholdings",
+                        Map.of("tax", "income", "name", "Synthetic withholding", "rate", 1_500),
+                        Keys.fresh()),
+                422,
+                "withholding-agent-required");
+        assertThat(api.post("/api/v1/pricing/agent", agent("999.000.111 4"), Keys.fresh())
+                        .expect(201)
+                        .string("/nit"))
+                .as("dots and spaces left out, the hyphen put")
+                .isEqualTo(AGENT_NIT);
     }
 
     @Test
@@ -598,23 +691,28 @@ class HoldAndPricingAnswersTest {
         invalidField(api.post(fees, fee(-1, 0L, null, null), Keys.fresh()), "#/rate", "Min");
         invalidField(api.post(fees, fee(1_000, TOO_LARGE, null, null), Keys.fresh()), "#/fixedAmount", "Max");
         invalidField(api.post(fees, fee(1_000, 0L, -1L, null), Keys.fresh()), "#/minimumAmount", "Min");
-        invalidField(api.post(fees, fee(1_000, 0L, 5_000L, 4_999L), Keys.fresh()), "#/minimumAmount",
-                "NotAboveMaximum");
+        invalidField(
+                api.post(fees, fee(1_000, 0L, 5_000L, 4_999L), Keys.fresh()), "#/minimumAmount", "NotAboveMaximum");
         invalidField(api.post(fees, fee(null, 0L, null, null), Keys.fresh()), "#/rate", "NotNull");
         invalidField(api.post(fees, fee(1_000, null, null, null), Keys.fresh()), "#/fixedAmount", "NotNull");
         Api.Reply neither = refused(api.post(fees, Map.of(), Keys.fresh()), 400, "invalid-request");
         assertThat(pointers(neither)).containsExactly("#/rate", "#/fixedAmount");
-        invalidField(api.post(exception + "/fee", fee(900, null, null, null), Keys.fresh()), "#/fixedAmount",
-                "NotNull");
+        invalidField(
+                api.post(exception + "/fee", fee(900, null, null, null), Keys.fresh()), "#/fixedAmount", "NotNull");
         invalidField(api.post("/api/v1/pricing/vat", Map.of("rate", 100_001), Keys.fresh()), "#/rate", "Max");
         invalidField(api.post("/api/v1/pricing/vat", Map.of(), Keys.fresh()), "#/rate", "NotNull");
-        invalidField(api.post(rules, Map.of("tax", "income", "name", "Synthetic withholding", "rate", 0),
-                Keys.fresh()), "#/rate", "Min");
-        invalidField(api.post(rules, Map.of("tax", "income", "name", "Synthetic withholding", "rate", 100_001),
-                Keys.fresh()), "#/rate", "Max");
+        invalidField(
+                api.post(rules, Map.of("tax", "income", "name", "Synthetic withholding", "rate", 0), Keys.fresh()),
+                "#/rate",
+                "Min");
+        invalidField(
+                api.post(
+                        rules, Map.of("tax", "income", "name", "Synthetic withholding", "rate", 100_001), Keys.fresh()),
+                "#/rate",
+                "Max");
         invalidField(api.post("/api/v1/pricing/release", Map.of(), Keys.fresh()), "#/delaySeconds", "NotNull");
-        invalidField(api.post("/api/v1/pricing/release", Map.of("enabled", false), Keys.fresh()), "#/enabled",
-                "AssertTrue");
+        invalidField(
+                api.post("/api/v1/pricing/release", Map.of("enabled", false), Keys.fresh()), "#/enabled", "AssertTrue");
         assertThat(prices(api)).isEqualTo(pricing);
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
     }
@@ -628,11 +726,17 @@ class HoldAndPricingAnswersTest {
         String exceptedKey = Scenario.mobileKey(api, excepted);
         String usualKey = Scenario.mobileKey(api, usual);
         String exception = "/api/v1/wallets/" + excepted.id() + "/pricing";
-        api.post("/api/v1/pricing/fee", fee(2_000, 0L, null, null), Keys.fresh()).expect(201);
+        api.post("/api/v1/pricing/fee", fee(2_000, 0L, null, null), Keys.fresh())
+                .expect(201);
         api.post(exception + "/fee", fee(500, 0L, null, null), Keys.fresh()).expect(201);
-        assertThat(charge(payment(api, exceptedKey, 100_000), "fee").get("amount").asLong()).isEqualTo(500);
-        assertThat(charge(payment(api, usualKey, 100_000), "fee").get("amount").asLong()).isEqualTo(2_000);
-        Api.Reply ended = api.post(exception + "/fee", Map.of("enabled", false), Keys.fresh()).expect(201);
+        assertThat(charge(payment(api, exceptedKey, 100_000), "fee")
+                        .get("amount")
+                        .asLong())
+                .isEqualTo(500);
+        assertThat(charge(payment(api, usualKey, 100_000), "fee").get("amount").asLong())
+                .isEqualTo(2_000);
+        Api.Reply ended = api.post(exception + "/fee", Map.of("enabled", false), Keys.fresh())
+                .expect(201);
         assertThat(ended.at("/enabled").asBoolean()).isFalse();
         assertThat(ended.string("/walletId")).isEqualTo(excepted.id().toString());
         assertThat(ended.string("/rate")).isNull();
@@ -640,18 +744,25 @@ class HoldAndPricingAnswersTest {
         assertThat(merchant.at("/fee/effective/source").asString()).isEqualTo("organization");
         assertThat(merchant.at("/fee/effective/tariff/rate").asInt()).isEqualTo(2_000);
         assertThat(merchant.at("/fee/exception/versions").size()).isEqualTo(2);
-        assertThat(charge(payment(api, exceptedKey, 100_000), "fee").get("amount").asLong())
-                .as("back to the default").isEqualTo(2_000);
-        Api.Reply noFee = api.post("/api/v1/pricing/fee", Map.of("enabled", false), Keys.fresh()).expect(201);
+        assertThat(charge(payment(api, exceptedKey, 100_000), "fee")
+                        .get("amount")
+                        .asLong())
+                .as("back to the default")
+                .isEqualTo(2_000);
+        Api.Reply noFee = api.post("/api/v1/pricing/fee", Map.of("enabled", false), Keys.fresh())
+                .expect(201);
         assertThat(noFee.at("/enabled").asBoolean()).isFalse();
         assertThat(noFee.string("/walletId")).isNull();
         JsonNode pricing = prices(api);
         assertThat(pricing.at("/fee/current/enabled").asBoolean()).isFalse();
         assertThat(pricing.at("/fee/versions").size()).isEqualTo(2);
-        assertThat(api.get(exception).expect(200).string("/fee/effective/source")).isEqualTo("none");
+        assertThat(api.get(exception).expect(200).string("/fee/effective/source"))
+                .isEqualTo("none");
         for (String key : List.of(exceptedKey, usualKey)) {
             JsonNode free = payment(api, key, 100_000);
-            assertThat(free.at("/charges/items")).as("no fee, and no VAT without one").isEmpty();
+            assertThat(free.at("/charges/items"))
+                    .as("no fee, and no VAT without one")
+                    .isEmpty();
             assertThat(free.at("/charges/net").asLong()).isEqualTo(100_000);
         }
         Invariants.hold(organization.id);
@@ -665,14 +776,19 @@ class HoldAndPricingAnswersTest {
         api.post("/api/v1/pricing/agent", agent(AGENT_NIT), Keys.fresh()).expect(201);
         UUID ruleId = rule(api, "income", "Income tax withholding (example)", 1_500);
         assertThat(charges(payment(api, key, 100_000))).containsExactly("withholding 1500 1500 1500");
-        Api.Reply off = api.post("/api/v1/pricing/withholdings/" + ruleId + "/versions", Map.of("name",
-                "Income tax withholding (example)", "rate", 1_500, "enabled", false), Keys.fresh()).expect(201);
+        Api.Reply off = api.post(
+                        "/api/v1/pricing/withholdings/" + ruleId + "/versions",
+                        Map.of("name", "Income tax withholding (example)", "rate", 1_500, "enabled", false),
+                        Keys.fresh())
+                .expect(201);
         assertThat(off.at("/current/enabled").asBoolean()).isFalse();
         assertThat(off.at("/versions").size()).isEqualTo(2);
         JsonNode withholdings = prices(api).at("/withholdings");
         assertThat(withholdings.get("enabledCount").asInt()).isZero();
         assertThat(withholdings.get("enabledRate").asInt()).isZero();
-        assertThat(withholdings.get("rules").size()).as("a rule switched off is kept").isEqualTo(1);
+        assertThat(withholdings.get("rules").size())
+                .as("a rule switched off is kept")
+                .isEqualTo(1);
         JsonNode after = payment(api, key, 100_000);
         assertThat(charges(after)).isEmpty();
         assertThat(after.at("/charges/net").asLong()).isEqualTo(100_000);
@@ -684,11 +800,13 @@ class HoldAndPricingAnswersTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         String key = Scenario.mobileKey(api, organization.wallet("merchant"));
-        api.post("/api/v1/pricing/fee", fee(1_000, 0L, 5_000L, 20_000L), Keys.fresh()).expect(201);
+        api.post("/api/v1/pricing/fee", fee(1_000, 0L, 5_000L, 20_000L), Keys.fresh())
+                .expect(201);
         api.post("/api/v1/pricing/vat", Map.of("rate", 19_000), Keys.fresh()).expect(201);
         JsonNode small = payment(api, key, 100_000);
-        assertThat(charges(small)).as("1 % is 1000, raised to the minimum").containsExactly("fee 1000 5000 5000",
-                "vat 19000 950 950");
+        assertThat(charges(small))
+                .as("1 % is 1000, raised to the minimum")
+                .containsExactly("fee 1000 5000 5000", "vat 19000 950 950");
         JsonNode bounded = charge(small, "fee");
         assertThat(bounded.get("base").asLong()).isEqualTo(100_000);
         assertThat(bounded.get("fixedAmount").asLong()).isZero();
@@ -696,10 +814,12 @@ class HoldAndPricingAnswersTest {
         assertThat(bounded.get("maximumAmount").asLong()).isEqualTo(20_000);
         assertThat(small.at("/charges/net").asLong()).isEqualTo(94_050);
         JsonNode large = payment(api, key, 10_000_000);
-        assertThat(charges(large)).as("1 % is 100000, cut to the maximum").containsExactly("fee 1000 20000 20000",
-                "vat 19000 3800 3800");
+        assertThat(charges(large))
+                .as("1 % is 100000, cut to the maximum")
+                .containsExactly("fee 1000 20000 20000", "vat 19000 3800 3800");
         assertThat(large.at("/charges/net").asLong()).isEqualTo(9_976_200);
-        assertThat(charges(payment(api, key, 1_000_000))).as("within the bounds")
+        assertThat(charges(payment(api, key, 1_000_000)))
+                .as("within the bounds")
                 .containsExactly("fee 1000 10000 10000", "vat 19000 1900 1900");
         Invariants.hold(organization.id);
     }
@@ -719,15 +839,19 @@ class HoldAndPricingAnswersTest {
         UUID second = rule(api, "vat", "Synthetic withholding at 50 %", 50_000);
         UUID third = rule(api, "income", "Synthetic withholding at 30 %", 30_000);
         JsonNode payment = payment(api, key, 3);
-        assertThat(charges(payment)).containsExactly("withholding 20000 1 1", "withholding 50000 2 2",
-                "withholding 30000 1 0");
+        assertThat(charges(payment))
+                .containsExactly("withholding 20000 1 1", "withholding 50000 2 2", "withholding 30000 1 0");
         List<String> rules = new ArrayList<>();
-        payment.at("/charges/items").forEach(item -> rules.add(item.get("ruleId").asString()));
+        payment.at("/charges/items")
+                .forEach(item -> rules.add(item.get("ruleId").asString()));
         assertThat(rules).containsExactly(first.toString(), second.toString(), third.toString());
         assertThat(payment.at("/charges/net").asLong()).isZero();
         assertThat(payment.at("/charges/charged").asLong()).isEqualTo(3);
-        JsonNode entry = api.get("/api/v1/entries/" + payment.get("entryId").asString()).expect(200).json();
-        assertThat(entry.get("lines").size()).as("the payment's two lines and two per charge that is not nothing")
+        JsonNode entry = api.get("/api/v1/entries/" + payment.get("entryId").asString())
+                .expect(200)
+                .json();
+        assertThat(entry.get("lines").size())
+                .as("the payment's two lines and two per charge that is not nothing")
                 .isEqualTo(6);
         Invariants.hold(organization.id);
     }
@@ -742,16 +866,23 @@ class HoldAndPricingAnswersTest {
         sentTwice(api, "/api/v1/pricing/fee", fee(1_200, 30_000L, null, null));
         sentTwice(api, "/api/v1/pricing/vat", Map.of("rate", 19_000));
         sentTwice(api, "/api/v1/pricing/release", Map.of("delaySeconds", ONE_DAY));
-        UUID ruleId = sentTwice(api, "/api/v1/pricing/withholdings", Map.of("tax", "income", "name",
-                "Income tax withholding (example)", "rate", 1_500)).id();
-        sentTwice(api, "/api/v1/pricing/withholdings/" + ruleId + "/versions", Map.of("name",
-                "Income tax withholding (example)", "rate", 1_100, "enabled", true));
+        UUID ruleId = sentTwice(
+                        api,
+                        "/api/v1/pricing/withholdings",
+                        Map.of("tax", "income", "name", "Income tax withholding (example)", "rate", 1_500))
+                .id();
+        sentTwice(
+                api,
+                "/api/v1/pricing/withholdings/" + ruleId + "/versions",
+                Map.of("name", "Income tax withholding (example)", "rate", 1_100, "enabled", true));
         sentTwice(api, exception + "/fee", fee(900, 0L, null, null));
         sentTwice(api, exception + "/release", Map.of("delaySeconds", ONE_HOUR));
-        assertThat(Footprint.of(organization.id).keys() - before.keys()).as("one key per change").isEqualTo(8);
+        assertThat(Footprint.of(organization.id).keys() - before.keys())
+                .as("one key per change")
+                .isEqualTo(8);
         JsonNode pricing = prices(api);
-        for (String history : List.of("/fee/versions", "/vat/versions", "/release/versions", "/agent/versions",
-                "/withholdings/rules")) {
+        for (String history : List.of(
+                "/fee/versions", "/vat/versions", "/release/versions", "/agent/versions", "/withholdings/rules")) {
             assertThat(pricing.at(history).size()).as(history).isEqualTo(1);
         }
         assertThat(pricing.at("/withholdings/rules/0/versions").size()).isEqualTo(2);
@@ -771,15 +902,18 @@ class HoldAndPricingAnswersTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         TestOrg.Wallet merchant = organization.wallet("merchant");
-        api.put("/api/v1/wallets/" + merchant.id() + "/holder/document",
-                Map.of("type", "nit", "number", "999000222-3")).expect(200);
+        api.put("/api/v1/wallets/" + merchant.id() + "/holder/document", Map.of("type", "nit", "number", "999000222-3"))
+                .expect(200);
         api.post("/api/v1/pricing/agent", agent(AGENT_NIT), Keys.fresh()).expect(201);
         String summary = "/api/v1/reports/withholding-summary?walletId=" + merchant.id();
-        int year = LocalDate.ofInstant(TestApplication.CLOCK.instant(), COLOMBIA).getYear();
+        int year =
+                LocalDate.ofInstant(TestApplication.CLOCK.instant(), COLOMBIA).getYear();
         for (int empty : List.of(year, 2000)) {
             JsonNode answer = api.get(summary + "&year=" + empty).expect(200).json();
             assertThat(answer.get("year").asInt()).isEqualTo(empty);
-            assertThat(answer.get("payments").asLong()).as("payments of " + empty).isZero();
+            assertThat(answer.get("payments").asLong())
+                    .as("payments of " + empty)
+                    .isZero();
             assertThat(answer.get("totalBase").asLong()).isZero();
             assertThat(answer.get("totalWithheld").asLong()).isZero();
             assertThat(answer.get("lines")).isEmpty();
@@ -805,26 +939,36 @@ class HoldAndPricingAnswersTest {
         String exceptedKey = Scenario.mobileKey(api, excepted);
         String usualKey = Scenario.mobileKey(api, usual);
         String exception = "/api/v1/wallets/" + excepted.id() + "/pricing";
-        api.post("/api/v1/pricing/release", Map.of("delaySeconds", ONE_DAY), Keys.fresh()).expect(201);
-        api.post(exception + "/release", Map.of("delaySeconds", ONE_HOUR), Keys.fresh()).expect(201);
+        api.post("/api/v1/pricing/release", Map.of("delaySeconds", ONE_DAY), Keys.fresh())
+                .expect(201);
+        api.post(exception + "/release", Map.of("delaySeconds", ONE_HOUR), Keys.fresh())
+                .expect(201);
         JsonNode merchant = api.get(exception).expect(200).json();
         assertThat(merchant.at("/release/effective/source").asString()).isEqualTo("merchant");
-        assertThat(merchant.at("/release/effective/delay/delaySeconds").asLong()).isEqualTo(ONE_HOUR);
-        assertThat(api.get("/api/v1/wallets/" + usual.id() + "/pricing").expect(200)
-                .string("/release/effective/source")).isEqualTo("organization");
+        assertThat(merchant.at("/release/effective/delay/delaySeconds").asLong())
+                .isEqualTo(ONE_HOUR);
+        assertThat(api.get("/api/v1/wallets/" + usual.id() + "/pricing")
+                        .expect(200)
+                        .string("/release/effective/source"))
+                .isEqualTo("organization");
         assertReleasedAfter(api, payment(api, exceptedKey, 100_000), ONE_HOUR);
         assertReleasedAfter(api, payment(api, usualKey, 100_000), ONE_DAY);
         TestApplication.CLOCK.advance(Duration.ofSeconds(ONE_HOUR + 1));
         Jobs.expireHolds();
-        assertThat(balance(api, excepted.accountId())).as("available after its own hour")
+        assertThat(balance(api, excepted.accountId()))
+                .as("available after its own hour")
                 .isEqualTo(List.of(100_000L, 0L, 100_000L));
-        assertThat(balance(api, usual.accountId())).as("still apart for the default day")
+        assertThat(balance(api, usual.accountId()))
+                .as("still apart for the default day")
                 .isEqualTo(List.of(100_000L, 100_000L, 0L));
-        Api.Reply ended = api.post(exception + "/release", Map.of("enabled", false), Keys.fresh()).expect(201);
+        Api.Reply ended = api.post(exception + "/release", Map.of("enabled", false), Keys.fresh())
+                .expect(201);
         assertThat(ended.at("/enabled").asBoolean()).isFalse();
-        assertThat(api.get(exception).expect(200).string("/release/effective/source")).isEqualTo("organization");
+        assertThat(api.get(exception).expect(200).string("/release/effective/source"))
+                .isEqualTo("organization");
         assertReleasedAfter(api, payment(api, exceptedKey, 50_000), ONE_DAY);
-        api.post(exception + "/release", Map.of("delaySeconds", 0), Keys.fresh()).expect(201);
+        api.post(exception + "/release", Map.of("delaySeconds", 0), Keys.fresh())
+                .expect(201);
         JsonNode atOnce = payment(api, exceptedKey, 25_000);
         assertThat(atOnce.at("/charges/releaseDelaySeconds").asLong()).isZero();
         assertThat(text(atOnce, "/releaseHoldId")).as("nothing set apart").isNull();
@@ -861,8 +1005,10 @@ class HoldAndPricingAnswersTest {
     }
 
     private static void takesNoHolds(Api api, UUID accountId, String reason) {
-        Api.Reply refusal = refused(api.post("/api/v1/holds", holdBody(accountId, 1_000, "COP", ONE_HOUR),
-                Keys.fresh()), 422, "account-takes-no-holds");
+        Api.Reply refusal = refused(
+                api.post("/api/v1/holds", holdBody(accountId, 1_000, "COP", ONE_HOUR), Keys.fresh()),
+                422,
+                "account-takes-no-holds");
         assertThat(refusal.string("/reason")).as(refusal.text()).isEqualTo(reason);
         assertThat(refusal.string("/accountId")).isEqualTo(accountId.toString());
         assertThat(refusal.string("/pointer")).isEqualTo("#/accountId");
@@ -891,8 +1037,7 @@ class HoldAndPricingAnswersTest {
     private static Duration lifetime(Api api, UUID accountId, Long expiresIn) {
         Api.Reply placed = api.post("/api/v1/holds", holdBody(accountId, 1_000, "COP", expiresIn), Keys.fresh())
                 .expect(201);
-        return Duration.between(Instant.parse(placed.string("/createdAt")),
-                Instant.parse(placed.string("/expiresAt")));
+        return Duration.between(Instant.parse(placed.string("/createdAt")), Instant.parse(placed.string("/expiresAt")));
     }
 
     /** A capture's body: all of the hold when the amount is null. */
@@ -915,8 +1060,11 @@ class HoldAndPricingAnswersTest {
         if (description != null) {
             body.put("description", description);
         }
-        Api.Reply captured = api.post("/api/v1/holds/" + hold + "/capture", body, Keys.fresh()).expect(200);
-        return api.get("/api/v1/entries/" + captured.string("/captureEntryId")).expect(200).string("/description");
+        Api.Reply captured = api.post("/api/v1/holds/" + hold + "/capture", body, Keys.fresh())
+                .expect(200);
+        return api.get("/api/v1/entries/" + captured.string("/captureEntryId"))
+                .expect(200)
+                .string("/description");
     }
 
     /** Each line of an entry as "number account side amount". */
@@ -931,7 +1079,9 @@ class HoldAndPricingAnswersTest {
 
     /** A balance's figures, or a group's total: the balance, what is held of it and what is available. */
     private static List<Long> figures(JsonNode balance) {
-        return List.of(balance.get("balance").asLong(), balance.get("held").asLong(),
+        return List.of(
+                balance.get("balance").asLong(),
+                balance.get("held").asLong(),
                 balance.get("available").asLong());
     }
 
@@ -1009,8 +1159,15 @@ class HoldAndPricingAnswersTest {
     }
 
     private static Map<String, Object> agent(String nit) {
-        return Map.of("legalName", "Synthetic agent SAS", "nit", nit, "address", "Calle 10 # 00-00 (synthetic)",
-                "city", "Medellín");
+        return Map.of(
+                "legalName",
+                "Synthetic agent SAS",
+                "nit",
+                nit,
+                "address",
+                "Calle 10 # 00-00 (synthetic)",
+                "city",
+                "Medellín");
     }
 
     /** A fee's body; a part that is null is left out. */
@@ -1034,20 +1191,25 @@ class HoldAndPricingAnswersTest {
     /** A new withholding rule, switched on; answers its identifier. */
     private static UUID rule(Api api, String tax, String name, int rate) {
         return api.post("/api/v1/pricing/withholdings", Map.of("tax", tax, "name", name, "rate", rate), Keys.fresh())
-                .expect(201).id();
+                .expect(201)
+                .id();
     }
 
     /** A completed payment of that amount to the key, as the API shows it. */
     private static JsonNode payment(Api api, String key, long amount) {
-        return api.get("/api/v1/payments/" + Scenario.pay(api, key, amount)).expect(200).json();
+        return api.get("/api/v1/payments/" + Scenario.pay(api, key, amount))
+                .expect(200)
+                .json();
     }
 
     /** Each charge of a payment as "concept rate calculated charged", in the order they were written. */
     private static List<String> charges(JsonNode payment) {
         List<String> charges = new ArrayList<>();
         for (JsonNode charge : payment.at("/charges/items")) {
-            charges.add(charge.get("concept").asString() + " " + charge.get("rate").asLong() + " "
-                    + charge.get("calculatedAmount").asLong() + " " + charge.get("amount").asLong());
+            charges.add(
+                    charge.get("concept").asString() + " " + charge.get("rate").asLong() + " "
+                            + charge.get("calculatedAmount").asLong() + " "
+                            + charge.get("amount").asLong());
         }
         return charges;
     }
@@ -1064,12 +1226,15 @@ class HoldAndPricingAnswersTest {
     /** The payment's net stays apart that many seconds: its release hold lasts that long and ends at availableAt. */
     private static void assertReleasedAfter(Api api, JsonNode payment, long seconds) {
         assertThat(payment.at("/charges/releaseDelaySeconds").asLong()).isEqualTo(seconds);
-        JsonNode hold = api.get("/api/v1/holds/" + payment.get("releaseHoldId").asString()).expect(200).json();
+        JsonNode hold = api.get("/api/v1/holds/" + payment.get("releaseHoldId").asString())
+                .expect(200)
+                .json();
         Instant expires = Instant.parse(hold.get("expiresAt").asString());
         assertThat(Duration.between(Instant.parse(hold.get("createdAt").asString()), expires))
                 .isEqualTo(Duration.ofSeconds(seconds));
         assertThat(Instant.parse(payment.get("availableAt").asString())).isEqualTo(expires);
-        assertThat(hold.get("amount").asLong()).isEqualTo(payment.at("/charges/net").asLong());
+        assertThat(hold.get("amount").asLong())
+                .isEqualTo(payment.at("/charges/net").asLong());
         assertThat(hold.at("/origin/type").asString()).isEqualTo("incoming_payment");
     }
 

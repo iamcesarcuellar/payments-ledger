@@ -8,13 +8,13 @@ final class IdentityCases {
     private static final String NEW_ORGANIZATION = "'019b0000-0000-7000-8000-0000000c0001'";
     /** A person of the case's own, and the membership that makes them an owner. */
     private static final String NEW_USER = "'019b0000-0000-7000-8000-0000000c0003'";
+
     private static final String NEW_MEMBERSHIP = "'019b0000-0000-7000-8000-0000000c0004'";
     /** The organization's first owner: the oldest membership with that role. */
     private static final String FIRST_OWNER = "id = (SELECT min(m.id::text)::uuid FROM identity.memberships m "
             + "WHERE m.organization_id = ${org} AND m.role = 'owner')";
 
-    private IdentityCases() {
-    }
+    private IdentityCases() {}
 
     static List<Case> cases() {
         return List.of(
@@ -36,7 +36,6 @@ final class IdentityCases {
                         .update("identity.users", "true", "display_name = repeat('n', 120)"),
                 Case.violates("identity.users.users_email_key", "a second person with the same email")
                         .copy("identity.users", "true", "id", "uuidv7()"),
-
                 Case.violates("identity.organizations.organizations_name_length", "an empty name")
                         .update("identity.organizations", "id = ${org}", "name = ''"),
                 Case.violates("identity.organizations.organizations_name_length", "a name of 121 characters")
@@ -45,46 +44,61 @@ final class IdentityCases {
                         .update("identity.organizations", "id = ${org}", "name = repeat('o', 120)"),
                 Case.violates("identity.organizations.organizations_name_trimmed", "a name with spaces around it")
                         .update("identity.organizations", "id = ${org}", "name = ' ' || name || ' '"),
-
                 Case.violates("identity.memberships.memberships_role_known", "a role that does not exist")
                         .update("identity.memberships", "organization_id = ${org}", "role = 'superuser'"),
                 Case.violates("identity.memberships.memberships_member_once", "a person twice in one organization")
                         .copy("identity.memberships", "organization_id = ${org}", "id", "uuidv7()"),
-
                 Case.violates("identity.organizations.organizations_have_an_owner", "an organization with no member")
-                        .copy("identity.organizations", "id = ${org}", "id", NEW_ORGANIZATION).deferred(),
+                        .copy("identity.organizations", "id = ${org}", "id", NEW_ORGANIZATION)
+                        .deferred(),
                 Case.accepts("identity.organizations.organizations_have_an_owner", "an organization with its owner")
                         .copy("identity.organizations", "id = ${org}", "id", NEW_ORGANIZATION)
-                        .copy("identity.memberships", "organization_id = ${org} AND role = 'owner'", "id", "uuidv7()",
-                                "organization_id", NEW_ORGANIZATION)
+                        .copy(
+                                "identity.memberships",
+                                "organization_id = ${org} AND role = 'owner'",
+                                "id",
+                                "uuidv7()",
+                                "organization_id",
+                                NEW_ORGANIZATION)
                         .deferred(),
                 Case.violates("identity.memberships.memberships_keep_an_owner", "the last owner demoted")
                         .update("identity.memberships", "organization_id = ${org} AND role = 'owner'", "role = 'admin'")
                         .deferred(),
                 Case.violates("identity.memberships.memberships_keep_an_owner", "the last owner removed")
-                        .delete("identity.memberships", "organization_id = ${org} AND role = 'owner'").deferred(),
-                Case.accepts("identity.memberships.memberships_keep_an_owner", "the organization changing hands")
-                        .copy("identity.users", "id = (SELECT m.user_id FROM identity.memberships m WHERE m."
-                                + FIRST_OWNER + ")", "id", NEW_USER, "email", "'new-owner@example.test'")
-                        .copy("identity.memberships", FIRST_OWNER, "id", NEW_MEMBERSHIP, "user_id", NEW_USER)
-                        .update("identity.memberships", "organization_id = ${org} AND role = 'owner' AND id <> "
-                                + NEW_MEMBERSHIP, "role = 'admin'")
+                        .delete("identity.memberships", "organization_id = ${org} AND role = 'owner'")
                         .deferred(),
-
+                Case.accepts("identity.memberships.memberships_keep_an_owner", "the organization changing hands")
+                        .copy(
+                                "identity.users",
+                                "id = (SELECT m.user_id FROM identity.memberships m WHERE m." + FIRST_OWNER + ")",
+                                "id",
+                                NEW_USER,
+                                "email",
+                                "'new-owner@example.test'")
+                        .copy("identity.memberships", FIRST_OWNER, "id", NEW_MEMBERSHIP, "user_id", NEW_USER)
+                        .update(
+                                "identity.memberships",
+                                "organization_id = ${org} AND role = 'owner' AND id <> " + NEW_MEMBERSHIP,
+                                "role = 'admin'")
+                        .deferred(),
                 Case.violates("identity.sessions.sessions_token_hash_sha256", "a hash of one byte")
                         .update("identity.sessions", "true", "token_hash = '\\x01'::bytea"),
                 Case.violates("identity.sessions.sessions_expire_after_creation", "a session that expires as it opens")
                         .update("identity.sessions", "true", "expires_at = created_at"),
                 Case.violates("identity.sessions.sessions_token_hash_key", "two sessions with one token")
                         .copy("identity.sessions", "true", "id", "uuidv7()"),
-
                 Case.violates("identity.api_tokens.api_tokens_id_is_v8", "a token whose identifier is a version 7")
                         .copy("identity.api_tokens", "organization_id = ${org}", "id", "uuidv7()"),
                 Case.violates("identity.api_tokens.api_tokens_id_is_v8", "a token whose identifier has no variant")
-                        .copy("identity.api_tokens", "organization_id = ${org}", "id",
+                        .copy(
+                                "identity.api_tokens",
+                                "organization_id = ${org}",
+                                "id",
                                 "'019b0000-0000-8000-0000-000000000001'"),
                 Case.violates("identity.api_tokens.api_tokens_scopes_format", "a list of scopes with a NULL in it")
-                        .update("identity.api_tokens", "organization_id = ${org}",
+                        .update(
+                                "identity.api_tokens",
+                                "organization_id = ${org}",
                                 "scopes = ARRAY['entries.view', NULL]::text[]"),
                 Case.violates("identity.api_tokens.api_tokens_name_length", "an empty name")
                         .update("identity.api_tokens", "organization_id = ${org}", "name = ''"),
@@ -93,56 +107,108 @@ final class IdentityCases {
                 Case.violates("identity.api_tokens.api_tokens_name_length", "a name with spaces around it")
                         .update("identity.api_tokens", "organization_id = ${org}", "name = ' ' || name"),
                 Case.accepts("identity.api_tokens.api_tokens_name_length", "a name of 80 characters, as a new token")
-                        .copy("identity.api_tokens", "organization_id = ${org} AND revoked_at IS NULL",
-                                "id", "pg_temp.id_like(id)", "secret_hash", "sha256(secret_hash)", "name", "repeat('t', 80)"),
+                        .copy(
+                                "identity.api_tokens",
+                                "organization_id = ${org} AND revoked_at IS NULL",
+                                "id",
+                                "pg_temp.id_like(id)",
+                                "secret_hash",
+                                "sha256(secret_hash)",
+                                "name",
+                                "repeat('t', 80)"),
                 Case.violates("identity.api_tokens.api_tokens_prefix_format", "a prefix that is not the secret's")
                         .update("identity.api_tokens", "organization_id = ${org}", "secret_prefix = 'xyz_12345678'"),
                 Case.violates("identity.api_tokens.api_tokens_secret_hash_sha256", "a hash of one byte")
                         .update("identity.api_tokens", "organization_id = ${org}", "secret_hash = '\\x01'::bytea"),
                 Case.violates("identity.api_tokens.api_tokens_scopes_present", "a token with 65 scopes")
-                        .update("identity.api_tokens", "organization_id = ${org}",
+                        .update(
+                                "identity.api_tokens",
+                                "organization_id = ${org}",
                                 "scopes = array_fill('entries.view'::text, ARRAY[65])"),
                 Case.accepts("identity.api_tokens.api_tokens_scopes_present", "a token with 64 scopes, as a new token")
-                        .copy("identity.api_tokens", "organization_id = ${org} AND revoked_at IS NULL",
-                                "id", "pg_temp.id_like(id)", "secret_hash", "sha256(secret_hash)", "name", "name || ' 64'",
-                                "scopes", "array_fill('entries.view'::text, ARRAY[64])"),
+                        .copy(
+                                "identity.api_tokens",
+                                "organization_id = ${org} AND revoked_at IS NULL",
+                                "id",
+                                "pg_temp.id_like(id)",
+                                "secret_hash",
+                                "sha256(secret_hash)",
+                                "name",
+                                "name || ' 64'",
+                                "scopes",
+                                "array_fill('entries.view'::text, ARRAY[64])"),
                 Case.violates("identity.api_tokens.api_tokens_scopes_format", "a scope that is not a permission's code")
                         .update("identity.api_tokens", "organization_id = ${org}", "scopes = '{Entries.View}'"),
-                Case.violates("identity.api_tokens.api_tokens_expire_after_creation", "a token that expires as it is made")
+                Case.violates(
+                                "identity.api_tokens.api_tokens_expire_after_creation",
+                                "a token that expires as it is made")
                         .update("identity.api_tokens", "organization_id = ${org}", "expires_at = created_at"),
                 Case.violates("identity.api_tokens.api_tokens_used_after_creation", "a use before the token existed")
-                        .update("identity.api_tokens", "organization_id = ${org}",
+                        .update(
+                                "identity.api_tokens",
+                                "organization_id = ${org}",
                                 "last_used_at = created_at - interval '1 second'"),
                 Case.violates("identity.api_tokens.api_tokens_revocation_complete", "a revocation that names no one")
-                        .update("identity.api_tokens", "organization_id = ${org} AND revoked_at IS NULL",
+                        .update(
+                                "identity.api_tokens",
+                                "organization_id = ${org} AND revoked_at IS NULL",
                                 "revoked_at = created_at"),
                 Case.violates("identity.api_tokens.api_tokens_revoked_after_creation", "a revocation before the token")
-                        .update("identity.api_tokens", "organization_id = ${org} AND revoked_at IS NULL",
+                        .update(
+                                "identity.api_tokens",
+                                "organization_id = ${org} AND revoked_at IS NULL",
                                 "revoked_at = created_at - interval '1 second', revoked_by = created_by"),
                 Case.violates("identity.api_tokens.api_tokens_secret_hash_key", "two tokens with one secret")
-                        .copy("identity.api_tokens", "organization_id = ${org}", "id", "pg_temp.id_like(id)",
-                                "name", "name || ' copy'"),
+                        .copy(
+                                "identity.api_tokens",
+                                "organization_id = ${org}",
+                                "id",
+                                "pg_temp.id_like(id)",
+                                "name",
+                                "name || ' copy'"),
                 Case.violates("identity.api_tokens.api_tokens_live_name_key", "two live tokens with one name")
-                        .copy("identity.api_tokens", "organization_id = ${org} AND revoked_at IS NULL",
-                                "id", "pg_temp.id_like(id)", "secret_hash", "sha256(secret_hash)"),
+                        .copy(
+                                "identity.api_tokens",
+                                "organization_id = ${org} AND revoked_at IS NULL",
+                                "id",
+                                "pg_temp.id_like(id)",
+                                "secret_hash",
+                                "sha256(secret_hash)"),
                 Case.accepts("identity.api_tokens.api_tokens_live_name_key", "a revoked token's name, taken again")
-                        .copy("identity.api_tokens", "organization_id = ${org} AND revoked_at IS NOT NULL",
-                                "id", "pg_temp.id_like(id)", "secret_hash", "sha256(secret_hash)", "revoked_at", "NULL",
-                                "revoked_by", "NULL"),
+                        .copy(
+                                "identity.api_tokens",
+                                "organization_id = ${org} AND revoked_at IS NOT NULL",
+                                "id",
+                                "pg_temp.id_like(id)",
+                                "secret_hash",
+                                "sha256(secret_hash)",
+                                "revoked_at",
+                                "NULL",
+                                "revoked_by",
+                                "NULL"),
                 Case.violates("identity.api_tokens.api_tokens_keep", "a token deleted")
-                        .delete("identity.api_tokens", "organization_id = ${org}").state("23001"),
+                        .delete("identity.api_tokens", "organization_id = ${org}")
+                        .state("23001"),
                 Case.violates("identity.api_tokens.api_tokens_keep", "a token's scopes changed")
                         .update("identity.api_tokens", "organization_id = ${org}", "scopes = '{entries.view}'")
                         .state("23001"),
                 Case.violates("identity.api_tokens.api_tokens_keep", "a last use moved back")
                         .sql("UPDATE identity.api_tokens SET last_used_at = created_at + interval '1 hour' "
                                 + "WHERE organization_id = ${org} AND revoked_at IS NULL")
-                        .update("identity.api_tokens", "organization_id = ${org} AND revoked_at IS NULL",
-                                "last_used_at = created_at + interval '1 minute'").state("23001"),
+                        .update(
+                                "identity.api_tokens",
+                                "organization_id = ${org} AND revoked_at IS NULL",
+                                "last_used_at = created_at + interval '1 minute'")
+                        .state("23001"),
                 Case.violates("identity.api_tokens.api_tokens_keep", "a revoked token revoked again")
-                        .update("identity.api_tokens", "organization_id = ${org} AND revoked_at IS NOT NULL",
-                                "revoked_at = revoked_at + interval '1 second'").state("23001"),
+                        .update(
+                                "identity.api_tokens",
+                                "organization_id = ${org} AND revoked_at IS NOT NULL",
+                                "revoked_at = revoked_at + interval '1 second'")
+                        .state("23001"),
                 Case.violates("identity.api_tokens.api_tokens_no_truncate", "the tokens truncated")
-                        .truncate("identity.api_tokens").saying("identity.api_tokens is never truncated").state("23001"));
+                        .truncate("identity.api_tokens")
+                        .saying("identity.api_tokens is never truncated")
+                        .state("23001"));
     }
 }

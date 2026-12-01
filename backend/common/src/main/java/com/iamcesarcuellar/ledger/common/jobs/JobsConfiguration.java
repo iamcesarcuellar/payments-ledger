@@ -29,14 +29,19 @@ public class JobsConfiguration {
     }
 
     @Bean
-    JobRunObservations jobRunObservations(org.springframework.beans.factory.ObjectProvider<MonitoredJob> jobs, JobRuns runs) {
+    JobRunObservations jobRunObservations(
+            org.springframework.beans.factory.ObjectProvider<MonitoredJob> jobs, JobRuns runs) {
         return new JobRunObservations(jobs, runs);
     }
 
     @Bean
     @ConditionalOnProperty(name = "ledger.health.jobs.monitor.enabled", havingValue = "true")
-    JobStatusMonitor jobStatusMonitor(List<MonitoredJob> jobs, JobRuns runs, JobStatusStore store,
-            PlatformTransactionManager transactions, Clock clock) {
+    JobStatusMonitor jobStatusMonitor(
+            List<MonitoredJob> jobs,
+            JobRuns runs,
+            JobStatusStore store,
+            PlatformTransactionManager transactions,
+            Clock clock) {
         return new JobStatusMonitor(jobs, runs, store, transactions, clock);
     }
 }

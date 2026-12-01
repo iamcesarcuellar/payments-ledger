@@ -29,8 +29,7 @@ public class UserEntity extends AssignedIdEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected UserEntity() {
-    }
+    protected UserEntity() {}
 
     UserEntity(UUID id, String email, String displayName, String passwordHash, Instant now) {
         this.id = id;

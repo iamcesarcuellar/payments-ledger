@@ -25,10 +25,26 @@ class RelayConfiguration {
     }
 
     @Bean
-    OutboxRelay outboxRelay(OutboxStore store, RelaySettings settings, TopicDeclarations topics,
-            PlatformTransactionManager transactionManager, JdbcClient jdbc, ObjectProvider<Tracer> tracer,
-            ObjectProvider<Propagator> propagator, MeterRegistry meters, Clock clock) {
-        return new OutboxRelay(store, settings, settings::newProducer, topics::ensure, transactionManager, jdbc, tracer,
-                propagator, meters, clock);
+    OutboxRelay outboxRelay(
+            OutboxStore store,
+            RelaySettings settings,
+            TopicDeclarations topics,
+            PlatformTransactionManager transactionManager,
+            JdbcClient jdbc,
+            ObjectProvider<Tracer> tracer,
+            ObjectProvider<Propagator> propagator,
+            MeterRegistry meters,
+            Clock clock) {
+        return new OutboxRelay(
+                store,
+                settings,
+                settings::newProducer,
+                topics::ensure,
+                transactionManager,
+                jdbc,
+                tracer,
+                propagator,
+                meters,
+                clock);
     }
 }

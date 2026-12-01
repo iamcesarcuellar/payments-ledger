@@ -27,13 +27,17 @@ public final class SettlementDay {
     private static final Map<String, Previous> PREVIOUS = new ConcurrentHashMap<>();
 
     /** What the rail settled: a transfer received (credit) or a return sent (debit). */
-    public record Line(String kind, String direction, long amount, Instant settledAt, String reference, String endToEndId,
-            String originalTransactionId) {
-    }
+    public record Line(
+            String kind,
+            String direction,
+            long amount,
+            Instant settledAt,
+            String reference,
+            String endToEndId,
+            String originalTransactionId) {}
 
-    private record Previous(int sequence, long closing, Instant periodTo, LocalDate date, Set<String> included,
-            List<Line> late) {
-    }
+    private record Previous(
+            int sequence, long closing, Instant periodTo, LocalDate date, Set<String> included, List<Line> late) {}
 
     private final String participantId;
     private final List<Line> settled;
@@ -54,17 +58,31 @@ public final class SettlementDay {
         TestRail rail = TestApplication.bean(TestRail.class);
         Instant now = TestApplication.CLOCK.instant();
         for (TestRail.Delivered transfer : rail.transfersOf(participantId)) {
-            if (transfer.outcome() == RailAnswer.Outcome.SETTLED && !included.contains(transfer.transactionId())
+            if (transfer.outcome() == RailAnswer.Outcome.SETTLED
+                    && !included.contains(transfer.transactionId())
                     && !transfer.settledAt().isAfter(now)) {
-                lines.add(new Line("transfer", "credit", transfer.amount(), transfer.settledAt(), transfer.transactionId(),
-                        transfer.endToEndId(), null));
+                lines.add(new Line(
+                        "transfer",
+                        "credit",
+                        transfer.amount(),
+                        transfer.settledAt(),
+                        transfer.transactionId(),
+                        transfer.endToEndId(),
+                        null));
             }
         }
         for (TestRail.Received received : rail.returnsOf(participantId)) {
-            if (received.answer().outcome() == RailAnswer.Outcome.SETTLED && !included.contains(received.order().returnId())
+            if (received.answer().outcome() == RailAnswer.Outcome.SETTLED
+                    && !included.contains(received.order().returnId())
                     && !received.answer().settledAt().isAfter(now)) {
-                lines.add(new Line("return", "debit", received.order().amount(), received.answer().settledAt(),
-                        received.order().returnId(), null, received.order().transactionId()));
+                lines.add(new Line(
+                        "return",
+                        "debit",
+                        received.order().amount(),
+                        received.answer().settledAt(),
+                        received.order().returnId(),
+                        null,
+                        received.order().transactionId()));
             }
         }
         lines.sort(java.util.Comparator.comparing(Line::settledAt).thenComparing(Line::reference));
@@ -101,16 +119,30 @@ public final class SettlementDay {
     /** The file carries a transfer the rail never settled for the ledger (missing in the ledger). */
     public SettlementDay addPhantom(long amount) {
         String id = "TXPHANTOM" + UUID.randomUUID().toString().replace("-", "").substring(0, 23);
-        file.add(new Line("transfer", "credit", amount, TestApplication.CLOCK.instant().minusMillis(1), id,
-                "E2EPHANTOM" + id.substring(9, 31), null));
+        file.add(new Line(
+                "transfer",
+                "credit",
+                amount,
+                TestApplication.CLOCK.instant().minusMillis(1),
+                id,
+                "E2EPHANTOM" + id.substring(9, 31),
+                null));
         return this;
     }
 
     /** The file says another amount for the line. */
     public SettlementDay alter(int index, long amount) {
         Line line = file.get(index);
-        file.set(index, new Line(line.kind(), line.direction(), amount, line.settledAt(), line.reference(), line.endToEndId(),
-                line.originalTransactionId()));
+        file.set(
+                index,
+                new Line(
+                        line.kind(),
+                        line.direction(),
+                        amount,
+                        line.settledAt(),
+                        line.reference(),
+                        line.endToEndId(),
+                        line.originalTransactionId()));
         return this;
     }
 
@@ -130,8 +162,13 @@ public final class SettlementDay {
     public int publish() {
         Previous previous = PREVIOUS.get(participantId);
         Instant periodTo = TestApplication.CLOCK.instant();
-        Instant periodFrom = previous != null ? previous.periodTo()
-                : file.stream().map(Line::settledAt).min(Instant::compareTo).orElse(periodTo).minus(Duration.ofSeconds(1));
+        Instant periodFrom = previous != null
+                ? previous.periodTo()
+                : file.stream()
+                        .map(Line::settledAt)
+                        .min(Instant::compareTo)
+                        .orElse(periodTo)
+                        .minus(Duration.ofSeconds(1));
         if (!periodTo.isAfter(periodFrom)) {
             periodTo = periodFrom.plusMillis(1);
         }
@@ -154,13 +191,36 @@ public final class SettlementDay {
                 debits += line.amount();
                 debitCount++;
             }
-            lines.add(new StatementMessages.Line(lines.size() + 1, line.kind(), line.direction(), line.amount(), date,
-                    line.settledAt(), line.reference(), line.endToEndId(), line.originalTransactionId()));
+            lines.add(new StatementMessages.Line(
+                    lines.size() + 1,
+                    line.kind(),
+                    line.direction(),
+                    line.amount(),
+                    date,
+                    line.settledAt(),
+                    line.reference(),
+                    line.endToEndId(),
+                    line.originalTransactionId()));
         }
-        String messageId = "STMT" + UUID.randomUUID().toString().replace("-", "").substring(0, 28);
+        String messageId =
+                "STMT" + UUID.randomUUID().toString().replace("-", "").substring(0, 28);
         long closing = opening + credits - debits;
-        TestApplication.bean(TestSettlementFiles.class).publish(new StatementMessages.Header(messageId, participantId,
-                sequence, date, periodFrom, periodTo, opening, closing, creditCount, credits, debitCount, debits), lines);
+        TestApplication.bean(TestSettlementFiles.class)
+                .publish(
+                        new StatementMessages.Header(
+                                messageId,
+                                participantId,
+                                sequence,
+                                date,
+                                periodFrom,
+                                periodTo,
+                                opening,
+                                closing,
+                                creditCount,
+                                credits,
+                                debitCount,
+                                debits),
+                        lines);
         Set<String> included = new HashSet<>(previous == null ? Set.of() : previous.included());
         settled.forEach(line -> included.add(line.reference()));
         PREVIOUS.put(participantId, new Previous(sequence, closing, periodTo, date, included, List.copyOf(late)));

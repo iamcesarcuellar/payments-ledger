@@ -19,18 +19,28 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public class ReconciliationJobsHealth {
 
     @Bean
-    MonitoredJob reconciliationMailboxHealth(JdbcClient jdbc,
-            @Value("${ledger.reconciliation.jobs.enabled:false}") boolean enabled) {
-        return MonitoredJob.of("reconciliation-mailbox", enabled, List.of("ledger.reconciliation.mailboxes"), now -> jdbc.sql("""
+    MonitoredJob reconciliationMailboxHealth(
+            JdbcClient jdbc, @Value("${ledger.reconciliation.jobs.enabled:false}") boolean enabled) {
+        return MonitoredJob.of(
+                "reconciliation-mailbox",
+                enabled,
+                List.of("ledger.reconciliation.mailboxes"),
+                now -> jdbc.sql("""
                         SELECT (SELECT count(*) FROM reconciliation.files WHERE status = 'validated') AS validated,
                                (SELECT min(received_at) FROM reconciliation.files WHERE status = 'validated') AS validated_at,
                                (SELECT count(*) FROM reconciliation.files WHERE status = 'waiting_previous') AS waiting,
                                (SELECT count(*) FROM reconciliation.participants) AS participants""")
-                .query((rs, row) -> {
-                    OffsetDateTime oldest = rs.getObject("validated_at", OffsetDateTime.class);
-                    return new Pending(rs.getLong("validated"), oldest == null ? null : oldest.toInstant(),
-                            Map.of("waitingForPrevious", rs.getLong("waiting"), "participants", rs.getLong("participants")));
-                })
-                .single());
+                        .query((rs, row) -> {
+                            OffsetDateTime oldest = rs.getObject("validated_at", OffsetDateTime.class);
+                            return new Pending(
+                                    rs.getLong("validated"),
+                                    oldest == null ? null : oldest.toInstant(),
+                                    Map.of(
+                                            "waitingForPrevious",
+                                            rs.getLong("waiting"),
+                                            "participants",
+                                            rs.getLong("participants")));
+                        })
+                        .single());
     }
 }

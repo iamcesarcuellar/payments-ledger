@@ -13,8 +13,7 @@ final class PricingSql {
     /** Stands for "no wallet" in the key of a series: the organization's default, not a merchant's exception. */
     static final UUID DEFAULT_SERIES = new UUID(0L, 0L);
 
-    private PricingSql() {
-    }
+    private PricingSql() {}
 
     static OffsetDateTime timestamp(Instant instant) {
         return instant == null ? null : instant.atOffset(ZoneOffset.UTC);

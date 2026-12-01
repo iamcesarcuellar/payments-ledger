@@ -65,7 +65,10 @@ function BatchDetail({ organization, batchId }: { organization: Organization; ba
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader
           title={t('batch.title', { number: batch.number })}
-          description={t('batch.subtitle', { date: when(batch.closedAt), cutoff: t(`batches.cutoffs.${batch.cutoff}`) })}
+          description={t('batch.subtitle', {
+            date: when(batch.closedAt),
+            cutoff: t(`batches.cutoffs.${batch.cutoff}`),
+          })}
         />
         <div className="flex flex-wrap items-center gap-3">
           <BatchStatusBadge status={batch.status} />
@@ -89,7 +92,14 @@ function BatchDetail({ organization, batchId }: { organization: Organization; ba
                 { label: t('batch.payouts'), value: String(batch.payoutCount) },
                 {
                   label: t('batch.controlSum'),
-                  value: <Money organizationId={organization.id} amount={batch.controlSum} currency={batch.currency} className="font-semibold" />,
+                  value: (
+                    <Money
+                      organizationId={organization.id}
+                      amount={batch.controlSum}
+                      currency={batch.currency}
+                      className="font-semibold"
+                    />
+                  ),
                 },
                 { label: t('batch.closedBy'), value: actorName(t, members.data?.items, batch.closedBy) },
                 { label: t('batch.sentAt'), value: batch.sentAt === null ? t('batch.notSent') : when(batch.sentAt) },
@@ -122,11 +132,21 @@ function BatchDetail({ organization, batchId }: { organization: Organization; ba
         <DataTable label={t('batch.payoutsTitle')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
-              <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('batch.columns.position')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('batch.columns.wallet')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('batch.columns.destination')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('batch.columns.status')}</th>
-              <th scope="col" className="py-2 pr-6 text-right font-medium">{t('batch.columns.amount')}</th>
+              <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                {t('batch.columns.position')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('batch.columns.wallet')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('batch.columns.destination')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('batch.columns.status')}
+              </th>
+              <th scope="col" className="py-2 pr-6 text-right font-medium">
+                {t('batch.columns.amount')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
@@ -138,11 +158,15 @@ function BatchDetail({ organization, batchId }: { organization: Organization; ba
                   </Link>
                 </td>
                 <td className="py-2.5 pr-4">{payout.wallet.holderName ?? payout.wallet.id}</td>
-                <td className="py-2.5 pr-4 text-neutral-700">{payout.destination === null ? '' : destinationText(t, payout.destination)}</td>
+                <td className="py-2.5 pr-4 text-neutral-700">
+                  {payout.destination === null ? '' : destinationText(t, payout.destination)}
+                </td>
                 <td className="py-2.5 pr-4">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <PayoutStatusBadge status={payout.status} />
-                    {payout.reason !== null && <span className="text-xs text-neutral-500">{t(`bankReasons.${payout.reason}`)}</span>}
+                    {payout.reason !== null && (
+                      <span className="text-xs text-neutral-500">{t(`bankReasons.${payout.reason}`)}</span>
+                    )}
                   </div>
                 </td>
                 <td className="py-2.5 pr-6 text-right">
@@ -163,7 +187,9 @@ function BatchDetail({ organization, batchId }: { organization: Organization; ba
               {bankFiles.map((file) => (
                 <li key={file.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
                   <span className="min-w-0">
-                    <span className="block">{t(`bankFileTypes.${bankFileKind(file.type)}`)} · <code>{file.type}</code></span>
+                    <span className="block">
+                      {t(`bankFileTypes.${bankFileKind(file.type)}`)} · <code>{file.type}</code>
+                    </span>
                     <span className="font-mono text-xs break-all text-neutral-500">{file.messageId}</span>
                   </span>
                   <span className="text-right text-xs text-neutral-600">

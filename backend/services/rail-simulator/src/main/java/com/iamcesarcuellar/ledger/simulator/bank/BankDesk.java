@@ -25,24 +25,28 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class BankDesk {
 
     /** What the bank answers to a batch file: the file it keeps and the business date it arrived on. */
-    public record Receipt(BankRepository.File file, LocalDate businessDate, int transactions, long controlSum, boolean created) {
-    }
+    public record Receipt(
+            BankRepository.File file, LocalDate businessDate, int transactions, long controlSum, boolean created) {}
 
     /** How a batch stands: received (waiting for its close), or processed with its report published or not yet. */
-    public record BatchState(String messageId, String status, LocalDate businessDate, LocalDate processedOn,
-            boolean reportPublished, boolean recovered) {
-    }
+    public record BatchState(
+            String messageId,
+            String status,
+            LocalDate businessDate,
+            LocalDate processedOn,
+            boolean reportPublished,
+            boolean recovered) {}
 
     /** A deposit as written, and whether this request wrote it. */
-    public record DepositResult(BankRepository.Deposit deposit, boolean created) {
-    }
+    public record DepositResult(BankRepository.Deposit deposit, boolean created) {}
 
     private final BankRepository bank;
     private final BankMetrics metrics;
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public BankDesk(BankRepository bank, BankMetrics metrics, PlatformTransactionManager transactionManager, Clock clock) {
+    public BankDesk(
+            BankRepository bank, BankMetrics metrics, PlatformTransactionManager transactionManager, Clock clock) {
         this.bank = bank;
         this.metrics = metrics;
         this.transactions = new TransactionTemplate(transactionManager);
@@ -72,20 +76,46 @@ public class BankDesk {
                 }
                 UUID fileId = Ids.newId(now);
                 UUID batchId = Ids.newId(now);
-                bank.insertFile(fileId, participantId, "received", BankMessages.PAIN_001, batch.messageId(), sha256, content, date,
-                        now, batchId, null, null, false, List.of());
-                bank.insertBatch(batchId, participantId, fileId, batch.messageId(), batch.paymentInfoId(), date, now,
-                        batch.transactions().size(), batch.declaredSum());
+                bank.insertFile(
+                        fileId,
+                        participantId,
+                        "received",
+                        BankMessages.PAIN_001,
+                        batch.messageId(),
+                        sha256,
+                        content,
+                        date,
+                        now,
+                        batchId,
+                        null,
+                        null,
+                        false,
+                        List.of());
+                bank.insertBatch(
+                        batchId,
+                        participantId,
+                        fileId,
+                        batch.messageId(),
+                        batch.paymentInfoId(),
+                        date,
+                        now,
+                        batch.transactions().size(),
+                        batch.declaredSum());
                 for (BankMessages.Transaction transaction : batch.transactions()) {
                     bank.insertTransaction(Ids.newId(now), batchId, participantId, transaction);
                 }
-                return new Receipt(bank.file(fileId).orElseThrow(), date, batch.transactions().size(), batch.declaredSum(), true);
+                return new Receipt(
+                        bank.file(fileId).orElseThrow(),
+                        date,
+                        batch.transactions().size(),
+                        batch.declaredSum(),
+                        true);
             });
             metrics.fileReceived(receipt.created() ? "received" : "repeated");
             return receipt;
         } catch (DuplicateKeyException sameMessageAtOnce) {
-            Receipt receipt = transactions.execute(status -> same(bank.receivedFile(participantId, batch.messageId()).orElseThrow(),
-                    sha256, batch));
+            Receipt receipt = transactions.execute(status ->
+                    same(bank.receivedFile(participantId, batch.messageId()).orElseThrow(), sha256, batch));
             metrics.fileReceived("repeated");
             return receipt;
         }
@@ -96,7 +126,8 @@ public class BankDesk {
             metrics.fileReceived("conflict");
             throw BankProblems.fileConflict(batch.messageId());
         }
-        return new Receipt(existing, existing.businessDate(), batch.transactions().size(), batch.declaredSum(), false);
+        return new Receipt(
+                existing, existing.businessDate(), batch.transactions().size(), batch.declaredSum(), false);
     }
 
     /** The client's outbox after a place in it, in order. */
@@ -135,8 +166,13 @@ public class BankDesk {
                     recovered = true;
                 }
             }
-            return Optional.of(new BatchState(batch.messageId(), batch.status(), batch.businessDate(), batch.processedOn(),
-                    published, recovered));
+            return Optional.of(new BatchState(
+                    batch.messageId(),
+                    batch.status(),
+                    batch.businessDate(),
+                    batch.processedOn(),
+                    published,
+                    recovered));
         });
     }
 
@@ -150,8 +186,8 @@ public class BankDesk {
                 Instant now = now();
                 bank.ensureAccount(participantId, now);
                 LocalDate date = bank.businessDateShared();
-                BankRepository.Deposit deposit = new BankRepository.Deposit(Ids.newId(now), participantId, reference, amount,
-                        date, now);
+                BankRepository.Deposit deposit =
+                        new BankRepository.Deposit(Ids.newId(now), participantId, reference, amount, date, now);
                 if (bank.insertDeposit(deposit)) {
                     bank.credit(participantId, amount, now);
                     metrics.deposited();

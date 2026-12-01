@@ -10,8 +10,7 @@ import java.util.UUID;
 /** Request bodies of the hold endpoints. Amounts are JSON integers of the currency's minor unit. */
 public final class HoldRequests {
 
-    private HoldRequests() {
-    }
+    private HoldRequests() {}
 
     /**
      * A hold on a posting account that may not go negative: an amount from 1 to 999 999 999 999 999 in the
@@ -23,12 +22,11 @@ public final class HoldRequests {
             @NotNull Long amount,
             @NotBlank @Size(min = 3, max = 3) String currency,
             Long expiresIn,
-            @NotBlank @Size(max = 200) String description) {
-    }
+            @NotBlank @Size(max = 200) String description) {}
 
     /** Where part of a capture goes: a posting account in the hold's currency, other than the held one. */
-    public record DestinationRequest(@NotNull UUID accountId, @NotNull Long amount) {
-    }
+    public record DestinationRequest(
+            @NotNull UUID accountId, @NotNull Long amount) {}
 
     /**
      * A capture: how much of the hold (all of it when absent), and 1 to 99 destinations whose amounts add up
@@ -37,6 +35,5 @@ public final class HoldRequests {
     public record CaptureHoldRequest(
             Long amount,
             @NotNull @Size(min = 1, max = 99) List<@NotNull @Valid DestinationRequest> destinations,
-            @Size(max = 200) String description) {
-    }
+            @Size(max = 200) String description) {}
 }

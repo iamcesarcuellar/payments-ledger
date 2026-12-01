@@ -28,15 +28,20 @@ public class IdempotencyConfiguration {
     }
 
     @Bean
-    Idempotency idempotency(IdempotencyStore store, PlatformTransactionManager transactionManager, JsonMapper mapper,
-            MeterRegistry meters, Clock clock, @Value("${ledger.idempotency.key-lifetime:24h}") Duration keyLifetime) {
+    Idempotency idempotency(
+            IdempotencyStore store,
+            PlatformTransactionManager transactionManager,
+            JsonMapper mapper,
+            MeterRegistry meters,
+            Clock clock,
+            @Value("${ledger.idempotency.key-lifetime:24h}") Duration keyLifetime) {
         return new Idempotency(store, transactionManager, mapper, meters, clock, keyLifetime);
     }
 
     @Bean
     @ConditionalOnProperty(name = "ledger.idempotency.purge.enabled", havingValue = "true")
-    IdempotencyKeyPurge idempotencyKeyPurge(IdempotencyStore store, ObservationRegistry observations, MeterRegistry meters,
-            Clock clock) {
+    IdempotencyKeyPurge idempotencyKeyPurge(
+            IdempotencyStore store, ObservationRegistry observations, MeterRegistry meters, Clock clock) {
         return new IdempotencyKeyPurge(store, observations, meters, clock);
     }
 }

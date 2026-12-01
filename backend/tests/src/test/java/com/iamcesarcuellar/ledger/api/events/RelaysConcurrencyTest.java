@@ -54,8 +54,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 class RelaysConcurrencyTest {
 
     /** A send the publisher confirmed: the event, its lane's key and where in the outbox it was. */
-    record Delivered(UUID eventId, String topic, String key, String message) {
-    }
+    record Delivered(UUID eventId, String topic, String key, String message) {}
 
     /** Kafka's place in the tests: it keeps what it confirms, in the order it confirms it. */
     static final class TestPublisher extends MockProducer<byte[], byte[]> {
@@ -77,11 +76,19 @@ class RelaysConcurrencyTest {
             if (fate < 2) {
                 return CompletableFuture.failedFuture(new TimeoutException("The tests' publisher refused this send"));
             }
-            Delivered event = new Delivered(UUID.fromString(new String(record.headers().lastHeader("event-id").value(),
-                    StandardCharsets.UTF_8)), record.topic(), new String(record.key(), StandardCharsets.UTF_8),
+            Delivered event = new Delivered(
+                    UUID.fromString(
+                            new String(record.headers().lastHeader("event-id").value(), StandardCharsets.UTF_8)),
+                    record.topic(),
+                    new String(record.key(), StandardCharsets.UTF_8),
                     new String(record.value(), StandardCharsets.UTF_8));
-            RecordMetadata metadata = new RecordMetadata(new TopicPartition(record.topic(), 0), 0, 0,
-                    System.currentTimeMillis(), record.key().length, record.value().length);
+            RecordMetadata metadata = new RecordMetadata(
+                    new TopicPartition(record.topic(), 0),
+                    0,
+                    0,
+                    System.currentTimeMillis(),
+                    record.key().length,
+                    record.value().length);
             // Kafka appends a record in the order it was sent; its confirmation may come a moment later.
             synchronized (delivered) {
                 delivered.add(event);
@@ -106,29 +113,60 @@ class RelaysConcurrencyTest {
         int relays = TestRun.scaled(3, 6);
         for (int round = 1; round <= Concurrency.rounds(); round++) {
             TestEvents.publish();
-            long start = jdbc.sql("SELECT coalesce(max(position), 0) FROM common.outbox").query(Long.class).single();
+            long start = jdbc.sql("SELECT coalesce(max(position), 0) FROM common.outbox")
+                    .query(Long.class)
+                    .single();
             List<Delivered> delivered = new ArrayList<>();
             ScheduledExecutorService later = Executors.newScheduledThreadPool(2);
-            RelaySettings settings = new RelaySettings("unused:9092", 2, 25, Duration.ofMillis(20), Duration.ofSeconds(5),
-                    Duration.ofSeconds(1), Duration.ofSeconds(60), Duration.ofSeconds(1), Duration.ofSeconds(5), (short) 1, 1);
+            RelaySettings settings = new RelaySettings(
+                    "unused:9092",
+                    2,
+                    25,
+                    Duration.ofMillis(20),
+                    Duration.ofSeconds(5),
+                    Duration.ofSeconds(1),
+                    Duration.ofSeconds(60),
+                    Duration.ofSeconds(1),
+                    Duration.ofSeconds(5),
+                    (short) 1,
+                    1);
             List<OutboxRelay> running = new ArrayList<>();
             for (int index = 0; index < relays; index++) {
                 long seed = TestRun.seed() + round * 100L + index;
-                running.add(new OutboxRelay(TestApplication.bean(OutboxStore.class), settings,
-                        () -> new TestPublisher(delivered, seed, later), topics -> { },
-                        TestApplication.bean(PlatformTransactionManager.class), jdbc,
+                running.add(new OutboxRelay(
+                        TestApplication.bean(OutboxStore.class),
+                        settings,
+                        () -> new TestPublisher(delivered, seed, later),
+                        topics -> {},
+                        TestApplication.bean(PlatformTransactionManager.class),
+                        jdbc,
                         TestApplication.context().getBeanProvider(Tracer.class),
-                        TestApplication.context().getBeanProvider(Propagator.class), new SimpleMeterRegistry(),
+                        TestApplication.context().getBeanProvider(Propagator.class),
+                        new SimpleMeterRegistry(),
                         Clock.systemUTC()));
             }
             running.forEach(OutboxRelay::start);
             try {
-                Concurrency.round("relays over the same lanes, while entries arrive", 8, TestRun.scaled(200, 1000),
-                        number -> Concurrency.noServerError(api.post("/api/v1/entries", TestOrg.entryBody("Relayed",
-                                bank, wallet.accountId(), 10 + number), Keys.fresh()), "an entry").expect(201));
-                Await.until("every event of the organization published", Duration.ofMinutes(3), () -> jdbc.sql("""
+                Concurrency.round(
+                        "relays over the same lanes, while entries arrive",
+                        8,
+                        TestRun.scaled(200, 1000),
+                        number -> Concurrency.noServerError(
+                                        api.post(
+                                                "/api/v1/entries",
+                                                TestOrg.entryBody("Relayed", bank, wallet.accountId(), 10 + number),
+                                                Keys.fresh()),
+                                        "an entry")
+                                .expect(201));
+                Await.until(
+                        "every event of the organization published",
+                        Duration.ofMinutes(3),
+                        () -> jdbc.sql("""
                                 SELECT count(*) FROM common.outbox WHERE organization_id = :org AND published_at IS NULL""")
-                        .param("org", organization.id).query(Long.class).single() == 0);
+                                        .param("org", organization.id)
+                                        .query(Long.class)
+                                        .single()
+                                == 0);
             } finally {
                 running.forEach(OutboxRelay::stop);
                 later.shutdown();
@@ -137,16 +175,25 @@ class RelaysConcurrencyTest {
             List<Map<String, Object>> outbox = jdbc.sql("""
                             SELECT event_id, lane, position, published_at IS NOT NULL AS published FROM common.outbox
                             WHERE organization_id = :org AND position > :start ORDER BY position""")
-                    .param("org", organization.id).param("start", start).query().listOfRows();
+                    .param("org", organization.id)
+                    .param("start", start)
+                    .query()
+                    .listOfRows();
             assertThat(outbox).as("events written while the relays ran").isNotEmpty();
             Set<UUID> confirmed = new HashSet<>();
             delivered.forEach(event -> confirmed.add(event.eventId()));
             Map<UUID, long[]> place = new HashMap<>();
             for (Map<String, Object> row : outbox) {
                 UUID event = (UUID) row.get("event_id");
-                place.put(event, new long[] {((Number) row.get("lane")).longValue(), ((Number) row.get("position")).longValue()});
-                assertThat(confirmed).as("event " + event + " was delivered at least once").contains(event);
-                assertThat((Boolean) row.get("published")).as("event " + event + " is marked published").isTrue();
+                place.put(event, new long[] {
+                    ((Number) row.get("lane")).longValue(), ((Number) row.get("position")).longValue()
+                });
+                assertThat(confirmed)
+                        .as("event " + event + " was delivered at least once")
+                        .contains(event);
+                assertThat((Boolean) row.get("published"))
+                        .as("event " + event + " is marked published")
+                        .isTrue();
             }
             Map<Long, Long> lastFirstDelivery = new HashMap<>();
             Set<UUID> seen = new HashSet<>();
@@ -156,7 +203,8 @@ class RelaysConcurrencyTest {
                     continue;
                 }
                 long previous = lastFirstDelivery.getOrDefault(where[0], -1L);
-                assertThat(where[1]).as("in lane " + where[0] + ", events are first delivered in the order they were written")
+                assertThat(where[1])
+                        .as("in lane " + where[0] + ", events are first delivered in the order they were written")
                         .isGreaterThan(previous);
                 lastFirstDelivery.put(where[0], where[1]);
             }

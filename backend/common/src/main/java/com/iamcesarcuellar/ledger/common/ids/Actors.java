@@ -17,8 +17,7 @@ public final class Actors {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private Actors() {
-    }
+    private Actors() {}
 
     /** A new identifier for an API token: version 8, time-ordered like every other identifier. */
     public static UUID newTokenId() {

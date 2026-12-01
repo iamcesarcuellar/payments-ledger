@@ -35,8 +35,7 @@ public class PaymentFigureLookup implements PaymentFigures {
         if (paymentIds.isEmpty()) {
             return found;
         }
-        record Payment(UUID id, String railTransactionId, long amount, String currency, Instant settledAt) {
-        }
+        record Payment(UUID id, String railTransactionId, long amount, String currency, Instant settledAt) {}
         List<Payment> payments = jdbc.sql("""
                         SELECT id, rail_transaction_id, amount, currency, settled_at FROM payments.incoming_payments
                         WHERE organization_id = :organizationId AND id IN (:ids)""")
@@ -44,8 +43,12 @@ public class PaymentFigureLookup implements PaymentFigures {
                 .param("ids", List.copyOf(paymentIds))
                 .query((rs, row) -> {
                     OffsetDateTime settled = rs.getObject("settled_at", OffsetDateTime.class);
-                    return new Payment(rs.getObject("id", UUID.class), rs.getString("rail_transaction_id"),
-                            rs.getLong("amount"), rs.getString("currency"), settled == null ? null : settled.toInstant());
+                    return new Payment(
+                            rs.getObject("id", UUID.class),
+                            rs.getString("rail_transaction_id"),
+                            rs.getLong("amount"),
+                            rs.getString("currency"),
+                            settled == null ? null : settled.toInstant());
                 })
                 .list();
         Map<UUID, ChargeSet> sets = charges.find(organizationId, List.copyOf(paymentIds));
@@ -69,8 +72,18 @@ public class PaymentFigureLookup implements PaymentFigures {
                 net = set.net();
                 creditedAt = set.creditedAt();
             }
-            found.put(payment.id(), new Credited(payment.id(), payment.railTransactionId(), payment.amount(), fee, vat,
-                    withholdings, net, payment.currency(), creditedAt));
+            found.put(
+                    payment.id(),
+                    new Credited(
+                            payment.id(),
+                            payment.railTransactionId(),
+                            payment.amount(),
+                            fee,
+                            vat,
+                            withholdings,
+                            net,
+                            payment.currency(),
+                            creditedAt));
         }
         return found;
     }
@@ -87,9 +100,14 @@ public class PaymentFigureLookup implements PaymentFigures {
                         WHERE organization_id = :organizationId AND id IN (:ids)""")
                 .param("organizationId", organizationId)
                 .param("ids", List.copyOf(returnIds))
-                .query((rs, row) -> found.put(rs.getObject("id", UUID.class), new Returned(rs.getObject("id", UUID.class),
-                        rs.getObject("payment_id", UUID.class), rs.getLong("amount"), rs.getLong("charges_amount"),
-                        rs.getString("status"))))
+                .query((rs, row) -> found.put(
+                        rs.getObject("id", UUID.class),
+                        new Returned(
+                                rs.getObject("id", UUID.class),
+                                rs.getObject("payment_id", UUID.class),
+                                rs.getLong("amount"),
+                                rs.getLong("charges_amount"),
+                                rs.getString("status"))))
                 .list();
         return found;
     }
@@ -106,8 +124,13 @@ public class PaymentFigureLookup implements PaymentFigures {
                         WHERE organization_id = :organizationId AND id IN (:ids)""")
                 .param("organizationId", organizationId)
                 .param("ids", List.copyOf(refundIds))
-                .query((rs, row) -> found.put(rs.getObject("id", UUID.class), new Refunded(rs.getObject("id", UUID.class),
-                        rs.getObject("payment_id", UUID.class), rs.getLong("amount"), rs.getString("status"))))
+                .query((rs, row) -> found.put(
+                        rs.getObject("id", UUID.class),
+                        new Refunded(
+                                rs.getObject("id", UUID.class),
+                                rs.getObject("payment_id", UUID.class),
+                                rs.getLong("amount"),
+                                rs.getString("status"))))
                 .list();
         return found;
     }

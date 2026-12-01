@@ -28,9 +28,16 @@ public class ProofService {
      * The proof: the ledger's balance of the clearing account, the last reconciled file's closing balance and cut, what is
      * in transit, the open differences (how many and what they add up to) and what nothing explains.
      */
-    public record Proof(boolean hasFile, SettlementFile file, long ledgerBalance, long closingBalance, long inTransit,
-            long openCount, long openAmount, long unexplained, Instant checkedAt) {
-    }
+    public record Proof(
+            boolean hasFile,
+            SettlementFile file,
+            long ledgerBalance,
+            long closingBalance,
+            long inTransit,
+            long openCount,
+            long openAmount,
+            long unexplained,
+            Instant checkedAt) {}
 
     private final SettlementFileRepository files;
     private final LedgerLineRepository ledgerLines;
@@ -39,8 +46,13 @@ public class ProofService {
     private final LedgerTurnover turnover;
     private final Clock clock;
 
-    public ProofService(SettlementFileRepository files, LedgerLineRepository ledgerLines, DifferenceRepository differences,
-            ResolutionRepository resolutions, LedgerTurnover turnover, Clock clock) {
+    public ProofService(
+            SettlementFileRepository files,
+            LedgerLineRepository ledgerLines,
+            DifferenceRepository differences,
+            ResolutionRepository resolutions,
+            LedgerTurnover turnover,
+            Clock clock) {
         this.files = files;
         this.ledgerLines = ledgerLines;
         this.differences = differences;
@@ -53,8 +65,8 @@ public class ProofService {
     public Proof current(Participant participant) {
         Optional<SettlementFile> last = files.lastReconciled(participant.organizationId());
         if (last.isEmpty()) {
-            LedgerTurnover.Split split = turnover.split(participant.organizationId(), participant.clearingAccount(),
-                    clock.instant());
+            LedgerTurnover.Split split =
+                    turnover.split(participant.organizationId(), participant.clearingAccount(), clock.instant());
             long balance = split.debitBalance();
             return new Proof(false, null, balance, 0, balance, 0, 0, 0, clock.instant());
         }
@@ -72,7 +84,15 @@ public class ProofService {
         Totals open = differences.open(participant.organizationId());
         long balance = split.debitBalance();
         long unexplained = balance - (file.closingBalance() + inTransit - open.amount());
-        return new Proof(true, file, balance, file.closingBalance(), inTransit, open.count(), open.amount(), unexplained,
+        return new Proof(
+                true,
+                file,
+                balance,
+                file.closingBalance(),
+                inTransit,
+                open.count(),
+                open.amount(),
+                unexplained,
                 clock.instant());
     }
 }

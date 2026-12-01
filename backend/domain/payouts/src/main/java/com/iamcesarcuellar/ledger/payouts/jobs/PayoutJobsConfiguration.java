@@ -12,5 +12,4 @@ import org.springframework.context.annotation.Import;
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "ledger.payouts.jobs.enabled", havingValue = "true")
 @Import({BatchCutoffJob.class, BankExchangeJob.class})
-public class PayoutJobsConfiguration {
-}
+public class PayoutJobsConfiguration {}

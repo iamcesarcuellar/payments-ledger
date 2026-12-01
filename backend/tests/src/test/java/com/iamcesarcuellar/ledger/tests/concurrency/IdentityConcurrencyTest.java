@@ -28,14 +28,32 @@ class IdentityConcurrencyTest {
         TestOrg organization = TestOrg.create();
         for (int round = 1; round <= Concurrency.rounds(); round++) {
             TestOrg.Person person = organization.memberPerson(Role.VIEWER);
-            organization.owner().delete("/api/v1/organization/members/" + person.userId()).expect(204);
+            organization
+                    .owner()
+                    .delete("/api/v1/organization/members/" + person.userId())
+                    .expect(204);
             int tries = Concurrency.threads(8, 16);
-            List<Api.Reply> added = Concurrency.round("one person added several times at once", tries, tries,
-                    number -> Concurrency.noServerError(organization.owner().post("/api/v1/organization/members",
-                            Map.of("email", person.email(), "role", "operator")), "an addition"));
-            assertThat(added.stream().filter(reply -> reply.status() == 201).count()).as("created once").isEqualTo(1);
-            assertThat(added.stream().filter(reply -> reply.status() != 201).map(Api.Reply::problem).distinct().toList())
-                    .as("the others are conflicts").containsOnly("already-a-member");
+            List<Api.Reply> added = Concurrency.round(
+                    "one person added several times at once",
+                    tries,
+                    tries,
+                    number -> Concurrency.noServerError(
+                            organization
+                                    .owner()
+                                    .post(
+                                            "/api/v1/organization/members",
+                                            Map.of("email", person.email(), "role", "operator")),
+                            "an addition"));
+            assertThat(added.stream().filter(reply -> reply.status() == 201).count())
+                    .as("created once")
+                    .isEqualTo(1);
+            assertThat(added.stream()
+                            .filter(reply -> reply.status() != 201)
+                            .map(Api.Reply::problem)
+                            .distinct()
+                            .toList())
+                    .as("the others are conflicts")
+                    .containsOnly("already-a-member");
         }
     }
 
@@ -46,17 +64,35 @@ class IdentityConcurrencyTest {
             TestOrg.Person second = organization.memberPerson(Role.OWNER);
             Api secondOwner = second.session().in(organization.id);
             boolean removes = round % 2 == 0;
-            List<Api.Reply> changes = Concurrency.round("two owners demoting each other at once", 2, 2, number -> number == 0
-                    ? Concurrency.noServerError(organization.owner().patch("/api/v1/organization/members/" + second.userId(),
-                            Map.of("role", "admin")), "the first owner's change")
-                    : Concurrency.noServerError(removes
-                            ? secondOwner.delete("/api/v1/organization/members/" + organization.ownerId)
-                            : secondOwner.patch("/api/v1/organization/members/" + organization.ownerId, Map.of("role", "viewer")),
-                            "the second owner's change"));
-            long owners = TestApplication.jdbc().sql("""
+            List<Api.Reply> changes = Concurrency.round(
+                    "two owners demoting each other at once",
+                    2,
+                    2,
+                    number -> number == 0
+                            ? Concurrency.noServerError(
+                                    organization
+                                            .owner()
+                                            .patch(
+                                                    "/api/v1/organization/members/" + second.userId(),
+                                                    Map.of("role", "admin")),
+                                    "the first owner's change")
+                            : Concurrency.noServerError(
+                                    removes
+                                            ? secondOwner.delete("/api/v1/organization/members/" + organization.ownerId)
+                                            : secondOwner.patch(
+                                                    "/api/v1/organization/members/" + organization.ownerId,
+                                                    Map.of("role", "viewer")),
+                                    "the second owner's change"));
+            long owners = TestApplication.jdbc()
+                    .sql("""
                             SELECT count(*) FROM identity.memberships WHERE organization_id = :org AND role = 'owner'""")
-                    .param("org", organization.id).query(Long.class).single();
-            assertThat(owners).as("owners left after " + changes.stream().map(Api.Reply::status).toList()).isPositive();
+                    .param("org", organization.id)
+                    .query(Long.class)
+                    .single();
+            assertThat(owners)
+                    .as("owners left after "
+                            + changes.stream().map(Api.Reply::status).toList())
+                    .isPositive();
         }
     }
 
@@ -64,14 +100,21 @@ class IdentityConcurrencyTest {
     void aTokenRevokedWhileItIsUsedStopsWorking() {
         TestOrg organization = TestOrg.create();
         for (int round = 1; round <= Concurrency.rounds(); round++) {
-            Api.Reply created = organization.owner().post("/api/v1/organization/tokens", Map.of("name",
-                    "revoked in use " + round, "scopes", List.of("entries.view"))).expect(201);
+            Api.Reply created = organization
+                    .owner()
+                    .post(
+                            "/api/v1/organization/tokens",
+                            Map.of("name", "revoked in use " + round, "scopes", List.of("entries.view")))
+                    .expect(201);
             Api token = Api.token(created.string("/secret"), organization.id);
             AtomicBoolean revoked = new AtomicBoolean();
             List<String> passedAfter = java.util.Collections.synchronizedList(new ArrayList<>());
             Concurrency.round("a token revoked while it is used", 16, 400, number -> {
                 if (number == 200) {
-                    organization.owner().post("/api/v1/organization/tokens/" + created.id() + "/revoke", null).expect(200);
+                    organization
+                            .owner()
+                            .post("/api/v1/organization/tokens/" + created.id() + "/revoke", null)
+                            .expect(200);
                     revoked.set(true);
                     return null;
                 }
@@ -82,7 +125,9 @@ class IdentityConcurrencyTest {
                 }
                 return null;
             });
-            assertThat(passedAfter).as("requests that started after the revocation was answered and got through").isEmpty();
+            assertThat(passedAfter)
+                    .as("requests that started after the revocation was answered and got through")
+                    .isEmpty();
             assertThat(token.get("/api/v1/entries?limit=1").status()).isEqualTo(401);
             Invariants.hold(organization.id);
         }

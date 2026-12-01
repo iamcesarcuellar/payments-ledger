@@ -25,8 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 public final class TestConsumers {
 
     /** How one consumer ended with one record. */
-    public record Outcome(String consumer, String outcome, RuntimeException failure) {
-    }
+    public record Outcome(String consumer, String outcome, RuntimeException failure) {}
 
     private final EventProcessor processor;
     private final List<ConsumerDefinition> consumers;
@@ -34,20 +33,36 @@ public final class TestConsumers {
     public TestConsumers(ApplicationContext context) {
         Inbox inbox = context.getBean(Inbox.class);
         JsonMapper mapper = context.getBean(JsonMapper.class);
-        this.processor = new EventProcessor(inbox, context.getBean(PlatformTransactionManager.class), mapper,
-                new Drills(false), context.getBeanProvider(Tracer.class), context.getBeanProvider(Propagator.class),
+        this.processor = new EventProcessor(
+                inbox,
+                context.getBean(PlatformTransactionManager.class),
+                mapper,
+                new Drills(false),
+                context.getBeanProvider(Tracer.class),
+                context.getBeanProvider(Propagator.class),
                 context.getBean(MeterRegistry.class));
         MovementProjection projection = context.getBean(MovementProjection.class);
         WebhookIntake webhooks = context.getBean(WebhookIntake.class);
         LedgerSide ledgerSide = context.getBean(LedgerSide.class);
         this.consumers = List.of(
-                new ConsumerDefinition(MovementProjection.CONSUMER, List.of(EventCatalog.MOVEMENTS.name()),
-                        handler(projection::takes, projection::apply), null),
-                new ConsumerDefinition("webhooks",
-                        List.of(EventCatalog.PAYMENTS.name(), EventCatalog.PAYOUTS.name(), EventCatalog.RECONCILIATION.name()),
-                        handler(webhooks::takes, webhooks::accept), null),
-                new ConsumerDefinition(LedgerSide.CONSUMER, List.of(EventCatalog.MOVEMENTS.name()),
-                        handler(ledgerSide::takes, ledgerSide::apply), null));
+                new ConsumerDefinition(
+                        MovementProjection.CONSUMER,
+                        List.of(EventCatalog.MOVEMENTS.name()),
+                        handler(projection::takes, projection::apply),
+                        null),
+                new ConsumerDefinition(
+                        "webhooks",
+                        List.of(
+                                EventCatalog.PAYMENTS.name(),
+                                EventCatalog.PAYOUTS.name(),
+                                EventCatalog.RECONCILIATION.name()),
+                        handler(webhooks::takes, webhooks::accept),
+                        null),
+                new ConsumerDefinition(
+                        LedgerSide.CONSUMER,
+                        List.of(EventCatalog.MOVEMENTS.name()),
+                        handler(ledgerSide::takes, ledgerSide::apply),
+                        null));
     }
 
     /** Hands one published event to every consumer that reads its topic; answers how each ended. */
@@ -57,16 +72,16 @@ public final class TestConsumers {
             if (!consumer.sourceTopics().contains(topic)) {
                 continue;
             }
-            ConsumerRecord<byte[], byte[]> record = new ConsumerRecord<>(topic, 0, 0L,
-                    key.getBytes(StandardCharsets.UTF_8), message.getBytes(StandardCharsets.UTF_8));
+            ConsumerRecord<byte[], byte[]> record = new ConsumerRecord<>(
+                    topic, 0, 0L, key.getBytes(StandardCharsets.UTF_8), message.getBytes(StandardCharsets.UTF_8));
             EventProcessor.Result result = processor.process(consumer, record);
             outcomes.add(new Outcome(consumer.name(), result.outcome().name(), result.failure()));
         }
         return outcomes;
     }
 
-    private static ConsumerDefinition.Handler handler(java.util.function.Predicate<String> takes,
-            java.util.function.Consumer<ConsumedEvent> apply) {
+    private static ConsumerDefinition.Handler handler(
+            java.util.function.Predicate<String> takes, java.util.function.Consumer<ConsumedEvent> apply) {
         return new ConsumerDefinition.Handler() {
             @Override
             public boolean takes(String type) {

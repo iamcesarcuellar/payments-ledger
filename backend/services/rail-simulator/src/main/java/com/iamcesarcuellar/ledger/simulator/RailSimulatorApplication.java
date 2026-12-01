@@ -13,12 +13,13 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * is synthetic (ADR 34). It shares no domain code and no table with the ledger: of the common module it takes only
  * the problem types, the guard on the text of requests and the telemetry, and the two talk over HTTP alone.
  */
-@SpringBootApplication(scanBasePackages = {
-    "com.iamcesarcuellar.ledger.simulator",
-    "com.iamcesarcuellar.ledger.common.problem",
-    "com.iamcesarcuellar.ledger.common.text",
-    "com.iamcesarcuellar.ledger.common.telemetry"
-})
+@SpringBootApplication(
+        scanBasePackages = {
+            "com.iamcesarcuellar.ledger.simulator",
+            "com.iamcesarcuellar.ledger.common.problem",
+            "com.iamcesarcuellar.ledger.common.text",
+            "com.iamcesarcuellar.ledger.common.telemetry"
+        })
 @EnableConfigurationProperties(SimulatorProperties.class)
 @EnableScheduling
 public class RailSimulatorApplication {

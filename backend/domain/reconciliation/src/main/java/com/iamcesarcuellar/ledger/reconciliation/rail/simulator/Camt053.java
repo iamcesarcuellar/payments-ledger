@@ -24,8 +24,7 @@ final class Camt053 {
     static final String TYPE = "camt.053.001.08";
     static final String NAMESPACE = "urn:iso:std:iso:20022:tech:xsd:" + TYPE;
 
-    private Camt053() {
-    }
+    private Camt053() {}
 
     static Statement read(byte[] bytes) {
         Element document = bytes == null ? null : Xml.read(bytes);
@@ -41,7 +40,12 @@ final class Camt053 {
             Integer sequence = integer(Xml.text(statement, "ElctrncSeqNb"));
             Instant from = instant(Xml.text(statement, "FrToDt", "FrDtTm"));
             Instant to = instant(Xml.text(statement, "FrToDt", "ToDtTm"));
-            if (messageId == null || participant == null || currency == null || sequence == null || from == null || to == null) {
+            if (messageId == null
+                    || participant == null
+                    || currency == null
+                    || sequence == null
+                    || from == null
+                    || to == null) {
                 return null;
             }
             boolean allInCurrency = true;
@@ -66,15 +70,23 @@ final class Camt053 {
             Long creditSum = minorUnits(Xml.text(summary, "TtlCdtNtries", "Sum"));
             Integer debits = integer(Xml.text(summary, "TtlDbtNtries", "NbOfNtries"));
             Long debitSum = minorUnits(Xml.text(summary, "TtlDbtNtries", "Sum"));
-            if (opening == null || closing == null || date == null || entries == null || credits == null || creditSum == null
-                    || debits == null || debitSum == null) {
+            if (opening == null
+                    || closing == null
+                    || date == null
+                    || entries == null
+                    || credits == null
+                    || creditSum == null
+                    || debits == null
+                    || debitSum == null) {
                 return null;
             }
             List<Line> lines = new ArrayList<>();
             for (Element entry : children(statement, "Ntry")) {
                 Element amount = Xml.child(entry, "Amt");
                 allInCurrency &= amount != null && currency.equals(amount.getAttribute("Ccy"));
-                Long value = amount == null ? null : minorUnits(amount.getTextContent().strip());
+                Long value = amount == null
+                        ? null
+                        : minorUnits(amount.getTextContent().strip());
                 String indicator = Xml.text(entry, "CdtDbtInd");
                 String code = Xml.text(entry, "BkTxCd", "Prtry", "Cd");
                 Element references = Xml.at(entry, "NtryDtls", "TxDtls", "Refs");
@@ -83,17 +95,43 @@ final class Camt053 {
                 boolean transfer = "TRANSFER".equals(code);
                 boolean returned = "RETURN".equals(code);
                 String reference = transfer ? Xml.text(references, "TxId") : Xml.text(references, "AcctOwnrTxId");
-                if (value == null || value < 1 || !("CRDT".equals(indicator) || "DBIT".equals(indicator)) || !(transfer || returned)
-                        || reference == null || settled == null || booked == null) {
+                if (value == null
+                        || value < 1
+                        || !("CRDT".equals(indicator) || "DBIT".equals(indicator))
+                        || !(transfer || returned)
+                        || reference == null
+                        || settled == null
+                        || booked == null) {
                     return null;
                 }
-                lines.add(new Line(lines.size() + 1, "CRDT".equals(indicator) ? "credit" : "debit",
-                        transfer ? "transfer" : "return", value, reference,
+                lines.add(new Line(
+                        lines.size() + 1,
+                        "CRDT".equals(indicator) ? "credit" : "debit",
+                        transfer ? "transfer" : "return",
+                        value,
+                        reference,
                         transfer ? Xml.text(references, "EndToEndId") : null,
-                        returned ? Xml.text(references, "TxId") : null, settled, booked));
+                        returned ? Xml.text(references, "TxId") : null,
+                        settled,
+                        booked));
             }
-            return new Statement(messageId, participant, currency, sequence, date, from, to, opening, closing, entries,
-                    credits, creditSum, debits, debitSum, allInCurrency, List.copyOf(lines));
+            return new Statement(
+                    messageId,
+                    participant,
+                    currency,
+                    sequence,
+                    date,
+                    from,
+                    to,
+                    opening,
+                    closing,
+                    entries,
+                    credits,
+                    creditSum,
+                    debits,
+                    debitSum,
+                    allInCurrency,
+                    List.copyOf(lines));
         } catch (RuntimeException unreadable) {
             return null;
         }

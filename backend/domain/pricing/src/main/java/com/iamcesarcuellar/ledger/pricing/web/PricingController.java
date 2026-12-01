@@ -1,11 +1,11 @@
 package com.iamcesarcuellar.ledger.pricing.web;
 
-import com.iamcesarcuellar.ledger.identity.Permission;
-import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.pricing.Rail;
 import com.iamcesarcuellar.ledger.pricing.internal.PriceService;
 import com.iamcesarcuellar.ledger.pricing.internal.PriceService.FeeChange;
@@ -63,36 +63,45 @@ public class PricingController {
      */
     @PostMapping("/fee")
     @RequiresPermission(Permission.PRICING_MANAGE)
-    public ResponseEntity<FeeTariffResponse> changeFee(ActiveOrganization active, IdempotencyKey idempotencyKey,
-            @Valid @RequestBody FeeRequest body) {
-        return created(active, idempotencyKey, () -> FeeTariffResponse.of(prices.changeFee(active, null,
-                body.rail() == null ? Rail.INSTANT : body.rail(), change(body))));
+    public ResponseEntity<FeeTariffResponse> changeFee(
+            ActiveOrganization active, IdempotencyKey idempotencyKey, @Valid @RequestBody FeeRequest body) {
+        return created(
+                active,
+                idempotencyKey,
+                () -> FeeTariffResponse.of(prices.changeFee(
+                        active, null, body.rail() == null ? Rail.INSTANT : body.rail(), change(body))));
     }
 
     /** A new version of the VAT rate on the fee; zero is allowed. */
     @PostMapping("/vat")
     @RequiresPermission(Permission.PRICING_MANAGE)
-    public ResponseEntity<VatRateResponse> changeVat(ActiveOrganization active, IdempotencyKey idempotencyKey,
-            @Valid @RequestBody VatRequest body) {
+    public ResponseEntity<VatRateResponse> changeVat(
+            ActiveOrganization active, IdempotencyKey idempotencyKey, @Valid @RequestBody VatRequest body) {
         return created(active, idempotencyKey, () -> VatRateResponse.of(prices.changeVat(active, body.rate())));
     }
 
     /** A new version of how long merchants' money stays apart after a payment is credited (0: available at once). */
     @PostMapping("/release")
     @RequiresPermission(Permission.PRICING_MANAGE)
-    public ResponseEntity<ReleaseDelayResponse> changeRelease(ActiveOrganization active, IdempotencyKey idempotencyKey,
-            @Valid @RequestBody ReleaseRequest body) {
-        return created(active, idempotencyKey, () -> ReleaseDelayResponse.of(prices.changeRelease(active, null,
-                body.enabled() == null || body.enabled(), body.delaySeconds())));
+    public ResponseEntity<ReleaseDelayResponse> changeRelease(
+            ActiveOrganization active, IdempotencyKey idempotencyKey, @Valid @RequestBody ReleaseRequest body) {
+        return created(
+                active,
+                idempotencyKey,
+                () -> ReleaseDelayResponse.of(prices.changeRelease(
+                        active, null, body.enabled() == null || body.enabled(), body.delaySeconds())));
     }
 
     /** A new version of the organization's details as withholding agent, which withholding summaries carry. */
     @PostMapping("/agent")
     @RequiresPermission(Permission.PRICING_MANAGE)
-    public ResponseEntity<WithholdingAgentResponse> changeAgent(ActiveOrganization active, IdempotencyKey idempotencyKey,
-            @Valid @RequestBody AgentRequest body) {
-        return created(active, idempotencyKey, () -> WithholdingAgentResponse.of(prices.changeAgent(active, body.legalName(),
-                body.nit(), body.address(), body.city())));
+    public ResponseEntity<WithholdingAgentResponse> changeAgent(
+            ActiveOrganization active, IdempotencyKey idempotencyKey, @Valid @RequestBody AgentRequest body) {
+        return created(
+                active,
+                idempotencyKey,
+                () -> WithholdingAgentResponse.of(
+                        prices.changeAgent(active, body.legalName(), body.nit(), body.address(), body.city())));
     }
 
     /**
@@ -101,19 +110,28 @@ public class PricingController {
      */
     @PostMapping("/withholdings")
     @RequiresPermission(Permission.PRICING_MANAGE)
-    public ResponseEntity<WithholdingRuleResponse> createRule(ActiveOrganization active, IdempotencyKey idempotencyKey,
-            @Valid @RequestBody CreateRuleRequest body) {
-        return created(active, idempotencyKey, () -> WithholdingRuleResponse.of(prices.createRule(active, body.tax(),
-                body.name(), body.rate(), body.enabled() == null || body.enabled())));
+    public ResponseEntity<WithholdingRuleResponse> createRule(
+            ActiveOrganization active, IdempotencyKey idempotencyKey, @Valid @RequestBody CreateRuleRequest body) {
+        return created(
+                active,
+                idempotencyKey,
+                () -> WithholdingRuleResponse.of(prices.createRule(
+                        active, body.tax(), body.name(), body.rate(), body.enabled() == null || body.enabled())));
     }
 
     /** A new version of a withholding rule: its name, its rate and whether it is on. */
     @PostMapping("/withholdings/{ruleId}/versions")
     @RequiresPermission(Permission.PRICING_MANAGE)
-    public ResponseEntity<WithholdingRuleResponse> changeRule(ActiveOrganization active, @PathVariable UUID ruleId,
-            IdempotencyKey idempotencyKey, @Valid @RequestBody RuleVersionRequest body) {
-        return created(active, idempotencyKey, () -> WithholdingRuleResponse.of(prices.changeRule(active, ruleId, body.name(),
-                body.rate(), body.enabled())));
+    public ResponseEntity<WithholdingRuleResponse> changeRule(
+            ActiveOrganization active,
+            @PathVariable UUID ruleId,
+            IdempotencyKey idempotencyKey,
+            @Valid @RequestBody RuleVersionRequest body) {
+        return created(
+                active,
+                idempotencyKey,
+                () -> WithholdingRuleResponse.of(
+                        prices.changeRule(active, ruleId, body.name(), body.rate(), body.enabled())));
     }
 
     static FeeChange change(FeeRequest body) {
@@ -121,8 +139,12 @@ public class PricingController {
         return new FeeChange(enabled, body.rate(), body.fixedAmount(), body.minimumAmount(), body.maximumAmount());
     }
 
-    private <T> ResponseEntity<T> created(ActiveOrganization active, IdempotencyKey key, java.util.function.Supplier<T> change) {
-        return idempotency.execute(key, IdempotencyScope.organization(active.organizationId()), active.actorId(),
+    private <T> ResponseEntity<T> created(
+            ActiveOrganization active, IdempotencyKey key, java.util.function.Supplier<T> change) {
+        return idempotency.execute(
+                key,
+                IdempotencyScope.organization(active.organizationId()),
+                active.actorId(),
                 () -> ResponseEntity.status(HttpStatus.CREATED).body(change.get()));
     }
 }

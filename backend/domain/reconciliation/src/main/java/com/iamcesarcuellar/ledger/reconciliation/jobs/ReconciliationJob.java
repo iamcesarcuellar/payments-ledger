@@ -30,8 +30,12 @@ class ReconciliationJob {
     private final Duration measureInterval;
     private volatile Instant measuredAt = Instant.EPOCH;
 
-    ReconciliationJob(MailboxService mailbox, ReconciliationEngine engine, ReconciliationMonitor monitor,
-            ObservationRegistry observations, Clock clock,
+    ReconciliationJob(
+            MailboxService mailbox,
+            ReconciliationEngine engine,
+            ReconciliationMonitor monitor,
+            ObservationRegistry observations,
+            Clock clock,
             @Value("${ledger.reconciliation.jobs.measure-interval:PT10S}") Duration measureInterval) {
         this.mailbox = mailbox;
         this.engine = engine;
@@ -41,7 +45,8 @@ class ReconciliationJob {
         this.measureInterval = measureInterval;
     }
 
-    @Scheduled(initialDelayString = "${ledger.reconciliation.jobs.initial-delay:PT20S}",
+    @Scheduled(
+            initialDelayString = "${ledger.reconciliation.jobs.initial-delay:PT20S}",
             fixedDelayString = "${ledger.reconciliation.jobs.mailbox-interval:PT30S}")
     void readMailboxes() {
         Observation.createNotStarted("ledger.reconciliation.mailboxes", observations)
@@ -49,7 +54,8 @@ class ReconciliationJob {
                 .observe(() -> step("read the mailboxes", mailbox::pollAll));
     }
 
-    @Scheduled(initialDelayString = "${ledger.reconciliation.jobs.initial-delay:PT20S}",
+    @Scheduled(
+            initialDelayString = "${ledger.reconciliation.jobs.initial-delay:PT20S}",
             fixedDelayString = "${ledger.reconciliation.jobs.interval:PT2S}")
     void reconcile() {
         step("reconcile", engine::runAll);

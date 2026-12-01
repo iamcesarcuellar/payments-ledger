@@ -15,38 +15,93 @@ import org.springframework.stereotype.Repository;
 public class BankRepository {
 
     /** A client's account. */
-    public record Account(String participantId, String participantName, String participantReference, String accountNumber,
-            String currency, long balance, long lastSequence, Instant openedAt, Instant updatedAt) {
-    }
+    public record Account(
+            String participantId,
+            String participantName,
+            String participantReference,
+            String accountNumber,
+            String currency,
+            long balance,
+            long lastSequence,
+            Instant openedAt,
+            Instant updatedAt) {}
 
     /** A deposit into a client's account. */
-    public record Deposit(UUID id, String participantId, String reference, long amount, LocalDate businessDate,
-            Instant depositedAt) {
-    }
+    public record Deposit(
+            UUID id,
+            String participantId,
+            String reference,
+            long amount,
+            LocalDate businessDate,
+            Instant depositedAt) {}
 
     /** A file the bank received or published, without its bytes. */
-    public record File(UUID id, String participantId, String direction, String fileType, String messageId, byte[] sha256,
-            int size, LocalDate businessDate, Instant createdAt, UUID batchId, Long sequence, Instant publishedAt,
-            LocalDate publishOn, boolean withheld, List<String> faults) {
-    }
+    public record File(
+            UUID id,
+            String participantId,
+            String direction,
+            String fileType,
+            String messageId,
+            byte[] sha256,
+            int size,
+            LocalDate businessDate,
+            Instant createdAt,
+            UUID batchId,
+            Long sequence,
+            Instant publishedAt,
+            LocalDate publishOn,
+            boolean withheld,
+            List<String> faults) {}
 
     /** A batch the bank received, with how many of its transactions were paid, rejected and returned. */
-    public record Batch(UUID id, String participantId, UUID fileId, String messageId, String paymentInfoId,
-            LocalDate businessDate, Instant receivedAt, int transactionCount, long controlSum, String status, LocalDate processedOn,
-            Instant processedAt, int paid, int rejected, int returned) {
-    }
+    public record Batch(
+            UUID id,
+            String participantId,
+            UUID fileId,
+            String messageId,
+            String paymentInfoId,
+            LocalDate businessDate,
+            Instant receivedAt,
+            int transactionCount,
+            long controlSum,
+            String status,
+            LocalDate processedOn,
+            Instant processedAt,
+            int paid,
+            int rejected,
+            int returned) {}
 
     /** A transaction of a batch. */
-    public record Transaction(UUID id, UUID batchId, String participantId, int position, String instructionId,
-            String endToEndId, long amount, String creditorBank, String accountType, String accountNumber, String creditorName,
-            String creditorId, String status, String reason, LocalDate decidedOn, LocalDate returnDueOn, String returnReason,
-            LocalDate returnedOn) {
-    }
+    public record Transaction(
+            UUID id,
+            UUID batchId,
+            String participantId,
+            int position,
+            String instructionId,
+            String endToEndId,
+            long amount,
+            String creditorBank,
+            String accountType,
+            String accountNumber,
+            String creditorName,
+            String creditorId,
+            String status,
+            String reason,
+            LocalDate decidedOn,
+            LocalDate returnDueOn,
+            String returnReason,
+            LocalDate returnedOn) {}
 
     /** A closed day and what its close did. */
-    public record DayClose(LocalDate businessDate, LocalDate nextDate, Instant closedAt, int batches, int paid, int rejected,
-            int returned, int published) {
-    }
+    public record DayClose(
+            LocalDate businessDate,
+            LocalDate nextDate,
+            Instant closedAt,
+            int batches,
+            int paid,
+            int rejected,
+            int returned,
+            int published) {}
 
     private static final String FILE_COLUMNS = """
             SELECT id, participant_id, direction, file_type, message_id, sha256, octet_length(content) AS size, business_date,
@@ -54,11 +109,22 @@ public class BankRepository {
             FROM bank.files
             """;
 
-    private static final RowMapper<File> FILE = (rs, row) -> new File(rs.getObject("id", UUID.class),
-            rs.getString("participant_id"), rs.getString("direction"), rs.getString("file_type"), rs.getString("message_id"),
-            rs.getBytes("sha256"), rs.getInt("size"), BankSql.date(rs, "business_date"), BankSql.instant(rs, "created_at"),
-            rs.getObject("batch_id", UUID.class), rs.getObject("sequence", Long.class), BankSql.instant(rs, "published_at"),
-            BankSql.date(rs, "publish_on"), rs.getBoolean("withheld"), BankSql.strings(rs, "faults"));
+    private static final RowMapper<File> FILE = (rs, row) -> new File(
+            rs.getObject("id", UUID.class),
+            rs.getString("participant_id"),
+            rs.getString("direction"),
+            rs.getString("file_type"),
+            rs.getString("message_id"),
+            rs.getBytes("sha256"),
+            rs.getInt("size"),
+            BankSql.date(rs, "business_date"),
+            BankSql.instant(rs, "created_at"),
+            rs.getObject("batch_id", UUID.class),
+            rs.getObject("sequence", Long.class),
+            BankSql.instant(rs, "published_at"),
+            BankSql.date(rs, "publish_on"),
+            rs.getBoolean("withheld"),
+            BankSql.strings(rs, "faults"));
 
     private static final String ACCOUNT_COLUMNS = """
             SELECT a.participant_id, p.name, p.reference, a.account_number, a.currency, a.balance, a.last_sequence, a.opened_at,
@@ -66,9 +132,16 @@ public class BankRepository {
             FROM bank.accounts a JOIN rail.participants p ON p.id = a.participant_id
             """;
 
-    private static final RowMapper<Account> ACCOUNT = (rs, row) -> new Account(rs.getString("participant_id"),
-            rs.getString("name"), rs.getString("reference"), rs.getString("account_number"), rs.getString("currency"),
-            rs.getLong("balance"), rs.getLong("last_sequence"), BankSql.instant(rs, "opened_at"), BankSql.instant(rs, "updated_at"));
+    private static final RowMapper<Account> ACCOUNT = (rs, row) -> new Account(
+            rs.getString("participant_id"),
+            rs.getString("name"),
+            rs.getString("reference"),
+            rs.getString("account_number"),
+            rs.getString("currency"),
+            rs.getLong("balance"),
+            rs.getLong("last_sequence"),
+            BankSql.instant(rs, "opened_at"),
+            BankSql.instant(rs, "updated_at"));
 
     private static final String BATCH_COLUMNS = """
             SELECT b.id, b.participant_id, b.file_id, b.message_id, b.payment_info_id, b.business_date, b.received_at,
@@ -79,11 +152,22 @@ public class BankRepository {
             FROM bank.batches b
             """;
 
-    private static final RowMapper<Batch> BATCH = (rs, row) -> new Batch(rs.getObject("id", UUID.class),
-            rs.getString("participant_id"), rs.getObject("file_id", UUID.class), rs.getString("message_id"),
-            rs.getString("payment_info_id"), BankSql.date(rs, "business_date"), BankSql.instant(rs, "received_at"),
-            rs.getInt("transaction_count"), rs.getLong("control_sum"), rs.getString("status"), BankSql.date(rs, "processed_on"),
-            BankSql.instant(rs, "processed_at"), rs.getInt("paid"), rs.getInt("rejected"), rs.getInt("returned"));
+    private static final RowMapper<Batch> BATCH = (rs, row) -> new Batch(
+            rs.getObject("id", UUID.class),
+            rs.getString("participant_id"),
+            rs.getObject("file_id", UUID.class),
+            rs.getString("message_id"),
+            rs.getString("payment_info_id"),
+            BankSql.date(rs, "business_date"),
+            BankSql.instant(rs, "received_at"),
+            rs.getInt("transaction_count"),
+            rs.getLong("control_sum"),
+            rs.getString("status"),
+            BankSql.date(rs, "processed_on"),
+            BankSql.instant(rs, "processed_at"),
+            rs.getInt("paid"),
+            rs.getInt("rejected"),
+            rs.getInt("returned"));
 
     private static final String TRANSACTION_COLUMNS = """
             SELECT id, batch_id, participant_id, position, instruction_id, end_to_end_id, amount, creditor_bank, account_type,
@@ -92,12 +176,25 @@ public class BankRepository {
             FROM bank.transactions
             """;
 
-    private static final RowMapper<Transaction> TRANSACTION = (rs, row) -> new Transaction(rs.getObject("id", UUID.class),
-            rs.getObject("batch_id", UUID.class), rs.getString("participant_id"), rs.getInt("position"),
-            rs.getString("instruction_id"), rs.getString("end_to_end_id"), rs.getLong("amount"), rs.getString("creditor_bank"),
-            rs.getString("account_type"), rs.getString("account_number"), rs.getString("creditor_name"),
-            rs.getString("creditor_id"), rs.getString("status"), rs.getString("reason"), BankSql.date(rs, "decided_on"),
-            BankSql.date(rs, "return_due_on"), rs.getString("return_reason"), BankSql.date(rs, "returned_on"));
+    private static final RowMapper<Transaction> TRANSACTION = (rs, row) -> new Transaction(
+            rs.getObject("id", UUID.class),
+            rs.getObject("batch_id", UUID.class),
+            rs.getString("participant_id"),
+            rs.getInt("position"),
+            rs.getString("instruction_id"),
+            rs.getString("end_to_end_id"),
+            rs.getLong("amount"),
+            rs.getString("creditor_bank"),
+            rs.getString("account_type"),
+            rs.getString("account_number"),
+            rs.getString("creditor_name"),
+            rs.getString("creditor_id"),
+            rs.getString("status"),
+            rs.getString("reason"),
+            BankSql.date(rs, "decided_on"),
+            BankSql.date(rs, "return_due_on"),
+            rs.getString("return_reason"),
+            BankSql.date(rs, "returned_on"));
 
     private final JdbcClient jdbc;
 
@@ -106,8 +203,7 @@ public class BankRepository {
     }
 
     /** A bank the simulated bank pays to. */
-    public record DestinationBank(String code, String name) {
-    }
+    public record DestinationBank(String code, String name) {}
 
     /** The banks the simulated bank pays to, fixed and fictitious, by code. */
     public List<DestinationBank> directory() {
@@ -120,15 +216,21 @@ public class BankRepository {
 
     /** The business date, under a shared lock: a close waits for the uploads that read it, and they for a close. */
     public LocalDate businessDateShared() {
-        return jdbc.sql("SELECT business_date FROM bank.calendar FOR SHARE").query(LocalDate.class).single();
+        return jdbc.sql("SELECT business_date FROM bank.calendar FOR SHARE")
+                .query(LocalDate.class)
+                .single();
     }
 
     public LocalDate lockBusinessDate() {
-        return jdbc.sql("SELECT business_date FROM bank.calendar FOR UPDATE").query(LocalDate.class).single();
+        return jdbc.sql("SELECT business_date FROM bank.calendar FOR UPDATE")
+                .query(LocalDate.class)
+                .single();
     }
 
     public LocalDate businessDate() {
-        return jdbc.sql("SELECT business_date FROM bank.calendar").query(LocalDate.class).single();
+        return jdbc.sql("SELECT business_date FROM bank.calendar")
+                .query(LocalDate.class)
+                .single();
     }
 
     public void advance(LocalDate next, Instant now) {
@@ -159,9 +261,15 @@ public class BankRepository {
                         SELECT business_date, next_date, closed_at, batches, paid, rejected, returned, published
                         FROM bank.day_closes ORDER BY business_date DESC LIMIT :limit""")
                 .param("limit", limit)
-                .query((rs, row) -> new DayClose(BankSql.date(rs, "business_date"), BankSql.date(rs, "next_date"),
-                        BankSql.instant(rs, "closed_at"), rs.getInt("batches"), rs.getInt("paid"), rs.getInt("rejected"),
-                        rs.getInt("returned"), rs.getInt("published")))
+                .query((rs, row) -> new DayClose(
+                        BankSql.date(rs, "business_date"),
+                        BankSql.date(rs, "next_date"),
+                        BankSql.instant(rs, "closed_at"),
+                        rs.getInt("batches"),
+                        rs.getInt("paid"),
+                        rs.getInt("rejected"),
+                        rs.getInt("returned"),
+                        rs.getInt("published")))
                 .list();
     }
 
@@ -185,12 +293,15 @@ public class BankRepository {
     }
 
     public List<Account> accounts() {
-        return jdbc.sql(ACCOUNT_COLUMNS + "ORDER BY a.participant_id").query(ACCOUNT).list();
+        return jdbc.sql(ACCOUNT_COLUMNS + "ORDER BY a.participant_id")
+                .query(ACCOUNT)
+                .list();
     }
 
     /** Adds to the account's balance. */
     public void credit(String participantId, long amount, Instant now) {
-        jdbc.sql("UPDATE bank.accounts SET balance = balance + :amount, updated_at = :now WHERE participant_id = :participant")
+        jdbc.sql(
+                        "UPDATE bank.accounts SET balance = balance + :amount, updated_at = :now WHERE participant_id = :participant")
                 .param("participant", participantId)
                 .param("amount", amount)
                 .param("now", BankSql.timestamp(now))
@@ -202,10 +313,11 @@ public class BankRepository {
         return jdbc.sql("""
                         UPDATE bank.accounts SET balance = balance - :amount, updated_at = :now
                         WHERE participant_id = :participant AND balance >= :amount""")
-                .param("participant", participantId)
-                .param("amount", amount)
-                .param("now", BankSql.timestamp(now))
-                .update() == 1;
+                        .param("participant", participantId)
+                        .param("amount", amount)
+                        .param("now", BankSql.timestamp(now))
+                        .update()
+                == 1;
     }
 
     /** The next place in the client's outbox, taken with its account's row locked until the transaction ends. */
@@ -225,13 +337,14 @@ public class BankRepository {
                         INSERT INTO bank.deposits (id, participant_id, reference, amount, business_date, deposited_at)
                         VALUES (:id, :participant, :reference, :amount, :date, :at)
                         ON CONFLICT (participant_id, reference) DO NOTHING""")
-                .param("id", deposit.id())
-                .param("participant", deposit.participantId())
-                .param("reference", deposit.reference())
-                .param("amount", deposit.amount())
-                .param("date", deposit.businessDate())
-                .param("at", BankSql.timestamp(deposit.depositedAt()))
-                .update() == 1;
+                        .param("id", deposit.id())
+                        .param("participant", deposit.participantId())
+                        .param("reference", deposit.reference())
+                        .param("amount", deposit.amount())
+                        .param("date", deposit.businessDate())
+                        .param("at", BankSql.timestamp(deposit.depositedAt()))
+                        .update()
+                == 1;
     }
 
     public Optional<Deposit> deposit(String participantId, String reference) {
@@ -240,8 +353,12 @@ public class BankRepository {
                         WHERE participant_id = :participant AND reference = :reference""")
                 .param("participant", participantId)
                 .param("reference", reference)
-                .query((rs, row) -> new Deposit(rs.getObject("id", UUID.class), rs.getString("participant_id"),
-                        rs.getString("reference"), rs.getLong("amount"), BankSql.date(rs, "business_date"),
+                .query((rs, row) -> new Deposit(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("participant_id"),
+                        rs.getString("reference"),
+                        rs.getLong("amount"),
+                        BankSql.date(rs, "business_date"),
                         BankSql.instant(rs, "deposited_at")))
                 .optional();
     }
@@ -253,17 +370,33 @@ public class BankRepository {
                         ORDER BY deposited_at DESC, id DESC LIMIT :limit""")
                 .param("participant", participantId, Types.VARCHAR)
                 .param("limit", limit)
-                .query((rs, row) -> new Deposit(rs.getObject("id", UUID.class), rs.getString("participant_id"),
-                        rs.getString("reference"), rs.getLong("amount"), BankSql.date(rs, "business_date"),
+                .query((rs, row) -> new Deposit(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("participant_id"),
+                        rs.getString("reference"),
+                        rs.getLong("amount"),
+                        BankSql.date(rs, "business_date"),
                         BankSql.instant(rs, "deposited_at")))
                 .list();
     }
 
     // Files.
 
-    public void insertFile(UUID id, String participantId, String direction, String fileType, String messageId, byte[] sha256,
-            byte[] content, LocalDate businessDate, Instant createdAt, UUID batchId, Long sequence, LocalDate publishOn,
-            boolean withheld, List<String> faults) {
+    public void insertFile(
+            UUID id,
+            String participantId,
+            String direction,
+            String fileType,
+            String messageId,
+            byte[] sha256,
+            byte[] content,
+            LocalDate businessDate,
+            Instant createdAt,
+            UUID batchId,
+            Long sequence,
+            LocalDate publishOn,
+            boolean withheld,
+            List<String> faults) {
         jdbc.sql("""
                         INSERT INTO bank.files (id, participant_id, direction, file_type, message_id, sha256, content,
                             business_date, created_at, batch_id, sequence, published_at, publish_on, withheld, faults)
@@ -280,7 +413,10 @@ public class BankRepository {
                 .param("createdAt", BankSql.timestamp(createdAt))
                 .param("batchId", batchId, Types.OTHER)
                 .param("sequence", sequence, Types.BIGINT)
-                .param("publishedAt", sequence == null ? null : BankSql.timestamp(createdAt), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param(
+                        "publishedAt",
+                        sequence == null ? null : BankSql.timestamp(createdAt),
+                        Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("publishOn", publishOn, Types.DATE)
                 .param("withheld", withheld)
                 .param("faults", BankSql.array(faults))
@@ -297,7 +433,8 @@ public class BankRepository {
     }
 
     public Optional<File> receivedFile(String participantId, String messageId) {
-        return jdbc.sql(FILE_COLUMNS + "WHERE participant_id = :participant AND message_id = :messageId AND direction = 'received'")
+        return jdbc.sql(FILE_COLUMNS
+                        + "WHERE participant_id = :participant AND message_id = :messageId AND direction = 'received'")
                 .param("participant", participantId)
                 .param("messageId", messageId)
                 .query(FILE)
@@ -305,7 +442,10 @@ public class BankRepository {
     }
 
     public Optional<File> file(UUID fileId) {
-        return jdbc.sql(FILE_COLUMNS + "WHERE id = :id").param("id", fileId).query(FILE).optional();
+        return jdbc.sql(FILE_COLUMNS + "WHERE id = :id")
+                .param("id", fileId)
+                .query(FILE)
+                .optional();
     }
 
     public Optional<byte[]> content(UUID fileId) {
@@ -349,16 +489,21 @@ public class BankRepository {
     public List<File> lateDue(LocalDate date) {
         return jdbc.sql(FILE_COLUMNS + """
                         WHERE sequence IS NULL AND publish_on IS NOT NULL AND publish_on <= :date AND NOT withheld
-                        ORDER BY created_at, id""")
-                .param("date", date)
-                .query(FILE)
-                .list();
+                        ORDER BY created_at, id""").param("date", date).query(FILE).list();
     }
 
     // Batches and transactions.
 
-    public void insertBatch(UUID id, String participantId, UUID fileId, String messageId, String paymentInfoId, LocalDate date,
-            Instant receivedAt, int count, long sum) {
+    public void insertBatch(
+            UUID id,
+            String participantId,
+            UUID fileId,
+            String messageId,
+            String paymentInfoId,
+            LocalDate date,
+            Instant receivedAt,
+            int count,
+            long sum) {
         jdbc.sql("""
                         INSERT INTO bank.batches (id, participant_id, file_id, message_id, payment_info_id, business_date,
                             received_at, transaction_count, control_sum, status)
@@ -407,7 +552,10 @@ public class BankRepository {
     }
 
     public Optional<Batch> batch(UUID batchId) {
-        return jdbc.sql(BATCH_COLUMNS + "WHERE b.id = :id").param("id", batchId).query(BATCH).optional();
+        return jdbc.sql(BATCH_COLUMNS + "WHERE b.id = :id")
+                .param("id", batchId)
+                .query(BATCH)
+                .optional();
     }
 
     public List<Batch> batches(String participantId, int limit) {
@@ -424,10 +572,7 @@ public class BankRepository {
     public List<Batch> lockPending(LocalDate date) {
         List<UUID> ids = jdbc.sql("""
                         SELECT id FROM bank.batches WHERE status = 'received' AND business_date <= :date
-                        ORDER BY received_at, id FOR UPDATE""")
-                .param("date", date)
-                .query(UUID.class)
-                .list();
+                        ORDER BY received_at, id FOR UPDATE""").param("date", date).query(UUID.class).list();
         return ids.stream().map(id -> batch(id).orElseThrow()).toList();
     }
 
@@ -478,14 +623,12 @@ public class BankRepository {
                                t.reason, t.decided_on, t.return_due_on, t.return_reason, t.returned_on
                         FROM bank.transactions t JOIN bank.batches b ON b.id = t.batch_id
                         WHERE t.status = 'paid' AND t.return_due_on <= :date
-                        ORDER BY t.participant_id, b.received_at, b.id, t.position FOR UPDATE OF t""")
-                .param("date", date)
-                .query(TRANSACTION)
-                .list();
+                        ORDER BY t.participant_id, b.received_at, b.id, t.position FOR UPDATE OF t""").param("date", date).query(TRANSACTION).list();
     }
 
     public void returned(UUID transactionId, LocalDate date) {
-        jdbc.sql("UPDATE bank.transactions SET status = 'returned', returned_on = :date WHERE id = :id AND status = 'paid'")
+        jdbc.sql(
+                        "UPDATE bank.transactions SET status = 'returned', returned_on = :date WHERE id = :id AND status = 'paid'")
                 .param("id", transactionId)
                 .param("date", date)
                 .update();
@@ -494,12 +637,12 @@ public class BankRepository {
     // Faults.
 
     /** A fault switch: off, for the next batch, or on until switched off. */
-    public record Fault(String kind, String mode, Instant updatedAt) {
-    }
+    public record Fault(String kind, String mode, Instant updatedAt) {}
 
     public List<Fault> faults() {
         return jdbc.sql("SELECT kind, mode, updated_at FROM bank.faults ORDER BY kind")
-                .query((rs, row) -> new Fault(rs.getString("kind"), rs.getString("mode"), BankSql.instant(rs, "updated_at")))
+                .query((rs, row) ->
+                        new Fault(rs.getString("kind"), rs.getString("mode"), BankSql.instant(rs, "updated_at")))
                 .list();
     }
 
@@ -516,8 +659,10 @@ public class BankRepository {
      * switched off as it is taken, so only one batch gets it.
      */
     public List<String> takeFaults(Instant now) {
-        List<Fault> on = jdbc.sql("SELECT kind, mode, updated_at FROM bank.faults WHERE mode <> 'off' ORDER BY kind FOR UPDATE")
-                .query((rs, row) -> new Fault(rs.getString("kind"), rs.getString("mode"), BankSql.instant(rs, "updated_at")))
+        List<Fault> on = jdbc.sql(
+                        "SELECT kind, mode, updated_at FROM bank.faults WHERE mode <> 'off' ORDER BY kind FOR UPDATE")
+                .query((rs, row) ->
+                        new Fault(rs.getString("kind"), rs.getString("mode"), BankSql.instant(rs, "updated_at")))
                 .list();
         for (Fault fault : on) {
             if ("next".equals(fault.mode())) {

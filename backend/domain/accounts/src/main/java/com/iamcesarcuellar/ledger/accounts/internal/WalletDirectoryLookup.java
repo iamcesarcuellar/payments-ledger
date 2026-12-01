@@ -39,8 +39,16 @@ public class WalletDirectoryLookup implements WalletDirectory {
     }
 
     private static WalletSummary summary(UUID organizationId, WalletView wallet) {
-        return new WalletSummary(wallet.id(), organizationId, wallet.account().id(), wallet.account().code(),
-                wallet.currency(), wallet.status(), wallet.holder().id(), wallet.holder().kind(), wallet.holder().name(),
+        return new WalletSummary(
+                wallet.id(),
+                organizationId,
+                wallet.account().id(),
+                wallet.account().code(),
+                wallet.currency(),
+                wallet.status(),
+                wallet.holder().id(),
+                wallet.holder().kind(),
+                wallet.holder().name(),
                 wallet.holder().document());
     }
 }

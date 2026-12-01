@@ -40,7 +40,8 @@ public class MemberController {
     @GetMapping
     @RequiresPermission(Permission.MEMBERS_VIEW)
     public ItemsResponse<MemberResponse> list(ActiveOrganization active) {
-        return new ItemsResponse<>(memberships.list(active).stream().map(MemberResponse::of).toList());
+        return new ItemsResponse<>(
+                memberships.list(active).stream().map(MemberResponse::of).toList());
     }
 
     /**
@@ -49,17 +50,20 @@ public class MemberController {
      */
     @PostMapping
     @RequiresPermission(value = Permission.MEMBERS_MANAGE, also = Permission.OWNERSHIP_MANAGE)
-    public ResponseEntity<MemberResponse> add(ActiveOrganization active, IdempotencyKey idempotencyKey,
-            @Valid @RequestBody AddMemberRequest body) {
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
+    public ResponseEntity<MemberResponse> add(
+            ActiveOrganization active, IdempotencyKey idempotencyKey, @Valid @RequestBody AddMemberRequest body) {
+        return idempotency.execute(
+                idempotencyKey,
+                IdempotencyScope.organization(active.organizationId()),
+                active.actorId(),
                 () -> ResponseEntity.status(HttpStatus.CREATED)
                         .body(MemberResponse.of(memberships.add(active, body.email(), body.role()))));
     }
 
     @PatchMapping("/{userId}")
     @RequiresPermission(value = Permission.MEMBERS_MANAGE, also = Permission.OWNERSHIP_MANAGE)
-    public MemberResponse changeRole(ActiveOrganization active, @PathVariable UUID userId,
-            @Valid @RequestBody ChangeRoleRequest body) {
+    public MemberResponse changeRole(
+            ActiveOrganization active, @PathVariable UUID userId, @Valid @RequestBody ChangeRoleRequest body) {
         return MemberResponse.of(memberships.changeRole(active, userId, body.role()));
     }
 

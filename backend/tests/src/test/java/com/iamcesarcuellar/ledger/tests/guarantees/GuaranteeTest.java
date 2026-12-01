@@ -33,12 +33,13 @@ class GuaranteeTest {
 
     @TestFactory
     Stream<DynamicTest> eachGuaranteeRefusesWhatViolatesItAndAcceptsItsEdges() {
-        return AllCases.all().stream().map(tried -> DynamicTest.dynamicTest(tried.toString(), () -> {
-            String problem = runner.run(tried);
-            if (tried.violation) {
-                RunCounters.guaranteeCase();
-            }
-            assertThat(problem).as(tried.toString()).isNull();
-        }));
+        return AllCases.all().stream()
+                .map(tried -> DynamicTest.dynamicTest(tried.toString(), () -> {
+                    String problem = runner.run(tried);
+                    if (tried.violation) {
+                        RunCounters.guaranteeCase();
+                    }
+                    assertThat(problem).as(tried.toString()).isNull();
+                }));
     }
 }

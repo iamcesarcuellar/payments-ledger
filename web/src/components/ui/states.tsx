@@ -23,7 +23,10 @@ export function LoadingState({ className }: { className?: string }) {
 
 export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div role="status" className="flex flex-wrap items-start gap-3 rounded-md border border-dashed border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-700">
+    <div
+      role="status"
+      className="flex flex-wrap items-start gap-3 rounded-md border border-dashed border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-700"
+    >
       <Inbox className="mt-0.5 size-4 shrink-0 text-neutral-500" aria-hidden />
       <div className="min-w-0 flex-1">{children}</div>
       {action !== undefined && <div className="shrink-0">{action}</div>}
@@ -44,9 +47,13 @@ export function ErrorState({ of, error, onRetry }: { of?: Failed; error?: unknow
   if (failure instanceof ApiError && failure.status === 403) {
     return <ForbiddenState error={failure} />
   }
-  const title = failure instanceof ApiError && typeof failure.problem.title === 'string' ? failure.problem.title : undefined
+  const title =
+    failure instanceof ApiError && typeof failure.problem.title === 'string' ? failure.problem.title : undefined
   return (
-    <div role="alert" className="flex flex-wrap items-start gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+    <div
+      role="alert"
+      className="flex flex-wrap items-start gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+    >
       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         <p>{problemMessage(t, failure)}</p>
@@ -71,9 +78,13 @@ export function ForbiddenState({ error }: { error?: ApiError }) {
   const { t, i18n } = useTranslation()
   // The permission is named by its translated name; one the panel has no name for is not shown as its code.
   const code = typeof error?.problem.permission === 'string' ? error.problem.permission : undefined
-  const permission = code !== undefined && i18n.exists(`permissionNames.${code}`) ? t(`permissionNames.${code}`) : undefined
+  const permission =
+    code !== undefined && i18n.exists(`permissionNames.${code}`) ? t(`permissionNames.${code}`) : undefined
   return (
-    <div role="status" className="flex items-start gap-3 rounded-md border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-700">
+    <div
+      role="status"
+      className="flex items-start gap-3 rounded-md border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-700"
+    >
       <Lock className="mt-0.5 size-4 shrink-0 text-neutral-500" aria-hidden />
       <div className="min-w-0">
         <p className="font-medium text-neutral-900">{t('states.forbiddenTitle')}</p>
@@ -93,7 +104,10 @@ export function PageCrash() {
   const { t } = useTranslation()
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-10">
-      <div role="alert" className="flex items-start gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+      <div
+        role="alert"
+        className="flex items-start gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+      >
         <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
         <div className="min-w-0">
           <p className="font-medium">{t('states.crashTitle')}</p>
@@ -102,7 +116,10 @@ export function PageCrash() {
       </div>
       <div className="flex flex-wrap gap-3">
         <Button onClick={() => window.location.reload()}>{t('states.reload')}</Button>
-        <a href="/" className="inline-flex items-center rounded-md px-3 py-2 text-sm font-medium text-accent-700 hover:underline">
+        <a
+          href="/"
+          className="inline-flex items-center rounded-md px-3 py-2 text-sm font-medium text-accent-700 hover:underline"
+        >
           {t('states.toDashboard')}
         </a>
       </div>

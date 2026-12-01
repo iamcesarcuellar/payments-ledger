@@ -18,11 +18,20 @@ import java.util.UUID;
  * @param reverses   the entry a reversal undoes, or null
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record MovementRecorded(UUID entryId, int lineNumber, int lineCount, UUID accountId, String side, long amount,
-        String currency, String entryKind, OriginRef origin, UUID reverses, Instant recordedAt) {
+public record MovementRecorded(
+        UUID entryId,
+        int lineNumber,
+        int lineCount,
+        UUID accountId,
+        String side,
+        long amount,
+        String currency,
+        String entryKind,
+        OriginRef origin,
+        UUID reverses,
+        Instant recordedAt) {
 
     /** The operation an entry or a hold comes from: its type and its identifier in the module that owns it. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record OriginRef(String type, UUID id) {
-    }
+    public record OriginRef(String type, UUID id) {}
 }

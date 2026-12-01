@@ -31,7 +31,8 @@ public class PaymentsMetrics {
     void decided(PaymentStatus outcome, StatusReason reason, Instant orderedAt, Instant now) {
         afterCommit(() -> {
             Counter.builder("ledger.payments.incoming.decided")
-                    .description("Incoming payments accepted or rejected by the ledger, by outcome and rejection reason")
+                    .description(
+                            "Incoming payments accepted or rejected by the ledger, by outcome and rejection reason")
                     .tag("outcome", outcome.code())
                     .tag("reason", reason == null ? "none" : reason.code())
                     .register(meters)
@@ -49,7 +50,8 @@ public class PaymentsMetrics {
     void resolved(PaymentStatus outcome, StatusReason reason, Instant orderedAt, Instant now) {
         afterCommit(() -> {
             Counter.builder("ledger.payments.incoming.resolved")
-                    .description("Accepted incoming payments that ended, by outcome (completed, unapplied, failed) and reason")
+                    .description(
+                            "Accepted incoming payments that ended, by outcome (completed, unapplied, failed) and reason")
                     .tag("outcome", outcome.code())
                     .tag("reason", reason == null ? "none" : reason.code())
                     .register(meters)

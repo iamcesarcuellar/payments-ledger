@@ -56,9 +56,8 @@ public class WalletKeyService {
     private static final Duration RETRY_WINDOW = Duration.ofSeconds(60);
 
     /** A key about to be registered: pending in the ledger, with what the rail needs to register it. */
-    public record PendingKey(WalletKey key, String participantId, String accountReference, String holderName,
-            boolean merchant) {
-    }
+    public record PendingKey(
+            WalletKey key, String participantId, String accountReference, String holderName, boolean merchant) {}
 
     private final KeyRepository keys;
     private final WalletDirectory wallets;
@@ -68,8 +67,14 @@ public class WalletKeyService {
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public WalletKeyService(KeyRepository keys, WalletDirectory wallets, ParticipantService participants,
-            InstantPaymentRail rail, PaymentsMetrics metrics, PlatformTransactionManager transactionManager, Clock clock) {
+    public WalletKeyService(
+            KeyRepository keys,
+            WalletDirectory wallets,
+            ParticipantService participants,
+            InstantPaymentRail rail,
+            PaymentsMetrics metrics,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.keys = keys;
         this.wallets = wallets;
         this.participants = participants;
@@ -89,7 +94,8 @@ public class WalletKeyService {
      * First step of a registration: checks the wallet and the key, enrolls the organization in the rail when it
      * is the first time, and writes the key pending, or finds the one a retry of the same request wrote.
      */
-    public PendingKey prepare(ActiveOrganization active, UUID walletId, KeyType type, String typedValue, String requestKey) {
+    public PendingKey prepare(
+            ActiveOrganization active, UUID walletId, KeyType type, String typedValue, String requestKey) {
         active.require(Permission.KEYS_MANAGE);
         UUID organizationId = active.organizationId();
         WalletSummary wallet = wallet(organizationId, walletId);
@@ -100,16 +106,18 @@ public class WalletKeyService {
             throw PaymentsProblems.walletTakesNoKeys(walletId, NoKeys.CLOSED);
         }
         if (type.isAssigned() && typedValue != null && !typedValue.isBlank()) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#/value", "Null",
-                    "The ledger writes the value of a " + type.code() + " key itself.")));
+            throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                    "#/value", "Null", "The ledger writes the value of a " + type.code() + " key itself.")));
         }
-        // The key's type and value are checked before the rail is asked anything: a key the ledger refuses is refused as
+        // The key's type and value are checked before the rail is asked anything: a key the ledger refuses is refused
+        // as
         // such, whether or not the rail answers the enrollment.
         String value = value(type, typedValue, wallet);
         String participantId = participants.ensureEnrolled(organizationId);
         boolean merchant = wallet.holderKind() == HolderKind.MERCHANT;
         PendingKey pending = transactions.execute(status -> {
-            Optional<WalletKey> own = requestKey == null ? Optional.empty()
+            Optional<WalletKey> own = requestKey == null
+                    ? Optional.empty()
                     : keys.findByRequest(organizationId, walletId, type, requestKey);
             if (own.isPresent()) {
                 if (own.get().status() == KeyStatus.PENDING
@@ -121,13 +129,28 @@ public class WalletKeyService {
             String candidate = value;
             for (int attempt = 0; attempt < 5; attempt++) {
                 Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-                WalletKey key = new WalletKey(Ids.newId(now), organizationId, walletId, type, candidate,
-                        KeyStatus.PENDING, requestKey, now, active.actorId(), null, null, null, null, null, null);
+                WalletKey key = new WalletKey(
+                        Ids.newId(now),
+                        organizationId,
+                        walletId,
+                        type,
+                        candidate,
+                        KeyStatus.PENDING,
+                        requestKey,
+                        now,
+                        active.actorId(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
                 if (keys.insertPending(key)) {
                     return new PendingKey(key, participantId, wallet.accountCode(), wallet.holderName(), merchant);
                 }
                 if (type != KeyType.ALPHANUMERIC && type != KeyType.MERCHANT_CODE) {
-                    WalletKey taken = keys.findLive(organizationId, type, candidate).orElse(null);
+                    WalletKey taken =
+                            keys.findLive(organizationId, type, candidate).orElse(null);
                     if (taken != null && taken.walletId().equals(walletId) && taken.status() == KeyStatus.PENDING) {
                         throw PaymentsProblems.keyRegistrationInProgress(taken.id());
                     }
@@ -146,8 +169,14 @@ public class WalletKeyService {
             return KeyRegistration.Result.DONE;
         }
         WalletKey key = pending.key();
-        return rail.registerKey(pending.participantId(), key.type(), key.value(), pending.accountReference(),
-                pending.holderName(), pending.merchant()).result();
+        return rail.registerKey(
+                        pending.participantId(),
+                        key.type(),
+                        key.value(),
+                        pending.accountReference(),
+                        pending.holderName(),
+                        pending.merchant())
+                .result();
     }
 
     /** Last step when the rail registered the key: active, in the caller's transaction. */
@@ -169,7 +198,9 @@ public class WalletKeyService {
     public void refuse(PendingKey pending, KeyRegistration.Result result) {
         WalletKey key = pending.key();
         if (result == KeyRegistration.Result.NO_ANSWER
-                && rail.cancelKey(pending.participantId(), key.type(), key.value()).result() != KeyRegistration.Result.DONE) {
+                && rail.cancelKey(pending.participantId(), key.type(), key.value())
+                                .result()
+                        != KeyRegistration.Result.DONE) {
             return;
         }
         String refusal = result == KeyRegistration.Result.TAKEN ? "taken" : "no_answer";
@@ -188,7 +219,8 @@ public class WalletKeyService {
         active.require(Permission.KEYS_MANAGE);
         UUID organizationId = active.organizationId();
         WalletKey key = transactions.execute(status -> {
-            WalletKey found = keys.find(organizationId, keyId).filter(candidate -> candidate.walletId().equals(walletId))
+            WalletKey found = keys.find(organizationId, keyId)
+                    .filter(candidate -> candidate.walletId().equals(walletId))
                     .orElseThrow(PaymentsProblems::keyNotFound);
             WalletKey locked = keys.lock(found.id()).orElseThrow();
             if (locked.status() == KeyStatus.ACTIVE) {

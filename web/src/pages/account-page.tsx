@@ -58,7 +58,8 @@ function AccountDetail({ organization, accountId }: { organization: Organization
 
   const data = account.data
   const name = accountName(t, data)
-  const group = data.parentId === null ? undefined : chart.data?.items.find((candidate) => candidate.id === data.parentId)
+  const group =
+    data.parentId === null ? undefined : chart.data?.items.find((candidate) => candidate.id === data.parentId)
   const takesHolds = data.kind === 'posting' && data.balanceConstraint === 'non_negative'
   const showsHolds = takesHolds && organization.permissions.includes('holds.view')
 
@@ -66,27 +67,48 @@ function AccountDetail({ organization, accountId }: { organization: Organization
     <div>
       {back}
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <PageHeader title={name} description={t('account.subtitle', { code: data.code, type: t(`accountTypes.${data.type}`) })} />
+        <PageHeader
+          title={name}
+          description={t('account.subtitle', { code: data.code, type: t(`accountTypes.${data.type}`) })}
+        />
         <StatusBadge status={data.status} />
       </div>
       {data.balance !== null && data.currency !== null && (
         <Card className="mt-8">
-          <CardHeader title={t('account.balance')} description={takesHolds ? t('account.balanceHintHeld') : t('account.balanceHint')} />
+          <CardHeader
+            title={t('account.balance')}
+            description={takesHolds ? t('account.balanceHintHeld') : t('account.balanceHint')}
+          />
           <CardBody className="flex flex-wrap items-end justify-between gap-6">
             <div className="flex flex-wrap gap-x-10 gap-y-3">
               <div>
                 <div className="text-xs text-neutral-500">{t('balances.ledger')}</div>
-                <Money organizationId={organization.id} amount={data.balance.balance} currency={data.currency} className="text-xl font-semibold" />
+                <Money
+                  organizationId={organization.id}
+                  amount={data.balance.balance}
+                  currency={data.currency}
+                  className="text-xl font-semibold"
+                />
               </div>
               {takesHolds && (
                 <>
                   <div>
                     <div className="text-xs text-neutral-500">{t('balances.held')}</div>
-                    <Money organizationId={organization.id} amount={data.balance.held} currency={data.currency} className="text-xl font-semibold" />
+                    <Money
+                      organizationId={organization.id}
+                      amount={data.balance.held}
+                      currency={data.currency}
+                      className="text-xl font-semibold"
+                    />
                   </div>
                   <div>
                     <div className="text-xs text-neutral-500">{t('balances.available')}</div>
-                    <Money organizationId={organization.id} amount={data.balance.available} currency={data.currency} className="text-xl font-semibold" />
+                    <Money
+                      organizationId={organization.id}
+                      amount={data.balance.available}
+                      currency={data.currency}
+                      className="text-xl font-semibold"
+                    />
                   </div>
                 </>
               )}
@@ -101,12 +123,18 @@ function AccountDetail({ organization, accountId }: { organization: Organization
             </div>
             <div className="flex flex-col items-end gap-1">
               {canSeeEntries && (
-                <Link to={`/entries?accountId=${data.id}`} className="text-sm font-medium text-accent-700 hover:underline">
+                <Link
+                  to={`/entries?accountId=${data.id}`}
+                  className="text-sm font-medium text-accent-700 hover:underline"
+                >
                   {t('account.entries')}
                 </Link>
               )}
               {showsHolds && (
-                <Link to={`/holds?accountId=${data.id}`} className="text-sm font-medium text-accent-700 hover:underline">
+                <Link
+                  to={`/holds?accountId=${data.id}`}
+                  className="text-sm font-medium text-accent-700 hover:underline"
+                >
                   {t('account.holds')}
                 </Link>
               )}
@@ -121,11 +149,26 @@ function AccountDetail({ organization, accountId }: { organization: Organization
             <ul className="divide-y divide-neutral-100 text-sm">
               {data.totals.map((total) => (
                 <li key={total.currency} className="flex items-center justify-between gap-3 py-2">
-                  <span>{t('common.codeAndName', { code: total.currency, name: t(`currencies.${total.currency}`, { defaultValue: total.currency }) })}</span>
+                  <span>
+                    {t('common.codeAndName', {
+                      code: total.currency,
+                      name: t(`currencies.${total.currency}`, { defaultValue: total.currency }),
+                    })}
+                  </span>
                   <span className="text-right">
-                    <Money organizationId={organization.id} amount={total.balance} currency={total.currency} className="font-medium" />
+                    <Money
+                      organizationId={organization.id}
+                      amount={total.balance}
+                      currency={total.currency}
+                      className="font-medium"
+                    />
                     {total.held > 0 && (
-                      <HeldAndAvailable organizationId={organization.id} held={total.held} available={total.available} currency={total.currency} />
+                      <HeldAndAvailable
+                        organizationId={organization.id}
+                        held={total.held}
+                        available={total.available}
+                        currency={total.currency}
+                      />
                     )}
                   </span>
                 </li>
@@ -149,22 +192,32 @@ function AccountDetail({ organization, accountId }: { organization: Organization
                 : [
                     {
                       label: t('account.currency'),
-                      value: t('common.codeAndName', { code: data.currency, name: t(`currencies.${data.currency}`, { defaultValue: data.currency }) }),
+                      value: t('common.codeAndName', {
+                        code: data.currency,
+                        name: t(`currencies.${data.currency}`, { defaultValue: data.currency }),
+                      }),
                     },
                   ]),
-              ...(data.kind === 'posting' ? [{ label: t('account.constraint'), value: t(`balanceConstraints.${data.balanceConstraint}`) }] : []),
+              ...(data.kind === 'posting'
+                ? [{ label: t('account.constraint'), value: t(`balanceConstraints.${data.balanceConstraint}`) }]
+                : []),
               ...(data.parentId === null
                 ? []
                 : [
                     {
                       label: t('account.group'),
-                      value: group === undefined ? '' : t('common.codeAndName', { code: group.code, name: accountName(t, group) }),
+                      value:
+                        group === undefined
+                          ? ''
+                          : t('common.codeAndName', { code: group.code, name: accountName(t, group) }),
                     },
                   ]),
               { label: t('account.origin'), value: t(`accountOrigins.${data.origin}`) },
               { label: t('account.status'), value: <StatusBadge status={data.status} /> },
               { label: t('account.createdAt'), value: <DateTime value={data.createdAt} date /> },
-              ...(data.closedAt === null ? [] : [{ label: t('account.closedAt'), value: <DateTime value={data.closedAt} date /> }]),
+              ...(data.closedAt === null
+                ? []
+                : [{ label: t('account.closedAt'), value: <DateTime value={data.closedAt} date /> }]),
               { label: t('account.identifier'), value: <Identifier value={data.id} /> },
             ]}
           />

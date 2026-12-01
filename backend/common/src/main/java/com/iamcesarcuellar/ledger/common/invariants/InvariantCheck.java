@@ -19,8 +19,8 @@ public interface InvariantCheck {
     Outcome check(UUID organizationId, CheckContext context);
 
     /** A check made of a function, for modules that declare several. */
-    static InvariantCheck of(Invariant invariant, String part,
-            java.util.function.BiFunction<UUID, CheckContext, Outcome> check) {
+    static InvariantCheck of(
+            Invariant invariant, String part, java.util.function.BiFunction<UUID, CheckContext, Outcome> check) {
         return new InvariantCheck() {
             @Override
             public Invariant invariant() {

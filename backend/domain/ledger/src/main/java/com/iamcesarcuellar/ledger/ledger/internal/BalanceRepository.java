@@ -31,8 +31,7 @@ public class BalanceRepository {
      * locked exclusively) and those of closable accounts it only leaves deltas on (key-share locked,
      * which entries never wait for). System accounts are never locked: they never close.
      */
-    record PostingLocks(Set<UUID> inPlace, Set<UUID> keyShared) {
-    }
+    record PostingLocks(Set<UUID> inPlace, Set<UUID> keyShared) {}
 
     /** Folded totals plus pending deltas, on each account's normal side, and what is held. */
     private static final String CURRENT = """
@@ -154,10 +153,8 @@ public class BalanceRepository {
                             FROM ledger.balance_deltas d WHERE d.account_id = b.account_id) p ON true
                         WHERE b.organization_id = :organizationId
                         GROUP BY b.parent_id, b.currency
-                        ORDER BY b.currency""")
-                .param("organizationId", organizationId)
-                .query((RowCallbackHandler) rs -> totals
-                        .computeIfAbsent(rs.getObject("parent_id", UUID.class), parent -> new ArrayList<>())
+                        ORDER BY b.currency""").param("organizationId", organizationId).query((RowCallbackHandler)
+                rs -> totals.computeIfAbsent(rs.getObject("parent_id", UUID.class), parent -> new ArrayList<>())
                         .add(new CurrencyBalance(rs.getString("currency"), rs.getLong("balance"), rs.getLong("held"))));
         return totals;
     }
@@ -185,7 +182,8 @@ public class BalanceRepository {
         long debits = rs.getLong("debits");
         long credits = rs.getLong("credits");
         long balance = "debit".equals(rs.getString("normal_side"))
-                ? Math.subtractExact(debits, credits) : Math.subtractExact(credits, debits);
+                ? Math.subtractExact(debits, credits)
+                : Math.subtractExact(credits, debits);
         return new Balance(debits, credits, balance, rs.getLong("held"));
     }
 }

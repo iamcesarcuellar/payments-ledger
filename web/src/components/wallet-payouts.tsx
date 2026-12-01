@@ -17,7 +17,14 @@ import { useIdempotencyKey } from '@/lib/idempotency'
 import { formatMoney, minorUnitsOf, parseAmount, toJsonAmount, toMinor } from '@/lib/money'
 import { bankName } from '@/lib/payouts'
 import { queryKeys, useCurrencies, usePayoutBanks, useWalletDestinations } from '@/lib/queries'
-import { BANK_ACCOUNT_TYPES, type BankAccountType, type Organization, type Payout, type PayoutDestination, type Wallet } from '@/lib/types'
+import {
+  BANK_ACCOUNT_TYPES,
+  type BankAccountType,
+  type Organization,
+  type Payout,
+  type PayoutDestination,
+  type Wallet,
+} from '@/lib/types'
 
 /**
  * The bank accounts the wallet is paid out to. Each copies the holder's name and document when it is added, so a wallet
@@ -37,7 +44,8 @@ export function WalletDestinationsCard({ organization, wallet }: { organization:
   const [accountType, setAccountType] = useState<BankAccountType>('savings')
   const [accountNumber, setAccountNumber] = useState('')
   const { keyFor, renew } = useIdempotencyKey()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.walletDestinations(organization.id, wallet.id) })
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.walletDestinations(organization.id, wallet.id) })
   const add = useMutation({
     mutationFn: () => {
       const body = { bankCode: chosenBank, accountType, accountNumber: accountNumber.trim() }
@@ -71,7 +79,9 @@ export function WalletDestinationsCard({ organization, wallet }: { organization:
       <CardHeader title={t('destinations.title')} description={t('destinations.hint')} />
       <CardBody className="flex flex-col gap-4">
         {destinations.isError && <ErrorState of={destinations} />}
-        {destinations.isSuccess && items.length === 0 && <p className="text-sm text-neutral-600">{t('destinations.none')}</p>}
+        {destinations.isSuccess && items.length === 0 && (
+          <p className="text-sm text-neutral-600">{t('destinations.none')}</p>
+        )}
         {items.length > 0 && (
           <ul className="divide-y divide-neutral-100 text-sm">
             {items.map((destination) => (
@@ -84,7 +94,13 @@ export function WalletDestinationsCard({ organization, wallet }: { organization:
                   </span>
                 </span>
                 <span className="flex items-center gap-2">
-                  <Badge className={destination.status === 'active' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'text-neutral-500'}>
+                  <Badge
+                    className={
+                      destination.status === 'active'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : 'text-neutral-500'
+                    }
+                  >
                     {t(`destinationStatuses.${destination.status}`)}
                   </Badge>
                   {canManage && destination.status === 'active' && (
@@ -107,7 +123,9 @@ export function WalletDestinationsCard({ organization, wallet }: { organization:
           </ul>
         )}
         {deactivate.isError && <ErrorState of={deactivate} />}
-        {canManage && takesPayouts && wallet.holder.document === null && <Alert>{t('destinations.documentNeeded')}</Alert>}
+        {canManage && takesPayouts && wallet.holder.document === null && (
+          <Alert>{t('destinations.documentNeeded')}</Alert>
+        )}
         {canManage && !takesPayouts && <Alert>{t('destinations.walletTakesNone')}</Alert>}
         {adding && (
           <form
@@ -132,7 +150,11 @@ export function WalletDestinationsCard({ organization, wallet }: { organization:
             </div>
             <div className="w-40">
               <Field label={t('destinations.accountType')} htmlFor="destinationType">
-                <Select id="destinationType" value={accountType} onChange={(event) => setAccountType(event.target.value as BankAccountType)}>
+                <Select
+                  id="destinationType"
+                  value={accountType}
+                  onChange={(event) => setAccountType(event.target.value as BankAccountType)}
+                >
                   {BANK_ACCOUNT_TYPES.map((code) => (
                     <option key={code} value={code}>
                       {t(`bankAccountTypes.${code}`)}
@@ -142,7 +164,11 @@ export function WalletDestinationsCard({ organization, wallet }: { organization:
               </Field>
             </div>
             <div className="w-56">
-              <Field label={t('destinations.accountNumber')} htmlFor="destinationNumber" hint={t('destinations.accountNumberHint')}>
+              <Field
+                label={t('destinations.accountNumber')}
+                htmlFor="destinationNumber"
+                hint={t('destinations.accountNumberHint')}
+              >
                 <Input
                   id="destinationNumber"
                   inputMode="numeric"
@@ -190,7 +216,12 @@ export function RequestPayoutCard({ organization, wallet }: { organization: Orga
         throw new Error('no amount')
       }
       const body = { walletId: wallet.id, destinationId: chosen, amount: toJsonAmount(amount) }
-      return api<Payout>('/payouts', { method: 'POST', organizationId: organization.id, idempotencyKey: keyFor(body), body })
+      return api<Payout>('/payouts', {
+        method: 'POST',
+        organizationId: organization.id,
+        idempotencyKey: keyFor(body),
+        body,
+      })
     },
     onSuccess: (payout) => {
       renew()
@@ -213,7 +244,12 @@ export function RequestPayoutCard({ organization, wallet }: { organization: Orga
         {available !== null && (
           <p className="text-sm text-neutral-600">
             {t('requestPayout.available')}{' '}
-            <Money organizationId={organization.id} amount={available} currency={wallet.currency} className="font-medium text-neutral-900" />
+            <Money
+              organizationId={organization.id}
+              amount={available}
+              currency={wallet.currency}
+              className="font-medium text-neutral-900"
+            />
           </p>
         )}
         {destinations.isSuccess && active.length === 0 ? (
@@ -223,9 +259,15 @@ export function RequestPayoutCard({ organization, wallet }: { organization: Orga
             className="flex flex-wrap items-end gap-3"
             onSubmit={async (event) => {
               event.preventDefault()
-              if (amount !== null && chosen !== '' && await confirm(t('requestPayout.confirm', {
-                amount: formatMoney(t, i18n.language, amount, wallet.currency, minorUnits),
-              }))) {
+              if (
+                amount !== null &&
+                chosen !== '' &&
+                (await confirm(
+                  t('requestPayout.confirm', {
+                    amount: formatMoney(t, i18n.language, amount, wallet.currency, minorUnits),
+                  }),
+                ))
+              ) {
                 setRequested(null)
                 request.mutate()
               }
@@ -233,7 +275,11 @@ export function RequestPayoutCard({ organization, wallet }: { organization: Orga
           >
             <div className="min-w-64 flex-1">
               <Field label={t('requestPayout.destination')} htmlFor="payoutDestination">
-                <Select id="payoutDestination" value={chosen} onChange={(event) => setDestinationId(event.target.value)}>
+                <Select
+                  id="payoutDestination"
+                  value={chosen}
+                  onChange={(event) => setDestinationId(event.target.value)}
+                >
                   {active.map((destination) => (
                     <option key={destination.id} value={destination.id}>
                       {`${bankName(t, destination)} · ${t(`bankAccountTypes.${destination.accountType}`)} ${destination.accountNumber}`}
@@ -244,7 +290,13 @@ export function RequestPayoutCard({ organization, wallet }: { organization: Orga
             </div>
             <div className="w-48">
               <Field label={t('requestPayout.amount')} htmlFor="payoutAmount" hint={t('requestPayout.amountHint')}>
-                <Input id="payoutAmount" inputMode="decimal" autoComplete="off" value={amountText} onChange={(event) => setAmountText(event.target.value)} />
+                <Input
+                  id="payoutAmount"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={amountText}
+                  onChange={(event) => setAmountText(event.target.value)}
+                />
               </Field>
             </div>
             <Button type="submit" disabled={request.isPending || amount === null || chosen === ''}>
@@ -255,7 +307,9 @@ export function RequestPayoutCard({ organization, wallet }: { organization: Orga
         {request.isError && <ErrorState of={request} />}
         {requested !== null && (
           <Alert tone="success">
-            {t('requestPayout.done', { amount: formatMoney(t, i18n.language, requested.amount, requested.currency, minorUnits) })}{' '}
+            {t('requestPayout.done', {
+              amount: formatMoney(t, i18n.language, requested.amount, requested.currency, minorUnits),
+            })}{' '}
             <Link to={`/payouts/${requested.id}`} className="font-medium underline">
               {t('requestPayout.open')}
             </Link>

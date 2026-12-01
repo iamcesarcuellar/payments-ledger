@@ -1,9 +1,9 @@
 package com.iamcesarcuellar.ledger.payouts.web;
 
-import com.iamcesarcuellar.ledger.identity.Permission;
-import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.payouts.BatchStatus;
 import com.iamcesarcuellar.ledger.payouts.internal.Batch;
 import com.iamcesarcuellar.ledger.payouts.internal.BatchService;
@@ -48,14 +48,17 @@ public class BatchController {
     /** Newest first, paged by cursor; {@code status} filters by closed, sent or answered. */
     @GetMapping
     @RequiresPermission(Permission.PAYOUTS_VIEW)
-    public BatchPageResponse list(ActiveOrganization active, @RequestParam(required = false) String status,
-            @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+    public BatchPageResponse list(
+            ActiveOrganization active,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "50") int limit) {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw CommonProblems.invalidParameter("limit", "The limit must be between 1 and " + MAX_LIMIT + ".");
         }
         BatchPage page = batches.list(active, status(status), PayoutCursor.decode(cursor), limit);
-        return new BatchPageResponse(page.items().stream().map(BatchResponse::of).toList(),
-                PayoutCursor.encode(page.nextAfter()));
+        return new BatchPageResponse(
+                page.items().stream().map(BatchResponse::of).toList(), PayoutCursor.encode(page.nextAfter()));
     }
 
     /**
@@ -84,9 +87,17 @@ public class BatchController {
         Download download = batches.file(active, batchId);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_XML)
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(download.batch().fileName()).build().toString())
-                .header("Repr-Digest", "sha-256=:" + Base64.getEncoder().encodeToString(download.batch().fileSha256()) + ":")
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(download.batch().fileName())
+                                .build()
+                                .toString())
+                .header(
+                        "Repr-Digest",
+                        "sha-256=:"
+                                + Base64.getEncoder()
+                                        .encodeToString(download.batch().fileSha256()) + ":")
                 .body(download.content());
     }
 

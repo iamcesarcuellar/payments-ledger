@@ -9,6 +9,10 @@ import java.time.Duration;
  * for now before answering that it goes on ({@code request-wait}); and the outbox's retention, with the margin by which
  * the rule of events stays clear of it.
  */
-public record InvariantSettings(int exampleLimit, Duration lease, Duration statementTimeout, Duration requestWait,
-        Duration outboxRetention, Duration horizonMargin) {
-}
+public record InvariantSettings(
+        int exampleLimit,
+        Duration lease,
+        Duration statementTimeout,
+        Duration requestWait,
+        Duration outboxRetention,
+        Duration horizonMargin) {}

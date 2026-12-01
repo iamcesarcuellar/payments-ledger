@@ -1,9 +1,9 @@
 package com.iamcesarcuellar.ledger.ledger.jobs;
 
 import com.iamcesarcuellar.ledger.common.ids.Actors;
+import com.iamcesarcuellar.ledger.common.jobs.JobRuns;
 import com.iamcesarcuellar.ledger.ledger.Seals;
 import com.iamcesarcuellar.ledger.ledger.Seals.Waiting;
-import com.iamcesarcuellar.ledger.common.jobs.JobRuns;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
@@ -46,14 +46,17 @@ class SealingJob {
                 .register(meters);
     }
 
-    @Scheduled(initialDelayString = "${ledger.seals.sealing.initial-delay:PT20S}",
+    @Scheduled(
+            initialDelayString = "${ledger.seals.sealing.initial-delay:PT20S}",
             fixedDelayString = "${ledger.seals.sealing.interval:PT10S}")
     void sealWaiting() {
         for (UUID organizationId : seals.organizationsWaiting()) {
             try {
                 seals.sealPending(organizationId, Actors.SYSTEM);
             } catch (RuntimeException failed) {
-                log.warn("Sealing organization {} failed; it is tried again at the next run: {}", organizationId,
+                log.warn(
+                        "Sealing organization {} failed; it is tried again at the next run: {}",
+                        organizationId,
                         failed.toString());
             }
         }
@@ -65,6 +68,8 @@ class SealingJob {
 
     private double oldestAgeSeconds() {
         Instant oldest = oldestWaiting.get();
-        return oldest == null ? 0 : Math.max(0, Duration.between(oldest, clock.instant()).toMillis() / 1000.0);
+        return oldest == null
+                ? 0
+                : Math.max(0, Duration.between(oldest, clock.instant()).toMillis() / 1000.0);
     }
 }

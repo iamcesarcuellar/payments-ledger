@@ -29,7 +29,10 @@ public interface MonitoredJob {
     }
 
     /** A job described by its name, its switch, the observations of its runs and how to read what it has pending. */
-    static MonitoredJob of(String name, boolean enabled, java.util.List<String> observations,
+    static MonitoredJob of(
+            String name,
+            boolean enabled,
+            java.util.List<String> observations,
             java.util.function.Function<Instant, Pending> pending) {
         return new MonitoredJob() {
             @Override
@@ -62,7 +65,9 @@ public interface MonitoredJob {
 
         public Pending {
             // In the order of their names, the same from one start to the next.
-            details = details == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(details));
+            details = details == null
+                    ? Map.of()
+                    : java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(details));
         }
 
         public static Pending of(long count, Instant oldestAt) {

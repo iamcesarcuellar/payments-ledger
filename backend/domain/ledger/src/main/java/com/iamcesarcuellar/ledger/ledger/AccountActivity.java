@@ -20,12 +20,23 @@ public interface AccountActivity {
      */
     Activity read(UUID organizationId, UUID accountId, Instant from, Instant to, String heldOrigin);
 
-    record Activity(String normalSide, long openingBalance, long closingBalance, Long ledgerBalance, List<ActivityLine> lines,
-            long heldAtEnd, int holdsAtEnd) {
-    }
+    record Activity(
+            String normalSide,
+            long openingBalance,
+            long closingBalance,
+            Long ledgerBalance,
+            List<ActivityLine> lines,
+            long heldAtEnd,
+            int holdsAtEnd) {}
 
     /** A line of the period. {@code holdOrigin} is what the captured hold comes from, for a capture's line. */
-    record ActivityLine(UUID entryId, int lineNumber, EntryKind kind, Origin origin, Origin holdOrigin, Side side,
-            long amount, Instant recordedAt) {
-    }
+    record ActivityLine(
+            UUID entryId,
+            int lineNumber,
+            EntryKind kind,
+            Origin origin,
+            Origin holdOrigin,
+            Side side,
+            long amount,
+            Instant recordedAt) {}
 }

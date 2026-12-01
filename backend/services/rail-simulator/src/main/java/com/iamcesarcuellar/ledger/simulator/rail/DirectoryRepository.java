@@ -18,10 +18,17 @@ public class DirectoryRepository {
             FROM rail.directory_keys
             """;
 
-    private static final RowMapper<DirectoryKey> MAPPER = (rs, row) -> new DirectoryKey(rs.getObject("id", java.util.UUID.class),
-            rs.getString("key_type"), rs.getString("key_value"), rs.getString("participant_id"),
-            rs.getString("account_reference"), rs.getString("holder_name"), rs.getBoolean("merchant"), rs.getString("status"),
-            Sql.instant(rs, "registered_at"), Sql.instant(rs, "cancelled_at"));
+    private static final RowMapper<DirectoryKey> MAPPER = (rs, row) -> new DirectoryKey(
+            rs.getObject("id", java.util.UUID.class),
+            rs.getString("key_type"),
+            rs.getString("key_value"),
+            rs.getString("participant_id"),
+            rs.getString("account_reference"),
+            rs.getString("holder_name"),
+            rs.getBoolean("merchant"),
+            rs.getString("status"),
+            Sql.instant(rs, "registered_at"),
+            Sql.instant(rs, "cancelled_at"));
 
     private final JdbcClient jdbc;
 
@@ -48,22 +55,29 @@ public class DirectoryRepository {
     }
 
     /** Registers the key; false when another active key with that type and value is there. */
-    public boolean register(String type, String value, String participantId, String accountReference, String holderName,
-            boolean merchant, Instant now) {
+    public boolean register(
+            String type,
+            String value,
+            String participantId,
+            String accountReference,
+            String holderName,
+            boolean merchant,
+            Instant now) {
         return jdbc.sql("""
                         INSERT INTO rail.directory_keys (id, key_type, key_value, participant_id, account_reference, holder_name,
                             merchant, status, registered_at)
                         VALUES (:id, :type, :value, :participant, :account, :holder, :merchant, 'active', :now)
                         ON CONFLICT (key_type, key_value) WHERE status = 'active' DO NOTHING""")
-                .param("id", Ids.newId(now))
-                .param("type", type)
-                .param("value", value)
-                .param("participant", participantId)
-                .param("account", accountReference)
-                .param("holder", holderName)
-                .param("merchant", merchant)
-                .param("now", Sql.timestamp(now))
-                .update() == 1;
+                        .param("id", Ids.newId(now))
+                        .param("type", type)
+                        .param("value", value)
+                        .param("participant", participantId)
+                        .param("account", accountReference)
+                        .param("holder", holderName)
+                        .param("merchant", merchant)
+                        .param("now", Sql.timestamp(now))
+                        .update()
+                == 1;
     }
 
     /** Cancels the participant's active key with that type and value; false when it has none. */
@@ -71,10 +85,11 @@ public class DirectoryRepository {
         return jdbc.sql("""
                         UPDATE rail.directory_keys SET status = 'cancelled', cancelled_at = :now
                         WHERE key_type = :type AND key_value = :value AND participant_id = :participant AND status = 'active'""")
-                .param("type", type)
-                .param("value", value)
-                .param("participant", participantId)
-                .param("now", Sql.timestamp(now))
-                .update() == 1;
+                        .param("type", type)
+                        .param("value", value)
+                        .param("participant", participantId)
+                        .param("now", Sql.timestamp(now))
+                        .update()
+                == 1;
     }
 }

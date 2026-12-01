@@ -128,7 +128,8 @@ function SendPayment() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.simulator })
     },
   })
-  const payable = checked !== null && checked.resolution !== null && (checked.qr === null || checked.qr.valid) && amount !== null
+  const payable =
+    checked !== null && checked.resolution !== null && (checked.qr === null || checked.qr.valid) && amount !== null
 
   return (
     <Card>
@@ -153,7 +154,14 @@ function SendPayment() {
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-48">
               <Field label={t('simulator.send.keyType')} htmlFor="simKeyType">
-                <Select id="simKeyType" value={keyType} onChange={(event) => { setKeyType(event.target.value as KeyType); setChecked(null) }}>
+                <Select
+                  id="simKeyType"
+                  value={keyType}
+                  onChange={(event) => {
+                    setKeyType(event.target.value as KeyType)
+                    setChecked(null)
+                  }}
+                >
                   {KEY_TYPES.map((code) => (
                     <option key={code} value={code}>
                       {t(`keyTypes.${code}`)}
@@ -164,7 +172,15 @@ function SendPayment() {
             </div>
             <div className="min-w-64 flex-1">
               <Field label={t('simulator.send.keyValue')} htmlFor="simKeyValue">
-                <Input id="simKeyValue" value={keyValue} autoComplete="off" onChange={(event) => { setKeyValue(event.target.value); setChecked(null) }} />
+                <Input
+                  id="simKeyValue"
+                  value={keyValue}
+                  autoComplete="off"
+                  onChange={(event) => {
+                    setKeyValue(event.target.value)
+                    setChecked(null)
+                  }}
+                />
               </Field>
             </div>
           </div>
@@ -174,13 +190,20 @@ function SendPayment() {
               id="simQr"
               value={qr}
               rows={3}
-              onChange={(event) => { setQr(event.target.value); setChecked(null) }}
+              onChange={(event) => {
+                setQr(event.target.value)
+                setChecked(null)
+              }}
               className="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 font-mono text-xs text-neutral-900 focus-visible:border-accent-600 focus-visible:outline-2 focus-visible:outline-accent-600/30"
             />
           </Field>
         )}
         <div>
-          <Button variant="secondary" disabled={check.isPending || (mode === 'key' ? keyValue.trim() === '' : qr.trim() === '')} onClick={() => check.mutate()}>
+          <Button
+            variant="secondary"
+            disabled={check.isPending || (mode === 'key' ? keyValue.trim() === '' : qr.trim() === '')}
+            onClick={() => check.mutate()}
+          >
             {t('simulator.send.check')}
           </Button>
         </div>
@@ -195,7 +218,10 @@ function SendPayment() {
           <div className="rounded-md border border-neutral-200 bg-neutral-50 p-4">
             <DetailList
               items={[
-                { label: t('simulator.send.payee'), value: <span className="font-medium">{checked.resolution.maskedName}</span> },
+                {
+                  label: t('simulator.send.payee'),
+                  value: <span className="font-medium">{checked.resolution.maskedName}</span>,
+                },
                 {
                   label: t('simulator.send.participant'),
                   value: t('simulator.send.participantValue', {
@@ -203,12 +229,20 @@ function SendPayment() {
                     id: checked.resolution.participantId,
                   }),
                 },
-                { label: t('simulator.send.key'), value: `${keyTypeName(t, checked.resolution.type)} · ${checked.resolution.value}` },
+                {
+                  label: t('simulator.send.key'),
+                  value: `${keyTypeName(t, checked.resolution.type)} · ${checked.resolution.value}`,
+                },
                 ...(checked.qr === null
                   ? []
                   : [
-                      { label: t('simulator.send.qrKind'), value: t(`simulator.qrKinds.${checked.qr.initiation ?? 'static'}`) },
-                      ...(checked.qr.reference === null ? [] : [{ label: t('simulator.send.reference'), value: checked.qr.reference }]),
+                      {
+                        label: t('simulator.send.qrKind'),
+                        value: t(`simulator.qrKinds.${checked.qr.initiation ?? 'static'}`),
+                      },
+                      ...(checked.qr.reference === null
+                        ? []
+                        : [{ label: t('simulator.send.reference'), value: checked.qr.reference }]),
                     ]),
               ]}
             />
@@ -217,7 +251,11 @@ function SendPayment() {
         {checked !== null && checked.resolution !== null && (
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-48">
-              <Field label={t('simulator.send.amount')} htmlFor="simAmount" hint={dynamicAmount !== null ? t('simulator.send.amountFixed') : t('simulator.send.amountHint')}>
+              <Field
+                label={t('simulator.send.amount')}
+                htmlFor="simAmount"
+                hint={dynamicAmount !== null ? t('simulator.send.amountFixed') : t('simulator.send.amountHint')}
+              >
                 <Input
                   id="simAmount"
                   inputMode="decimal"
@@ -229,16 +267,26 @@ function SendPayment() {
             </div>
             <div className="min-w-56 flex-1">
               <Field label={t('simulator.send.payerName')} htmlFor="simPayer" hint={t('simulator.send.payerHint')}>
-                <Input id="simPayer" value={payerName} maxLength={140} onChange={(event) => setPayerName(event.target.value)} />
+                <Input
+                  id="simPayer"
+                  value={payerName}
+                  maxLength={140}
+                  onChange={(event) => setPayerName(event.target.value)}
+                />
               </Field>
             </div>
             <Button
               disabled={!payable || send.isPending}
               onClick={async () => {
-                if (amount !== null && await confirm(t('simulator.send.confirm', {
-                  amount: money(t, i18n.language, toJsonAmount(amount), 'COP'),
-                  name: checked.resolution?.maskedName ?? '',
-                }))) {
+                if (
+                  amount !== null &&
+                  (await confirm(
+                    t('simulator.send.confirm', {
+                      amount: money(t, i18n.language, toJsonAmount(amount), 'COP'),
+                      name: checked.resolution?.maskedName ?? '',
+                    }),
+                  ))
+                ) {
                   send.mutate()
                 }
               }}
@@ -272,7 +320,8 @@ function SentTransfer({ transferId }: { transferId: string }) {
         amount: money(t, i18n.language, data.amount, data.currency),
         reason: data.reason === null ? '' : t(`paymentReasons.${data.reason}`),
       })}
-      {data.faults.length > 0 && ` ${t('simulator.outcome.faults', { faults: data.faults.map((kind) => t(`faults.${kind}.name`)).join(', ') })}`}
+      {data.faults.length > 0 &&
+        ` ${t('simulator.outcome.faults', { faults: data.faults.map((kind) => t(`faults.${kind}.name`)).join(', ') })}`}
     </Alert>
   )
 }
@@ -322,7 +371,11 @@ function FaultRow({ fault }: { fault: SimFault }) {
       </div>
       <div className="w-44">
         <Field label={t('simulator.faults.mode')} htmlFor={`fault-${fault.kind}`}>
-          <Select id={`fault-${fault.kind}`} value={mode} onChange={(event) => setMode(event.target.value as FaultMode)}>
+          <Select
+            id={`fault-${fault.kind}`}
+            value={mode}
+            onChange={(event) => setMode(event.target.value as FaultMode)}
+          >
             {FAULT_MODES.map((option) => (
               <option key={option} value={option}>
                 {t(`simulator.faults.modes.${option}`)}
@@ -334,14 +387,28 @@ function FaultRow({ fault }: { fault: SimFault }) {
       {slow && (
         <div className="w-28">
           <Field label={t('simulator.faults.seconds')} htmlFor={`fault-${fault.kind}-seconds`}>
-            <Input id={`fault-${fault.kind}-seconds`} type="number" min={0} max={120} value={seconds} onChange={(event) => setSeconds(event.target.value)} />
+            <Input
+              id={`fault-${fault.kind}-seconds`}
+              type="number"
+              min={0}
+              max={120}
+              value={seconds}
+              onChange={(event) => setSeconds(event.target.value)}
+            />
           </Field>
         </div>
       )}
       {fault.kind === 'duplicate' && (
         <div className="w-28">
           <Field label={t('simulator.faults.copies')} htmlFor="fault-duplicate-copies">
-            <Input id="fault-duplicate-copies" type="number" min={2} max={20} value={copies} onChange={(event) => setCopies(event.target.value)} />
+            <Input
+              id="fault-duplicate-copies"
+              type="number"
+              min={2}
+              max={20}
+              value={copies}
+              onChange={(event) => setCopies(event.target.value)}
+            />
           </Field>
         </div>
       )}
@@ -373,17 +440,29 @@ function Transfers() {
         <DataTable label={t('simulator.transfers.title')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
-              <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('simulator.transfers.acceptedAt')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.transfers.payee')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.transfers.channel')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.transfers.status')}</th>
-              <th scope="col" className="py-2 pr-6 text-right font-medium">{t('simulator.transfers.amount')}</th>
+              <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                {t('simulator.transfers.acceptedAt')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.transfers.payee')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.transfers.channel')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.transfers.status')}
+              </th>
+              <th scope="col" className="py-2 pr-6 text-right font-medium">
+                {t('simulator.transfers.amount')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
             {items.map((transfer) => (
               <tr key={transfer.id}>
-                <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600"><DateTime value={transfer.acceptedAt} /></td>
+                <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600">
+                  <DateTime value={transfer.acceptedAt} />
+                </td>
                 <td className="py-2.5 pr-4">
                   <div>{transfer.creditorMaskedName ?? t('simulator.transfers.unresolved')}</div>
                   <div className="text-xs text-neutral-500">{`${keyTypeName(t, transfer.keyType)} · ${transfer.keyValue}`}</div>
@@ -392,13 +471,19 @@ function Transfers() {
                 <td className="py-2.5 pr-4">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge>{t(`simulator.transferStatuses.${transfer.status}`)}</Badge>
-                    {transfer.reason !== null && <span className="text-xs text-neutral-500">{t(`paymentReasons.${transfer.reason}`)}</span>}
+                    {transfer.reason !== null && (
+                      <span className="text-xs text-neutral-500">{t(`paymentReasons.${transfer.reason}`)}</span>
+                    )}
                     {transfer.faults.length > 0 && (
-                      <span className="text-xs text-amber-700">{transfer.faults.map((kind) => t(`faults.${kind}.name`)).join(', ')}</span>
+                      <span className="text-xs text-amber-700">
+                        {transfer.faults.map((kind) => t(`faults.${kind}.name`)).join(', ')}
+                      </span>
                     )}
                   </div>
                 </td>
-                <td className="py-2.5 pr-6 text-right tabular-nums">{money(t, i18n.language, transfer.amount, transfer.currency)}</td>
+                <td className="py-2.5 pr-6 text-right tabular-nums">
+                  {money(t, i18n.language, transfer.amount, transfer.currency)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -421,7 +506,10 @@ function Positions() {
         ) : (
           <ul className="divide-y divide-neutral-100 text-sm">
             {items.map((position) => (
-              <li key={`${position.participantId}/${position.currency}`} className="flex items-center justify-between gap-3 py-2">
+              <li
+                key={`${position.participantId}/${position.currency}`}
+                className="flex items-center justify-between gap-3 py-2"
+              >
                 <span className="min-w-0">
                   <span className="block truncate">{position.participantName}</span>
                   <span className="font-mono text-xs text-neutral-500">{position.participantId}</span>
@@ -459,13 +547,17 @@ function Returns() {
             {items.map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0">
-                  <span className="block"><DateTime value={item.receivedAt} /></span>
+                  <span className="block">
+                    <DateTime value={item.receivedAt} />
+                  </span>
                   <span className="text-xs text-neutral-500">
                     {t(`simulator.returnStatuses.${item.status}`)}
                     {item.rejectionReason !== null && ` · ${t(`paymentReasons.${item.rejectionReason}`)}`}
                   </span>
                 </span>
-                <span className="tabular-nums">{money(t, i18n.language, item.amount, item.currency === '' ? 'COP' : item.currency)}</span>
+                <span className="tabular-nums">
+                  {money(t, i18n.language, item.amount, item.currency === '' ? 'COP' : item.currency)}
+                </span>
               </li>
             ))}
           </ul>
@@ -486,7 +578,9 @@ function Directory() {
       <CardBody className="flex flex-col gap-4">
         <div className="flex flex-wrap gap-2">
           {(participants.data?.items ?? []).map((participant) => (
-            <Badge key={participant.id}>{t('simulator.directory.participant', { name: participant.name, id: participant.id })}</Badge>
+            <Badge key={participant.id}>
+              {t('simulator.directory.participant', { name: participant.name, id: participant.id })}
+            </Badge>
           ))}
         </div>
         {keys.length === 0 ? (
@@ -499,7 +593,9 @@ function Directory() {
                   <span className="block font-medium">{key.maskedName}</span>
                   <span className="font-mono text-xs break-all text-neutral-600">{`${keyTypeName(t, key.type)} · ${key.value}`}</span>
                 </span>
-                <span className="text-xs text-neutral-500">{t('simulator.directory.participant', { name: key.participantName ?? '', id: key.participantId })}</span>
+                <span className="text-xs text-neutral-500">
+                  {t('simulator.directory.participant', { name: key.participantName ?? '', id: key.participantId })}
+                </span>
               </li>
             ))}
           </ul>

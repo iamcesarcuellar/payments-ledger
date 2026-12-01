@@ -36,23 +36,32 @@ class ReportsPropertyTest {
     record Ledger(List<long[]> entries, List<Long> payments, double from, double split, double to) {
         @Override
         public String toString() {
-            return entries.size() + " entries " + entries.stream().map(entry -> entry[0] + "→" + entry[1] + ":" + entry[2]
-                    + "+" + entry[3] + "s").toList() + ", payments " + payments + ", period at " + from + "/" + split + "/"
+            return entries.size() + " entries "
+                    + entries.stream()
+                            .map(entry -> entry[0] + "→" + entry[1] + ":" + entry[2] + "+" + entry[3] + "s")
+                            .toList()
+                    + ", payments " + payments + ", period at " + from + "/" + split + "/"
                     + to + " of the ledger's time";
         }
     }
 
     @Test
     void theTrialBalanceStatementsAndSettlementTieForAnyLedgerAndAnyPeriod() {
-        Property.of("reports of a ledger", ReportsPropertyTest::ledger).cases(5, 30).check(ReportsPropertyTest::run);
+        Property.of("reports of a ledger", ReportsPropertyTest::ledger)
+                .cases(5, 30)
+                .check(ReportsPropertyTest::run);
     }
 
     private static Ledger ledger(SplittableRandom random) {
         List<long[]> entries = new ArrayList<>();
         int count = 8 + random.nextInt(14);
         for (int index = 0; index < count; index++) {
-            entries.add(new long[] {random.nextInt(5), random.nextInt(5), Property.between(random, 1L, 900_000L),
-                    Property.pick(random, List.of(1L, 7L, 60L, 900L, 3600L, 10_800L))});
+            entries.add(new long[] {
+                random.nextInt(5),
+                random.nextInt(5),
+                Property.between(random, 1L, 900_000L),
+                Property.pick(random, List.of(1L, 7L, 60L, 900L, 3600L, 10_800L))
+            });
         }
         List<Long> payments = new ArrayList<>();
         for (int index = random.nextInt(4); index > 0; index--) {
@@ -69,8 +78,11 @@ class ReportsPropertyTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         TestOrg.Wallet merchant = organization.wallet("merchant");
-        List<UUID> accounts = List.of(organization.account("payout_bank"), organization.account("capital"),
-                organization.wallet("customer").accountId(), organization.wallet("customer").accountId(),
+        List<UUID> accounts = List.of(
+                organization.account("payout_bank"),
+                organization.account("capital"),
+                organization.wallet("customer").accountId(),
+                organization.wallet("customer").accountId(),
                 merchant.accountId());
         Map<String, Object> fee = new HashMap<>();
         fee.put("rate", 1500);
@@ -124,8 +136,13 @@ class ReportsPropertyTest {
         JsonNode first = trialBalance(api, from, split);
         JsonNode second = trialBalance(api, split, to);
         for (JsonNode report : List.of(whole, first, second)) {
-            assertThat(report.get("balanced").asBoolean()).as("balanced: " + report.get("checks")).isTrue();
-            report.get("checks").forEach(check -> assertThat(check.get("holds").asBoolean()).as(check.toString()).isTrue());
+            assertThat(report.get("balanced").asBoolean())
+                    .as("balanced: " + report.get("checks"))
+                    .isTrue();
+            report.get("checks")
+                    .forEach(check -> assertThat(check.get("holds").asBoolean())
+                            .as(check.toString())
+                            .isTrue());
         }
         Map<String, JsonNode> wholeRows = rows(whole);
         Map<String, JsonNode> firstRows = rows(first);
@@ -136,64 +153,91 @@ class ReportsPropertyTest {
             assertThat(a).as("the first half has the row " + row.getKey()).isNotNull();
             assertThat(b).as("the second half has the row " + row.getKey()).isNotNull();
             String account = "account " + row.getKey();
-            assertThat(a.get("closingBalance").asLong()).as(account + ": the first half closes where the second opens")
+            assertThat(a.get("closingBalance").asLong())
+                    .as(account + ": the first half closes where the second opens")
                     .isEqualTo(b.get("openingBalance").asLong());
-            assertThat(row.getValue().get("openingBalance").asLong()).as(account + ": opening")
+            assertThat(row.getValue().get("openingBalance").asLong())
+                    .as(account + ": opening")
                     .isEqualTo(a.get("openingBalance").asLong());
-            assertThat(row.getValue().get("closingBalance").asLong()).as(account + ": closing")
+            assertThat(row.getValue().get("closingBalance").asLong())
+                    .as(account + ": closing")
                     .isEqualTo(b.get("closingBalance").asLong());
-            assertThat(row.getValue().get("debits").asLong()).as(account + ": debits")
+            assertThat(row.getValue().get("debits").asLong())
+                    .as(account + ": debits")
                     .isEqualTo(a.get("debits").asLong() + b.get("debits").asLong());
-            assertThat(row.getValue().get("credits").asLong()).as(account + ": credits")
+            assertThat(row.getValue().get("credits").asLong())
+                    .as(account + ": credits")
                     .isEqualTo(a.get("credits").asLong() + b.get("credits").asLong());
         }
 
         for (UUID account : List.of(accounts.getFirst(), accounts.get(2), merchant.accountId())) {
             JsonNode statement = statement(api, account, from, to);
-            assertThat(statement.at("/check/holds").asBoolean()).as("the statement's equality " + statement.get("check"))
+            assertThat(statement.at("/check/holds").asBoolean())
+                    .as("the statement's equality " + statement.get("check"))
                     .isTrue();
-            assertThat(statement.at("/coverage/complete").asBoolean()).as("coverage " + statement.get("coverage")).isTrue();
-            long lines = TestApplication.jdbc().sql("""
+            assertThat(statement.at("/coverage/complete").asBoolean())
+                    .as("coverage " + statement.get("coverage"))
+                    .isTrue();
+            long lines = TestApplication.jdbc()
+                    .sql("""
                             SELECT count(*) FROM ledger.entry_lines l JOIN ledger.entries e ON e.id = l.entry_id
                             WHERE l.account_id = :account AND e.recorded_at >= :from AND e.recorded_at < :to""")
-                    .param("account", account).param("from", java.sql.Timestamp.from(from))
-                    .param("to", java.sql.Timestamp.from(to)).query(Long.class).single();
-            assertThat(statement.get("movements").asLong()).as("the statement's movements are the ledger's lines")
+                    .param("account", account)
+                    .param("from", java.sql.Timestamp.from(from))
+                    .param("to", java.sql.Timestamp.from(to))
+                    .query(Long.class)
+                    .single();
+            assertThat(statement.get("movements").asLong())
+                    .as("the statement's movements are the ledger's lines")
                     .isEqualTo(lines);
             JsonNode row = wholeRows.get(account.toString());
             if (row != null) {
-                assertThat(statement.get("closingBalance").asLong()).as("the statement closes as the trial balance")
+                assertThat(statement.get("closingBalance").asLong())
+                        .as("the statement closes as the trial balance")
                         .isEqualTo(row.get("closingBalance").asLong());
-                assertThat(statement.get("openingBalance").asLong()).isEqualTo(row.get("openingBalance").asLong());
+                assertThat(statement.get("openingBalance").asLong())
+                        .isEqualTo(row.get("openingBalance").asLong());
             }
             JsonNode before = statement(api, account, from, split);
             JsonNode after = statement(api, account, split, to);
-            assertThat(before.get("closingBalance").asLong()).as("a statement closes where the next opens")
+            assertThat(before.get("closingBalance").asLong())
+                    .as("a statement closes where the next opens")
                     .isEqualTo(after.get("openingBalance").asLong());
             String path = "/api/v1/reports/statement.csv?accountId=" + account + "&from=" + from + "&to=" + to;
             byte[] csv = api.get(path).expect(200).bytes();
-            assertThat(api.get(path).expect(200).bytes()).as("the CSV is the same every time").isEqualTo(csv);
+            assertThat(api.get(path).expect(200).bytes())
+                    .as("the CSV is the same every time")
+                    .isEqualTo(csv);
         }
 
-        JsonNode settlement = api.get("/api/v1/reports/merchant-settlement?walletId=" + merchant.id() + "&from=" + from
-                + "&to=" + to).expect(200).json();
-        assertThat(settlement.get("balanced").asBoolean()).as("the settlement " + settlement.get("checks")).isTrue();
-        assertThat(settlement.get("computedClosing").asLong()).isEqualTo(settlement.get("closingBalance").asLong());
+        JsonNode settlement = api.get(
+                        "/api/v1/reports/merchant-settlement?walletId=" + merchant.id() + "&from=" + from + "&to=" + to)
+                .expect(200)
+                .json();
+        assertThat(settlement.get("balanced").asBoolean())
+                .as("the settlement " + settlement.get("checks"))
+                .isTrue();
+        assertThat(settlement.get("computedClosing").asLong())
+                .isEqualTo(settlement.get("closingBalance").asLong());
         JsonNode merchantRow = wholeRows.get(merchant.accountId().toString());
         if (merchantRow != null) {
-            assertThat(settlement.get("closingBalance").asLong()).as("the settlement closes at the wallet's balance")
+            assertThat(settlement.get("closingBalance").asLong())
+                    .as("the settlement closes at the wallet's balance")
                     .isEqualTo(merchantRow.get("closingBalance").asLong());
         }
         Invariants.hold(organization.id);
     }
 
     private static JsonNode trialBalance(Api api, Instant from, Instant to) {
-        return api.get("/api/v1/reports/trial-balance?currency=COP&from=" + from + "&to=" + to).expect(200).json();
+        return api.get("/api/v1/reports/trial-balance?currency=COP&from=" + from + "&to=" + to)
+                .expect(200)
+                .json();
     }
 
     private static JsonNode statement(Api api, UUID account, Instant from, Instant to) {
         return api.get("/api/v1/reports/statement?accountId=" + account + "&from=" + from + "&to=" + to + "&limit=200")
-                .expect(200).json();
+                .expect(200)
+                .json();
     }
 
     private static Map<String, JsonNode> rows(JsonNode report) {

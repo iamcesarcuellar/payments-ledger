@@ -50,7 +50,9 @@ class TestBeans {
         return new BeanPostProcessor() {
             @Override
             public Object postProcessAfterInitialization(Object bean, String name) {
-                return bean instanceof DataSource dataSource && "dataSource".equals(name) ? FaultPoint.wrap(dataSource) : bean;
+                return bean instanceof DataSource dataSource && "dataSource".equals(name)
+                        ? FaultPoint.wrap(dataSource)
+                        : bean;
             }
         };
     }

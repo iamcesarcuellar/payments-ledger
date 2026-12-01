@@ -9,5 +9,4 @@ import java.util.List;
  * currency (its own posting accounts and every subgroup's). Both are empty when the caller may not see
  * balances; a group without money has no totals.
  */
-public record AccountWithBalance(AccountView account, Balance balance, List<CurrencyBalance> totals) {
-}
+public record AccountWithBalance(AccountView account, Balance balance, List<CurrencyBalance> totals) {}

@@ -8,5 +8,4 @@ import java.util.UUID;
  * A customer or a merchant, known by a reference that is unique inside the organization, with its identity
  * document once one is given.
  */
-public record HolderView(UUID id, HolderKind kind, String name, String externalReference, HolderDocument document) {
-}
+public record HolderView(UUID id, HolderKind kind, String name, String externalReference, HolderDocument document) {}

@@ -29,12 +29,14 @@ class EventProcessor {
 
     /** How a record ended: applied, a copy of one applied already, of a type the consumer does not take, or not applied. */
     enum Outcome {
-        APPLIED, DUPLICATE, IGNORED, FAILED
+        APPLIED,
+        DUPLICATE,
+        IGNORED,
+        FAILED
     }
 
     /** The outcome, and the failure when the event could not be applied. */
-    record Result(Outcome outcome, RuntimeException failure) {
-    }
+    record Result(Outcome outcome, RuntimeException failure) {}
 
     private final Inbox inbox;
     private final TransactionTemplate transactions;
@@ -44,8 +46,14 @@ class EventProcessor {
     private final ObjectProvider<Propagator> propagator;
     private final MeterRegistry meters;
 
-    EventProcessor(Inbox inbox, PlatformTransactionManager transactionManager, JsonMapper mapper, Drills drills,
-            ObjectProvider<Tracer> tracer, ObjectProvider<Propagator> propagator, MeterRegistry meters) {
+    EventProcessor(
+            Inbox inbox,
+            PlatformTransactionManager transactionManager,
+            JsonMapper mapper,
+            Drills drills,
+            ObjectProvider<Tracer> tracer,
+            ObjectProvider<Propagator> propagator,
+            MeterRegistry meters) {
         this.inbox = inbox;
         this.transactions = new TransactionTemplate(transactionManager);
         this.mapper = mapper;
@@ -67,8 +75,13 @@ class EventProcessor {
                 }
             }
             if (result.outcome() == Outcome.FAILED) {
-                log.warn("{} could not apply the record at {}-{}@{}: {}", consumer.name(), record.topic(), record.partition(),
-                        record.offset(), describe(result.failure()));
+                log.warn(
+                        "{} could not apply the record at {}-{}@{}: {}",
+                        consumer.name(),
+                        record.topic(),
+                        record.partition(),
+                        record.offset(),
+                        describe(result.failure()));
             }
             return result;
         } finally {
@@ -101,7 +114,11 @@ class EventProcessor {
             boolean first = Boolean.TRUE.equals(applied);
             count(consumer, record, first ? "applied" : "duplicate");
             if (first) {
-                log.info("{} applied {} {} of organization {}", consumer.name(), event.type(), event.id(),
+                log.info(
+                        "{} applied {} {} of organization {}",
+                        consumer.name(),
+                        event.type(),
+                        event.id(),
                         event.organizationId());
             }
             return new Result(first ? Outcome.APPLIED : Outcome.DUPLICATE, null);
@@ -129,7 +146,8 @@ class EventProcessor {
             return null;
         }
         String traceparent = header(record, "traceparent");
-        Span.Builder builder = traceparent == null ? current.spanBuilder()
+        Span.Builder builder = traceparent == null
+                ? current.spanBuilder()
                 : propagation.extract(Map.of("traceparent", traceparent), (carrier, key) -> carrier.get(key));
         String eventId = header(record, "event-id");
         return builder.name("process " + record.topic())

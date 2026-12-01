@@ -9,8 +9,7 @@ import java.time.ZoneOffset;
 /** Conversions between instants and PostgreSQL's timestamptz, and nullable numbers. */
 final class ReconciliationSql {
 
-    private ReconciliationSql() {
-    }
+    private ReconciliationSql() {}
 
     static OffsetDateTime timestamp(Instant instant) {
         return instant == null ? null : instant.atOffset(ZoneOffset.UTC);

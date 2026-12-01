@@ -27,8 +27,12 @@ public class MembershipService {
     private final ApiTokenService tokens;
     private final Clock clock;
 
-    public MembershipService(MembershipRepository memberships, OrganizationRepository organizations,
-            UserRepository users, ApiTokenService tokens, Clock clock) {
+    public MembershipService(
+            MembershipRepository memberships,
+            OrganizationRepository organizations,
+            UserRepository users,
+            ApiTokenService tokens,
+            Clock clock) {
         this.memberships = memberships;
         this.organizations = organizations;
         this.users = users;
@@ -56,7 +60,9 @@ public class MembershipService {
         }
         lock(active);
         UserEntity user = users.findByEmail(Emails.normalize(email)).orElseThrow(IdentityProblems::userNotRegistered);
-        if (memberships.findByOrganizationIdAndUserId(active.organizationId(), user.getId()).isPresent()) {
+        if (memberships
+                .findByOrganizationIdAndUserId(active.organizationId(), user.getId())
+                .isPresent()) {
             throw IdentityProblems.alreadyAMember();
         }
         Instant now = clock.instant();
@@ -102,7 +108,8 @@ public class MembershipService {
     }
 
     private MembershipEntity find(ActiveOrganization active, UUID userId) {
-        return memberships.findByOrganizationIdAndUserId(active.organizationId(), userId)
+        return memberships
+                .findByOrganizationIdAndUserId(active.organizationId(), userId)
                 .orElseThrow(IdentityProblems::memberNotFound);
     }
 

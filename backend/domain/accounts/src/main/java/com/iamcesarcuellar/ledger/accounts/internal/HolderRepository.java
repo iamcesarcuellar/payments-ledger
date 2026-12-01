@@ -86,9 +86,14 @@ public class HolderRepository {
     /** A holder from columns named with {@code prefix}: id, kind, name, reference, document type and number. */
     static HolderView read(ResultSet rs, String prefix) throws SQLException {
         String type = rs.getString(prefix + "document_type");
-        HolderDocument document = type == null ? null
+        HolderDocument document = type == null
+                ? null
                 : new HolderDocument(DocumentType.fromCode(type), rs.getString(prefix + "document_number"));
-        return new HolderView(rs.getObject(prefix + "id", UUID.class), HolderKind.fromCode(rs.getString(prefix + "kind")),
-                rs.getString(prefix + "name"), rs.getString(prefix + "external_reference"), document);
+        return new HolderView(
+                rs.getObject(prefix + "id", UUID.class),
+                HolderKind.fromCode(rs.getString(prefix + "kind")),
+                rs.getString(prefix + "name"),
+                rs.getString(prefix + "external_reference"),
+                document);
     }
 }

@@ -48,9 +48,11 @@ class SealsEndpoint {
         if (!"verify".equals(action)) {
             throw new IllegalArgumentException("Read verify/all or verify/<organization>");
         }
-        List<Verification> results = "all".equals(target) ? seals.verifyAll() : List.of(seals.verify(UUID.fromString(target)));
+        List<Verification> results =
+                "all".equals(target) ? seals.verifyAll() : List.of(seals.verify(UUID.fromString(target)));
         long broken = results.stream().filter(result -> !result.intact()).count();
-        long warnings = results.stream().mapToLong(result -> result.warnings().size()).sum();
+        long warnings =
+                results.stream().mapToLong(result -> result.warnings().size()).sum();
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("ok", broken == 0);
         answer.put("organizations", results.size());
@@ -58,10 +60,17 @@ class SealsEndpoint {
         answer.put("seals", results.stream().mapToLong(Verification::seals).sum());
         answer.put("entries", results.stream().mapToLong(Verification::entries).sum());
         answer.put("warnings", warnings);
-        answer.put("waitingEntries", results.stream().mapToLong(result -> result.waiting().entries()).sum());
+        answer.put(
+                "waitingEntries",
+                results.stream().mapToLong(result -> result.waiting().entries()).sum());
         // Of every organization, only those that need a look; of one organization, its result whatever it is.
-        answer.put("results", results.stream()
-                .filter(result -> !"all".equals(target) || !result.intact() || !result.warnings().isEmpty()).toList());
+        answer.put(
+                "results",
+                results.stream()
+                        .filter(result -> !"all".equals(target)
+                                || !result.intact()
+                                || !result.warnings().isEmpty())
+                        .toList());
         return answer;
     }
 }

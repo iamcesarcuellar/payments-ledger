@@ -24,7 +24,11 @@ export async function signIn(page: Page, person: Person, organization = 'Demo Ma
 }
 
 /** A new page of its own, signed in as that person: another person, or the same one in another tab. */
-export async function personPage(browser: Browser, person: Person, organization = 'Demo Marketplace SAS'): Promise<Page> {
+export async function personPage(
+  browser: Browser,
+  person: Person,
+  organization = 'Demo Marketplace SAS',
+): Promise<Page> {
   const page = await (await browser.newContext()).newPage()
   await signIn(page, person, organization)
   return page
@@ -105,17 +109,43 @@ export async function write(
 /** A manual hold of a new funded wallet of the organization, active; answers its identifier. */
 export async function activeHold(page: Page, organization: string): Promise<string> {
   const reference = unique('HOLD')
-  const wallet = await write(page, '/wallets', { holder: { kind: 'customer', externalReference: reference,
-    name: `Synthetic ${reference}` }, currency: 'COP' }, organization)
+  const wallet = await write(
+    page,
+    '/wallets',
+    { holder: { kind: 'customer', externalReference: reference, name: `Synthetic ${reference}` }, currency: 'COP' },
+    organization,
+  )
   const account = (wallet.account as { id: string }).id
   const accounts = await page.request.get('/api/v1/accounts', { headers: { 'Organization-Id': organization } })
-  const capital = ((await accounts.json()) as { items: { id: string; purpose: string | null; currency: string }[] }).items
-    .find((item) => item.purpose === 'payout_bank' && item.currency === 'COP')
-  await write(page, '/entries', { description: 'Synthetic funding', lines: [
-    { accountId: capital?.id, side: 'debit', amount: 100_000, currency: 'COP' },
-    { accountId: account, side: 'credit', amount: 100_000, currency: 'COP' }] }, organization, unique('fund'))
-  const hold = await write(page, '/holds', { accountId: account, amount: 10_000, currency: 'COP',
-    description: `Synthetic hold ${reference}`, expiresIn: 3_600 }, organization, unique('hold'))
+  const capital = (
+    (await accounts.json()) as { items: { id: string; purpose: string | null; currency: string }[] }
+  ).items.find((item) => item.purpose === 'payout_bank' && item.currency === 'COP')
+  await write(
+    page,
+    '/entries',
+    {
+      description: 'Synthetic funding',
+      lines: [
+        { accountId: capital?.id, side: 'debit', amount: 100_000, currency: 'COP' },
+        { accountId: account, side: 'credit', amount: 100_000, currency: 'COP' },
+      ],
+    },
+    organization,
+    unique('fund'),
+  )
+  const hold = await write(
+    page,
+    '/holds',
+    {
+      accountId: account,
+      amount: 10_000,
+      currency: 'COP',
+      description: `Synthetic hold ${reference}`,
+      expiresIn: 3_600,
+    },
+    organization,
+    unique('hold'),
+  )
   return hold.id as string
 }
 
@@ -125,10 +155,20 @@ export async function activeHold(page: Page, organization: string): Promise<stri
  */
 export async function customAccount(page: Page, organization: string): Promise<string> {
   const accounts = await page.request.get('/api/v1/accounts', { headers: { 'Organization-Id': organization } })
-  const group = ((await accounts.json()) as { items: { id: string; code: string }[] }).items.find((item) => item.code === '5000')
-  const code = `5000.C${unique('').replace(/[^A-Za-z0-9]/g, '').slice(-10).toUpperCase()}`
-  await write(page, '/accounts', { parentId: group?.id, code, name: 'Synthetic costs', kind: 'posting', currency: 'COP' },
-    organization, unique('account'))
+  const group = ((await accounts.json()) as { items: { id: string; code: string }[] }).items.find(
+    (item) => item.code === '5000',
+  )
+  const code = `5000.C${unique('')
+    .replace(/[^A-Za-z0-9]/g, '')
+    .slice(-10)
+    .toUpperCase()}`
+  await write(
+    page,
+    '/accounts',
+    { parentId: group?.id, code, name: 'Synthetic costs', kind: 'posting', currency: 'COP' },
+    organization,
+    unique('account'),
+  )
   return code
 }
 

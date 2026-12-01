@@ -27,8 +27,15 @@ public class AccountOpener {
     public void open(NewAccount account, Instant now) {
         accounts.insert(account, now);
         if (account.kind() == AccountKind.POSTING) {
-            events.publishEvent(new PostingAccountOpened(account.organizationId(), account.id(), account.parentId(),
-                    account.currency(), account.origin(), account.type().normalSide(), account.balanceConstraint(), now));
+            events.publishEvent(new PostingAccountOpened(
+                    account.organizationId(),
+                    account.id(),
+                    account.parentId(),
+                    account.currency(),
+                    account.origin(),
+                    account.type().normalSide(),
+                    account.balanceConstraint(),
+                    now));
         }
     }
 }

@@ -50,13 +50,11 @@ public class ChargeRepository {
             ORDER BY l.payment_id, l.line_no""";
 
     /** A row of the withholding summary: one rule at one rate, over a merchant's payments of a year. */
-    public record SummaryLine(UUID ruleId, WithholdingTax tax, String concept, int rate, long payments, long base,
-            long withheld) {
-    }
+    public record SummaryLine(
+            UUID ruleId, WithholdingTax tax, String concept, int rate, long payments, long base, long withheld) {}
 
     /** The payments of a merchant's year that had a withholding, counted, and their amounts added up. */
-    record SummaryTotals(long payments, long base) {
-    }
+    record SummaryTotals(long payments, long base) {}
 
     private final JdbcClient jdbc;
     private final NamedParameterJdbcTemplate batches;
@@ -89,27 +87,37 @@ public class ChargeRepository {
         if (set.charges().isEmpty()) {
             return;
         }
-        batches.batchUpdate("""
+        batches.batchUpdate(
+                """
                         INSERT INTO pricing.payment_charge_lines (payment_id, line_no, organization_id, charge_count, concept,
                             base, rate, calculated_amount, amount, fee_tariff_id, vat_rate_id, withholding_version_id,
                             withholding_rule_id)
                         VALUES (:paymentId, :number, :organizationId, :count, :concept, :base, :rate, :calculated, :amount,
                             :feeId, :vatId, :withholdingId, :ruleId)""",
-                set.charges().stream().map(charge -> new MapSqlParameterSource()
-                        .addValue("paymentId", set.paymentId())
-                        .addValue("number", charge.number())
-                        .addValue("organizationId", set.organizationId())
-                        .addValue("count", set.charges().size())
-                        .addValue("concept", charge.concept().code())
-                        .addValue("base", charge.base())
-                        .addValue("rate", charge.rate())
-                        .addValue("calculated", charge.calculatedAmount())
-                        .addValue("amount", charge.amount())
-                        .addValue("feeId", charge.concept() == ChargeConcept.FEE ? charge.versionId() : null, Types.OTHER)
-                        .addValue("vatId", charge.concept() == ChargeConcept.VAT ? charge.versionId() : null, Types.OTHER)
-                        .addValue("withholdingId", charge.concept() == ChargeConcept.WITHHOLDING ? charge.versionId() : null,
-                                Types.OTHER)
-                        .addValue("ruleId", charge.ruleId(), Types.OTHER))
+                set.charges().stream()
+                        .map(charge -> new MapSqlParameterSource()
+                                .addValue("paymentId", set.paymentId())
+                                .addValue("number", charge.number())
+                                .addValue("organizationId", set.organizationId())
+                                .addValue("count", set.charges().size())
+                                .addValue("concept", charge.concept().code())
+                                .addValue("base", charge.base())
+                                .addValue("rate", charge.rate())
+                                .addValue("calculated", charge.calculatedAmount())
+                                .addValue("amount", charge.amount())
+                                .addValue(
+                                        "feeId",
+                                        charge.concept() == ChargeConcept.FEE ? charge.versionId() : null,
+                                        Types.OTHER)
+                                .addValue(
+                                        "vatId",
+                                        charge.concept() == ChargeConcept.VAT ? charge.versionId() : null,
+                                        Types.OTHER)
+                                .addValue(
+                                        "withholdingId",
+                                        charge.concept() == ChargeConcept.WITHHOLDING ? charge.versionId() : null,
+                                        Types.OTHER)
+                                .addValue("ruleId", charge.ruleId(), Types.OTHER))
                         .toArray(MapSqlParameterSource[]::new));
     }
 
@@ -123,7 +131,8 @@ public class ChargeRepository {
 
     /** Locks the payment's charges until the transaction ends: the first step of undoing them. */
     Optional<ChargeSet> lock(UUID organizationId, UUID paymentId) {
-        return Optional.ofNullable(find(organizationId, List.of(paymentId), " FOR UPDATE").get(paymentId));
+        return Optional.ofNullable(
+                find(organizationId, List.of(paymentId), " FOR UPDATE").get(paymentId));
     }
 
     /** Marks locked charges undone, once; the database refuses undoing them again. */
@@ -157,14 +166,27 @@ public class ChargeRepository {
         Map<UUID, List<Charge>> lines = new HashMap<>();
         jdbc.sql(LINES)
                 .param("ids", headers.stream().map(ChargeSet::paymentId).toList())
-                .query((RowCallbackHandler) rs -> lines
-                        .computeIfAbsent(rs.getObject("payment_id", UUID.class), id -> new ArrayList<>())
-                        .add(charge(rs)));
+                .query((RowCallbackHandler)
+                        rs -> lines.computeIfAbsent(rs.getObject("payment_id", UUID.class), id -> new ArrayList<>())
+                                .add(charge(rs)));
         for (ChargeSet header : headers) {
-            found.put(header.paymentId(), new ChargeSet(header.paymentId(), header.organizationId(), header.walletId(),
-                    header.holderKind(), header.rail(), header.amount(), header.currency(), header.net(),
-                    header.creditedAt(), header.releaseDelay(), header.releaseVersionId(),
-                    lines.getOrDefault(header.paymentId(), List.of()), header.undoneAt(), header.undoneBy()));
+            found.put(
+                    header.paymentId(),
+                    new ChargeSet(
+                            header.paymentId(),
+                            header.organizationId(),
+                            header.walletId(),
+                            header.holderKind(),
+                            header.rail(),
+                            header.amount(),
+                            header.currency(),
+                            header.net(),
+                            header.creditedAt(),
+                            header.releaseDelay(),
+                            header.releaseVersionId(),
+                            lines.getOrDefault(header.paymentId(), List.of()),
+                            header.undoneAt(),
+                            header.undoneBy()));
         }
         return found;
     }
@@ -189,9 +211,14 @@ public class ChargeRepository {
                 .param("walletId", walletId)
                 .param("from", PricingSql.timestamp(from))
                 .param("to", PricingSql.timestamp(to))
-                .query((rs, row) -> new SummaryLine(rs.getObject("withholding_rule_id", UUID.class),
-                        WithholdingTax.fromCode(rs.getString("tax")), rs.getString("name"), rs.getInt("rate"),
-                        rs.getLong("payments"), rs.getLong("base"), rs.getLong("withheld")))
+                .query((rs, row) -> new SummaryLine(
+                        rs.getObject("withholding_rule_id", UUID.class),
+                        WithholdingTax.fromCode(rs.getString("tax")),
+                        rs.getString("name"),
+                        rs.getInt("rate"),
+                        rs.getLong("payments"),
+                        rs.getLong("base"),
+                        rs.getLong("withheld")))
                 .list();
     }
 
@@ -213,12 +240,21 @@ public class ChargeRepository {
     }
 
     private static ChargeSet header(ResultSet rs) throws SQLException {
-        return new ChargeSet(rs.getObject("payment_id", UUID.class), rs.getObject("organization_id", UUID.class),
-                rs.getObject("wallet_id", UUID.class), HolderKind.fromCode(rs.getString("holder_kind")),
-                Rail.fromCode(rs.getString("rail")), rs.getLong("amount"), rs.getString("currency"),
-                rs.getLong("net_amount"), PricingSql.instant(rs, "credited_at"),
-                Duration.ofSeconds(rs.getInt("release_delay_seconds")), rs.getObject("release_delay_id", UUID.class),
-                List.of(), PricingSql.instant(rs, "undone_at"), rs.getObject("undone_by", UUID.class));
+        return new ChargeSet(
+                rs.getObject("payment_id", UUID.class),
+                rs.getObject("organization_id", UUID.class),
+                rs.getObject("wallet_id", UUID.class),
+                HolderKind.fromCode(rs.getString("holder_kind")),
+                Rail.fromCode(rs.getString("rail")),
+                rs.getLong("amount"),
+                rs.getString("currency"),
+                rs.getLong("net_amount"),
+                PricingSql.instant(rs, "credited_at"),
+                Duration.ofSeconds(rs.getInt("release_delay_seconds")),
+                rs.getObject("release_delay_id", UUID.class),
+                List.of(),
+                PricingSql.instant(rs, "undone_at"),
+                rs.getObject("undone_by", UUID.class));
     }
 
     private static Charge charge(ResultSet rs) throws SQLException {
@@ -230,10 +266,19 @@ public class ChargeRepository {
             case WITHHOLDING -> rs.getObject("withholding_version_id", UUID.class);
         };
         boolean fee = concept == ChargeConcept.FEE;
-        return new Charge(rs.getInt("line_no"), concept, tax == null ? null : WithholdingTax.fromCode(tax),
-                rs.getString("rule_name"), rs.getLong("base"), rs.getInt("rate"),
-                fee ? PricingSql.longValue(rs, "fixed_amount") : null, fee ? PricingSql.longValue(rs, "minimum_amount") : null,
-                fee ? PricingSql.longValue(rs, "maximum_amount") : null, rs.getLong("calculated_amount"),
-                rs.getLong("amount"), versionId, rs.getObject("withholding_rule_id", UUID.class));
+        return new Charge(
+                rs.getInt("line_no"),
+                concept,
+                tax == null ? null : WithholdingTax.fromCode(tax),
+                rs.getString("rule_name"),
+                rs.getLong("base"),
+                rs.getInt("rate"),
+                fee ? PricingSql.longValue(rs, "fixed_amount") : null,
+                fee ? PricingSql.longValue(rs, "minimum_amount") : null,
+                fee ? PricingSql.longValue(rs, "maximum_amount") : null,
+                rs.getLong("calculated_amount"),
+                rs.getLong("amount"),
+                versionId,
+                rs.getObject("withholding_rule_id", UUID.class));
     }
 }

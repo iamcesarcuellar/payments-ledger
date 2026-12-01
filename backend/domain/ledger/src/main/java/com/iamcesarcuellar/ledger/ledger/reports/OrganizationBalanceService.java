@@ -34,41 +34,66 @@ import org.springframework.transaction.annotation.Transactional;
 public class OrganizationBalanceService {
 
     /** One line of the position: its purpose, its balance on its normal side, and, for wallets, held and available. */
-    public record PositionLine(AccountPurpose purpose, long balance, Long held, Long available, List<UUID> accountIds,
-            UUID groupId, int accounts) {
-    }
+    public record PositionLine(
+            AccountPurpose purpose,
+            long balance,
+            Long held,
+            Long available,
+            List<UUID> accountIds,
+            UUID groupId,
+            int accounts) {}
 
     /** Assets = liabilities + equity + income - expenses, each class's balance on its normal side. */
-    public record Equation(long assets, long liabilities, long equity, long income, long expenses, long left, long right,
-            boolean holds) {
-    }
+    public record Equation(
+            long assets,
+            long liabilities,
+            long equity,
+            long income,
+            long expenses,
+            long left,
+            long right,
+            boolean holds) {}
 
     /**
      * What is owed to customers (wallets of customers and merchants, payouts in transit, payments and payouts to return and
      * unidentified funds) against what there is to pay it (the rail and the bank), and the difference: what there is minus
      * what is owed. An indicator of this product, not a rule of any authority.
      */
-    public record CustomerFunds(long customerWallets, long merchantWallets, long payoutsInTransit,
-            long incomingPaymentsToReturn, long payoutsToReturn, long unidentifiedRailFunds, long owed, long railClearing,
-            long payoutBank, long available, long difference) {
-    }
+    public record CustomerFunds(
+            long customerWallets,
+            long merchantWallets,
+            long payoutsInTransit,
+            long incomingPaymentsToReturn,
+            long payoutsToReturn,
+            long unidentifiedRailFunds,
+            long owed,
+            long railClearing,
+            long payoutBank,
+            long available,
+            long difference) {}
 
-    public record CurrencyBalance(String currency, List<PositionLine> position, Equation equation,
-            CustomerFunds customerFunds) {
-    }
+    public record CurrencyBalance(
+            String currency, List<PositionLine> position, Equation equation, CustomerFunds customerFunds) {}
 
-    public record OrganizationBalance(UUID organizationId, Instant asOf, List<CurrencyBalance> currencies) {
-    }
+    public record OrganizationBalance(UUID organizationId, Instant asOf, List<CurrencyBalance> currencies) {}
 
     /** The purposes the position shows, in its order: posting accounts by purpose, or groups by purpose. */
-    private static final List<AccountPurpose> POSITION = List.of(AccountPurpose.RAIL_CLEARING, AccountPurpose.PAYOUT_BANK,
-            AccountPurpose.CUSTOMER_WALLETS, AccountPurpose.MERCHANT_WALLETS, AccountPurpose.PAYOUTS_IN_TRANSIT,
-            AccountPurpose.VAT_PAYABLE, AccountPurpose.WITHHOLDINGS_PAYABLE, AccountPurpose.INCOMING_PAYMENTS_TO_RETURN,
-            AccountPurpose.PAYOUTS_TO_RETURN, AccountPurpose.UNIDENTIFIED_RAIL_FUNDS, AccountPurpose.EQUITY,
-            AccountPurpose.INCOME, AccountPurpose.EXPENSES);
+    private static final List<AccountPurpose> POSITION = List.of(
+            AccountPurpose.RAIL_CLEARING,
+            AccountPurpose.PAYOUT_BANK,
+            AccountPurpose.CUSTOMER_WALLETS,
+            AccountPurpose.MERCHANT_WALLETS,
+            AccountPurpose.PAYOUTS_IN_TRANSIT,
+            AccountPurpose.VAT_PAYABLE,
+            AccountPurpose.WITHHOLDINGS_PAYABLE,
+            AccountPurpose.INCOMING_PAYMENTS_TO_RETURN,
+            AccountPurpose.PAYOUTS_TO_RETURN,
+            AccountPurpose.UNIDENTIFIED_RAIL_FUNDS,
+            AccountPurpose.EQUITY,
+            AccountPurpose.INCOME,
+            AccountPurpose.EXPENSES);
 
-    private record Figures(long balance, long held) {
-    }
+    private record Figures(long balance, long held) {}
 
     private final JdbcClient jdbc;
     private final AccountDirectory accounts;
@@ -88,7 +113,9 @@ public class OrganizationBalanceService {
         List<String> currencies = jdbc.sql("""
                         SELECT DISTINCT currency FROM ledger.balances WHERE organization_id = :organizationId
                         ORDER BY currency""")
-                .param("organizationId", active.organizationId()).query(String.class).list();
+                .param("organizationId", active.organizationId())
+                .query(String.class)
+                .list();
         List<CurrencyBalance> result = new ArrayList<>();
         for (String currency : currencies) {
             result.add(currency(accounts.chart(active.organizationId(), currency), figures, currency));
@@ -148,8 +175,14 @@ public class OrganizationBalanceService {
             boolean wallets = purpose == AccountPurpose.CUSTOMER_WALLETS || purpose == AccountPurpose.MERCHANT_WALLETS;
             long held = sum == null ? 0 : sum[1];
             List<UUID> ids = groups.containsKey(purpose) ? List.of() : idsByPurpose.getOrDefault(purpose, List.of());
-            position.add(new PositionLine(purpose, balance, wallets ? held : null, wallets ? balance - held : null, ids,
-                    groups.get(purpose), sum == null ? 0 : (int) sum[2]));
+            position.add(new PositionLine(
+                    purpose,
+                    balance,
+                    wallets ? held : null,
+                    wallets ? balance - held : null,
+                    ids,
+                    groups.get(purpose),
+                    sum == null ? 0 : (int) sum[2]));
         }
         long assets = classes.get(AccountType.ASSET);
         long liabilities = classes.get(AccountType.LIABILITY);
@@ -167,8 +200,18 @@ public class OrganizationBalanceService {
         long owed = customerWallets + merchantWallets + inTransit + paymentsToReturn + payoutsToReturn + unidentified;
         long rail = of(byPurpose, AccountPurpose.RAIL_CLEARING);
         long bank = of(byPurpose, AccountPurpose.PAYOUT_BANK);
-        CustomerFunds funds = new CustomerFunds(customerWallets, merchantWallets, inTransit, paymentsToReturn,
-                payoutsToReturn, unidentified, owed, rail, bank, rail + bank, rail + bank - owed);
+        CustomerFunds funds = new CustomerFunds(
+                customerWallets,
+                merchantWallets,
+                inTransit,
+                paymentsToReturn,
+                payoutsToReturn,
+                unidentified,
+                owed,
+                rail,
+                bank,
+                rail + bank,
+                rail + bank - owed);
         return new CurrencyBalance(currency, position, equation, funds);
     }
 
@@ -193,8 +236,8 @@ public class OrganizationBalanceService {
                             WHERE x.organization_id = :organizationId GROUP BY d.account_id) p ON p.account_id = b.account_id
                         WHERE b.organization_id = :organizationId""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> figures.put(rs.getObject("account_id", UUID.class),
-                        new Figures(rs.getLong("balance"), rs.getLong("held"))))
+                .query((rs, row) -> figures.put(
+                        rs.getObject("account_id", UUID.class), new Figures(rs.getLong("balance"), rs.getLong("held"))))
                 .list();
         return figures;
     }

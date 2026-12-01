@@ -29,13 +29,24 @@ public class ReturnRepository {
 
     private static final RowMapper<PaymentReturn> MAPPER = (rs, row) -> {
         String rejection = rs.getString("rejection_reason");
-        return new PaymentReturn(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
-                rs.getObject("payment_id", UUID.class), PaymentStatus.fromCode(rs.getString("from_status")),
-                rs.getLong("amount"), rs.getString("currency"), ReturnReason.fromCode(rs.getString("reason")),
-                ReturnStatus.fromCode(rs.getString("status")), rejection == null ? null : StatusReason.fromCode(rejection),
-                rs.getString("rail_message_id"), rs.getString("request_key"), rs.getObject("requested_by", UUID.class),
-                PaymentsSql.instant(rs, "requested_at"), PaymentsSql.instant(rs, "resolved_at"),
-                rs.getObject("hold_id", UUID.class), rs.getObject("entry_id", UUID.class), rs.getLong("charges_amount"),
+        return new PaymentReturn(
+                rs.getObject("id", UUID.class),
+                rs.getObject("organization_id", UUID.class),
+                rs.getObject("payment_id", UUID.class),
+                PaymentStatus.fromCode(rs.getString("from_status")),
+                rs.getLong("amount"),
+                rs.getString("currency"),
+                ReturnReason.fromCode(rs.getString("reason")),
+                ReturnStatus.fromCode(rs.getString("status")),
+                rejection == null ? null : StatusReason.fromCode(rejection),
+                rs.getString("rail_message_id"),
+                rs.getString("request_key"),
+                rs.getObject("requested_by", UUID.class),
+                PaymentsSql.instant(rs, "requested_at"),
+                PaymentsSql.instant(rs, "resolved_at"),
+                rs.getObject("hold_id", UUID.class),
+                rs.getObject("entry_id", UUID.class),
+                rs.getLong("charges_amount"),
                 rs.getObject("charges_entry_id", UUID.class));
     };
 
@@ -135,7 +146,8 @@ public class ReturnRepository {
 
     /** Returns asked for before {@code before} and still waiting for the rail, oldest first. */
     public List<PaymentReturn> pending(Instant before, int limit) {
-        return jdbc.sql(SELECT + "WHERE status = 'pending' AND requested_at < :before ORDER BY requested_at LIMIT :limit")
+        return jdbc.sql(SELECT
+                        + "WHERE status = 'pending' AND requested_at < :before ORDER BY requested_at LIMIT :limit")
                 .param("before", PaymentsSql.timestamp(before))
                 .param("limit", limit)
                 .query(MAPPER)

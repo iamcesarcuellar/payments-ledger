@@ -27,8 +27,18 @@ import org.junit.platform.launcher.TestPlan;
  */
 public class RunSummary implements TestExecutionListener {
 
-    private static final List<String> SETS = List.of("unit", "guarantees", "properties", "concurrency", "edge-cases",
-            "contracts", "iso20022", "stack", "stack-chaos", "stack-away", "stack-last");
+    private static final List<String> SETS = List.of(
+            "unit",
+            "guarantees",
+            "properties",
+            "concurrency",
+            "edge-cases",
+            "contracts",
+            "iso20022",
+            "stack",
+            "stack-chaos",
+            "stack-away",
+            "stack-last");
 
     private final AtomicLong passed = new AtomicLong();
     private final AtomicLong failed = new AtomicLong();
@@ -81,16 +91,21 @@ public class RunSummary implements TestExecutionListener {
                 sets.append(sets.isEmpty() ? "" : ", ").append(set).append(' ').append(count.get());
             }
         }
-        lines.add("  tests: " + total + " run, " + passed.get() + " passed, " + failed.get() + " failed, " + aborted.get()
-                + " aborted, " + skipped.get() + " skipped" + (sets.isEmpty() ? "" : " (" + sets + ")"));
+        lines.add(
+                "  tests: " + total + " run, " + passed.get() + " passed, " + failed.get() + " failed, " + aborted.get()
+                        + " aborted, " + skipped.get() + " skipped" + (sets.isEmpty() ? "" : " (" + sets + ")"));
         if (RunCounters.guaranteeCases() > 0 || RunCounters.tableCases() > 0) {
             lines.add("  guarantees: " + RunCounters.guaranteeCases() + " violations tried one by one, "
                     + RunCounters.tableCases() + " by table (required columns, primary keys, simple foreign keys)");
         }
         Map<String, RunCounters.PropertyCount> properties = RunCounters.properties();
         if (!properties.isEmpty()) {
-            long cases = properties.values().stream().mapToLong(RunCounters.PropertyCount::cases).sum();
-            long invalid = properties.values().stream().mapToLong(RunCounters.PropertyCount::invalid).sum();
+            long cases = properties.values().stream()
+                    .mapToLong(RunCounters.PropertyCount::cases)
+                    .sum();
+            long invalid = properties.values().stream()
+                    .mapToLong(RunCounters.PropertyCount::invalid)
+                    .sum();
             lines.add("  properties: " + properties.size() + " properties, " + cases + " cases generated (" + invalid
                     + " of them invalid on purpose)");
             properties.forEach((name, count) -> lines.add("    " + name + ": " + count.cases() + " cases"
@@ -98,9 +113,16 @@ public class RunSummary implements TestExecutionListener {
         }
         Map<String, RunCounters.ScenarioCount> scenarios = RunCounters.scenarios();
         if (!scenarios.isEmpty()) {
-            long operations = scenarios.values().stream().mapToLong(RunCounters.ScenarioCount::operations).sum();
-            int rounds = scenarios.values().stream().mapToInt(RunCounters.ScenarioCount::rounds).sum();
-            int threads = scenarios.values().stream().mapToInt(RunCounters.ScenarioCount::threads).max().orElse(0);
+            long operations = scenarios.values().stream()
+                    .mapToLong(RunCounters.ScenarioCount::operations)
+                    .sum();
+            int rounds = scenarios.values().stream()
+                    .mapToInt(RunCounters.ScenarioCount::rounds)
+                    .sum();
+            int threads = scenarios.values().stream()
+                    .mapToInt(RunCounters.ScenarioCount::threads)
+                    .max()
+                    .orElse(0);
             lines.add("  concurrency: " + scenarios.size() + " scenarios, " + rounds + " rounds, " + operations
                     + " operations, up to " + threads + " threads at once");
             scenarios.forEach((name, count) -> lines.add("    " + name + ": " + count.threads() + " threads, "
@@ -108,16 +130,19 @@ public class RunSummary implements TestExecutionListener {
         }
         Map<String, Long> checked = EventSchemas.checked();
         if (!checked.isEmpty()) {
-            lines.add("  events checked against their JSON Schema: " + checked.values().stream().mapToLong(Long::longValue)
-                    .sum() + ", of " + checked.size() + " types");
+            lines.add("  events checked against their JSON Schema: "
+                    + checked.values().stream().mapToLong(Long::longValue).sum() + ", of " + checked.size() + " types");
         }
         problems(lines);
         if (TestRun.needsDatabase()) {
             lines.add("  the test database counted " + databaseDeadlocks() + " deadlocks");
         }
         if (Stack.running()) {
-            lines.add("  the stack's database counted " + Stack.jdbc().sql(
-                    "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()").query(Long.class).single()
+            lines.add("  the stack's database counted "
+                    + Stack.jdbc()
+                            .sql("SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()")
+                            .query(Long.class)
+                            .single()
                     + " deadlocks");
         }
         if (!failures.isEmpty()) {
@@ -159,8 +184,10 @@ public class RunSummary implements TestExecutionListener {
             try {
                 Path marks = Path.of(System.getProperty("ledger.tests.marks", "/workspace/tests/target/stack"));
                 Files.createDirectories(marks);
-                Files.writeString(marks.resolve("problems-seen-" + ProcessHandle.current().pid() + ".txt"),
-                        String.join("\n", seen) + "\n", StandardCharsets.UTF_8);
+                Files.writeString(
+                        marks.resolve("problems-seen-" + ProcessHandle.current().pid() + ".txt"),
+                        String.join("\n", seen) + "\n",
+                        StandardCharsets.UTF_8);
             } catch (IOException unwritable) {
                 lines.add("  the problem types this run provoked could not be kept: " + unwritable.getMessage());
             }
@@ -168,7 +195,8 @@ public class RunSummary implements TestExecutionListener {
     }
 
     private static String databaseDeadlocks() {
-        try (Connection connection = TestDatabase.connect(); Statement statement = connection.createStatement();
+        try (Connection connection = TestDatabase.connect();
+                Statement statement = connection.createStatement();
                 ResultSet row = statement.executeQuery(
                         "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()")) {
             row.next();

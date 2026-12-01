@@ -17,8 +17,8 @@ public record Fault(String kind, String mode, int seconds, int copies, Instant u
     public static final String DROP_RESPONSE = "drop_response";
     public static final String DROP_CONFIRMATION = "drop_confirmation";
 
-    public static final List<String> KINDS = List.of(REJECT, SLOW_DELIVERY, SLOW_CONFIRMATION, DUPLICATE, DROP_RESPONSE,
-            DROP_CONFIRMATION);
+    public static final List<String> KINDS =
+            List.of(REJECT, SLOW_DELIVERY, SLOW_CONFIRMATION, DUPLICATE, DROP_RESPONSE, DROP_CONFIRMATION);
     public static final Set<String> MODES = Set.of("off", "next", "on");
     /** What a return can suffer: being rejected, and its answer arriving late or not at all. */
     public static final List<String> FOR_RETURNS = List.of(REJECT, SLOW_CONFIRMATION, DROP_CONFIRMATION);

@@ -50,7 +50,9 @@ function HealthView({ organization }: { organization: Organization }) {
           <>
             {invariants.isPending && <LoadingState />}
             {invariants.isError && <ErrorState of={invariants} />}
-            {invariants.data !== undefined && <InvariantsView organization={organization} invariants={invariants.data} />}
+            {invariants.data !== undefined && (
+              <InvariantsView organization={organization} invariants={invariants.data} />
+            )}
           </>
         )}
       </section>
@@ -93,7 +95,8 @@ export function HealthBadge({ state }: { state: HealthState }) {
 
 function RuleBadge({ status }: { status: InvariantStatus }) {
   const { t } = useTranslation()
-  const Icon = status === 'holds' ? CheckCircle2 : status === 'fails' ? XCircle : status === 'not_evaluable' ? Clock : CircleHelp
+  const Icon =
+    status === 'holds' ? CheckCircle2 : status === 'fails' ? XCircle : status === 'not_evaluable' ? Clock : CircleHelp
   return (
     <Badge
       className={cn(
@@ -154,13 +157,19 @@ function InvariantsView({ organization, invariants }: { organization: Organizati
                 t('health.invariants.never')
               ) : (
                 <>
-                  {t('health.invariants.lastEvaluation', { trigger: t(`invariants.triggers.${invariants.evaluation.trigger ?? 'job'}`) })}{' '}
+                  {t('health.invariants.lastEvaluation', {
+                    trigger: t(`invariants.triggers.${invariants.evaluation.trigger ?? 'job'}`),
+                  })}{' '}
                   <DateTime value={invariants.evaluation.finishedAt} />
                 </>
               )}
             </p>
             {canEvaluate && (
-              <Button variant="secondary" disabled={evaluate.isPending || running !== null} onClick={() => evaluate.mutate()}>
+              <Button
+                variant="secondary"
+                disabled={evaluate.isPending || running !== null}
+                onClick={() => evaluate.mutate()}
+              >
                 <Play className="size-4" aria-hidden />
                 {evaluate.isPending ? t('health.invariants.evaluating') : t('health.invariants.evaluate')}
               </Button>
@@ -177,9 +186,15 @@ function InvariantsView({ organization, invariants }: { organization: Organizati
         <DataTable label={t('health.invariants.rules')}>
           <thead className="border-y border-neutral-200 text-xs text-neutral-600">
             <tr>
-              <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('health.invariants.columns.rule')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('health.invariants.columns.status')}</th>
-              <th scope="col" className="py-2 pr-6 font-medium">{t('health.invariants.columns.figures')}</th>
+              <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                {t('health.invariants.columns.rule')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('health.invariants.columns.status')}
+              </th>
+              <th scope="col" className="py-2 pr-6 font-medium">
+                {t('health.invariants.columns.figures')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100 align-top">
@@ -199,10 +214,18 @@ function InvariantsView({ organization, invariants }: { organization: Organizati
           <DataTable label={t('health.invariants.failures')}>
             <thead className="border-b border-neutral-200 text-xs text-neutral-600">
               <tr>
-                <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('health.invariants.columns.rule')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('health.invariants.columns.failingSince')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('health.invariants.columns.recoveredAt')}</th>
-                <th scope="col" className="py-2 pr-6 font-medium">{t('health.invariants.columns.firstFigures')}</th>
+                <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                  {t('health.invariants.columns.rule')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('health.invariants.columns.failingSince')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('health.invariants.columns.recoveredAt')}
+                </th>
+                <th scope="col" className="py-2 pr-6 font-medium">
+                  {t('health.invariants.columns.firstFigures')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100 align-top">
@@ -210,7 +233,9 @@ function InvariantsView({ organization, invariants }: { organization: Organizati
                 <tr key={failure.id}>
                   <td className="py-2.5 pr-4 pl-6">
                     <span className="font-medium">{t(`invariants.rules.${failure.invariant}`)}</span>
-                    <span className="block text-xs text-neutral-600">{t('health.invariants.evaluations', { count: failure.evaluations })}</span>
+                    <span className="block text-xs text-neutral-600">
+                      {t('health.invariants.evaluations', { count: failure.evaluations })}
+                    </span>
                   </td>
                   <td className="py-2.5 pr-4 whitespace-nowrap">
                     <DateTime value={failure.failingSince} />
@@ -264,12 +289,18 @@ function RuleRow({ rule }: { rule: InvariantRule }) {
         <RuleBadge status={rule.status} />
         {rule.reason !== null && (
           <span className="mt-1 block max-w-xs text-xs text-amber-900">
-            {rule.reason.split(',').map((reason) => t(`invariants.reasons.${reason}`)).join(' ')}
+            {rule.reason
+              .split(',')
+              .map((reason) => t(`invariants.reasons.${reason}`))
+              .join(' ')}
           </span>
         )}
         {rule.note !== null && (
           <span className="mt-1 block max-w-xs text-xs text-neutral-600">
-            {rule.note.split(',').map((note) => t(`invariants.notes.${note}`)).join(' ')}
+            {rule.note
+              .split(',')
+              .map((note) => t(`invariants.notes.${note}`))
+              .join(' ')}
           </span>
         )}
         {rule.checkedSince !== null && (
@@ -303,7 +334,12 @@ function Measured({ at, stale }: { at: string | null; stale: boolean }) {
     return <span className="text-xs text-red-800">{t('health.neverMeasured')}</span>
   }
   return (
-    <span className={cn('inline-flex flex-wrap items-center gap-1 text-xs', stale ? 'font-medium text-red-800' : 'text-neutral-600')}>
+    <span
+      className={cn(
+        'inline-flex flex-wrap items-center gap-1 text-xs',
+        stale ? 'font-medium text-red-800' : 'text-neutral-600',
+      )}
+    >
       {stale && <Clock className="size-3.5" aria-hidden />}
       {stale ? t('health.stale') : t('health.measured')} <DateTime value={at} />
     </span>
@@ -339,13 +375,19 @@ function SystemView({ health }: { health: Health }) {
         <CardBody>
           <dl className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
             <dt className="text-neutral-600">{t('health.columns.state')}</dt>
-            <dd><HealthBadge state={health.outbox.state} /></dd>
+            <dd>
+              <HealthBadge state={health.outbox.state} />
+            </dd>
             <dt className="text-neutral-600">{t('health.outbox.pending')}</dt>
             <dd className="tabular-nums">{numbers.format(health.outbox.pending)}</dd>
             <dt className="text-neutral-600">{t('health.outbox.oldest')}</dt>
-            <dd>{health.outbox.pending === 0 ? t('health.nothingWaits') : seconds(health.outbox.oldestPendingAgeSeconds)}</dd>
+            <dd>
+              {health.outbox.pending === 0 ? t('health.nothingWaits') : seconds(health.outbox.oldestPendingAgeSeconds)}
+            </dd>
             <dt className="text-neutral-600">{t('health.columns.measured')}</dt>
-            <dd><Measured at={health.outbox.measuredAt} stale={health.outbox.stale} /></dd>
+            <dd>
+              <Measured at={health.outbox.measuredAt} stale={health.outbox.stale} />
+            </dd>
           </dl>
         </CardBody>
       </Card>
@@ -359,23 +401,41 @@ function SystemView({ health }: { health: Health }) {
           <DataTable label={t('health.consumers.title')}>
             <thead className="border-b border-neutral-200 text-xs text-neutral-600">
               <tr>
-                <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('health.consumers.consumer')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('health.columns.state')}</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">{t('health.consumers.lag')}</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">{t('health.consumers.retrying')}</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">{t('health.consumers.failed')}</th>
-                <th scope="col" className="py-2 pr-6 font-medium">{t('health.columns.measured')}</th>
+                <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                  {t('health.consumers.consumer')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('health.columns.state')}
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  {t('health.consumers.lag')}
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  {t('health.consumers.retrying')}
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  {t('health.consumers.failed')}
+                </th>
+                <th scope="col" className="py-2 pr-6 font-medium">
+                  {t('health.columns.measured')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {health.consumers.map((consumer) => (
                 <tr key={consumer.consumer}>
-                  <th scope="row" className="py-2.5 pr-4 pl-6 text-left font-normal">{t(`health.consumers.names.${consumer.consumer}`)}</th>
-                  <td className="py-2.5 pr-4"><HealthBadge state={consumer.state} /></td>
+                  <th scope="row" className="py-2.5 pr-4 pl-6 text-left font-normal">
+                    {t(`health.consumers.names.${consumer.consumer}`)}
+                  </th>
+                  <td className="py-2.5 pr-4">
+                    <HealthBadge state={consumer.state} />
+                  </td>
                   <td className="py-2.5 pr-4 text-right tabular-nums">{numbers.format(consumer.lag)}</td>
                   <td className="py-2.5 pr-4 text-right tabular-nums">{numbers.format(consumer.retrying)}</td>
                   <td className="py-2.5 pr-4 text-right tabular-nums">{numbers.format(consumer.failed)}</td>
-                  <td className="py-2.5 pr-6"><Measured at={consumer.measuredAt} stale={consumer.stale} /></td>
+                  <td className="py-2.5 pr-6">
+                    <Measured at={consumer.measuredAt} stale={consumer.stale} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -391,7 +451,9 @@ function SystemView({ health }: { health: Health }) {
                 <span className="font-medium">{t(`health.projections.names.${projection.name}`)}</span>
                 <HealthBadge state={projection.state} />
                 <span className="text-neutral-700">{t(`health.projections.statuses.${projection.status}`)}</span>
-                <span className="text-neutral-600">{t('health.projections.generation', { generation: projection.generation })}</span>
+                <span className="text-neutral-600">
+                  {t('health.projections.generation', { generation: projection.generation })}
+                </span>
               </li>
             ))}
           </ul>
@@ -407,12 +469,24 @@ function SystemView({ health }: { health: Health }) {
           <DataTable label={t('health.jobs.title')}>
             <thead className="border-b border-neutral-200 text-xs text-neutral-600">
               <tr>
-                <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('health.jobs.job')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('health.columns.state')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('health.jobs.lastSucceeded')}</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">{t('health.jobs.pending')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('health.jobs.oldest')}</th>
-                <th scope="col" className="py-2 pr-6 font-medium">{t('health.columns.measured')}</th>
+                <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                  {t('health.jobs.job')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('health.columns.state')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('health.jobs.lastSucceeded')}
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  {t('health.jobs.pending')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('health.jobs.oldest')}
+                </th>
+                <th scope="col" className="py-2 pr-6 font-medium">
+                  {t('health.columns.measured')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100 align-top">
@@ -427,12 +501,15 @@ function SystemView({ health }: { health: Health }) {
                       </span>
                     ))}
                   </th>
-                  <td className="py-2.5 pr-4"><HealthBadge state={job.state} /></td>
+                  <td className="py-2.5 pr-4">
+                    <HealthBadge state={job.state} />
+                  </td>
                   <td className="py-2.5 pr-4 whitespace-nowrap">
                     {job.lastSucceededAt === null ? t('health.jobs.notYet') : <DateTime value={job.lastSucceededAt} />}
                     {job.lastFailedAt !== null && (
                       <span className="block text-xs text-red-800">
-                        {t('health.jobs.lastFailed', { failure: job.lastFailure ?? '' })} <DateTime value={job.lastFailedAt} />
+                        {t('health.jobs.lastFailed', { failure: job.lastFailure ?? '' })}{' '}
+                        <DateTime value={job.lastFailedAt} />
                       </span>
                     )}
                   </td>
@@ -440,7 +517,9 @@ function SystemView({ health }: { health: Health }) {
                   <td className="py-2.5 pr-4 whitespace-nowrap">
                     {job.pending === 0 ? t('health.nothingWaits') : seconds(job.oldestPendingAgeSeconds)}
                   </td>
-                  <td className="py-2.5 pr-6"><Measured at={job.measuredAt} stale={job.stale} /></td>
+                  <td className="py-2.5 pr-6">
+                    <Measured at={job.measuredAt} stale={job.stale} />
+                  </td>
                 </tr>
               ))}
             </tbody>

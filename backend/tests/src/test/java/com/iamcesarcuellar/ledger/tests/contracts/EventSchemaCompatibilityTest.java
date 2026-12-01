@@ -30,13 +30,16 @@ class EventSchemaCompatibilityTest {
 
     @Test
     void everyPublishedVersionOfAnEventChangesOnlyCompatibly() throws IOException {
-        Path base = Path.of(System.getProperty("ledger.tests.contracts.base",
-                "/workspace/tests/target/contracts/base/docs/events/schemas"));
+        Path base = Path.of(System.getProperty(
+                "ledger.tests.contracts.base", "/workspace/tests/target/contracts/base/docs/events/schemas"));
         Assumptions.assumeTrue(Files.isDirectory(base), "main publishes no event schemas yet: nothing to compare");
         Path branch = Path.of(System.getProperty("ledger.tests.docs", "/docs"), "events", "schemas");
         List<String> incompatible = new ArrayList<>();
         try (Stream<Path> published = Files.list(base)) {
-            for (Path file : published.filter(path -> path.toString().endsWith(".json")).sorted().toList()) {
+            for (Path file : published
+                    .filter(path -> path.toString().endsWith(".json"))
+                    .sorted()
+                    .toList()) {
                 Path now = branch.resolve(file.getFileName().toString());
                 if (!Files.isRegularFile(now)) {
                     incompatible.add(file.getFileName() + " was removed: a published version stays");
@@ -47,11 +50,15 @@ class EventSchemaCompatibilityTest {
         }
         List<String> declared = declared(branch.getParent().resolve("declared-changes.txt"));
         List<String> undeclared = incompatible.stream()
-                .filter(change -> declared.stream().noneMatch(prefix -> change.startsWith(prefix + "/")
-                        || change.startsWith(prefix + ":") || change.startsWith(prefix + " ")))
+                .filter(change -> declared.stream()
+                        .noneMatch(prefix -> change.startsWith(prefix + "/")
+                                || change.startsWith(prefix + ":")
+                                || change.startsWith(prefix + " ")))
                 .toList();
-        assertThat(undeclared).as("incompatible changes to published versions of events, not declared in "
-                + "docs/events/declared-changes.txt; publish a new version of the type instead").isEmpty();
+        assertThat(undeclared)
+                .as("incompatible changes to published versions of events, not declared in "
+                        + "docs/events/declared-changes.txt; publish a new version of the type instead")
+                .isEmpty();
     }
 
     /**
@@ -62,8 +69,10 @@ class EventSchemaCompatibilityTest {
         if (!Files.isRegularFile(file)) {
             return List.of();
         }
-        return Files.readAllLines(file, StandardCharsets.UTF_8).stream().map(String::strip)
-                .filter(line -> !line.isEmpty() && !line.startsWith("#")).toList();
+        return Files.readAllLines(file, StandardCharsets.UTF_8).stream()
+                .map(String::strip)
+                .filter(line -> !line.isEmpty() && !line.startsWith("#"))
+                .toList();
     }
 
     /** Compares a published schema with this branch's, keyword by keyword, ignoring wording. */
@@ -104,7 +113,8 @@ class EventSchemaCompatibilityTest {
     }
 
     /** A body's fields: none may go; a new one may come only if it is optional. */
-    private static void properties(JsonNode before, JsonNode after, JsonNode required, String at, List<String> incompatible) {
+    private static void properties(
+            JsonNode before, JsonNode after, JsonNode required, String at, List<String> incompatible) {
         Set<String> requiredNow = names(required);
         for (String field : before.propertyNames()) {
             if (!after.has(field)) {

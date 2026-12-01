@@ -5,8 +5,7 @@ import java.util.Locale;
 /** The code of each constant in the API and in the database: its name in lowercase, such as {@code non_negative}. */
 final class Codes {
 
-    private Codes() {
-    }
+    private Codes() {}
 
     static String of(Enum<?> value) {
         return value.name().toLowerCase(Locale.ROOT);

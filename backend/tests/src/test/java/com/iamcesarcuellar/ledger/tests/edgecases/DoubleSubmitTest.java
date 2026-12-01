@@ -45,10 +45,19 @@ class DoubleSubmitTest {
         organization.fund(wallet, 100_000);
         Footprint before = Footprint.of(organization.id);
         String key = Keys.fresh();
-        Object body = Map.of("accountId", wallet.accountId(), "amount", 5_000, "currency", "COP", "description", "Twice",
-                "expiresIn", 3600);
-        List<Api.Reply> replies = Concurrency.round("a double submit at once", 2, 2,
-                number -> api.post("/api/v1/holds", body, key));
+        Object body = Map.of(
+                "accountId",
+                wallet.accountId(),
+                "amount",
+                5_000,
+                "currency",
+                "COP",
+                "description",
+                "Twice",
+                "expiresIn",
+                3600);
+        List<Api.Reply> replies =
+                Concurrency.round("a double submit at once", 2, 2, number -> api.post("/api/v1/holds", body, key));
         assertThat(replies).extracting(Api.Reply::status).containsOnly(201);
         assertThat(replies.get(0).bytes()).isEqualTo(replies.get(1).bytes());
         assertThat(Footprint.of(organization.id).holds() - before.holds()).isEqualTo(1);
@@ -73,18 +82,31 @@ class DoubleSubmitTest {
     void withoutAKeyTheSameWalletTwiceOneAfterTheOtherAndAtOnceIsOneWallet() {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
-        Map<String, Object> body = Map.of("holder", Map.of("kind", "customer", "externalReference", "TWICE-1",
-                "name", "Synthetic holder"), "currency", "COP");
+        Map<String, Object> body = Map.of(
+                "holder",
+                Map.of("kind", "customer", "externalReference", "TWICE-1", "name", "Synthetic holder"),
+                "currency",
+                "COP");
         api.post("/api/v1/wallets", body).expect(201);
         Api.Reply again = api.post("/api/v1/wallets", body);
         assertThat(again.status()).isEqualTo(409);
         assertThat(again.problem()).isEqualTo("wallet-already-exists");
-        Map<String, Object> other = Map.of("holder", Map.of("kind", "customer", "externalReference", "TWICE-2",
-                "name", "Synthetic holder"), "currency", "COP");
-        List<Api.Reply> atOnce = Concurrency.round("a double submit without a key at once", 2, 2,
+        Map<String, Object> other = Map.of(
+                "holder",
+                Map.of("kind", "customer", "externalReference", "TWICE-2", "name", "Synthetic holder"),
+                "currency",
+                "COP");
+        List<Api.Reply> atOnce = Concurrency.round(
+                "a double submit without a key at once",
+                2,
+                2,
                 number -> Concurrency.noServerError(api.post("/api/v1/wallets", other), "a wallet"));
         assertThat(atOnce).extracting(Api.Reply::status).containsExactlyInAnyOrder(201, 409);
-        assertThat(TestApplication.jdbc().sql("SELECT count(*) FROM accounts.wallets WHERE organization_id = :org")
-                .param("org", organization.id).query(Long.class).single()).isEqualTo(2);
+        assertThat(TestApplication.jdbc()
+                        .sql("SELECT count(*) FROM accounts.wallets WHERE organization_id = :org")
+                        .param("org", organization.id)
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(2);
     }
 }

@@ -1,11 +1,11 @@
 package com.iamcesarcuellar.ledger.payments.web;
 
-import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.payments.PaymentsProblems;
 import com.iamcesarcuellar.ledger.payments.internal.QrService;
 import com.iamcesarcuellar.ledger.payments.internal.WalletKey;
@@ -51,7 +51,8 @@ public class WalletKeyController {
     @GetMapping("/payment-keys")
     @RequiresPermission(Permission.KEYS_VIEW)
     public KeyListResponse list(ActiveOrganization active, @PathVariable UUID walletId) {
-        return new KeyListResponse(keys.list(active, walletId).stream().map(KeyResponse::of).toList());
+        return new KeyListResponse(
+                keys.list(active, walletId).stream().map(KeyResponse::of).toList());
     }
 
     /**
@@ -61,8 +62,11 @@ public class WalletKeyController {
      */
     @PostMapping("/payment-keys")
     @RequiresPermission(Permission.KEYS_MANAGE)
-    public ResponseEntity<KeyResponse> register(ActiveOrganization active, @PathVariable UUID walletId,
-            @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody RegisterKeyRequest body) {
+    public ResponseEntity<KeyResponse> register(
+            ActiveOrganization active,
+            @PathVariable UUID walletId,
+            @IdempotencyKey.Required IdempotencyKey idempotencyKey,
+            @Valid @RequestBody RegisterKeyRequest body) {
         active.require(Permission.KEYS_MANAGE);
         IdempotencyScope scope = IdempotencyScope.organization(active.organizationId());
         Optional<ResponseEntity<KeyResponse>> replayed = idempotency.replay(idempotencyKey, scope, active.actorId());
@@ -74,7 +78,8 @@ public class WalletKeyController {
         if (result != KeyRegistration.Result.DONE) {
             keys.refuse(pending, result);
             throw result == KeyRegistration.Result.TAKEN
-                    ? PaymentsProblems.keyAlreadyRegistered(body.type(), null) : PaymentsProblems.railUnavailable();
+                    ? PaymentsProblems.keyAlreadyRegistered(body.type(), null)
+                    : PaymentsProblems.railUnavailable();
         }
         return idempotency.execute(idempotencyKey, scope, active.actorId(), () -> {
             WalletKey key = keys.activate(pending.key().id());
@@ -96,10 +101,18 @@ public class WalletKeyController {
      */
     @GetMapping("/payment-keys/{keyId}/qr-code")
     @RequiresPermission(Permission.KEYS_MANAGE)
-    public QrCodeResponse qr(ActiveOrganization active, @PathVariable UUID walletId, @PathVariable UUID keyId,
-            @RequestParam(required = false) Long amount, @RequestParam(required = false) String reference,
+    public QrCodeResponse qr(
+            ActiveOrganization active,
+            @PathVariable UUID walletId,
+            @PathVariable UUID keyId,
+            @RequestParam(required = false) Long amount,
+            @RequestParam(required = false) String reference,
             @RequestParam(required = false) String merchantCategory) {
-        return QrCodeResponse.of(codes.generate(active, walletId, keyId, amount,
+        return QrCodeResponse.of(codes.generate(
+                active,
+                walletId,
+                keyId,
+                amount,
                 reference == null || reference.isBlank() ? null : reference.strip(),
                 merchantCategory == null || merchantCategory.isBlank() ? null : merchantCategory.strip()));
     }

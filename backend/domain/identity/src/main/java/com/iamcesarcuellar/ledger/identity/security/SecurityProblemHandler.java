@@ -34,21 +34,34 @@ public class SecurityProblemHandler {
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ProblemDetail> unauthenticated(AuthenticationException ex) {
-        ProblemDetail problem = problem(HttpStatus.UNAUTHORIZED, IdentityProblems.AUTHENTICATION_REQUIRED,
-                "Authentication required", "Sign in to continue, or send an API token in the Authorization header.");
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).header(HttpHeaders.WWW_AUTHENTICATE, CHALLENGE).body(problem);
+        ProblemDetail problem = problem(
+                HttpStatus.UNAUTHORIZED,
+                IdentityProblems.AUTHENTICATION_REQUIRED,
+                "Authentication required",
+                "Sign in to continue, or send an API token in the Authorization header.");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.WWW_AUTHENTICATE, CHALLENGE)
+                .body(problem);
     }
 
     @ExceptionHandler(CsrfException.class)
     public ResponseEntity<ProblemDetail> csrf(CsrfException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(problem(HttpStatus.FORBIDDEN, IdentityProblems.CSRF_TOKEN_INVALID,
-                "Invalid CSRF token", "Send the X-XSRF-TOKEN header with the value of the XSRF-TOKEN cookie."));
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(problem(
+                        HttpStatus.FORBIDDEN,
+                        IdentityProblems.CSRF_TOKEN_INVALID,
+                        "Invalid CSRF token",
+                        "Send the X-XSRF-TOKEN header with the value of the XSRF-TOKEN cookie."));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ProblemDetail> denied(AccessDeniedException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(problem(HttpStatus.FORBIDDEN, IdentityProblems.ACCESS_DENIED,
-                "Access denied", "You are not allowed to perform this request."));
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(problem(
+                        HttpStatus.FORBIDDEN,
+                        IdentityProblems.ACCESS_DENIED,
+                        "Access denied",
+                        "You are not allowed to perform this request."));
     }
 
     private static ProblemDetail problem(HttpStatus status, String slug, String title, String detail) {

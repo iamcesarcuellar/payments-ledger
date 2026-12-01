@@ -32,8 +32,7 @@ public class MembershipEntity extends AssignedIdEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected MembershipEntity() {
-    }
+    protected MembershipEntity() {}
 
     MembershipEntity(UUID id, UUID organizationId, UUID userId, Role role, Instant now) {
         this.id = id;

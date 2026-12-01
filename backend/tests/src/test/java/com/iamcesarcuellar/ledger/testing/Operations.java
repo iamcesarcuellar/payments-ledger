@@ -22,8 +22,13 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 public final class Operations {
 
     /** One operation of the API. */
-    public record Operation(String method, String path, Permission permission, boolean personOnly,
-            Map<String, Class<?>> variables, HandlerMethod handler) {
+    public record Operation(
+            String method,
+            String path,
+            Permission permission,
+            boolean personOnly,
+            Map<String, Class<?>> variables,
+            HandlerMethod handler) {
 
         public boolean writes() {
             return !method.equals("GET");
@@ -35,15 +40,15 @@ public final class Operations {
         }
     }
 
-    private Operations() {
-    }
+    private Operations() {}
 
     /** The operations under /api/v1 that declare a permission or are only a person's, sorted by path and method. */
     public static List<Operation> all() {
-        RequestMappingHandlerMapping mapping = TestApplication.context().getBean("requestMappingHandlerMapping",
-                RequestMappingHandlerMapping.class);
+        RequestMappingHandlerMapping mapping =
+                TestApplication.context().getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class);
         List<Operation> operations = new ArrayList<>();
-        for (Map.Entry<RequestMappingInfo, HandlerMethod> handler : mapping.getHandlerMethods().entrySet()) {
+        for (Map.Entry<RequestMappingInfo, HandlerMethod> handler :
+                mapping.getHandlerMethods().entrySet()) {
             RequestMappingInfo info = handler.getKey();
             HandlerMethod method = handler.getValue();
             RequiresPermission required = method.getMethodAnnotation(RequiresPermission.class);
@@ -55,7 +60,8 @@ public final class Operations {
             for (Parameter parameter : method.getMethod().getParameters()) {
                 PathVariable variable = parameter.getAnnotation(PathVariable.class);
                 if (variable != null) {
-                    String name = !variable.value().isEmpty() ? variable.value()
+                    String name = !variable.value().isEmpty()
+                            ? variable.value()
                             : !variable.name().isEmpty() ? variable.name() : parameter.getName();
                     variables.put(name, parameter.getType());
                 }
@@ -65,8 +71,13 @@ public final class Operations {
                     continue;
                 }
                 for (var verb : info.getMethodsCondition().getMethods()) {
-                    operations.add(new Operation(verb.name(), path, required == null ? null : required.value(), personOnly,
-                            variables, method));
+                    operations.add(new Operation(
+                            verb.name(),
+                            path,
+                            required == null ? null : required.value(),
+                            personOnly,
+                            variables,
+                            method));
                 }
             }
         }

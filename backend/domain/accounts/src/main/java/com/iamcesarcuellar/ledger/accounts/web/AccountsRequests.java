@@ -13,8 +13,7 @@ import java.util.UUID;
 /** Request bodies of the accounts endpoints. */
 public final class AccountsRequests {
 
-    private AccountsRequests() {
-    }
+    private AccountsRequests() {}
 
     /**
      * An account of the organization's own, under a group of the chart. Its type is the parent's; its
@@ -27,18 +26,18 @@ public final class AccountsRequests {
             @NotBlank @Size(max = 120) String name,
             @NotNull AccountKind kind,
             @Size(max = 3) String currency,
-            BalanceConstraint balanceConstraint) {
-    }
+            BalanceConstraint balanceConstraint) {}
 
-    public record RenameAccountRequest(@NotBlank @Size(max = 120) String name) {
-    }
+    public record RenameAccountRequest(
+            @NotBlank @Size(max = 120) String name) {}
 
     /**
      * A holder's identity document: CC, CE, NIT or PP and its number. A NIT carries its check digit after the
      * number (900123456-7); dots and spaces are left out.
      */
-    public record DocumentRequest(@NotNull DocumentType type, @NotBlank @Size(max = 24) String number) {
-    }
+    public record DocumentRequest(
+            @NotNull DocumentType type,
+            @NotBlank @Size(max = 24) String number) {}
 
     /**
      * The holder of a new wallet. An existing holder is found by its reference; the name and the document are
@@ -48,9 +47,9 @@ public final class AccountsRequests {
             @NotNull HolderKind kind,
             @NotBlank @Size(max = 120) String name,
             @NotBlank @Size(max = 64) String externalReference,
-            @Valid DocumentRequest document) {
-    }
+            @Valid DocumentRequest document) {}
 
-    public record CreateWalletRequest(@NotNull @Valid HolderRequest holder, @NotBlank @Size(min = 3, max = 3) String currency) {
-    }
+    public record CreateWalletRequest(
+            @NotNull @Valid HolderRequest holder,
+            @NotBlank @Size(min = 3, max = 3) String currency) {}
 }

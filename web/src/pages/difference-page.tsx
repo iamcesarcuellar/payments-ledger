@@ -42,7 +42,12 @@ export function DifferencePage() {
     return <NoOrganization />
   }
   return (
-    <Difference key={`${active.id}/${differenceId}`} organization={active} differenceId={differenceId} userId={me.data?.user.id ?? ''} />
+    <Difference
+      key={`${active.id}/${differenceId}`}
+      organization={active}
+      differenceId={differenceId}
+      userId={me.data?.user.id ?? ''}
+    />
   )
 }
 
@@ -67,7 +72,15 @@ function AdjustmentTarget({ organization, adjustmentId }: { organization: Organi
   return <Navigate to={`/reconciliation/differences/${adjustment.data.differenceId}`} replace />
 }
 
-function Difference({ organization, differenceId, userId }: { organization: Organization; differenceId: string; userId: string }) {
+function Difference({
+  organization,
+  differenceId,
+  userId,
+}: {
+  organization: Organization
+  differenceId: string
+  userId: string
+}) {
   const { t, i18n } = useTranslation()
   const detail = useDifference(organization.id, differenceId)
   const members = useMembers(organization.id)
@@ -113,11 +126,19 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
                 { label: t('reconciliation.difference.amount'), value: money(difference.amount, 'font-semibold') },
                 {
                   label: t('reconciliation.difference.direction'),
-                  value: t(difference.amount > 0 ? 'reconciliation.difference.railSaysMore' : 'reconciliation.difference.railSaysLess'),
+                  value: t(
+                    difference.amount > 0
+                      ? 'reconciliation.difference.railSaysMore'
+                      : 'reconciliation.difference.railSaysLess',
+                  ),
                 },
                 {
                   label: t('reconciliation.difference.reference'),
-                  value: <span className="font-mono text-xs break-all">{difference.reference ?? t('reconciliation.differences.noReference')}</span>,
+                  value: (
+                    <span className="font-mono text-xs break-all">
+                      {difference.reference ?? t('reconciliation.differences.noReference')}
+                    </span>
+                  ),
                 },
                 {
                   label: t('reconciliation.difference.file'),
@@ -125,9 +146,14 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
                     data.file === null ? (
                       ''
                     ) : (
-                      <Link to={`/reconciliation/settlement-files/${data.file.id}`} className="text-accent-700 hover:underline">
+                      <Link
+                        to={`/reconciliation/settlement-files/${data.file.id}`}
+                        className="text-accent-700 hover:underline"
+                      >
                         {fileName(t, data.file.sequence)}
-                        {data.file.settlementDate === null ? '' : ` · ${formatDate(railDay(data.file.settlementDate), i18n.language)}`}
+                        {data.file.settlementDate === null
+                          ? ''
+                          : ` · ${formatDate(railDay(data.file.settlementDate), i18n.language)}`}
                       </Link>
                     ),
                 },
@@ -138,7 +164,10 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
                       {
                         label: t('reconciliation.difference.undoes'),
                         value: (
-                          <Link to={`/reconciliation/differences/${data.undoes.id}`} className="text-accent-700 hover:underline">
+                          <Link
+                            to={`/reconciliation/differences/${data.undoes.id}`}
+                            className="text-accent-700 hover:underline"
+                          >
                             {t(`reconciliation.differenceTypes.${data.undoes.type}`)}
                           </Link>
                         ),
@@ -149,7 +178,10 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
           </CardBody>
         </Card>
         <Card className="md:col-span-2">
-          <CardHeader title={t('reconciliation.difference.sides')} description={t('reconciliation.difference.sidesHint')} />
+          <CardHeader
+            title={t('reconciliation.difference.sides')}
+            description={t('reconciliation.difference.sidesHint')}
+          />
           <CardBody className="grid gap-6 sm:grid-cols-2">
             <div>
               <h3 className="text-sm font-medium text-neutral-900">{t('reconciliation.difference.fileSide')}</h3>
@@ -181,7 +213,10 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
               ) : (
                 <ul className="mt-2 flex flex-col gap-2 text-sm">
                   {data.ledgerLines.map((line) => (
-                    <li key={`${line.entryId}/${line.lineNo}`} className="rounded-md border border-neutral-200 px-3 py-2">
+                    <li
+                      key={`${line.entryId}/${line.lineNo}`}
+                      className="rounded-md border border-neutral-200 px-3 py-2"
+                    >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <EntryKindBadge kind={line.entryKind} />
                         {money(line.side === 'debit' ? line.amount : -line.amount)}
@@ -201,24 +236,37 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
         </Card>
       </div>
       <Card className="mt-6">
-        <CardHeader title={t('reconciliation.difference.entry')} description={t('reconciliation.difference.entryHint')} />
+        <CardHeader
+          title={t('reconciliation.difference.entry')}
+          description={t('reconciliation.difference.entryHint')}
+        />
         <CardBody>
           <DataTable label={t('reconciliation.difference.entry')}>
             <thead className="text-xs text-neutral-500">
               <tr>
-                <th scope="col" className="py-1 pr-4 font-medium">{t('reconciliation.difference.account')}</th>
-                <th scope="col" className="py-1 pr-4 text-right font-medium">{t('sides.debit')}</th>
-                <th scope="col" className="py-1 text-right font-medium">{t('sides.credit')}</th>
+                <th scope="col" className="py-1 pr-4 font-medium">
+                  {t('reconciliation.difference.account')}
+                </th>
+                <th scope="col" className="py-1 pr-4 text-right font-medium">
+                  {t('sides.debit')}
+                </th>
+                <th scope="col" className="py-1 text-right font-medium">
+                  {t('sides.credit')}
+                </th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td className="py-1.5 pr-4">{data.entry.debit === null ? '' : `${data.entry.debit.code} · ${data.entry.debit.name}`}</td>
+                <td className="py-1.5 pr-4">
+                  {data.entry.debit === null ? '' : `${data.entry.debit.code} · ${data.entry.debit.name}`}
+                </td>
                 <td className="py-1.5 pr-4 text-right">{money(data.entry.amount)}</td>
                 <td className="py-1.5 text-right" />
               </tr>
               <tr>
-                <td className="py-1.5 pr-4">{data.entry.credit === null ? '' : `${data.entry.credit.code} · ${data.entry.credit.name}`}</td>
+                <td className="py-1.5 pr-4">
+                  {data.entry.credit === null ? '' : `${data.entry.credit.code} · ${data.entry.credit.name}`}
+                </td>
                 <td className="py-1.5 pr-4 text-right" />
                 <td className="py-1.5 text-right">{money(data.entry.amount)}</td>
               </tr>
@@ -226,7 +274,13 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
           </DataTable>
         </CardBody>
       </Card>
-      <Actions organization={organization} detail={data} pending={pending} userId={userId} members={members.data?.items} />
+      <Actions
+        organization={organization}
+        detail={data}
+        pending={pending}
+        userId={userId}
+        members={members.data?.items}
+      />
       <Card className="mt-6">
         <CardHeader title={t('reconciliation.difference.adjustments')} />
         <CardBody>
@@ -260,10 +314,15 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
                 <span>
                   {t(`reconciliation.historyEvents.${item.what}`, {
                     actor: actorName(t, members.data?.items, item.actor),
-                    detail: item.detail === null ? '' : t(`reconciliation.historyDetails.${item.detail}`, { defaultValue: item.detail }),
+                    detail:
+                      item.detail === null
+                        ? ''
+                        : t(`reconciliation.historyDetails.${item.detail}`, { defaultValue: item.detail }),
                   })}
                 </span>
-                <span className="text-xs text-neutral-500"><DateTime value={item.at} /></span>
+                <span className="text-xs text-neutral-500">
+                  <DateTime value={item.at} />
+                </span>
               </li>
             ))}
           </ol>
@@ -279,16 +338,20 @@ function AdjustmentItem({ adjustment, members }: { adjustment: Adjustment; membe
     <li className="flex flex-col gap-1 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Badge>{t(`reconciliation.adjustmentStatuses.${adjustment.status}`)}</Badge>
-        <span className="text-xs text-neutral-500"><DateTime value={adjustment.proposedAt} /></span>
+        <span className="text-xs text-neutral-500">
+          <DateTime value={adjustment.proposedAt} />
+        </span>
       </div>
       <p className="text-neutral-800">
-        {t('reconciliation.difference.proposedBy', { name: actorName(t, members, adjustment.proposedBy) })}: {adjustment.proposalNote}
+        {t('reconciliation.difference.proposedBy', { name: actorName(t, members, adjustment.proposedBy) })}:{' '}
+        {adjustment.proposalNote}
       </p>
       {adjustment.decidedBy !== null && adjustment.status !== 'pending' && (
         <p className="text-neutral-700">
           {t(`reconciliation.difference.decidedBy.${adjustment.status}`, {
             name: actorName(t, members, adjustment.decidedBy),
-            reason: adjustment.cancelReason === null ? '' : t(`reconciliation.cancelReasons.${adjustment.cancelReason}`),
+            reason:
+              adjustment.cancelReason === null ? '' : t(`reconciliation.cancelReasons.${adjustment.cancelReason}`),
           })}
           {adjustment.decisionNote === null ? '' : `: ${adjustment.decisionNote}`}
         </p>
@@ -331,7 +394,12 @@ function Actions({
   const own = pending !== undefined && pending.proposedBy === userId
   const act = useMutation({
     mutationFn: (action: 'propose' | 'approve' | 'reject' | 'withdraw') => {
-      const body = action === 'withdraw' ? {} : action === 'approve' ? { note: note.trim() === '' ? null : note.trim() } : { note: note.trim() }
+      const body =
+        action === 'withdraw'
+          ? {}
+          : action === 'approve'
+            ? { note: note.trim() === '' ? null : note.trim() }
+            : { note: note.trim() }
       const path =
         action === 'propose'
           ? `/reconciliation/differences/${encodeURIComponent(detail.difference.id)}/adjustments`
@@ -375,7 +443,8 @@ function Actions({
       <CardBody className="flex flex-col gap-4">
         {pending !== undefined && (
           <p className="text-sm text-neutral-700">
-            {t('reconciliation.difference.proposedBy', { name: actorName(t, members, pending.proposedBy) })}: {pending.proposalNote}
+            {t('reconciliation.difference.proposedBy', { name: actorName(t, members, pending.proposedBy) })}:{' '}
+            {pending.proposalNote}
           </p>
         )}
         {(mayPropose || mayDecide) && (
@@ -384,7 +453,13 @@ function Actions({
             htmlFor="adjustmentNote"
             hint={mayPropose ? t('reconciliation.actions.noteHint') : t('reconciliation.actions.decisionNoteHint')}
           >
-            <Textarea id="adjustmentNote" rows={3} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />
+            <Textarea
+              id="adjustmentNote"
+              rows={3}
+              maxLength={500}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
           </Field>
         )}
         <div className="flex flex-wrap gap-3">
@@ -405,7 +480,11 @@ function Actions({
               >
                 {t('reconciliation.actions.approve')}
               </Button>
-              <Button variant="danger" disabled={act.isPending || note.trim() === ''} onClick={() => act.mutate('reject')}>
+              <Button
+                variant="danger"
+                disabled={act.isPending || note.trim() === ''}
+                onClick={() => act.mutate('reject')}
+              >
                 {t('reconciliation.actions.reject')}
               </Button>
             </>

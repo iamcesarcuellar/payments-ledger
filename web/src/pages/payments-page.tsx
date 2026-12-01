@@ -68,7 +68,11 @@ function Payments({ organization }: { organization: Organization }) {
               <Field label={t('payments.filters.wallet')} htmlFor="paymentWallet">
                 <div className="flex h-9 items-center justify-between gap-2 rounded-md border border-neutral-300 bg-neutral-50 px-3 text-sm">
                   <span id="paymentWallet" className="min-w-0 truncate">
-                    {wallet.data === undefined ? <span className="font-mono text-xs">{filters.walletId}</span> : wallet.data.holder.name}
+                    {wallet.data === undefined ? (
+                      <span className="font-mono text-xs">{filters.walletId}</span>
+                    ) : (
+                      wallet.data.holder.name
+                    )}
                   </span>
                   <button
                     type="button"
@@ -84,7 +88,11 @@ function Payments({ organization }: { organization: Organization }) {
           )}
           <div className="w-44">
             <Field label={t('payments.filters.status')} htmlFor="paymentStatus">
-              <Select id="paymentStatus" value={filters.status} onChange={(event) => setFilters({ status: event.target.value as PaymentStatus | '' })}>
+              <Select
+                id="paymentStatus"
+                value={filters.status}
+                onChange={(event) => setFilters({ status: event.target.value as PaymentStatus | '' })}
+              >
                 <option value="">{t('payments.filters.all')}</option>
                 {PAYMENT_STATUSES.map((status) => (
                   <option key={status} value={status}>
@@ -96,39 +104,65 @@ function Payments({ organization }: { organization: Organization }) {
           </div>
           <div className="w-44">
             <Field label={t('payments.filters.from')} htmlFor="paymentFrom">
-              <Input id="paymentFrom" type="date" value={filters.from} onChange={(event) => setFilters({ from: event.target.value })} />
+              <Input
+                id="paymentFrom"
+                type="date"
+                value={filters.from}
+                onChange={(event) => setFilters({ from: event.target.value })}
+              />
             </Field>
           </div>
           <div className="w-44">
             <Field label={t('payments.filters.to')} htmlFor="paymentTo">
-              <Input id="paymentTo" type="date" value={filters.to} onChange={(event) => setFilters({ to: event.target.value })} />
+              <Input
+                id="paymentTo"
+                type="date"
+                value={filters.to}
+                onChange={(event) => setFilters({ to: event.target.value })}
+              />
             </Field>
           </div>
         </div>
         {payments.isPending && <LoadingState />}
         {payments.isError && <ErrorState of={payments} />}
-        {payments.isSuccess && items.length === 0 && <EmptyState>{filtered ? t('payments.empty') : t('payments.emptyAll')}</EmptyState>}
+        {payments.isSuccess && items.length === 0 && (
+          <EmptyState>{filtered ? t('payments.empty') : t('payments.emptyAll')}</EmptyState>
+        )}
         {items.length > 0 && (
           <Card>
             <DataTable label={t('payments.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('payments.columns.receivedAt')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('payments.columns.payer')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('payments.columns.wallet')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('payments.columns.status')}</th>
-                  <th scope="col" className="py-2 pr-6 text-right font-medium">{t('payments.columns.amount')}</th>
+                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                    {t('payments.columns.receivedAt')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('payments.columns.payer')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('payments.columns.wallet')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('payments.columns.status')}
+                  </th>
+                  <th scope="col" className="py-2 pr-6 text-right font-medium">
+                    {t('payments.columns.amount')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {items.map((payment) => (
                   <tr key={payment.id}>
-                    <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600"><DateTime value={payment.receivedAt} /></td>
+                    <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600">
+                      <DateTime value={payment.receivedAt} />
+                    </td>
                     <td className="py-2.5 pr-4">
                       <Link to={`/payments/${payment.id}`} className="font-medium text-accent-700 hover:underline">
                         {payment.payer.name === '' ? t('payments.unnamedPayer') : payment.payer.name}
                       </Link>
-                      <div className="text-xs text-neutral-500">{t('payments.byKey', { type: keyTypeName(t, payment.key.type), value: payment.key.value })}</div>
+                      <div className="text-xs text-neutral-500">
+                        {t('payments.byKey', { type: keyTypeName(t, payment.key.type), value: payment.key.value })}
+                      </div>
                     </td>
                     <td className="py-2.5 pr-4">
                       {payment.wallet === null ? (
@@ -142,7 +176,9 @@ function Payments({ organization }: { organization: Organization }) {
                     <td className="py-2.5 pr-4">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <PaymentStatusBadge status={payment.status} />
-                        {payment.reason !== null && <span className="text-xs text-neutral-500">{t(`paymentReasons.${payment.reason}`)}</span>}
+                        {payment.reason !== null && (
+                          <span className="text-xs text-neutral-500">{t(`paymentReasons.${payment.reason}`)}</span>
+                        )}
                       </div>
                     </td>
                     <td className="py-2.5 pr-6 text-right">
@@ -160,11 +196,15 @@ function Payments({ organization }: { organization: Organization }) {
         )}
         {items.length > 0 && (
           <div className="flex items-center gap-4">
-            <LoadMore hasNextPage={payments.hasNextPage} isFetchingNextPage={payments.isFetchingNextPage} fetchNextPage={payments.fetchNextPage} shown={items.length} />
+            <LoadMore
+              hasNextPage={payments.hasNextPage}
+              isFetchingNextPage={payments.isFetchingNextPage}
+              fetchNextPage={payments.fetchNextPage}
+              shown={items.length}
+            />
           </div>
         )}
       </div>
     </div>
   )
 }
-

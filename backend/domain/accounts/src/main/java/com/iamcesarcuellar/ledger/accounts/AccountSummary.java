@@ -7,8 +7,17 @@ import java.util.UUID;
  * empty for groups, {@code purpose} for accounts that are not system accounts, and {@code walletId} for
  * accounts that do not belong to a wallet.
  */
-public record AccountSummary(UUID id, String code, String name, AccountType type, AccountKind kind, String currency,
-        AccountOrigin origin, AccountPurpose purpose, AccountStatus status, UUID walletId) {
+public record AccountSummary(
+        UUID id,
+        String code,
+        String name,
+        AccountType type,
+        AccountKind kind,
+        String currency,
+        AccountOrigin origin,
+        AccountPurpose purpose,
+        AccountStatus status,
+        UUID walletId) {
 
     public boolean isPosting() {
         return kind == AccountKind.POSTING;

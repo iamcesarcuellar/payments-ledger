@@ -25,25 +25,40 @@ final class CanonicalForm {
             DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
 
     /** An entry as it is sealed: every field of ledger.entries. */
-    record SealedEntry(UUID id, UUID organizationId, String kind, String description, int lineCount, Instant recordedAt,
-            UUID recordedBy, String originType, UUID originId, UUID reverses, List<SealedLine> lines) {
-    }
+    record SealedEntry(
+            UUID id,
+            UUID organizationId,
+            String kind,
+            String description,
+            int lineCount,
+            Instant recordedAt,
+            UUID recordedBy,
+            String originType,
+            UUID originId,
+            UUID reverses,
+            List<SealedLine> lines) {}
 
     /** A line as it is sealed: every field of ledger.entry_lines that the entry does not already say. */
-    record SealedLine(int number, UUID accountId, String currency, String side, long amount) {
-    }
+    record SealedLine(int number, UUID accountId, String currency, String side, long amount) {}
 
     /** A seal's totals in one currency. */
-    public record Total(String currency, long debits, long credits) {
-    }
+    public record Total(String currency, long debits, long credits) {}
 
     /** What a seal's chained fingerprint covers. {@code totals} are sorted by currency. */
-    record SealHeader(UUID organizationId, long number, byte[] previousSha256, Instant sealedAt, UUID sealedBy,
-            int entryCount, int lineCount, UUID firstEntryId, UUID lastEntryId, List<Total> totals, byte[] entriesSha256) {
-    }
+    record SealHeader(
+            UUID organizationId,
+            long number,
+            byte[] previousSha256,
+            Instant sealedAt,
+            UUID sealedBy,
+            int entryCount,
+            int lineCount,
+            UUID firstEntryId,
+            UUID lastEntryId,
+            List<Total> totals,
+            byte[] entriesSha256) {}
 
-    private CanonicalForm() {
-    }
+    private CanonicalForm() {}
 
     static String entry(SealedEntry entry) {
         StringBuilder text = new StringBuilder(512);
@@ -59,8 +74,17 @@ final class CanonicalForm {
         field(text, "origin_id", entry.originId());
         field(text, "reverses", entry.reverses());
         for (SealedLine line : entry.lines()) {
-            text.append("line=").append(line.number()).append('|').append(line.accountId()).append('|')
-                    .append(line.currency()).append('|').append(line.side()).append('|').append(line.amount()).append('\n');
+            text.append("line=")
+                    .append(line.number())
+                    .append('|')
+                    .append(line.accountId())
+                    .append('|')
+                    .append(line.currency())
+                    .append('|')
+                    .append(line.side())
+                    .append('|')
+                    .append(line.amount())
+                    .append('\n');
         }
         return text.toString();
     }
@@ -78,8 +102,13 @@ final class CanonicalForm {
         field(text, "first_entry", seal.firstEntryId());
         field(text, "last_entry", seal.lastEntryId());
         for (Total total : seal.totals()) {
-            text.append("total=").append(total.currency()).append('|').append(total.debits()).append('|')
-                    .append(total.credits()).append('\n');
+            text.append("total=")
+                    .append(total.currency())
+                    .append('|')
+                    .append(total.debits())
+                    .append('|')
+                    .append(total.credits())
+                    .append('\n');
         }
         field(text, "entries_sha256", hex(seal.entriesSha256()));
         return text.toString();

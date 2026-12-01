@@ -97,8 +97,14 @@ public class HoldingService implements Holds {
     private final ObservationRegistry observations;
     private final Clock clock;
 
-    public HoldingService(HoldRepository holds, BalanceRepository balances, AccountDirectory directory,
-            PostingService posting, LedgerMetrics metrics, LedgerEvents events, ObservationRegistry observations,
+    public HoldingService(
+            HoldRepository holds,
+            BalanceRepository balances,
+            AccountDirectory directory,
+            PostingService posting,
+            LedgerMetrics metrics,
+            LedgerEvents events,
+            ObservationRegistry observations,
             Clock clock) {
         this.holds = holds;
         this.balances = balances;
@@ -121,10 +127,11 @@ public class HoldingService implements Holds {
             if (request.amount() < 1 || request.amount() > Money.MAX_AMOUNT) {
                 throw LedgerProblems.amountOutOfRange("#/amount");
             }
-            String currency = request.currency() == null ? "" : request.currency().strip().toUpperCase(Locale.ROOT);
+            String currency =
+                    request.currency() == null ? "" : request.currency().strip().toUpperCase(Locale.ROOT);
             if (!CURRENCY.matcher(currency).matches()) {
-                throw CommonProblems.invalidRequest(List.of(new InvalidField("#/currency", "Pattern",
-                        "A currency is a three-letter ISO 4217 code, such as COP.")));
+                throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                        "#/currency", "Pattern", "A currency is a three-letter ISO 4217 code, such as COP.")));
             }
             Duration expiresIn = request.expiresIn() == null ? DEFAULT_EXPIRY : request.expiresIn();
             if (expiresIn.compareTo(MIN_EXPIRY) < 0 || expiresIn.compareTo(MAX_EXPIRY) > 0) {
@@ -132,8 +139,11 @@ public class HoldingService implements Holds {
             }
             UUID organizationId = request.organizationId();
             Set<UUID> locked = balances.lockInPlace(organizationId, List.of(request.accountId()));
-            AccountSummary account = holdable(request.accountId(),
-                    directory.find(organizationId, List.of(request.accountId())).get(request.accountId()), locked, currency);
+            AccountSummary account = holdable(
+                    request.accountId(),
+                    directory.find(organizationId, List.of(request.accountId())).get(request.accountId()),
+                    locked,
+                    currency);
 
             Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
             try {
@@ -141,12 +151,27 @@ public class HoldingService implements Holds {
             } catch (DataIntegrityViolationException refused) {
                 String constraint = LedgerSql.refusedConstraint(refused);
                 if ("balances_available_non_negative".equals(constraint) || "balances_held_range".equals(constraint)) {
-                    throw HoldProblems.insufficientAvailableFunds(account.id(), account.code(), currency, request.amount());
+                    throw HoldProblems.insufficientAvailableFunds(
+                            account.id(), account.code(), currency, request.amount());
                 }
                 throw refused;
             }
-            Hold hold = new Hold(Ids.newId(now), organizationId, account.id(), currency, request.amount(), HoldStatus.ACTIVE,
-                    description, now, request.createdBy(), now.plus(expiresIn), request.origin(), null, null, 0, null);
+            Hold hold = new Hold(
+                    Ids.newId(now),
+                    organizationId,
+                    account.id(),
+                    currency,
+                    request.amount(),
+                    HoldStatus.ACTIVE,
+                    description,
+                    now,
+                    request.createdBy(),
+                    now.plus(expiresIn),
+                    request.origin(),
+                    null,
+                    null,
+                    0,
+                    null);
             holds.insert(hold);
             events.hold(hold);
             metrics.holdCreated(currency, request.origin());
@@ -161,7 +186,8 @@ public class HoldingService implements Holds {
             if (request.capturedBy() == null) {
                 throw new IllegalArgumentException("A hold is captured by someone");
             }
-            Hold hold = holds.lockForUpdate(request.organizationId(), request.holdId()).orElseThrow(HoldProblems::holdNotFound);
+            Hold hold = holds.lockForUpdate(request.organizationId(), request.holdId())
+                    .orElseThrow(HoldProblems::holdNotFound);
             Instant now = instantAfter(hold.createdAt());
             if (hold.status() == HoldStatus.EXPIRED || (hold.status() == HoldStatus.ACTIVE && hold.isDueAt(now))) {
                 throw HoldProblems.holdExpired(hold.id(), hold.expiresAt());
@@ -182,9 +208,12 @@ public class HoldingService implements Holds {
             // balance grows on the credit side (a wallet), a credit when it grows on the debit side (an asset
             // that may not go negative). The destinations take the other side (ADR 33). An account's type never
             // changes, so it is read here without a lock.
-            AccountSummary held = directory.find(hold.organizationId(), List.of(hold.accountId())).get(hold.accountId());
+            AccountSummary held = directory
+                    .find(hold.organizationId(), List.of(hold.accountId()))
+                    .get(hold.accountId());
             if (held == null) {
-                throw new IllegalStateException("Hold " + hold.id() + " is on an account its organization does not have");
+                throw new IllegalStateException(
+                        "Hold " + hold.id() + " is on an account its organization does not have");
             }
             Side out = held.type().normalSide() == NormalSide.CREDIT ? Side.DEBIT : Side.CREDIT;
             List<NewLine> lines = new ArrayList<>(request.destinations().size() + 1);
@@ -192,11 +221,21 @@ public class HoldingService implements Holds {
             for (HoldDestination destination : request.destinations()) {
                 lines.add(new NewLine(destination.accountId(), out.opposite(), destination.amount(), hold.currency()));
             }
-            String description = request.description() == null || request.description().isBlank()
-                    ? hold.description() : request.description();
-            Entry entry = posting.recordCapture(new NewEntry(hold.organizationId(), EntryKind.HOLD_CAPTURE, description,
-                    request.capturedBy(), Origin.hold(hold.id()), lines), new HeldRelease(hold.accountId(), hold.amount()),
-                    CAPTURE_LINES, now);
+            String description =
+                    request.description() == null || request.description().isBlank()
+                            ? hold.description()
+                            : request.description();
+            Entry entry = posting.recordCapture(
+                    new NewEntry(
+                            hold.organizationId(),
+                            EntryKind.HOLD_CAPTURE,
+                            description,
+                            request.capturedBy(),
+                            Origin.hold(hold.id()),
+                            lines),
+                    new HeldRelease(hold.accountId(), hold.amount()),
+                    CAPTURE_LINES,
+                    now);
             Hold resolved = holds.markCaptured(hold.id(), captured, entry.id(), now, request.capturedBy());
             events.hold(resolved);
             metrics.holdResolved(HoldStatus.CAPTURED, hold.origin());
@@ -293,8 +332,8 @@ public class HoldingService implements Holds {
     /** One to 99 destinations, other than the held account and each named once, adding up to the capture. */
     private static void checkDestinations(List<HoldDestination> destinations, Hold hold, long captured) {
         if (destinations.isEmpty() || destinations.size() > MAX_DESTINATIONS) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#/destinations", "Size",
-                    "A capture has 1 to " + MAX_DESTINATIONS + " destinations.")));
+            throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                    "#/destinations", "Size", "A capture has 1 to " + MAX_DESTINATIONS + " destinations.")));
         }
         Set<UUID> named = new HashSet<>();
         long total = 0;
@@ -302,16 +341,18 @@ public class HoldingService implements Holds {
             HoldDestination destination = destinations.get(index);
             String pointer = "#/destinations/" + index;
             if (destination.accountId() == null) {
-                throw CommonProblems.invalidRequest(List.of(new InvalidField(pointer + "/accountId", "NotNull",
-                        "A destination names its account.")));
+                throw CommonProblems.invalidRequest(List.of(
+                        new InvalidField(pointer + "/accountId", "NotNull", "A destination names its account.")));
             }
             if (destination.accountId().equals(hold.accountId())) {
-                throw CommonProblems.invalidRequest(List.of(new InvalidField(pointer + "/accountId", "NotHeldAccount",
+                throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                        pointer + "/accountId",
+                        "NotHeldAccount",
                         "Captured money leaves the held account: a destination is another account.")));
             }
             if (!named.add(destination.accountId())) {
-                throw CommonProblems.invalidRequest(List.of(new InvalidField(pointer + "/accountId", "Unique",
-                        "Each destination account is named once.")));
+                throw CommonProblems.invalidRequest(List.of(
+                        new InvalidField(pointer + "/accountId", "Unique", "Each destination account is named once.")));
             }
             if (destination.amount() < 1 || destination.amount() > Money.MAX_AMOUNT) {
                 throw LedgerProblems.amountOutOfRange(pointer + "/amount");
@@ -326,7 +367,9 @@ public class HoldingService implements Holds {
     private static String description(String description) {
         String text = description == null ? "" : description.strip();
         if (text.isEmpty() || text.length() > Money.MAX_DESCRIPTION_LENGTH) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#/description", "Size",
+            throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                    "#/description",
+                    "Size",
                     "A description has 1 to " + Money.MAX_DESCRIPTION_LENGTH + " characters.")));
         }
         return text;

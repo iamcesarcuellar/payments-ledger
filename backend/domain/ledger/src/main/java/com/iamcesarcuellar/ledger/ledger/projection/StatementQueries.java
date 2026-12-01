@@ -39,29 +39,32 @@ import org.springframework.transaction.annotation.Transactional;
 public class StatementQueries {
 
     /** The account a statement is of, and the wallet it belongs to when it does. */
-    public record StatementAccount(AccountSummary account, UUID walletId) {
-    }
+    public record StatementAccount(AccountSummary account, UUID walletId) {}
 
     /**
      * How far the statement can be trusted: {@code complete} when the period has ended and the projection holds every
      * line of the account recorded before its end; otherwise {@code reason} says why not (period_not_ended or
      * projection_behind), and {@code upToDate} until when the projection holds every line.
      */
-    public record Coverage(boolean complete, String reason, Instant upToDate, Instant checkedAt, String projectionStatus) {
-    }
+    public record Coverage(
+            boolean complete, String reason, Instant upToDate, Instant checkedAt, String projectionStatus) {}
 
     /** One movement with the account's balance after it. */
-    public record StatementLine(Movement movement, long balanceAfter) {
-    }
+    public record StatementLine(Movement movement, long balanceAfter) {}
 
     /** What the period added up to, read in the same snapshot as its movements. */
-    public record Summary(long openingBalance, long debits, long credits, long closingBalance, long movements) {
-    }
+    public record Summary(long openingBalance, long debits, long credits, long closingBalance, long movements) {}
 
     /** A page of the statement: its account, period, summary and coverage, and some of its movements. */
-    public record StatementPage(StatementAccount account, Instant from, Instant to, Summary summary, Coverage coverage,
-            List<StatementLine> items, Movement last, boolean more) {
-    }
+    public record StatementPage(
+            StatementAccount account,
+            Instant from,
+            Instant to,
+            Summary summary,
+            Coverage coverage,
+            List<StatementLine> items,
+            Movement last,
+            boolean more) {}
 
     private final MovementRepository movements;
     private final StatementRepository statements;
@@ -70,8 +73,13 @@ public class StatementQueries {
     private final ReportLimits limits;
     private final Clock clock;
 
-    public StatementQueries(MovementRepository movements, StatementRepository statements, AccountDirectory accounts,
-            WalletDirectory wallets, ReportLimits limits, Clock clock) {
+    public StatementQueries(
+            MovementRepository movements,
+            StatementRepository statements,
+            AccountDirectory accounts,
+            WalletDirectory wallets,
+            ReportLimits limits,
+            Clock clock) {
         this.movements = movements;
         this.statements = statements;
         this.accounts = accounts;
@@ -81,8 +89,15 @@ public class StatementQueries {
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public StatementPage page(ActiveOrganization active, UUID accountId, UUID walletId, Instant from, Instant to,
-            UUID afterEntry, Integer afterLine, int limit) {
+    public StatementPage page(
+            ActiveOrganization active,
+            UUID accountId,
+            UUID walletId,
+            Instant from,
+            Instant to,
+            UUID afterEntry,
+            Integer afterLine,
+            int limit) {
         active.require(Permission.REPORTS_VIEW);
         Instant now = clock.instant();
         Instant until = to == null ? now : to;
@@ -98,26 +113,38 @@ public class StatementQueries {
         List<StatementLine> items = new ArrayList<>(page.size());
         if (!page.isEmpty()) {
             Movement first = page.getFirst();
-            long balance = statements.balanceBefore(account.account().id(), normal, first.entryId(), first.lineNumber());
+            long balance =
+                    statements.balanceBefore(account.account().id(), normal, first.entryId(), first.lineNumber());
             for (Movement movement : page) {
                 balance += normal.equals(movement.side()) ? movement.amount() : -movement.amount();
                 items.add(new StatementLine(movement, balance));
             }
         }
-        return new StatementPage(account, from, until, summary, coverage(account.account().id(), until, now), items,
-                more ? page.getLast() : null, more);
+        return new StatementPage(
+                account,
+                from,
+                until,
+                summary,
+                coverage(account.account().id(), until, now),
+                items,
+                more ? page.getLast() : null,
+                more);
     }
 
     /** What the CSV of a statement reports when it is done: its rows, its bytes and whether the period was complete. */
-    public record Written(long rows, long bytes, boolean complete) {
-    }
+    public record Written(long rows, long bytes, boolean complete) {}
 
     /**
      * Writes the whole statement as CSV into {@code out}, streamed, in one snapshot. Refused before anything is written
      * when the period or the number of rows is over the limits.
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public Written csv(ActiveOrganization active, UUID accountId, UUID walletId, Instant from, Instant to,
+    public Written csv(
+            ActiveOrganization active,
+            UUID accountId,
+            UUID walletId,
+            Instant from,
+            Instant to,
             java.util.function.Supplier<OutputStream> out) {
         active.require(Permission.REPORTS_VIEW);
         Instant now = clock.instant();
@@ -132,28 +159,124 @@ public class StatementQueries {
         limits.checkRows("statement", summary.movements() + 5);
         Coverage coverage = coverage(account.id(), until, now);
         Csv csv = new Csv(out.get());
-        csv.row("account_id", "account_code", "currency", "normal_side", "record", "instant", "entry_id", "line_number",
-                "entry_kind", "origin_type", "origin_id", "reverses_entry_id", "debit", "credit", "balance");
-        csv.row(account.id(), account.code(), account.currency(), normal, "opening", from, null, null, null, null, null,
-                null, null, null, summary.openingBalance());
+        csv.row(
+                "account_id",
+                "account_code",
+                "currency",
+                "normal_side",
+                "record",
+                "instant",
+                "entry_id",
+                "line_number",
+                "entry_kind",
+                "origin_type",
+                "origin_id",
+                "reverses_entry_id",
+                "debit",
+                "credit",
+                "balance");
+        csv.row(
+                account.id(),
+                account.code(),
+                account.currency(),
+                normal,
+                "opening",
+                from,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                summary.openingBalance());
         long[] balance = {summary.openingBalance()};
         statements.stream(account.id(), fromId, toId, movement -> {
             balance[0] += normal.equals(movement.side()) ? movement.amount() : -movement.amount();
-            csv.row(account.id(), account.code(), account.currency(), normal, "movement", movement.recordedAt(),
-                    movement.entryId(), movement.lineNumber(), movement.entryKind(), movement.originType(),
-                    movement.originId(), movement.reverses(), "debit".equals(movement.side()) ? movement.amount() : null,
-                    "credit".equals(movement.side()) ? movement.amount() : null, balance[0]);
+            csv.row(
+                    account.id(),
+                    account.code(),
+                    account.currency(),
+                    normal,
+                    "movement",
+                    movement.recordedAt(),
+                    movement.entryId(),
+                    movement.lineNumber(),
+                    movement.entryKind(),
+                    movement.originType(),
+                    movement.originId(),
+                    movement.reverses(),
+                    "debit".equals(movement.side()) ? movement.amount() : null,
+                    "credit".equals(movement.side()) ? movement.amount() : null,
+                    balance[0]);
         });
-        csv.row(account.id(), account.code(), account.currency(), normal, "totals", null, null, null, null, null, null, null,
-                summary.debits(), summary.credits(), null);
-        csv.row(account.id(), account.code(), account.currency(), normal, "closing", until, null, null, null, null, null,
-                null, null, null, summary.closingBalance());
+        csv.row(
+                account.id(),
+                account.code(),
+                account.currency(),
+                normal,
+                "totals",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                summary.debits(),
+                summary.credits(),
+                null);
+        csv.row(
+                account.id(),
+                account.code(),
+                account.currency(),
+                normal,
+                "closing",
+                until,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                summary.closingBalance());
         if (coverage.complete()) {
-            csv.row(account.id(), account.code(), account.currency(), normal, "complete", until, null, null, null, null, null,
-                    null, null, null, null);
+            csv.row(
+                    account.id(),
+                    account.code(),
+                    account.currency(),
+                    normal,
+                    "complete",
+                    until,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null);
         } else {
-            csv.row(account.id(), account.code(), account.currency(), normal, "incomplete", coverage.upToDate(), null, null,
-                    coverage.reason(), null, null, null, null, null, null);
+            csv.row(
+                    account.id(),
+                    account.code(),
+                    account.currency(),
+                    normal,
+                    "incomplete",
+                    coverage.upToDate(),
+                    null,
+                    null,
+                    coverage.reason(),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null);
         }
         csv.flush();
         return new Written(csv.rows(), csv.bytes(), coverage.complete());
@@ -196,16 +319,18 @@ public class StatementQueries {
         UUID wallet = walletId;
         UUID id = accountId;
         if (walletId != null) {
-            WalletSummary found = wallets.find(active.organizationId(), walletId).orElseThrow(AccountsProblems::walletNotFound);
+            WalletSummary found =
+                    wallets.find(active.organizationId(), walletId).orElseThrow(AccountsProblems::walletNotFound);
             id = found.accountId();
         }
-        AccountSummary account = accounts.find(active.organizationId(), List.of(id)).get(id);
+        AccountSummary account =
+                accounts.find(active.organizationId(), List.of(id)).get(id);
         if (account == null) {
             throw AccountsProblems.accountNotFound();
         }
         if (!account.isPosting()) {
-            throw CommonProblems.invalidParameter("accountId",
-                    "Account " + account.code() + " is a group: a statement is of a posting account.");
+            throw CommonProblems.invalidParameter(
+                    "accountId", "Account " + account.code() + " is a group: a statement is of a posting account.");
         }
         return new StatementAccount(account, wallet != null ? wallet : account.walletId());
     }

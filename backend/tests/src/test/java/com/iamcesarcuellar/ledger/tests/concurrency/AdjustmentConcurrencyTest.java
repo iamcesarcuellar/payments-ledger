@@ -53,23 +53,42 @@ class AdjustmentConcurrencyTest {
             day.late(lines - 1);
             day.publish();
             reconcile(api);
-            List<UUID> open = TestApplication.jdbc().sql("""
+            List<UUID> open = TestApplication.jdbc()
+                    .sql("""
                             SELECT id FROM reconciliation.differences WHERE organization_id = :org AND status = 'open'
-                            ORDER BY type""").param("org", organization.id).query(UUID.class).list();
+                            ORDER BY type""")
+                    .param("org", organization.id)
+                    .query(UUID.class)
+                    .list();
             assertThat(open).as("a phantom line and a late one").hasSize(2);
             UUID phantom = difference(organization.id, "missing_in_ledger");
             UUID lateOne = difference(organization.id, "missing_in_rail");
 
-            UUID proposal = operator.post("/api/v1/reconciliation/differences/" + phantom + "/adjustments",
-                    Map.of("note", "Adjust the phantom line"), Keys.fresh()).expect(201).id();
-            List<Api.Reply> approvals = Concurrency.round("approvers on one proposal", approvers.size() * 4,
-                    approvers.size() * 4, number -> Concurrency.noServerError(approvers.get(number % approvers.size())
-                            .post("/api/v1/reconciliation/adjustments/" + proposal + "/approve", Map.of("note", "Approved"),
-                                    Keys.fresh()), "an approval"));
-            assertThat(approvals.stream().filter(reply -> reply.status() == 200).count()).as("approvals that won")
+            UUID proposal = operator.post(
+                            "/api/v1/reconciliation/differences/" + phantom + "/adjustments",
+                            Map.of("note", "Adjust the phantom line"),
+                            Keys.fresh())
+                    .expect(201)
+                    .id();
+            List<Api.Reply> approvals = Concurrency.round(
+                    "approvers on one proposal",
+                    approvers.size() * 4,
+                    approvers.size() * 4,
+                    number -> Concurrency.noServerError(
+                            approvers
+                                    .get(number % approvers.size())
+                                    .post(
+                                            "/api/v1/reconciliation/adjustments/" + proposal + "/approve",
+                                            Map.of("note", "Approved"),
+                                            Keys.fresh()),
+                            "an approval"));
+            assertThat(approvals.stream().filter(reply -> reply.status() == 200).count())
+                    .as("approvals that won")
                     .isEqualTo(1);
             assertThat(approvals).allMatch(reply -> reply.status() == 200 || reply.status() == 409);
-            assertThat(adjustments(organization.id, phantom)).as("adjusting entries of the phantom line").isEqualTo(1);
+            assertThat(adjustments(organization.id, phantom))
+                    .as("adjusting entries of the phantom line")
+                    .isEqualTo(1);
 
             SettlementDay.of(participant).publish();
             api.post("/api/v1/reconciliation/mailbox/read", null).expect(200);
@@ -80,17 +99,31 @@ class AdjustmentConcurrencyTest {
                     Jobs.reconcile();
                     return null;
                 }
-                return Concurrency.noServerError(operator.post("/api/v1/reconciliation/differences/" + lateOne
-                        + "/adjustments", Map.of("note", "Adjust the late line"), Keys.fresh()), "a proposal");
+                return Concurrency.noServerError(
+                        operator.post(
+                                "/api/v1/reconciliation/differences/" + lateOne + "/adjustments",
+                                Map.of("note", "Adjust the late line"),
+                                Keys.fresh()),
+                        "a proposal");
             });
             TestEvents.publish();
-            assertThat(TestApplication.jdbc().sql("SELECT status FROM reconciliation.differences WHERE id = :id")
-                    .param("id", lateOne).query(String.class).single()).as("the late line closed its difference")
+            assertThat(TestApplication.jdbc()
+                            .sql("SELECT status FROM reconciliation.differences WHERE id = :id")
+                            .param("id", lateOne)
+                            .query(String.class)
+                            .single())
+                    .as("the late line closed its difference")
                     .isEqualTo("closed");
-            assertThat(adjustments(organization.id, lateOne)).as("no adjusting entry for a line that was only late").isZero();
-            assertThat(TestApplication.jdbc().sql("""
+            assertThat(adjustments(organization.id, lateOne))
+                    .as("no adjusting entry for a line that was only late")
+                    .isZero();
+            assertThat(TestApplication.jdbc()
+                            .sql("""
                             SELECT count(*) FROM reconciliation.resolutions WHERE difference_id = :id AND status = 'pending'""")
-                    .param("id", lateOne).query(Long.class).single()).as("no proposal is left pending on a closed difference")
+                            .param("id", lateOne)
+                            .query(Long.class)
+                            .single())
+                    .as("no proposal is left pending on a closed difference")
                     .isZero();
             assertThat(raced).hasSize(2);
             Invariants.hold(organization.id);
@@ -106,15 +139,24 @@ class AdjustmentConcurrencyTest {
     }
 
     private static UUID difference(UUID organizationId, String type) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT id FROM reconciliation.differences WHERE organization_id = :org AND status = 'open'
-                        AND type = :type""").param("org", organizationId).param("type", type).query(UUID.class).single();
+                        AND type = :type""")
+                .param("org", organizationId)
+                .param("type", type)
+                .query(UUID.class)
+                .single();
     }
 
     private static long adjustments(UUID organizationId, UUID difference) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT count(*) FROM ledger.entries e JOIN reconciliation.resolutions r ON r.id = e.origin_id
                         WHERE e.organization_id = :org AND e.kind = 'reconciliation_adjustment' AND r.difference_id = :id""")
-                .param("org", organizationId).param("id", difference).query(Long.class).single();
+                .param("org", organizationId)
+                .param("id", difference)
+                .query(Long.class)
+                .single();
     }
 }

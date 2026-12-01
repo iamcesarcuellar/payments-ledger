@@ -14,8 +14,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param qrCity the merchant city written in QR codes
  */
 @ConfigurationProperties("ledger.payments")
-public record PaymentsProperties(Long maxAmount, Duration confirmationWait, Duration returnWait, Duration returnHold,
-        Duration keyWait, String qrCity) {
+public record PaymentsProperties(
+        Long maxAmount,
+        Duration confirmationWait,
+        Duration returnWait,
+        Duration returnHold,
+        Duration keyWait,
+        String qrCity) {
 
     public PaymentsProperties {
         maxAmount = maxAmount == null ? 1_211_000_000L : maxAmount;

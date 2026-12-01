@@ -19,8 +19,12 @@ class StartTest {
         TestOrg organization = TestOrg.create();
         TestOrg.Wallet wallet = organization.wallet("customer");
         organization.fund(wallet, 10_000);
-        assertThat(organization.api().get("/api/v1/wallets/" + wallet.id()).expect(200)
-                .number("/account/balance/balance")).isEqualTo(10_000);
+        assertThat(organization
+                        .api()
+                        .get("/api/v1/wallets/" + wallet.id())
+                        .expect(200)
+                        .number("/account/balance/balance"))
+                .isEqualTo(10_000);
         Invariants.hold(organization.id);
     }
 }

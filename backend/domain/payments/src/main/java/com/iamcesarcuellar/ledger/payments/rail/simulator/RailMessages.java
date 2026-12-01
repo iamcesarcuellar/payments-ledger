@@ -30,16 +30,39 @@ public final class RailMessages {
     private static final int MINOR_UNITS = 2;
 
     /** A transfer the rail delivered: what the ledger reads of a pacs.008. */
-    public record Transfer(String messageId, String transactionId, String endToEndId, String amount, String currency,
-            Instant acceptedAt, String debtorName, String debtorAccount, String debtorAgent, String creditorAgent,
-            String creditorAccount, String keyType, String keyValue, String reference) {
+    public record Transfer(
+            String messageId,
+            String transactionId,
+            String endToEndId,
+            String amount,
+            String currency,
+            Instant acceptedAt,
+            String debtorName,
+            String debtorAccount,
+            String debtorAgent,
+            String creditorAgent,
+            String creditorAccount,
+            String keyType,
+            String keyValue,
+            String reference) {
 
         /** SHA-256 of everything the transfer says, but not of its message's own identifier or instant. */
         public byte[] fingerprint() {
-            String canonical = String.join("\u001f", nullable(transactionId), nullable(endToEndId), nullable(amount),
-                    nullable(currency), nullable(acceptedAt == null ? null : acceptedAt.toString()), nullable(debtorName),
-                    nullable(debtorAccount), nullable(debtorAgent), nullable(creditorAgent), nullable(creditorAccount),
-                    nullable(keyType), nullable(keyValue), nullable(reference));
+            String canonical = String.join(
+                    "\u001f",
+                    nullable(transactionId),
+                    nullable(endToEndId),
+                    nullable(amount),
+                    nullable(currency),
+                    nullable(acceptedAt == null ? null : acceptedAt.toString()),
+                    nullable(debtorName),
+                    nullable(debtorAccount),
+                    nullable(debtorAgent),
+                    nullable(creditorAgent),
+                    nullable(creditorAccount),
+                    nullable(keyType),
+                    nullable(keyValue),
+                    nullable(reference));
             try {
                 return MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8));
             } catch (GeneralSecurityException impossible) {
@@ -49,12 +72,15 @@ public final class RailMessages {
     }
 
     /** What the ledger reads of a pacs.002: which message and transaction it is about, and how they stand. */
-    public record StatusReport(String originalMessageId, String originalMessageName, String transactionId, String status,
-            String reason, Instant settledAt) {
-    }
+    public record StatusReport(
+            String originalMessageId,
+            String originalMessageName,
+            String transactionId,
+            String status,
+            String reason,
+            Instant settledAt) {}
 
-    private RailMessages() {
-    }
+    private RailMessages() {}
 
     static String namespace(String message) {
         return "urn:iso:std:iso:20022:tech:xsd:" + message;
@@ -74,8 +100,12 @@ public final class RailMessages {
         if (messageId == null || transactionId == null || amount == null) {
             return null;
         }
-        return new Transfer(messageId, transactionId, Xml.text(transaction, "PmtId", "EndToEndId"),
-                amount.getTextContent().strip(), amount.getAttribute("Ccy"),
+        return new Transfer(
+                messageId,
+                transactionId,
+                Xml.text(transaction, "PmtId", "EndToEndId"),
+                amount.getTextContent().strip(),
+                amount.getAttribute("Ccy"),
                 instant(Xml.text(transaction, "AccptncDtTm")),
                 Xml.text(transaction, "Dbtr", "Nm"),
                 Xml.text(transaction, "DbtrAcct", "Id", "Othr", "Id"),
@@ -98,18 +128,29 @@ public final class RailMessages {
         if (status == null) {
             return null;
         }
-        return new StatusReport(Xml.text(transaction, "OrgnlGrpInf", "OrgnlMsgId"),
-                Xml.text(transaction, "OrgnlGrpInf", "OrgnlMsgNmId"), Xml.text(transaction, "OrgnlTxId"), status,
-                Xml.text(transaction, "StsRsnInf", "Rsn", "Cd"), instant(Xml.text(transaction, "FctvIntrBkSttlmDt", "DtTm")));
+        return new StatusReport(
+                Xml.text(transaction, "OrgnlGrpInf", "OrgnlMsgId"),
+                Xml.text(transaction, "OrgnlGrpInf", "OrgnlMsgNmId"),
+                Xml.text(transaction, "OrgnlTxId"),
+                status,
+                Xml.text(transaction, "StsRsnInf", "Rsn", "Cd"),
+                instant(Xml.text(transaction, "FctvIntrBkSttlmDt", "DtTm")));
     }
 
     /** The ledger's answer to a delivered transfer (pacs.002): accepted (ACCP) or rejected (RJCT) with its reason. */
-    public static byte[] transferAnswer(String messageId, Instant now, Transfer transfer, boolean accepted, String reason) {
+    public static byte[] transferAnswer(
+            String messageId, Instant now, Transfer transfer, boolean accepted, String reason) {
         Xml.Writer xml = new Xml.Writer(namespace(PACS_002))
                 .open("FIToFIPmtStsRpt")
-                .open("GrpHdr").leaf("MsgId", messageId).leaf("CreDtTm", dateTime(now)).close()
+                .open("GrpHdr")
+                .leaf("MsgId", messageId)
+                .leaf("CreDtTm", dateTime(now))
+                .close()
                 .open("TxInfAndSts")
-                .open("OrgnlGrpInf").leaf("OrgnlMsgId", transfer.messageId()).leaf("OrgnlMsgNmId", PACS_008).close()
+                .open("OrgnlGrpInf")
+                .leaf("OrgnlMsgId", transfer.messageId())
+                .leaf("OrgnlMsgNmId", PACS_008)
+                .close()
                 .leaf("OrgnlEndToEndId", transfer.endToEndId())
                 .leaf("OrgnlTxId", transfer.transactionId())
                 .leaf("TxSts", accepted ? "ACCP" : "RJCT");
@@ -128,29 +169,44 @@ public final class RailMessages {
                 .leaf("MsgId", order.messageId())
                 .leaf("CreDtTm", dateTime(now))
                 .leaf("NbOfTxs", "1")
-                .open("SttlmInf").leaf("SttlmMtd", "CLRG").close()
+                .open("SttlmInf")
+                .leaf("SttlmMtd", "CLRG")
+                .close()
                 .close()
                 .open("TxInf")
                 .leaf("RtrId", order.returnId())
-                .open("OrgnlGrpInf").leaf("OrgnlMsgId", order.transferMessageId()).leaf("OrgnlMsgNmId", PACS_008).close()
+                .open("OrgnlGrpInf")
+                .leaf("OrgnlMsgId", order.transferMessageId())
+                .leaf("OrgnlMsgNmId", PACS_008)
+                .close()
                 .leaf("OrgnlEndToEndId", order.endToEndId())
                 .leaf("OrgnlTxId", order.transactionId())
                 .leaf("OrgnlIntrBkSttlmAmt", "Ccy", order.currency(), amount)
                 .leaf("RtrdIntrBkSttlmAmt", "Ccy", order.currency(), amount)
-                .open("RtrRsnInf").open("Rsn").leaf("Prtry", order.reason()).close().close()
+                .open("RtrRsnInf")
+                .open("Rsn")
+                .leaf("Prtry", order.reason())
+                .close()
+                .close()
                 .close()
                 .bytes();
     }
 
     /** A status query (pacs.028) about a message the ledger received (a transfer) or sent (a return). */
-    public static byte[] statusRequest(String messageId, Instant now, String originalMessageId, String originalMessageName,
-            String transactionId) {
+    public static byte[] statusRequest(
+            String messageId, Instant now, String originalMessageId, String originalMessageName, String transactionId) {
         return new Xml.Writer(namespace(PACS_028))
                 .open("FIToFIPmtStsReq")
-                .open("GrpHdr").leaf("MsgId", messageId).leaf("CreDtTm", dateTime(now)).close()
+                .open("GrpHdr")
+                .leaf("MsgId", messageId)
+                .leaf("CreDtTm", dateTime(now))
+                .close()
                 .open("TxInf")
                 .leaf("StsReqId", messageId)
-                .open("OrgnlGrpInf").leaf("OrgnlMsgId", originalMessageId).leaf("OrgnlMsgNmId", originalMessageName).close()
+                .open("OrgnlGrpInf")
+                .leaf("OrgnlMsgId", originalMessageId)
+                .leaf("OrgnlMsgNmId", originalMessageName)
+                .close()
                 .leaf("OrgnlTxId", transactionId)
                 .close()
                 .bytes();

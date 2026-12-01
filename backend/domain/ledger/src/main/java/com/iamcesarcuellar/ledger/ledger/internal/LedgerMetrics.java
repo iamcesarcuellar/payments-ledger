@@ -49,7 +49,8 @@ public class LedgerMetrics {
 
     void holdCreated(String currency, Origin origin) {
         afterCommit(() -> Counter.builder("ledger.holds.created")
-                .description("Holds placed, by currency and by the type of operation they come from (none when by hand)")
+                .description(
+                        "Holds placed, by currency and by the type of operation they come from (none when by hand)")
                 .tag("currency", currency)
                 .tag("origin", originTag(origin))
                 .register(meters)

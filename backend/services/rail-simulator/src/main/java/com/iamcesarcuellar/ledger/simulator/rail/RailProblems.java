@@ -16,52 +16,75 @@ public final class RailProblems {
     public static final String SIGNATURE_INVALID = "rail-signature-invalid";
     public static final String MESSAGE_INVALID = "rail-message-invalid";
 
-    private RailProblems() {
-    }
+    private RailProblems() {}
 
     public static ApiProblem participantNotFound() {
-        return new ApiProblem(HttpStatus.NOT_FOUND, PARTICIPANT_NOT_FOUND, "Participant not found",
+        return new ApiProblem(
+                HttpStatus.NOT_FOUND,
+                PARTICIPANT_NOT_FOUND,
+                "Participant not found",
                 "No participant of the simulated rail has that identifier.");
     }
 
     public static ApiProblem keyNotResolved() {
-        return new ApiProblem(HttpStatus.NOT_FOUND, KEY_NOT_RESOLVED, "Key not resolved",
+        return new ApiProblem(
+                HttpStatus.NOT_FOUND,
+                KEY_NOT_RESOLVED,
+                "Key not resolved",
                 "No active key of the directory has that type and value.");
     }
 
     public static ApiProblem transferNotFound() {
-        return new ApiProblem(HttpStatus.NOT_FOUND, TRANSFER_NOT_FOUND, "Transfer not found",
+        return new ApiProblem(
+                HttpStatus.NOT_FOUND,
+                TRANSFER_NOT_FOUND,
+                "Transfer not found",
                 "No transfer of the simulated rail has that identifier.");
     }
 
     /** {@code reason}: format, crc, not_simulated_rail, amount, amount_mismatch. */
     public static ApiProblem qrCodeInvalid(String reason) {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, QR_CODE_INVALID, "QR code not valid",
-                "The content is not a QR code of the simulated rail that can be paid (" + reason + ").")
+        return new ApiProblem(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        QR_CODE_INVALID,
+                        "QR code not valid",
+                        "The content is not a QR code of the simulated rail that can be paid (" + reason + ").")
                 .with("pointer", "#/qr")
                 .with("reason", reason);
     }
 
     public static ApiProblem endToEndIdReused() {
-        return new ApiProblem(HttpStatus.CONFLICT, END_TO_END_ID_REUSED, "End-to-end identifier reused",
-                "The external participant already sent an order with that end-to-end identifier and other content "
-                        + "(AM05, Duplication).")
+        return new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        END_TO_END_ID_REUSED,
+                        "End-to-end identifier reused",
+                        "The external participant already sent an order with that end-to-end identifier and other content "
+                                + "(AM05, Duplication).")
                 .with("reason", "AM05");
     }
 
     public static ApiProblem faultNotFound() {
-        return new ApiProblem(HttpStatus.NOT_FOUND, FAULT_NOT_FOUND, "Fault not found",
+        return new ApiProblem(
+                HttpStatus.NOT_FOUND,
+                FAULT_NOT_FOUND,
+                "Fault not found",
                 "The simulated rail has no fault of that kind.");
     }
 
     public static ApiProblem keyTaken() {
-        return new ApiProblem(HttpStatus.CONFLICT, KEY_TAKEN, "Key taken",
-                "That key belongs to another account in the directory.")
+        return new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        KEY_TAKEN,
+                        "Key taken",
+                        "That key belongs to another account in the directory.")
                 .with("reason", "taken");
     }
 
     public static ApiProblem signatureInvalid() {
-        return new ApiProblem(HttpStatus.UNAUTHORIZED, SIGNATURE_INVALID, "Signature not valid",
+        return new ApiProblem(
+                HttpStatus.UNAUTHORIZED,
+                SIGNATURE_INVALID,
+                "Signature not valid",
                 "The message carries no valid, recent signature of a participant of the rail.");
     }
 

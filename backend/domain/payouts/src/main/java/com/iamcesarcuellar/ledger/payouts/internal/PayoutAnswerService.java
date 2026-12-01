@@ -73,8 +73,14 @@ public class PayoutAnswerService {
     private final PayoutEvents events;
     private final Clock clock;
 
-    public PayoutAnswerService(PayoutRepository payouts, BankFileRepository files, PayoutService payoutService, Ledger ledger,
-            PayoutsMetrics metrics, PayoutEvents events, Clock clock) {
+    public PayoutAnswerService(
+            PayoutRepository payouts,
+            BankFileRepository files,
+            PayoutService payoutService,
+            Ledger ledger,
+            PayoutsMetrics metrics,
+            PayoutEvents events,
+            Clock clock) {
         this.payouts = payouts;
         this.files = files;
         this.payoutService = payoutService;
@@ -91,59 +97,75 @@ public class PayoutAnswerService {
         UUID payoutId = payoutId(answer.endToEndId());
         Optional<Payout> locked = payoutId == null ? Optional.empty() : payouts.lock(organizationId, payoutId);
         if (locked.isEmpty()) {
-            log.warn("The bank's file {} names {}, which is no payout of organization {}", file.bankFileId(),
-                    answer.endToEndId(), organizationId);
+            log.warn(
+                    "The bank's file {} names {}, which is no payout of organization {}",
+                    file.bankFileId(),
+                    answer.endToEndId(),
+                    organizationId);
             return record(file, answer, null, Outcome.UNKNOWN);
         }
         Payout payout = locked.get();
         PayoutStatus status = payout.status();
         Outcome outcome = switch (answer.answer()) {
-            case PAID -> switch (status) {
-                case SENT -> {
-                    pay(payout, messageId);
-                    yield Outcome.APPLIED;
-                }
-                case PAID, RETURNED -> Outcome.REPEATED;
-                case BATCHED -> Outcome.DEFERRED;
-                default -> Outcome.CONTRADICTORY;
-            };
-            case REJECTED -> switch (status) {
-                case SENT -> {
-                    reject(payout, reason(answer), messageId);
-                    yield Outcome.APPLIED;
-                }
-                case REJECTED -> Outcome.REPEATED;
-                case BATCHED -> Outcome.DEFERRED;
-                default -> Outcome.CONTRADICTORY;
-            };
-            case RETURNED -> switch (status) {
-                case PAID -> {
-                    giveBack(payout, reason(answer), messageId);
-                    yield Outcome.APPLIED;
-                }
-                case RETURNED -> Outcome.REPEATED;
-                case SENT, BATCHED -> {
-                    files.keepWaiting(new WaitingReturn(payout.id(), organizationId, file.id(), messageId, reason(answer),
-                            now()));
-                    yield Outcome.WAITING;
-                }
-                default -> Outcome.CONTRADICTORY;
-            };
+            case PAID ->
+                switch (status) {
+                    case SENT -> {
+                        pay(payout, messageId);
+                        yield Outcome.APPLIED;
+                    }
+                    case PAID, RETURNED -> Outcome.REPEATED;
+                    case BATCHED -> Outcome.DEFERRED;
+                    default -> Outcome.CONTRADICTORY;
+                };
+            case REJECTED ->
+                switch (status) {
+                    case SENT -> {
+                        reject(payout, reason(answer), messageId);
+                        yield Outcome.APPLIED;
+                    }
+                    case REJECTED -> Outcome.REPEATED;
+                    case BATCHED -> Outcome.DEFERRED;
+                    default -> Outcome.CONTRADICTORY;
+                };
+            case RETURNED ->
+                switch (status) {
+                    case PAID -> {
+                        giveBack(payout, reason(answer), messageId);
+                        yield Outcome.APPLIED;
+                    }
+                    case RETURNED -> Outcome.REPEATED;
+                    case SENT, BATCHED -> {
+                        files.keepWaiting(new WaitingReturn(
+                                payout.id(), organizationId, file.id(), messageId, reason(answer), now()));
+                        yield Outcome.WAITING;
+                    }
+                    default -> Outcome.CONTRADICTORY;
+                };
         };
         if (outcome == Outcome.DEFERRED) {
             return outcome;
         }
         if (outcome == Outcome.CONTRADICTORY) {
-            log.error("The bank's file {} says payout {} was {}, but it is {}: nothing changed", file.bankFileId(),
-                    payout.id(), answer.answer().name().toLowerCase(Locale.ROOT), status.code());
+            log.error(
+                    "The bank's file {} says payout {} was {}, but it is {}: nothing changed",
+                    file.bankFileId(),
+                    payout.id(),
+                    answer.answer().name().toLowerCase(Locale.ROOT),
+                    status.code());
         }
         return record(file, answer, payout.id(), outcome);
     }
 
     private Outcome record(BankFile file, TransactionAnswer answer, UUID payoutId, Outcome outcome) {
-        files.record(new Answer(file.id(), answer.position(), answer.endToEndId(), payoutId,
-                answer.answer().name().toLowerCase(Locale.ROOT), answer.reason() == null ? null : answer.reason().code(),
-                outcome.code(), now()));
+        files.record(new Answer(
+                file.id(),
+                answer.position(),
+                answer.endToEndId(),
+                payoutId,
+                answer.answer().name().toLowerCase(Locale.ROOT),
+                answer.reason() == null ? null : answer.reason().code(),
+                outcome.code(),
+                now()));
         metrics.answer(answer.answer().name().toLowerCase(Locale.ROOT), outcome.code());
         return outcome;
     }
@@ -152,12 +174,23 @@ public class PayoutAnswerService {
     private void pay(Payout payout, String messageId) {
         UUID organizationId = payout.organizationId();
         Instant now = after(payout.sentAt());
-        Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.PAYOUT_SETTLEMENT,
-                "Payout paid by the bank", Actors.SYSTEM, new Origin(Origin.PAYOUT, payout.id()),
-                List.of(new NewLine(payoutService.systemAccount(organizationId, AccountPurpose.PAYOUTS_IN_TRANSIT), Side.DEBIT,
-                                payout.amount(), "COP"),
-                        new NewLine(payoutService.systemAccount(organizationId, AccountPurpose.PAYOUT_BANK), Side.CREDIT,
-                                payout.amount(), "COP"))));
+        Entry entry = ledger.record(new NewEntry(
+                organizationId,
+                EntryKind.PAYOUT_SETTLEMENT,
+                "Payout paid by the bank",
+                Actors.SYSTEM,
+                new Origin(Origin.PAYOUT, payout.id()),
+                List.of(
+                        new NewLine(
+                                payoutService.systemAccount(organizationId, AccountPurpose.PAYOUTS_IN_TRANSIT),
+                                Side.DEBIT,
+                                payout.amount(),
+                                "COP"),
+                        new NewLine(
+                                payoutService.systemAccount(organizationId, AccountPurpose.PAYOUT_BANK),
+                                Side.CREDIT,
+                                payout.amount(),
+                                "COP"))));
         payouts.paid(payout.id(), entry.id(), messageId, now);
         events.changed(payout, PayoutStatus.PAID, payout.batchId(), payout.batchPosition(), null, null, entry.id());
         metrics.step(PayoutStatus.PAID, null);
@@ -175,14 +208,27 @@ public class PayoutAnswerService {
         UUID organizationId = payout.organizationId();
         Instant now = after(payout.sentAt());
         CreditedBack back = payoutService.creditBack(organizationId, payout);
-        Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.PAYOUT_REJECTION,
-                "Payout rejected by the bank (" + reason.code() + ")" + back.note(), Actors.SYSTEM,
+        Entry entry = ledger.record(new NewEntry(
+                organizationId,
+                EntryKind.PAYOUT_REJECTION,
+                "Payout rejected by the bank (" + reason.code() + ")" + back.note(),
+                Actors.SYSTEM,
                 new Origin(Origin.PAYOUT, payout.id()),
-                List.of(new NewLine(payoutService.systemAccount(organizationId, AccountPurpose.PAYOUTS_IN_TRANSIT), Side.DEBIT,
-                                payout.amount(), "COP"),
+                List.of(
+                        new NewLine(
+                                payoutService.systemAccount(organizationId, AccountPurpose.PAYOUTS_IN_TRANSIT),
+                                Side.DEBIT,
+                                payout.amount(),
+                                "COP"),
                         new NewLine(back.accountId(), Side.CREDIT, payout.amount(), "COP"))));
         payouts.rejected(payout.id(), reason, entry.id(), back.creditedTo(), messageId, now);
-        events.changed(payout, PayoutStatus.REJECTED, payout.batchId(), payout.batchPosition(), reason, back.creditedTo(),
+        events.changed(
+                payout,
+                PayoutStatus.REJECTED,
+                payout.batchId(),
+                payout.batchPosition(),
+                reason,
+                back.creditedTo(),
                 entry.id());
         metrics.step(PayoutStatus.REJECTED, reason);
         metrics.answered(PayoutStatus.REJECTED, payout.requestedAt(), now);
@@ -193,14 +239,27 @@ public class PayoutAnswerService {
         UUID organizationId = payout.organizationId();
         Instant now = after(payout.paidAt());
         CreditedBack back = payoutService.creditBack(organizationId, payout);
-        Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.PAYOUT_RETURN,
-                "Payout returned by the bank (" + reason.code() + ")" + back.note(), Actors.SYSTEM,
+        Entry entry = ledger.record(new NewEntry(
+                organizationId,
+                EntryKind.PAYOUT_RETURN,
+                "Payout returned by the bank (" + reason.code() + ")" + back.note(),
+                Actors.SYSTEM,
                 new Origin(Origin.PAYOUT, payout.id()),
-                List.of(new NewLine(payoutService.systemAccount(organizationId, AccountPurpose.PAYOUT_BANK), Side.DEBIT,
-                                payout.amount(), "COP"),
+                List.of(
+                        new NewLine(
+                                payoutService.systemAccount(organizationId, AccountPurpose.PAYOUT_BANK),
+                                Side.DEBIT,
+                                payout.amount(),
+                                "COP"),
                         new NewLine(back.accountId(), Side.CREDIT, payout.amount(), "COP"))));
         payouts.returned(payout.id(), reason, entry.id(), back.creditedTo(), messageId, now);
-        events.changed(payout, PayoutStatus.RETURNED, payout.batchId(), payout.batchPosition(), reason, back.creditedTo(),
+        events.changed(
+                payout,
+                PayoutStatus.RETURNED,
+                payout.batchId(),
+                payout.batchPosition(),
+                reason,
+                back.creditedTo(),
                 entry.id());
         metrics.step(PayoutStatus.RETURNED, reason);
     }

@@ -43,18 +43,22 @@ public class OrganizationController {
     @PersonOnly
     public ItemsResponse<OrganizationResponse> mine() {
         return new ItemsResponse<>(organizations.listFor(CurrentUser.require().userId()).stream()
-                .map(OrganizationResponse::of).toList());
+                .map(OrganizationResponse::of)
+                .toList());
     }
 
     /** Accepts an Idempotency-Key, scoped to the caller: a retry with the same key answers the first response again. */
     @PostMapping("/organizations")
     @PersonOnly
-    public ResponseEntity<OrganizationResponse> create(IdempotencyKey idempotencyKey,
-            @Valid @RequestBody OrganizationNameRequest body) {
+    public ResponseEntity<OrganizationResponse> create(
+            IdempotencyKey idempotencyKey, @Valid @RequestBody OrganizationNameRequest body) {
         UUID userId = CurrentUser.require().userId();
-        return idempotency.execute(idempotencyKey, IdempotencyScope.user(userId), userId, () -> ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(OrganizationResponse.of(organizations.create(userId, body.name()))));
+        return idempotency.execute(
+                idempotencyKey,
+                IdempotencyScope.user(userId),
+                userId,
+                () -> ResponseEntity.status(HttpStatus.CREATED)
+                        .body(OrganizationResponse.of(organizations.create(userId, body.name()))));
     }
 
     /** The active organization, the caller's role in it and what the caller may do there. */

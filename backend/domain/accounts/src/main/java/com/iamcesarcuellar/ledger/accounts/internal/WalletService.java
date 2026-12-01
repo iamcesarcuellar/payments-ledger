@@ -41,9 +41,16 @@ public class WalletService {
     private final AccountsMetrics metrics;
     private final Clock clock;
 
-    public WalletService(WalletRepository wallets, HolderRepository holders, AccountRepository accounts,
-            AccountOpener opener, ChartRepository charts, CurrencyRepository currencies, AccountBalances balances,
-            AccountsMetrics metrics, Clock clock) {
+    public WalletService(
+            WalletRepository wallets,
+            HolderRepository holders,
+            AccountRepository accounts,
+            AccountOpener opener,
+            ChartRepository charts,
+            CurrencyRepository currencies,
+            AccountBalances balances,
+            AccountsMetrics metrics,
+            Clock clock) {
         this.wallets = wallets;
         this.holders = holders;
         this.accounts = accounts;
@@ -59,17 +66,18 @@ public class WalletService {
      * A wallet to create. The holder is found by its external reference, or created with this kind, name and
      * document (optional); the name and the document of an existing holder are left as they are.
      */
-    public record NewWallet(HolderKind holderKind, String holderName, String externalReference, String currency,
-            HolderDocument document) {
-    }
+    public record NewWallet(
+            HolderKind holderKind,
+            String holderName,
+            String externalReference,
+            String currency,
+            HolderDocument document) {}
 
     /** A wallet and its balance; the balance is empty when the caller may not see balances. */
-    public record WalletWithBalance(WalletView wallet, Balance balance) {
-    }
+    public record WalletWithBalance(WalletView wallet, Balance balance) {}
 
     /** A page of wallets and, when more remain, the identifier the next page starts after. */
-    public record WalletPage(List<WalletWithBalance> items, UUID nextAfter) {
-    }
+    public record WalletPage(List<WalletWithBalance> items, UUID nextAfter) {}
 
     @Transactional(readOnly = true)
     public WalletPage list(ActiveOrganization active, WalletFilter filter, UUID after, int limit) {
@@ -83,7 +91,8 @@ public class WalletService {
     @Transactional(readOnly = true)
     public WalletWithBalance get(ActiveOrganization active, UUID walletId) {
         active.require(Permission.WALLETS_VIEW);
-        return describe(active, wallets.find(active.organizationId(), walletId).orElseThrow(AccountsProblems::walletNotFound));
+        return describe(
+                active, wallets.find(active.organizationId(), walletId).orElseThrow(AccountsProblems::walletNotFound));
     }
 
     /**
@@ -105,11 +114,13 @@ public class WalletService {
         String reference = request.externalReference().strip();
         HolderView holder = holders.findByReference(organizationId, reference).orElse(null);
         if (holder == null) {
-            if (request.document() != null && holders.findIdByDocument(organizationId, request.document()).isPresent()) {
+            if (request.document() != null
+                    && holders.findIdByDocument(organizationId, request.document())
+                            .isPresent()) {
                 throw AccountsProblems.holderDocumentTaken();
             }
-            holder = new HolderView(Ids.newId(), request.holderKind(), request.holderName().strip(), reference,
-                    request.document());
+            holder = new HolderView(
+                    Ids.newId(), request.holderKind(), request.holderName().strip(), reference, request.document());
             try {
                 holders.insert(organizationId, holder, now);
             } catch (DuplicateKeyException sameDocumentAtOnce) {
@@ -125,13 +136,26 @@ public class WalletService {
             }
         }
         AccountPurpose groupPurpose = holder.kind() == HolderKind.CUSTOMER
-                ? AccountPurpose.CUSTOMER_WALLETS : AccountPurpose.MERCHANT_WALLETS;
+                ? AccountPurpose.CUSTOMER_WALLETS
+                : AccountPurpose.MERCHANT_WALLETS;
         AccountView group = accounts.findGroup(organizationId, groupPurpose)
                 .orElseThrow(() -> new IllegalStateException("The chart has no " + groupPurpose.code() + " group"));
         UUID accountId = Ids.newId();
         String code = group.code() + "." + String.format(Locale.ROOT, "%07d", number);
-        opener.open(new NewAccount(accountId, organizationId, code, holder.name(), group.type(), AccountKind.POSTING,
-                currency, group.id(), BalanceConstraint.NON_NEGATIVE, AccountOrigin.WALLET, null), now);
+        opener.open(
+                new NewAccount(
+                        accountId,
+                        organizationId,
+                        code,
+                        holder.name(),
+                        group.type(),
+                        AccountKind.POSTING,
+                        currency,
+                        group.id(),
+                        BalanceConstraint.NON_NEGATIVE,
+                        AccountOrigin.WALLET,
+                        null),
+                now);
         UUID walletId = Ids.newId();
         wallets.insert(walletId, organizationId, holder.id(), currency, accountId, now);
         metrics.accountsCreated(AccountOrigin.WALLET, 1);
@@ -149,7 +173,8 @@ public class WalletService {
         active.require(Permission.WALLETS_MANAGE);
         UUID organizationId = active.organizationId();
         WalletView wallet = wallets.find(organizationId, walletId).orElseThrow(AccountsProblems::walletNotFound);
-        HolderView holder = holders.lockForUpdate(organizationId, wallet.holder().id()).orElseThrow();
+        HolderView holder =
+                holders.lockForUpdate(organizationId, wallet.holder().id()).orElseThrow();
         if (holder.document() != null) {
             if (!holder.document().equals(document)) {
                 throw AccountsProblems.holderDocumentAlreadySet(holder.document());
@@ -188,7 +213,8 @@ public class WalletService {
         active.require(Permission.WALLETS_MANAGE);
         UUID organizationId = active.organizationId();
         WalletView wallet = wallets.find(organizationId, walletId).orElseThrow(AccountsProblems::walletNotFound);
-        AccountView account = accounts.lockForUpdate(organizationId, wallet.account().id()).orElseThrow();
+        AccountView account =
+                accounts.lockForUpdate(organizationId, wallet.account().id()).orElseThrow();
         if (account.status() != status) {
             if (status == AccountStatus.CLOSED) {
                 Balance balance = balances.lockForClosing(organizationId, account.id());
@@ -207,11 +233,16 @@ public class WalletService {
 
     private List<WalletWithBalance> withBalances(ActiveOrganization active, List<WalletView> items) {
         if (!active.can(Permission.ENTRIES_VIEW)) {
-            return items.stream().map(wallet -> new WalletWithBalance(wallet, null)).toList();
+            return items.stream()
+                    .map(wallet -> new WalletWithBalance(wallet, null))
+                    .toList();
         }
-        Map<UUID, Balance> found = balances.of(active.organizationId(),
+        Map<UUID, Balance> found = balances.of(
+                active.organizationId(),
                 items.stream().map(wallet -> wallet.account().id()).toList());
-        return items.stream().map(wallet -> new WalletWithBalance(wallet,
-                found.getOrDefault(wallet.account().id(), Balance.ZERO))).toList();
+        return items.stream()
+                .map(wallet -> new WalletWithBalance(
+                        wallet, found.getOrDefault(wallet.account().id(), Balance.ZERO)))
+                .toList();
     }
 }

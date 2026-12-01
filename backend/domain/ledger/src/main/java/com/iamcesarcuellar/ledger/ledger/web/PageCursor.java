@@ -8,8 +8,7 @@ import java.util.UUID;
 /** The opaque cursor of the ledger's lists (entries, holds): the identifier of the last item of a page, in URL-safe Base64. */
 final class PageCursor {
 
-    private PageCursor() {
-    }
+    private PageCursor() {}
 
     static String encode(UUID entryId) {
         ByteBuffer bytes = ByteBuffer.allocate(16);
@@ -25,7 +24,8 @@ final class PageCursor {
             bytes = new byte[0];
         }
         if (bytes.length != 16) {
-            throw CommonProblems.invalidParameter("cursor", "The cursor is not valid: pass the nextCursor of a previous page.");
+            throw CommonProblems.invalidParameter(
+                    "cursor", "The cursor is not valid: pass the nextCursor of a previous page.");
         }
         ByteBuffer buffer = ByteBuffer.wrap(bytes);
         return new UUID(buffer.getLong(), buffer.getLong());

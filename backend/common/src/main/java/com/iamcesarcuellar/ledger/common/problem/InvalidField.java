@@ -7,5 +7,4 @@ package com.iamcesarcuellar.ledger.common.problem;
  * @param code    the constraint that failed, stable enough for clients to translate
  * @param detail  an English explanation for developers
  */
-public record InvalidField(String pointer, String code, String detail) {
-}
+public record InvalidField(String pointer, String code, String detail) {}

@@ -61,9 +61,17 @@ public class BankExchange {
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public BankExchange(BatchRepository batches, PayoutRepository payouts, BankFileRepository files,
-            PayoutAnswerService answers, PayoutBank bank, PayoutsMetrics metrics, PayoutEvents events,
-            PayoutsProperties properties, ObservationRegistry observations, PlatformTransactionManager transactionManager,
+    public BankExchange(
+            BatchRepository batches,
+            PayoutRepository payouts,
+            BankFileRepository files,
+            PayoutAnswerService answers,
+            PayoutBank bank,
+            PayoutsMetrics metrics,
+            PayoutEvents events,
+            PayoutsProperties properties,
+            ObservationRegistry observations,
+            PlatformTransactionManager transactionManager,
             Clock clock) {
         this.batches = batches;
         this.payouts = payouts;
@@ -89,19 +97,24 @@ public class BankExchange {
                         .contextualName("send payout batch")
                         .observe(() -> sendOne(batch));
             } catch (RuntimeException failed) {
-                log.error("Batch {} of organization {} could not be sent: {}", batch.number(), batch.organizationId(),
+                log.error(
+                        "Batch {} of organization {} could not be sent: {}",
+                        batch.number(),
+                        batch.organizationId(),
                         failed.toString());
-                transactions.executeWithoutResult(status -> batches.attempted(batch.id(),
-                        "failed: the worker could not send the file", now()));
+                transactions.executeWithoutResult(
+                        status -> batches.attempted(batch.id(), "failed: the worker could not send the file", now()));
                 metrics.fileSent("failed", batch.sendAttempts() + 1);
             }
         }
     }
 
     private void sendOne(Batch batch) {
-        byte[] content = transactions.execute(status -> batches.file(batch.organizationId(), batch.id()).orElseThrow());
-        Upload upload = bank.upload(batch.participantId(), new PayoutBank.BatchFile(batch.messageId(), batch.fileName(),
-                batch.fileType(), content));
+        byte[] content = transactions.execute(
+                status -> batches.file(batch.organizationId(), batch.id()).orElseThrow());
+        Upload upload = bank.upload(
+                batch.participantId(),
+                new PayoutBank.BatchFile(batch.messageId(), batch.fileName(), batch.fileType(), content));
         int attempt = batch.sendAttempts() + 1;
         if (upload.result() == Upload.Result.ACKNOWLEDGED) {
             transactions.executeWithoutResult(status -> {
@@ -115,21 +128,28 @@ public class BankExchange {
                 payouts.sent(batch.id(), now);
                 for (Payout payout : inBatch) {
                     if (payout.status() == PayoutStatus.BATCHED) {
-                        events.changed(payout, PayoutStatus.SENT, payout.batchId(), payout.batchPosition(), null, null, null);
+                        events.changed(
+                                payout, PayoutStatus.SENT, payout.batchId(), payout.batchPosition(), null, null, null);
                         metrics.step(PayoutStatus.SENT, null);
                     }
                 }
             });
             metrics.fileSent("acknowledged", attempt);
-            log.info("Batch {} of organization {} sent to the bank as file {}", batch.number(), batch.organizationId(),
+            log.info(
+                    "Batch {} of organization {} sent to the bank as file {}",
+                    batch.number(),
+                    batch.organizationId(),
                     upload.fileId());
             return;
         }
-        transactions.executeWithoutResult(status -> batches.attempted(batch.id(),
-                upload.result().name().toLowerCase(Locale.ROOT) + ": " + upload.detail(), now()));
+        transactions.executeWithoutResult(status -> batches.attempted(
+                batch.id(), upload.result().name().toLowerCase(Locale.ROOT) + ": " + upload.detail(), now()));
         metrics.fileSent(upload.result() == Upload.Result.REFUSED ? "refused" : "no_answer", attempt);
         if (upload.result() == Upload.Result.REFUSED) {
-            log.error("The bank refused the file of batch {} of organization {}: {}", batch.number(), batch.organizationId(),
+            log.error(
+                    "The bank refused the file of batch {} of organization {}: {}",
+                    batch.number(),
+                    batch.organizationId(),
                     upload.detail());
         }
     }
@@ -142,7 +162,9 @@ public class BankExchange {
                         .contextualName("take bank files")
                         .observe(() -> takeFor(cursor, limit));
             } catch (RuntimeException failed) {
-                log.error("The bank's outbox of organization {} could not be read this time: {}", cursor.organizationId(),
+                log.error(
+                        "The bank's outbox of organization {} could not be read this time: {}",
+                        cursor.organizationId(),
                         failed.toString());
             }
         }
@@ -173,8 +195,19 @@ public class BankExchange {
                     return;
                 }
                 Instant now = now();
-                files.insert(new BankFile(Ids.newId(now), cursor.organizationId(), file.fileId(), file.sequence(), file.type(),
-                        file.messageId(), digest, now, "received", null), content);
+                files.insert(
+                        new BankFile(
+                                Ids.newId(now),
+                                cursor.organizationId(),
+                                file.fileId(),
+                                file.sequence(),
+                                file.type(),
+                                file.messageId(),
+                                digest,
+                                now,
+                                "received",
+                                null),
+                        content);
                 files.advance(cursor.organizationId(), file.sequence(), now);
             });
         }
@@ -191,7 +224,8 @@ public class BankExchange {
                         .lowCardinalityKeyValue("file.type", file.fileType())
                         .observe(() -> applyOne(file));
             } catch (RuntimeException failed) {
-                log.error("The bank's file {} could not be applied this time: {}", file.bankFileId(), failed.toString());
+                log.error(
+                        "The bank's file {} could not be applied this time: {}", file.bankFileId(), failed.toString());
             }
         }
         for (java.util.UUID organizationId : organizations) {
@@ -216,11 +250,15 @@ public class BankExchange {
             metrics.fileTaken(file.fileType(), "unreadable");
             return;
         }
-        Boolean repeated = transactions.execute(status -> files.appliedMessage(file.organizationId(), file.messageId()));
+        Boolean repeated =
+                transactions.execute(status -> files.appliedMessage(file.organizationId(), file.messageId()));
         if (Boolean.TRUE.equals(repeated)) {
             transactions.executeWithoutResult(status -> files.finish(file.id(), "repeated", now()));
             metrics.fileTaken(file.fileType(), "repeated");
-            log.info("The bank's file {} repeats message {}, applied already: no effect", file.bankFileId(), file.messageId());
+            log.info(
+                    "The bank's file {} repeats message {}, applied already: no effect",
+                    file.bankFileId(),
+                    file.messageId());
             return;
         }
         Set<Integer> done = new HashSet<>(transactions.execute(status -> files.recordedPositions(file.id())));
@@ -235,8 +273,11 @@ public class BankExchange {
                 }
             } catch (RuntimeException failed) {
                 deferred = true;
-                log.warn("Transaction {} of the bank's file {} was not applied, and is tried again: {}", answer.position(),
-                        file.bankFileId(), failed.getMessage());
+                log.warn(
+                        "Transaction {} of the bank's file {} was not applied, and is tried again: {}",
+                        answer.position(),
+                        file.bankFileId(),
+                        failed.getMessage());
             }
         }
         if (deferred) {
@@ -254,18 +295,24 @@ public class BankExchange {
     /** Step 4: asks the bank about the batches sent a while ago that it has not answered whole. */
     public void ask(int limit) {
         Instant now = clock.instant();
-        for (Batch batch : batches.unanswered(now.minus(properties.statusWait()), now.minus(properties.statusInterval()), limit)) {
+        for (Batch batch :
+                batches.unanswered(now.minus(properties.statusWait()), now.minus(properties.statusInterval()), limit)) {
             try {
                 BatchState state = bank.batchState(batch.participantId(), batch.messageId());
                 metrics.statusQueried(state.state().name().toLowerCase(Locale.ROOT), state.recovered());
                 transactions.executeWithoutResult(status -> batches.queried(batch.id(), now()));
                 if (state.recovered()) {
-                    log.info("The bank published the report of batch {} of organization {} when asked", batch.number(),
+                    log.info(
+                            "The bank published the report of batch {} of organization {} when asked",
+                            batch.number(),
                             batch.organizationId());
                 }
             } catch (RuntimeException failed) {
-                log.error("The bank could not be asked about batch {} of organization {} this time: {}", batch.number(),
-                        batch.organizationId(), failed.toString());
+                log.error(
+                        "The bank could not be asked about batch {} of organization {} this time: {}",
+                        batch.number(),
+                        batch.organizationId(),
+                        failed.toString());
             }
         }
     }
@@ -274,8 +321,13 @@ public class BankExchange {
     public void measure() {
         BatchRepository.Backlog backlog = batches.backlog();
         PayoutRepository.Positions positions = payouts.positions();
-        metrics.measured(backlog.unsent(), backlog.unanswered(), files.waitingCount(), positions.inTransitAmount(),
-                positions.toReturnAmount(), positions.toReturnCount());
+        metrics.measured(
+                backlog.unsent(),
+                backlog.unanswered(),
+                files.waitingCount(),
+                positions.inTransitAmount(),
+                positions.toReturnAmount(),
+                positions.toReturnCount());
     }
 
     private Instant now() {

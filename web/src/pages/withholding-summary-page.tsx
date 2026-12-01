@@ -38,7 +38,10 @@ function Summary({ organization, walletId, year }: { organization: Organization;
   const summary = useWithholdingSummary(organization.id, walletId, valid ? Number.parseInt(year, 10) : 0, valid)
 
   const back = (
-    <Link to={`/wallets/${walletId}`} className="inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:underline print:hidden">
+    <Link
+      to={`/wallets/${walletId}`}
+      className="inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:underline print:hidden"
+    >
       <ArrowLeft className="size-4" aria-hidden />
       {t('withholdingSummaryView.back')}
     </Link>
@@ -83,7 +86,9 @@ function Summary({ organization, walletId, year }: { organization: Organization;
       </div>
       <article className="mt-6 rounded-lg border border-neutral-200 bg-white px-8 py-8 print:mt-0 print:rounded-none print:border-0 print:px-0 print:py-0">
         <header className="border-b border-neutral-200 pb-4">
-          <h1 className="text-xl font-semibold tracking-tight text-neutral-900">{t('withholdingSummaryView.title', { year: data.year })}</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-neutral-900">
+            {t('withholdingSummaryView.title', { year: data.year })}
+          </h1>
           <p className="mt-1 text-sm text-neutral-600">
             {t('withholdingSummaryView.generatedAt', { date: formatDateTime(data.generatedAt, i18n.language) })}
           </p>
@@ -94,7 +99,10 @@ function Summary({ organization, walletId, year }: { organization: Organization;
             <DetailList
               items={[
                 { label: t('withholdingSummaryView.legalName'), value: data.agent.legalName },
-                { label: t('withholdingSummaryView.nit'), value: <span className="font-mono text-xs">{data.agent.nit}</span> },
+                {
+                  label: t('withholdingSummaryView.nit'),
+                  value: <span className="font-mono text-xs">{data.agent.nit}</span>,
+                },
                 { label: t('withholdingSummaryView.address'), value: data.agent.address },
               ]}
             />
@@ -104,8 +112,14 @@ function Summary({ organization, walletId, year }: { organization: Organization;
             <DetailList
               items={[
                 { label: t('withholdingSummaryView.name'), value: data.merchant.name },
-                { label: t('withholdingSummaryView.documentType'), value: t(`documentTypes.${data.merchant.document.type}`) },
-                { label: t('withholdingSummaryView.documentNumber'), value: <span className="font-mono text-xs">{data.merchant.document.number}</span> },
+                {
+                  label: t('withholdingSummaryView.documentType'),
+                  value: t(`documentTypes.${data.merchant.document.type}`),
+                },
+                {
+                  label: t('withholdingSummaryView.documentNumber'),
+                  value: <span className="font-mono text-xs">{data.merchant.document.number}</span>,
+                },
               ]}
             />
           </section>

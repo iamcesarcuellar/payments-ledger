@@ -15,14 +15,11 @@ import java.util.Map;
 final class Case {
 
     /** One statement: written as it is, or the copy of a row of a table with some columns changed. */
-    sealed interface Step permits Raw, Copy {
-    }
+    sealed interface Step permits Raw, Copy {}
 
-    record Raw(String sql) implements Step {
-    }
+    record Raw(String sql) implements Step {}
 
-    record Copy(String table, String where, Map<String, String> sets) implements Step {
-    }
+    record Copy(String table, String where, Map<String, String> sets) implements Step {}
 
     final String guarantee;
     final String description;
@@ -60,15 +57,15 @@ final class Case {
 
     /** Updates one row of the table that meets {@code where}. */
     Case update(String table, String where, String set) {
-        steps.add(new Raw("UPDATE " + table + " SET " + set + " WHERE ctid = (SELECT ctid FROM " + table + " WHERE " + where
-                + " LIMIT 1)"));
+        steps.add(new Raw("UPDATE " + table + " SET " + set + " WHERE ctid = (SELECT ctid FROM " + table + " WHERE "
+                + where + " LIMIT 1)"));
         return this;
     }
 
     /** Deletes one row of the table that meets {@code where}. */
     Case delete(String table, String where) {
-        steps.add(new Raw("DELETE FROM " + table + " WHERE ctid = (SELECT ctid FROM " + table + " WHERE " + where
-                + " LIMIT 1)"));
+        steps.add(new Raw(
+                "DELETE FROM " + table + " WHERE ctid = (SELECT ctid FROM " + table + " WHERE " + where + " LIMIT 1)"));
         return this;
     }
 

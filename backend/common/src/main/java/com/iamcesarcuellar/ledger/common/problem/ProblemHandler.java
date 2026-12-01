@@ -53,8 +53,9 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
             if (cause instanceof StorableText.Refused refused) {
-                ProblemDetail invalid = CommonProblems.invalidRequest(List.of(
-                        new InvalidField(refused.pointer(), StorableText.CODE, StorableText.RULE))).getBody();
+                ProblemDetail invalid = CommonProblems.invalidRequest(
+                                List.of(new InvalidField(refused.pointer(), StorableText.CODE, StorableText.RULE)))
+                        .getBody();
                 return handleExceptionInternal(ex, invalid, headers, HttpStatus.BAD_REQUEST, request);
             }
         }
@@ -70,20 +71,25 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleTypeMismatch(
             TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         String parameter = ex instanceof MethodArgumentTypeMismatchException mismatch
-                ? mismatch.getName() : String.valueOf(ex.getPropertyName());
+                ? mismatch.getName()
+                : String.valueOf(ex.getPropertyName());
         return parameterProblem(ex, parameter, "The value of " + parameter + " is not valid.", headers, request);
     }
 
     @Override
     protected ResponseEntity<Object> handleMissingServletRequestParameter(
-            MissingServletRequestParameterException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+            MissingServletRequestParameterException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
         String parameter = ex.getParameterName();
         return parameterProblem(ex, parameter, "The parameter " + parameter + " is required.", headers, request);
     }
 
     private ResponseEntity<Object> parameterProblem(
             Exception ex, String parameter, String detail, HttpHeaders headers, WebRequest request) {
-        ProblemDetail problem = CommonProblems.invalidParameter(parameter, detail).getBody();
+        ProblemDetail problem =
+                CommonProblems.invalidParameter(parameter, detail).getBody();
         return handleExceptionInternal(ex, problem, headers, HttpStatus.BAD_REQUEST, request);
     }
 

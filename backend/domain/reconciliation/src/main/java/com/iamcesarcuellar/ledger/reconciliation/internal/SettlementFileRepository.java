@@ -22,17 +22,49 @@ public class SettlementFileRepository {
     public static final String RECONCILED = "reconciled";
 
     /** A file as it was kept, where it stands, and the photo of its reconciliation. */
-    public record SettlementFile(UUID id, UUID organizationId, String railFileId, String messageId, Integer sequence,
-            LocalDate settlementDate, Instant periodFrom, Instant periodTo, String currency, Long openingBalance,
-            Long closingBalance, Integer lineCount, Integer creditCount, Long creditSum, Integer debitCount, Long debitSum,
-            byte[] sha256, int size, Instant receivedAt, String status, String rejectionReason, Instant validatedAt,
-            Instant reconciledAt, Long ledgerBalance, Long inTransit, Long openAmount, Long unexplained, Integer matchedLines,
-            String differences) {
-    }
+    public record SettlementFile(
+            UUID id,
+            UUID organizationId,
+            String railFileId,
+            String messageId,
+            Integer sequence,
+            LocalDate settlementDate,
+            Instant periodFrom,
+            Instant periodTo,
+            String currency,
+            Long openingBalance,
+            Long closingBalance,
+            Integer lineCount,
+            Integer creditCount,
+            Long creditSum,
+            Integer debitCount,
+            Long debitSum,
+            byte[] sha256,
+            int size,
+            Instant receivedAt,
+            String status,
+            String rejectionReason,
+            Instant validatedAt,
+            Instant reconciledAt,
+            Long ledgerBalance,
+            Long inTransit,
+            Long openAmount,
+            Long unexplained,
+            Integer matchedLines,
+            String differences) {}
 
     /** A line of a file. */
-    public record FileLine(UUID fileId, int lineNo, String direction, long amount, String kind, String reference,
-            String endToEndId, String originalTransactionId, LocalDate settlementDate, Instant bookedAt) {
+    public record FileLine(
+            UUID fileId,
+            int lineNo,
+            String direction,
+            long amount,
+            String kind,
+            String reference,
+            String endToEndId,
+            String originalTransactionId,
+            LocalDate settlementDate,
+            Instant bookedAt) {
 
         /** The line's effect on the organization's position at the rail: a credit adds, a debit takes away. */
         public long effect() {
@@ -41,14 +73,26 @@ public class SettlementFileRepository {
     }
 
     /** What an entry of the mailbox was. */
-    public record Receipt(UUID id, UUID organizationId, long mailboxSequence, String railFileId, String messageId,
-            byte[] sha256, String outcome, UUID fileId, String detail, Instant receivedAt) {
-    }
+    public record Receipt(
+            UUID id,
+            UUID organizationId,
+            long mailboxSequence,
+            String railFileId,
+            String messageId,
+            byte[] sha256,
+            String outcome,
+            UUID fileId,
+            String detail,
+            Instant receivedAt) {}
 
     /** The photo a reconciliation leaves on its file (ADR 96). */
-    public record Photo(long ledgerBalance, long inTransit, long openAmount, long unexplained, int matchedLines,
-            String differences) {
-    }
+    public record Photo(
+            long ledgerBalance,
+            long inTransit,
+            long openAmount,
+            long unexplained,
+            int matchedLines,
+            String differences) {}
 
     private static final String SELECT = """
             SELECT id, organization_id, rail_file_id, message_id, sequence, settlement_date, period_from, period_to, currency,
@@ -60,10 +104,17 @@ public class SettlementFileRepository {
 
     private static final RowMapper<SettlementFile> MAPPER = (rs, row) -> file(rs);
 
-    private static final RowMapper<FileLine> LINE_MAPPER = (rs, row) -> new FileLine(rs.getObject("file_id", UUID.class),
-            rs.getInt("line_no"), rs.getString("direction"), rs.getLong("amount"), rs.getString("kind"),
-            rs.getString("reference"), rs.getString("end_to_end_id"), rs.getString("original_transaction_id"),
-            rs.getObject("settlement_date", LocalDate.class), ReconciliationSql.instant(rs, "booked_at"));
+    private static final RowMapper<FileLine> LINE_MAPPER = (rs, row) -> new FileLine(
+            rs.getObject("file_id", UUID.class),
+            rs.getInt("line_no"),
+            rs.getString("direction"),
+            rs.getLong("amount"),
+            rs.getString("kind"),
+            rs.getString("reference"),
+            rs.getString("end_to_end_id"),
+            rs.getString("original_transaction_id"),
+            rs.getObject("settlement_date", LocalDate.class),
+            ReconciliationSql.instant(rs, "booked_at"));
 
     private final JdbcClient jdbc;
 
@@ -80,7 +131,10 @@ public class SettlementFileRepository {
     }
 
     Optional<SettlementFile> lock(UUID id) {
-        return jdbc.sql(SELECT + "WHERE id = :id FOR UPDATE").param("id", id).query(MAPPER).optional();
+        return jdbc.sql(SELECT + "WHERE id = :id FOR UPDATE")
+                .param("id", id)
+                .query(MAPPER)
+                .optional();
     }
 
     Optional<SettlementFile> byMessage(UUID organizationId, String messageId) {
@@ -93,7 +147,8 @@ public class SettlementFileRepository {
 
     /** The file of that number that was not rejected, if any. */
     Optional<SettlementFile> bySequence(UUID organizationId, int sequence) {
-        return jdbc.sql(SELECT + "WHERE organization_id = :organizationId AND sequence = :sequence AND status <> 'rejected'")
+        return jdbc.sql(SELECT
+                        + "WHERE organization_id = :organizationId AND sequence = :sequence AND status <> 'rejected'")
                 .param("organizationId", organizationId)
                 .param("sequence", sequence)
                 .query(MAPPER)
@@ -129,7 +184,9 @@ public class SettlementFileRepository {
 
     /** The last file reconciled, the one whose cut the proof of balance stands on. */
     public Optional<SettlementFile> lastReconciled(UUID organizationId) {
-        return jdbc.sql(SELECT + "WHERE organization_id = :organizationId AND status = 'reconciled' ORDER BY sequence DESC LIMIT 1")
+        return jdbc.sql(
+                        SELECT
+                                + "WHERE organization_id = :organizationId AND status = 'reconciled' ORDER BY sequence DESC LIMIT 1")
                 .param("organizationId", organizationId)
                 .query(MAPPER)
                 .optional();
@@ -137,7 +194,8 @@ public class SettlementFileRepository {
 
     /** The validated file of the lowest number: the next one to reconcile, once the one before it is reconciled. */
     Optional<SettlementFile> nextValidated(UUID organizationId) {
-        return jdbc.sql(SELECT + "WHERE organization_id = :organizationId AND status = 'validated' ORDER BY sequence LIMIT 1")
+        return jdbc.sql(SELECT
+                        + "WHERE organization_id = :organizationId AND status = 'validated' ORDER BY sequence LIMIT 1")
                 .param("organizationId", organizationId)
                 .query(MAPPER)
                 .optional();
@@ -145,7 +203,8 @@ public class SettlementFileRepository {
 
     /** The files that wait for the one before them, lowest number first. */
     List<SettlementFile> waitingPrevious(UUID organizationId) {
-        return jdbc.sql(SELECT + "WHERE organization_id = :organizationId AND status = 'waiting_previous' ORDER BY sequence")
+        return jdbc.sql(SELECT
+                        + "WHERE organization_id = :organizationId AND status = 'waiting_previous' ORDER BY sequence")
                 .param("organizationId", organizationId)
                 .query(MAPPER)
                 .list();
@@ -216,10 +275,7 @@ public class SettlementFileRepository {
         return jdbc.sql("""
                         SELECT file_id, line_no, direction, amount, kind, reference, end_to_end_id, original_transaction_id,
                                settlement_date, booked_at
-                        FROM reconciliation.file_lines WHERE file_id = :fileId ORDER BY line_no""")
-                .param("fileId", fileId)
-                .query(LINE_MAPPER)
-                .list();
+                        FROM reconciliation.file_lines WHERE file_id = :fileId ORDER BY line_no""").param("fileId", fileId).query(LINE_MAPPER).list();
     }
 
     public Optional<FileLine> line(UUID fileId, int lineNo) {
@@ -290,10 +346,17 @@ public class SettlementFileRepository {
                                received_at
                         FROM reconciliation.receipts WHERE file_id = :fileId ORDER BY mailbox_sequence""")
                 .param("fileId", fileId)
-                .query((rs, row) -> new Receipt(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
-                        rs.getLong("mailbox_sequence"), rs.getString("rail_file_id"), rs.getString("message_id"),
-                        rs.getBytes("sha256"), rs.getString("outcome"), rs.getObject("file_id", UUID.class),
-                        rs.getString("detail"), ReconciliationSql.instant(rs, "received_at")))
+                .query((rs, row) -> new Receipt(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("organization_id", UUID.class),
+                        rs.getLong("mailbox_sequence"),
+                        rs.getString("rail_file_id"),
+                        rs.getString("message_id"),
+                        rs.getBytes("sha256"),
+                        rs.getString("outcome"),
+                        rs.getObject("file_id", UUID.class),
+                        rs.getString("detail"),
+                        ReconciliationSql.instant(rs, "received_at")))
                 .list();
     }
 
@@ -306,26 +369,50 @@ public class SettlementFileRepository {
                         ORDER BY mailbox_sequence DESC LIMIT :limit""")
                 .param("organizationId", organizationId)
                 .param("limit", limit)
-                .query((rs, row) -> new Receipt(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
-                        rs.getLong("mailbox_sequence"), rs.getString("rail_file_id"), rs.getString("message_id"),
-                        rs.getBytes("sha256"), rs.getString("outcome"), rs.getObject("file_id", UUID.class),
-                        rs.getString("detail"), ReconciliationSql.instant(rs, "received_at")))
+                .query((rs, row) -> new Receipt(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("organization_id", UUID.class),
+                        rs.getLong("mailbox_sequence"),
+                        rs.getString("rail_file_id"),
+                        rs.getString("message_id"),
+                        rs.getBytes("sha256"),
+                        rs.getString("outcome"),
+                        rs.getObject("file_id", UUID.class),
+                        rs.getString("detail"),
+                        ReconciliationSql.instant(rs, "received_at")))
                 .list();
     }
 
     private static SettlementFile file(ResultSet rs) throws SQLException {
-        return new SettlementFile(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
-                rs.getString("rail_file_id"), rs.getString("message_id"), ReconciliationSql.nullableInt(rs, "sequence"),
-                rs.getObject("settlement_date", LocalDate.class), ReconciliationSql.instant(rs, "period_from"),
-                ReconciliationSql.instant(rs, "period_to"), rs.getString("currency"),
-                ReconciliationSql.nullableLong(rs, "opening_balance"), ReconciliationSql.nullableLong(rs, "closing_balance"),
-                ReconciliationSql.nullableInt(rs, "line_count"), ReconciliationSql.nullableInt(rs, "credit_count"),
-                ReconciliationSql.nullableLong(rs, "credit_sum"), ReconciliationSql.nullableInt(rs, "debit_count"),
-                ReconciliationSql.nullableLong(rs, "debit_sum"), rs.getBytes("sha256"), rs.getInt("size"),
-                ReconciliationSql.instant(rs, "received_at"), rs.getString("status"), rs.getString("rejection_reason"),
-                ReconciliationSql.instant(rs, "validated_at"), ReconciliationSql.instant(rs, "reconciled_at"),
-                ReconciliationSql.nullableLong(rs, "ledger_balance"), ReconciliationSql.nullableLong(rs, "in_transit"),
-                ReconciliationSql.nullableLong(rs, "open_amount"), ReconciliationSql.nullableLong(rs, "unexplained"),
-                ReconciliationSql.nullableInt(rs, "matched_lines"), rs.getString("differences"));
+        return new SettlementFile(
+                rs.getObject("id", UUID.class),
+                rs.getObject("organization_id", UUID.class),
+                rs.getString("rail_file_id"),
+                rs.getString("message_id"),
+                ReconciliationSql.nullableInt(rs, "sequence"),
+                rs.getObject("settlement_date", LocalDate.class),
+                ReconciliationSql.instant(rs, "period_from"),
+                ReconciliationSql.instant(rs, "period_to"),
+                rs.getString("currency"),
+                ReconciliationSql.nullableLong(rs, "opening_balance"),
+                ReconciliationSql.nullableLong(rs, "closing_balance"),
+                ReconciliationSql.nullableInt(rs, "line_count"),
+                ReconciliationSql.nullableInt(rs, "credit_count"),
+                ReconciliationSql.nullableLong(rs, "credit_sum"),
+                ReconciliationSql.nullableInt(rs, "debit_count"),
+                ReconciliationSql.nullableLong(rs, "debit_sum"),
+                rs.getBytes("sha256"),
+                rs.getInt("size"),
+                ReconciliationSql.instant(rs, "received_at"),
+                rs.getString("status"),
+                rs.getString("rejection_reason"),
+                ReconciliationSql.instant(rs, "validated_at"),
+                ReconciliationSql.instant(rs, "reconciled_at"),
+                ReconciliationSql.nullableLong(rs, "ledger_balance"),
+                ReconciliationSql.nullableLong(rs, "in_transit"),
+                ReconciliationSql.nullableLong(rs, "open_amount"),
+                ReconciliationSql.nullableLong(rs, "unexplained"),
+                ReconciliationSql.nullableInt(rs, "matched_lines"),
+                rs.getString("differences"));
     }
 }

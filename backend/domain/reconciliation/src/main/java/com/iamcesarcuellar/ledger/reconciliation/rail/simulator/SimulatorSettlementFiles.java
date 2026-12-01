@@ -30,15 +30,14 @@ public class SimulatorSettlementFiles implements SettlementFiles {
 
     private static final Logger log = LoggerFactory.getLogger(SimulatorSettlementFiles.class);
 
-    private record Answer(int status, byte[] body) {
-    }
+    private record Answer(int status, byte[] body) {}
 
     private final RestClient client;
     private final RailSignatures signatures;
     private final JsonMapper json;
 
-    public SimulatorSettlementFiles(RailProperties properties, RailSignatures signatures, JsonMapper json,
-            ObservationRegistry observations) {
+    public SimulatorSettlementFiles(
+            RailProperties properties, RailSignatures signatures, JsonMapper json, ObservationRegistry observations) {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(properties.connectTimeout())
                 .build());
@@ -57,7 +56,11 @@ public class SimulatorSettlementFiles implements SettlementFiles {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("after", after);
         body.put("limit", limit);
-        Answer answer = signed(participantId, HttpMethod.POST, "/rail/v1/statements/mailbox", MediaType.APPLICATION_JSON_VALUE,
+        Answer answer = signed(
+                participantId,
+                HttpMethod.POST,
+                "/rail/v1/statements/mailbox",
+                MediaType.APPLICATION_JSON_VALUE,
                 json.writeValueAsBytes(body));
         if (answer == null || answer.status() != 200) {
             return null;
@@ -67,8 +70,11 @@ public class SimulatorSettlementFiles implements SettlementFiles {
             Object items = json.readValue(answer.body(), Map.class).get("items");
             for (Object item : items instanceof List<?> list ? list : List.of()) {
                 if (item instanceof Map<?, ?> entry) {
-                    entries.add(new MailboxEntry(((Number) entry.get("sequence")).longValue(), String.valueOf(entry.get("fileId")),
-                            String.valueOf(entry.get("messageId")), String.valueOf(entry.get("sha256")),
+                    entries.add(new MailboxEntry(
+                            ((Number) entry.get("sequence")).longValue(),
+                            String.valueOf(entry.get("fileId")),
+                            String.valueOf(entry.get("messageId")),
+                            String.valueOf(entry.get("sha256")),
                             Instant.parse(String.valueOf(entry.get("publishedAt")))));
                 }
             }

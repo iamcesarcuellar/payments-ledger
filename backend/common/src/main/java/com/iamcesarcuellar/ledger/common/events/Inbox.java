@@ -31,17 +31,20 @@ public class Inbox {
                         INSERT INTO common.inbox (consumer, event_id, event_type, processed_at)
                         VALUES (:consumer, :eventId, :eventType, :now)
                         ON CONFLICT (consumer, event_id) DO NOTHING""")
-                .param("consumer", consumer)
-                .param("eventId", eventId)
-                .param("eventType", eventType)
-                .param("now", OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC))
-                .update() == 1;
+                        .param("consumer", consumer)
+                        .param("eventId", eventId)
+                        .param("eventType", eventType)
+                        .param("now", OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC))
+                        .update()
+                == 1;
     }
 
     /** Forgets every event the consumer applied, in the caller's transaction: a projection rebuilt from the start. */
     public int forget(String consumer) {
         requireTransaction();
-        return jdbc.sql("DELETE FROM common.inbox WHERE consumer = :consumer").param("consumer", consumer).update();
+        return jdbc.sql("DELETE FROM common.inbox WHERE consumer = :consumer")
+                .param("consumer", consumer)
+                .update();
     }
 
     private static void requireTransaction() {

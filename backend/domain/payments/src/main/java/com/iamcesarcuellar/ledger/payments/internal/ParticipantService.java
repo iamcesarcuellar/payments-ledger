@@ -26,8 +26,12 @@ public class ParticipantService implements RailParticipants {
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public ParticipantService(ParticipantRepository participants, InstantPaymentRail rail,
-            ObjectProvider<OrganizationNames> names, PlatformTransactionManager transactionManager, Clock clock) {
+    public ParticipantService(
+            ParticipantRepository participants,
+            InstantPaymentRail rail,
+            ObjectProvider<OrganizationNames> names,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.participants = participants;
         this.rail = rail;
         this.names = names;
@@ -43,12 +47,15 @@ public class ParticipantService implements RailParticipants {
             return known.get();
         }
         OrganizationNames lookup = names.getIfAvailable();
-        String name = lookup == null ? organizationId.toString() : lookup.nameOf(organizationId).orElse(organizationId.toString());
+        String name = lookup == null
+                ? organizationId.toString()
+                : lookup.nameOf(organizationId).orElse(organizationId.toString());
         InstantPaymentRail.Enrollment enrollment = rail.enroll(organizationId, name);
         if (enrollment.participantId() == null) {
             throw PaymentsProblems.railUnavailable();
         }
-        transactions.executeWithoutResult(status -> participants.insert(organizationId, enrollment.participantId(), clock.instant()));
+        transactions.executeWithoutResult(
+                status -> participants.insert(organizationId, enrollment.participantId(), clock.instant()));
         return participants.participantOf(organizationId).orElseThrow();
     }
 

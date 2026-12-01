@@ -38,17 +38,31 @@ class WorkerEventsConfiguration {
     }
 
     @Bean
-    EventProcessor eventProcessor(Inbox inbox, PlatformTransactionManager transactionManager, JsonMapper mapper,
-            Drills drills, ObjectProvider<Tracer> tracer, ObjectProvider<Propagator> propagator, MeterRegistry meters) {
+    EventProcessor eventProcessor(
+            Inbox inbox,
+            PlatformTransactionManager transactionManager,
+            JsonMapper mapper,
+            Drills drills,
+            ObjectProvider<Tracer> tracer,
+            ObjectProvider<Propagator> propagator,
+            MeterRegistry meters) {
         return new EventProcessor(inbox, transactionManager, mapper, drills, tracer, propagator, meters);
     }
 
     @Bean
-    ConsumerRuntime consumerRuntime(ConsumerSettings settings, EventProcessor processor, MovementProjection projection,
-            WebhookIntake webhooks, LedgerSide ledgerSide, Inbox inbox, PlatformTransactionManager transactionManager,
-            JsonMapper mapper, Clock clock) {
+    ConsumerRuntime consumerRuntime(
+            ConsumerSettings settings,
+            EventProcessor processor,
+            MovementProjection projection,
+            WebhookIntake webhooks,
+            LedgerSide ledgerSide,
+            Inbox inbox,
+            PlatformTransactionManager transactionManager,
+            JsonMapper mapper,
+            Clock clock) {
         TransactionTemplate transactions = new TransactionTemplate(transactionManager);
-        ConsumerDefinition movements = new ConsumerDefinition(MovementProjection.CONSUMER,
+        ConsumerDefinition movements = new ConsumerDefinition(
+                MovementProjection.CONSUMER,
                 List.of(EventCatalog.MOVEMENTS.name()),
                 new ConsumerDefinition.Handler() {
                     @Override
@@ -77,10 +91,13 @@ class WorkerEventsConfiguration {
 
                     @Override
                     public String targets() {
-                        return projection.state().rebuilding() ? projection.state().rebuildTargets() : null;
+                        return projection.state().rebuilding()
+                                ? projection.state().rebuildTargets()
+                                : null;
                     }
                 });
-        ConsumerDefinition deliveries = new ConsumerDefinition("webhooks",
+        ConsumerDefinition deliveries = new ConsumerDefinition(
+                "webhooks",
                 List.of(EventCatalog.PAYMENTS.name(), EventCatalog.PAYOUTS.name(), EventCatalog.RECONCILIATION.name()),
                 new ConsumerDefinition.Handler() {
                     @Override
@@ -95,7 +112,8 @@ class WorkerEventsConfiguration {
                 },
                 null);
         // The ledger's side of reconciliation (ADR 91): a third group on the movements topic, from its start.
-        ConsumerDefinition clearing = new ConsumerDefinition(LedgerSide.CONSUMER,
+        ConsumerDefinition clearing = new ConsumerDefinition(
+                LedgerSide.CONSUMER,
                 List.of(EventCatalog.MOVEMENTS.name()),
                 new ConsumerDefinition.Handler() {
                     @Override
@@ -111,19 +129,33 @@ class WorkerEventsConfiguration {
                 null);
         List<ConsumerDefinition> all = List.of(movements, deliveries, clearing);
         List<String> unknown = settings.names().stream()
-                .filter(name -> all.stream().noneMatch(definition -> definition.name().equals(name))).toList();
+                .filter(name ->
+                        all.stream().noneMatch(definition -> definition.name().equals(name)))
+                .toList();
         if (!unknown.isEmpty()) {
-            throw new IllegalStateException("ledger.events.consumers.names names consumers the worker does not have: "
-                    + unknown + "; it has " + all.stream().map(ConsumerDefinition::name).toList());
+            throw new IllegalStateException(
+                    "ledger.events.consumers.names names consumers the worker does not have: " + unknown + "; it has "
+                            + all.stream().map(ConsumerDefinition::name).toList());
         }
         // A worker may run some of the consumers only (ADR 144): each group then lives in the instances that run it.
-        return new ConsumerRuntime(all.stream().filter(definition -> settings.runs(definition.name())).toList(), settings,
-                processor, mapper, clock);
+        return new ConsumerRuntime(
+                all.stream()
+                        .filter(definition -> settings.runs(definition.name()))
+                        .toList(),
+                settings,
+                processor,
+                mapper,
+                clock);
     }
 
     @Bean
-    LagMonitor lagMonitor(ConsumerRuntime runtime, ConsumerSettings settings, ConsumerLagStore store,
-            MovementProjection projection, MeterRegistry meters, Clock clock) {
+    LagMonitor lagMonitor(
+            ConsumerRuntime runtime,
+            ConsumerSettings settings,
+            ConsumerLagStore store,
+            MovementProjection projection,
+            MeterRegistry meters,
+            Clock clock) {
         return new LagMonitor(runtime, settings, store, projection, meters, clock);
     }
 

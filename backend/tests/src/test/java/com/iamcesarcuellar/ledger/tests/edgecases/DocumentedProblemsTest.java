@@ -42,8 +42,15 @@ class DocumentedProblemsTest {
     @Test
     void anEmailRegisteredAlreadyIsRefused() {
         String email = email();
-        Map<String, Object> registration = Map.of("email", email, "displayName", "Synthetic person", "password",
-                TestOrg.PASSWORD, "organizationName", "Synthetic organization");
+        Map<String, Object> registration = Map.of(
+                "email",
+                email,
+                "displayName",
+                "Synthetic person",
+                "password",
+                TestOrg.PASSWORD,
+                "organizationName",
+                "Synthetic organization");
         browser().post("/api/v1/auth/register", registration).expect(201);
         refused(browser().post("/api/v1/auth/register", registration), 409, "email-already-registered");
     }
@@ -51,16 +58,42 @@ class DocumentedProblemsTest {
     /** 37 characters, within the field's length, and 74 bytes in UTF-8: more than a password's hash takes. */
     @Test
     void aPasswordLongerThanItsLimitInBytesIsRefused() {
-        refused(browser().post("/api/v1/auth/register", Map.of("email", email(), "displayName", "Synthetic person",
-                "password", "ñ".repeat(37), "organizationName", "Synthetic organization")), 400, "password-too-long");
+        refused(
+                browser()
+                        .post(
+                                "/api/v1/auth/register",
+                                Map.of(
+                                        "email",
+                                        email(),
+                                        "displayName",
+                                        "Synthetic person",
+                                        "password",
+                                        "ñ".repeat(37),
+                                        "organizationName",
+                                        "Synthetic organization")),
+                400,
+                "password-too-long");
     }
 
     @Test
     void aWrongPasswordIsRefusedWithoutSayingWhichPartWasWrong() {
         String email = email();
-        browser().post("/api/v1/auth/register", Map.of("email", email, "displayName", "Synthetic person", "password",
-                TestOrg.PASSWORD, "organizationName", "Synthetic organization")).expect(201);
-        refused(browser().post("/api/v1/auth/login", Map.of("email", email, "password", "not-the-password")), 401,
+        browser()
+                .post(
+                        "/api/v1/auth/register",
+                        Map.of(
+                                "email",
+                                email,
+                                "displayName",
+                                "Synthetic person",
+                                "password",
+                                TestOrg.PASSWORD,
+                                "organizationName",
+                                "Synthetic organization"))
+                .expect(201);
+        refused(
+                browser().post("/api/v1/auth/login", Map.of("email", email, "password", "not-the-password")),
+                401,
                 "invalid-credentials");
     }
 
@@ -73,8 +106,10 @@ class DocumentedProblemsTest {
     @Test
     void aMemberWhoIsNotRegisteredCannotBeAdded() {
         TestOrg organization = TestOrg.create();
-        refused(organization.owner().post("/api/v1/organization/members", Map.of("email", email(), "role", "viewer")),
-                422, "user-not-registered");
+        refused(
+                organization.owner().post("/api/v1/organization/members", Map.of("email", email(), "role", "viewer")),
+                422,
+                "user-not-registered");
     }
 
     /** An admin manages tokens but not the ownership: nobody gives a token what their own role does not grant. */
@@ -82,8 +117,13 @@ class DocumentedProblemsTest {
     void aTokenWithAPermissionItsCreatorDoesNotHoldIsRefused() {
         TestOrg organization = TestOrg.create();
         Api admin = organization.member(Role.ADMIN);
-        refused(admin.post("/api/v1/organization/tokens", Map.of("name", "Synthetic token", "scopes",
-                List.of("ownership.manage")), Keys.fresh()), 403, "token-scope-not-held");
+        refused(
+                admin.post(
+                        "/api/v1/organization/tokens",
+                        Map.of("name", "Synthetic token", "scopes", List.of("ownership.manage")),
+                        Keys.fresh()),
+                403,
+                "token-scope-not-held");
     }
 
     /**
@@ -93,16 +133,30 @@ class DocumentedProblemsTest {
     @Test
     void anAdjustmentIsNotProposedWhileAnotherWaitsForItsDecision() {
         Scenario scenario = Scenario.full();
-        refused(scenario.org.api().post("/api/v1/reconciliation/differences/" + scenario.id("difference") + "/adjustments",
-                Map.of("note", "Another way to adjust it"), Keys.fresh()), 409, "adjustment-pending");
+        refused(
+                scenario.org
+                        .api()
+                        .post(
+                                "/api/v1/reconciliation/differences/" + scenario.id("difference") + "/adjustments",
+                                Map.of("note", "Another way to adjust it"),
+                                Keys.fresh()),
+                409,
+                "adjustment-pending");
     }
 
     /** The token is not the operator who proposed the adjustment. */
     @Test
     void onlyWhoeverProposedAnAdjustmentWithdrawsIt() {
         Scenario scenario = Scenario.full();
-        refused(scenario.org.api().post("/api/v1/reconciliation/adjustments/" + scenario.id("pendingResolution")
-                + "/withdraw", null, Keys.fresh()), 403, "not-the-proposer");
+        refused(
+                scenario.org
+                        .api()
+                        .post(
+                                "/api/v1/reconciliation/adjustments/" + scenario.id("pendingResolution") + "/withdraw",
+                                null,
+                                Keys.fresh()),
+                403,
+                "not-the-proposer");
     }
 
     @Test
@@ -122,8 +176,13 @@ class DocumentedProblemsTest {
         UUID payment = Scenario.pay(api, Scenario.mobileKey(api, organization.wallet("customer")), 30_000);
         api.post("/api/v1/payments/" + payment + "/return", Map.of("reason", "requested_by_holder"), Keys.fresh())
                 .expect(200);
-        refused(api.post("/api/v1/payments/" + payment + "/return", Map.of("reason", "requested_by_holder"),
-                Keys.fresh()), 409, "payment-already-returned");
+        refused(
+                api.post(
+                        "/api/v1/payments/" + payment + "/return",
+                        Map.of("reason", "requested_by_holder"),
+                        Keys.fresh()),
+                409,
+                "payment-already-returned");
     }
 
     @Test
@@ -131,8 +190,12 @@ class DocumentedProblemsTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         UUID payment = Scenario.pay(api, Scenario.mobileKey(api, organization.wallet("customer")), 25_000);
-        String hold = api.post("/api/v1/payments/" + payment + "/refunds", Map.of("amount", 20_000, "reason",
-                "goods_returned"), Keys.fresh()).expect(201).string("/holdId");
+        String hold = api.post(
+                        "/api/v1/payments/" + payment + "/refunds",
+                        Map.of("amount", 20_000, "reason", "goods_returned"),
+                        Keys.fresh())
+                .expect(201)
+                .string("/holdId");
         refused(api.post("/api/v1/holds/" + hold + "/release", null), 409, "hold-from-operation");
     }
 
@@ -141,31 +204,48 @@ class DocumentedProblemsTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         Map<String, String> document = Map.of("type", "cc", "number", "1000000123");
-        api.put("/api/v1/wallets/" + organization.wallet("customer").id() + "/holder/document", document).expect(200);
-        refused(api.put("/api/v1/wallets/" + organization.wallet("customer").id() + "/holder/document", document), 409,
+        api.put("/api/v1/wallets/" + organization.wallet("customer").id() + "/holder/document", document)
+                .expect(200);
+        refused(
+                api.put("/api/v1/wallets/" + organization.wallet("customer").id() + "/holder/document", document),
+                409,
                 "holder-document-taken");
     }
 
     @Test
     void aWithholdingSummaryOfAMerchantWithoutItsDocumentIsRefused() {
         TestOrg organization = TestOrg.create();
-        refused(organization.api().get("/api/v1/reports/withholding-summary?walletId="
-                + organization.wallet("merchant").id() + "&year=2026"), 422, "merchant-document-required");
+        refused(
+                organization
+                        .api()
+                        .get("/api/v1/reports/withholding-summary?walletId="
+                                + organization.wallet("merchant").id() + "&year=2026"),
+                422,
+                "merchant-document-required");
     }
 
     @Test
     void aPayoutDestinationOfAHolderWithoutItsDocumentIsRefused() {
         TestOrg organization = TestOrg.create();
-        refused(organization.api().post("/api/v1/wallets/" + organization.wallet("customer").id()
-                + "/payout-destinations", Map.of("bankCode", "9001", "accountType", "savings", "accountNumber",
-                "1234567890"), Keys.fresh()), 422, "payout-destination-document-required");
+        refused(
+                organization
+                        .api()
+                        .post(
+                                "/api/v1/wallets/"
+                                        + organization.wallet("customer").id() + "/payout-destinations",
+                                Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                                Keys.fresh()),
+                422,
+                "payout-destination-document-required");
     }
 
     /** The shared scenario's paid payout went through a batch and the bank long ago. */
     @Test
     void aPayoutABatchTookIsNotCancelled() {
         Scenario scenario = Scenario.full();
-        refused(scenario.org.api().post("/api/v1/payouts/" + scenario.id("paidPayout") + "/cancel", null), 409,
+        refused(
+                scenario.org.api().post("/api/v1/payouts/" + scenario.id("paidPayout") + "/cancel", null),
+                409,
                 "payout-not-cancellable");
     }
 
@@ -173,18 +253,47 @@ class DocumentedProblemsTest {
     void withholdingRatesThatWouldAddUpToMoreThanTheWholeAreRefused() {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
-        api.post("/api/v1/pricing/agent", Map.of("legalName", "Synthetic agent SAS", "nit", "999000111-4", "address",
-                "Calle 10 # 00-00 (synthetic)", "city", "Medellín"), Keys.fresh()).expect(201);
-        api.post("/api/v1/pricing/withholdings", Map.of("tax", "income", "name", "Synthetic income withholding", "rate",
-                60_000, "enabled", true), Keys.fresh()).expect(201);
-        refused(api.post("/api/v1/pricing/withholdings", Map.of("tax", "ica", "name", "Synthetic ICA withholding", "rate",
-                50_000, "enabled", true), Keys.fresh()), 422, "withholding-rates-exceed-total");
+        api.post(
+                        "/api/v1/pricing/agent",
+                        Map.of(
+                                "legalName",
+                                "Synthetic agent SAS",
+                                "nit",
+                                "999000111-4",
+                                "address",
+                                "Calle 10 # 00-00 (synthetic)",
+                                "city",
+                                "Medellín"),
+                        Keys.fresh())
+                .expect(201);
+        api.post(
+                        "/api/v1/pricing/withholdings",
+                        Map.of(
+                                "tax",
+                                "income",
+                                "name",
+                                "Synthetic income withholding",
+                                "rate",
+                                60_000,
+                                "enabled",
+                                true),
+                        Keys.fresh())
+                .expect(201);
+        refused(
+                api.post(
+                        "/api/v1/pricing/withholdings",
+                        Map.of("tax", "ica", "name", "Synthetic ICA withholding", "rate", 50_000, "enabled", true),
+                        Keys.fresh()),
+                422,
+                "withholding-rates-exceed-total");
     }
 
     /** Signed as a participant the ledger does not know. */
     @Test
     void aRailMessageWithoutTheSignatureOfAParticipantIsRefused() {
-        refused(TestRailDesk.post("999999", "/rail/v1/transfers", "<Document/>".getBytes(StandardCharsets.UTF_8)), 401,
+        refused(
+                TestRailDesk.post("999999", "/rail/v1/transfers", "<Document/>".getBytes(StandardCharsets.UTF_8)),
+                401,
                 "rail-signature-invalid");
     }
 }

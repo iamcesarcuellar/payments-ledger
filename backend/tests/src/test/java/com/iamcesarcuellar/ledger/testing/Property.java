@@ -76,10 +76,14 @@ public final class Property<T> {
                 try {
                     property.accept(value);
                 } catch (Throwable failed) {
-                    String which = number < fixed.size() ? "fixed case " + (number + 1) : "case " + (number - fixed.size() + 1)
-                            + " of " + cases;
-                    throw new AssertionError("Property '" + name + "' failed on " + which + " (its seed " + seed + "; run seed "
-                            + TestRun.seed() + ", " + TestRun.repeat() + "): " + describe(value) + "\n" + failed, failed);
+                    String which = number < fixed.size()
+                            ? "fixed case " + (number + 1)
+                            : "case " + (number - fixed.size() + 1) + " of " + cases;
+                    throw new AssertionError(
+                            "Property '" + name + "' failed on " + which + " (its seed " + seed + "; run seed "
+                                    + TestRun.seed() + ", " + TestRun.repeat() + "): " + describe(value) + "\n"
+                                    + failed,
+                            failed);
                 }
                 number++;
             }

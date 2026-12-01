@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.iamcesarcuellar.ledger.testing.Api;
 import com.iamcesarcuellar.ledger.testing.Await;
-import com.iamcesarcuellar.ledger.testing.Keys;
 import com.iamcesarcuellar.ledger.testing.Stack;
 import com.iamcesarcuellar.ledger.testing.StackScenario;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
@@ -40,43 +39,110 @@ class SimulatorTest {
         replies.put("bank-account-not-found", Stack.simulator("GET", "/api/v1/bank/accounts/999999", null));
         replies.put("bank-file-not-found", Stack.simulator("GET", "/api/v1/bank/files/" + nowhere + "/content", null));
         replies.put("bank-batch-not-found", Stack.simulator("GET", "/api/v1/bank/batches/" + nowhere, null));
-        replies.put("bank-fault-not-found", Stack.simulator("PUT", "/api/v1/bank/faults/no_such_fault",
-                Map.of("mode", "next")));
-        replies.put("rail-participant-not-found", Stack.simulator("PUT", "/api/v1/settlement/requests/999999",
-                Map.of("omitted", 1, "phantom", 0, "altered", 0, "duplicate", 0, "late", 0)));
+        replies.put(
+                "bank-fault-not-found",
+                Stack.simulator("PUT", "/api/v1/bank/faults/no_such_fault", Map.of("mode", "next")));
+        replies.put(
+                "rail-participant-not-found",
+                Stack.simulator(
+                        "PUT",
+                        "/api/v1/settlement/requests/999999",
+                        Map.of("omitted", 1, "phantom", 0, "altered", 0, "duplicate", 0, "late", 0)));
         replies.put("rail-transfer-not-found", Stack.simulator("GET", "/api/v1/transfers/" + nowhere, null));
-        replies.put("rail-fault-not-found", Stack.simulator("PUT", "/api/v1/faults/no_such_fault", Map.of("mode", "next")));
+        replies.put(
+                "rail-fault-not-found", Stack.simulator("PUT", "/api/v1/faults/no_such_fault", Map.of("mode", "next")));
         replies.put("rail-file-not-found", Stack.simulator("GET", "/api/v1/settlement/files/" + nowhere, null));
-        replies.put("rail-mailbox-fault-not-found", Stack.simulator("PUT", "/api/v1/settlement/faults/no_such_fault",
-                Map.of("mode", "on")));
-        replies.put("webhook-receiver-not-found", Stack.simulator("PUT", "/api/v1/webhook-receivers/no-such-receiver/faults",
-                Map.of("failNext", 1)));
-        replies.put("rail-key-not-resolved", Stack.simulator("GET", "/api/v1/directory/resolve?type=mobile&value=3999999999",
-                null));
-        replies.put("rail-qr-code-invalid", Stack.simulator("POST", "/api/v1/transfers", Map.of("qr", "not a code of the rail",
-                "amount", 100_000, "payerName", "Synthetic payer", "payerAccount", "0000000001")));
+        replies.put(
+                "rail-mailbox-fault-not-found",
+                Stack.simulator("PUT", "/api/v1/settlement/faults/no_such_fault", Map.of("mode", "on")));
+        replies.put(
+                "webhook-receiver-not-found",
+                Stack.simulator("PUT", "/api/v1/webhook-receivers/no-such-receiver/faults", Map.of("failNext", 1)));
+        replies.put(
+                "rail-key-not-resolved",
+                Stack.simulator("GET", "/api/v1/directory/resolve?type=mobile&value=3999999999", null));
+        replies.put(
+                "rail-qr-code-invalid",
+                Stack.simulator(
+                        "POST",
+                        "/api/v1/transfers",
+                        Map.of(
+                                "qr",
+                                "not a code of the rail",
+                                "amount",
+                                100_000,
+                                "payerName",
+                                "Synthetic payer",
+                                "payerAccount",
+                                "0000000001")));
         String reference = "REF-" + UUID.randomUUID().toString().substring(0, 12);
         TestOrg organization = TestOrg.create();
         String key = StackScenario.mobileKey(organization.api(), FlowsTest.merchant(organization));
         String participant = StackScenario.participant(organization.id);
-        Stack.simulator("POST", "/api/v1/bank/deposits", Map.of("participantId", participant, "amount", 100_000,
-                "reference", reference)).expect(201);
-        replies.put("bank-deposit-reference-reused", Stack.simulator("POST", "/api/v1/bank/deposits",
-                Map.of("participantId", participant, "amount", 200_000, "reference", reference)));
-        replies.put("bank-file-invalid", StackScenario.signed(participant, "/bank/v1/files",
-                "<Document>not a batch</Document>".getBytes(StandardCharsets.UTF_8), "application/xml"));
-        replies.put("rail-message-invalid", StackScenario.signed(participant, "/rail/v1/returns",
-                "<Document>not a return</Document>".getBytes(StandardCharsets.UTF_8), "application/xml"));
-        replies.put("rail-signature-invalid", Stack.simulatorSigned("/rail/v1/returns",
-                "<Document/>".getBytes(StandardCharsets.UTF_8), "application/xml", Map.of()));
+        Stack.simulator(
+                        "POST",
+                        "/api/v1/bank/deposits",
+                        Map.of("participantId", participant, "amount", 100_000, "reference", reference))
+                .expect(201);
+        replies.put(
+                "bank-deposit-reference-reused",
+                Stack.simulator(
+                        "POST",
+                        "/api/v1/bank/deposits",
+                        Map.of("participantId", participant, "amount", 200_000, "reference", reference)));
+        replies.put(
+                "bank-file-invalid",
+                StackScenario.signed(
+                        participant,
+                        "/bank/v1/files",
+                        "<Document>not a batch</Document>".getBytes(StandardCharsets.UTF_8),
+                        "application/xml"));
+        replies.put(
+                "rail-message-invalid",
+                StackScenario.signed(
+                        participant,
+                        "/rail/v1/returns",
+                        "<Document>not a return</Document>".getBytes(StandardCharsets.UTF_8),
+                        "application/xml"));
+        replies.put(
+                "rail-signature-invalid",
+                Stack.simulatorSigned(
+                        "/rail/v1/returns",
+                        "<Document/>".getBytes(StandardCharsets.UTF_8),
+                        "application/xml",
+                        Map.of()));
         // The merchant's key, which the ledger registered for its wallet, asked for again for another of the
         // participant's accounts.
-        replies.put("rail-key-taken", StackScenario.signed(participant, "/rail/v1/keys", Api.JSON.writeValueAsBytes(Map.of(
-                "type", "mobile", "value", key, "accountReference", "another-account-" + reference,
-                "holderName", "Synthetic holder", "merchant", false)), "application/json"));
-        String endToEnd = "E2E" + UUID.randomUUID().toString().replace("-", "").substring(0, 24).toUpperCase();
-        Map<String, Object> order = new HashMap<>(Map.of("key", Map.of("type", "mobile", "value", key), "amount", 100_000,
-                "payerName", "Synthetic payer", "payerAccount", "0000000001", "endToEndId", endToEnd));
+        replies.put(
+                "rail-key-taken",
+                StackScenario.signed(
+                        participant,
+                        "/rail/v1/keys",
+                        Api.JSON.writeValueAsBytes(Map.of(
+                                "type",
+                                "mobile",
+                                "value",
+                                key,
+                                "accountReference",
+                                "another-account-" + reference,
+                                "holderName",
+                                "Synthetic holder",
+                                "merchant",
+                                false)),
+                        "application/json"));
+        String endToEnd = "E2E"
+                + UUID.randomUUID().toString().replace("-", "").substring(0, 24).toUpperCase();
+        Map<String, Object> order = new HashMap<>(Map.of(
+                "key",
+                Map.of("type", "mobile", "value", key),
+                "amount",
+                100_000,
+                "payerName",
+                "Synthetic payer",
+                "payerAccount",
+                "0000000001",
+                "endToEndId",
+                endToEnd));
         Stack.simulator("POST", "/api/v1/transfers", order).expect(201);
         order.put("amount", 100_001);
         replies.put("rail-end-to-end-id-reused", Stack.simulator("POST", "/api/v1/transfers", order));
@@ -96,10 +162,12 @@ class SimulatorTest {
         Api.Reply unknown = Stack.receiver("no-such-receiver", "{}".getBytes(StandardCharsets.UTF_8));
         assertThat(unknown.status()).as(unknown.text()).isEqualTo(404);
         String name = "bare-" + UUID.randomUUID().toString().substring(0, 8);
-        Stack.simulator("PUT", "/api/v1/webhook-receivers/" + name, Map.of("secret", "a-synthetic-secret-of-a-test")).expect(200);
+        Stack.simulator("PUT", "/api/v1/webhook-receivers/" + name, Map.of("secret", "a-synthetic-secret-of-a-test"))
+                .expect(200);
         Api.Reply bare = Stack.receiver(name, "{}".getBytes(StandardCharsets.UTF_8));
         assertThat(bare.status()).as(bare.text()).isEqualTo(400);
-        JsonNode kept = Stack.simulator("GET", "/api/v1/webhook-receivers/received?receiver=" + name, null).expect(200)
+        JsonNode kept = Stack.simulator("GET", "/api/v1/webhook-receivers/received?receiver=" + name, null)
+                .expect(200)
                 .at("/items/0");
         assertThat(kept.path("answeredStatus").asInt()).isEqualTo(400);
     }
@@ -114,21 +182,31 @@ class SimulatorTest {
         Api api = organization.api();
         String key = StackScenario.mobileKey(api, FlowsTest.merchant(organization));
         StackScenario.pay(api, key, 120_000);
-        Stack.simulator("PUT", "/api/v1/settlement/faults/repeated_file", Map.of("mode", "on")).expect(200);
+        Stack.simulator("PUT", "/api/v1/settlement/faults/repeated_file", Map.of("mode", "on"))
+                .expect(200);
         try {
             StackScenario.closeRailDay();
             StackScenario.reconciled(api, 1);
             Await.until("the copy read from the mailbox", StackScenario.WAIT, () -> {
                 api.post("/api/v1/reconciliation/mailbox/read", null).expect(200);
-                return Stack.jdbc().sql("""
+                return Stack.jdbc()
+                                .sql("""
                                 SELECT count(*) FROM reconciliation.receipts
                                 WHERE organization_id = :org AND outcome = 'repeated'""")
-                        .param("org", organization.id).query(Long.class).single() > 0;
+                                .param("org", organization.id)
+                                .query(Long.class)
+                                .single()
+                        > 0;
             });
         } finally {
-            Stack.simulator("PUT", "/api/v1/settlement/faults/repeated_file", Map.of("mode", "off")).expect(200);
+            Stack.simulator("PUT", "/api/v1/settlement/faults/repeated_file", Map.of("mode", "off"))
+                    .expect(200);
         }
-        assertThat(api.get("/api/v1/reconciliation/settlement-files?limit=50").expect(200).at("/items").size()).isEqualTo(1);
+        assertThat(api.get("/api/v1/reconciliation/settlement-files?limit=50")
+                        .expect(200)
+                        .at("/items")
+                        .size())
+                .isEqualTo(1);
         StackScenario.invariantsHold(organization.id);
     }
 
@@ -138,7 +216,11 @@ class SimulatorTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         SentBatch sent = sentBatch(organization, api);
-        byte[] file = organization.owner().get("/api/v1/payouts/batches/" + sent.batch() + "/file").expect(200).bytes();
+        byte[] file = organization
+                .owner()
+                .get("/api/v1/payouts/batches/" + sent.batch() + "/file")
+                .expect(200)
+                .bytes();
         String text = new String(file, StandardCharsets.UTF_8);
         assertThat(text).contains("Synthetic holder");
         // Still a file the bank reads, with the same message: only a creditor's name differs.
@@ -149,7 +231,10 @@ class SimulatorTest {
         assertThat(conflict.status()).as(conflict.text()).isEqualTo(409);
         assertThat(conflict.problem()).isEqualTo("bank-file-conflict");
         StackScenario.closeBankDay();
-        Await.until("the payout paid", StackScenario.WAIT, () -> "paid".equals(StackScenario.payoutStatus(api, sent.payout())));
+        Await.until(
+                "the payout paid",
+                StackScenario.WAIT,
+                () -> "paid".equals(StackScenario.payoutStatus(api, sent.payout())));
         StackScenario.invariantsHold(organization.id);
     }
 
@@ -160,15 +245,29 @@ class SimulatorTest {
         Api api = organization.api();
         SentBatch sent = sentBatch(organization, api);
         UUID payout = sent.payout();
-        Stack.simulator("PUT", "/api/v1/bank/faults/duplicate_report", Map.of("mode", "next")).expect(200);
+        Stack.simulator("PUT", "/api/v1/bank/faults/duplicate_report", Map.of("mode", "next"))
+                .expect(200);
         StackScenario.closeBankDay();
-        Await.until("the payout paid", StackScenario.WAIT, () -> "paid".equals(StackScenario.payoutStatus(api, payout)));
-        Await.until("the bank's two reports taken", StackScenario.WAIT, () -> Stack.jdbc().sql("""
+        Await.until(
+                "the payout paid", StackScenario.WAIT, () -> "paid".equals(StackScenario.payoutStatus(api, payout)));
+        Await.until(
+                "the bank's two reports taken",
+                StackScenario.WAIT,
+                () -> Stack.jdbc()
+                                .sql("""
                         SELECT count(*) FROM payouts.bank_files WHERE organization_id = :org""")
-                .param("org", organization.id).query(Long.class).single() >= 2);
-        assertThat(Stack.jdbc().sql("""
+                                .param("org", organization.id)
+                                .query(Long.class)
+                                .single()
+                        >= 2);
+        assertThat(Stack.jdbc()
+                        .sql("""
                         SELECT count(*) FROM ledger.entries WHERE organization_id = :org AND kind = 'payout_settlement'""")
-                .param("org", organization.id).query(Long.class).single()).as("one settlement entry").isEqualTo(1);
+                        .param("org", organization.id)
+                        .query(Long.class)
+                        .single())
+                .as("one settlement entry")
+                .isEqualTo(1);
         StackScenario.invariantsHold(organization.id);
     }
 
@@ -205,15 +304,24 @@ class SimulatorTest {
             for (TestOrg organization : organizations) {
                 organization.api().post("/api/v1/payouts/batches", null).expect(201);
             }
-            Await.until("every payout answered", StackScenario.WAIT, () -> payouts.stream()
-                    .allMatch(payout -> "paid".equals(StackScenario.payoutStatus(payout.getKey(), payout.getValue()))));
+            Await.until(
+                    "every payout answered",
+                    StackScenario.WAIT,
+                    () -> payouts.stream()
+                            .allMatch(payout ->
+                                    "paid".equals(StackScenario.payoutStatus(payout.getKey(), payout.getValue()))));
             closing.set(false);
             assertThat(closes.get()).as("closes made while the files arrived").isPositive();
         }
         for (TestOrg organization : organizations) {
-            assertThat(Stack.jdbc().sql("""
+            assertThat(Stack.jdbc()
+                            .sql("""
                             SELECT count(*) FROM ledger.entries WHERE organization_id = :org AND kind = 'payout_settlement'""")
-                    .param("org", organization.id).query(Long.class).single()).as("one entry per payout paid").isEqualTo(4);
+                            .param("org", organization.id)
+                            .query(Long.class)
+                            .single())
+                    .as("one entry per payout paid")
+                    .isEqualTo(4);
             StackScenario.invariantsHold(organization.id);
         }
     }
@@ -234,7 +342,8 @@ class SimulatorTest {
             List<Future<String>> orders = new ArrayList<>();
             for (int index = 0; index < transfers; index++) {
                 long amount = 100_000 + index;
-                orders.add(pool.submit(() -> StackScenario.send(key, amount).path("id").asString()));
+                orders.add(pool.submit(
+                        () -> StackScenario.send(key, amount).path("id").asString()));
                 if (index % 5 == 2) {
                     pool.submit(StackScenario::closeRailDay);
                 }
@@ -246,26 +355,41 @@ class SimulatorTest {
         sent.forEach(StackScenario::transferEnded);
         StackScenario.closeRailDay();
         Map<String, Integer> lines = new HashMap<>();
-        for (JsonNode file : Stack.simulator("GET", "/api/v1/settlement/files?limit=200&participantId=" + participant, null)
-                .expect(200).at("/items")) {
-            for (JsonNode line : Stack.simulator("GET", "/api/v1/settlement/files/" + file.path("id").asString(), null)
-                    .expect(200).at("/lines")) {
+        for (JsonNode file : Stack.simulator(
+                        "GET", "/api/v1/settlement/files?limit=200&participantId=" + participant, null)
+                .expect(200)
+                .at("/items")) {
+            for (JsonNode line : Stack.simulator(
+                            "GET", "/api/v1/settlement/files/" + file.path("id").asString(), null)
+                    .expect(200)
+                    .at("/lines")) {
                 if (!line.path("copy").asBoolean(false)) {
                     lines.merge(line.path("reference").asString(), 1, Integer::sum);
                 }
             }
         }
         for (String transfer : sent) {
-            JsonNode ended = Stack.simulator("GET", "/api/v1/transfers/" + transfer, null).expect(200).json();
+            JsonNode ended = Stack.simulator("GET", "/api/v1/transfers/" + transfer, null)
+                    .expect(200)
+                    .json();
             if ("settled".equals(ended.path("status").asString(null))) {
-                assertThat(lines.getOrDefault(transfer, 0)).as("the lines of settled transfer " + transfer).isEqualTo(1);
+                assertThat(lines.getOrDefault(transfer, 0))
+                        .as("the lines of settled transfer " + transfer)
+                        .isEqualTo(1);
             }
         }
         int files = Stack.simulator("GET", "/api/v1/settlement/files?limit=200&participantId=" + participant, null)
-                .expect(200).at("/items").size();
+                .expect(200)
+                .at("/items")
+                .size();
         StackScenario.reconciled(api, files);
-        Await.until("no difference left open", StackScenario.WAIT,
-                () -> api.get("/api/v1/reconciliation/differences?status=open").expect(200).at("/items").isEmpty());
+        Await.until(
+                "no difference left open",
+                StackScenario.WAIT,
+                () -> api.get("/api/v1/reconciliation/differences?status=open")
+                        .expect(200)
+                        .at("/items")
+                        .isEmpty());
         StackScenario.invariantsHold(organization.id);
     }
 
@@ -279,31 +403,39 @@ class SimulatorTest {
         Api api = organization.api();
         String key = StackScenario.mobileKey(api, FlowsTest.merchant(organization));
         for (int seconds : new int[] {7, 8, 9}) {
-            Stack.simulator("PUT", "/api/v1/faults/slow_delivery", Map.of("mode", "next", "seconds", seconds)).expect(200);
-            JsonNode transfer = StackScenario.transferEnded(StackScenario.send(key, 110_000 + seconds).path("id").asString());
+            Stack.simulator("PUT", "/api/v1/faults/slow_delivery", Map.of("mode", "next", "seconds", seconds))
+                    .expect(200);
+            JsonNode transfer = StackScenario.transferEnded(
+                    StackScenario.send(key, 110_000 + seconds).path("id").asString());
             JsonNode payment = Await.value("the ledger's payment ending", StackScenario.WAIT, () -> {
-                for (JsonNode item : api.get("/api/v1/payments?limit=200").expect(200).at("/items")) {
-                    if (transfer.path("id").asString().equals(item.path("railTransactionId").asString(null))
+                for (JsonNode item :
+                        api.get("/api/v1/payments?limit=200").expect(200).at("/items")) {
+                    if (transfer.path("id")
+                                    .asString()
+                                    .equals(item.path("railTransactionId").asString(null))
                             && !"accepted".equals(item.path("status").asString(null))) {
                         return item;
                     }
                 }
                 // A delivery that never reached the ledger leaves no payment: nothing to compare.
-                return "rejected".equals(transfer.path("status").asString(null)) && transfer.path("deliveredAt").isNull()
-                        ? Api.JSON.createObjectNode() : null;
+                return "rejected".equals(transfer.path("status").asString(null))
+                                && transfer.path("deliveredAt").isNull()
+                        ? Api.JSON.createObjectNode()
+                        : null;
             });
             if (payment.has("status")) {
-                assertThat(payment.path("status").asString()).as("slow by " + seconds + " s: " + transfer)
+                assertThat(payment.path("status").asString())
+                        .as("slow by " + seconds + " s: " + transfer)
                         .isEqualTo("settled".equals(transfer.path("status").asString()) ? "completed" : "failed");
             }
         }
-        Stack.simulator("PUT", "/api/v1/faults/slow_delivery", Map.of("mode", "off")).expect(200);
+        Stack.simulator("PUT", "/api/v1/faults/slow_delivery", Map.of("mode", "off"))
+                .expect(200);
         StackScenario.invariantsHold(organization.id);
     }
 
     /** A payout of COP 3,000.00 in a batch the worker has sent to the bank, which has not answered it yet. */
-    record SentBatch(String participant, UUID payout, String batch) {
-    }
+    record SentBatch(String participant, UUID payout, String batch) {}
 
     private static SentBatch sentBatch(TestOrg organization, Api api) {
         TestOrg.Wallet merchant = FlowsTest.merchant(organization);
@@ -314,6 +446,9 @@ class SimulatorTest {
         UUID payout = StackScenario.payout(api, merchant, 300_000);
         api.post("/api/v1/payouts/batches", null).expect(201);
         Await.until("the batch sent", StackScenario.WAIT, () -> "sent".equals(StackScenario.payoutStatus(api, payout)));
-        return new SentBatch(participant, payout, api.get("/api/v1/payouts/" + payout).expect(200).string("/batchId"));
+        return new SentBatch(
+                participant,
+                payout,
+                api.get("/api/v1/payouts/" + payout).expect(200).string("/batchId"));
     }
 }

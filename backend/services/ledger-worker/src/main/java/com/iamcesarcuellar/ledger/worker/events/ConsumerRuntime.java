@@ -37,8 +37,7 @@ class ConsumerRuntime implements SmartLifecycle {
     private static final Logger log = LoggerFactory.getLogger(ConsumerRuntime.class);
 
     /** What a reprocess did: records read, applied, copies of applied ones, and still failing (sent to the failed topic again). */
-    record Reprocessed(String consumer, int read, int applied, int duplicates, int ignored, int stillFailing) {
-    }
+    record Reprocessed(String consumer, int read, int applied, int duplicates, int ignored, int stillFailing) {}
 
     private final List<ConsumerDefinition> definitions;
     private final ConsumerSettings settings;
@@ -50,8 +49,12 @@ class ConsumerRuntime implements SmartLifecycle {
     private final List<Thread> threads = new ArrayList<>();
     private volatile boolean running;
 
-    ConsumerRuntime(List<ConsumerDefinition> definitions, ConsumerSettings settings, EventProcessor processor,
-            JsonMapper mapper, java.time.Clock clock) {
+    ConsumerRuntime(
+            List<ConsumerDefinition> definitions,
+            ConsumerSettings settings,
+            EventProcessor processor,
+            JsonMapper mapper,
+            java.time.Clock clock) {
         this.definitions = definitions;
         this.settings = settings;
         this.processor = processor;
@@ -66,7 +69,8 @@ class ConsumerRuntime implements SmartLifecycle {
     @Override
     public void start() {
         running = true;
-        Thread starter = Thread.ofPlatform().name("event-consumers-start").daemon(true).start(this::startConsumers);
+        Thread starter =
+                Thread.ofPlatform().name("event-consumers-start").daemon(true).start(this::startConsumers);
         threads.add(starter);
     }
 
@@ -97,7 +101,10 @@ class ConsumerRuntime implements SmartLifecycle {
                 }
                 EventConsumer consumer = new EventConsumer(definition, settings, processor, forwarder, mapper, clock);
                 consumers.put(definition.name(), consumer);
-                threads.add(Thread.ofPlatform().name("event-consumer-" + definition.name()).daemon(true).start(consumer));
+                threads.add(Thread.ofPlatform()
+                        .name("event-consumer-" + definition.name())
+                        .daemon(true)
+                        .start(consumer));
             }
         }
         log.info("Consumers started: {}", consumers.keySet());
@@ -107,9 +114,12 @@ class ConsumerRuntime implements SmartLifecycle {
         try (Admin admin = Admin.create(settings.admin())) {
             List<NewTopic> topics = new ArrayList<>();
             for (ConsumerDefinition definition : definitions) {
-                for (String retry : definition.retryTopics(settings.retryDelays().size())) {
+                for (String retry :
+                        definition.retryTopics(settings.retryDelays().size())) {
                     topics.add(new NewTopic(retry, 1, settings.replicationFactor())
-                            .configs(Map.of("retention.ms", Long.toString(Duration.ofDays(7).toMillis()))));
+                            .configs(Map.of(
+                                    "retention.ms",
+                                    Long.toString(Duration.ofDays(7).toMillis()))));
                 }
                 topics.add(new NewTopic(definition.failedTopic(), 1, settings.replicationFactor())
                         .configs(Map.of("retention.ms", "-1", "retention.bytes", "-1")));
@@ -119,7 +129,8 @@ class ConsumerRuntime implements SmartLifecycle {
                     created.get(10, TimeUnit.SECONDS);
                 } catch (java.util.concurrent.ExecutionException failed) {
                     if (!(failed.getCause() instanceof TopicExistsException)) {
-                        throw new IllegalStateException("Topic " + name + " could not be declared: " + failed.getCause());
+                        throw new IllegalStateException(
+                                "Topic " + name + " could not be declared: " + failed.getCause());
                     }
                 } catch (java.util.concurrent.TimeoutException | InterruptedException late) {
                     throw new IllegalStateException("Topic " + name + " could not be declared in time");
@@ -171,8 +182,10 @@ class ConsumerRuntime implements SmartLifecycle {
      * topic has now. What fails again goes back to the failed topic, with its new reason. One reprocess at a time.
      */
     synchronized Reprocessed reprocess(String consumer) {
-        ConsumerDefinition definition = definitions.stream().filter(candidate -> candidate.name().equals(consumer))
-                .findFirst().orElseThrow(() -> new IllegalArgumentException("No consumer is called " + consumer));
+        ConsumerDefinition definition = definitions.stream()
+                .filter(candidate -> candidate.name().equals(consumer))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No consumer is called " + consumer));
         EventConsumer forwarding = Optional.ofNullable(consumers.get(consumer))
                 .orElseThrow(() -> new IllegalStateException("The consumer " + consumer + " is not running yet"));
         int read = 0;
@@ -180,8 +193,8 @@ class ConsumerRuntime implements SmartLifecycle {
         int duplicates = 0;
         int ignored = 0;
         int failing = 0;
-        try (KafkaConsumer<byte[], byte[]> reader = new KafkaConsumer<>(settings.consumer(definition.reprocessGroupId(),
-                "ledger-worker-reprocess-" + consumer))) {
+        try (KafkaConsumer<byte[], byte[]> reader = new KafkaConsumer<>(
+                settings.consumer(definition.reprocessGroupId(), "ledger-worker-reprocess-" + consumer))) {
             List<TopicPartition> partitions = new ArrayList<>();
             for (PartitionInfo info : reader.partitionsFor(definition.failedTopic())) {
                 partitions.add(new TopicPartition(info.topic(), info.partition()));
@@ -225,13 +238,18 @@ class ConsumerRuntime implements SmartLifecycle {
                 }
             }
         }
-        log.info("{} reprocessed its failed topic: {} read, {} applied, {} already applied, {} still failing", consumer,
-                read, applied, duplicates, failing);
+        log.info(
+                "{} reprocessed its failed topic: {} read, {} applied, {} already applied, {} still failing",
+                consumer,
+                read,
+                applied,
+                duplicates,
+                failing);
         return new Reprocessed(consumer, read, applied, duplicates, ignored, failing);
     }
 
-    private static boolean reachedEnd(KafkaConsumer<byte[], byte[]> reader, List<TopicPartition> partitions,
-            Map<TopicPartition, Long> end) {
+    private static boolean reachedEnd(
+            KafkaConsumer<byte[], byte[]> reader, List<TopicPartition> partitions, Map<TopicPartition, Long> end) {
         for (TopicPartition partition : partitions) {
             if (reader.position(partition) < end.getOrDefault(partition, 0L)) {
                 return false;

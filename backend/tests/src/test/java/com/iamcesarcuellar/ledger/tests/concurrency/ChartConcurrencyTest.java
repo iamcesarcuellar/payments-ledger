@@ -35,17 +35,42 @@ class ChartConcurrencyTest {
             String run = UUID.randomUUID().toString().substring(0, 8);
             List<Api.Reply> created = Concurrency.round("wallets created at once", threads, operations, number -> {
                 String reference = number % 4 == 0 ? "SAME-" + run : "W-" + run + "-" + number;
-                return Concurrency.noServerError(api.post("/api/v1/wallets", Map.of("holder", Map.of("kind", "customer",
-                        "externalReference", reference, "name", "Synthetic holder"), "currency", "COP")), "a wallet");
+                return Concurrency.noServerError(
+                        api.post(
+                                "/api/v1/wallets",
+                                Map.of(
+                                        "holder",
+                                        Map.of(
+                                                "kind",
+                                                "customer",
+                                                "externalReference",
+                                                reference,
+                                                "name",
+                                                "Synthetic holder"),
+                                        "currency",
+                                        "COP")),
+                        "a wallet");
             });
-            long same = created.stream().filter(reply -> reply.status() == 201
-                    && reply.string("/holder/externalReference").equals("SAME-" + run)).count();
-            assertThat(same).as("one holder asked for many times at once has one wallet").isEqualTo(1);
-            assertThat(created.stream().filter(reply -> reply.status() == 409).map(Api.Reply::problem).distinct().toList())
+            long same = created.stream()
+                    .filter(reply -> reply.status() == 201
+                            && reply.string("/holder/externalReference").equals("SAME-" + run))
+                    .count();
+            assertThat(same)
+                    .as("one holder asked for many times at once has one wallet")
+                    .isEqualTo(1);
+            assertThat(created.stream()
+                            .filter(reply -> reply.status() == 409)
+                            .map(Api.Reply::problem)
+                            .distinct()
+                            .toList())
                     .containsOnly("wallet-already-exists");
-            List<String> codes = TestApplication.jdbc().sql("""
+            List<String> codes = TestApplication.jdbc()
+                    .sql("""
                             SELECT a.code FROM accounts.wallets w JOIN accounts.accounts a ON a.id = w.account_id
-                            WHERE w.organization_id = :org""").param("org", organization.id).query(String.class).list();
+                            WHERE w.organization_id = :org""")
+                    .param("org", organization.id)
+                    .query(String.class)
+                    .list();
             assertThat(codes).as("wallet codes").doesNotHaveDuplicates();
             Invariants.hold(organization.id);
         }
@@ -58,21 +83,32 @@ class ChartConcurrencyTest {
         UUID bank = organization.account("payout_bank");
         for (int round = 1; round <= Concurrency.rounds() * 4; round++) {
             TestOrg.Wallet wallet = organization.wallet("customer");
-            List<Api.Reply> raced = Concurrency.round("a wallet closed while it receives an entry", 2, 2,
-                    number -> Concurrency.noServerError(number == 0
-                            ? api.post("/api/v1/wallets/" + wallet.id() + "/close", null)
-                            : api.post("/api/v1/entries", TestOrg.entryBody("Into a closing wallet", bank, wallet.accountId(),
-                                    5_000), Keys.fresh()), number == 0 ? "the closing" : "the entry"));
+            List<Api.Reply> raced = Concurrency.round(
+                    "a wallet closed while it receives an entry",
+                    2,
+                    2,
+                    number -> Concurrency.noServerError(
+                            number == 0
+                                    ? api.post("/api/v1/wallets/" + wallet.id() + "/close", null)
+                                    : api.post(
+                                            "/api/v1/entries",
+                                            TestOrg.entryBody("Into a closing wallet", bank, wallet.accountId(), 5_000),
+                                            Keys.fresh()),
+                            number == 0 ? "the closing" : "the entry"));
             Api.Reply closing = raced.get(0);
             Api.Reply entry = raced.get(1);
             Api.Reply now = api.get("/api/v1/wallets/" + wallet.id()).expect(200);
             if (closing.status() == 200) {
-                assertThat(entry.status()).as("the entry after the closing → " + entry.text()).isEqualTo(422);
+                assertThat(entry.status())
+                        .as("the entry after the closing → " + entry.text())
+                        .isEqualTo(422);
                 assertThat(entry.problem()).isEqualTo("account-closed");
                 assertThat(now.string("/status")).isEqualTo("closed");
                 assertThat(now.number("/account/balance/balance")).isZero();
             } else {
-                assertThat(closing.status()).as("the closing after the entry → " + closing.text()).isEqualTo(409);
+                assertThat(closing.status())
+                        .as("the closing after the entry → " + closing.text())
+                        .isEqualTo(409);
                 assertThat(closing.problem()).isEqualTo("account-has-balance");
                 assertThat(entry.status()).isEqualTo(201);
                 assertThat(now.number("/account/balance/balance")).isEqualTo(5_000);
@@ -95,39 +131,60 @@ class ChartConcurrencyTest {
         UUID expenses = expensesGroup(api);
         int creations = Concurrency.threads(6, 14);
         for (int round = 1; round <= Concurrency.rounds() * 2; round++) {
-            String code = "5000.G" + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase(Locale.ROOT);
+            String code = "5000.G"
+                    + UUID.randomUUID()
+                            .toString()
+                            .replace("-", "")
+                            .substring(0, 8)
+                            .toUpperCase(Locale.ROOT);
             UUID group = account(api, expenses, code, "group").expect(201).id();
-            UUID closed = account(api, group, code + ".OLD", "posting").expect(201).id();
+            UUID closed =
+                    account(api, group, code + ".OLD", "posting").expect(201).id();
             api.post("/api/v1/accounts/" + closed + "/close", null).expect(200);
-            List<Api.Reply> raced = Concurrency.round("a group closed while accounts are created and reopened inside it",
-                    creations + 2, creations + 2, number -> Concurrency.noServerError(switch (number) {
-                        case 0 -> api.post("/api/v1/accounts/" + group + "/close", null);
-                        case 1 -> api.post("/api/v1/accounts/" + closed + "/reopen", null);
-                        default -> account(api, group, code + ".N" + number, "posting");
-                    }, number == 0 ? "the closing" : number == 1 ? "the reopening" : "a creation"));
+            List<Api.Reply> raced = Concurrency.round(
+                    "a group closed while accounts are created and reopened inside it",
+                    creations + 2,
+                    creations + 2,
+                    number -> Concurrency.noServerError(
+                            switch (number) {
+                                case 0 -> api.post("/api/v1/accounts/" + group + "/close", null);
+                                case 1 -> api.post("/api/v1/accounts/" + closed + "/reopen", null);
+                                default -> account(api, group, code + ".N" + number, "posting");
+                            },
+                            number == 0 ? "the closing" : number == 1 ? "the reopening" : "a creation"));
             Api.Reply closing = raced.getFirst();
             Api.Reply reopening = raced.get(1);
             List<Api.Reply> created = raced.subList(2, raced.size());
             if (closing.status() == 200) {
-                assertThat(raced.subList(1, raced.size())).as("what met the group closed").allSatisfy(reply -> {
-                    assertThat(reply.status()).as(reply.text()).isEqualTo(409);
-                    assertThat(reply.problem()).isEqualTo("parent-account-closed");
-                });
+                assertThat(raced.subList(1, raced.size()))
+                        .as("what met the group closed")
+                        .allSatisfy(reply -> {
+                            assertThat(reply.status()).as(reply.text()).isEqualTo(409);
+                            assertThat(reply.problem()).isEqualTo("parent-account-closed");
+                        });
             } else {
-                assertThat(closing.status()).as("the closing of a group with an account inside → " + closing.text())
+                assertThat(closing.status())
+                        .as("the closing of a group with an account inside → " + closing.text())
                         .isEqualTo(409);
                 assertThat(closing.problem()).isEqualTo("account-has-active-children");
-                assertThat(reopening.status()).as("the reopening in an open group → " + reopening.text()).isEqualTo(200);
-                assertThat(created).as("creations in an open group")
-                        .allSatisfy(reply -> assertThat(reply.status()).as(reply.text()).isEqualTo(201));
+                assertThat(reopening.status())
+                        .as("the reopening in an open group → " + reopening.text())
+                        .isEqualTo(200);
+                assertThat(created)
+                        .as("creations in an open group")
+                        .allSatisfy(reply ->
+                                assertThat(reply.status()).as(reply.text()).isEqualTo(201));
             }
-            assertThat(activeInClosedGroups(organization.id)).as("active accounts in a closed group").isZero();
+            assertThat(activeInClosedGroups(organization.id))
+                    .as("active accounts in a closed group")
+                    .isZero();
             Invariants.hold(organization.id);
         }
     }
 
     private static UUID expensesGroup(Api api) {
-        for (tools.jackson.databind.JsonNode account : api.get("/api/v1/accounts").expect(200).at("/items")) {
+        for (tools.jackson.databind.JsonNode account :
+                api.get("/api/v1/accounts").expect(200).at("/items")) {
             if ("5000".equals(account.get("code").asString())) {
                 return UUID.fromString(account.get("id").asString());
             }
@@ -137,8 +194,8 @@ class ChartConcurrencyTest {
 
     /** Asks for a custom account of that kind under the parent: a posting one in COP that may go negative. */
     private static Api.Reply account(Api api, UUID parent, String code, String kind) {
-        Map<String, Object> body = new java.util.HashMap<>(Map.of("parentId", parent, "code", code, "name",
-                "Synthetic " + kind + " of the races", "kind", kind));
+        Map<String, Object> body = new java.util.HashMap<>(
+                Map.of("parentId", parent, "code", code, "name", "Synthetic " + kind + " of the races", "kind", kind));
         if (kind.equals("posting")) {
             body.put("currency", "COP");
         }
@@ -146,9 +203,12 @@ class ChartConcurrencyTest {
     }
 
     private static long activeInClosedGroups(UUID organizationId) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT count(*) FROM accounts.accounts c JOIN accounts.accounts p ON p.id = c.parent_id
                         WHERE c.organization_id = :org AND c.status = 'active' AND p.status = 'closed'""")
-                .param("org", organizationId).query(Long.class).single();
+                .param("org", organizationId)
+                .query(Long.class)
+                .single();
     }
 }

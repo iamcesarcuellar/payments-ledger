@@ -36,17 +36,26 @@ public class WithholdingSummaryService {
     public static final String PAYMENT_CONCEPT = "incoming_instant_payments";
 
     /** A merchant's summary for one year. */
-    public record WithholdingSummary(int year, WithholdingAgent agent, WalletSummary merchant, HolderDocument document,
-            String currency, String paymentConcept, long payments, long totalBase, long totalWithheld,
-            List<SummaryLine> lines, Instant generatedAt) {
-    }
+    public record WithholdingSummary(
+            int year,
+            WithholdingAgent agent,
+            WalletSummary merchant,
+            HolderDocument document,
+            String currency,
+            String paymentConcept,
+            long payments,
+            long totalBase,
+            long totalWithheld,
+            List<SummaryLine> lines,
+            Instant generatedAt) {}
 
     private final PriceRepository prices;
     private final ChargeRepository charges;
     private final WalletDirectory wallets;
     private final Clock clock;
 
-    public WithholdingSummaryService(PriceRepository prices, ChargeRepository charges, WalletDirectory wallets, Clock clock) {
+    public WithholdingSummaryService(
+            PriceRepository prices, ChargeRepository charges, WalletDirectory wallets, Clock clock) {
         this.prices = prices;
         this.charges = charges;
         this.wallets = wallets;
@@ -68,7 +77,8 @@ public class WithholdingSummaryService {
             throw PricingProblems.merchantDocumentRequired(walletId);
         }
         Instant now = clock.instant();
-        WithholdingAgent agent = prices.agentAt(organizationId, now).orElseThrow(PricingProblems::withholdingAgentRequired);
+        WithholdingAgent agent =
+                prices.agentAt(organizationId, now).orElseThrow(PricingProblems::withholdingAgentRequired);
         Instant from = LocalDate.of(year, 1, 1).atStartOfDay(COLOMBIA).toInstant();
         Instant to = LocalDate.of(year + 1, 1, 1).atStartOfDay(COLOMBIA).toInstant();
         List<SummaryLine> lines = charges.summaryLines(organizationId, walletId, from, to);
@@ -77,7 +87,17 @@ public class WithholdingSummaryService {
         for (SummaryLine line : lines) {
             withheld = Math.addExact(withheld, line.withheld());
         }
-        return new WithholdingSummary(year, agent, merchant, merchant.document(), "COP", PAYMENT_CONCEPT, totals.payments(),
-                totals.base(), withheld, lines, now);
+        return new WithholdingSummary(
+                year,
+                agent,
+                merchant,
+                merchant.document(),
+                "COP",
+                PAYMENT_CONCEPT,
+                totals.payments(),
+                totals.base(),
+                withheld,
+                lines,
+                now);
     }
 }

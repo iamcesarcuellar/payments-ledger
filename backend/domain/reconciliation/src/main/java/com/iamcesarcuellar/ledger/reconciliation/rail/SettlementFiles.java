@@ -23,25 +23,43 @@ public interface SettlementFiles {
     Statement read(byte[] content);
 
     /** An entry of the mailbox: its place, the file it carries, its message identifier and the SHA-256 of its bytes. */
-    record MailboxEntry(long sequence, String fileId, String messageId, String sha256, Instant publishedAt) {
-    }
+    record MailboxEntry(long sequence, String fileId, String messageId, String sha256, Instant publishedAt) {}
 
     /**
      * What a settlement file says: whose position it tells (the participant's identifier and its currency), its message
      * and number, its date and period, its balances, its totals as it states them, and its lines.
      */
-    record Statement(String messageId, String participantId, String currency, int sequence, LocalDate settlementDate,
-            Instant periodFrom, Instant periodTo, long openingBalance, long closingBalance, int statedEntries,
-            int statedCredits, long statedCreditSum, int statedDebits, long statedDebitSum, boolean allInCurrency,
-            List<Line> lines) {
-    }
+    record Statement(
+            String messageId,
+            String participantId,
+            String currency,
+            int sequence,
+            LocalDate settlementDate,
+            Instant periodFrom,
+            Instant periodTo,
+            long openingBalance,
+            long closingBalance,
+            int statedEntries,
+            int statedCredits,
+            long statedCreditSum,
+            int statedDebits,
+            long statedDebitSum,
+            boolean allInCurrency,
+            List<Line> lines) {}
 
     /**
      * One line: a transfer the participant received (a credit, its reference the rail's transaction identifier) or a
      * return it sent (a debit, its reference the identifier the participant gave it), with its amount in minor units, its
      * settlement date and when the rail booked it.
      */
-    record Line(int number, String direction, String kind, long amount, String reference, String endToEndId,
-            String originalTransactionId, LocalDate settlementDate, Instant bookedAt) {
-    }
+    record Line(
+            int number,
+            String direction,
+            String kind,
+            long amount,
+            String reference,
+            String endToEndId,
+            String originalTransactionId,
+            LocalDate settlementDate,
+            Instant bookedAt) {}
 }

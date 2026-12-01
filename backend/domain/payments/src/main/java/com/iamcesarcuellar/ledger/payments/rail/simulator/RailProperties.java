@@ -15,8 +15,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param readTimeout how long to wait for the rail's answer before taking it as no answer
  */
 @ConfigurationProperties("ledger.payments.rail")
-public record RailProperties(String url, String inboundUrl, String signingSecret, Duration signatureWindow,
-        Duration connectTimeout, Duration readTimeout) {
+public record RailProperties(
+        String url,
+        String inboundUrl,
+        String signingSecret,
+        Duration signatureWindow,
+        Duration connectTimeout,
+        Duration readTimeout) {
 
     public RailProperties {
         url = url == null ? "http://localhost:8702" : url;

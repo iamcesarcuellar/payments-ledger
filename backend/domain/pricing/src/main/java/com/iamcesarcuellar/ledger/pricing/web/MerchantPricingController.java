@@ -1,11 +1,11 @@
 package com.iamcesarcuellar.ledger.pricing.web;
 
-import com.iamcesarcuellar.ledger.identity.Permission;
-import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.pricing.Rail;
 import com.iamcesarcuellar.ledger.pricing.internal.PriceService;
 import com.iamcesarcuellar.ledger.pricing.web.PricingRequests.FeeRequest;
@@ -52,23 +52,41 @@ public class MerchantPricingController {
     /** A new version of the merchant's exception to the fee, which replaces the default entirely; {@code enabled} false ends it. */
     @PostMapping("/pricing/fee")
     @RequiresPermission(Permission.PRICING_MANAGE)
-    public ResponseEntity<FeeTariffResponse> changeFee(ActiveOrganization active, @PathVariable UUID walletId,
-            IdempotencyKey idempotencyKey, @Valid @RequestBody FeeRequest body) {
-        return created(active, idempotencyKey, () -> FeeTariffResponse.of(prices.changeFee(active, walletId,
-                body.rail() == null ? Rail.INSTANT : body.rail(), PricingController.change(body))));
+    public ResponseEntity<FeeTariffResponse> changeFee(
+            ActiveOrganization active,
+            @PathVariable UUID walletId,
+            IdempotencyKey idempotencyKey,
+            @Valid @RequestBody FeeRequest body) {
+        return created(
+                active,
+                idempotencyKey,
+                () -> FeeTariffResponse.of(prices.changeFee(
+                        active,
+                        walletId,
+                        body.rail() == null ? Rail.INSTANT : body.rail(),
+                        PricingController.change(body))));
     }
 
     /** A new version of the merchant's own release delay, in seconds; {@code enabled} false sends it back to the default. */
     @PostMapping("/pricing/release")
     @RequiresPermission(Permission.PRICING_MANAGE)
-    public ResponseEntity<ReleaseDelayResponse> changeRelease(ActiveOrganization active, @PathVariable UUID walletId,
-            IdempotencyKey idempotencyKey, @Valid @RequestBody ReleaseRequest body) {
-        return created(active, idempotencyKey, () -> ReleaseDelayResponse.of(prices.changeRelease(active, walletId,
-                body.enabled() == null || body.enabled(), body.delaySeconds())));
+    public ResponseEntity<ReleaseDelayResponse> changeRelease(
+            ActiveOrganization active,
+            @PathVariable UUID walletId,
+            IdempotencyKey idempotencyKey,
+            @Valid @RequestBody ReleaseRequest body) {
+        return created(
+                active,
+                idempotencyKey,
+                () -> ReleaseDelayResponse.of(prices.changeRelease(
+                        active, walletId, body.enabled() == null || body.enabled(), body.delaySeconds())));
     }
 
     private <T> ResponseEntity<T> created(ActiveOrganization active, IdempotencyKey key, Supplier<T> change) {
-        return idempotency.execute(key, IdempotencyScope.organization(active.organizationId()), active.actorId(),
+        return idempotency.execute(
+                key,
+                IdempotencyScope.organization(active.organizationId()),
+                active.actorId(),
                 () -> ResponseEntity.status(HttpStatus.CREATED).body(change.get()));
     }
 }

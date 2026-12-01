@@ -46,8 +46,8 @@ import tools.jackson.databind.json.JsonMapper;
 class EventConsumer implements Runnable {
 
     private static final Logger log = LoggerFactory.getLogger(EventConsumer.class);
-    private static final Set<String> FORWARD_HEADERS = Set.of("retry-step", "retry-due-at", "failure-reason", "failed-at",
-            "failed-by");
+    private static final Set<String> FORWARD_HEADERS =
+            Set.of("retry-step", "retry-due-at", "failure-reason", "failed-at", "failed-by");
 
     private final ConsumerDefinition definition;
     private final ConsumerSettings settings;
@@ -62,8 +62,13 @@ class EventConsumer implements Runnable {
     private volatile KafkaConsumer<byte[], byte[]> current;
     private Map<TopicPartition, Long> rebuildTargets;
 
-    EventConsumer(ConsumerDefinition definition, ConsumerSettings settings, EventProcessor processor,
-            AtomicReference<KafkaProducer<byte[], byte[]>> forwarder, JsonMapper mapper, Clock clock) {
+    EventConsumer(
+            ConsumerDefinition definition,
+            ConsumerSettings settings,
+            EventProcessor processor,
+            AtomicReference<KafkaProducer<byte[], byte[]>> forwarder,
+            JsonMapper mapper,
+            Clock clock) {
         this.definition = definition;
         this.settings = settings;
         this.processor = processor;
@@ -95,8 +100,8 @@ class EventConsumer implements Runnable {
     public void run() {
         int failures = 0;
         while (running) {
-            try (KafkaConsumer<byte[], byte[]> consumer = new KafkaConsumer<>(settings.consumer(definition.groupId(),
-                    "ledger-worker-" + definition.name()))) {
+            try (KafkaConsumer<byte[], byte[]> consumer = new KafkaConsumer<>(
+                    settings.consumer(definition.groupId(), "ledger-worker-" + definition.name()))) {
                 current = consumer;
                 List<String> topics = new ArrayList<>(definition.sourceTopics());
                 topics.addAll(definition.retryTopics(settings.retryDelays().size()));
@@ -133,7 +138,9 @@ class EventConsumer implements Runnable {
      * not be forwarded (Kafka away) stops the partition at it, to be read again in a moment. The offsets of what was done
      * are committed then.
      */
-    private void process(KafkaConsumer<byte[], byte[]> consumer, TopicPartition partition,
+    private void process(
+            KafkaConsumer<byte[], byte[]> consumer,
+            TopicPartition partition,
             List<ConsumerRecord<byte[], byte[]>> records) {
         int stage = definition.stageOf(partition.topic(), settings.retryDelays().size());
         long next = -1;
@@ -181,7 +188,15 @@ class EventConsumer implements Runnable {
             headers.add(text("original-offset", Long.toString(record.offset())));
         }
         headers.add(text("retry-step", Integer.toString(Math.min(nextStage, steps + 1))));
-        headers.add(text("retry-due-at", Long.toString(retried ? now + settings.retryDelays().get(nextStage - 1).toMillis() : now)));
+        headers.add(text(
+                "retry-due-at",
+                Long.toString(
+                        retried
+                                ? now
+                                        + settings.retryDelays()
+                                                .get(nextStage - 1)
+                                                .toMillis()
+                                : now)));
         headers.add(text("failure-reason", EventProcessor.describe(failure)));
         headers.add(text("failed-at", Long.toString(now)));
         headers.add(text("failed-by", definition.name()));
@@ -190,14 +205,21 @@ class EventConsumer implements Runnable {
             throw new IllegalStateException("The forwarder is not ready");
         }
         try {
-            producer.send(new ProducerRecord<>(target, null, record.key(), record.value(), headers)).get(15, TimeUnit.SECONDS);
+            producer.send(new ProducerRecord<>(target, null, record.key(), record.value(), headers))
+                    .get(15, TimeUnit.SECONDS);
         } catch (Exception failed) {
             throw new IllegalStateException("Could not forward to " + target + ": " + failed.getMessage(), failed);
         }
         processor.count(definition, record, retried ? "retried" : "failed");
         if (!retried) {
-            log.error("{} sent the record at {}-{}@{} to {} after its retries: {}", definition.name(), record.topic(),
-                    record.partition(), record.offset(), target, EventProcessor.describe(failure));
+            log.error(
+                    "{} sent the record at {}-{}@{} to {} after its retries: {}",
+                    definition.name(),
+                    record.topic(),
+                    record.partition(),
+                    record.offset(),
+                    target,
+                    EventProcessor.describe(failure));
         }
     }
 
@@ -258,7 +280,11 @@ class EventConsumer implements Runnable {
         definition.rebuild().start(mapper.writeValueAsString(targets));
         rebuildTargets = new HashMap<>(end);
         rebuildRequested.set(false);
-        log.info("{} rebuilds from the start of {}, up to the offsets {}", definition.name(), definition.sourceTopics(), targets);
+        log.info(
+                "{} rebuilds from the start of {}, up to the offsets {}",
+                definition.name(),
+                definition.sourceTopics(),
+                targets);
     }
 
     /** After a restart in the middle of a rebuild, its targets come back from the projection's state. */
@@ -275,7 +301,8 @@ class EventConsumer implements Runnable {
         Map<TopicPartition, Long> parsed = new HashMap<>();
         read.forEach((key, value) -> {
             int colon = key.lastIndexOf(':');
-            parsed.put(new TopicPartition(key.substring(0, colon), Integer.parseInt(key.substring(colon + 1))),
+            parsed.put(
+                    new TopicPartition(key.substring(0, colon), Integer.parseInt(key.substring(colon + 1))),
                     ((Number) value).longValue());
         });
         rebuildTargets = parsed;

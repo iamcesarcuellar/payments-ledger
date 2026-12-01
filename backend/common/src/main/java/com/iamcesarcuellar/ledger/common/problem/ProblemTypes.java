@@ -16,8 +16,7 @@ public final class ProblemTypes {
     public static final String INVALID_PARAMETER = "invalid-parameter";
     public static final String INTERNAL_ERROR = "internal-error";
 
-    private ProblemTypes() {
-    }
+    private ProblemTypes() {}
 
     public static URI of(String slug) {
         return URI.create(BASE + slug);

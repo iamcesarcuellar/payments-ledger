@@ -48,13 +48,19 @@ public class StatementEndpoints {
     private static final int MAX_LIMIT = 200;
     private static final MediaType XML = MediaType.parseMediaType(Messages.MEDIA_TYPE);
 
-    private record Caller(Participant participant, String signature) {
-    }
+    private record Caller(Participant participant, String signature) {}
 
     /** An entry of the mailbox: its place, and the file it carries with its numbers and its SHA-256. */
-    public record MailboxItem(long sequence, String fileId, String type, String messageId, int statementSequence,
-            LocalDate settlementDate, String sha256, int size, Instant publishedAt) {
-    }
+    public record MailboxItem(
+            long sequence,
+            String fileId,
+            String type,
+            String messageId,
+            int statementSequence,
+            LocalDate settlementDate,
+            String sha256,
+            int size,
+            Instant publishedAt) {}
 
     private final ParticipantRepository participants;
     private final SettlementRepository settlements;
@@ -63,8 +69,13 @@ public class StatementEndpoints {
     private final SettlementMetrics settlementMetrics;
     private final JsonMapper json;
 
-    public StatementEndpoints(ParticipantRepository participants, SettlementRepository settlements, Signatures signatures,
-            SimulatorMetrics metrics, SettlementMetrics settlementMetrics, JsonMapper json) {
+    public StatementEndpoints(
+            ParticipantRepository participants,
+            SettlementRepository settlements,
+            Signatures signatures,
+            SimulatorMetrics metrics,
+            SettlementMetrics settlementMetrics,
+            JsonMapper json) {
         this.participants = participants;
         this.settlements = settlements;
         this.signatures = signatures;
@@ -87,25 +98,37 @@ public class StatementEndpoints {
             return problem(caller, RailProblems.messageInvalid("The body is not a JSON request of the mailbox."));
         }
         if (after < 0 || limit < 1 || limit > MAX_LIMIT) {
-            return problem(caller, RailProblems.messageInvalid("The cursor is 0 or more and the limit from 1 to " + MAX_LIMIT + "."));
+            return problem(
+                    caller,
+                    RailProblems.messageInvalid("The cursor is 0 or more and the limit from 1 to " + MAX_LIMIT + "."));
         }
         List<MailboxItem> items = new ArrayList<>();
         for (MailboxEntry entry : settlements.mailbox(caller.participant().id(), after, limit)) {
             Statement file = settlements.statement(entry.statementId()).orElseThrow();
-            items.add(new MailboxItem(entry.sequence(), file.id().toString(), StatementMessages.CAMT_053, file.messageId(),
-                    file.sequence(), file.settlementDate(), HexFormat.of().formatHex(file.sha256()), file.size(),
+            items.add(new MailboxItem(
+                    entry.sequence(),
+                    file.id().toString(),
+                    StatementMessages.CAMT_053,
+                    file.messageId(),
+                    file.sequence(),
+                    file.settlementDate(),
+                    HexFormat.of().formatHex(file.sha256()),
+                    file.size(),
                     entry.publishedAt()));
         }
         settlementMetrics.mailboxRead(items.isEmpty() ? "empty" : "listed");
-        return signed(caller, HttpStatus.OK, MediaType.APPLICATION_JSON, json.writeValueAsBytes(Map.of("items", items)));
+        return signed(
+                caller, HttpStatus.OK, MediaType.APPLICATION_JSON, json.writeValueAsBytes(Map.of("items", items)));
     }
 
     /** One of the participant's files, its bytes, the same every time; 404 when it is not one of its files. */
     @GetMapping("/{fileId}")
     public ResponseEntity<byte[]> download(HttpServletRequest request, @PathVariable UUID fileId) {
         Caller caller = verify(request, null);
-        Optional<Statement> file = settlements.statement(fileId)
-                .filter(found -> found.participantId().equals(caller.participant().id()));
+        Optional<Statement> file = settlements
+                .statement(fileId)
+                .filter(found ->
+                        found.participantId().equals(caller.participant().id()));
         if (file.isEmpty()) {
             return problem(caller, SettlementProblems.fileNotFound());
         }
@@ -114,12 +137,19 @@ public class StatementEndpoints {
     }
 
     private Caller verify(HttpServletRequest request, byte[] body) {
-        Signatures.Signed signed = new Signatures.Signed(request.getHeader(Signatures.PARTICIPANT),
-                request.getHeader(Signatures.TIMESTAMP), request.getHeader(Signatures.SIGNATURE));
-        Participant participant = signed.participant() == null ? null : participants.find(signed.participant())
-                .filter(found -> !found.isExternal()).orElse(null);
-        if (participant == null || !signatures.validRequest(signed, request.getMethod(), request.getRequestURI(),
-                body == null ? new byte[0] : body)) {
+        Signatures.Signed signed = new Signatures.Signed(
+                request.getHeader(Signatures.PARTICIPANT),
+                request.getHeader(Signatures.TIMESTAMP),
+                request.getHeader(Signatures.SIGNATURE));
+        Participant participant = signed.participant() == null
+                ? null
+                : participants
+                        .find(signed.participant())
+                        .filter(found -> !found.isExternal())
+                        .orElse(null);
+        if (participant == null
+                || !signatures.validRequest(
+                        signed, request.getMethod(), request.getRequestURI(), body == null ? new byte[0] : body)) {
             metrics.messageRefused("signature");
             throw RailProblems.signatureInvalid();
         }
@@ -127,7 +157,8 @@ public class StatementEndpoints {
     }
 
     private ResponseEntity<byte[]> signed(Caller caller, HttpStatus status, MediaType type, byte[] body) {
-        Signatures.Signed signed = signatures.answer(caller.participant().id(), status.value(), caller.signature(), body);
+        Signatures.Signed signed =
+                signatures.answer(caller.participant().id(), status.value(), caller.signature(), body);
         ResponseEntity.BodyBuilder builder = ResponseEntity.status(status)
                 .header(Signatures.PARTICIPANT, signed.participant())
                 .header(Signatures.TIMESTAMP, signed.timestamp())
@@ -149,7 +180,10 @@ public class StatementEndpoints {
         if (detail.getProperties() != null) {
             members.putAll(detail.getProperties());
         }
-        return signed(caller, HttpStatus.valueOf(detail.getStatus()), MediaType.APPLICATION_PROBLEM_JSON,
+        return signed(
+                caller,
+                HttpStatus.valueOf(detail.getStatus()),
+                MediaType.APPLICATION_PROBLEM_JSON,
                 json.writeValueAsBytes(members));
     }
 }

@@ -45,13 +45,16 @@ class TimeoutsTest {
         rail.nextStatuses(participant, TestRail.Script.NO_ANSWER);
         Jobs.resolvePendingReturns();
         assertThat(api.get("/api/v1/payments/" + payment).expect(200).string("/latestReturn/status"))
-                .as("still pending while the rail is silent").isEqualTo("pending");
+                .as("still pending while the rail is silent")
+                .isEqualTo("pending");
         TestApplication.CLOCK.advance(Duration.ofMinutes(1));
         Jobs.resolvePendingReturns();
         Jobs.resolvePendingReturns();
         Api.Reply after = api.get("/api/v1/payments/" + payment).expect(200);
         assertThat(after.string("/status")).isEqualTo("returned");
-        assertThat(rail.returnsOf(participant)).as("the rail settled the return once").hasSize(1);
+        assertThat(rail.returnsOf(participant))
+                .as("the rail settled the return once")
+                .hasSize(1);
         Invariants.hold(organization.id);
     }
 
@@ -65,10 +68,18 @@ class TimeoutsTest {
         organization.fund(wallet, 5_000_000);
         Scenario.mobileKey(api, wallet);
         String participant = TestApplication.bean(TestRail.class).participantOf(organization.id);
-        UUID destination = api.post("/api/v1/wallets/" + wallet.id() + "/payout-destinations", Map.of("bankCode", "9001",
-                "accountType", "savings", "accountNumber", "1234567890"), Keys.fresh()).expect(201).id();
-        UUID payout = api.post("/api/v1/payouts", Map.of("walletId", wallet.id(), "destinationId", destination, "amount",
-                250_000), Keys.fresh()).expect(201).id();
+        UUID destination = api.post(
+                        "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
+                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
+        UUID payout = api.post(
+                        "/api/v1/payouts",
+                        Map.of("walletId", wallet.id(), "destinationId", destination, "amount", 250_000),
+                        Keys.fresh())
+                .expect(201)
+                .id();
         TestBank bank = TestApplication.bean(TestBank.class);
         bank.nextUploads(participant, TestBank.Script.NO_ANSWER, TestBank.Script.NO_ANSWER);
         api.post("/api/v1/payouts/batches", null).expect(201);
@@ -76,10 +87,12 @@ class TimeoutsTest {
             Jobs.exchangeWithTheBank();
             TestApplication.CLOCK.advance(Duration.ofMinutes(2));
         }
-        assertThat(api.get("/api/v1/payouts/" + payout).expect(200).string("/status")).isEqualTo("sent");
+        assertThat(api.get("/api/v1/payouts/" + payout).expect(200).string("/status"))
+                .isEqualTo("sent");
         bank.close(participant, Map.of());
         Jobs.exchangeWithTheBank();
-        assertThat(api.get("/api/v1/payouts/" + payout).expect(200).string("/status")).isEqualTo("paid");
+        assertThat(api.get("/api/v1/payouts/" + payout).expect(200).string("/status"))
+                .isEqualTo("paid");
         assertThat(bank.uploadsOf(participant)).hasSize(1);
         Invariants.hold(organization.id);
     }
@@ -92,23 +105,37 @@ class TimeoutsTest {
         String key = Scenario.mobileKey(api, wallet);
         WebhookReceiver receiver = WebhookReceiver.start();
         try {
-            UUID webhook = api.post("/api/v1/webhooks", Map.of("url", receiver.url(), "description", "A slow destination",
-                    "eventTypes", List.of("payment.completed")), Keys.fresh()).expect(201).id();
+            UUID webhook = api.post(
+                            "/api/v1/webhooks",
+                            Map.of(
+                                    "url",
+                                    receiver.url(),
+                                    "description",
+                                    "A slow destination",
+                                    "eventTypes",
+                                    List.of("payment.completed")),
+                            Keys.fresh())
+                    .expect(201)
+                    .id();
             Scenario.pay(api, key, 70_000);
             TestEvents.publish();
             receiver.holdNext(1);
             Jobs.sendWebhooks();
             receiver.release();
             JsonNode first = deliveries(api, webhook).get(0);
-            assertThat(first.get("status").asString()).as("after a wait that ran out").isEqualTo("pending");
+            assertThat(first.get("status").asString())
+                    .as("after a wait that ran out")
+                    .isEqualTo("pending");
             UUID delivery = UUID.fromString(first.get("id").asString());
-            JsonNode attempts = api.get("/api/v1/webhooks/" + webhook + "/deliveries/" + delivery).expect(200)
+            JsonNode attempts = api.get("/api/v1/webhooks/" + webhook + "/deliveries/" + delivery)
+                    .expect(200)
                     .at("/attempts");
             assertThat(attempts.get(0).get("outcome").asString()).isEqualTo("timeout");
             TestApplication.CLOCK.advance(Duration.ofSeconds(6));
             Jobs.sendWebhooks();
             assertThat(deliveries(api, webhook).get(0).get("status").asString()).isEqualTo("delivered");
-            assertThat(receiver.received()).as("the destination got it twice: at least once, idempotent by the event's id")
+            assertThat(receiver.received())
+                    .as("the destination got it twice: at least once, idempotent by the event's id")
                     .hasSize(2);
             assertThat(receiver.received().get(0).header("Ledger-Event-Id"))
                     .isEqualTo(receiver.received().get(1).header("Ledger-Event-Id"));
@@ -129,19 +156,29 @@ class TimeoutsTest {
         TestApplication.CLOCK.advance(Duration.ofMinutes(1));
         Jobs.resolveAwaitingPayments();
         UUID payment = Scenario.paymentOf(api, transfer);
-        assertThat(api.get("/api/v1/payments/" + payment).expect(200).string("/status")).isEqualTo("accepted");
+        assertThat(api.get("/api/v1/payments/" + payment).expect(200).string("/status"))
+                .isEqualTo("accepted");
         TestRailDesk.settle(transfer).expect(204);
         Api.Reply twice = TestRailDesk.notice(transfer, "ACSC", null);
-        assertThat(twice.status()).as("the same confirmation again → " + twice.text()).isEqualTo(204);
+        assertThat(twice.status())
+                .as("the same confirmation again → " + twice.text())
+                .isEqualTo(204);
         Api.Reply detail = api.get("/api/v1/payments/" + payment).expect(200);
         assertThat(detail.string("/status")).isEqualTo("completed");
-        assertThat(TestApplication.jdbc().sql("""
+        assertThat(TestApplication.jdbc()
+                        .sql("""
                         SELECT count(*) FROM ledger.entries WHERE kind = 'incoming_payment' AND origin_id = :payment""")
-                .param("payment", payment).query(Long.class).single()).as("one entry").isEqualTo(1);
+                        .param("payment", payment)
+                        .query(Long.class)
+                        .single())
+                .as("one entry")
+                .isEqualTo(1);
         Invariants.hold(organization.id);
     }
 
     private static JsonNode deliveries(Api api, UUID webhook) {
-        return api.get("/api/v1/webhooks/" + webhook + "/deliveries").expect(200).at("/items");
+        return api.get("/api/v1/webhooks/" + webhook + "/deliveries")
+                .expect(200)
+                .at("/items");
     }
 }

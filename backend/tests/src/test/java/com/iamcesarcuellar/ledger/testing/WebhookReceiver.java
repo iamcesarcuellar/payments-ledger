@@ -25,8 +25,11 @@ public final class WebhookReceiver {
     public record Received(Map<String, List<String>> headers, String body, byte[] raw, String method) {
 
         public String header(String name) {
-            return headers.entrySet().stream().filter(entry -> entry.getKey().equalsIgnoreCase(name))
-                    .map(entry -> entry.getValue().getFirst()).findFirst().orElse(null);
+            return headers.entrySet().stream()
+                    .filter(entry -> entry.getKey().equalsIgnoreCase(name))
+                    .map(entry -> entry.getValue().getFirst())
+                    .findFirst()
+                    .orElse(null);
         }
     }
 
@@ -65,8 +68,11 @@ public final class WebhookReceiver {
             WebhookReceiver receiver = new WebhookReceiver(server, advertised);
             server.createContext("/hook", exchange -> {
                 byte[] body = exchange.getRequestBody().readAllBytes();
-                receiver.received.add(new Received(Map.copyOf(exchange.getRequestHeaders()),
-                        new String(body, StandardCharsets.UTF_8), body, exchange.getRequestMethod()));
+                receiver.received.add(new Received(
+                        Map.copyOf(exchange.getRequestHeaders()),
+                        new String(body, StandardCharsets.UTF_8),
+                        body,
+                        exchange.getRequestMethod()));
                 int status = 200;
                 if (receiver.holds.getAndUpdate(count -> Math.max(0, count - 1)) > 0) {
                     try {

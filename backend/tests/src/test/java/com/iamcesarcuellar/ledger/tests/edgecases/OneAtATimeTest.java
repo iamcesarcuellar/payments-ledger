@@ -41,10 +41,13 @@ class OneAtATimeTest {
         newer.cut();
         BankExchange exchange = TestApplication.bean(BankExchange.class);
         exchange.send(1);
-        assertThat(refused.batch(refusedBatch).number("/batch/sendAttempts")).as("the older batch was tried first")
+        assertThat(refused.batch(refusedBatch).number("/batch/sendAttempts"))
+                .as("the older batch was tried first")
                 .isEqualTo(1);
         exchange.send(1);
-        assertThat(newer.payoutStatus()).as("a batch never tried goes before one the bank refused").isEqualTo("sent");
+        assertThat(newer.payoutStatus())
+                .as("a batch never tried goes before one the bank refused")
+                .isEqualTo("sent");
         Jobs.exchangeWithTheBank();
         assertThat(refused.payoutStatus()).as("refused a second time").isEqualTo("batched");
         Jobs.exchangeWithTheBank();
@@ -93,10 +96,14 @@ class OneAtATimeTest {
         Payer after = failing == one ? other : one;
         bank.nextReads(failing.participant, TestBank.Script.FAIL);
         Jobs.exchangeWithTheBank();
-        assertThat(after.payoutStatus()).as("its report taken and applied in the same exchange").isEqualTo("paid");
+        assertThat(after.payoutStatus())
+                .as("its report taken and applied in the same exchange")
+                .isEqualTo("paid");
         assertThat(failing.payoutStatus()).isEqualTo("sent");
         Jobs.exchangeWithTheBank();
-        assertThat(failing.payoutStatus()).as("its report taken by the next exchange").isEqualTo("paid");
+        assertThat(failing.payoutStatus())
+                .as("its report taken by the next exchange")
+                .isEqualTo("paid");
         Invariants.hold(one.organization.id);
         Invariants.hold(other.organization.id);
     }
@@ -144,21 +151,32 @@ class OneAtATimeTest {
             TestOrg organization = TestOrg.create();
             Api api = organization.api();
             TestOrg.Wallet wallet = organization.wallet("merchant");
-            api.put("/api/v1/wallets/" + wallet.id() + "/holder/document", Map.of("type", "nit", "number", "999000222-3"))
+            api.put(
+                            "/api/v1/wallets/" + wallet.id() + "/holder/document",
+                            Map.of("type", "nit", "number", "999000222-3"))
                     .expect(200);
             organization.fund(wallet, 5_000_000);
             Scenario.mobileKey(api, wallet);
             String participant = TestApplication.bean(TestRail.class).participantOf(organization.id);
-            UUID destination = api.post("/api/v1/wallets/" + wallet.id() + "/payout-destinations", Map.of("bankCode",
-                    "9001", "accountType", "savings", "accountNumber", "1234567890"), Keys.fresh()).expect(201).id();
-            UUID payout = api.post("/api/v1/payouts", Map.of("walletId", wallet.id(), "destinationId", destination,
-                    "amount", 250_000), Keys.fresh()).expect(201).id();
+            UUID destination = api.post(
+                            "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
+                            Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                            Keys.fresh())
+                    .expect(201)
+                    .id();
+            UUID payout = api.post(
+                            "/api/v1/payouts",
+                            Map.of("walletId", wallet.id(), "destinationId", destination, "amount", 250_000),
+                            Keys.fresh())
+                    .expect(201)
+                    .id();
             return new Payer(organization, participant, payout);
         }
 
         /** Cuts the organization's batch now, with its payout alone. */
         UUID cut() {
-            return UUID.fromString(api.post("/api/v1/payouts/batches", null).expect(201).string("/items/0/id"));
+            return UUID.fromString(
+                    api.post("/api/v1/payouts/batches", null).expect(201).string("/items/0/id"));
         }
 
         String payoutStatus() {
@@ -192,11 +210,16 @@ class OneAtATimeTest {
             Scenario.mobileKey(api, wallet);
             TestRail rail = TestApplication.bean(TestRail.class);
             String participant = rail.participantOf(organization.id);
-            String value = "3" + String.format(Locale.ROOT, "%09d",
-                    Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L));
+            String value = "3"
+                    + String.format(
+                            Locale.ROOT,
+                            "%09d",
+                            Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L));
             rail.nextKeys(participant, TestRail.Script.NO_ANSWER, TestRail.Script.NO_ANSWER);
-            Api.Reply refused = api.post("/api/v1/wallets/" + wallet.id() + "/payment-keys", Map.of("type", "mobile",
-                    "value", value), Keys.fresh());
+            Api.Reply refused = api.post(
+                    "/api/v1/wallets/" + wallet.id() + "/payment-keys",
+                    Map.of("type", "mobile", "value", value),
+                    Keys.fresh());
             assertThat(refused.status()).as(refused.text()).isEqualTo(503);
             assertThat(refused.problem()).as(refused.text()).isEqualTo("rail-unavailable");
             PendingKey key = new PendingKey(api, wallet, participant, value);
@@ -205,7 +228,9 @@ class OneAtATimeTest {
         }
 
         String status() {
-            for (JsonNode key : api.get("/api/v1/wallets/" + wallet.id() + "/payment-keys").expect(200).at("/items")) {
+            for (JsonNode key : api.get("/api/v1/wallets/" + wallet.id() + "/payment-keys")
+                    .expect(200)
+                    .at("/items")) {
                 if (value.equals(key.path("value").asString(null))) {
                     return key.get("status").asString();
                 }

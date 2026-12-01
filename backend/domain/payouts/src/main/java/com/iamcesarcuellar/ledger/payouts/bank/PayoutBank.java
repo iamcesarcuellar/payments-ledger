@@ -44,22 +44,33 @@ public interface PayoutBank {
     BatchState batchState(String participantId, String messageId);
 
     /** A bank the bank pays to. */
-    record DestinationBank(String code, String name) {
-    }
+    record DestinationBank(String code, String name) {}
 
     /** A batch to pay, as it was cut: every figure the file carries. */
-    record BatchToPay(String messageId, int number, String participantId, Instant closedAt, LocalDate requestedDate,
-            String currency, long controlSum, List<PayoutToPay> payouts) {
-    }
+    record BatchToPay(
+            String messageId,
+            int number,
+            String participantId,
+            Instant closedAt,
+            LocalDate requestedDate,
+            String currency,
+            long controlSum,
+            List<PayoutToPay> payouts) {}
 
     /** One payout of a batch, with its destination as it was added: the bank, the account and its holder. */
-    record PayoutToPay(UUID payoutId, int position, long amount, String bankCode, BankAccountType accountType,
-            String accountNumber, String holderName, DocumentType documentType, String documentNumber) {
-    }
+    record PayoutToPay(
+            UUID payoutId,
+            int position,
+            long amount,
+            String bankCode,
+            BankAccountType accountType,
+            String accountNumber,
+            String holderName,
+            DocumentType documentType,
+            String documentNumber) {}
 
     /** A batch's file: its message identifier, a name, its type and its bytes. */
-    record BatchFile(String messageId, String name, String type, byte[] content) {
-    }
+    record BatchFile(String messageId, String name, String type, byte[] content) {}
 
     /** What the bank did with an uploaded file. */
     record Upload(Result result, String fileId, String detail) {
@@ -75,8 +86,8 @@ public interface PayoutBank {
     }
 
     /** A file in the bank's outbox: its identifier there, its place in the outbox, its type, its message and its SHA-256. */
-    record PublishedFile(String fileId, long sequence, String type, String messageId, String sha256, Instant createdAt) {
-    }
+    record PublishedFile(
+            String fileId, long sequence, String type, String messageId, String sha256, Instant createdAt) {}
 
     /** What a published file says: a status report of a batch, or a notice of payouts returned after being paid. */
     record BankAnswers(Kind kind, String messageId, String originalMessageId, List<TransactionAnswer> transactions) {

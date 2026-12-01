@@ -32,8 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class DestinationService {
 
     /** A bank account to add to a wallet. */
-    public record NewDestination(String bankCode, BankAccountType accountType, String accountNumber) {
-    }
+    public record NewDestination(String bankCode, BankAccountType accountType, String accountNumber) {}
 
     private final DestinationRepository destinations;
     private final WalletDirectory wallets;
@@ -41,8 +40,12 @@ public class DestinationService {
     private final PayoutBank bank;
     private final Clock clock;
 
-    public DestinationService(DestinationRepository destinations, WalletDirectory wallets, RailParticipants participants,
-            PayoutBank bank, Clock clock) {
+    public DestinationService(
+            DestinationRepository destinations,
+            WalletDirectory wallets,
+            RailParticipants participants,
+            PayoutBank bank,
+            Clock clock) {
         this.destinations = destinations;
         this.wallets = wallets;
         this.participants = participants;
@@ -82,7 +85,10 @@ public class DestinationService {
         if (directory.isEmpty()) {
             throw PayoutsProblems.bankUnavailable();
         }
-        return directory.stream().filter(candidate -> candidate.code().equals(bankCode)).map(DestinationBank::name).findFirst();
+        return directory.stream()
+                .filter(candidate -> candidate.code().equals(bankCode))
+                .map(DestinationBank::name)
+                .findFirst();
     }
 
     /**
@@ -95,16 +101,33 @@ public class DestinationService {
         UUID organizationId = active.organizationId();
         WalletSummary wallet = wallets.find(organizationId, walletId).orElseThrow(AccountsProblems::walletNotFound);
         checkWallet(wallet);
-        destinations.activeFor(walletId, request.bankCode(), request.accountNumber()).ifPresent(existing -> {
-            throw PayoutsProblems.destinationAlreadyExists(existing.id());
-        });
+        destinations
+                .activeFor(walletId, request.bankCode(), request.accountNumber())
+                .ifPresent(existing -> {
+                    throw PayoutsProblems.destinationAlreadyExists(existing.id());
+                });
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-        Destination destination = new Destination(Ids.newId(now), organizationId, walletId, request.bankCode(), bankName,
-                request.accountType(), request.accountNumber(), wallet.holderName(), wallet.document().type(),
-                wallet.document().number(), DestinationStatus.ACTIVE, now, active.actorId(), null, null);
+        Destination destination = new Destination(
+                Ids.newId(now),
+                organizationId,
+                walletId,
+                request.bankCode(),
+                bankName,
+                request.accountType(),
+                request.accountNumber(),
+                wallet.holderName(),
+                wallet.document().type(),
+                wallet.document().number(),
+                DestinationStatus.ACTIVE,
+                now,
+                active.actorId(),
+                null,
+                null);
         if (!destinations.insert(destination)) {
-            UUID existing = destinations.activeFor(walletId, request.bankCode(), request.accountNumber())
-                    .map(Destination::id).orElse(null);
+            UUID existing = destinations
+                    .activeFor(walletId, request.bankCode(), request.accountNumber())
+                    .map(Destination::id)
+                    .orElse(null);
             throw PayoutsProblems.destinationAlreadyExists(existing);
         }
         return destination;
@@ -115,11 +138,15 @@ public class DestinationService {
     public Destination deactivate(ActiveOrganization active, UUID walletId, UUID destinationId) {
         active.require(Permission.PAYOUTS_REQUEST);
         UUID organizationId = active.organizationId();
-        Destination destination = destinations.lock(organizationId, walletId, destinationId)
+        Destination destination = destinations
+                .lock(organizationId, walletId, destinationId)
                 .orElseThrow(PayoutsProblems::destinationNotFound);
         if (destination.isActive()) {
             Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-            destinations.deactivate(destinationId, active.actorId(), now.isBefore(destination.createdAt()) ? destination.createdAt() : now);
+            destinations.deactivate(
+                    destinationId,
+                    active.actorId(),
+                    now.isBefore(destination.createdAt()) ? destination.createdAt() : now);
         }
         return destinations.find(organizationId, walletId, destinationId).orElseThrow();
     }

@@ -15,8 +15,11 @@ final class IdempotencyKeyArgumentResolver implements HandlerMethodArgumentResol
     }
 
     @Override
-    public IdempotencyKey resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
-            NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
+    public IdempotencyKey resolveArgument(
+            MethodParameter parameter,
+            ModelAndViewContainer mavContainer,
+            NativeWebRequest webRequest,
+            WebDataBinderFactory binderFactory) {
         String header = webRequest.getHeader(IdempotencyKey.HEADER);
         if (header == null || header.isBlank()) {
             if (parameter.hasParameterAnnotation(IdempotencyKey.Required.class)) {

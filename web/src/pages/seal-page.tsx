@@ -56,7 +56,10 @@ function SealDetail({ organization, number }: { organization: Organization; numb
             items={[
               { label: t('seal.sealedAt'), value: <DateTime value={data.sealedAt} /> },
               { label: t('seal.sealedBy'), value: <Actor organization={organization} id={data.sealedBy} /> },
-              { label: t('seal.entries'), value: t('seal.entryCount', { entries: data.entryCount, lines: data.lineCount }) },
+              {
+                label: t('seal.entries'),
+                value: t('seal.entryCount', { entries: data.entryCount, lines: data.lineCount }),
+              },
               {
                 label: t('seal.totals'),
                 value: (
@@ -73,21 +76,28 @@ function SealDetail({ organization, number }: { organization: Organization; numb
               { label: t('seal.sha256'), value: <Identifier value={data.sha256} full /> },
               {
                 label: t('seal.previous'),
-                value: data.previousSha256 === null ? t('seal.first') : (
-                  <span className="flex flex-col gap-1">
-                    <Link to={`/seals/${data.number - 1}`} className="text-accent-700 hover:underline">
-                      {t('seal.title', { number: data.number - 1 })}
-                    </Link>
-                    <Identifier value={data.previousSha256} full />
-                  </span>
-                ),
+                value:
+                  data.previousSha256 === null ? (
+                    t('seal.first')
+                  ) : (
+                    <span className="flex flex-col gap-1">
+                      <Link to={`/seals/${data.number - 1}`} className="text-accent-700 hover:underline">
+                        {t('seal.title', { number: data.number - 1 })}
+                      </Link>
+                      <Identifier value={data.previousSha256} full />
+                    </span>
+                  ),
               },
               {
                 label: t('seal.range'),
                 value: (
                   <span className="flex flex-col gap-1">
-                    <Link to={`/entries/${data.firstEntryId}`} className="text-accent-700 hover:underline">{t('seal.firstEntry')}</Link>
-                    <Link to={`/entries/${data.lastEntryId}`} className="text-accent-700 hover:underline">{t('seal.lastEntry')}</Link>
+                    <Link to={`/entries/${data.firstEntryId}`} className="text-accent-700 hover:underline">
+                      {t('seal.firstEntry')}
+                    </Link>
+                    <Link to={`/entries/${data.lastEntryId}`} className="text-accent-700 hover:underline">
+                      {t('seal.lastEntry')}
+                    </Link>
                   </span>
                 ),
               },

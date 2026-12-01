@@ -25,13 +25,18 @@ class StackProblemsTest {
         Path marks = Path.of(System.getProperty("ledger.tests.marks", "/workspace/tests/target/stack"));
         Set<String> seen = new TreeSet<>(ProblemsSeen.seen());
         try (Stream<Path> files = Files.list(marks)) {
-            for (Path file : files.filter(path -> path.getFileName().toString().startsWith("problems-seen-")).toList()) {
-                Files.readAllLines(file, StandardCharsets.UTF_8).stream().filter(line -> !line.isBlank()).forEach(seen::add);
+            for (Path file : files.filter(path -> path.getFileName().toString().startsWith("problems-seen-"))
+                    .toList()) {
+                Files.readAllLines(file, StandardCharsets.UTF_8).stream()
+                        .filter(line -> !line.isBlank())
+                        .forEach(seen::add);
             }
         }
         Set<String> missing = new TreeSet<>(ProblemsSeen.ONLY_IN_THE_STACK);
         missing.removeAll(seen);
-        assertThat(missing).as("problem types only the stack provokes, never provoked by its runs").isEmpty();
+        assertThat(missing)
+                .as("problem types only the stack provokes, never provoked by its runs")
+                .isEmpty();
         assertThat(ProblemsSeen.documented()).as("each of them documented").containsAll(ProblemsSeen.ONLY_IN_THE_STACK);
     }
 }

@@ -10,8 +10,16 @@ import java.util.UUID;
  * evaluation found, how many evaluations saw it fail, and when it recovered (null while it still fails). It is never
  * deleted, and nothing repairs what it found.
  */
-public record InvariantFailure(UUID id, Invariant invariant, Instant failingSince, Instant lastSeenAt, Instant recoveredAt,
-        Map<String, Long> firstFigures, Map<String, Long> lastFigures, List<String> examples, int evaluations) {
+public record InvariantFailure(
+        UUID id,
+        Invariant invariant,
+        Instant failingSince,
+        Instant lastSeenAt,
+        Instant recoveredAt,
+        Map<String, Long> firstFigures,
+        Map<String, Long> lastFigures,
+        List<String> examples,
+        int evaluations) {
 
     public boolean open() {
         return recoveredAt == null;

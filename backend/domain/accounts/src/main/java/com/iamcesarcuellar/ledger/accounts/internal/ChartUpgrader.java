@@ -34,8 +34,12 @@ public class ChartUpgrader implements ApplicationRunner {
     private final ObservationRegistry observations;
     private final Clock clock;
 
-    public ChartUpgrader(ChartRepository charts, ChartInstaller installer, PlatformTransactionManager transactionManager,
-            ObservationRegistry observations, Clock clock) {
+    public ChartUpgrader(
+            ChartRepository charts,
+            ChartInstaller installer,
+            PlatformTransactionManager transactionManager,
+            ObservationRegistry observations,
+            Clock clock) {
         this.charts = charts;
         this.installer = installer;
         this.transactions = new TransactionTemplate(transactionManager);
@@ -60,8 +64,11 @@ public class ChartUpgrader implements ApplicationRunner {
             addedAccounts += batch[1];
         } while (batch[0] == BATCH_SIZE);
         if (upgradedCharts > 0) {
-            log.info("Upgraded {} charts to catalogue version {}, adding {} system accounts",
-                    upgradedCharts, StarterChart.VERSION, addedAccounts);
+            log.info(
+                    "Upgraded {} charts to catalogue version {}, adding {} system accounts",
+                    upgradedCharts,
+                    StarterChart.VERSION,
+                    addedAccounts);
         }
     }
 

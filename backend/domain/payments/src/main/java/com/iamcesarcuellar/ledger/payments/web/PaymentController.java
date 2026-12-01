@@ -1,12 +1,12 @@
 package com.iamcesarcuellar.ledger.payments.web;
 
-import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.payments.PaymentStatus;
 import com.iamcesarcuellar.ledger.payments.internal.PaymentFilter;
 import com.iamcesarcuellar.ledger.payments.internal.PaymentQueryService;
@@ -52,7 +52,10 @@ public class PaymentController {
     private final PaymentRefundService refunds;
     private final Idempotency idempotency;
 
-    public PaymentController(PaymentQueryService payments, PaymentReturnService returns, PaymentRefundService refunds,
+    public PaymentController(
+            PaymentQueryService payments,
+            PaymentReturnService returns,
+            PaymentRefundService refunds,
             Idempotency idempotency) {
         this.payments = payments;
         this.returns = returns;
@@ -66,7 +69,8 @@ public class PaymentController {
      */
     @GetMapping
     @RequiresPermission(Permission.PAYMENTS_VIEW)
-    public PaymentPageResponse list(ActiveOrganization active,
+    public PaymentPageResponse list(
+            ActiveOrganization active,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) UUID walletId,
             @RequestParam(required = false) String from,
@@ -81,7 +85,8 @@ public class PaymentController {
         CommonProblems.requirePeriod(start, end);
         UUID after = cursor == null || cursor.isBlank() ? null : PaymentCursor.decode(cursor);
         PaymentPage page = payments.list(active, new PaymentFilter(status(status), walletId, start, end), after, limit);
-        return new PaymentPageResponse(page.items().stream().map(PaymentResponse::of).toList(),
+        return new PaymentPageResponse(
+                page.items().stream().map(PaymentResponse::of).toList(),
                 page.nextAfter() == null ? null : PaymentCursor.encode(page.nextAfter()));
     }
 
@@ -102,11 +107,15 @@ public class PaymentController {
      */
     @PostMapping("/{paymentId}/return")
     @RequiresPermission(Permission.PAYMENTS_RETURN)
-    public ResponseEntity<PaymentResponse> returnPayment(ActiveOrganization active, @PathVariable UUID paymentId,
-            @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody ReturnPaymentRequest body) {
+    public ResponseEntity<PaymentResponse> returnPayment(
+            ActiveOrganization active,
+            @PathVariable UUID paymentId,
+            @IdempotencyKey.Required IdempotencyKey idempotencyKey,
+            @Valid @RequestBody ReturnPaymentRequest body) {
         active.require(Permission.PAYMENTS_RETURN);
         IdempotencyScope scope = IdempotencyScope.organization(active.organizationId());
-        Optional<ResponseEntity<PaymentResponse>> replayed = idempotency.replay(idempotencyKey, scope, active.actorId());
+        Optional<ResponseEntity<PaymentResponse>> replayed =
+                idempotency.replay(idempotencyKey, scope, active.actorId());
         if (replayed.isPresent()) {
             return replayed.get();
         }
@@ -122,7 +131,8 @@ public class PaymentController {
     @GetMapping("/{paymentId}/refunds")
     @RequiresPermission(Permission.PAYMENTS_VIEW)
     public RefundListResponse refunds(ActiveOrganization active, @PathVariable UUID paymentId) {
-        return new RefundListResponse(refunds.list(active, paymentId).stream().map(RefundResponse::of).toList());
+        return new RefundListResponse(
+                refunds.list(active, paymentId).stream().map(RefundResponse::of).toList());
     }
 
     /** One refund of the payment. */
@@ -143,20 +153,26 @@ public class PaymentController {
      */
     @PostMapping("/{paymentId}/refunds")
     @RequiresPermission(Permission.PAYMENTS_REFUND)
-    public ResponseEntity<RefundResponse> refundPayment(ActiveOrganization active, @PathVariable UUID paymentId,
-            @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody RefundRequest body) {
+    public ResponseEntity<RefundResponse> refundPayment(
+            ActiveOrganization active,
+            @PathVariable UUID paymentId,
+            @IdempotencyKey.Required IdempotencyKey idempotencyKey,
+            @Valid @RequestBody RefundRequest body) {
         active.require(Permission.PAYMENTS_REFUND);
         IdempotencyScope scope = IdempotencyScope.organization(active.organizationId());
         Optional<ResponseEntity<RefundResponse>> replayed = idempotency.replay(idempotencyKey, scope, active.actorId());
         if (replayed.isPresent()) {
             return replayed.get();
         }
-        PreparedRefund prepared = refunds.prepare(active, paymentId, body.amount(), body.reason(), idempotencyKey.value());
+        PreparedRefund prepared =
+                refunds.prepare(active, paymentId, body.amount(), body.reason(), idempotencyKey.value());
         RailAnswer answer = refunds.send(prepared);
         return idempotency.execute(idempotencyKey, scope, active.actorId(), () -> {
             refunds.resolve(active.organizationId(), prepared.refund().id(), answer);
-            RefundResponse refund = RefundResponse.of(refunds.detail(active.organizationId(), paymentId, prepared.refund().id()));
-            return ResponseEntity.created(URI.create("/api/v1/payments/" + paymentId + "/refunds/" + refund.id())).body(refund);
+            RefundResponse refund = RefundResponse.of(refunds.detail(
+                    active.organizationId(), paymentId, prepared.refund().id()));
+            return ResponseEntity.created(URI.create("/api/v1/payments/" + paymentId + "/refunds/" + refund.id()))
+                    .body(refund);
         });
     }
 
@@ -178,7 +194,8 @@ public class PaymentController {
         try {
             return Instant.parse(value.strip());
         } catch (DateTimeParseException malformed) {
-            throw CommonProblems.invalidParameter(parameter, "The value of " + parameter + " is not an ISO 8601 instant.");
+            throw CommonProblems.invalidParameter(
+                    parameter, "The value of " + parameter + " is not an ISO 8601 instant.");
         }
     }
 }

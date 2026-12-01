@@ -109,7 +109,10 @@ function Entries({ organization }: { organization: Organization }) {
                     {filteredAccount.data === undefined ? (
                       <span className="font-mono text-xs">{filters.accountId}</span>
                     ) : (
-                      t('common.codeAndName', { code: filteredAccount.data.code, name: accountName(t, filteredAccount.data) })
+                      t('common.codeAndName', {
+                        code: filteredAccount.data.code,
+                        name: accountName(t, filteredAccount.data),
+                      })
                     )}
                   </span>
                   <button
@@ -125,7 +128,11 @@ function Entries({ organization }: { organization: Organization }) {
             </Field>
           </div>
           <Field label={t('entries.filters.kind')} htmlFor="entryKind">
-            <Select id="entryKind" value={filters.kind} onChange={(event) => setFilters({ kind: event.target.value as EntryKind | '' })}>
+            <Select
+              id="entryKind"
+              value={filters.kind}
+              onChange={(event) => setFilters({ kind: event.target.value as EntryKind | '' })}
+            >
               <option value="">{t('entries.filters.all')}</option>
               {ENTRY_KINDS.map((kind) => (
                 <option key={kind} value={kind}>
@@ -149,13 +156,29 @@ function Entries({ organization }: { organization: Organization }) {
             </Select>
           </Field>
           <Field label={t('entries.filters.from')} htmlFor="entryFrom">
-            <Input id="entryFrom" type="date" value={filters.from} max={filters.to || undefined} onChange={(event) => setFilters({ from: event.target.value })} />
+            <Input
+              id="entryFrom"
+              type="date"
+              value={filters.from}
+              max={filters.to || undefined}
+              onChange={(event) => setFilters({ from: event.target.value })}
+            />
           </Field>
           <Field label={t('entries.filters.to')} htmlFor="entryTo">
-            <Input id="entryTo" type="date" value={filters.to} min={filters.from || undefined} onChange={(event) => setFilters({ to: event.target.value })} />
+            <Input
+              id="entryTo"
+              type="date"
+              value={filters.to}
+              min={filters.from || undefined}
+              onChange={(event) => setFilters({ to: event.target.value })}
+            />
           </Field>
           <Field label={t('entries.filters.originType')} htmlFor="entryOriginType">
-            <Select id="entryOriginType" value={filters.originType} onChange={(event) => setFilters({ originType: event.target.value })}>
+            <Select
+              id="entryOriginType"
+              value={filters.originType}
+              onChange={(event) => setFilters({ originType: event.target.value })}
+            >
               <option value="">{t('entries.filters.anyOrigin')}</option>
               {ORIGIN_TYPES.map((type) => (
                 <option key={type} value={type}>
@@ -182,7 +205,21 @@ function Entries({ organization }: { organization: Organization }) {
           <EmptyState
             action={
               filtered ? (
-                <Button variant="secondary" size="sm" onClick={() => setFilters({ accountId: '', kind: '', from: '', to: '', originType: '', originId: '', recordedByKind: '' })}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    setFilters({
+                      accountId: '',
+                      kind: '',
+                      from: '',
+                      to: '',
+                      originType: '',
+                      originId: '',
+                      recordedByKind: '',
+                    })
+                  }
+                >
                   {t('entries.clearFilters')}
                 </Button>
               ) : canRecord ? (
@@ -200,13 +237,27 @@ function Entries({ organization }: { organization: Organization }) {
             <DataTable label={t('entries.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-600">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('entries.columns.recordedAt')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('entries.columns.description')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('entries.columns.kind')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('entries.columns.lines')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('entries.columns.recordedBy')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('entries.columns.links')}</th>
-                  <th scope="col" className="py-2 pr-6 text-right font-medium">{t('entries.columns.amount')}</th>
+                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                    {t('entries.columns.recordedAt')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('entries.columns.description')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('entries.columns.kind')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('entries.columns.lines')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('entries.columns.recordedBy')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('entries.columns.links')}
+                  </th>
+                  <th scope="col" className="py-2 pr-6 text-right font-medium">
+                    {t('entries.columns.amount')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -218,7 +269,10 @@ function Entries({ organization }: { organization: Organization }) {
                         <DateTime value={entry.recordedAt} />
                       </td>
                       <td className="max-w-xs py-2.5 pr-4">
-                        <Link to={`/entries/${entry.id}`} className="font-medium break-words text-accent-700 hover:underline">
+                        <Link
+                          to={`/entries/${entry.id}`}
+                          className="font-medium break-words text-accent-700 hover:underline"
+                        >
                           {entry.description}
                         </Link>
                       </td>

@@ -25,7 +25,9 @@ class EventSchemasTest {
         List<String> names;
         try (Stream<Path> files = Files.list(EventSchemas.directory())) {
             names = files.map(file -> file.getFileName().toString())
-                    .filter(name -> name.matches("[a-z_]+\\.[a-z_]+\\.v\\d+\\.json")).sorted().toList();
+                    .filter(name -> name.matches("[a-z_]+\\.[a-z_]+\\.v\\d+\\.json"))
+                    .sorted()
+                    .toList();
         }
         assertThat(names).as("the schemas of docs/events/schemas").isNotEmpty();
         for (String name : names) {

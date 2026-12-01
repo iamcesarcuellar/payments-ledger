@@ -21,6 +21,7 @@ public class MeService {
     public MeView describe(UUID userId) {
         UserEntity user = users.findById(userId)
                 .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Sign in to continue."));
-        return new MeView(user.getId(), user.getEmail(), user.getDisplayName(), memberships.findOrganizationsOf(userId));
+        return new MeView(
+                user.getId(), user.getEmail(), user.getDisplayName(), memberships.findOrganizationsOf(userId));
     }
 }

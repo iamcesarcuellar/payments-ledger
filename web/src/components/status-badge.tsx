@@ -7,7 +7,9 @@ import type { AccountStatus } from '@/lib/types'
 export function StatusBadge({ status }: { status: AccountStatus }) {
   const { t } = useTranslation()
   return (
-    <Badge className={cn(status === 'active' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'text-neutral-500')}>
+    <Badge
+      className={cn(status === 'active' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'text-neutral-500')}
+    >
       {t(`accountStatuses.${status}`)}
     </Badge>
   )

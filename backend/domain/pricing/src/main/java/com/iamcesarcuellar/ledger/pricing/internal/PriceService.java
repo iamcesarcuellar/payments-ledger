@@ -53,22 +53,31 @@ public class PriceService {
     }
 
     /** A withholding rule with the version in force and its history. */
-    public record RuleView(WithholdingRule rule, WithholdingVersion current, List<WithholdingVersion> versions) {
-    }
+    public record RuleView(WithholdingRule rule, WithholdingVersion current, List<WithholdingVersion> versions) {}
 
     /** Every price of the organization; {@code rules} oldest first, the order withholdings are cut in. */
-    public record PricingView(Rail rail, History<FeeTariff> fee, History<VatRate> vat, List<RuleView> rules,
-            int enabledCount, int enabledRate, History<ReleaseDelay> release, History<WithholdingAgent> agent) {
-    }
+    public record PricingView(
+            Rail rail,
+            History<FeeTariff> fee,
+            History<VatRate> vat,
+            List<RuleView> rules,
+            int enabledCount,
+            int enabledRate,
+            History<ReleaseDelay> release,
+            History<WithholdingAgent> agent) {}
 
     /** A merchant's exceptions, and what applies to it now and where it comes from. */
-    public record MerchantView(UUID walletId, History<FeeTariff> feeException, Source feeSource, FeeTariff fee,
-            History<ReleaseDelay> releaseException, Source releaseSource, ReleaseDelay release) {
-    }
+    public record MerchantView(
+            UUID walletId,
+            History<FeeTariff> feeException,
+            Source feeSource,
+            FeeTariff fee,
+            History<ReleaseDelay> releaseException,
+            Source releaseSource,
+            ReleaseDelay release) {}
 
     /** A new version of a fee: the tariff, or the end of it when not {@code enabled}. */
-    public record FeeChange(boolean enabled, Integer rate, Long fixedAmount, Long minimumAmount, Long maximumAmount) {
-    }
+    public record FeeChange(boolean enabled, Integer rate, Long fixedAmount, Long minimumAmount, Long maximumAmount) {}
 
     private final PriceRepository prices;
     private final WalletDirectory wallets;
@@ -76,8 +85,12 @@ public class PriceService {
     private final ObservationRegistry observations;
     private final Clock clock;
 
-    public PriceService(PriceRepository prices, WalletDirectory wallets, PricingMetrics metrics,
-            ObservationRegistry observations, Clock clock) {
+    public PriceService(
+            PriceRepository prices,
+            WalletDirectory wallets,
+            PricingMetrics metrics,
+            ObservationRegistry observations,
+            Clock clock) {
         this.prices = prices;
         this.wallets = wallets;
         this.metrics = metrics;
@@ -98,9 +111,15 @@ public class PriceService {
                 enabledRate += rule.current().rate();
             }
         }
-        return new PricingView(Rail.INSTANT, History.of(prices.fees(organizationId, Rail.INSTANT, null)),
-                History.of(prices.vats(organizationId)), rules, enabledCount, enabledRate,
-                History.of(prices.releases(organizationId, null)), History.of(prices.agents(organizationId)));
+        return new PricingView(
+                Rail.INSTANT,
+                History.of(prices.fees(organizationId, Rail.INSTANT, null)),
+                History.of(prices.vats(organizationId)),
+                rules,
+                enabledCount,
+                enabledRate,
+                History.of(prices.releases(organizationId, null)),
+                History.of(prices.agents(organizationId)));
     }
 
     @Transactional(readOnly = true)
@@ -116,7 +135,9 @@ public class PriceService {
             fee = feeException.current();
             feeSource = Source.MERCHANT;
         } else {
-            FeeTariff fallback = prices.feeAt(organizationId, Rail.INSTANT, null, now).filter(FeeTariff::enabled).orElse(null);
+            FeeTariff fallback = prices.feeAt(organizationId, Rail.INSTANT, null, now)
+                    .filter(FeeTariff::enabled)
+                    .orElse(null);
             if (fallback != null) {
                 fee = fallback;
                 feeSource = Source.ORGANIZATION;
@@ -149,14 +170,18 @@ public class PriceService {
         if (change.enabled()) {
             List<InvalidField> invalid = new ArrayList<>();
             if (change.rate() == null) {
-                invalid.add(new InvalidField("#/rate", "NotNull", "A fee has a rate, in thousandths of a percent (0 for none)."));
+                invalid.add(new InvalidField(
+                        "#/rate", "NotNull", "A fee has a rate, in thousandths of a percent (0 for none)."));
             }
             if (change.fixedAmount() == null) {
-                invalid.add(new InvalidField("#/fixedAmount", "NotNull", "A fee has a fixed part, in minor units (0 for none)."));
+                invalid.add(new InvalidField(
+                        "#/fixedAmount", "NotNull", "A fee has a fixed part, in minor units (0 for none)."));
             }
-            if (change.minimumAmount() != null && change.maximumAmount() != null
+            if (change.minimumAmount() != null
+                    && change.maximumAmount() != null
                     && change.minimumAmount() > change.maximumAmount()) {
-                invalid.add(new InvalidField("#/minimumAmount", "NotAboveMaximum", "The minimum is not above the maximum."));
+                invalid.add(new InvalidField(
+                        "#/minimumAmount", "NotAboveMaximum", "The minimum is not above the maximum."));
             }
             if (!invalid.isEmpty()) {
                 throw CommonProblems.invalidRequest(invalid);
@@ -164,10 +189,30 @@ public class PriceService {
         }
         return changed(walletId == null ? "fee" : "merchant_fee", organizationId, at -> {
             FeeTariff fee = change.enabled()
-                    ? new FeeTariff(Ids.newId(at), organizationId, rail, walletId, true, change.rate(), change.fixedAmount(),
-                            change.minimumAmount(), change.maximumAmount(), active.actorId(), at)
-                    : new FeeTariff(Ids.newId(at), organizationId, rail, walletId, false, null, null, null, null,
-                            active.actorId(), at);
+                    ? new FeeTariff(
+                            Ids.newId(at),
+                            organizationId,
+                            rail,
+                            walletId,
+                            true,
+                            change.rate(),
+                            change.fixedAmount(),
+                            change.minimumAmount(),
+                            change.maximumAmount(),
+                            active.actorId(),
+                            at)
+                    : new FeeTariff(
+                            Ids.newId(at),
+                            organizationId,
+                            rail,
+                            walletId,
+                            false,
+                            null,
+                            null,
+                            null,
+                            null,
+                            active.actorId(),
+                            at);
             prices.insertFee(fee);
             return fee;
         });
@@ -195,23 +240,34 @@ public class PriceService {
         if (walletId != null) {
             merchantWallet(organizationId, walletId);
         } else if (!enabled) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#/enabled", "AssertTrue",
+            throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                    "#/enabled",
+                    "AssertTrue",
                     "The organization's release delay is always on: set it to 0 for money available at once.")));
         }
         if (enabled) {
             if (delaySeconds == null) {
-                throw CommonProblems.invalidRequest(List.of(new InvalidField("#/delaySeconds", "NotNull",
+                throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                        "#/delaySeconds",
+                        "NotNull",
                         "A release delay is a number of seconds (0 for money available at once).")));
             }
             long delay = delaySeconds;
-            if (delay != 0 && (delay < PricingLimits.MIN_RELEASE_DELAY.toSeconds()
-                    || delay > PricingLimits.MAX_RELEASE_DELAY.toSeconds())) {
+            if (delay != 0
+                    && (delay < PricingLimits.MIN_RELEASE_DELAY.toSeconds()
+                            || delay > PricingLimits.MAX_RELEASE_DELAY.toSeconds())) {
                 throw PricingProblems.releaseDelayOutOfRange();
             }
         }
         return changed(walletId == null ? "release" : "merchant_release", organizationId, at -> {
-            ReleaseDelay release = new ReleaseDelay(Ids.newId(at), organizationId, walletId, enabled,
-                    enabled ? delaySeconds : null, active.actorId(), at);
+            ReleaseDelay release = new ReleaseDelay(
+                    Ids.newId(at),
+                    organizationId,
+                    walletId,
+                    enabled,
+                    enabled ? delaySeconds : null,
+                    active.actorId(),
+                    at);
             prices.insertRelease(release);
             return release;
         });
@@ -219,7 +275,8 @@ public class PriceService {
 
     /** A new version of the organization's details as withholding agent; the NIT's check digit is checked. */
     @Transactional
-    public WithholdingAgent changeAgent(ActiveOrganization active, String legalName, String nit, String address, String city) {
+    public WithholdingAgent changeAgent(
+            ActiveOrganization active, String legalName, String nit, String address, String city) {
         active.require(Permission.PRICING_MANAGE);
         UUID organizationId = active.organizationId();
         String number;
@@ -229,8 +286,15 @@ public class PriceService {
             throw invalid.with("pointer", "#/nit");
         }
         return changed("agent", organizationId, at -> {
-            WithholdingAgent agent = new WithholdingAgent(Ids.newId(at), organizationId, legalName.strip(), number,
-                    address.strip(), city.strip(), active.actorId(), at);
+            WithholdingAgent agent = new WithholdingAgent(
+                    Ids.newId(at),
+                    organizationId,
+                    legalName.strip(),
+                    number,
+                    address.strip(),
+                    city.strip(),
+                    active.actorId(),
+                    at);
             prices.insertAgent(agent);
             return agent;
         });
@@ -245,8 +309,8 @@ public class PriceService {
             WithholdingRule rule = new WithholdingRule(Ids.newId(at), organizationId, tax, active.actorId(), at);
             checkRules(organizationId, null, rate, enabled, at);
             prices.insertRule(rule);
-            WithholdingVersion version = new WithholdingVersion(Ids.newId(at), organizationId, rule.id(), name.strip(), rate,
-                    enabled, active.actorId(), at);
+            WithholdingVersion version = new WithholdingVersion(
+                    Ids.newId(at), organizationId, rule.id(), name.strip(), rate, enabled, active.actorId(), at);
             prices.insertRuleVersion(version);
             return new RuleView(rule, version, List.of(version));
         });
@@ -257,13 +321,16 @@ public class PriceService {
     public RuleView changeRule(ActiveOrganization active, UUID ruleId, String name, int rate, boolean enabled) {
         active.require(Permission.PRICING_MANAGE);
         UUID organizationId = active.organizationId();
-        WithholdingRule rule = prices.rule(organizationId, ruleId).orElseThrow(PricingProblems::withholdingRuleNotFound);
+        WithholdingRule rule =
+                prices.rule(organizationId, ruleId).orElseThrow(PricingProblems::withholdingRuleNotFound);
         return changed("withholding_rule", organizationId, at -> {
             checkRules(organizationId, ruleId, rate, enabled, at);
-            WithholdingVersion version = new WithholdingVersion(Ids.newId(at), organizationId, ruleId, name.strip(), rate,
-                    enabled, active.actorId(), at);
+            WithholdingVersion version = new WithholdingVersion(
+                    Ids.newId(at), organizationId, ruleId, name.strip(), rate, enabled, active.actorId(), at);
             prices.insertRuleVersion(version);
-            return rules(organizationId).stream().filter(view -> view.rule().id().equals(rule.id())).findFirst()
+            return rules(organizationId).stream()
+                    .filter(view -> view.rule().id().equals(rule.id()))
+                    .findFirst()
                     .orElseThrow();
         });
     }
@@ -279,7 +346,8 @@ public class PriceService {
         }
         int count = enabled ? 1 : 0;
         long total = enabled ? rate : 0;
-        for (Map.Entry<UUID, WithholdingVersion> other : prices.rulesAt(organizationId, at).entrySet()) {
+        for (Map.Entry<UUID, WithholdingVersion> other :
+                prices.rulesAt(organizationId, at).entrySet()) {
             if (!other.getKey().equals(ruleId) && other.getValue().enabled()) {
                 count++;
                 total += other.getValue().rate();

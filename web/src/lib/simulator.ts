@@ -14,7 +14,10 @@ export async function simulatorFile(path: string, name: string): Promise<void> {
   saveBlob(await response.blob(), name)
 }
 
-export function simulator<T>(path: string, options: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown } = {}): Promise<T> {
+export function simulator<T>(
+  path: string,
+  options: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown } = {},
+): Promise<T> {
   const method = options.method ?? 'GET'
   if (method === 'GET') {
     return simulatorRequest<T>(path, options)
@@ -22,7 +25,10 @@ export function simulator<T>(path: string, options: { method?: 'GET' | 'POST' | 
   return once(['simulator', method, path, options.body ?? null], () => simulatorRequest<T>(path, options))
 }
 
-async function simulatorRequest<T>(path: string, options: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown }): Promise<T> {
+async function simulatorRequest<T>(
+  path: string,
+  options: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown },
+): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json, application/problem+json' }
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'

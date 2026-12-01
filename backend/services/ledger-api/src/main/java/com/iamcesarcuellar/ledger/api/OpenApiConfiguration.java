@@ -26,10 +26,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springdoc.core.customizers.OperationCustomizer;
-import org.springframework.core.MethodParameter;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.MethodParameter;
 
 /**
  * The OpenAPI document, generated from the controllers and served at /api/v1/openapi. It describes the two ways to
@@ -73,27 +73,37 @@ public class OpenApiConfiguration {
                         .license(new License().name("MIT").url("https://opensource.org/license/mit")))
                 // Where it is served from, whatever the host that asked: the same document on every instance (ADR 142).
                 .servers(List.of(new Server().url("/").description("The address this document was read from")))
-                .components(new Components()
-                        .addSecuritySchemes(SESSION, new SecurityScheme()
-                                .type(SecurityScheme.Type.APIKEY)
-                                .in(SecurityScheme.In.COOKIE)
-                                .name("ledger_session")
-                                .description("The panel's session, opened by POST /api/v1/auth/login. Writes also send "
-                                        + "the X-XSRF-TOKEN header with the value of the XSRF-TOKEN cookie."))
-                        .addSecuritySchemes(API_TOKEN, new SecurityScheme()
-                                .type(SecurityScheme.Type.HTTP)
-                                .scheme("bearer")
-                                .bearerFormat("plt_ and 43 characters")
-                                .description("An API token of the organization (Authorization: Bearer plt_...), created by "
-                                        + "an owner or an admin and shown once: a bearer credential with scopes, of this "
-                                        + "product's own (not OAuth). It acts only within its organization, with at most "
-                                        + "its scopes and at most what its creator may do; it needs no CSRF token. An "
-                                        + "unknown, revoked or expired token is answered 401 token-invalid."))
-                        .addSecuritySchemes("railSignature", new SecurityScheme()
-                                .type(SecurityScheme.Type.APIKEY)
-                                .in(SecurityScheme.In.HEADER)
-                                .name(RailSignatures.SIGNATURE_HEADER)
-                                .description("Only for /rail: a participant's signature of each message (ADR 42).")));
+                .components(
+                        new Components()
+                                .addSecuritySchemes(
+                                        SESSION,
+                                        new SecurityScheme()
+                                                .type(SecurityScheme.Type.APIKEY)
+                                                .in(SecurityScheme.In.COOKIE)
+                                                .name("ledger_session")
+                                                .description(
+                                                        "The panel's session, opened by POST /api/v1/auth/login. Writes also send "
+                                                                + "the X-XSRF-TOKEN header with the value of the XSRF-TOKEN cookie."))
+                                .addSecuritySchemes(
+                                        API_TOKEN,
+                                        new SecurityScheme()
+                                                .type(SecurityScheme.Type.HTTP)
+                                                .scheme("bearer")
+                                                .bearerFormat("plt_ and 43 characters")
+                                                .description(
+                                                        "An API token of the organization (Authorization: Bearer plt_...), created by "
+                                                                + "an owner or an admin and shown once: a bearer credential with scopes, of this "
+                                                                + "product's own (not OAuth). It acts only within its organization, with at most "
+                                                                + "its scopes and at most what its creator may do; it needs no CSRF token. An "
+                                                                + "unknown, revoked or expired token is answered 401 token-invalid."))
+                                .addSecuritySchemes(
+                                        "railSignature",
+                                        new SecurityScheme()
+                                                .type(SecurityScheme.Type.APIKEY)
+                                                .in(SecurityScheme.In.HEADER)
+                                                .name(RailSignatures.SIGNATURE_HEADER)
+                                                .description(
+                                                        "Only for /rail: a participant's signature of each message (ADR 42).")));
     }
 
     /**
@@ -113,37 +123,47 @@ public class OpenApiConfiguration {
             if (handlerMethod.hasMethodAnnotation(PersonOnly.class)) {
                 operation.setSecurity(List.of(new SecurityRequirement().addList(SESSION)));
                 operation.addExtension("x-person-only", true);
-                operation.setDescription(append(operation.getDescription(),
-                        "Only a person signed in to the panel calls this; an API token is answered 403 person-required."));
+                operation.setDescription(
+                        append(
+                                operation.getDescription(),
+                                "Only a person signed in to the panel calls this; an API token is answered 403 person-required."));
                 return operation;
             }
             RequiresPermission required = handlerMethod.getMethodAnnotation(RequiresPermission.class);
             if (required == null) {
-                operation.setSecurity(List.of(new SecurityRequirement().addList(SESSION),
-                        new SecurityRequirement().addList(API_TOKEN)));
+                operation.setSecurity(List.of(
+                        new SecurityRequirement().addList(SESSION), new SecurityRequirement().addList(API_TOKEN)));
                 return operation;
             }
             Permission permission = required.value();
             boolean peopleOnly = RolePermissions.isPeopleOnly(permission);
             operation.addExtension("x-permission", permission.code());
             if (required.also().length > 0) {
-                operation.addExtension("x-also-permissions",
+                operation.addExtension(
+                        "x-also-permissions",
                         Arrays.stream(required.also()).map(Permission::code).toList());
             }
-            String also = required.also().length == 0 ? ""
-                    : " Some requests also ask for " + Arrays.stream(required.also()).map(Permission::code)
-                            .collect(Collectors.joining(", ")) + ".";
+            String also = required.also().length == 0
+                    ? ""
+                    : " Some requests also ask for "
+                            + Arrays.stream(required.also())
+                                    .map(Permission::code)
+                                    .collect(Collectors.joining(", ")) + ".";
             if (peopleOnly) {
                 operation.setSecurity(List.of(new SecurityRequirement().addList(SESSION)));
                 operation.addExtension("x-person-only", true);
-                operation.setDescription(append(operation.getDescription(), "Requires the permission " + permission.code()
-                        + ", which only a person holds: an API token cannot call this." + also));
+                operation.setDescription(append(
+                        operation.getDescription(),
+                        "Requires the permission " + permission.code()
+                                + ", which only a person holds: an API token cannot call this." + also));
             } else {
-                operation.setSecurity(List.of(new SecurityRequirement().addList(SESSION),
-                        new SecurityRequirement().addList(API_TOKEN)));
-                operation.setDescription(append(operation.getDescription(), "Requires the permission " + permission.code()
-                        + ": with a session, the member's role grants it; with an API token, its scopes include it and "
-                        + "its creator's role grants it." + also));
+                operation.setSecurity(List.of(
+                        new SecurityRequirement().addList(SESSION), new SecurityRequirement().addList(API_TOKEN)));
+                operation.setDescription(append(
+                        operation.getDescription(),
+                        "Requires the permission " + permission.code()
+                                + ": with a session, the member's role grants it; with an API token, its scopes include it and "
+                                + "its creator's role grants it." + also));
             }
             return operation;
         };
@@ -164,18 +184,26 @@ public class OpenApiConfiguration {
                 return operation;
             }
             operation.setSecurity(java.util.List.of(new SecurityRequirement().addList("railSignature")));
-            operation.addParametersItem(new HeaderParameter().name(RailSignatures.PARTICIPANT_HEADER).required(true)
+            operation.addParametersItem(new HeaderParameter()
+                    .name(RailSignatures.PARTICIPANT_HEADER)
+                    .required(true)
                     .description("The participant of the ledger the message is for: six digits.")
                     .schema(new StringSchema().pattern("^[0-9]{6}$")));
-            operation.addParametersItem(new HeaderParameter().name(RailSignatures.TIMESTAMP_HEADER).required(true)
-                    .description("When the message was signed, in Unix seconds; refused outside a window of 30 seconds.")
+            operation.addParametersItem(new HeaderParameter()
+                    .name(RailSignatures.TIMESTAMP_HEADER)
+                    .required(true)
+                    .description(
+                            "When the message was signed, in Unix seconds; refused outside a window of 30 seconds.")
                     .schema(new StringSchema().pattern("^[0-9]{1,12}$")));
-            operation.addParametersItem(new HeaderParameter().name(RailSignatures.SIGNATURE_HEADER).required(true)
-                    .description("v1= and the URL-safe Base64 of HMAC-SHA256, with the participant's shared secret, over "
-                            + "rail-v1, the participant, the timestamp, the method, the path and the hexadecimal SHA-256 "
-                            + "of the body, one per line. Answers carry the same headers, signed over rail-v1-response, "
-                            + "the participant, their timestamp, the HTTP status, the request's signature and the "
-                            + "SHA-256 of their body.")
+            operation.addParametersItem(new HeaderParameter()
+                    .name(RailSignatures.SIGNATURE_HEADER)
+                    .required(true)
+                    .description(
+                            "v1= and the URL-safe Base64 of HMAC-SHA256, with the participant's shared secret, over "
+                                    + "rail-v1, the participant, the timestamp, the method, the path and the hexadecimal SHA-256 "
+                                    + "of the body, one per line. Answers carry the same headers, signed over rail-v1-response, "
+                                    + "the participant, their timestamp, the HTTP status, the request's signature and the "
+                                    + "SHA-256 of their body.")
                     .schema(new StringSchema()));
             return operation;
         };
@@ -227,10 +255,13 @@ public class OpenApiConfiguration {
                 if (operation.getResponses() != null) {
                     operation.getResponses().forEach((status, response) -> {
                         if (status.startsWith("2")) {
-                            response.addHeaderObject(IdempotencyKey.REPLAYED_HEADER, new Header()
-                                    .description("true when this answer repeats the stored response of an earlier "
-                                            + "request with the same key; absent otherwise.")
-                                    .schema(new BooleanSchema()));
+                            response.addHeaderObject(
+                                    IdempotencyKey.REPLAYED_HEADER,
+                                    new Header()
+                                            .description(
+                                                    "true when this answer repeats the stored response of an earlier "
+                                                            + "request with the same key; absent otherwise.")
+                                            .schema(new BooleanSchema()));
                         }
                     });
                 }

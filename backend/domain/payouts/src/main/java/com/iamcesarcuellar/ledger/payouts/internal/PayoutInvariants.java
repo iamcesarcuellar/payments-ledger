@@ -36,23 +36,28 @@ public class PayoutInvariants {
 
     static final String PART = "payouts";
 
-    private record PayoutRow(UUID id, Map<String, Instant> steps, Map<String, UUID> entries) {
-    }
+    private record PayoutRow(UUID id, Map<String, Instant> steps, Map<String, UUID> entries) {}
 
     @Bean
     InvariantCheck payoutEventsCheck(JdbcClient jdbc, OutboxStore outbox) {
         return InvariantCheck.of(Invariant.ONE_EVENT_PER_FACT, PART, (organizationId, context) -> {
             Map<String, Map<String, Instant>> required = new HashMap<>();
             for (PayoutRow payout : payouts(jdbc, organizationId)) {
-                payout.steps().forEach((type, at) -> required.computeIfAbsent(type, name -> new HashMap<>())
-                        .put(payout.id().toString(), at));
+                payout.steps()
+                        .forEach((type, at) -> required.computeIfAbsent(type, name -> new HashMap<>())
+                                .put(payout.id().toString(), at));
             }
             List<Expectation> expectations = new ArrayList<>();
-            for (EventCatalog.EventType type : List.of(EventCatalog.PAYOUT_REQUESTED, EventCatalog.PAYOUT_CANCELLED,
-                    EventCatalog.PAYOUT_BATCHED, EventCatalog.PAYOUT_SENT, EventCatalog.PAYOUT_PAID, EventCatalog.PAYOUT_REJECTED,
+            for (EventCatalog.EventType type : List.of(
+                    EventCatalog.PAYOUT_REQUESTED,
+                    EventCatalog.PAYOUT_CANCELLED,
+                    EventCatalog.PAYOUT_BATCHED,
+                    EventCatalog.PAYOUT_SENT,
+                    EventCatalog.PAYOUT_PAID,
+                    EventCatalog.PAYOUT_REJECTED,
                     EventCatalog.PAYOUT_RETURNED)) {
-                expectations.add(new Expectation(type.name(), List.of("payoutId"), required.getOrDefault(type.name(), Map.of()),
-                        Set.of()));
+                expectations.add(new Expectation(
+                        type.name(), List.of("payoutId"), required.getOrDefault(type.name(), Map.of()), Set.of()));
             }
             return FactEvents.check(outbox, organizationId, context, expectations);
         });
@@ -110,23 +115,54 @@ public class PayoutInvariants {
                     Map<String, UUID> entries = new LinkedHashMap<>();
                     steps.put(EventCatalog.PAYOUT_REQUESTED.name(), instant(rs, "requested_at"));
                     entries.put("payout_request", rs.getObject("request_entry_id", UUID.class));
-                    step(rs, steps, entries, "cancelled_at", EventCatalog.PAYOUT_CANCELLED.name(), "cancellation_entry_id",
+                    step(
+                            rs,
+                            steps,
+                            entries,
+                            "cancelled_at",
+                            EventCatalog.PAYOUT_CANCELLED.name(),
+                            "cancellation_entry_id",
                             "payout_cancellation");
                     step(rs, steps, null, "batched_at", EventCatalog.PAYOUT_BATCHED.name(), null, null);
                     step(rs, steps, null, "sent_at", EventCatalog.PAYOUT_SENT.name(), null, null);
-                    step(rs, steps, entries, "paid_at", EventCatalog.PAYOUT_PAID.name(), "settlement_entry_id",
+                    step(
+                            rs,
+                            steps,
+                            entries,
+                            "paid_at",
+                            EventCatalog.PAYOUT_PAID.name(),
+                            "settlement_entry_id",
                             "payout_settlement");
-                    step(rs, steps, entries, "rejected_at", EventCatalog.PAYOUT_REJECTED.name(), "rejection_entry_id",
+                    step(
+                            rs,
+                            steps,
+                            entries,
+                            "rejected_at",
+                            EventCatalog.PAYOUT_REJECTED.name(),
+                            "rejection_entry_id",
                             "payout_rejection");
-                    step(rs, steps, entries, "returned_at", EventCatalog.PAYOUT_RETURNED.name(), "return_entry_id",
+                    step(
+                            rs,
+                            steps,
+                            entries,
+                            "returned_at",
+                            EventCatalog.PAYOUT_RETURNED.name(),
+                            "return_entry_id",
                             "payout_return");
                     return new PayoutRow(rs.getObject("id", UUID.class), steps, entries);
                 })
                 .list();
     }
 
-    private static void step(ResultSet rs, Map<String, Instant> steps, Map<String, UUID> entries, String column, String type,
-            String entryColumn, String kind) throws SQLException {
+    private static void step(
+            ResultSet rs,
+            Map<String, Instant> steps,
+            Map<String, UUID> entries,
+            String column,
+            String type,
+            String entryColumn,
+            String kind)
+            throws SQLException {
         Instant at = instant(rs, column);
         if (at == null) {
             return;

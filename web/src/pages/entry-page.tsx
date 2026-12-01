@@ -106,7 +106,10 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
     <div>
       {back}
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <PageHeader title={data.description} description={t('entry.subtitle', { date: formatDateTime(data.recordedAt, i18n.language) })} />
+        <PageHeader
+          title={data.description}
+          description={t('entry.subtitle', { date: formatDateTime(data.recordedAt, i18n.language) })}
+        />
         <div className="flex flex-wrap items-center gap-3">
           <EntryKindBadge kind={data.kind} />
           {reversible && (
@@ -168,7 +171,10 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
       </div>
       <div className="mt-8 flex flex-col gap-6">
         <Card>
-          <CardHeader title={t('entry.lines')} description={view === 'table' ? t('entry.linesHint') : t('entry.tHint')} />
+          <CardHeader
+            title={t('entry.lines')}
+            description={view === 'table' ? t('entry.linesHint') : t('entry.tHint')}
+          />
           <CardBody className="flex flex-col gap-4">
             <fieldset className="flex flex-wrap items-center gap-2">
               <legend className="sr-only">{t('entry.view')}</legend>
@@ -177,10 +183,19 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
                   key={option}
                   className={cn(
                     'cursor-pointer rounded-md border px-3 py-1.5 text-sm focus-within:outline-2 focus-within:outline-accent-600',
-                    option === view ? 'border-accent-600 bg-accent-50 font-medium text-accent-700' : 'border-neutral-300 bg-white',
+                    option === view
+                      ? 'border-accent-600 bg-accent-50 font-medium text-accent-700'
+                      : 'border-neutral-300 bg-white',
                   )}
                 >
-                  <input type="radio" name="entry-view" value={option} checked={option === view} onChange={() => setView(option)} className="sr-only" />
+                  <input
+                    type="radio"
+                    name="entry-view"
+                    value={option}
+                    checked={option === view}
+                    onChange={() => setView(option)}
+                    className="sr-only"
+                  />
                   {t(`entry.views.${option}`)}
                 </label>
               ))}
@@ -196,10 +211,18 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
             <DataTable label={t('entry.lines')}>
               <thead className="border-y border-neutral-200 text-xs text-neutral-600">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('entry.columns.number')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('entry.columns.account')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('entry.columns.debit')}</th>
-                  <th scope="col" className="py-2 pr-6 text-right font-medium">{t('entry.columns.credit')}</th>
+                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                    {t('entry.columns.number')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('entry.columns.account')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('entry.columns.debit')}
+                  </th>
+                  <th scope="col" className="py-2 pr-6 text-right font-medium">
+                    {t('entry.columns.credit')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -213,10 +236,14 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
                       </Link>
                     </td>
                     <td className="py-2.5 pr-4 text-right">
-                      {line.side === 'debit' && <Money organizationId={organization.id} amount={line.amount} currency={line.currency} />}
+                      {line.side === 'debit' && (
+                        <Money organizationId={organization.id} amount={line.amount} currency={line.currency} />
+                      )}
                     </td>
                     <td className="py-2.5 pr-6 text-right">
-                      {line.side === 'credit' && <Money organizationId={organization.id} amount={line.amount} currency={line.currency} />}
+                      {line.side === 'credit' && (
+                        <Money organizationId={organization.id} amount={line.amount} currency={line.currency} />
+                      )}
                     </td>
                   </tr>
                 ))}

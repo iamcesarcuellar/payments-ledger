@@ -21,14 +21,17 @@ class BankExchangeJob {
     private final ObservationRegistry observations;
     private final int batchSize;
 
-    BankExchangeJob(BankExchange exchange, ObservationRegistry observations,
+    BankExchangeJob(
+            BankExchange exchange,
+            ObservationRegistry observations,
             @Value("${ledger.payouts.jobs.batch-size:50}") int batchSize) {
         this.exchange = exchange;
         this.observations = observations;
         this.batchSize = batchSize;
     }
 
-    @Scheduled(initialDelayString = "${ledger.payouts.jobs.initial-delay:PT10S}",
+    @Scheduled(
+            initialDelayString = "${ledger.payouts.jobs.initial-delay:PT10S}",
             fixedDelayString = "${ledger.payouts.jobs.interval:PT5S}")
     void exchange() {
         Observation.createNotStarted("ledger.payouts.bank.exchange", observations)

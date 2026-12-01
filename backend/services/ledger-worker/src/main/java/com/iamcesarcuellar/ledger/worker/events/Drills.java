@@ -15,8 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 class Drills {
 
     /** A drill on a consumer: every event, or the events of one organization. */
-    record Drill(UUID organizationId) {
-    }
+    record Drill(UUID organizationId) {}
 
     private final boolean enabled;
     private final Map<String, Drill> active = new ConcurrentHashMap<>();
@@ -47,7 +46,8 @@ class Drills {
     /** Refuses the event when a drill of the consumer covers it. */
     void check(String consumer, ConsumedEvent event) {
         Drill drill = active.get(consumer);
-        if (drill != null && (drill.organizationId() == null || drill.organizationId().equals(event.organizationId()))) {
+        if (drill != null
+                && (drill.organizationId() == null || drill.organizationId().equals(event.organizationId()))) {
             throw new IllegalStateException("Drill: " + consumer + " refuses event " + event.id() + " on purpose");
         }
     }

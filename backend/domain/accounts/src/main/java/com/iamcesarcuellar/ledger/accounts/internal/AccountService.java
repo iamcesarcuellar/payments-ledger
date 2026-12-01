@@ -44,8 +44,14 @@ public class AccountService {
     private final AccountsMetrics metrics;
     private final Clock clock;
 
-    public AccountService(AccountRepository accounts, AccountOpener opener, CurrencyRepository currencies,
-            WalletRepository wallets, AccountBalances balances, AccountsMetrics metrics, Clock clock) {
+    public AccountService(
+            AccountRepository accounts,
+            AccountOpener opener,
+            CurrencyRepository currencies,
+            WalletRepository wallets,
+            AccountBalances balances,
+            AccountsMetrics metrics,
+            Clock clock) {
         this.accounts = accounts;
         this.opener = opener;
         this.currencies = currencies;
@@ -56,9 +62,13 @@ public class AccountService {
     }
 
     /** An account to create under a group. Its type is its parent's. */
-    public record CustomAccount(UUID parentId, String code, String name, AccountKind kind, String currency,
-            BalanceConstraint balanceConstraint) {
-    }
+    public record CustomAccount(
+            UUID parentId,
+            String code,
+            String name,
+            AccountKind kind,
+            String currency,
+            BalanceConstraint balanceConstraint) {}
 
     @Transactional(readOnly = true)
     public List<CurrencyView> currencies(ActiveOrganization active) {
@@ -72,20 +82,30 @@ public class AccountService {
         active.require(Permission.ACCOUNTS_VIEW);
         List<AccountView> chart = accounts.chart(active.organizationId());
         if (!active.can(Permission.ENTRIES_VIEW)) {
-            return chart.stream().map(account -> new AccountWithBalance(account, null, null)).toList();
+            return chart.stream()
+                    .map(account -> new AccountWithBalance(account, null, null))
+                    .toList();
         }
-        List<UUID> posting = chart.stream().filter(account -> !account.isGroup()).map(AccountView::id).toList();
+        List<UUID> posting = chart.stream()
+                .filter(account -> !account.isGroup())
+                .map(AccountView::id)
+                .toList();
         Map<UUID, Balance> found = balances.of(active.organizationId(), posting);
-        Map<UUID, List<CurrencyBalance>> totals = GroupTotals.rollUp(chart, balances.totalsByGroup(active.organizationId()));
-        return chart.stream().map(account -> account.isGroup()
-                ? new AccountWithBalance(account, null, totals.getOrDefault(account.id(), List.of()))
-                : new AccountWithBalance(account, found.getOrDefault(account.id(), Balance.ZERO), null)).toList();
+        Map<UUID, List<CurrencyBalance>> totals =
+                GroupTotals.rollUp(chart, balances.totalsByGroup(active.organizationId()));
+        return chart.stream()
+                .map(account -> account.isGroup()
+                        ? new AccountWithBalance(account, null, totals.getOrDefault(account.id(), List.of()))
+                        : new AccountWithBalance(account, found.getOrDefault(account.id(), Balance.ZERO), null))
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public AccountWithBalance get(ActiveOrganization active, UUID accountId) {
         active.require(Permission.ACCOUNTS_VIEW);
-        return describe(active, accounts.find(active.organizationId(), accountId).orElseThrow(AccountsProblems::accountNotFound));
+        return describe(
+                active,
+                accounts.find(active.organizationId(), accountId).orElseThrow(AccountsProblems::accountNotFound));
     }
 
     @Transactional
@@ -105,7 +125,8 @@ public class AccountService {
         }
         String code = request.code().strip().toUpperCase(Locale.ROOT);
         String currency = blankToNull(request.currency());
-        BalanceConstraint constraint = request.balanceConstraint() == null ? BalanceConstraint.NONE : request.balanceConstraint();
+        BalanceConstraint constraint =
+                request.balanceConstraint() == null ? BalanceConstraint.NONE : request.balanceConstraint();
         validate(parent, code, request.kind(), currency, constraint);
         if (currency != null && !currencies.exists(currency)) {
             throw AccountsProblems.currencyNotSupported(currency);
@@ -115,8 +136,20 @@ public class AccountService {
         }
         UUID id = Ids.newId();
         try {
-            opener.open(new NewAccount(id, organizationId, code, request.name().strip(), parent.type(), request.kind(),
-                    currency, parent.id(), constraint, AccountOrigin.CUSTOM, null), clock.instant());
+            opener.open(
+                    new NewAccount(
+                            id,
+                            organizationId,
+                            code,
+                            request.name().strip(),
+                            parent.type(),
+                            request.kind(),
+                            currency,
+                            parent.id(),
+                            constraint,
+                            AccountOrigin.CUSTOM,
+                            null),
+                    clock.instant());
         } catch (DuplicateKeyException sameCodeAtTheSameTime) {
             throw AccountsProblems.accountCodeTaken(code);
         }
@@ -129,7 +162,8 @@ public class AccountService {
         active.require(Permission.ACCOUNTS_MANAGE);
         AccountView account = editable(active, accounts.lockForUpdate(active.organizationId(), accountId));
         accounts.rename(account.id(), name.strip(), clock.instant());
-        return describe(active, accounts.find(active.organizationId(), accountId).orElseThrow());
+        return describe(
+                active, accounts.find(active.organizationId(), accountId).orElseThrow());
     }
 
     /**
@@ -153,7 +187,8 @@ public class AccountService {
             }
             accounts.changeStatus(account.id(), AccountStatus.CLOSED, clock.instant());
         }
-        return describe(active, accounts.find(active.organizationId(), accountId).orElseThrow());
+        return describe(
+                active, accounts.find(active.organizationId(), accountId).orElseThrow());
     }
 
     /** Reopening an active account changes nothing. An account reopens only inside an active parent. */
@@ -163,7 +198,8 @@ public class AccountService {
         UUID organizationId = active.organizationId();
         AccountView current = editable(active, accounts.find(organizationId, accountId));
         // Parent before child: the parent cannot close while this account comes back.
-        AccountView parent = accounts.lockForShare(organizationId, current.parentId()).orElseThrow();
+        AccountView parent =
+                accounts.lockForShare(organizationId, current.parentId()).orElseThrow();
         AccountView account = accounts.lockForUpdate(organizationId, accountId).orElseThrow();
         if (!account.isActive()) {
             if (!parent.isActive()) {
@@ -181,11 +217,13 @@ public class AccountService {
         }
         UUID organizationId = active.organizationId();
         if (!account.isGroup()) {
-            return new AccountWithBalance(account, balances.of(organizationId, List.of(account.id()))
-                    .getOrDefault(account.id(), Balance.ZERO), null);
+            return new AccountWithBalance(
+                    account,
+                    balances.of(organizationId, List.of(account.id())).getOrDefault(account.id(), Balance.ZERO),
+                    null);
         }
-        Map<UUID, List<CurrencyBalance>> totals = GroupTotals.rollUp(accounts.chart(organizationId),
-                balances.totalsByGroup(organizationId));
+        Map<UUID, List<CurrencyBalance>> totals =
+                GroupTotals.rollUp(accounts.chart(organizationId), balances.totalsByGroup(organizationId));
         return new AccountWithBalance(account, null, totals.getOrDefault(account.id(), List.of()));
     }
 
@@ -195,19 +233,23 @@ public class AccountService {
             throw AccountsProblems.systemAccountLocked();
         }
         if (account.origin() == AccountOrigin.WALLET) {
-            throw AccountsProblems.walletAccountLocked(
-                    wallets.findIdByAccount(active.organizationId(), account.id()).orElse(null));
+            throw AccountsProblems.walletAccountLocked(wallets.findIdByAccount(active.organizationId(), account.id())
+                    .orElse(null));
         }
         return account;
     }
 
-    private static void validate(AccountView parent, String code, AccountKind kind, String currency,
-            BalanceConstraint constraint) {
+    private static void validate(
+            AccountView parent, String code, AccountKind kind, String currency, BalanceConstraint constraint) {
         List<InvalidField> errors = new ArrayList<>();
         String prefix = parent.code() + ".";
-        if (!code.startsWith(prefix) || !SEGMENT.matcher(code.substring(prefix.length())).matches()) {
-            errors.add(new InvalidField("#/code", "ParentPrefix", "The code must be the parent's code, a dot and "
-                    + "1 to 12 letters or digits, such as " + prefix + "01."));
+        if (!code.startsWith(prefix)
+                || !SEGMENT.matcher(code.substring(prefix.length())).matches()) {
+            errors.add(new InvalidField(
+                    "#/code",
+                    "ParentPrefix",
+                    "The code must be the parent's code, a dot and " + "1 to 12 letters or digits, such as " + prefix
+                            + "01."));
         }
         if (kind == AccountKind.POSTING && currency == null) {
             errors.add(new InvalidField("#/currency", "NotNull", "A posting account needs a currency."));
@@ -216,7 +258,8 @@ public class AccountService {
             errors.add(new InvalidField("#/currency", "Null", "A group has no currency: the accounts inside it do."));
         }
         if (kind == AccountKind.GROUP && constraint != BalanceConstraint.NONE) {
-            errors.add(new InvalidField("#/balanceConstraint", "Null", "Only posting accounts carry a balance constraint."));
+            errors.add(new InvalidField(
+                    "#/balanceConstraint", "Null", "Only posting accounts carry a balance constraint."));
         }
         if (!errors.isEmpty()) {
             throw CommonProblems.invalidRequest(errors);

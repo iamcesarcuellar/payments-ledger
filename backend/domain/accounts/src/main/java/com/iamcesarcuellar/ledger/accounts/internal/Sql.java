@@ -9,8 +9,7 @@ import java.time.ZoneOffset;
 /** Conversions between the clock's instants and PostgreSQL's timestamptz. */
 final class Sql {
 
-    private Sql() {
-    }
+    private Sql() {}
 
     static OffsetDateTime timestamp(Instant instant) {
         return instant == null ? null : instant.atOffset(ZoneOffset.UTC);

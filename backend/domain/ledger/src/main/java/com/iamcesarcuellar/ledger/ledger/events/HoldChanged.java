@@ -17,7 +17,16 @@ import java.util.UUID;
  * @param resolvedAt     when the hold was captured, released or expired; null while active
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record HoldChanged(UUID holdId, UUID accountId, String status, long amount, String currency, Instant createdAt,
-        Instant expiresAt, OriginRef origin, long capturedAmount, long releasedAmount, UUID captureEntryId,
-        Instant resolvedAt) {
-}
+public record HoldChanged(
+        UUID holdId,
+        UUID accountId,
+        String status,
+        long amount,
+        String currency,
+        Instant createdAt,
+        Instant expiresAt,
+        OriginRef origin,
+        long capturedAmount,
+        long releasedAmount,
+        UUID captureEntryId,
+        Instant resolvedAt) {}

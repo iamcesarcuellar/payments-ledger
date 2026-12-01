@@ -1,12 +1,12 @@
 package com.iamcesarcuellar.ledger.ledger.web;
 
-import com.iamcesarcuellar.ledger.identity.Permission;
-import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.ledger.EntryKind;
 import com.iamcesarcuellar.ledger.ledger.NewLine;
 import com.iamcesarcuellar.ledger.ledger.internal.EntryFilter;
@@ -54,13 +54,21 @@ public class EntryController {
     /** Records a manual entry. */
     @PostMapping
     @RequiresPermission(Permission.ENTRIES_RECORD)
-    public ResponseEntity<EntryResponse> create(ActiveOrganization active,
-            @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody CreateEntryRequest body) {
+    public ResponseEntity<EntryResponse> create(
+            ActiveOrganization active,
+            @IdempotencyKey.Required IdempotencyKey idempotencyKey,
+            @Valid @RequestBody CreateEntryRequest body) {
         List<NewLine> lines = body.lines().stream()
-                .map(line -> new NewLine(line.accountId(), line.side(), line.amount(),
+                .map(line -> new NewLine(
+                        line.accountId(),
+                        line.side(),
+                        line.amount(),
                         line.currency().strip().toUpperCase(Locale.ROOT)))
                 .toList();
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
+        return idempotency.execute(
+                idempotencyKey,
+                IdempotencyScope.organization(active.organizationId()),
+                active.actorId(),
                 () -> created(entries.recordManual(active, body.description(), lines)));
     }
 
@@ -73,7 +81,8 @@ public class EntryController {
      */
     @GetMapping
     @RequiresPermission(Permission.ENTRIES_VIEW)
-    public EntryPageResponse list(ActiveOrganization active,
+    public EntryPageResponse list(
+            ActiveOrganization active,
             @RequestParam(required = false) UUID accountId,
             @RequestParam(required = false) String kind,
             @RequestParam(required = false) Instant from,
@@ -91,12 +100,19 @@ public class EntryController {
         if (originType != null && !originType.isBlank() && !originType.strip().matches("[a-z]+(_[a-z]+)*")) {
             throw CommonProblems.invalidParameter("originType", "The value of originType is not an origin type.");
         }
-        EntryFilter filter = new EntryFilter(accountId, kind(kind), from, to,
-                originType == null || originType.isBlank() ? null : originType.strip(), originId,
-                actorKind(recordedByKind), recordedBy);
+        EntryFilter filter = new EntryFilter(
+                accountId,
+                kind(kind),
+                from,
+                to,
+                originType == null || originType.isBlank() ? null : originType.strip(),
+                originId,
+                actorKind(recordedByKind),
+                recordedBy);
         UUID after = cursor == null || cursor.isBlank() ? null : PageCursor.decode(cursor);
         EntryPage page = entries.list(active, filter, after, limit);
-        return new EntryPageResponse(page.items().stream().map(EntrySummaryResponse::of).toList(),
+        return new EntryPageResponse(
+                page.items().stream().map(EntrySummaryResponse::of).toList(),
                 page.nextAfter() == null ? null : PageCursor.encode(page.nextAfter()));
     }
 
@@ -115,20 +131,23 @@ public class EntryController {
     @RequiresPermission(Permission.ENTRIES_VIEW)
     public LedgerResponses.TrailResponse trail(ActiveOrganization active, @RequestParam List<String> origin) {
         if (origin.isEmpty() || origin.size() > EntryService.TRAIL_ORIGINS) {
-            throw CommonProblems.invalidParameter("origin",
-                    "A trail names from 1 to " + EntryService.TRAIL_ORIGINS + " operations.");
+            throw CommonProblems.invalidParameter(
+                    "origin", "A trail names from 1 to " + EntryService.TRAIL_ORIGINS + " operations.");
         }
         List<com.iamcesarcuellar.ledger.ledger.Origin> origins = new java.util.ArrayList<>();
         for (String value : origin) {
             int colon = value.indexOf(':');
             String type = colon < 0 ? "" : value.substring(0, colon).strip();
             if (!type.matches("[a-z]+(_[a-z]+)*")) {
-                throw CommonProblems.invalidParameter("origin", "Each origin is a type and an identifier: type:identifier.");
+                throw CommonProblems.invalidParameter(
+                        "origin", "Each origin is a type and an identifier: type:identifier.");
             }
             try {
-                origins.add(new com.iamcesarcuellar.ledger.ledger.Origin(type, UUID.fromString(value.substring(colon + 1).strip())));
+                origins.add(new com.iamcesarcuellar.ledger.ledger.Origin(
+                        type, UUID.fromString(value.substring(colon + 1).strip())));
             } catch (IllegalArgumentException malformed) {
-                throw CommonProblems.invalidParameter("origin", "Each origin is a type and an identifier: type:identifier.");
+                throw CommonProblems.invalidParameter(
+                        "origin", "Each origin is a type and an identifier: type:identifier.");
             }
         }
         return LedgerResponses.TrailResponse.of(entries.trail(active, origins));
@@ -141,28 +160,37 @@ public class EntryController {
      */
     @PostMapping("/{entryId}/reverse")
     @RequiresPermission(Permission.ENTRIES_RECORD)
-    public ResponseEntity<EntryResponse> reverse(ActiveOrganization active, @PathVariable UUID entryId,
+    public ResponseEntity<EntryResponse> reverse(
+            ActiveOrganization active,
+            @PathVariable UUID entryId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey,
             @Valid @RequestBody(required = false) ReverseEntryRequest body) {
         String description = body == null ? null : body.description();
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
+        return idempotency.execute(
+                idempotencyKey,
+                IdempotencyScope.organization(active.organizationId()),
+                active.actorId(),
                 () -> created(entries.reverse(active, entryId, description)));
     }
 
     private static ResponseEntity<EntryResponse> created(EntryDetail detail) {
-        return ResponseEntity.created(URI.create("/api/v1/entries/" + detail.entry().id())).body(EntryResponse.of(detail));
+        return ResponseEntity.created(
+                        URI.create("/api/v1/entries/" + detail.entry().id()))
+                .body(EntryResponse.of(detail));
     }
 
     private static com.iamcesarcuellar.ledger.common.ids.ActorKind actorKind(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
-        for (com.iamcesarcuellar.ledger.common.ids.ActorKind kind : com.iamcesarcuellar.ledger.common.ids.ActorKind.values()) {
+        for (com.iamcesarcuellar.ledger.common.ids.ActorKind kind :
+                com.iamcesarcuellar.ledger.common.ids.ActorKind.values()) {
             if (kind.code().equals(value.strip())) {
                 return kind;
             }
         }
-        throw CommonProblems.invalidParameter("recordedByKind", "The value of recordedByKind is person, token or system.");
+        throw CommonProblems.invalidParameter(
+                "recordedByKind", "The value of recordedByKind is person, token or system.");
     }
 
     private static EntryKind kind(String value) {

@@ -39,8 +39,12 @@ public class TurnoverService implements LedgerTurnover {
                 .param("cut", Ids.lowestAt(cut))
                 .param("account", accountId)
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new Split(rs.getLong("debits_before"), rs.getLong("credits_before"),
-                        rs.getLong("debits_from"), rs.getLong("credits_from"), rs.getLong("balance_debits"),
+                .query((rs, row) -> new Split(
+                        rs.getLong("debits_before"),
+                        rs.getLong("credits_before"),
+                        rs.getLong("debits_from"),
+                        rs.getLong("credits_from"),
+                        rs.getLong("balance_debits"),
                         rs.getLong("balance_credits")))
                 .single();
     }

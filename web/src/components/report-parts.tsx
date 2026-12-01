@@ -29,7 +29,15 @@ export function isValidPeriod(period: ReportPeriod): boolean {
 }
 
 /** The period of a report: its first day, and its last day (inclusive) or nothing to run until now. */
-export function PeriodPicker({ id, period, onChange }: { id: string; period: ReportPeriod; onChange: (period: ReportPeriod) => void }) {
+export function PeriodPicker({
+  id,
+  period,
+  onChange,
+}: {
+  id: string
+  period: ReportPeriod
+  onChange: (period: ReportPeriod) => void
+}) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-wrap items-end gap-3">
@@ -69,7 +77,15 @@ const COUNT_CHECKS = new Set(['closing_balances_equal_ledger_balances', 'payment
  * A report's equalities, each with both of its sides in numbers and whether it holds. One that does not hold is shown as
  * such, never hidden: it would be a defect of the product.
  */
-export function ReportChecks({ organizationId, currency, checks }: { organizationId: string; currency: string; checks: readonly ReportCheck[] }) {
+export function ReportChecks({
+  organizationId,
+  currency,
+  checks,
+}: {
+  organizationId: string
+  currency: string
+  checks: readonly ReportCheck[]
+}) {
   const { t } = useTranslation()
   return (
     <ul className="flex flex-col gap-2">
@@ -102,7 +118,17 @@ export function ReportChecks({ organizationId, currency, checks }: { organizatio
 }
 
 /** Downloads a report as CSV, with the session and the organization's header, under the name the API gives it. */
-export function CsvDownloadButton({ organizationId, path, fallbackName, disabled }: { organizationId: string; path: string; fallbackName: string; disabled?: boolean }) {
+export function CsvDownloadButton({
+  organizationId,
+  path,
+  fallbackName,
+  disabled,
+}: {
+  organizationId: string
+  path: string
+  fallbackName: string
+  disabled?: boolean
+}) {
   const { t } = useTranslation()
   const download = useMutation({ mutationFn: () => downloadFile(path, { organizationId, fallbackName }) })
   return (

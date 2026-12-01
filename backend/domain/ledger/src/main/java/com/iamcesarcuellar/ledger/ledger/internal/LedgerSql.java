@@ -12,8 +12,7 @@ import org.springframework.dao.DataAccessException;
 /** Conversions between the clock's instants and PostgreSQL's timestamptz, and the reading of refused constraints. */
 final class LedgerSql {
 
-    private LedgerSql() {
-    }
+    private LedgerSql() {}
 
     static OffsetDateTime timestamp(Instant instant) {
         return instant == null ? null : instant.atOffset(ZoneOffset.UTC);
@@ -42,7 +41,8 @@ final class LedgerSql {
             if (cause instanceof PSQLException postgres && postgres.getServerErrorMessage() != null) {
                 return postgres.getServerErrorMessage();
             }
-            if (cause instanceof SQLException batch && batch.getNextException() instanceof PSQLException next
+            if (cause instanceof SQLException batch
+                    && batch.getNextException() instanceof PSQLException next
                     && next.getServerErrorMessage() != null) {
                 return next.getServerErrorMessage();
             }

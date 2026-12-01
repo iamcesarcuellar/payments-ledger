@@ -22,12 +22,10 @@ import org.springframework.stereotype.Repository;
 public class LedgerInvariantRepository implements EntryOrigins {
 
     /** One currency of the ledger: its debits and credits, and how many entries have a line in it. */
-    record CurrencyTotals(String currency, long debits, long credits, long entries) {
-    }
+    record CurrencyTotals(String currency, long debits, long credits, long entries) {}
 
     /** An account whose balance does not match what it should, with both sides on its normal side. */
-    record AccountFigures(UUID accountId, long first, long second, long third) {
-    }
+    record AccountFigures(UUID accountId, long first, long second, long third) {}
 
     private final JdbcClient jdbc;
 
@@ -36,12 +34,16 @@ public class LedgerInvariantRepository implements EntryOrigins {
     }
 
     List<UUID> organizations() {
-        return jdbc.sql("SELECT DISTINCT organization_id FROM ledger.balances ORDER BY organization_id").query(UUID.class).list();
+        return jdbc.sql("SELECT DISTINCT organization_id FROM ledger.balances ORDER BY organization_id")
+                .query(UUID.class)
+                .list();
     }
 
     long entries(UUID organizationId) {
         return jdbc.sql("SELECT count(*) FROM ledger.entries WHERE organization_id = :organizationId")
-                .param("organizationId", organizationId).query(Long.class).single();
+                .param("organizationId", organizationId)
+                .query(Long.class)
+                .single();
     }
 
     /** Entries that do not balance in one of their currencies, in identifier order. */
@@ -52,7 +54,9 @@ public class LedgerInvariantRepository implements EntryOrigins {
                             FROM ledger.entry_lines WHERE organization_id = :organizationId
                             GROUP BY entry_id, currency) per_currency
                         WHERE net <> 0 ORDER BY entry_id""")
-                .param("organizationId", organizationId).query(UUID.class).list();
+                .param("organizationId", organizationId)
+                .query(UUID.class)
+                .list();
     }
 
     /** Entries whose lines are not the number they declare. */
@@ -63,7 +67,9 @@ public class LedgerInvariantRepository implements EntryOrigins {
                                    WHERE organization_id = :organizationId GROUP BY entry_id) l ON l.entry_id = e.id
                         WHERE e.organization_id = :organizationId AND coalesce(l.lines, 0) <> e.line_count
                         ORDER BY e.id""")
-                .param("organizationId", organizationId).query(UUID.class).list();
+                .param("organizationId", organizationId)
+                .query(UUID.class)
+                .list();
     }
 
     List<CurrencyTotals> currencyTotals(UUID organizationId) {
@@ -74,14 +80,16 @@ public class LedgerInvariantRepository implements EntryOrigins {
                         FROM ledger.entry_lines WHERE organization_id = :organizationId
                         GROUP BY currency ORDER BY currency""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new CurrencyTotals(rs.getString("currency"), rs.getLong("debits"), rs.getLong("credits"),
-                        rs.getLong("entries")))
+                .query((rs, row) -> new CurrencyTotals(
+                        rs.getString("currency"), rs.getLong("debits"), rs.getLong("credits"), rs.getLong("entries")))
                 .list();
     }
 
     long postingAccounts(UUID organizationId) {
         return jdbc.sql("SELECT count(*) FROM ledger.balances WHERE organization_id = :organizationId")
-                .param("organizationId", organizationId).query(Long.class).single();
+                .param("organizationId", organizationId)
+                .query(Long.class)
+                .single();
     }
 
     /**
@@ -116,8 +124,11 @@ public class LedgerInvariantRepository implements EntryOrigins {
                                 OR b.credits + coalesce(p.credits, 0) <> coalesce(l.credits, 0))
                         ORDER BY b.account_id""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new AccountFigures(rs.getObject("account_id", UUID.class), rs.getLong("materialized"),
-                        rs.getLong("pending"), rs.getLong("lines")))
+                .query((rs, row) -> new AccountFigures(
+                        rs.getObject("account_id", UUID.class),
+                        rs.getLong("materialized"),
+                        rs.getLong("pending"),
+                        rs.getLong("lines")))
                 .list();
     }
 
@@ -183,7 +194,8 @@ public class LedgerInvariantRepository implements EntryOrigins {
                             WHERE b.organization_id = :organizationId AND b.balance_constraint = 'non_negative') figures
                         WHERE available < 0 ORDER BY account_id""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new AccountFigures(rs.getObject("account_id", UUID.class), rs.getLong("available"), 0, 0))
+                .query((rs, row) ->
+                        new AccountFigures(rs.getObject("account_id", UUID.class), rs.getLong("available"), 0, 0))
                 .list();
     }
 
@@ -195,8 +207,8 @@ public class LedgerInvariantRepository implements EntryOrigins {
                         JOIN ledger.entries e ON e.id = l.entry_id
                         WHERE l.organization_id = :organizationId""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> lines.put(rs.getObject("entry_id", UUID.class) + ":" + rs.getInt("line_no"),
-                        instant(rs, "recorded_at")))
+                .query((rs, row) -> lines.put(
+                        rs.getObject("entry_id", UUID.class) + ":" + rs.getInt("line_no"), instant(rs, "recorded_at")))
                 .list();
         return lines;
     }
@@ -206,8 +218,12 @@ public class LedgerInvariantRepository implements EntryOrigins {
         return jdbc.sql("""
                         SELECT id, created_at, status, resolved_at FROM ledger.holds WHERE organization_id = :organizationId""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new Object[] {rs.getObject("id", UUID.class), instant(rs, "created_at"),
-                        rs.getString("status"), instant(rs, "resolved_at")})
+                .query((rs, row) -> new Object[] {
+                    rs.getObject("id", UUID.class),
+                    instant(rs, "created_at"),
+                    rs.getString("status"),
+                    instant(rs, "resolved_at")
+                })
                 .list();
     }
 
@@ -228,8 +244,11 @@ public class LedgerInvariantRepository implements EntryOrigins {
                         WHERE organization_id = :organizationId AND origin_type IN (:types)""")
                 .param("organizationId", organizationId)
                 .param("types", List.copyOf(originTypes))
-                .query((rs, row) -> new OriginEntry(rs.getObject("id", UUID.class), rs.getString("kind"),
-                        rs.getString("origin_type"), rs.getObject("origin_id", UUID.class)))
+                .query((rs, row) -> new OriginEntry(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("kind"),
+                        rs.getString("origin_type"),
+                        rs.getObject("origin_id", UUID.class)))
                 .list();
     }
 
@@ -243,8 +262,11 @@ public class LedgerInvariantRepository implements EntryOrigins {
                             AND h.origin_type IN (:types)""")
                 .param("organizationId", organizationId)
                 .param("types", List.copyOf(holdOriginTypes))
-                .query((rs, row) -> new CaptureEntry(rs.getObject("id", UUID.class), rs.getObject("hold_id", UUID.class),
-                        rs.getString("origin_type"), rs.getObject("origin_id", UUID.class)))
+                .query((rs, row) -> new CaptureEntry(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("hold_id", UUID.class),
+                        rs.getString("origin_type"),
+                        rs.getObject("origin_id", UUID.class)))
                 .list();
     }
 

@@ -21,14 +21,16 @@ public final class StackScenario {
 
     public static final Duration WAIT = Duration.ofSeconds(90);
 
-    private StackScenario() {
-    }
+    private StackScenario() {}
 
     /** A new mobile key of the wallet, registered at the simulated rail and active; answers its value. */
     public static String mobileKey(Api api, TestOrg.Wallet wallet) {
         String value = "3" + String.format("%09d", ThreadLocalRandom.current().nextLong(1_000_000_000L));
-        Api.Reply key = api.post("/api/v1/wallets/" + wallet.id() + "/payment-keys",
-                Map.of("type", "mobile", "value", value), Keys.fresh()).expect(201);
+        Api.Reply key = api.post(
+                        "/api/v1/wallets/" + wallet.id() + "/payment-keys",
+                        Map.of("type", "mobile", "value", value),
+                        Keys.fresh())
+                .expect(201);
         assertThat(key.string("/status")).as("the key, registered at the rail").isEqualTo("active");
         return value;
     }
@@ -36,7 +38,9 @@ public final class StackScenario {
     /** The organization's participant at the simulated rail, which it became by registering its first key. */
     public static String participant(UUID organizationId) {
         return Await.value("the organization enrolled at the rail", WAIT, () -> {
-            for (JsonNode item : Stack.simulator("GET", "/api/v1/participants", null).expect(200).at("/items")) {
+            for (JsonNode item : Stack.simulator("GET", "/api/v1/participants", null)
+                    .expect(200)
+                    .at("/items")) {
                 if (organizationId.toString().equals(item.path("reference").asString(null))) {
                     return item.path("id").asString();
                 }
@@ -52,14 +56,23 @@ public final class StackScenario {
         order.put("amount", amount);
         order.put("payerName", "Synthetic payer");
         order.put("payerAccount", "0000000001");
-        order.put("endToEndId", "E2E" + UUID.randomUUID().toString().replace("-", "").substring(0, 24).toUpperCase());
+        order.put(
+                "endToEndId",
+                "E2E"
+                        + UUID.randomUUID()
+                                .toString()
+                                .replace("-", "")
+                                .substring(0, 24)
+                                .toUpperCase());
         return Stack.simulator("POST", "/api/v1/transfers", order).expect(201).json();
     }
 
     /** Waits until the rail is done with a transfer, and answers it as it ended. */
     public static JsonNode transferEnded(String transferId) {
         return Await.value("the rail ending transfer " + transferId, WAIT, () -> {
-            JsonNode transfer = Stack.simulator("GET", "/api/v1/transfers/" + transferId, null).expect(200).json();
+            JsonNode transfer = Stack.simulator("GET", "/api/v1/transfers/" + transferId, null)
+                    .expect(200)
+                    .json();
             return "pending".equals(transfer.path("status").asString(null)) ? null : transfer;
         });
     }
@@ -67,7 +80,8 @@ public final class StackScenario {
     /** The ledger's payment of a transfer, once it is no longer only accepted. */
     public static JsonNode paymentOf(Api api, String transferId) {
         return Await.value("the ledger's payment of transfer " + transferId, WAIT, () -> {
-            for (JsonNode payment : api.get("/api/v1/payments?limit=200").expect(200).at("/items")) {
+            for (JsonNode payment :
+                    api.get("/api/v1/payments?limit=200").expect(200).at("/items")) {
                 if (transferId.equals(payment.path("railTransactionId").asString(null))
                         && !"accepted".equals(payment.path("status").asString(null))) {
                     return payment;
@@ -80,16 +94,29 @@ public final class StackScenario {
     /** A payment to the key that the rail settled and the ledger completed; answers the ledger's payment. */
     public static JsonNode pay(Api api, String key, long amount) {
         JsonNode transfer = transferEnded(send(key, amount).path("id").asString());
-        assertThat(transfer.path("status").asString(null)).as("the rail settled it: " + transfer).isEqualTo("settled");
+        assertThat(transfer.path("status").asString(null))
+                .as("the rail settled it: " + transfer)
+                .isEqualTo("settled");
         JsonNode payment = paymentOf(api, transfer.path("id").asString());
-        assertThat(payment.path("status").asString(null)).as("the ledger completed it: " + payment).isEqualTo("completed");
+        assertThat(payment.path("status").asString(null))
+                .as("the ledger completed it: " + payment)
+                .isEqualTo("completed");
         return payment;
     }
 
     /** Deposits at the simulated bank, into the organization's account there. */
     public static void deposit(String participant, long amount) {
-        Stack.simulator("POST", "/api/v1/bank/deposits", Map.of("participantId", participant, "amount", amount,
-                "reference", "DEP-" + UUID.randomUUID().toString().substring(0, 12))).expect(201);
+        Stack.simulator(
+                        "POST",
+                        "/api/v1/bank/deposits",
+                        Map.of(
+                                "participantId",
+                                participant,
+                                "amount",
+                                amount,
+                                "reference",
+                                "DEP-" + UUID.randomUUID().toString().substring(0, 12)))
+                .expect(201);
     }
 
     /** Closes the simulated bank's business day: it answers every batch it holds. */
@@ -105,17 +132,34 @@ public final class StackScenario {
     }
 
     /** Asks the simulator to put so many differences of each kind in the participant's next settlement file. */
-    public static void askDifferences(String participant, int omitted, int phantom, int altered, int duplicate, int late) {
-        Stack.simulator("PUT", "/api/v1/settlement/requests/" + participant, Map.of("omitted", omitted, "phantom", phantom,
-                "altered", altered, "duplicate", duplicate, "late", late)).expect(200);
+    public static void askDifferences(
+            String participant, int omitted, int phantom, int altered, int duplicate, int late) {
+        Stack.simulator(
+                        "PUT",
+                        "/api/v1/settlement/requests/" + participant,
+                        Map.of(
+                                "omitted",
+                                omitted,
+                                "phantom",
+                                phantom,
+                                "altered",
+                                altered,
+                                "duplicate",
+                                duplicate,
+                                "late",
+                                late))
+                .expect(200);
     }
 
     /** Reads the organization's mailbox at the rail until its file of that number is reconciled; answers the file. */
     public static JsonNode reconciled(Api api, int sequence) {
         return Await.value("settlement file " + sequence + " reconciled", WAIT, () -> {
             api.post("/api/v1/reconciliation/mailbox/read", null).expect(200);
-            for (JsonNode file : api.get("/api/v1/reconciliation/settlement-files?limit=50").expect(200).at("/items")) {
-                if (file.path("sequence").asInt() == sequence && "reconciled".equals(file.path("status").asString(null))) {
+            for (JsonNode file : api.get("/api/v1/reconciliation/settlement-files?limit=50")
+                    .expect(200)
+                    .at("/items")) {
+                if (file.path("sequence").asInt() == sequence
+                        && "reconciled".equals(file.path("status").asString(null))) {
                     return file;
                 }
             }
@@ -125,11 +169,27 @@ public final class StackScenario {
 
     /** A destination of the wallet at a bank the simulator pays, and a payout to it; answers the payout. */
     public static UUID payout(Api api, TestOrg.Wallet wallet, long amount) {
-        UUID destination = api.post("/api/v1/wallets/" + wallet.id() + "/payout-destinations", Map.of("bankCode", "9001",
-                "accountType", "savings", "accountNumber", "40" + String.format("%05d",
-                        ThreadLocalRandom.current().nextInt(100_000)) + "201"), Keys.fresh()).expect(201).id();
-        return api.post("/api/v1/payouts", Map.of("walletId", wallet.id(), "destinationId", destination, "amount", amount),
-                Keys.fresh()).expect(201).id();
+        UUID destination = api.post(
+                        "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
+                        Map.of(
+                                "bankCode",
+                                "9001",
+                                "accountType",
+                                "savings",
+                                "accountNumber",
+                                "40"
+                                        + String.format(
+                                                "%05d",
+                                                ThreadLocalRandom.current().nextInt(100_000)) + "201"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
+        return api.post(
+                        "/api/v1/payouts",
+                        Map.of("walletId", wallet.id(), "destinationId", destination, "amount", amount),
+                        Keys.fresh())
+                .expect(201)
+                .id();
     }
 
     public static String payoutStatus(Api api, UUID payout) {
@@ -140,12 +200,17 @@ public final class StackScenario {
     public static Api.Reply signed(String participant, String path, byte[] body, String contentType) {
         RailSignatures signatures = new RailSignatures(
                 System.getenv().getOrDefault("LEDGER_RAIL_SIGNING_SECRET", "rail-signing-local-only"),
-                Duration.ofSeconds(30), Clock.systemUTC());
+                Duration.ofSeconds(30),
+                Clock.systemUTC());
         RailSignatures.Signature signature = signatures.signRequest(participant, "POST", path, body);
-        return Stack.simulatorSigned(path, body, contentType, Map.of(
-                RailSignatures.PARTICIPANT_HEADER, signature.participant(),
-                RailSignatures.TIMESTAMP_HEADER, signature.timestamp(),
-                RailSignatures.SIGNATURE_HEADER, signature.value()));
+        return Stack.simulatorSigned(
+                path,
+                body,
+                contentType,
+                Map.of(
+                        RailSignatures.PARTICIPANT_HEADER, signature.participant(),
+                        RailSignatures.TIMESTAMP_HEADER, signature.timestamp(),
+                        RailSignatures.SIGNATURE_HEADER, signature.value()));
     }
 
     /**
@@ -163,7 +228,8 @@ public final class StackScenario {
             if (answer.path("organizationsFailing").asLong() > 0) {
                 throw new AssertionError("An invariant of " + organizationId + " fails: " + reply.text());
             }
-            return answer.path("ok").asBoolean(false) && answer.path("rulesNotEvaluable").asLong() == 0;
+            return answer.path("ok").asBoolean(false)
+                    && answer.path("rulesNotEvaluable").asLong() == 0;
         });
     }
 }

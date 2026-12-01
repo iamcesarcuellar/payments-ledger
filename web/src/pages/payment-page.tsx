@@ -87,7 +87,9 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
   const refunded = toMinor(data.refundedAmount) + toMinor(data.refundPendingAmount)
   const refundable = data.amount === null ? 0n : toMinor(data.amount) - refunded
   const returnable =
-    (data.status === 'completed' || data.status === 'unapplied') && data.latestReturn?.status !== 'pending' && refunded === 0n
+    (data.status === 'completed' || data.status === 'unapplied') &&
+    data.latestReturn?.status !== 'pending' &&
+    refunded === 0n
   const canBeRefunded = data.status === 'completed' && data.latestReturn?.status !== 'pending' && refundable > 0n
   const when = (iso: string | null) => (iso === null ? '' : formatDateTime(iso, i18n.language))
   const latest = data.latestReturn
@@ -140,7 +142,12 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
       )}
       {refunding && (
         <div className="mt-6">
-          <RefundForm organization={organization} payment={data} refundable={refundable} onDone={() => setRefunding(false)} />
+          <RefundForm
+            organization={organization}
+            payment={data}
+            refundable={refundable}
+            onDone={() => setRefunding(false)}
+          />
         </div>
       )}
       <div className="mt-8 grid gap-6 md:grid-cols-2">
@@ -155,11 +162,19 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
                     data.amount === null ? (
                       t('payments.unreadableAmount')
                     ) : (
-                      <Money organizationId={organization.id} amount={data.amount} currency={data.currency} className="font-semibold" />
+                      <Money
+                        organizationId={organization.id}
+                        amount={data.amount}
+                        currency={data.currency}
+                        className="font-semibold"
+                      />
                     ),
                 },
                 { label: t('payment.status'), value: <PaymentStatusBadge status={data.status} /> },
-                { label: t('payment.key'), value: t('payments.byKey', { type: keyTypeName(t, data.key.type), value: data.key.value }) },
+                {
+                  label: t('payment.key'),
+                  value: t('payments.byKey', { type: keyTypeName(t, data.key.type), value: data.key.value }),
+                },
                 { label: t('payment.reference'), value: data.reference ?? t('payment.noReference') },
                 {
                   label: t('payment.wallet'),
@@ -195,8 +210,14 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
             <CardBody>
               <DetailList
                 items={[
-                  { label: t('payment.payerName'), value: data.payer.name === '' ? t('payments.unnamedPayer') : data.payer.name },
-                  { label: t('payment.payerAccount'), value: <span className="font-mono text-xs">{data.payer.account ?? ''}</span> },
+                  {
+                    label: t('payment.payerName'),
+                    value: data.payer.name === '' ? t('payments.unnamedPayer') : data.payer.name,
+                  },
+                  {
+                    label: t('payment.payerAccount'),
+                    value: <span className="font-mono text-xs">{data.payer.account ?? ''}</span>,
+                  },
                   { label: t('payment.payerParticipant'), value: <Identifier value={data.payer.participant} /> },
                 ]}
               />
@@ -212,7 +233,9 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
                   { label: t('payment.decidedAt'), value: when(data.decidedAt) },
                   ...(data.settledAt === null ? [] : [{ label: t('payment.settledAt'), value: when(data.settledAt) }]),
                   ...(data.failedAt === null ? [] : [{ label: t('payment.failedAt'), value: when(data.failedAt) }]),
-                  ...(data.returnedAt === null ? [] : [{ label: t('payment.returnedAt'), value: when(data.returnedAt) }]),
+                  ...(data.returnedAt === null
+                    ? []
+                    : [{ label: t('payment.returnedAt'), value: when(data.returnedAt) }]),
                 ]}
               />
             </CardBody>
@@ -220,7 +243,9 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
         </div>
       </div>
       {data.charges !== null && <ChargesCard organization={organization} payment={data} charges={data.charges} />}
-      {(data.status === 'completed' || refunded > 0n) && <PaymentRefundsCard organization={organization} payment={data} />}
+      {(data.status === 'completed' || refunded > 0n) && (
+        <PaymentRefundsCard organization={organization} payment={data} />
+      )}
       {data.entryId !== null && (
         <div className="mt-6">
           <PaymentTrail organization={organization} payment={data} />
@@ -241,7 +266,9 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
                     name: actorName(t, members.data?.items, latest.requestedBy),
                   }),
                 },
-                ...(latest.resolvedAt === null ? [] : [{ label: t('payment.returnResolvedAt'), value: when(latest.resolvedAt) }]),
+                ...(latest.resolvedAt === null
+                  ? []
+                  : [{ label: t('payment.returnResolvedAt'), value: when(latest.resolvedAt) }]),
                 ...(latest.rejectionReason === null
                   ? []
                   : [{ label: t('payment.returnRejection'), value: t(`paymentReasons.${latest.rejectionReason}`) }]),
@@ -263,7 +290,10 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
                       {
                         label: t('payment.returnEntry'),
                         value: (
-                          <Link to={`/entries/${latest.entryId}`} className="font-medium text-accent-700 hover:underline">
+                          <Link
+                            to={`/entries/${latest.entryId}`}
+                            className="font-medium text-accent-700 hover:underline"
+                          >
                             {t('payment.openEntry')}
                           </Link>
                         ),
@@ -273,7 +303,13 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
                   ? [
                       {
                         label: t('payment.returnCharges'),
-                        value: <Money organizationId={organization.id} amount={latest.chargesAmount} currency={latest.currency} />,
+                        value: (
+                          <Money
+                            organizationId={organization.id}
+                            amount={latest.chargesAmount}
+                            currency={latest.currency}
+                          />
+                        ),
                       },
                     ]
                   : []),
@@ -283,7 +319,10 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
                       {
                         label: t('payment.returnChargesEntry'),
                         value: (
-                          <Link to={`/entries/${latest.chargesEntryId}`} className="font-medium text-accent-700 hover:underline">
+                          <Link
+                            to={`/entries/${latest.chargesEntryId}`}
+                            className="font-medium text-accent-700 hover:underline"
+                          >
                             {t('payment.openEntry')}
                           </Link>
                         ),
@@ -303,7 +342,15 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
  * the withholdings), the net its wallet received, and when that net is or was available. A charge cut to fit says
  * what its rate gave; charges a completed return undid say so.
  */
-function ChargesCard({ organization, payment, charges }: { organization: Organization; payment: Payment; charges: PaymentCharges }) {
+function ChargesCard({
+  organization,
+  payment,
+  charges,
+}: {
+  organization: Organization
+  payment: Payment
+  charges: PaymentCharges
+}) {
   const { t, i18n } = useTranslation()
   const currencies = useCurrencies(organization.id)
   const minorUnits = minorUnitsOf(currencies.data?.items, charges.currency)
@@ -318,7 +365,12 @@ function ChargesCard({ organization, payment, charges }: { organization: Organiz
   }
   const limits = (item: Charge) =>
     item.concept === 'fee'
-      ? limitsText(t, i18n.language, { minimumAmount: item.minimumAmount, maximumAmount: item.maximumAmount, currency: charges.currency }, minorUnits)
+      ? limitsText(
+          t,
+          i18n.language,
+          { minimumAmount: item.minimumAmount, maximumAmount: item.maximumAmount, currency: charges.currency },
+          minorUnits,
+        )
       : null
   const delay = formatDelay(t, i18n.language, charges.releaseDelaySeconds)
   const availability =
@@ -339,15 +391,25 @@ function ChargesCard({ organization, payment, charges }: { organization: Organiz
       <DataTable label={t('charges.title')}>
         <thead className="border-b border-neutral-200 text-xs text-neutral-500">
           <tr>
-            <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('charges.columns.concept')}</th>
-            <th scope="col" className="py-2 pr-4 font-medium">{t('charges.columns.rate')}</th>
-            <th scope="col" className="py-2 pr-4 text-right font-medium">{t('charges.columns.base')}</th>
-            <th scope="col" className="py-2 pr-6 text-right font-medium">{t('charges.columns.amount')}</th>
+            <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+              {t('charges.columns.concept')}
+            </th>
+            <th scope="col" className="py-2 pr-4 font-medium">
+              {t('charges.columns.rate')}
+            </th>
+            <th scope="col" className="py-2 pr-4 text-right font-medium">
+              {t('charges.columns.base')}
+            </th>
+            <th scope="col" className="py-2 pr-6 text-right font-medium">
+              {t('charges.columns.amount')}
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-neutral-100">
           <tr>
-            <th scope="row" className="py-2.5 pr-4 pl-6 text-left font-normal">{t('charges.paymentAmount')}</th>
+            <th scope="row" className="py-2.5 pr-4 pl-6 text-left font-normal">
+              {t('charges.paymentAmount')}
+            </th>
             <td className="py-2.5 pr-4" />
             <td className="py-2.5 pr-4" />
             <td className="py-2.5 pr-6 text-right">
@@ -360,7 +422,9 @@ function ChargesCard({ organization, payment, charges }: { organization: Organiz
               <tr key={item.number}>
                 <th scope="row" className="py-2.5 pr-4 pl-6 text-left font-normal">
                   {t(`chargeConcepts.${item.concept}`, { name: item.name ?? '' })}
-                  {item.tax !== null && <div className="text-xs text-neutral-500">{t(`withholdingTaxes.${item.tax}`)}</div>}
+                  {item.tax !== null && (
+                    <div className="text-xs text-neutral-500">{t(`withholdingTaxes.${item.tax}`)}</div>
+                  )}
                 </th>
                 <td className="py-2.5 pr-4 tabular-nums">
                   <span className="whitespace-nowrap">{terms(item)}</span>
@@ -372,7 +436,9 @@ function ChargesCard({ organization, payment, charges }: { organization: Organiz
                 <td className="py-2.5 pr-6 text-right">
                   <Money organizationId={organization.id} amount={item.amount} currency={charges.currency} />
                   {toMinor(item.amount) < toMinor(item.calculatedAmount) && (
-                    <div className="text-xs text-amber-700">{t('charges.cut', { amount: money(item.calculatedAmount) })}</div>
+                    <div className="text-xs text-amber-700">
+                      {t('charges.cut', { amount: money(item.calculatedAmount) })}
+                    </div>
                   )}
                 </td>
               </tr>
@@ -393,7 +459,12 @@ function ChargesCard({ organization, payment, charges }: { organization: Organiz
               {t('charges.net')}
             </th>
             <td className="py-2.5 pr-6 text-right">
-              <Money organizationId={organization.id} amount={charges.net} currency={charges.currency} className="font-semibold" />
+              <Money
+                organizationId={organization.id}
+                amount={charges.net}
+                currency={charges.currency}
+                className="font-semibold"
+              />
             </td>
           </tr>
         </tfoot>
@@ -408,7 +479,10 @@ function ChargesCard({ organization, payment, charges }: { organization: Organiz
                   {
                     label: t('charges.releaseHold'),
                     value: (
-                      <Link to={`/holds/${payment.releaseHoldId}`} className="font-medium text-accent-700 hover:underline">
+                      <Link
+                        to={`/holds/${payment.releaseHoldId}`}
+                        className="font-medium text-accent-700 hover:underline"
+                      >
                         {t('payment.openHold')}
                       </Link>
                     ),
@@ -433,12 +507,22 @@ function ChargesCard({ organization, payment, charges }: { organization: Organiz
 }
 
 /** Returns the payment, whole, with a reason, after a confirmation. The idempotency key covers every retry. */
-function ReturnForm({ organization, payment, onDone }: { organization: Organization; payment: Payment; onDone: () => void }) {
+function ReturnForm({
+  organization,
+  payment,
+  onDone,
+}: {
+  organization: Organization
+  payment: Payment
+  onDone: () => void
+}) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const queryClient = useQueryClient()
   const { keyFor, renew } = useIdempotencyKey()
-  const [reason, setReason] = useState<ReturnReason>(payment.status === 'unapplied' ? 'wallet_closed' : 'requested_by_holder')
+  const [reason, setReason] = useState<ReturnReason>(
+    payment.status === 'unapplied' ? 'wallet_closed' : 'requested_by_holder',
+  )
   const submit = useMutation({
     mutationFn: () => {
       const body = { reason }
@@ -465,11 +549,18 @@ function ReturnForm({ organization, payment, onDone }: { organization: Organizat
 
   return (
     <Card>
-      <CardHeader title={t('payment.returnFormTitle')} description={t(`payment.returnFormHint_${payment.status === 'unapplied' ? 'unapplied' : 'completed'}`)} />
+      <CardHeader
+        title={t('payment.returnFormTitle')}
+        description={t(`payment.returnFormHint_${payment.status === 'unapplied' ? 'unapplied' : 'completed'}`)}
+      />
       <CardBody className="flex flex-col gap-4">
         <div className="max-w-sm">
           <Field label={t('payment.returnReason')} htmlFor="returnReason">
-            <Select id="returnReason" value={reason} onChange={(event) => setReason(event.target.value as ReturnReason)}>
+            <Select
+              id="returnReason"
+              value={reason}
+              onChange={(event) => setReason(event.target.value as ReturnReason)}
+            >
               {RETURN_REASONS.map((code) => (
                 <option key={code} value={code}>
                   {t(`returnReasons.${code}`)}
@@ -507,7 +598,8 @@ function PaymentTrail({ organization, payment }: { organization: Organization; p
   const { t } = useTranslation()
   const refunds = usePaymentRefunds(organization.id, payment.id)
   const latest = payment.latestReturn
-  const returnOrigins = latest === null ? [] : [`payment_return:${latest.id}`, ...(latest.holdId === null ? [] : [`hold:${latest.holdId}`])]
+  const returnOrigins =
+    latest === null ? [] : [`payment_return:${latest.id}`, ...(latest.holdId === null ? [] : [`hold:${latest.holdId}`])]
   const refundScopes = (refunds.data?.items ?? []).map((refund, index) => ({
     id: refund.id,
     label: t('trail.scopes.refund', { number: index + 1 }),

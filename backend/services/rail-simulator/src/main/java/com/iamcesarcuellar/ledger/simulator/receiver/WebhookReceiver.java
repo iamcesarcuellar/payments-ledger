@@ -1,8 +1,8 @@
 package com.iamcesarcuellar.ledger.simulator.receiver;
 
 import com.iamcesarcuellar.ledger.common.problem.ApiProblem;
-import com.iamcesarcuellar.ledger.simulator.receiver.ReceiverRepository.Receiver;
 import com.iamcesarcuellar.ledger.simulator.receiver.ReceiverRepository.Received;
+import com.iamcesarcuellar.ledger.simulator.receiver.ReceiverRepository.Receiver;
 import com.iamcesarcuellar.ledger.simulator.receiver.ReceiverRepository.Taken;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -30,11 +30,11 @@ public class WebhookReceiver {
 
     /** A receiver's name: 3 to 40 lowercase letters, digits or hyphens, starting and ending with a letter or a digit. */
     public static final Pattern NAME = Pattern.compile("[a-z0-9][a-z0-9-]{1,38}[a-z0-9]");
+
     private static final Duration WINDOW = Duration.ofMinutes(5);
 
     /** What a delivery is answered. */
-    public record Answer(int status, String text) {
-    }
+    public record Answer(int status, String text) {}
 
     private final ReceiverRepository receivers;
     private final Clock clock;
@@ -44,14 +44,17 @@ public class WebhookReceiver {
         this.clock = clock;
     }
 
-    public Answer receive(String name, String eventId, String eventType, String timestamp, String signature, byte[] raw) {
+    public Answer receive(
+            String name, String eventId, String eventType, String timestamp, String signature, byte[] raw) {
         Receiver receiver = NAME.matcher(name).matches() ? receivers.find(name).orElse(null) : null;
         if (receiver == null) {
             return new Answer(404, "No receiver of that name");
         }
         Instant received = clock.instant();
         String body = new String(raw == null ? new byte[0] : raw, StandardCharsets.UTF_8);
-        Boolean valid = receiver.secret() == null ? null : valid(receiver.secret(), eventId, timestamp, signature, body, received);
+        Boolean valid = receiver.secret() == null
+                ? null
+                : valid(receiver.secret(), eventId, timestamp, signature, body, received);
         Taken faults = receivers.take(name);
         long delayed = 0;
         if (faults.delaySeconds() > 0) {
@@ -72,14 +75,26 @@ public class WebhookReceiver {
         } else {
             status = 200;
         }
-        receivers.received(new Received(UUID.randomUUID(), name, shorten(eventId), shorten(eventType), shorten(timestamp),
-                shorten(signature), valid, status, (int) Math.min(Integer.MAX_VALUE, delayed), received, body));
-        return new Answer(status, switch (status) {
-            case 200 -> "Received";
-            case 400 -> "The signature headers are missing";
-            case 401 -> "The signature is not valid";
-            default -> "Failing on purpose (a fault of the simulator)";
-        });
+        receivers.received(new Received(
+                UUID.randomUUID(),
+                name,
+                shorten(eventId),
+                shorten(eventType),
+                shorten(timestamp),
+                shorten(signature),
+                valid,
+                status,
+                (int) Math.min(Integer.MAX_VALUE, delayed),
+                received,
+                body));
+        return new Answer(
+                status,
+                switch (status) {
+                    case 200 -> "Received";
+                    case 400 -> "The signature headers are missing";
+                    case 401 -> "The signature is not valid";
+                    default -> "Failing on purpose (a fault of the simulator)";
+                });
     }
 
     /** The signature is v1= and the hexadecimal HMAC-SHA256 over id, timestamp and body, signed within the window. */
@@ -105,11 +120,15 @@ public class WebhookReceiver {
         } catch (GeneralSecurityException impossible) {
             throw new IllegalStateException(impossible);
         }
-        return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), signature.strip().getBytes(StandardCharsets.UTF_8));
+        return MessageDigest.isEqual(
+                expected.getBytes(StandardCharsets.UTF_8), signature.strip().getBytes(StandardCharsets.UTF_8));
     }
 
     public static ApiProblem receiverNotFound() {
-        return new ApiProblem(HttpStatus.NOT_FOUND, "webhook-receiver-not-found", "Webhook receiver not found",
+        return new ApiProblem(
+                HttpStatus.NOT_FOUND,
+                "webhook-receiver-not-found",
+                "Webhook receiver not found",
                 "The simulator has no webhook receiver of that name: give it a secret first, which creates it.");
     }
 

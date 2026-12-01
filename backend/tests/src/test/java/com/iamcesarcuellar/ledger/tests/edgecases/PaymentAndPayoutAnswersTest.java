@@ -58,8 +58,7 @@ class PaymentAndPayoutAnswersTest {
         TestOrg.Wallet wallet = organization.wallet("merchant");
         String qr = qrOf(wallet, activeKey(api, wallet).id());
         for (long amount : new long[] {0, -100, LARGEST_PAYMENT + 1}) {
-            Api.Reply refused = expectProblem(api.get(qr + "?amount=" + amount), 422,
-                    "payment-amount-out-of-range");
+            Api.Reply refused = expectProblem(api.get(qr + "?amount=" + amount), 422, "payment-amount-out-of-range");
             assertThat(refused.number("/minimum")).isEqualTo(1);
             assertThat(refused.number("/maximum")).isEqualTo(LARGEST_PAYMENT);
             assertThat(refused.string("/pointer")).isEqualTo("#/amount");
@@ -84,9 +83,13 @@ class PaymentAndPayoutAnswersTest {
         assertThat(dynamic.string("/keyId")).isEqualTo(key.id().toString());
         assertThat(reference).matches("QR-[A-Z2-9]{8}");
         assertThat(dynamic.string("/content")).startsWith("000201010212").contains(reference);
-        assertThat(api.get(qr + "?amount=50000").expect(200).string("/reference")).as("each code has its own")
-                .matches("QR-[A-Z2-9]{8}").isNotEqualTo(reference);
-        assertThat(api.get(qr + "?amount=50000&reference=INV-2026-0042").expect(200).string("/reference"))
+        assertThat(api.get(qr + "?amount=50000").expect(200).string("/reference"))
+                .as("each code has its own")
+                .matches("QR-[A-Z2-9]{8}")
+                .isNotEqualTo(reference);
+        assertThat(api.get(qr + "?amount=50000&reference=INV-2026-0042")
+                        .expect(200)
+                        .string("/reference"))
                 .isEqualTo("INV-2026-0042");
         Api.Reply plain = api.get(qr).expect(200);
         assertThat(plain.string("/kind")).isEqualTo("static");
@@ -94,7 +97,9 @@ class PaymentAndPayoutAnswersTest {
         assertThat(plain.string("/reference")).isNull();
         assertThat(plain.string("/content")).startsWith("000201010211");
         Api.Reply alone = expectProblem(api.get(qr + "?reference=INV-2026-0043"), 400, "invalid-parameter");
-        assertThat(alone.string("/parameter")).as("only a dynamic code carries one").isEqualTo("reference");
+        assertThat(alone.string("/parameter"))
+                .as("only a dynamic code carries one")
+                .isEqualTo("reference");
     }
 
     @Test
@@ -103,25 +108,29 @@ class PaymentAndPayoutAnswersTest {
         Api api = organization.api();
         TestOrg.Wallet customer = organization.wallet("customer");
         Footprint before = Footprint.of(organization.id);
-        Api.Reply noDocument = expectProblem(registerKey(api, customer, "document", null), 422,
-                "key-type-not-allowed");
+        Api.Reply noDocument = expectProblem(registerKey(api, customer, "document", null), 422, "key-type-not-allowed");
         assertThat(noDocument.string("/reason")).isEqualTo("no_document");
         assertThat(noDocument.string("/keyType")).isEqualTo("document");
         assertThat(noDocument.string("/pointer")).isEqualTo("#/type");
-        Api.Reply notMerchant = expectProblem(registerKey(api, customer, "merchant_code", null), 422,
-                "key-type-not-allowed");
+        Api.Reply notMerchant =
+                expectProblem(registerKey(api, customer, "merchant_code", null), 422, "key-type-not-allowed");
         assertThat(notMerchant.string("/reason")).isEqualTo("not_a_merchant");
         assertThat(notMerchant.string("/keyType")).isEqualTo("merchant_code");
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        assertThat(api.get(keysOf(customer)).expect(200).at("/items").size()).as("no key written").isZero();
+        assertThat(api.get(keysOf(customer)).expect(200).at("/items").size())
+                .as("no key written")
+                .isZero();
         // Once its holder has a document, the wallet's document key takes the document's number.
         String number = documentNumber();
         api.put(documentOf(customer), Map.of("type", "cc", "number", number)).expect(200);
         Api.Reply document = registerKey(api, customer, "document", null).expect(201);
         assertThat(document.string("/status")).isEqualTo("active");
         assertThat(document.string("/value")).isEqualTo(number);
-        assertThat(registerKey(api, organization.wallet("merchant"), "merchant_code", null).expect(201)
-                .string("/value")).as("a merchant code of ten digits").matches("[1-9][0-9]{9}");
+        assertThat(registerKey(api, organization.wallet("merchant"), "merchant_code", null)
+                        .expect(201)
+                        .string("/value"))
+                .as("a merchant code of ten digits")
+                .matches("[1-9][0-9]{9}");
     }
 
     @Test
@@ -135,17 +144,20 @@ class PaymentAndPayoutAnswersTest {
             assertThat(refused.string("/keyType")).isEqualTo("mobile");
             assertThat(refused.string("/pointer")).isEqualTo("#/value");
         }
-        for (String email : List.of("holder-without-at.example.test", "holder@nowhere",
-                "a".repeat(60) + "@example.test")) {
+        for (String email :
+                List.of("holder-without-at.example.test", "holder@nowhere", "a".repeat(60) + "@example.test")) {
             Api.Reply refused = expectProblem(registerKey(api, wallet, "email", email), 422, "key-value-invalid");
             assertThat(refused.string("/keyType")).isEqualTo("email");
         }
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        assertThat(api.get(keysOf(wallet)).expect(200).at("/items").size()).as("no key written").isZero();
+        assertThat(api.get(keysOf(wallet)).expect(200).at("/items").size())
+                .as("no key written")
+                .isZero();
         // A number as people write it, with the country's prefix, spaces and hyphens, keeps its ten digits.
         String mobile = mobileNumber();
         String written = "+57 " + mobile.substring(0, 3) + " " + mobile.substring(3, 6) + "-" + mobile.substring(6);
-        assertThat(registerKey(api, wallet, "mobile", written).expect(201).string("/value")).isEqualTo(mobile);
+        assertThat(registerKey(api, wallet, "mobile", written).expect(201).string("/value"))
+                .isEqualTo(mobile);
     }
 
     @Test
@@ -154,19 +166,27 @@ class PaymentAndPayoutAnswersTest {
         Api api = organization.api();
         UUID dollars = dollarWallet(api);
         TestOrg.Wallet closed = organization.wallet("customer");
-        assertThat(api.post("/api/v1/wallets/" + closed.id() + "/close", null).expect(200).string("/status"))
+        assertThat(api.post("/api/v1/wallets/" + closed.id() + "/close", null)
+                        .expect(200)
+                        .string("/status"))
                 .isEqualTo("closed");
         Footprint before = Footprint.of(organization.id);
         String mobile = mobileNumber();
-        Api.Reply currency = expectProblem(api.post("/api/v1/wallets/" + dollars + "/payment-keys",
-                Map.of("type", "mobile", "value", mobile), Keys.fresh()), 422, "wallet-takes-no-keys");
+        Api.Reply currency = expectProblem(
+                api.post(
+                        "/api/v1/wallets/" + dollars + "/payment-keys",
+                        Map.of("type", "mobile", "value", mobile),
+                        Keys.fresh()),
+                422,
+                "wallet-takes-no-keys");
         assertThat(currency.string("/reason")).isEqualTo("currency");
         assertThat(currency.string("/walletId")).isEqualTo(dollars.toString());
         Api.Reply shut = expectProblem(registerKey(api, closed, "mobile", mobile), 422, "wallet-takes-no-keys");
         assertThat(shut.string("/reason")).isEqualTo("closed");
         assertThat(shut.string("/walletId")).isEqualTo(closed.id().toString());
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        assertThat(TestApplication.bean(TestRail.class).calls()).as("the rail was never asked")
+        assertThat(TestApplication.bean(TestRail.class).calls())
+                .as("the rail was never asked")
                 .noneMatch(call -> call.contains(mobile));
     }
 
@@ -185,10 +205,13 @@ class PaymentAndPayoutAnswersTest {
         JsonNode refused = keyWithValue(api, wallet, mobile);
         assertThat(refused.get("status").asString()).isEqualTo("refused");
         assertThat(refused.get("refusal").asString()).isEqualTo("no_answer");
-        assertThat(rail.resolve(KeyType.MOBILE, mobile)).as("nothing stays at the rail").isEmpty();
+        assertThat(rail.resolve(KeyType.MOBILE, mobile))
+                .as("nothing stays at the rail")
+                .isEmpty();
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
         // Nothing was left half-done: once the rail answers, the same number registers.
-        assertThat(registerKey(api, wallet, "mobile", mobile).expect(201).string("/status")).isEqualTo("active");
+        assertThat(registerKey(api, wallet, "mobile", mobile).expect(201).string("/status"))
+                .isEqualTo("active");
     }
 
     /**
@@ -201,20 +224,20 @@ class PaymentAndPayoutAnswersTest {
         Api api = organization.api();
         TestOrg.Wallet wallet = organization.wallet("customer");
         activeKey(api, wallet);
-        TestApplication.bean(TestRail.class).nextKeys(participantOf(organization), TestRail.Script.NO_ANSWER,
-                TestRail.Script.NO_ANSWER);
+        TestApplication.bean(TestRail.class)
+                .nextKeys(participantOf(organization), TestRail.Script.NO_ANSWER, TestRail.Script.NO_ANSWER);
         String mobile = mobileNumber();
         String request = Keys.fresh();
         Footprint before = Footprint.of(organization.id);
         expectProblem(registerKey(api, wallet, "mobile", mobile, request), 503, "rail-unavailable");
         JsonNode pending = keyWithValue(api, wallet, mobile);
         assertThat(pending.get("status").asString()).isEqualTo("pending");
-        Api.Reply another = expectProblem(registerKey(api, wallet, "mobile", mobile), 409,
-                "key-registration-in-progress");
+        Api.Reply another =
+                expectProblem(registerKey(api, wallet, "mobile", mobile), 409, "key-registration-in-progress");
         assertThat(another.string("/keyId")).isEqualTo(pending.get("id").asString());
         TestApplication.CLOCK.advance(Duration.ofSeconds(61));
-        Api.Reply retried = expectProblem(registerKey(api, wallet, "mobile", mobile, request), 409,
-                "key-registration-in-progress");
+        Api.Reply retried =
+                expectProblem(registerKey(api, wallet, "mobile", mobile, request), 409, "key-registration-in-progress");
         assertThat(retried.string("/keyId")).isEqualTo(pending.get("id").asString());
         assertThat(keyStatus(api, wallet, mobile)).isEqualTo("pending");
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
@@ -228,7 +251,8 @@ class PaymentAndPayoutAnswersTest {
         UUID cancelled = activeKey(api, wallet).id();
         String cancel = keysOf(wallet) + "/" + cancelled + "/cancel";
         assertThat(api.post(cancel, null).expect(200).string("/status")).isEqualTo("cancelled");
-        assertThat(api.post(cancel, null).expect(200).string("/status")).as("a cancelled key is answered as it is")
+        assertThat(api.post(cancel, null).expect(200).string("/status"))
+                .as("a cancelled key is answered as it is")
                 .isEqualTo("cancelled");
         Api.Reply cancelledCode = expectProblem(api.get(qrOf(wallet, cancelled)), 409, "key-not-active");
         assertThat(cancelledCode.string("/keyStatus")).isEqualTo("cancelled");
@@ -236,12 +260,12 @@ class PaymentAndPayoutAnswersTest {
         TestApplication.bean(TestRail.class).nextKeys(participantOf(organization), TestRail.Script.NO_ANSWER);
         String mobile = mobileNumber();
         expectProblem(registerKey(api, wallet, "mobile", mobile), 503, "rail-unavailable");
-        UUID refused = UUID.fromString(keyWithValue(api, wallet, mobile).get("id").asString());
-        Api.Reply refusedCode = expectProblem(api.get(qrOf(wallet, refused) + "?amount=10000"), 409,
-                "key-not-active");
+        UUID refused =
+                UUID.fromString(keyWithValue(api, wallet, mobile).get("id").asString());
+        Api.Reply refusedCode = expectProblem(api.get(qrOf(wallet, refused) + "?amount=10000"), 409, "key-not-active");
         assertThat(refusedCode.string("/keyStatus")).isEqualTo("refused");
-        Api.Reply refusedCancel = expectProblem(api.post(keysOf(wallet) + "/" + refused + "/cancel", null), 409,
-                "key-not-active");
+        Api.Reply refusedCancel =
+                expectProblem(api.post(keysOf(wallet) + "/" + refused + "/cancel", null), 409, "key-not-active");
         assertThat(refusedCancel.string("/keyStatus")).isEqualTo("refused");
     }
 
@@ -255,12 +279,17 @@ class PaymentAndPayoutAnswersTest {
         TestRailDesk.reject(failing, StatusReason.MS03).expect(204);
         TestRailDesk.Transfer tooLarge = TestRailDesk.order(KeyType.MOBILE, key, LARGEST_PAYMENT + 1);
         assertThat(decide(tooLarge)).isEqualTo("RJCT AM02");
-        Map<UUID, String> payments = Map.of(Scenario.paymentOf(api, failing), "failed",
-                Scenario.paymentOf(api, tooLarge), "rejected");
+        Map<UUID, String> payments =
+                Map.of(Scenario.paymentOf(api, failing), "failed", Scenario.paymentOf(api, tooLarge), "rejected");
         Footprint before = Footprint.of(organization.id);
         payments.forEach((payment, status) -> {
-            Api.Reply refused = expectProblem(api.post("/api/v1/payments/" + payment + "/return",
-                    Map.of("reason", "requested_by_holder"), Keys.fresh()), 409, "payment-not-returnable");
+            Api.Reply refused = expectProblem(
+                    api.post(
+                            "/api/v1/payments/" + payment + "/return",
+                            Map.of("reason", "requested_by_holder"),
+                            Keys.fresh()),
+                    409,
+                    "payment-not-returnable");
             assertThat(refused.string("/paymentStatus")).isEqualTo(status);
             assertThat(refused.string("/paymentId")).isEqualTo(payment.toString());
         });
@@ -283,13 +312,35 @@ class PaymentAndPayoutAnswersTest {
         TestRailDesk.deliver(delivered).expect(200);
         TestRailDesk.Transfer elsewhere = TestRailDesk.order(KeyType.MOBILE, key, 22_000);
         Instant now = TestApplication.CLOCK.instant();
-        byte[] toAnother = Messages.transfer(new Messages.Delivery(elsewhere.messageId(), elsewhere.transactionId(),
-                elsewhere.endToEndId(), elsewhere.amount(), "COP", elsewhere.acceptedAt(), "Synthetic payer",
-                "0000000000000000000001", TestRailDesk.PAYER_PARTICIPANT, TestRailDesk.PAYER_PARTICIPANT,
-                elsewhere.creditorName(), elsewhere.creditorAccount(), "mobile", key, elsewhere.reference()), now);
+        byte[] toAnother = Messages.transfer(
+                new Messages.Delivery(
+                        elsewhere.messageId(),
+                        elsewhere.transactionId(),
+                        elsewhere.endToEndId(),
+                        elsewhere.amount(),
+                        "COP",
+                        elsewhere.acceptedAt(),
+                        "Synthetic payer",
+                        "0000000000000000000001",
+                        TestRailDesk.PAYER_PARTICIPANT,
+                        TestRailDesk.PAYER_PARTICIPANT,
+                        elsewhere.creditorName(),
+                        elsewhere.creditorAccount(),
+                        "mobile",
+                        key,
+                        elsewhere.reference()),
+                now);
         String noticeId = "STS" + UUID.randomUUID().toString().replace("-", "").substring(0, 29);
-        byte[] notice = Messages.status(noticeId, now, elsewhere.messageId(), Messages.PACS_008,
-                elsewhere.endToEndId(), elsewhere.transactionId(), "ACSC", null, now);
+        byte[] notice = Messages.status(
+                noticeId,
+                now,
+                elsewhere.messageId(),
+                Messages.PACS_008,
+                elsewhere.endToEndId(),
+                elsewhere.transactionId(),
+                "ACSC",
+                null,
+                now);
         byte[] noMessage = "A synthetic body that is no ISO 20022 message".getBytes(StandardCharsets.UTF_8);
         Footprint before = Footprint.of(organization.id);
         List<Api.Reply> answers = List.of(
@@ -301,7 +352,9 @@ class PaymentAndPayoutAnswersTest {
                 TestRailDesk.notice(delivered, "PDNG", null));
         answers.forEach(answer -> expectProblem(answer, 400, "rail-message-invalid"));
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        assertThat(paymentsOf(organization.id, elsewhere)).as("nothing was taken as a payment").isZero();
+        assertThat(paymentsOf(organization.id, elsewhere))
+                .as("nothing was taken as a payment")
+                .isZero();
         UUID payment = Scenario.paymentOf(api, delivered);
         assertThat(paymentStatus(api, payment)).isEqualTo("accepted");
         TestRailDesk.settle(delivered).expect(204);
@@ -331,7 +384,8 @@ class PaymentAndPayoutAnswersTest {
         });
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
         assertThat(paymentStatus(api, Scenario.paymentOf(api, settled))).isEqualTo("completed");
-        assertThat(paymentStatus(api, Scenario.paymentOf(api, refusedByTheLedger))).isEqualTo("rejected");
+        assertThat(paymentStatus(api, Scenario.paymentOf(api, refusedByTheLedger)))
+                .isEqualTo("rejected");
         Invariants.hold(organization.id);
     }
 
@@ -368,11 +422,13 @@ class PaymentAndPayoutAnswersTest {
         assertThat(api.put(documentOf(wallet), given).expect(200).string("/holder/document/number"))
                 .isEqualTo("1000000123");
         assertThat(api.put(documentOf(wallet), given).expect(200).string("/holder/document/number"))
-                .as("the same document again is answered as it is").isEqualTo("1000000123");
-        for (Map<String, String> other : List.of(Map.of("type", "cc", "number", "1000000124"),
-                Map.of("type", "pp", "number", "SYNTH00042"), Map.of("type", "nit", "number", "999000222-3"))) {
-            Api.Reply refused = expectProblem(api.put(documentOf(wallet), other), 409,
-                    "holder-document-already-set");
+                .as("the same document again is answered as it is")
+                .isEqualTo("1000000123");
+        for (Map<String, String> other : List.of(
+                Map.of("type", "cc", "number", "1000000124"),
+                Map.of("type", "pp", "number", "SYNTH00042"),
+                Map.of("type", "nit", "number", "999000222-3"))) {
+            Api.Reply refused = expectProblem(api.put(documentOf(wallet), other), 409, "holder-document-already-set");
             assertThat(refused.string("/documentType")).isEqualTo("cc");
         }
         Api.Reply kept = api.get("/api/v1/wallets/" + wallet.id()).expect(200);
@@ -403,12 +459,14 @@ class PaymentAndPayoutAnswersTest {
         UUID accepted = Scenario.paymentOf(api, waiting);
         String list = "/api/v1/payments";
         assertThat(listed(api, list + "?walletId=" + first.id())).containsExactly(accepted, failed, completed);
-        assertThat(listed(api, list + "?walletId=" + first.id() + "&status=completed")).containsExactly(completed);
+        assertThat(listed(api, list + "?walletId=" + first.id() + "&status=completed"))
+                .containsExactly(completed);
         assertThat(listed(api, list + "?status=completed")).containsExactly(other, completed);
         assertThat(listed(api, list + "?status=failed")).containsExactly(failed);
         assertThat(listed(api, list + "?from=" + boundary)).containsExactly(accepted, other);
         assertThat(listed(api, list + "?to=" + boundary)).containsExactly(failed, completed);
-        assertThat(listed(api, list + "?from=" + boundary + "&walletId=" + first.id())).containsExactly(accepted);
+        assertThat(listed(api, list + "?from=" + boundary + "&walletId=" + first.id()))
+                .containsExactly(accepted);
         assertThat(everyPage(api, list)).containsExactly(accepted, other, failed, completed);
         refusesWrongParameters(api, list);
         TestRailDesk.settle(waiting).expect(204);
@@ -429,13 +487,17 @@ class PaymentAndPayoutAnswersTest {
         TestApplication.CLOCK.advance(Duration.ofMinutes(1));
         Jobs.resolveAwaitingPayments();
         assertThat(railCalls(query)).as("the worker asked the rail").isEqualTo(1);
-        assertThat(paymentStatus(api, payment)).as("the rail has not settled it").isEqualTo("accepted");
+        assertThat(paymentStatus(api, payment))
+                .as("the rail has not settled it")
+                .isEqualTo("accepted");
         assertThat(Footprint.of(organization.id)).isEqualTo(accepted);
         TestRailDesk.settleSilently(transfer);
         Jobs.resolveAwaitingPayments();
         assertThat(railCalls(query)).isEqualTo(2);
         assertThat(paymentStatus(api, payment)).isEqualTo("completed");
-        assertThat(Footprint.of(organization.id).entries() - accepted.entries()).as("one entry").isEqualTo(1);
+        assertThat(Footprint.of(organization.id).entries() - accepted.entries())
+                .as("one entry")
+                .isEqualTo(1);
         Invariants.hold(organization.id);
     }
 
@@ -448,8 +510,11 @@ class PaymentAndPayoutAnswersTest {
         TestRail rail = TestApplication.bean(TestRail.class);
         String participant = participantOf(organization);
         rail.nextReturns(participant, TestRail.Script.NO_ANSWER);
-        Api.Reply asked = api.post("/api/v1/payments/" + payment + "/return",
-                Map.of("reason", "requested_by_holder"), Keys.fresh()).expect(200);
+        Api.Reply asked = api.post(
+                        "/api/v1/payments/" + payment + "/return",
+                        Map.of("reason", "requested_by_holder"),
+                        Keys.fresh())
+                .expect(200);
         assertThat(asked.string("/latestReturn/status")).isEqualTo("pending");
         List<String> sent = sentReturns(participant);
         assertThat(sent).hasSize(1);
@@ -458,15 +523,18 @@ class PaymentAndPayoutAnswersTest {
         TestApplication.CLOCK.advance(Duration.ofMinutes(1));
         Jobs.resolvePendingReturns();
         String message = sent.getFirst().substring(("return " + participant + " ").length());
-        assertThat(railCalls("return-status " + participant + " " + message)).as("the worker asked first")
+        assertThat(railCalls("return-status " + participant + " " + message))
+                .as("the worker asked first")
                 .isEqualTo(1);
-        assertThat(sentReturns(participant)).as("then sent the same message again")
+        assertThat(sentReturns(participant))
+                .as("then sent the same message again")
                 .containsExactly(sent.getFirst(), sent.getFirst());
         assertThat(rail.returnsOf(participant)).hasSize(1);
         Api.Reply returned = api.get("/api/v1/payments/" + payment).expect(200);
         assertThat(returned.string("/status")).isEqualTo("returned");
         assertThat(returned.string("/latestReturn/status")).isEqualTo("completed");
-        assertThat(Footprint.of(organization.id).entries() - pending.entries()).as("the return's one entry")
+        assertThat(Footprint.of(organization.id).entries() - pending.entries())
+                .as("the return's one entry")
                 .isEqualTo(1);
         Invariants.hold(organization.id);
     }
@@ -493,7 +561,8 @@ class PaymentAndPayoutAnswersTest {
         assertThat(keyStatus(api, wallet, pendingValue)).isEqualTo("pending");
         assertThat(keyStatus(api, wallet, cancellingValue)).isEqualTo("cancelling");
         // From the moment it is cancelling, no payment reaches the key, though the rail still lists it.
-        assertThat(decide(TestRailDesk.order(KeyType.MOBILE, cancellingValue, 18_000))).isEqualTo("RJCT AC03");
+        assertThat(decide(TestRailDesk.order(KeyType.MOBILE, cancellingValue, 18_000)))
+                .isEqualTo("RJCT AC03");
         TestApplication.CLOCK.advance(Duration.ofMinutes(3));
         Jobs.settleUnfinishedKeys();
         JsonNode refused = keyWithValue(api, wallet, pendingValue);
@@ -501,7 +570,9 @@ class PaymentAndPayoutAnswersTest {
         assertThat(refused.get("refusal").asString()).isEqualTo("no_answer");
         assertThat(keyStatus(api, wallet, cancellingValue)).isEqualTo("cancelled");
         assertThat(rail.resolve(KeyType.MOBILE, pendingValue)).isEmpty();
-        assertThat(rail.resolve(KeyType.MOBILE, cancellingValue)).as("the rail forgot it").isEmpty();
+        assertThat(rail.resolve(KeyType.MOBILE, cancellingValue))
+                .as("the rail forgot it")
+                .isEmpty();
     }
 
     // Payouts and refunds
@@ -526,9 +597,10 @@ class PaymentAndPayoutAnswersTest {
         UUID othersDestination = destination(api, other, "9001", "1234567890");
         Footprint before = Footprint.of(organization.id);
         for (UUID destination : List.of(othersDestination, UUID.randomUUID())) {
-            expectProblem(requestPayout(api, wallet.id(), destination, 150_000), 404,
-                    "payout-destination-not-found");
-            expectProblem(api.post(destinationsOf(wallet) + "/" + destination + "/deactivate", null), 404,
+            expectProblem(requestPayout(api, wallet.id(), destination, 150_000), 404, "payout-destination-not-found");
+            expectProblem(
+                    api.post(destinationsOf(wallet) + "/" + destination + "/deactivate", null),
+                    404,
                     "payout-destination-not-found");
         }
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
@@ -551,7 +623,8 @@ class PaymentAndPayoutAnswersTest {
         UUID refunded = Scenario.pay(api, key, 120_000);
         UUID other = Scenario.pay(api, key, 130_000);
         UUID refund = refund(api, refunded, 20_000, "goods_returned").id();
-        assertThat(api.get(refundOf(refunded, refund)).expect(200).string("/status")).isEqualTo("completed");
+        assertThat(api.get(refundOf(refunded, refund)).expect(200).string("/status"))
+                .isEqualTo("completed");
         expectProblem(api.get(refundOf(other, refund)), 404, "refund-not-found");
         expectProblem(api.get(refundOf(refunded, UUID.randomUUID())), 404, "refund-not-found");
         expectProblem(api.get(refundOf(UUID.randomUUID(), refund)), 404, "payment-not-found");
@@ -568,13 +641,17 @@ class PaymentAndPayoutAnswersTest {
         Map<String, UUID> wallets = Map.of("closed", closed.id(), "currency", dollarWallet(api));
         Footprint before = Footprint.of(organization.id);
         wallets.forEach((reason, walletId) -> {
-            Api.Reply added = expectProblem(api.post("/api/v1/wallets/" + walletId + "/payout-destinations",
-                    Map.of("bankCode", "9002", "accountType", "checking", "accountNumber", "2234567890"),
-                    Keys.fresh()), 422, "wallet-takes-no-payouts");
+            Api.Reply added = expectProblem(
+                    api.post(
+                            "/api/v1/wallets/" + walletId + "/payout-destinations",
+                            Map.of("bankCode", "9002", "accountType", "checking", "accountNumber", "2234567890"),
+                            Keys.fresh()),
+                    422,
+                    "wallet-takes-no-payouts");
             assertThat(added.string("/reason")).isEqualTo(reason);
             assertThat(added.string("/walletId")).isEqualTo(walletId.toString());
-            Api.Reply requested = expectProblem(requestPayout(api, walletId, destination, 150_000), 422,
-                    "wallet-takes-no-payouts");
+            Api.Reply requested =
+                    expectProblem(requestPayout(api, walletId, destination, 150_000), 422, "wallet-takes-no-payouts");
             assertThat(requested.string("/reason")).isEqualTo(reason);
         });
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
@@ -590,11 +667,12 @@ class PaymentAndPayoutAnswersTest {
         Api.Reply deactivated = api.post(deactivate, null).expect(200);
         assertThat(deactivated.string("/status")).isEqualTo("inactive");
         assertThat(deactivated.string("/deactivatedAt")).isNotNull();
-        assertThat(api.post(deactivate, null).expect(200).string("/deactivatedAt")).as("deactivated once")
+        assertThat(api.post(deactivate, null).expect(200).string("/deactivatedAt"))
+                .as("deactivated once")
                 .isEqualTo(deactivated.string("/deactivatedAt"));
         Footprint before = Footprint.of(organization.id);
-        Api.Reply refused = expectProblem(requestPayout(api, wallet.id(), destination, 150_000), 422,
-                "payout-destination-inactive");
+        Api.Reply refused = expectProblem(
+                requestPayout(api, wallet.id(), destination, 150_000), 422, "payout-destination-inactive");
         assertThat(refused.string("/destinationId")).isEqualTo(destination.toString());
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
         UUID again = destination(api, wallet, "9001", "1234567890");
@@ -609,11 +687,17 @@ class PaymentAndPayoutAnswersTest {
         UUID first = destination(api, wallet, "9001", "1234567890");
         Footprint before = Footprint.of(organization.id);
         // The same bank and number, whatever kind of account the request calls it.
-        Api.Reply twice = expectProblem(api.post(destinationsOf(wallet), Map.of("bankCode", "9001",
-                "accountType", "checking", "accountNumber", "1234567890"), Keys.fresh()), 409,
+        Api.Reply twice = expectProblem(
+                api.post(
+                        destinationsOf(wallet),
+                        Map.of("bankCode", "9001", "accountType", "checking", "accountNumber", "1234567890"),
+                        Keys.fresh()),
+                409,
                 "payout-destination-already-exists");
         assertThat(twice.string("/destinationId")).isEqualTo(first.toString());
-        assertThat(Footprint.of(organization.id)).as("nothing kept under its key").isEqualTo(before);
+        assertThat(Footprint.of(organization.id))
+                .as("nothing kept under its key")
+                .isEqualTo(before);
         UUID otherBank = destination(api, wallet, "9002", "1234567890");
         assertThat(destinationStatuses(api, wallet)).isEqualTo(Map.of(first, "active", otherBank, "active"));
     }
@@ -626,8 +710,8 @@ class PaymentAndPayoutAnswersTest {
         UUID destination = destination(api, wallet, "9001", "1234567890");
         Footprint before = Footprint.of(organization.id);
         for (long amount : new long[] {0, SMALLEST_PAYOUT - 1, LARGEST_PAYOUT + 1}) {
-            Api.Reply refused = expectProblem(requestPayout(api, wallet.id(), destination, amount), 422,
-                    "payout-amount-out-of-range");
+            Api.Reply refused = expectProblem(
+                    requestPayout(api, wallet.id(), destination, amount), 422, "payout-amount-out-of-range");
             assertThat(refused.number("/minimum")).isEqualTo(SMALLEST_PAYOUT);
             assertThat(refused.number("/maximum")).isEqualTo(LARGEST_PAYOUT);
             assertThat(refused.string("/pointer")).isEqualTo("#/amount");
@@ -636,7 +720,9 @@ class PaymentAndPayoutAnswersTest {
         // Both ends are payouts; cancelled, their money goes back to the wallet.
         for (long amount : new long[] {SMALLEST_PAYOUT, LARGEST_PAYOUT}) {
             UUID payout = payout(api, wallet, destination, amount);
-            assertThat(api.post("/api/v1/payouts/" + payout + "/cancel", null).expect(200).string("/status"))
+            assertThat(api.post("/api/v1/payouts/" + payout + "/cancel", null)
+                            .expect(200)
+                            .string("/status"))
                     .isEqualTo("cancelled");
         }
         Invariants.hold(organization.id);
@@ -669,8 +755,11 @@ class PaymentAndPayoutAnswersTest {
         assertThat(sent.get("status").asString()).isEqualTo("sent");
         assertThat(sent.get("sendAttempts").asInt()).isEqualTo(3);
         assertThat(bank.uploadsOf(participant)).as("the bank has the file once").hasSize(1);
-        assertThat(bank.uploadsOf(participant).getFirst().file().content()).as("the batch's own bytes")
-                .isEqualTo(api.get("/api/v1/payouts/batches/" + batch + "/file").expect(200).bytes());
+        assertThat(bank.uploadsOf(participant).getFirst().file().content())
+                .as("the batch's own bytes")
+                .isEqualTo(api.get("/api/v1/payouts/batches/" + batch + "/file")
+                        .expect(200)
+                        .bytes());
         bank.close(participant, Map.of());
         Jobs.exchangeWithTheBank();
         assertThat(payoutStatus(api, payout)).isEqualTo("paid");
@@ -716,9 +805,11 @@ class PaymentAndPayoutAnswersTest {
         closeBatch(api);
         Jobs.exchangeWithTheBank();
         TestBank bank = TestApplication.bean(TestBank.class);
-        BankMessages.Transaction transaction = bank.transactionOf(participant, payout).orElseThrow();
-        String unreadable = bank.returnPaid(participant, List.of(new BankMessages.Returned(
-                transaction.instructionId(), null, transaction.amount(), "AC04")));
+        BankMessages.Transaction transaction =
+                bank.transactionOf(participant, payout).orElseThrow();
+        String unreadable = bank.returnPaid(
+                participant,
+                List.of(new BankMessages.Returned(transaction.instructionId(), null, transaction.amount(), "AC04")));
         Footprint before = Footprint.of(organization.id);
         Jobs.exchangeWithTheBank();
         assertThat(bankFileStatus(organization.id, unreadable)).contains("unreadable");
@@ -748,20 +839,24 @@ class PaymentAndPayoutAnswersTest {
         bank.close(participant, Map.of(payout, "AC01"));
         Jobs.exchangeWithTheBank();
         assertThat(payoutStatus(api, payout)).isEqualTo("rejected");
-        BankMessages.Transaction rejected = bank.transactionOf(participant, payout).orElseThrow();
+        BankMessages.Transaction rejected =
+                bank.transactionOf(participant, payout).orElseThrow();
         String nobody = UUID.randomUUID().toString().replace("-", "");
         Footprint before = Footprint.of(organization.id);
-        String notice = bank.returnPaid(participant, List.of(
-                new BankMessages.Returned(rejected.instructionId(), rejected.endToEndId(), rejected.amount(),
-                        "AC04"),
-                new BankMessages.Returned("9-9", nobody, 123_400, "AC04")));
+        String notice = bank.returnPaid(
+                participant,
+                List.of(
+                        new BankMessages.Returned(
+                                rejected.instructionId(), rejected.endToEndId(), rejected.amount(), "AC04"),
+                        new BankMessages.Returned("9-9", nobody, 123_400, "AC04")));
         Jobs.exchangeWithTheBank();
         assertThat(Footprint.of(organization.id)).as("neither moved money").isEqualTo(before);
         Api.Reply detail = api.get("/api/v1/payouts/" + payout).expect(200);
         assertThat(detail.string("/status")).isEqualTo("rejected");
         List<String> answers = new ArrayList<>();
         for (JsonNode answer : detail.at("/bankAnswers")) {
-            answers.add(answer.get("answer").asString() + " " + answer.get("outcome").asString());
+            answers.add(answer.get("answer").asString() + " "
+                    + answer.get("outcome").asString());
         }
         assertThat(answers).containsExactly("rejected applied", "returned contradictory");
         assertThat(unknownAnswer(organization.id, notice, nobody)).contains("unknown");
@@ -782,12 +877,16 @@ class PaymentAndPayoutAnswersTest {
         String participant = participantOf(organization);
         UUID batch = closeBatch(api);
         Jobs.exchangeWithTheBank();
-        assertThat(batchOf(api, batch).get("statusQueries").asInt()).as("not asked so soon").isZero();
+        assertThat(batchOf(api, batch).get("statusQueries").asInt())
+                .as("not asked so soon")
+                .isZero();
         Footprint sent = Footprint.of(organization.id);
         TestApplication.CLOCK.advance(Duration.ofMinutes(2));
         Jobs.exchangeWithTheBank();
         JsonNode asked = batchOf(api, batch);
-        assertThat(asked.get("statusQueries").asInt()).as("the worker asked the bank once").isEqualTo(1);
+        assertThat(asked.get("statusQueries").asInt())
+                .as("the worker asked the bank once")
+                .isEqualTo(1);
         assertThat(asked.get("status").asString()).isEqualTo("sent");
         assertThat(payoutStatus(api, payout)).isEqualTo("sent");
         assertThat(Footprint.of(organization.id)).isEqualTo(sent);
@@ -818,13 +917,15 @@ class PaymentAndPayoutAnswersTest {
         UUID newest = payout(api, second, secondDestination, 180_000);
         String list = "/api/v1/payouts";
         assertThat(listed(api, list + "?walletId=" + first.id())).containsExactly(cancelled, older, oldest);
-        assertThat(listed(api, list + "?walletId=" + first.id() + "&status=batched")).containsExactly(older, oldest);
+        assertThat(listed(api, list + "?walletId=" + first.id() + "&status=batched"))
+                .containsExactly(older, oldest);
         assertThat(listed(api, list + "?status=cancelled")).containsExactly(cancelled);
         assertThat(listed(api, list + "?status=requested")).containsExactly(newest);
         assertThat(listed(api, list + "?batchId=" + batch)).containsExactly(older, oldest);
         assertThat(listed(api, list + "?from=" + boundary)).containsExactly(newest, cancelled);
         assertThat(listed(api, list + "?to=" + boundary)).containsExactly(older, oldest);
-        assertThat(listed(api, list + "?from=" + boundary + "&walletId=" + second.id())).containsExactly(newest);
+        assertThat(listed(api, list + "?from=" + boundary + "&walletId=" + second.id()))
+                .containsExactly(newest);
         assertThat(everyPage(api, list)).containsExactly(newest, cancelled, older, oldest);
         refusesWrongParameters(api, list);
         // Nothing of the organization is left in transit: what waits is cancelled, what was batched is paid.
@@ -855,7 +956,9 @@ class PaymentAndPayoutAnswersTest {
         assertThat(answerLost.string("/status")).isEqualTo("pending");
         assertThat(api.get("/api/v1/payments/" + payment).expect(200).number("/refundPendingAmount"))
                 .isEqualTo(120_000);
-        assertThat(rail.returnsOf(participant)).as("only the second reached the rail").hasSize(1);
+        assertThat(rail.returnsOf(participant))
+                .as("only the second reached the rail")
+                .hasSize(1);
         TestApplication.CLOCK.advance(Duration.ofMinutes(1));
         Jobs.resolvePendingRefunds();
         for (Api.Reply refund : List.of(neverReceived, answerLost)) {
@@ -864,7 +967,9 @@ class PaymentAndPayoutAnswersTest {
             assertThat(resolved.string("/entryId")).isNotNull();
         }
         assertThat(sentReturns(participant)).as("the first one sent twice").hasSize(3);
-        assertThat(new HashSet<>(sentReturns(participant))).as("as the same message").hasSize(2);
+        assertThat(new HashSet<>(sentReturns(participant)))
+                .as("as the same message")
+                .hasSize(2);
         assertThat(rail.returnsOf(participant)).as("each reached the rail once").hasSize(2);
         Api.Reply refunded = api.get("/api/v1/payments/" + payment).expect(200);
         assertThat(refunded.string("/status")).isEqualTo("completed");
@@ -885,20 +990,28 @@ class PaymentAndPayoutAnswersTest {
     /** The organization's participant of the rail, once it is enrolled. */
     private static String participantOf(TestOrg organization) {
         String participant = TestApplication.bean(TestRail.class).participantOf(organization.id);
-        assertThat(participant).as("the organization is a participant of the rail").isNotNull();
+        assertThat(participant)
+                .as("the organization is a participant of the rail")
+                .isNotNull();
         return participant;
     }
 
     /** A Colombian mobile number no other test has: the rail's directory is shared by the whole run. */
     private static String mobileNumber() {
-        return "3" + String.format(Locale.ROOT, "%09d",
-                Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L));
+        return "3"
+                + String.format(
+                        Locale.ROOT,
+                        "%09d",
+                        Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L));
     }
 
     /** A CC number of ten digits, different for each holder: documents are unique within an organization. */
     private static String documentNumber() {
-        return "1" + String.format(Locale.ROOT, "%09d",
-                Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L));
+        return "1"
+                + String.format(
+                        Locale.ROOT,
+                        "%09d",
+                        Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L));
     }
 
     /** Moves the clock past this millisecond: the next time-ordered identifier sorts after the last one. */
@@ -956,9 +1069,11 @@ class PaymentAndPayoutAnswersTest {
     /** A new wallet in US dollars, a currency the ledger supports and the rail and the bank do not. */
     private static UUID dollarWallet(Api api) {
         String reference = "CUS-" + UUID.randomUUID().toString().substring(0, 12);
-        Map<String, Object> holder = Map.of("kind", "customer", "externalReference", reference,
-                "name", "Synthetic holder " + reference);
-        return api.post("/api/v1/wallets", Map.of("holder", holder, "currency", "USD")).expect(201).id();
+        Map<String, Object> holder =
+                Map.of("kind", "customer", "externalReference", reference, "name", "Synthetic holder " + reference);
+        return api.post("/api/v1/wallets", Map.of("holder", holder, "currency", "USD"))
+                .expect(201)
+                .id();
     }
 
     /** The ledger's answer to the transfer the rail delivers: ACCP, or RJCT with its reason. */
@@ -972,7 +1087,8 @@ class PaymentAndPayoutAnswersTest {
 
     /** How many payments of the organization carry the rail's transaction. */
     private static long paymentsOf(UUID organizationId, TestRailDesk.Transfer transfer) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT count(*) FROM payments.incoming_payments
                         WHERE organization_id = :org AND rail_transaction_id = :tx""")
                 .param("org", organizationId)
@@ -983,19 +1099,25 @@ class PaymentAndPayoutAnswersTest {
 
     /** How many times the ledger made this very call to the rail. */
     private static long railCalls(String call) {
-        return TestApplication.bean(TestRail.class).calls().stream().filter(call::equals).count();
+        return TestApplication.bean(TestRail.class).calls().stream()
+                .filter(call::equals)
+                .count();
     }
 
     /** Every return and refund the participant sent the rail, in order, each as its call with its message. */
     private static List<String> sentReturns(String participant) {
         String prefix = "return " + participant + " ";
-        return TestApplication.bean(TestRail.class).calls().stream().filter(call -> call.startsWith(prefix))
+        return TestApplication.bean(TestRail.class).calls().stream()
+                .filter(call -> call.startsWith(prefix))
                 .toList();
     }
 
     private static Api.Reply refund(Api api, UUID payment, long amount, String reason) {
-        return api.post("/api/v1/payments/" + payment + "/refunds", Map.of("amount", amount, "reason", reason),
-                Keys.fresh()).expect(201);
+        return api.post(
+                        "/api/v1/payments/" + payment + "/refunds",
+                        Map.of("amount", amount, "reason", reason),
+                        Keys.fresh())
+                .expect(201);
     }
 
     private static String refundOf(UUID payment, UUID refund) {
@@ -1005,7 +1127,10 @@ class PaymentAndPayoutAnswersTest {
     /** A wallet whose holder has an identity document of its own, with that much money in it (none when zero). */
     private static TestOrg.Wallet payee(TestOrg organization, String kind, long funds) {
         TestOrg.Wallet wallet = organization.wallet(kind);
-        organization.api().put(documentOf(wallet), Map.of("type", "cc", "number", documentNumber())).expect(200);
+        organization
+                .api()
+                .put(documentOf(wallet), Map.of("type", "cc", "number", documentNumber()))
+                .expect(200);
         if (funds > 0) {
             organization.fund(wallet, funds);
         }
@@ -1018,22 +1143,30 @@ class PaymentAndPayoutAnswersTest {
 
     /** A new savings account of a bank of the bank's directory, as a destination of the wallet. */
     private static UUID destination(Api api, TestOrg.Wallet wallet, String bankCode, String accountNumber) {
-        return api.post(destinationsOf(wallet), Map.of("bankCode", bankCode, "accountType", "savings",
-                "accountNumber", accountNumber), Keys.fresh()).expect(201).id();
+        return api.post(
+                        destinationsOf(wallet),
+                        Map.of("bankCode", bankCode, "accountType", "savings", "accountNumber", accountNumber),
+                        Keys.fresh())
+                .expect(201)
+                .id();
     }
 
     /** The wallet's destinations, each with its status. */
     private static Map<UUID, String> destinationStatuses(Api api, TestOrg.Wallet wallet) {
         Map<UUID, String> statuses = new HashMap<>();
         for (JsonNode destination : api.get(destinationsOf(wallet)).expect(200).at("/items")) {
-            statuses.put(UUID.fromString(destination.get("id").asString()), destination.get("status").asString());
+            statuses.put(
+                    UUID.fromString(destination.get("id").asString()),
+                    destination.get("status").asString());
         }
         return statuses;
     }
 
     private static Api.Reply requestPayout(Api api, UUID walletId, UUID destinationId, long amount) {
-        return api.post("/api/v1/payouts", Map.of("walletId", walletId, "destinationId", destinationId,
-                "amount", amount), Keys.fresh());
+        return api.post(
+                "/api/v1/payouts",
+                Map.of("walletId", walletId, "destinationId", destinationId, "amount", amount),
+                Keys.fresh());
     }
 
     private static UUID payout(Api api, TestOrg.Wallet wallet, UUID destination, long amount) {
@@ -1046,7 +1179,8 @@ class PaymentAndPayoutAnswersTest {
 
     /** Closes a batch now with what the organization requested so far; answers the batch. */
     private static UUID closeBatch(Api api) {
-        return UUID.fromString(api.post("/api/v1/payouts/batches", null).expect(201).string("/items/0/id"));
+        return UUID.fromString(
+                api.post("/api/v1/payouts/batches", null).expect(201).string("/items/0/id"));
     }
 
     private static JsonNode batchOf(Api api, UUID batch) {
@@ -1054,7 +1188,8 @@ class PaymentAndPayoutAnswersTest {
     }
 
     private static long settlementsOf(UUID payout) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT count(*) FROM ledger.entries
                         WHERE kind = 'payout_settlement' AND origin_id = :payout""")
                 .param("payout", payout)
@@ -1064,7 +1199,8 @@ class PaymentAndPayoutAnswersTest {
 
     /** How the ledger kept a file it took from the bank's outbox: applied, repeated or unreadable. */
     private static Optional<String> bankFileStatus(UUID organizationId, String bankFileId) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT status FROM payouts.bank_files
                         WHERE organization_id = :org AND bank_file_id = :file""")
                 .param("org", organizationId)
@@ -1075,7 +1211,8 @@ class PaymentAndPayoutAnswersTest {
 
     /** What the ledger recorded of a transaction of a bank's file that names no payout of the organization. */
     private static Optional<String> unknownAnswer(UUID organizationId, String bankFileId, String endToEndId) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT a.outcome FROM payouts.bank_answers a JOIN payouts.bank_files f ON f.id = a.file_id
                         WHERE f.organization_id = :org AND f.bank_file_id = :file AND a.end_to_end_id = :endToEnd
                             AND a.payout_id IS NULL""")
@@ -1103,7 +1240,8 @@ class PaymentAndPayoutAnswersTest {
         List<UUID> found = new ArrayList<>();
         String cursor = null;
         do {
-            Api.Reply page = api.get(list + "?limit=1" + (cursor == null ? "" : "&cursor=" + cursor)).expect(200);
+            Api.Reply page = api.get(list + "?limit=1" + (cursor == null ? "" : "&cursor=" + cursor))
+                    .expect(200);
             assertThat(page.at("/items").size()).as("one item a page").isEqualTo(1);
             found.addAll(ids(page));
             cursor = page.string("/nextCursor");
@@ -1120,8 +1258,7 @@ class PaymentAndPayoutAnswersTest {
         wrong.put("to", "tomorrow");
         wrong.put("limit", "201");
         wrong.forEach((parameter, value) -> {
-            Api.Reply refused = expectProblem(api.get(list + "?" + parameter + "=" + value), 400,
-                    "invalid-parameter");
+            Api.Reply refused = expectProblem(api.get(list + "?" + parameter + "=" + value), 400, "invalid-parameter");
             assertThat(refused.string("/parameter")).isEqualTo(parameter);
         });
     }

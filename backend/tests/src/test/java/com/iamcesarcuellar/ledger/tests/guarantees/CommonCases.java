@@ -18,6 +18,7 @@ final class CommonCases {
     private static final String TWENTY_ONE = "(SELECT jsonb_agg(n) FROM generate_series(1, 21) n)";
     /** An event of version 7 that no row has. */
     private static final String UNPUBLISHED = "'019b0000-0000-7000-8000-0000000e0001'";
+
     private static final String UNPUBLISHED_EVENT = "event_id = " + UNPUBLISHED;
     /** The event a stopped lane names. */
     private static final String LANE_EVENT = "'019b0000-0000-7000-8000-0000000e0002'";
@@ -26,8 +27,7 @@ final class CommonCases {
     /** An identifier whose version digit says 7 but whose variant is not RFC 9562's, so it has no version. */
     private static final String OTHER_VARIANT = "'019b0000-0000-7000-0000-000000000001'";
 
-    private CommonCases() {
-    }
+    private CommonCases() {}
 
     static List<Case> cases() {
         return List.of(
@@ -35,19 +35,20 @@ final class CommonCases {
                         .update("common.consumer_lag", CONSUMER, "committed_offset = -1"),
                 Case.violates("common.consumer_lag.consumer_lag_offsets", "an end offset below zero")
                         .update("common.consumer_lag", CONSUMER, "end_offset = -1"),
-
                 Case.violates("common.event_coverage.event_coverage_topic_format", "a topic in capitals")
                         .copy("common.event_coverage", COVERAGE, "topic", "'Ledger.Holds.v1'"),
                 Case.violates("common.event_coverage.event_coverage_topic_format", "a topic with no version")
                         .copy("common.event_coverage", COVERAGE, "topic", "'ledger.holds'"),
                 Case.violates("common.event_coverage.event_coverage_insert_only", "a coverage moved")
-                        .update("common.event_coverage", COVERAGE, "since = since - interval '1 day'").state("23001"),
+                        .update("common.event_coverage", COVERAGE, "since = since - interval '1 day'")
+                        .state("23001"),
                 Case.violates("common.event_coverage.event_coverage_insert_only", "a coverage deleted")
-                        .delete("common.event_coverage", COVERAGE).state("23001"),
+                        .delete("common.event_coverage", COVERAGE)
+                        .state("23001"),
                 Case.violates("common.event_coverage.event_coverage_no_truncate", "the coverage truncated")
-                        .truncate("common.event_coverage").state("23001")
+                        .truncate("common.event_coverage")
+                        .state("23001")
                         .saying("common.event_coverage is never truncated"),
-
                 Case.violates("common.idempotency_keys.idempotency_keys_expire_after_creation", "expiring when made")
                         .update("common.idempotency_keys", KEY, "expires_at = created_at"),
                 Case.violates("common.idempotency_keys.idempotency_keys_fingerprint_sha256", "a hash of one byte")
@@ -57,14 +58,33 @@ final class CommonCases {
                 Case.violates("common.idempotency_keys.idempotency_keys_key_format", "a key with spaces")
                         .update("common.idempotency_keys", KEY, "idempotency_key = 'test key 0001'"),
                 Case.violates("common.idempotency_keys.idempotency_keys_completed", "a key committed with no answer")
-                        .copy("common.idempotency_keys", KEY, "idempotency_key", "'claimed-' || idempotency_key",
-                                "status_code", "NULL", "location", "NULL", "body", "NULL")
+                        .copy(
+                                "common.idempotency_keys",
+                                KEY,
+                                "idempotency_key",
+                                "'claimed-' || idempotency_key",
+                                "status_code",
+                                "NULL",
+                                "location",
+                                "NULL",
+                                "body",
+                                "NULL")
                         .deferred(),
                 Case.violates("common.idempotency_keys.idempotency_keys_completed", "a key's answer emptied")
-                        .update("common.idempotency_keys", KEY, "status_code = NULL").deferred(),
+                        .update("common.idempotency_keys", KEY, "status_code = NULL")
+                        .deferred(),
                 Case.accepts("common.idempotency_keys.idempotency_keys_completed", "a key claimed, then answered")
-                        .copy("common.idempotency_keys", KEY, "idempotency_key", "'claimed-' || idempotency_key",
-                                "status_code", "NULL", "location", "NULL", "body", "NULL")
+                        .copy(
+                                "common.idempotency_keys",
+                                KEY,
+                                "idempotency_key",
+                                "'claimed-' || idempotency_key",
+                                "status_code",
+                                "NULL",
+                                "location",
+                                "NULL",
+                                "body",
+                                "NULL")
                         .update("common.idempotency_keys", KEY + " AND status_code IS NULL", "status_code = 201")
                         .deferred(),
                 Case.violates("common.idempotency_keys.idempotency_keys_only_successes", "a conflict kept")
@@ -73,12 +93,10 @@ final class CommonCases {
                         .update("common.idempotency_keys", KEY, "status_code = 302"),
                 Case.violates("common.idempotency_keys.idempotency_keys_scope_kind_known", "an unknown kind of scope")
                         .update("common.idempotency_keys", KEY, "scope_kind = 'team'"),
-
                 Case.violates("common.inbox.inbox_consumer_format", "a consumer in capitals")
                         .update("common.inbox", CONSUMER, "consumer = 'Movements-Projection'"),
                 Case.violates("common.inbox.inbox_consumer_format", "a consumer with an underscore")
                         .update("common.inbox", CONSUMER, "consumer = 'movements_projection'"),
-
                 Case.violates("common.invariant_evaluations.invariant_evaluations_last", "a start with no end")
                         .update("common.invariant_evaluations", ORG, "finished_at = NULL"),
                 Case.violates("common.invariant_evaluations.invariant_evaluations_last", "an end before the start")
@@ -93,7 +111,6 @@ final class CommonCases {
                         .update("common.invariant_evaluations", ORG, "trigger = 'cron'"),
                 Case.violates("common.invariant_evaluations.invariant_evaluations_trigger_known", "running on cron")
                         .update("common.invariant_evaluations", ORG, "running_since = now(), running_trigger = 'cron'"),
-
                 Case.violates("common.invariant_failures.invariant_failures_evaluations", "no evaluation")
                         .update("common.invariant_failures", RECOVERED, "evaluations = 0"),
                 Case.violates("common.invariant_failures.invariant_failures_examples", "twenty-one examples")
@@ -101,18 +118,23 @@ final class CommonCases {
                 Case.violates("common.invariant_failures.invariant_failures_figures", "figures in an array")
                         .update("common.invariant_failures", RECOVERED, "first_figures = '[]'"),
                 Case.violates("common.invariant_failures.invariant_failures_in_order", "last seen before it began")
-                        .update("common.invariant_failures", RECOVERED,
+                        .update(
+                                "common.invariant_failures",
+                                RECOVERED,
                                 "last_seen_at = failing_since - interval '1 second'"),
                 Case.violates("common.invariant_failures.invariant_failures_in_order", "recovered before last seen")
-                        .update("common.invariant_failures", RECOVERED,
+                        .update(
+                                "common.invariant_failures",
+                                RECOVERED,
                                 "recovered_at = last_seen_at - interval '1 second'"),
                 Case.violates("common.invariant_failures.invariant_failures_invariant_format", "a rule in capitals")
                         .update("common.invariant_failures", RECOVERED, "invariant = 'Entries-Balance'"),
                 Case.violates("common.invariant_failures.invariant_failures_since_is_id_time", "a start moved")
-                        .update("common.invariant_failures", RECOVERED,
+                        .update(
+                                "common.invariant_failures",
+                                RECOVERED,
                                 "failing_since = failing_since - interval '1 second'"),
-                Case.violates("common.invariant_failures.invariant_failures_since_is_id_time",
-                        "a version 4 identifier")
+                Case.violates("common.invariant_failures.invariant_failures_since_is_id_time", "a version 4 identifier")
                         .copy("common.invariant_failures", RECOVERED, "id", VERSION_4),
                 Case.violates("common.invariant_failures.invariant_failures_one_open", "two open failures of one rule")
                         .copy("common.invariant_failures", RECOVERED, "id", NEW_ID, "recovered_at", "NULL")
@@ -120,7 +142,8 @@ final class CommonCases {
                 Case.accepts("common.invariant_failures.invariant_failures_one_open", "open again after a recovery")
                         .copy("common.invariant_failures", RECOVERED, "id", NEW_ID, "recovered_at", "NULL"),
                 Case.violates("common.invariant_failures.invariant_failures_kept", "a failure deleted")
-                        .delete("common.invariant_failures", RECOVERED).state("23001"),
+                        .delete("common.invariant_failures", RECOVERED)
+                        .state("23001"),
                 Case.violates("common.invariant_failures.invariant_failures_kept", "a recovered failure changed")
                         .update("common.invariant_failures", RECOVERED, "last_figures = '{\"entries\": 1}'")
                         .state("23001"),
@@ -129,24 +152,42 @@ final class CommonCases {
                         .update("common.invariant_failures", OPEN, "first_figures = '{\"entries\": 1}'")
                         .state("23001"),
                 Case.violates("common.invariant_failures.invariant_failures_kept", "an open failure seen earlier")
-                        .copy("common.invariant_failures", RECOVERED, "id", NEW_ID, "recovered_at", "NULL",
-                                "last_seen_at", "last_seen_at + interval '1 hour'")
+                        .copy(
+                                "common.invariant_failures",
+                                RECOVERED,
+                                "id",
+                                NEW_ID,
+                                "recovered_at",
+                                "NULL",
+                                "last_seen_at",
+                                "last_seen_at + interval '1 hour'")
                         .update("common.invariant_failures", OPEN, "last_seen_at = last_seen_at - interval '1 minute'")
                         .state("23001"),
                 Case.violates("common.invariant_failures.invariant_failures_kept", "an open failure counted down")
-                        .copy("common.invariant_failures", RECOVERED, "id", NEW_ID, "recovered_at", "NULL",
-                                "evaluations", "5")
-                        .update("common.invariant_failures", OPEN, "evaluations = 4").state("23001"),
+                        .copy(
+                                "common.invariant_failures",
+                                RECOVERED,
+                                "id",
+                                NEW_ID,
+                                "recovered_at",
+                                "NULL",
+                                "evaluations",
+                                "5")
+                        .update("common.invariant_failures", OPEN, "evaluations = 4")
+                        .state("23001"),
                 Case.accepts("common.invariant_failures.invariant_failures_kept", "seen again, then recovered")
                         .copy("common.invariant_failures", RECOVERED, "id", NEW_ID, "recovered_at", "NULL")
-                        .update("common.invariant_failures", OPEN, "evaluations = evaluations + 1, "
-                                + "last_seen_at = last_seen_at + interval '1 minute', "
-                                + "last_figures = '{\"entries\": 2}', "
-                                + "recovered_at = last_seen_at + interval '2 minutes'"),
+                        .update(
+                                "common.invariant_failures",
+                                OPEN,
+                                "evaluations = evaluations + 1, "
+                                        + "last_seen_at = last_seen_at + interval '1 minute', "
+                                        + "last_figures = '{\"entries\": 2}', "
+                                        + "recovered_at = last_seen_at + interval '2 minutes'"),
                 Case.violates("common.invariant_failures.invariant_failures_no_truncate", "the failures truncated")
-                        .truncate("common.invariant_failures").state("23001")
+                        .truncate("common.invariant_failures")
+                        .state("23001")
                         .saying("common.invariant_failures is never truncated"),
-
                 Case.violates("common.invariant_results.invariant_results_examples", "examples of a rule that holds")
                         .update("common.invariant_results", RESULT, "examples = '[\"synthetic\"]'"),
                 Case.violates("common.invariant_results.invariant_results_examples", "a failure's 21 examples")
@@ -167,7 +208,6 @@ final class CommonCases {
                         .update("common.invariant_results", RESULT, "status = 'unknown'"),
                 Case.violates("common.invariant_results.invariant_results_trigger_known", "an unknown trigger")
                         .update("common.invariant_results", RESULT, "trigger = 'cron'"),
-
                 Case.violates("common.job_status.job_status_details", "details in an array")
                         .update("common.job_status", JOB, "details = '[]'"),
                 Case.violates("common.job_status.job_status_failure", "a failure with no class")
@@ -182,7 +222,6 @@ final class CommonCases {
                         .update("common.job_status", JOB, "pending = -1"),
                 Case.violates("common.job_status.job_status_pending", "an oldest pending with nothing pending")
                         .update("common.job_status", JOB, "oldest_pending_at = now()"),
-
                 Case.violates("common.outbox.outbox_event_id_is_v7", "an event identifier of version 4")
                         .update("common.outbox", PUBLISHED, "event_id = gen_random_uuid()"),
                 Case.violates("common.outbox.outbox_event_id_is_v7", "an event identifier of another variant")
@@ -210,7 +249,8 @@ final class CommonCases {
                         .copy("common.outbox", PUBLISHED),
                 Case.violates("common.outbox.outbox_insert_only", "an event deleted before it was published")
                         .copy("common.outbox", PUBLISHED, "event_id", UNPUBLISHED, "published_at", "NULL")
-                        .delete("common.outbox", UNPUBLISHED_EVENT).state("23001"),
+                        .delete("common.outbox", UNPUBLISHED_EVENT)
+                        .state("23001"),
                 Case.violates("common.outbox.outbox_insert_only", "a published mark set again")
                         .update("common.outbox", PUBLISHED, "published_at = published_at + interval '1 second'")
                         .state("23001"),
@@ -223,26 +263,43 @@ final class CommonCases {
                         .update("common.outbox", UNPUBLISHED_EVENT, "published_at = occurred_at")
                         .delete("common.outbox", UNPUBLISHED_EVENT),
                 Case.violates("common.outbox.outbox_no_truncate", "the outbox truncated")
-                        .truncate("common.outbox").state("23001").saying("common.outbox is never truncated"),
-
+                        .truncate("common.outbox")
+                        .state("23001")
+                        .saying("common.outbox is never truncated"),
                 Case.violates("common.outbox_lanes.outbox_lanes_stopped", "a lane stopped by no event")
                         .update("common.outbox_lanes", "lane = 3", "stopped_at = now(), stopped_reason = 'refused'"),
                 Case.violates("common.outbox_lanes.outbox_lanes_stopped", "a lane stopped with no reason")
-                        .update("common.outbox_lanes", "lane = 3", "stopped_at = now(), stopped_by_event = " + LANE_EVENT),
+                        .update(
+                                "common.outbox_lanes",
+                                "lane = 3",
+                                "stopped_at = now(), stopped_by_event = " + LANE_EVENT),
                 Case.accepts("common.outbox_lanes.outbox_lanes_stopped", "a lane stopped, then cleared")
-                        .update("common.outbox_lanes", "lane = 3", "stopped_at = now(), stopped_by_event = "
-                                + LANE_EVENT + ", stopped_reason = 'RecordTooLargeException: too large'")
-                        .update("common.outbox_lanes", "lane = 3",
+                        .update(
+                                "common.outbox_lanes",
+                                "lane = 3",
+                                "stopped_at = now(), stopped_by_event = " + LANE_EVENT
+                                        + ", stopped_reason = 'RecordTooLargeException: too large'")
+                        .update(
+                                "common.outbox_lanes",
+                                "lane = 3",
                                 "stopped_at = NULL, stopped_by_event = NULL, stopped_reason = NULL"),
                 Case.violates("common.outbox_lanes.outbox_lanes_stopped_reason_length", "an empty reason")
-                        .update("common.outbox_lanes", "lane = 3", "stopped_at = now(), stopped_by_event = "
-                                + LANE_EVENT + ", stopped_reason = ''"),
+                        .update(
+                                "common.outbox_lanes",
+                                "lane = 3",
+                                "stopped_at = now(), stopped_by_event = " + LANE_EVENT + ", stopped_reason = ''"),
                 Case.violates("common.outbox_lanes.outbox_lanes_stopped_reason_length", "a reason of 501 characters")
-                        .update("common.outbox_lanes", "lane = 3", "stopped_at = now(), stopped_by_event = "
-                                + LANE_EVENT + ", stopped_reason = repeat('r', 501)"),
+                        .update(
+                                "common.outbox_lanes",
+                                "lane = 3",
+                                "stopped_at = now(), stopped_by_event = " + LANE_EVENT
+                                        + ", stopped_reason = repeat('r', 501)"),
                 Case.accepts("common.outbox_lanes.outbox_lanes_stopped_reason_length", "a reason of 500 characters")
-                        .update("common.outbox_lanes", "lane = 3", "stopped_at = now(), stopped_by_event = "
-                                + LANE_EVENT + ", stopped_reason = repeat('r', 500)"),
+                        .update(
+                                "common.outbox_lanes",
+                                "lane = 3",
+                                "stopped_at = now(), stopped_by_event = " + LANE_EVENT
+                                        + ", stopped_reason = repeat('r', 500)"),
                 Case.violates("common.outbox_lanes.outbox_lanes_range", "a ninth lane")
                         .update("common.outbox_lanes", "lane = 7", "lane = 8"),
                 Case.violates("common.outbox_lanes.outbox_lanes_range", "a lane below zero")
@@ -252,7 +309,6 @@ final class CommonCases {
                         .copy("common.outbox_lanes", "lane = 1", "lane", "0")
                         .delete("common.outbox_lanes", "lane = 7")
                         .copy("common.outbox_lanes", "lane = 1", "lane", "7"),
-
                 Case.violates("common.outbox_sent.outbox_sent_range", "a ninth lane")
                         .update("common.outbox_sent", "lane = 0", "lane = 8"),
                 Case.violates("common.outbox_sent.outbox_sent_range", "a lane below zero")

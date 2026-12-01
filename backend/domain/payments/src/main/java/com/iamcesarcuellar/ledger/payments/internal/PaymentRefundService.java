@@ -59,8 +59,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class PaymentRefundService {
 
     /** A refund written pending, and what the rail needs to settle it. */
-    public record PreparedRefund(PaymentRefund refund, String participantId, ReturnOrder order) {
-    }
+    public record PreparedRefund(PaymentRefund refund, String participantId, ReturnOrder order) {}
 
     private final PaymentRepository payments;
     private final RefundRepository refunds;
@@ -76,10 +75,20 @@ public class PaymentRefundService {
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public PaymentRefundService(PaymentRepository payments, RefundRepository refunds, ReturnRepository returns,
-            ParticipantService participants, SystemAccounts systemAccounts, Holds holds, InstantPaymentRail rail,
-            PaymentsMetrics metrics, PaymentEvents events, PaymentsProperties properties, ObservationRegistry observations,
-            PlatformTransactionManager transactionManager, Clock clock) {
+    public PaymentRefundService(
+            PaymentRepository payments,
+            RefundRepository refunds,
+            ReturnRepository returns,
+            ParticipantService participants,
+            SystemAccounts systemAccounts,
+            Holds holds,
+            InstantPaymentRail rail,
+            PaymentsMetrics metrics,
+            PaymentEvents events,
+            PaymentsProperties properties,
+            ObservationRegistry observations,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.payments = payments;
         this.refunds = refunds;
         this.returns = returns;
@@ -99,12 +108,13 @@ public class PaymentRefundService {
      * Step 1: writes the refund pending, or finds the one a retry of the same request wrote. Refused when the payment
      * is not completed, was returned or has a return pending, or when its refunds would add up to more than its amount.
      */
-    public PreparedRefund prepare(ActiveOrganization active, UUID paymentId, long amount, RefundReason reason,
-            String requestKey) {
+    public PreparedRefund prepare(
+            ActiveOrganization active, UUID paymentId, long amount, RefundReason reason, String requestKey) {
         active.require(Permission.PAYMENTS_REFUND);
         UUID organizationId = active.organizationId();
         return transactions.execute(status -> {
-            IncomingPayment payment = payments.lock(organizationId, paymentId).orElseThrow(PaymentsProblems::paymentNotFound);
+            IncomingPayment payment =
+                    payments.lock(organizationId, paymentId).orElseThrow(PaymentsProblems::paymentNotFound);
             if (requestKey != null) {
                 Optional<PaymentRefund> retried = refunds.byRequestKey(paymentId, requestKey);
                 if (retried.isPresent()) {
@@ -119,20 +129,43 @@ public class PaymentRefundService {
             }
             Optional<PaymentReturn> live = returns.live(paymentId);
             if (live.isPresent() && live.get().status() == ReturnStatus.PENDING) {
-                throw PaymentsProblems.paymentNotRefundable(paymentId, PaymentsProblems.NotRefundable.RETURN_IN_PROGRESS);
+                throw PaymentsProblems.paymentNotRefundable(
+                        paymentId, PaymentsProblems.NotRefundable.RETURN_IN_PROGRESS);
             }
-            long refundable = payment.amount() - refunds.totals(List.of(paymentId))
-                    .getOrDefault(paymentId, RefundRepository.Totals.NONE).live();
+            long refundable = payment.amount()
+                    - refunds.totals(List.of(paymentId))
+                            .getOrDefault(paymentId, RefundRepository.Totals.NONE)
+                            .live();
             if (amount > refundable) {
                 throw PaymentsProblems.refundExceedsPayment(paymentId, refundable);
             }
             Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
             UUID refundId = Ids.newId(now);
-            Hold hold = holds.place(new NewHold(organizationId, payment.accountId(), amount, "COP", properties.returnHold(),
-                    "Refund of the incoming payment from " + shorten(payment.debtorName()), active.actorId(),
+            Hold hold = holds.place(new NewHold(
+                    organizationId,
+                    payment.accountId(),
+                    amount,
+                    "COP",
+                    properties.returnHold(),
+                    "Refund of the incoming payment from " + shorten(payment.debtorName()),
+                    active.actorId(),
                     new Origin(Origin.PAYMENT_REFUND, refundId)));
-            PaymentRefund created = new PaymentRefund(refundId, organizationId, paymentId, amount, "COP", reason,
-                    RefundStatus.PENDING, null, messageId(), requestKey, active.actorId(), now, null, hold.id(), null);
+            PaymentRefund created = new PaymentRefund(
+                    refundId,
+                    organizationId,
+                    paymentId,
+                    amount,
+                    "COP",
+                    reason,
+                    RefundStatus.PENDING,
+                    null,
+                    messageId(),
+                    requestKey,
+                    active.actorId(),
+                    now,
+                    null,
+                    hold.id(),
+                    null);
             refunds.insert(created);
             events.refundChanged(created, payment);
             metrics.refundRequested();
@@ -156,7 +189,8 @@ public class PaymentRefundService {
         // Which payment it refunds never changes, so it is read without a lock; then the payment's row is locked before
         // the refund's (ADR 66).
         PaymentRefund found = refunds.find(refundId).orElseThrow();
-        IncomingPayment payment = payments.lock(organizationId, found.paymentId()).orElseThrow();
+        IncomingPayment payment =
+                payments.lock(organizationId, found.paymentId()).orElseThrow();
         PaymentRefund pending = refunds.lock(refundId).orElseThrow();
         if (pending.status() != RefundStatus.PENDING) {
             return;
@@ -166,13 +200,19 @@ public class PaymentRefundService {
             now = pending.requestedAt();
         }
         if (answer.outcome() == RailAnswer.Outcome.SETTLED) {
-            UUID clearing = systemAccounts.posting(organizationId, AccountPurpose.RAIL_CLEARING, "COP")
+            UUID clearing = systemAccounts
+                    .posting(organizationId, AccountPurpose.RAIL_CLEARING, "COP")
                     .orElseThrow(() -> new IllegalStateException("The chart has no rail clearing account in COP"));
-            Hold captured = holds.capture(new HoldCapture(organizationId, pending.holdId(), null,
+            Hold captured = holds.capture(new HoldCapture(
+                    organizationId,
+                    pending.holdId(),
+                    null,
                     List.of(new HoldDestination(clearing, pending.amount())),
-                    "Incoming payment refunded to " + shorten(payment.debtorName()), Actors.SYSTEM));
+                    "Incoming payment refunded to " + shorten(payment.debtorName()),
+                    Actors.SYSTEM));
             refunds.completed(pending.id(), captured.captureEntryId(), now);
-            events.refundChanged(PaymentEvents.resolved(pending, RefundStatus.COMPLETED, null, captured.captureEntryId(), now),
+            events.refundChanged(
+                    PaymentEvents.resolved(pending, RefundStatus.COMPLETED, null, captured.captureEntryId(), now),
                     payment);
             metrics.refundResolved(RefundStatus.COMPLETED);
         } else {
@@ -195,7 +235,8 @@ public class PaymentRefundService {
     @Transactional(readOnly = true)
     public PaymentRefund detail(UUID organizationId, UUID paymentId, UUID refundId) {
         payments.find(organizationId, paymentId).orElseThrow(PaymentsProblems::paymentNotFound);
-        return refunds.find(refundId).filter(refund -> refund.paymentId().equals(paymentId))
+        return refunds.find(refundId)
+                .filter(refund -> refund.paymentId().equals(paymentId))
                 .orElseThrow(PaymentsProblems::refundNotFound);
     }
 
@@ -204,9 +245,16 @@ public class PaymentRefundService {
      * reason as the return's proprietary reason; the same every time it is sent for this refund.
      */
     public PreparedRefund prepared(IncomingPayment payment, PaymentRefund refund) {
-        String participantId = participants.participantOf(payment.organizationId()).orElseThrow();
-        ReturnOrder order = new ReturnOrder(refund.railMessageId(), refund.id().toString().replace("-", ""),
-                payment.railTransactionId(), payment.railMessageId(), payment.endToEndId(), refund.amount(), refund.currency(),
+        String participantId =
+                participants.participantOf(payment.organizationId()).orElseThrow();
+        ReturnOrder order = new ReturnOrder(
+                refund.railMessageId(),
+                refund.id().toString().replace("-", ""),
+                payment.railTransactionId(),
+                payment.railMessageId(),
+                payment.endToEndId(),
+                refund.amount(),
+                refund.currency(),
                 refund.reason().code());
         return new PreparedRefund(refund, participantId, order);
     }

@@ -24,13 +24,23 @@ import org.springframework.stereotype.Repository;
 public class SettlementRepository {
 
     /** The settlement date in force, how many closes there were, and when the last one was (or the migration). */
-    public record Day(LocalDate settlementDate, int closes, Instant updatedAt) {
-    }
+    public record Day(LocalDate settlementDate, int closes, Instant updatedAt) {}
 
     /** One operation a ledger participant settled: a transfer it received (credit) or a return it sent (debit). */
-    public record Settlement(UUID id, String participantId, String kind, UUID transferId, UUID returnId, String direction,
-            long amount, String currency, String reference, String endToEndId, String originalTransactionId,
-            LocalDate settlementDate, Instant settledAt) {
+    public record Settlement(
+            UUID id,
+            String participantId,
+            String kind,
+            UUID transferId,
+            UUID returnId,
+            String direction,
+            long amount,
+            String currency,
+            String reference,
+            String endToEndId,
+            String originalTransactionId,
+            LocalDate settlementDate,
+            Instant settledAt) {
 
         public boolean isCredit() {
             return "credit".equals(direction);
@@ -38,29 +48,61 @@ public class SettlementRepository {
     }
 
     /** A settlement file, as it was written once. */
-    public record Statement(UUID id, String participantId, int sequence, LocalDate settlementDate, String messageId,
-            Instant periodFrom, Instant periodTo, long openingBalance, long closingBalance, int creditCount, long creditSum,
-            int debitCount, long debitSum, byte[] sha256, int size, Instant createdAt) {
-    }
+    public record Statement(
+            UUID id,
+            String participantId,
+            int sequence,
+            LocalDate settlementDate,
+            String messageId,
+            Instant periodFrom,
+            Instant periodTo,
+            long openingBalance,
+            long closingBalance,
+            int creditCount,
+            long creditSum,
+            int debitCount,
+            long debitSum,
+            byte[] sha256,
+            int size,
+            Instant createdAt) {}
 
     /** One line of a file: a settlement (or its copy), or a phantom with no settlement. */
-    public record StatementLine(int lineNo, UUID settlementId, boolean copy, String kind, String direction, long amount,
-            String reference, String endToEndId, String originalTransactionId, LocalDate settlementDate, Instant settledAt) {
-    }
+    public record StatementLine(
+            int lineNo,
+            UUID settlementId,
+            boolean copy,
+            String kind,
+            String direction,
+            long amount,
+            String reference,
+            String endToEndId,
+            String originalTransactionId,
+            LocalDate settlementDate,
+            Instant settledAt) {}
 
     /** A difference the simulator put in a file, or could not put. */
-    public record Difference(UUID id, UUID statementId, String participantId, String kind, boolean applied, String reference,
-            UUID settlementId, String direction, Long settledAmount, Long fileAmount, Integer lineNo, String note,
-            Instant createdAt) {
-    }
+    public record Difference(
+            UUID id,
+            UUID statementId,
+            String participantId,
+            String kind,
+            boolean applied,
+            String reference,
+            UUID settlementId,
+            String direction,
+            Long settledAmount,
+            Long fileAmount,
+            Integer lineNo,
+            String note,
+            Instant createdAt) {}
 
     /** An entry of a participant's mailbox. */
-    public record MailboxEntry(String participantId, long sequence, UUID statementId, boolean repeated, Instant publishedAt) {
-    }
+    public record MailboxEntry(
+            String participantId, long sequence, UUID statementId, boolean repeated, Instant publishedAt) {}
 
     /** What was asked for a participant's next file: how many lines of each kind of difference. */
-    public record Request(String participantId, int omitted, int phantom, int altered, int duplicate, int late,
-            Instant requestedAt) {
+    public record Request(
+            String participantId, int omitted, int phantom, int altered, int duplicate, int late, Instant requestedAt) {
 
         public static Request none(String participantId) {
             return new Request(participantId, 0, 0, 0, 0, 0, null);
@@ -72,13 +114,17 @@ public class SettlementRepository {
     }
 
     /** A closed day and what its close did. */
-    public record Close(LocalDate settlementDate, LocalDate nextDate, Instant closedAt, int files, int lines,
-            int differences, boolean repeated) {
-    }
+    public record Close(
+            LocalDate settlementDate,
+            LocalDate nextDate,
+            Instant closedAt,
+            int files,
+            int lines,
+            int differences,
+            boolean repeated) {}
 
     /** The mailbox's fault: off, for the next close (next) or on until switched off. */
-    public record Fault(String kind, String mode, Instant updatedAt) {
-    }
+    public record Fault(String kind, String mode, Instant updatedAt) {}
 
     private static final String SETTLEMENT = """
             SELECT id, participant_id, kind, transfer_id, return_id, direction, amount, currency, reference, end_to_end_id,
@@ -86,11 +132,20 @@ public class SettlementRepository {
             FROM rail.settlements
             """;
 
-    private static final RowMapper<Settlement> SETTLEMENT_MAPPER = (rs, row) -> new Settlement(rs.getObject("id", UUID.class),
-            rs.getString("participant_id"), rs.getString("kind"), rs.getObject("transfer_id", UUID.class),
-            rs.getObject("return_id", UUID.class), rs.getString("direction"), rs.getLong("amount"), rs.getString("currency"),
-            rs.getString("reference"), rs.getString("end_to_end_id"), rs.getString("original_transaction_id"),
-            rs.getObject("settlement_date", LocalDate.class), instant(rs, "settled_at"));
+    private static final RowMapper<Settlement> SETTLEMENT_MAPPER = (rs, row) -> new Settlement(
+            rs.getObject("id", UUID.class),
+            rs.getString("participant_id"),
+            rs.getString("kind"),
+            rs.getObject("transfer_id", UUID.class),
+            rs.getObject("return_id", UUID.class),
+            rs.getString("direction"),
+            rs.getLong("amount"),
+            rs.getString("currency"),
+            rs.getString("reference"),
+            rs.getString("end_to_end_id"),
+            rs.getString("original_transaction_id"),
+            rs.getObject("settlement_date", LocalDate.class),
+            instant(rs, "settled_at"));
 
     private static final String STATEMENT = """
             SELECT id, participant_id, sequence, settlement_date, message_id, period_from, period_to, opening_balance,
@@ -99,17 +154,38 @@ public class SettlementRepository {
             FROM rail.statements
             """;
 
-    private static final RowMapper<Statement> STATEMENT_MAPPER = (rs, row) -> new Statement(rs.getObject("id", UUID.class),
-            rs.getString("participant_id"), rs.getInt("sequence"), rs.getObject("settlement_date", LocalDate.class),
-            rs.getString("message_id"), instant(rs, "period_from"), instant(rs, "period_to"), rs.getLong("opening_balance"),
-            rs.getLong("closing_balance"), rs.getInt("credit_count"), rs.getLong("credit_sum"), rs.getInt("debit_count"),
-            rs.getLong("debit_sum"), rs.getBytes("sha256"), rs.getInt("size"), instant(rs, "created_at"));
+    private static final RowMapper<Statement> STATEMENT_MAPPER = (rs, row) -> new Statement(
+            rs.getObject("id", UUID.class),
+            rs.getString("participant_id"),
+            rs.getInt("sequence"),
+            rs.getObject("settlement_date", LocalDate.class),
+            rs.getString("message_id"),
+            instant(rs, "period_from"),
+            instant(rs, "period_to"),
+            rs.getLong("opening_balance"),
+            rs.getLong("closing_balance"),
+            rs.getInt("credit_count"),
+            rs.getLong("credit_sum"),
+            rs.getInt("debit_count"),
+            rs.getLong("debit_sum"),
+            rs.getBytes("sha256"),
+            rs.getInt("size"),
+            instant(rs, "created_at"));
 
-    private static final RowMapper<Difference> DIFFERENCE_MAPPER = (rs, row) -> new Difference(rs.getObject("id", UUID.class),
-            rs.getObject("statement_id", UUID.class), rs.getString("participant_id"), rs.getString("kind"),
-            rs.getBoolean("applied"), rs.getString("reference"), rs.getObject("settlement_id", UUID.class),
-            rs.getString("direction"), nullableLong(rs, "settled_amount"), nullableLong(rs, "file_amount"),
-            (Integer) rs.getObject("line_no"), rs.getString("note"), instant(rs, "created_at"));
+    private static final RowMapper<Difference> DIFFERENCE_MAPPER = (rs, row) -> new Difference(
+            rs.getObject("id", UUID.class),
+            rs.getObject("statement_id", UUID.class),
+            rs.getString("participant_id"),
+            rs.getString("kind"),
+            rs.getBoolean("applied"),
+            rs.getString("reference"),
+            rs.getObject("settlement_id", UUID.class),
+            rs.getString("direction"),
+            nullableLong(rs, "settled_amount"),
+            nullableLong(rs, "file_amount"),
+            (Integer) rs.getObject("line_no"),
+            rs.getString("note"),
+            instant(rs, "created_at"));
 
     private final JdbcClient jdbc;
 
@@ -121,12 +197,16 @@ public class SettlementRepository {
 
     /** The date an operation settling now takes, read under a shared lock that a close waits for. */
     public LocalDate dateForSettling() {
-        return jdbc.sql("SELECT settlement_date FROM rail.settlement_day FOR SHARE").query(LocalDate.class).single();
+        return jdbc.sql("SELECT settlement_date FROM rail.settlement_day FOR SHARE")
+                .query(LocalDate.class)
+                .single();
     }
 
     public Day day() {
         return jdbc.sql("SELECT settlement_date, closes, updated_at FROM rail.settlement_day")
-                .query((rs, row) -> new Day(rs.getObject("settlement_date", LocalDate.class), rs.getInt("closes"),
+                .query((rs, row) -> new Day(
+                        rs.getObject("settlement_date", LocalDate.class),
+                        rs.getInt("closes"),
                         instant(rs, "updated_at")))
                 .single();
     }
@@ -134,7 +214,9 @@ public class SettlementRepository {
     /** The day, locked until the close's transaction ends: every settlement in flight finishes first. */
     Day lockDay() {
         return jdbc.sql("SELECT settlement_date, closes, updated_at FROM rail.settlement_day FOR UPDATE")
-                .query((rs, row) -> new Day(rs.getObject("settlement_date", LocalDate.class), rs.getInt("closes"),
+                .query((rs, row) -> new Day(
+                        rs.getObject("settlement_date", LocalDate.class),
+                        rs.getInt("closes"),
                         instant(rs, "updated_at")))
                 .single();
     }
@@ -166,9 +248,14 @@ public class SettlementRepository {
                         SELECT settlement_date, next_date, closed_at, files, lines, differences, repeated
                         FROM rail.settlement_closes ORDER BY settlement_date DESC LIMIT :limit""")
                 .param("limit", limit)
-                .query((rs, row) -> new Close(rs.getObject("settlement_date", LocalDate.class),
-                        rs.getObject("next_date", LocalDate.class), instant(rs, "closed_at"), rs.getInt("files"),
-                        rs.getInt("lines"), rs.getInt("differences"), rs.getBoolean("repeated")))
+                .query((rs, row) -> new Close(
+                        rs.getObject("settlement_date", LocalDate.class),
+                        rs.getObject("next_date", LocalDate.class),
+                        instant(rs, "closed_at"),
+                        rs.getInt("files"),
+                        rs.getInt("lines"),
+                        rs.getInt("differences"),
+                        rs.getBoolean("repeated")))
                 .list();
     }
 
@@ -240,11 +327,17 @@ public class SettlementRepository {
     }
 
     public Optional<Statement> statement(UUID id) {
-        return jdbc.sql(STATEMENT + "WHERE id = :id").param("id", id).query(STATEMENT_MAPPER).optional();
+        return jdbc.sql(STATEMENT + "WHERE id = :id")
+                .param("id", id)
+                .query(STATEMENT_MAPPER)
+                .optional();
     }
 
     public Optional<byte[]> content(UUID id) {
-        return jdbc.sql("SELECT content FROM rail.statements WHERE id = :id").param("id", id).query(byte[].class).optional();
+        return jdbc.sql("SELECT content FROM rail.statements WHERE id = :id")
+                .param("id", id)
+                .query(byte[].class)
+                .optional();
     }
 
     /** The files of one participant, or of all, newest first. */
@@ -310,10 +403,18 @@ public class SettlementRepository {
                                original_transaction_id, settlement_date, settled_at
                         FROM rail.statement_lines WHERE statement_id = :statement ORDER BY line_no""")
                 .param("statement", statementId)
-                .query((rs, row) -> new StatementLine(rs.getInt("line_no"), rs.getObject("settlement_id", UUID.class),
-                        rs.getBoolean("copy"), rs.getString("kind"), rs.getString("direction"), rs.getLong("amount"),
-                        rs.getString("reference"), rs.getString("end_to_end_id"), rs.getString("original_transaction_id"),
-                        rs.getObject("settlement_date", LocalDate.class), instant(rs, "settled_at")))
+                .query((rs, row) -> new StatementLine(
+                        rs.getInt("line_no"),
+                        rs.getObject("settlement_id", UUID.class),
+                        rs.getBoolean("copy"),
+                        rs.getString("kind"),
+                        rs.getString("direction"),
+                        rs.getLong("amount"),
+                        rs.getString("reference"),
+                        rs.getString("end_to_end_id"),
+                        rs.getString("original_transaction_id"),
+                        rs.getObject("settlement_date", LocalDate.class),
+                        instant(rs, "settled_at")))
                 .list();
     }
 
@@ -392,8 +493,12 @@ public class SettlementRepository {
                 .param("participant", participantId)
                 .param("after", after)
                 .param("limit", limit)
-                .query((rs, row) -> new MailboxEntry(rs.getString("participant_id"), rs.getLong("sequence"),
-                        rs.getObject("statement_id", UUID.class), rs.getBoolean("repeated"), instant(rs, "published_at")))
+                .query((rs, row) -> new MailboxEntry(
+                        rs.getString("participant_id"),
+                        rs.getLong("sequence"),
+                        rs.getObject("statement_id", UUID.class),
+                        rs.getBoolean("repeated"),
+                        instant(rs, "published_at")))
                 .list();
     }
 
@@ -402,9 +507,7 @@ public class SettlementRepository {
     public List<Request> requests() {
         return jdbc.sql("""
                         SELECT participant_id, omitted, phantom, altered, duplicate, late, requested_at
-                        FROM rail.statement_requests ORDER BY participant_id""")
-                .query((rs, row) -> request(rs))
-                .list();
+                        FROM rail.statement_requests ORDER BY participant_id""").query((rs, row) -> request(rs)).list();
     }
 
     public void setRequest(Request request) {
@@ -484,8 +587,14 @@ public class SettlementRepository {
     }
 
     private static Request request(ResultSet rs) throws SQLException {
-        return new Request(rs.getString("participant_id"), rs.getInt("omitted"), rs.getInt("phantom"), rs.getInt("altered"),
-                rs.getInt("duplicate"), rs.getInt("late"), instant(rs, "requested_at"));
+        return new Request(
+                rs.getString("participant_id"),
+                rs.getInt("omitted"),
+                rs.getInt("phantom"),
+                rs.getInt("altered"),
+                rs.getInt("duplicate"),
+                rs.getInt("late"),
+                instant(rs, "requested_at"));
     }
 
     private static Long nullableLong(ResultSet rs, String column) throws SQLException {

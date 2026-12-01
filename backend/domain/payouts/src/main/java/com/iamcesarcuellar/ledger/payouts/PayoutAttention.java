@@ -12,8 +12,7 @@ import java.util.UUID;
 public interface PayoutAttention {
 
     /** How many payouts are late in transit, since when the oldest was requested, and the cutoff they were due by. */
-    record Late(long payouts, Instant oldestRequestedAt, Instant requestedBefore) {
-    }
+    record Late(long payouts, Instant oldestRequestedAt, Instant requestedBefore) {}
 
     Late late(UUID organizationId, Instant now);
 }

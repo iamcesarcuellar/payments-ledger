@@ -47,7 +47,8 @@ public enum EntryKind {
         return switch (this) {
             case INCOMING_PAYMENT -> Origin.INCOMING_PAYMENT;
             case PAYMENT_RETURN -> Origin.PAYMENT_RETURN;
-            case PAYOUT_REQUEST, PAYOUT_CANCELLATION, PAYOUT_SETTLEMENT, PAYOUT_REJECTION, PAYOUT_RETURN -> Origin.PAYOUT;
+            case PAYOUT_REQUEST, PAYOUT_CANCELLATION, PAYOUT_SETTLEMENT, PAYOUT_REJECTION, PAYOUT_RETURN ->
+                Origin.PAYOUT;
             case RECONCILIATION_ADJUSTMENT -> Origin.RECONCILIATION_RESOLUTION;
             case MANUAL, REVERSAL, HOLD_CAPTURE -> null;
         };

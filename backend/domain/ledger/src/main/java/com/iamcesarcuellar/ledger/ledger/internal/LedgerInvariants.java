@@ -59,7 +59,9 @@ public class LedgerInvariants {
                 }
             }
             figures.put("currenciesUnbalanced", currenciesUnbalanced);
-            return Outcome.of(unbalanced.isEmpty() && incomplete.isEmpty() && currenciesUnbalanced == 0, figures,
+            return Outcome.of(
+                    unbalanced.isEmpty() && incomplete.isEmpty() && currenciesUnbalanced == 0,
+                    figures,
                     context.examples(examples));
         });
     }
@@ -72,11 +74,20 @@ public class LedgerInvariants {
             figures.put("accounts", repository.postingAccounts(organizationId));
             figures.put("accountsDifferent", (long) different.size());
             // Over the accounts that differ, on each one's normal side: for one account, its own numbers.
-            figures.put("materialized", different.stream().mapToLong(AccountFigures::first).sum());
-            figures.put("pending", different.stream().mapToLong(AccountFigures::second).sum());
-            figures.put("lines", different.stream().mapToLong(AccountFigures::third).sum());
-            return Outcome.of(different.isEmpty(), figures,
-                    context.examples(different.stream().map(account -> account.accountId().toString()).toList()));
+            figures.put(
+                    "materialized",
+                    different.stream().mapToLong(AccountFigures::first).sum());
+            figures.put(
+                    "pending",
+                    different.stream().mapToLong(AccountFigures::second).sum());
+            figures.put(
+                    "lines", different.stream().mapToLong(AccountFigures::third).sum());
+            return Outcome.of(
+                    different.isEmpty(),
+                    figures,
+                    context.examples(different.stream()
+                            .map(account -> account.accountId().toString())
+                            .toList()));
         });
     }
 
@@ -90,10 +101,18 @@ public class LedgerInvariants {
             figures.put("activeHolds", totals[1]);
             figures.put("activeHoldCount", totals[2]);
             figures.put("accountsDifferent", (long) different.size());
-            figures.put("heldOfAccountsDifferent", different.stream().mapToLong(AccountFigures::first).sum());
-            figures.put("activeHoldsOfAccountsDifferent", different.stream().mapToLong(AccountFigures::second).sum());
-            return Outcome.of(different.isEmpty(), figures,
-                    context.examples(different.stream().map(account -> account.accountId().toString()).toList()));
+            figures.put(
+                    "heldOfAccountsDifferent",
+                    different.stream().mapToLong(AccountFigures::first).sum());
+            figures.put(
+                    "activeHoldsOfAccountsDifferent",
+                    different.stream().mapToLong(AccountFigures::second).sum());
+            return Outcome.of(
+                    different.isEmpty(),
+                    figures,
+                    context.examples(different.stream()
+                            .map(account -> account.accountId().toString())
+                            .toList()));
         });
     }
 
@@ -108,8 +127,12 @@ public class LedgerInvariants {
             if (constrained[1] != null) {
                 figures.put("lowestAvailable", (Long) constrained[1]);
             }
-            return Outcome.of(negative.isEmpty(), figures,
-                    context.examples(negative.stream().map(account -> account.accountId().toString()).toList()));
+            return Outcome.of(
+                    negative.isEmpty(),
+                    figures,
+                    context.examples(negative.stream()
+                            .map(account -> account.accountId().toString())
+                            .toList()));
         });
     }
 
@@ -117,26 +140,39 @@ public class LedgerInvariants {
     InvariantCheck ledgerEventsCheck(LedgerInvariantRepository repository, OutboxStore outbox) {
         return InvariantCheck.of(Invariant.ONE_EVENT_PER_FACT, PART, (organizationId, context) -> {
             List<Expectation> expectations = new ArrayList<>();
-            expectations.add(new Expectation(EventCatalog.MOVEMENT_RECORDED.name(), List.of("entryId", "lineNumber"),
-                    repository.lines(organizationId), Set.of()));
+            expectations.add(new Expectation(
+                    EventCatalog.MOVEMENT_RECORDED.name(),
+                    List.of("entryId", "lineNumber"),
+                    repository.lines(organizationId),
+                    Set.of()));
             Map<String, Instant> placed = new HashMap<>();
             Map<String, Map<String, Instant>> resolved = new HashMap<>();
             for (Object[] hold : repository.holds(organizationId)) {
                 String id = hold[0].toString();
                 placed.put(id, (Instant) hold[1]);
                 if (!"active".equals(hold[2])) {
-                    resolved.computeIfAbsent((String) hold[2], status -> new HashMap<>()).put(id, (Instant) hold[3]);
+                    resolved.computeIfAbsent((String) hold[2], status -> new HashMap<>())
+                            .put(id, (Instant) hold[3]);
                 }
             }
             expectations.add(new Expectation(EventCatalog.HOLD_PLACED.name(), List.of("holdId"), placed, Set.of()));
-            expectations.add(new Expectation(EventCatalog.HOLD_CAPTURED.name(), List.of("holdId"),
-                    resolved.getOrDefault("captured", Map.of()), Set.of()));
-            expectations.add(new Expectation(EventCatalog.HOLD_RELEASED.name(), List.of("holdId"),
-                    resolved.getOrDefault("released", Map.of()), Set.of()));
-            expectations.add(new Expectation(EventCatalog.HOLD_EXPIRED.name(), List.of("holdId"),
-                    resolved.getOrDefault("expired", Map.of()), Set.of()));
-            expectations.add(new Expectation(EventCatalog.SEAL_CREATED.name(), List.of("number"),
-                    repository.seals(organizationId), Set.of()));
+            expectations.add(new Expectation(
+                    EventCatalog.HOLD_CAPTURED.name(),
+                    List.of("holdId"),
+                    resolved.getOrDefault("captured", Map.of()),
+                    Set.of()));
+            expectations.add(new Expectation(
+                    EventCatalog.HOLD_RELEASED.name(),
+                    List.of("holdId"),
+                    resolved.getOrDefault("released", Map.of()),
+                    Set.of()));
+            expectations.add(new Expectation(
+                    EventCatalog.HOLD_EXPIRED.name(),
+                    List.of("holdId"),
+                    resolved.getOrDefault("expired", Map.of()),
+                    Set.of()));
+            expectations.add(new Expectation(
+                    EventCatalog.SEAL_CREATED.name(), List.of("number"), repository.seals(organizationId), Set.of()));
             return FactEvents.check(outbox, organizationId, context, expectations);
         });
     }
@@ -153,7 +189,8 @@ public class LedgerInvariants {
             figures.put("waitingEntries", verification.waiting().entries());
             List<String> examples = new ArrayList<>();
             for (Seals.Mismatch mismatch : verification.mismatches()) {
-                examples.add(mismatch.entryId() != null ? mismatch.entryId().toString() : "seal:" + mismatch.sealNumber());
+                examples.add(
+                        mismatch.entryId() != null ? mismatch.entryId().toString() : "seal:" + mismatch.sealNumber());
             }
             return Outcome.of(verification.intact(), figures, context.examples(examples));
         });

@@ -44,8 +44,14 @@ class HoldExpirer {
     private final AtomicLong waitingCount = new AtomicLong();
     private final AtomicReference<Instant> oldestWaiting = new AtomicReference<>();
 
-    HoldExpirer(HoldExpiryRepository repository, LedgerEvents events, PlatformTransactionManager transactionManager,
-            ObservationRegistry observations, MeterRegistry meters, Clock clock, int batchSize) {
+    HoldExpirer(
+            HoldExpiryRepository repository,
+            LedgerEvents events,
+            PlatformTransactionManager transactionManager,
+            ObservationRegistry observations,
+            MeterRegistry meters,
+            Clock clock,
+            int batchSize) {
         this.repository = repository;
         this.events = events;
         this.transactions = new TransactionTemplate(transactionManager);
@@ -58,12 +64,14 @@ class HoldExpirer {
                         + "(counted up to one million)")
                 .register(meters);
         Gauge.builder("ledger.holds.expiry.oldest.age", this, HoldExpirer::oldestAgeSeconds)
-                .description("How long past its expiry the oldest of those holds was; it keeps growing if expiring stops")
+                .description(
+                        "How long past its expiry the oldest of those holds was; it keeps growing if expiring stops")
                 .baseUnit("seconds")
                 .register(meters);
     }
 
-    @Scheduled(initialDelayString = "${ledger.holds.expiry.initial-delay:PT5S}",
+    @Scheduled(
+            initialDelayString = "${ledger.holds.expiry.initial-delay:PT5S}",
             fixedDelayString = "${ledger.holds.expiry.interval:PT5S}")
     void expireDue() {
         Observation.createNotStarted("ledger.holds.expire", observations)
@@ -97,9 +105,16 @@ class HoldExpirer {
             repository.markExpired(due.stream().map(DueHold::id).toList(), now);
             // One event per hold, in this transaction and under the balances' locks (ADR 71, 74).
             for (DueHold hold : due) {
-                events.expired(hold.id(), hold.organizationId(), hold.accountId(), hold.amount(), hold.currency(),
-                        hold.createdAt(), hold.expiresAt(),
-                        hold.originType() == null ? null : new Origin(hold.originType(), hold.originId()), now);
+                events.expired(
+                        hold.id(),
+                        hold.organizationId(),
+                        hold.accountId(),
+                        hold.amount(),
+                        hold.currency(),
+                        hold.createdAt(),
+                        hold.expiresAt(),
+                        hold.originType() == null ? null : new Origin(hold.originType(), hold.originId()),
+                        now);
             }
             return due;
         });
@@ -123,6 +138,8 @@ class HoldExpirer {
 
     private double oldestAgeSeconds() {
         Instant oldest = oldestWaiting.get();
-        return oldest == null ? 0 : Math.max(0, Duration.between(oldest, clock.instant()).toMillis() / 1000.0);
+        return oldest == null
+                ? 0
+                : Math.max(0, Duration.between(oldest, clock.instant()).toMillis() / 1000.0);
     }
 }

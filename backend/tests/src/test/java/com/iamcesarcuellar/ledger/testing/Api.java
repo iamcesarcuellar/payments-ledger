@@ -152,8 +152,11 @@ public final class Api {
 
         public Request body(Object value) {
             if (value != null) {
-                this.body = value instanceof byte[] bytes ? bytes
-                        : value instanceof String text ? text.getBytes(StandardCharsets.UTF_8) : JSON.writeValueAsBytes(value);
+                this.body = value instanceof byte[] bytes
+                        ? bytes
+                        : value instanceof String text
+                                ? text.getBytes(StandardCharsets.UTF_8)
+                                : JSON.writeValueAsBytes(value);
             }
             return this;
         }
@@ -201,8 +204,10 @@ public final class Api {
             if (bearer != null) {
                 builder.header("Authorization", "Bearer " + bearer);
             }
-            // One copy of the jar for the whole request, taken under the lock an answer's cookies are kept under: requests
-            // of one session at once never send a cookie and a CSRF token taken at two moments, nor a jar halfway through
+            // One copy of the jar for the whole request, taken under the lock an answer's cookies are kept under:
+            // requests
+            // of one session at once never send a cookie and a CSRF token taken at two moments, nor a jar halfway
+            // through
             // an answer's cookies.
             Map<String, String> jar;
             synchronized (cookies) {
@@ -210,7 +215,9 @@ public final class Api {
             }
             if (!jar.isEmpty()) {
                 StringBuilder cookie = new StringBuilder();
-                jar.forEach((name, value) -> cookie.append(cookie.isEmpty() ? "" : "; ").append(name).append('=')
+                jar.forEach((name, value) -> cookie.append(cookie.isEmpty() ? "" : "; ")
+                        .append(name)
+                        .append('=')
                         .append(value));
                 builder.header("Cookie", cookie.toString());
                 String csrf = jar.get("XSRF-TOKEN");

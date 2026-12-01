@@ -17,8 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 final class Fingerprints {
 
-    private Fingerprints() {
-    }
+    private Fingerprints() {}
 
     static byte[] of(JsonMapper mapper, UUID callerId, String method, String path, byte[] body) {
         MessageDigest sha256;
@@ -36,7 +35,9 @@ final class Fingerprints {
         if (body == null || body.length == 0) {
             return "";
         }
-        Object tree = mapper.readerFor(Object.class).with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).readValue(body);
+        Object tree = mapper.readerFor(Object.class)
+                .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+                .readValue(body);
         return mapper.writeValueAsString(sorted(tree));
     }
 

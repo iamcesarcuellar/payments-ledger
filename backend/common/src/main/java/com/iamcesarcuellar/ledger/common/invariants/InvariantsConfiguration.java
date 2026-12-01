@@ -22,13 +22,15 @@ import tools.jackson.databind.json.JsonMapper;
 public class InvariantsConfiguration {
 
     @Bean
-    InvariantSettings invariantSettings(@Value("${ledger.invariants.example-limit:10}") int exampleLimit,
+    InvariantSettings invariantSettings(
+            @Value("${ledger.invariants.example-limit:10}") int exampleLimit,
             @Value("${ledger.invariants.lease:PT5M}") Duration lease,
             @Value("${ledger.invariants.statement-timeout:PT2M}") Duration statementTimeout,
             @Value("${ledger.invariants.request-wait:PT10S}") Duration requestWait,
             @Value("${ledger.events.outbox.retention:P7D}") Duration outboxRetention,
             @Value("${ledger.invariants.horizon-margin:PT1H}") Duration horizonMargin) {
-        return new InvariantSettings(exampleLimit, lease, statementTimeout, requestWait, outboxRetention, horizonMargin);
+        return new InvariantSettings(
+                exampleLimit, lease, statementTimeout, requestWait, outboxRetention, horizonMargin);
     }
 
     @Bean
@@ -37,9 +39,15 @@ public class InvariantsConfiguration {
     }
 
     @Bean
-    InvariantEvaluator invariantEvaluator(List<InvariantCheck> checks, InvariantStore store, JdbcClient jdbc,
-            PlatformTransactionManager transactions, InvariantSettings settings, MeterRegistry meters,
-            ObservationRegistry observations, Clock clock) {
+    InvariantEvaluator invariantEvaluator(
+            List<InvariantCheck> checks,
+            InvariantStore store,
+            JdbcClient jdbc,
+            PlatformTransactionManager transactions,
+            InvariantSettings settings,
+            MeterRegistry meters,
+            ObservationRegistry observations,
+            Clock clock) {
         return new InvariantEvaluator(checks, store, jdbc, transactions, settings, meters, observations, clock);
     }
 }

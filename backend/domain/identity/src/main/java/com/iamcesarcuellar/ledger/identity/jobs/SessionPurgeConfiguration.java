@@ -19,7 +19,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public class SessionPurgeConfiguration {
 
     @Bean
-    SessionPurge sessionPurge(JdbcClient jdbc, ObservationRegistry observations, MeterRegistry meters, Clock clock,
+    SessionPurge sessionPurge(
+            JdbcClient jdbc,
+            ObservationRegistry observations,
+            MeterRegistry meters,
+            Clock clock,
             @Value("${ledger.identity.sessions.purge.retention:P7D}") Duration retention) {
         return new SessionPurge(jdbc, observations, meters, clock, retention);
     }

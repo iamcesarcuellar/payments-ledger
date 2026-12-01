@@ -19,8 +19,7 @@ public final class StorableText {
     /** The code of the refusal in the errors of an invalid-request problem. */
     public static final String CODE = "Characters";
 
-    private StorableText() {
-    }
+    private StorableText() {}
 
     public static boolean storable(String text) {
         return text == null || text.indexOf('\u0000') < 0;

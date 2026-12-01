@@ -50,7 +50,8 @@ public class TokenController {
     @RequiresPermission(Permission.TOKENS_VIEW)
     public ItemsResponse<TokenResponse> list(ActiveOrganization active) {
         return new ItemsResponse<>(tokens.list(active).stream()
-                .map(token -> TokenResponse.of(token, clock.instant(), null)).toList());
+                .map(token -> TokenResponse.of(token, clock.instant(), null))
+                .toList());
     }
 
     /** The permissions a token may be given, and those only a person holds. */
@@ -59,7 +60,9 @@ public class TokenController {
     public TokenScopesResponse scopes(ActiveOrganization active) {
         active.require(Permission.TOKENS_VIEW);
         return new TokenScopesResponse(
-                Arrays.stream(Permission.values()).filter(permission -> !RolePermissions.isPeopleOnly(permission)).toList(),
+                Arrays.stream(Permission.values())
+                        .filter(permission -> !RolePermissions.isPeopleOnly(permission))
+                        .toList(),
                 RolePermissions.peopleOnly().stream().toList());
     }
 
@@ -69,14 +72,19 @@ public class TokenController {
      */
     @PostMapping
     @RequiresPermission(Permission.TOKENS_MANAGE)
-    public ResponseEntity<TokenResponse> create(ActiveOrganization active, IdempotencyKey idempotencyKey,
-            @Valid @RequestBody CreateTokenRequest body) {
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
+    public ResponseEntity<TokenResponse> create(
+            ActiveOrganization active, IdempotencyKey idempotencyKey, @Valid @RequestBody CreateTokenRequest body) {
+        return idempotency.execute(
+                idempotencyKey,
+                IdempotencyScope.organization(active.organizationId()),
+                active.actorId(),
                 () -> {
                     IssuedToken issued = tokens.create(active, body.name(), body.scopes(), body.expiresAt());
-                    return ResponseEntity.created(URI.create("/api/v1/organization/tokens/" + issued.token().id()))
+                    return ResponseEntity.created(URI.create("/api/v1/organization/tokens/"
+                                    + issued.token().id()))
                             .body(TokenResponse.of(issued.token(), clock.instant(), issued.secret()));
-                }, TokenResponse::withoutSecret);
+                },
+                TokenResponse::withoutSecret);
     }
 
     @GetMapping("/{tokenId}")

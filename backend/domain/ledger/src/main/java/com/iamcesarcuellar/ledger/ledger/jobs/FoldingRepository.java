@@ -17,15 +17,13 @@ class FoldingRepository {
      * What a batch adds to one balance. A total that does not fit (it would take the balance past the turnover limit)
      * is not folded: its deltas stay pending, and the folder stops the folding of that account (ADR 132).
      */
-    record FoldedTotal(UUID accountId, long debits, long credits, int deltas, boolean fits) {
-    }
+    record FoldedTotal(UUID accountId, long debits, long credits, int deltas, boolean fits) {}
 
     /**
      * How many deltas wait (counted up to a cap), when the oldest was recorded, and how many accounts have their
      * folding stopped.
      */
-    record Pending(long count, Instant oldest, long stopped) {
-    }
+    record Pending(long count, Instant oldest, long stopped) {}
 
     static final int COUNT_CAP = 1_000_000;
 
@@ -71,8 +69,12 @@ class FoldingRepository {
                 .param("limit", limit)
                 .query((rs, row) -> {
                     boolean fits = rs.getBoolean("fits");
-                    return new FoldedTotal(rs.getObject("account_id", UUID.class), fits ? rs.getLong("debits") : 0,
-                            fits ? rs.getLong("credits") : 0, rs.getInt("deltas"), fits);
+                    return new FoldedTotal(
+                            rs.getObject("account_id", UUID.class),
+                            fits ? rs.getLong("debits") : 0,
+                            fits ? rs.getLong("credits") : 0,
+                            rs.getInt("deltas"),
+                            fits);
                 })
                 .list();
     }
@@ -97,9 +99,10 @@ class FoldingRepository {
         return jdbc.sql("""
                         UPDATE ledger.balances SET folding_stopped_at = :now, updated_at = :now
                         WHERE account_id = :accountId AND folding_stopped_at IS NULL""")
-                .param("accountId", accountId)
-                .param("now", now.atOffset(ZoneOffset.UTC))
-                .update() == 1;
+                        .param("accountId", accountId)
+                        .param("now", now.atOffset(ZoneOffset.UTC))
+                        .update()
+                == 1;
     }
 
     Pending pending() {
@@ -110,8 +113,8 @@ class FoldingRepository {
                 .param("cap", COUNT_CAP)
                 .query((rs, row) -> {
                     OffsetDateTime oldest = rs.getObject("oldest", OffsetDateTime.class);
-                    return new Pending(rs.getLong("pending"), oldest == null ? null : oldest.toInstant(),
-                            rs.getLong("stopped"));
+                    return new Pending(
+                            rs.getLong("pending"), oldest == null ? null : oldest.toInstant(), rs.getLong("stopped"));
                 })
                 .single();
     }

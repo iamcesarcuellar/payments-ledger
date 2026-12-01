@@ -98,16 +98,22 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
   const due = active && Date.parse(data.expiresAt) <= Date.now()
   const byHand = canManage && data.origin === null
   const memberName = (userId: string) => actorName(t, members.data?.items, userId)
-  const accountLink = data.account.walletId !== null ? `/wallets/${data.account.walletId}` : `/entries?accountId=${data.account.id}`
+  const accountLink =
+    data.account.walletId !== null ? `/wallets/${data.account.walletId}` : `/entries?accountId=${data.account.id}`
 
   return (
     <div>
       {back}
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <PageHeader title={data.description} description={t('hold.subtitle', { date: formatDateTime(data.createdAt, i18n.language) })} />
+        <PageHeader
+          title={data.description}
+          description={t('hold.subtitle', { date: formatDateTime(data.createdAt, i18n.language) })}
+        />
         <div className="flex flex-wrap items-center gap-3">
           <HoldStatusBadge status={data.status} />
-          {byHand && active && !due && !capturing && <Button onClick={() => setCapturing(true)}>{t('hold.capture')}</Button>}
+          {byHand && active && !due && !capturing && (
+            <Button onClick={() => setCapturing(true)}>{t('hold.capture')}</Button>
+          )}
           {byHand && active && (
             <Button
               variant="secondary"
@@ -131,7 +137,9 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
       {data.origin !== null && (
         <div className="mt-4">
           <Alert>
-            {t(`hold.originNotes.${data.origin.type === 'incoming_payment' || data.origin.type === 'payment_return' || data.origin.type === 'payment_refund' ? data.origin.type : 'other'}`)}
+            {t(
+              `hold.originNotes.${data.origin.type === 'incoming_payment' || data.origin.type === 'payment_return' || data.origin.type === 'payment_refund' ? data.origin.type : 'other'}`,
+            )}
             {data.origin.type === 'incoming_payment' && (
               <>
                 {' '}
@@ -160,27 +168,37 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
       )}
       <div className="mt-8 flex flex-col gap-6">
         {byHand && capturing && active && (
-          <CaptureForm
-            organization={organization}
-            hold={data}
-            onDone={() => setCapturing(false)}
-            refresh={refresh}
-          />
+          <CaptureForm organization={organization} hold={data} onDone={() => setCapturing(false)} refresh={refresh} />
         )}
         <Card>
           <CardHeader title={t('hold.amounts')} description={t('hold.amountsHint')} />
           <CardBody className="flex flex-wrap gap-x-10 gap-y-3">
             <div>
               <div className="text-xs text-neutral-500">{t('hold.held')}</div>
-              <Money organizationId={organization.id} amount={data.amount} currency={data.currency} className="text-xl font-semibold" />
+              <Money
+                organizationId={organization.id}
+                amount={data.amount}
+                currency={data.currency}
+                className="text-xl font-semibold"
+              />
             </div>
             <div>
               <div className="text-xs text-neutral-500">{t('hold.captured')}</div>
-              <Money organizationId={organization.id} amount={data.capturedAmount} currency={data.currency} className="text-xl font-semibold" />
+              <Money
+                organizationId={organization.id}
+                amount={data.capturedAmount}
+                currency={data.currency}
+                className="text-xl font-semibold"
+              />
             </div>
             <div>
               <div className="text-xs text-neutral-500">{t('hold.released')}</div>
-              <Money organizationId={organization.id} amount={data.releasedAmount} currency={data.currency} className="text-xl font-semibold" />
+              <Money
+                organizationId={organization.id}
+                amount={data.releasedAmount}
+                currency={data.currency}
+                className="text-xl font-semibold"
+              />
             </div>
           </CardBody>
         </Card>
@@ -206,7 +224,10 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
                   ? []
                   : [
                       { label: t('hold.resolvedAt'), value: <DateTime value={data.resolvedAt} /> },
-                      { label: t('hold.resolvedBy'), value: data.resolvedBy === null ? t('hold.byWorker') : memberName(data.resolvedBy) },
+                      {
+                        label: t('hold.resolvedBy'),
+                        value: data.resolvedBy === null ? t('hold.byWorker') : memberName(data.resolvedBy),
+                      },
                     ]),
                 { label: t('hold.identifier'), value: <Identifier value={data.id} /> },
               ]}
@@ -288,13 +309,18 @@ function CaptureForm({
   })
 
   const change = (key: number, patch: Partial<DraftDestination>) =>
-    setDestinations((current) => current.map((destination) => (destination.key === key ? { ...destination, ...patch } : destination)))
+    setDestinations((current) =>
+      current.map((destination) => (destination.key === key ? { ...destination, ...patch } : destination)),
+    )
 
   const submit = () => {
     if (!ready || captured === null) return
     capture.mutate({
       amount: amount.trim() === '' ? undefined : toJsonAmount(captured),
-      destinations: parsed.map(({ destination, minor }) => ({ accountId: destination.account?.id ?? '', amount: toJsonAmount(minor ?? 0n) })),
+      destinations: parsed.map(({ destination, minor }) => ({
+        accountId: destination.account?.id ?? '',
+        amount: toJsonAmount(minor ?? 0n),
+      })),
     })
   }
 
@@ -333,7 +359,10 @@ function CaptureForm({
               const invalid = destination.amount.trim() !== '' && minor === null
               return (
                 <div key={destination.key} className="grid grid-cols-[minmax(0,1fr)_11rem_auto] items-end gap-3">
-                  <Field label={t('hold.captureForm.destination', { number: index + 1 })} htmlFor={`destinationAccount${destination.key}`}>
+                  <Field
+                    label={t('hold.captureForm.destination', { number: index + 1 })}
+                    htmlFor={`destinationAccount${destination.key}`}
+                  >
                     <AccountPicker
                       organizationId={organization.id}
                       id={`destinationAccount${destination.key}`}
@@ -363,7 +392,9 @@ function CaptureForm({
                     variant="ghost"
                     aria-label={t('hold.captureForm.removeDestination', { number: index + 1 })}
                     disabled={destinations.length <= 1}
-                    onClick={() => setDestinations((current) => current.filter((candidate) => candidate.key !== destination.key))}
+                    onClick={() =>
+                      setDestinations((current) => current.filter((candidate) => candidate.key !== destination.key))
+                    }
                   >
                     <Trash2 className="size-4" aria-hidden />
                   </Button>
@@ -388,10 +419,12 @@ function CaptureForm({
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm" aria-live="polite">
             <span>
-              {t('hold.captureForm.capturing')} <Money organizationId={organization.id} amount={captured ?? 0n} currency={hold.currency} />
+              {t('hold.captureForm.capturing')}{' '}
+              <Money organizationId={organization.id} amount={captured ?? 0n} currency={hold.currency} />
             </span>
             <span>
-              {t('hold.captureForm.destinationsTotal')} <Money organizationId={organization.id} amount={total} currency={hold.currency} />
+              {t('hold.captureForm.destinationsTotal')}{' '}
+              <Money organizationId={organization.id} amount={total} currency={hold.currency} />
             </span>
             {exceeds ? (
               <span className="font-medium text-red-700">{t('hold.captureForm.exceeds')}</span>

@@ -50,7 +50,8 @@ public class WebhooksMetrics {
     /** by_member or consecutive_failures. */
     void disabled(String reason) {
         afterCommit(() -> Counter.builder("ledger.webhooks.endpoints.disabled")
-                .description("Webhook destinations disabled, by a member or by the system after failed deliveries in a row")
+                .description(
+                        "Webhook destinations disabled, by a member or by the system after failed deliveries in a row")
                 .tag("reason", reason)
                 .register(meters)
                 .increment());

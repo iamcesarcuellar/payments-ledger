@@ -26,7 +26,11 @@ public class OutboxPurge {
     private final Duration retention;
     private final Counter purged;
 
-    public OutboxPurge(OutboxStore store, ObservationRegistry observations, MeterRegistry meters, Clock clock,
+    public OutboxPurge(
+            OutboxStore store,
+            ObservationRegistry observations,
+            MeterRegistry meters,
+            Clock clock,
             Duration retention) {
         this.store = store;
         this.observations = observations;
@@ -37,7 +41,8 @@ public class OutboxPurge {
                 .register(meters);
     }
 
-    @Scheduled(initialDelayString = "${ledger.events.outbox.purge.initial-delay:PT1M}",
+    @Scheduled(
+            initialDelayString = "${ledger.events.outbox.purge.initial-delay:PT1M}",
             fixedDelayString = "${ledger.events.outbox.purge.interval:PT10M}")
     public void purge() {
         Observation.createNotStarted("ledger.events.outbox.purge", observations)

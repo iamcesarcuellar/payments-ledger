@@ -26,12 +26,21 @@ public class DestinationRepository {
             FROM payouts.destinations
             """;
 
-    private static final RowMapper<Destination> MAPPER = (rs, row) -> new Destination(rs.getObject("id", UUID.class),
-            rs.getObject("organization_id", UUID.class), rs.getObject("wallet_id", UUID.class), rs.getString("bank_code"),
-            rs.getString("bank_name"), BankAccountType.fromCode(rs.getString("account_type")), rs.getString("account_number"),
-            rs.getString("holder_name"), DocumentType.fromCode(rs.getString("holder_document_type")),
-            rs.getString("holder_document_number"), DestinationStatus.fromCode(rs.getString("status")),
-            PayoutsSql.instant(rs, "created_at"), rs.getObject("created_by", UUID.class), PayoutsSql.instant(rs, "deactivated_at"),
+    private static final RowMapper<Destination> MAPPER = (rs, row) -> new Destination(
+            rs.getObject("id", UUID.class),
+            rs.getObject("organization_id", UUID.class),
+            rs.getObject("wallet_id", UUID.class),
+            rs.getString("bank_code"),
+            rs.getString("bank_name"),
+            BankAccountType.fromCode(rs.getString("account_type")),
+            rs.getString("account_number"),
+            rs.getString("holder_name"),
+            DocumentType.fromCode(rs.getString("holder_document_type")),
+            rs.getString("holder_document_number"),
+            DestinationStatus.fromCode(rs.getString("status")),
+            PayoutsSql.instant(rs, "created_at"),
+            rs.getObject("created_by", UUID.class),
+            PayoutsSql.instant(rs, "deactivated_at"),
             rs.getObject("deactivated_by", UUID.class));
 
     private final JdbcClient jdbc;
@@ -50,7 +59,8 @@ public class DestinationRepository {
     }
 
     public Optional<Destination> lock(UUID organizationId, UUID walletId, UUID destinationId) {
-        return jdbc.sql(SELECT + "WHERE organization_id = :organizationId AND wallet_id = :walletId AND id = :id FOR UPDATE")
+        return jdbc.sql(SELECT
+                        + "WHERE organization_id = :organizationId AND wallet_id = :walletId AND id = :id FOR UPDATE")
                 .param("organizationId", organizationId)
                 .param("walletId", walletId)
                 .param("id", destinationId)
@@ -85,7 +95,8 @@ public class DestinationRepository {
 
     /** The wallet's active destination for that bank account, if any. */
     public Optional<Destination> activeFor(UUID walletId, String bankCode, String accountNumber) {
-        return jdbc.sql(SELECT + "WHERE wallet_id = :walletId AND bank_code = :bankCode AND account_number = :accountNumber "
+        return jdbc.sql(SELECT
+                        + "WHERE wallet_id = :walletId AND bank_code = :bankCode AND account_number = :accountNumber "
                         + "AND status = 'active'")
                 .param("walletId", walletId)
                 .param("bankCode", bankCode)
@@ -103,19 +114,20 @@ public class DestinationRepository {
                         VALUES (:id, :organizationId, :walletId, :bankCode, :bankName, :accountType, :accountNumber, :holderName,
                             :documentType, :documentNumber, 'active', :createdAt, :createdBy)
                         ON CONFLICT (wallet_id, bank_code, account_number) WHERE status = 'active' DO NOTHING""")
-                .param("id", destination.id())
-                .param("organizationId", destination.organizationId())
-                .param("walletId", destination.walletId())
-                .param("bankCode", destination.bankCode())
-                .param("bankName", destination.bankName(), Types.VARCHAR)
-                .param("accountType", destination.accountType().code())
-                .param("accountNumber", destination.accountNumber())
-                .param("holderName", destination.holderName())
-                .param("documentType", destination.documentType().code())
-                .param("documentNumber", destination.documentNumber())
-                .param("createdAt", PayoutsSql.timestamp(destination.createdAt()))
-                .param("createdBy", destination.createdBy())
-                .update() == 1;
+                        .param("id", destination.id())
+                        .param("organizationId", destination.organizationId())
+                        .param("walletId", destination.walletId())
+                        .param("bankCode", destination.bankCode())
+                        .param("bankName", destination.bankName(), Types.VARCHAR)
+                        .param("accountType", destination.accountType().code())
+                        .param("accountNumber", destination.accountNumber())
+                        .param("holderName", destination.holderName())
+                        .param("documentType", destination.documentType().code())
+                        .param("documentNumber", destination.documentNumber())
+                        .param("createdAt", PayoutsSql.timestamp(destination.createdAt()))
+                        .param("createdBy", destination.createdBy())
+                        .update()
+                == 1;
     }
 
     public void deactivate(UUID destinationId, UUID by, Instant now) {

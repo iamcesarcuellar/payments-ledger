@@ -6,8 +6,7 @@ package com.iamcesarcuellar.ledger.simulator.rail;
  */
 final class Names {
 
-    private Names() {
-    }
+    private Names() {}
 
     static String masked(String name) {
         if (name == null || name.isBlank()) {

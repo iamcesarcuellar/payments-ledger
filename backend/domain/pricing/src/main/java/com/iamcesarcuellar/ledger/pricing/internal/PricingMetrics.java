@@ -40,7 +40,8 @@ public class PricingMetrics {
             }
             if (feeReduced) {
                 Counter.builder("ledger.pricing.fee.reduced")
-                        .description("Payments whose fee was cut so that, with its VAT, it fitted in what the withholdings left")
+                        .description(
+                                "Payments whose fee was cut so that, with its VAT, it fitted in what the withholdings left")
                         .register(meters)
                         .increment();
             }
@@ -62,7 +63,8 @@ public class PricingMetrics {
                         .register(meters)
                         .increment();
                 Counter.builder("ledger.pricing.charges.undone.amount")
-                        .description("What the charges undone by completed returns had taken, in minor units, by concept")
+                        .description(
+                                "What the charges undone by completed returns had taken, in minor units, by concept")
                         .tag("concept", charge.concept().code())
                         .tag("currency", set.currency())
                         .register(meters)

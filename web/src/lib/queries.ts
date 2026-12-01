@@ -134,14 +134,17 @@ export const queryKeys = {
     ['organization', organizationId, 'entries', 'list', filters] as const,
   entry: (organizationId: string, entryId: string) => ['organization', organizationId, 'entries', entryId] as const,
   holds: (organizationId: string) => ['organization', organizationId, 'holds'] as const,
-  holdList: (organizationId: string, filters: HoldFilters) => ['organization', organizationId, 'holds', 'list', filters] as const,
+  holdList: (organizationId: string, filters: HoldFilters) =>
+    ['organization', organizationId, 'holds', 'list', filters] as const,
   hold: (organizationId: string, holdId: string) => ['organization', organizationId, 'holds', holdId] as const,
   payouts: (organizationId: string) => ['organization', organizationId, 'payouts'] as const,
-  payoutList: (organizationId: string, filters: PayoutFilters) => ['organization', organizationId, 'payouts', 'list', filters] as const,
+  payoutList: (organizationId: string, filters: PayoutFilters) =>
+    ['organization', organizationId, 'payouts', 'list', filters] as const,
   payout: (organizationId: string, payoutId: string) => ['organization', organizationId, 'payouts', payoutId] as const,
   payoutBatches: (organizationId: string, status: BatchStatus | '') =>
     ['organization', organizationId, 'payouts', 'batches', status] as const,
-  payoutBatch: (organizationId: string, batchId: string) => ['organization', organizationId, 'payouts', 'batch', batchId] as const,
+  payoutBatch: (organizationId: string, batchId: string) =>
+    ['organization', organizationId, 'payouts', 'batch', batchId] as const,
   payoutBanks: (organizationId: string) => ['organization', organizationId, 'payouts', 'banks'] as const,
   /** Under the wallet and under payouts: adding a destination changes both. */
   walletDestinations: (organizationId: string, walletId: string) =>
@@ -151,8 +154,10 @@ export const queryKeys = {
   payments: (organizationId: string) => ['organization', organizationId, 'payments'] as const,
   paymentList: (organizationId: string, filters: PaymentFilters) =>
     ['organization', organizationId, 'payments', 'list', filters] as const,
-  payment: (organizationId: string, paymentId: string) => ['organization', organizationId, 'payments', paymentId] as const,
-  walletKeys: (organizationId: string, walletId: string) => ['organization', organizationId, 'wallets', walletId, 'keys'] as const,
+  payment: (organizationId: string, paymentId: string) =>
+    ['organization', organizationId, 'payments', paymentId] as const,
+  walletKeys: (organizationId: string, walletId: string) =>
+    ['organization', organizationId, 'wallets', walletId, 'keys'] as const,
   /** The organization's pricing; merchants' pricing lives under it, since what a merchant pays may follow it. */
   pricing: (organizationId: string) => ['organization', organizationId, 'pricing'] as const,
   merchantPricing: (organizationId: string, walletId: string) =>
@@ -166,7 +171,8 @@ export const queryKeys = {
   webhooks: (organizationId: string) => ['organization', organizationId, 'webhooks'] as const,
   webhookList: (organizationId: string) => ['organization', organizationId, 'webhooks', 'list'] as const,
   webhookEventTypes: (organizationId: string) => ['organization', organizationId, 'webhooks', 'event-types'] as const,
-  webhook: (organizationId: string, webhookId: string) => ['organization', organizationId, 'webhooks', webhookId] as const,
+  webhook: (organizationId: string, webhookId: string) =>
+    ['organization', organizationId, 'webhooks', webhookId] as const,
   /** Under the webhook: a change of its status refreshes its deliveries, which it may have ended. */
   webhookDeliveries: (organizationId: string, webhookId: string) =>
     ['organization', organizationId, 'webhooks', webhookId, 'deliveries'] as const,
@@ -398,7 +404,9 @@ export function useAccountMovements(organizationId: string, accountId: string, p
       const params = periodParams(period)
       params.set('limit', String(MOVEMENT_PAGE_SIZE))
       if (pageParam !== null) params.set('cursor', pageParam)
-      return api<MovementPage>(`/accounts/${encodeURIComponent(accountId)}/movements?${params.toString()}`, { organizationId })
+      return api<MovementPage>(`/accounts/${encodeURIComponent(accountId)}/movements?${params.toString()}`, {
+        organizationId,
+      })
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     refetchInterval: 10_000,
@@ -412,9 +420,12 @@ export function useMovementSummary(organizationId: string, accountId: string, pe
     queryKey: [...queryKeys.accountMovements(organizationId, accountId), 'summary', period] as const,
     queryFn: () => {
       const query = periodParams(period).toString()
-      return api<MovementSummary>(`/accounts/${encodeURIComponent(accountId)}/movements/summary${query === '' ? '' : `?${query}`}`, {
-        organizationId,
-      })
+      return api<MovementSummary>(
+        `/accounts/${encodeURIComponent(accountId)}/movements/summary${query === '' ? '' : `?${query}`}`,
+        {
+          organizationId,
+        },
+      )
     },
     refetchInterval: 10_000,
     enabled: enabled && accountId !== '',
@@ -507,7 +518,9 @@ export function useWithholdingSummary(organizationId: string, walletId: string, 
   return useQuery({
     queryKey: queryKeys.withholdingSummary(organizationId, walletId, year),
     queryFn: () =>
-      api<WithholdingSummary>(`/reports/withholding-summary?walletId=${encodeURIComponent(walletId)}&year=${year}`, { organizationId }),
+      api<WithholdingSummary>(`/reports/withholding-summary?walletId=${encodeURIComponent(walletId)}&year=${year}`, {
+        organizationId,
+      }),
     enabled,
   })
 }
@@ -598,7 +611,8 @@ export function usePayout(organizationId: string, payoutId: string) {
     queryFn: () => api<Payout>(`/payouts/${encodeURIComponent(payoutId)}`, { organizationId }),
     refetchInterval: (query) => {
       const payout = query.state.data
-      return payout !== undefined && (payout.status === 'batched' || payout.status === 'sent' || payout.status === 'paid')
+      return payout !== undefined &&
+        (payout.status === 'batched' || payout.status === 'sent' || payout.status === 'paid')
         ? 5000
         : false
     },
@@ -625,7 +639,8 @@ export function usePayoutBatch(organizationId: string, batchId: string) {
   return useQuery({
     queryKey: queryKeys.payoutBatch(organizationId, batchId),
     queryFn: () => api<PayoutBatchDetail>(`/payouts/batches/${encodeURIComponent(batchId)}`, { organizationId }),
-    refetchInterval: (query) => (query.state.data !== undefined && query.state.data.batch.status !== 'answered' ? 5000 : false),
+    refetchInterval: (query) =>
+      query.state.data !== undefined && query.state.data.batch.status !== 'answered' ? 5000 : false,
   })
 }
 
@@ -642,7 +657,8 @@ export function usePayoutBanks(organizationId: string, enabled = true) {
 export function useWalletDestinations(organizationId: string, walletId: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.walletDestinations(organizationId, walletId),
-    queryFn: () => api<Items<PayoutDestination>>(`/wallets/${encodeURIComponent(walletId)}/payout-destinations`, { organizationId }),
+    queryFn: () =>
+      api<Items<PayoutDestination>>(`/wallets/${encodeURIComponent(walletId)}/payout-destinations`, { organizationId }),
     enabled,
   })
 }
@@ -652,7 +668,8 @@ export function usePaymentRefunds(organizationId: string, paymentId: string) {
   return useQuery({
     queryKey: queryKeys.paymentRefunds(organizationId, paymentId),
     queryFn: () => api<Items<PaymentRefund>>(`/payments/${encodeURIComponent(paymentId)}/refunds`, { organizationId }),
-    refetchInterval: (query) => ((query.state.data?.items ?? []).some((refund) => refund.status === 'pending') ? 3000 : false),
+    refetchInterval: (query) =>
+      (query.state.data?.items ?? []).some((refund) => refund.status === 'pending') ? 3000 : false,
   })
 }
 
@@ -677,7 +694,9 @@ export function useSimulatorBankFiles(participantId: string | null) {
   return useQuery({
     queryKey: [...queryKeys.simulator, 'bank', 'files', participantId] as const,
     queryFn: () =>
-      simulator<Items<SimBankFile>>(`/bank/files?limit=30${participantId === null ? '' : `&participantId=${encodeURIComponent(participantId)}`}`),
+      simulator<Items<SimBankFile>>(
+        `/bank/files?limit=30${participantId === null ? '' : `&participantId=${encodeURIComponent(participantId)}`}`,
+      ),
     refetchInterval: 5000,
   })
 }
@@ -727,11 +746,15 @@ export function useWebhookDeliveries(organizationId: string, webhookId: string, 
       const params = new URLSearchParams({ limit: String(DELIVERY_PAGE_SIZE) })
       if (status !== '') params.set('status', status)
       if (pageParam !== null) params.set('cursor', pageParam)
-      return api<Page<WebhookDelivery>>(`/webhooks/${encodeURIComponent(webhookId)}/deliveries?${params.toString()}`, { organizationId })
+      return api<Page<WebhookDelivery>>(`/webhooks/${encodeURIComponent(webhookId)}/deliveries?${params.toString()}`, {
+        organizationId,
+      })
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     refetchInterval: (query) =>
-      (query.state.data?.pages ?? []).some((page) => page.items.some((delivery) => delivery.status === 'pending')) ? 5000 : false,
+      (query.state.data?.pages ?? []).some((page) => page.items.some((delivery) => delivery.status === 'pending'))
+        ? 5000
+        : false,
   })
 }
 
@@ -740,9 +763,12 @@ export function useWebhookDelivery(organizationId: string, webhookId: string, de
   return useQuery({
     queryKey: queryKeys.webhookDelivery(organizationId, webhookId, deliveryId),
     queryFn: () =>
-      api<WebhookDeliveryDetail>(`/webhooks/${encodeURIComponent(webhookId)}/deliveries/${encodeURIComponent(deliveryId)}`, {
-        organizationId,
-      }),
+      api<WebhookDeliveryDetail>(
+        `/webhooks/${encodeURIComponent(webhookId)}/deliveries/${encodeURIComponent(deliveryId)}`,
+        {
+          organizationId,
+        },
+      ),
     refetchInterval: (query) => (query.state.data?.delivery.status === 'pending' ? 5000 : false),
   })
 }
@@ -807,9 +833,12 @@ export function useSettlementFiles(organizationId: string, status: SettlementFil
 export function useSettlementFile(organizationId: string, fileId: string) {
   return useQuery({
     queryKey: [...queryKeys.reconciliation(organizationId), 'file', fileId] as const,
-    queryFn: () => api<SettlementFileDetail>(`/reconciliation/settlement-files/${encodeURIComponent(fileId)}`, { organizationId }),
+    queryFn: () =>
+      api<SettlementFileDetail>(`/reconciliation/settlement-files/${encodeURIComponent(fileId)}`, { organizationId }),
     refetchInterval: (query) =>
-      query.state.data !== undefined && ['waiting_previous', 'validated'].includes(query.state.data.file.status) ? 3000 : false,
+      query.state.data !== undefined && ['waiting_previous', 'validated'].includes(query.state.data.file.status)
+        ? 3000
+        : false,
   })
 }
 
@@ -835,7 +864,8 @@ export function useDifferences(organizationId: string, filters: DifferenceFilter
 export function useDifference(organizationId: string, differenceId: string) {
   return useQuery({
     queryKey: [...queryKeys.reconciliation(organizationId), 'difference', differenceId] as const,
-    queryFn: () => api<DifferenceDetail>(`/reconciliation/differences/${encodeURIComponent(differenceId)}`, { organizationId }),
+    queryFn: () =>
+      api<DifferenceDetail>(`/reconciliation/differences/${encodeURIComponent(differenceId)}`, { organizationId }),
     refetchInterval: (query) => (query.state.data?.difference.status === 'open' ? 5000 : false),
   })
 }
@@ -844,7 +874,8 @@ export function useDifference(organizationId: string, differenceId: string) {
 export function useAdjustment(organizationId: string, adjustmentId: string) {
   return useQuery({
     queryKey: [...queryKeys.reconciliation(organizationId), 'adjustment', adjustmentId] as const,
-    queryFn: () => api<Adjustment>(`/reconciliation/adjustments/${encodeURIComponent(adjustmentId)}`, { organizationId }),
+    queryFn: () =>
+      api<Adjustment>(`/reconciliation/adjustments/${encodeURIComponent(adjustmentId)}`, { organizationId }),
   })
 }
 
@@ -860,7 +891,8 @@ export function useSimulatorSettlement() {
 export function useSimulatorStatements(participantId: string) {
   return useQuery({
     queryKey: [...queryKeys.simulator, 'settlement', 'files', participantId] as const,
-    queryFn: () => simulator<Items<SimStatement>>(`/settlement/files?limit=30&participantId=${encodeURIComponent(participantId)}`),
+    queryFn: () =>
+      simulator<Items<SimStatement>>(`/settlement/files?limit=30&participantId=${encodeURIComponent(participantId)}`),
     refetchInterval: 5000,
   })
 }
@@ -869,7 +901,9 @@ export function useSimulatorStatementDifferences(participantId: string) {
   return useQuery({
     queryKey: [...queryKeys.simulator, 'settlement', 'differences', participantId] as const,
     queryFn: () =>
-      simulator<Items<SimStatementDifference>>(`/settlement/differences?limit=100&participantId=${encodeURIComponent(participantId)}`),
+      simulator<Items<SimStatementDifference>>(
+        `/settlement/differences?limit=100&participantId=${encodeURIComponent(participantId)}`,
+      ),
     refetchInterval: 5000,
   })
 }
@@ -885,7 +919,10 @@ export function useSimulatorStatementRequests() {
 export function useSimulatorSettlementPositions(participantId: string) {
   return useQuery({
     queryKey: [...queryKeys.simulator, 'settlement', 'positions', participantId] as const,
-    queryFn: () => simulator<Items<SimSettlementPosition>>(`/settlement/positions?participantId=${encodeURIComponent(participantId)}`),
+    queryFn: () =>
+      simulator<Items<SimSettlementPosition>>(
+        `/settlement/positions?participantId=${encodeURIComponent(participantId)}`,
+      ),
     refetchInterval: 5000,
   })
 }
@@ -940,8 +977,12 @@ export function reportQuery(period: ReportPeriod, extra: Record<string, string>)
 const STATEMENT_PAGE_SIZE = 100
 
 /** The statement of an account or a wallet, oldest movement first, one page at a time. */
-export function useStatement(organizationId: string, subject: { accountId?: string; walletId?: string }, period: ReportPeriod,
-  enabled = true) {
+export function useStatement(
+  organizationId: string,
+  subject: { accountId?: string; walletId?: string },
+  period: ReportPeriod,
+  enabled = true,
+) {
   return useInfiniteQuery({
     queryKey: [...queryKeys.reports(organizationId), 'statement', subject, period] as const,
     initialPageParam: null as string | null,
@@ -968,9 +1009,10 @@ export function useTrialBalance(organizationId: string, currency: string, period
 export function useMerchantSettlement(organizationId: string, walletId: string, period: ReportPeriod, enabled = true) {
   return useQuery({
     queryKey: [...queryKeys.reports(organizationId), 'merchant-settlement', walletId, period] as const,
-    queryFn: () => api<MerchantSettlement>(`/reports/merchant-settlement?${reportQuery(period, { walletId })}`, {
-      organizationId,
-    }),
+    queryFn: () =>
+      api<MerchantSettlement>(`/reports/merchant-settlement?${reportQuery(period, { walletId })}`, {
+        organizationId,
+      }),
     enabled: enabled && period.from !== '',
   })
 }

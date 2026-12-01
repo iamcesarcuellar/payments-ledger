@@ -29,8 +29,7 @@ public record IdempotencyKey(String value) {
     @Documented
     @Target(ElementType.PARAMETER)
     @Retention(RetentionPolicy.RUNTIME)
-    public @interface Required {
-    }
+    public @interface Required {}
 
     public boolean isPresent() {
         return value != null;

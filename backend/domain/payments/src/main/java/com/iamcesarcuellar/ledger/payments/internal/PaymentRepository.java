@@ -31,17 +31,35 @@ public class PaymentRepository {
 
     private static final RowMapper<IncomingPayment> MAPPER = (rs, row) -> {
         String reason = rs.getString("reason");
-        return new IncomingPayment(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
-                rs.getString("participant_id"), rs.getString("rail_transaction_id"), rs.getString("rail_message_id"),
-                rs.getString("end_to_end_id"), rs.getBytes("fingerprint"), rs.getObject("amount", Long.class),
-                rs.getString("currency"), rs.getString("key_type"), rs.getString("key_value"), rs.getString("creditor_account"),
-                rs.getString("debtor_name"), rs.getString("debtor_account"), rs.getString("debtor_participant"),
-                rs.getString("reference"), rs.getObject("wallet_id", UUID.class), rs.getObject("account_id", UUID.class),
-                PaymentStatus.fromCode(rs.getString("status")), reason == null ? null : StatusReason.fromCode(reason),
-                PaymentsSql.instant(rs, "ordered_at"), PaymentsSql.instant(rs, "received_at"),
-                PaymentsSql.instant(rs, "decided_at"), PaymentsSql.instant(rs, "settled_at"),
-                PaymentsSql.instant(rs, "failed_at"), PaymentsSql.instant(rs, "returned_at"),
-                rs.getObject("entry_id", UUID.class), rs.getObject("release_hold_id", UUID.class),
+        return new IncomingPayment(
+                rs.getObject("id", UUID.class),
+                rs.getObject("organization_id", UUID.class),
+                rs.getString("participant_id"),
+                rs.getString("rail_transaction_id"),
+                rs.getString("rail_message_id"),
+                rs.getString("end_to_end_id"),
+                rs.getBytes("fingerprint"),
+                rs.getObject("amount", Long.class),
+                rs.getString("currency"),
+                rs.getString("key_type"),
+                rs.getString("key_value"),
+                rs.getString("creditor_account"),
+                rs.getString("debtor_name"),
+                rs.getString("debtor_account"),
+                rs.getString("debtor_participant"),
+                rs.getString("reference"),
+                rs.getObject("wallet_id", UUID.class),
+                rs.getObject("account_id", UUID.class),
+                PaymentStatus.fromCode(rs.getString("status")),
+                reason == null ? null : StatusReason.fromCode(reason),
+                PaymentsSql.instant(rs, "ordered_at"),
+                PaymentsSql.instant(rs, "received_at"),
+                PaymentsSql.instant(rs, "decided_at"),
+                PaymentsSql.instant(rs, "settled_at"),
+                PaymentsSql.instant(rs, "failed_at"),
+                PaymentsSql.instant(rs, "returned_at"),
+                rs.getObject("entry_id", UUID.class),
+                rs.getObject("release_hold_id", UUID.class),
                 PaymentsSql.instant(rs, "available_at"));
     };
 
@@ -76,7 +94,8 @@ public class PaymentRepository {
     }
 
     public Optional<IncomingPayment> lockByTransaction(UUID organizationId, String transactionId) {
-        return jdbc.sql(SELECT + "WHERE organization_id = :organizationId AND rail_transaction_id = :transactionId FOR UPDATE")
+        return jdbc.sql(SELECT
+                        + "WHERE organization_id = :organizationId AND rail_transaction_id = :transactionId FOR UPDATE")
                 .param("organizationId", organizationId)
                 .param("transactionId", transactionId)
                 .query(MAPPER)
@@ -97,27 +116,28 @@ public class PaymentRepository {
                             :amount, :currency, :keyType, :keyValue, :creditorAccount, :debtorName, :debtorAccount,
                             :debtorParticipant, :reference, :walletId, :accountId, 'received', :orderedAt, :receivedAt)
                         ON CONFLICT (organization_id, rail_transaction_id) DO NOTHING""")
-                .param("id", payment.id())
-                .param("organizationId", payment.organizationId())
-                .param("participantId", payment.participantId())
-                .param("transactionId", payment.railTransactionId())
-                .param("messageId", payment.railMessageId())
-                .param("endToEndId", payment.endToEndId())
-                .param("fingerprint", payment.fingerprint())
-                .param("amount", payment.amount(), Types.BIGINT)
-                .param("currency", payment.currency())
-                .param("keyType", payment.keyType())
-                .param("keyValue", payment.keyValue())
-                .param("creditorAccount", payment.creditorAccount(), Types.VARCHAR)
-                .param("debtorName", payment.debtorName())
-                .param("debtorAccount", payment.debtorAccount(), Types.VARCHAR)
-                .param("debtorParticipant", payment.debtorParticipant())
-                .param("reference", payment.reference(), Types.VARCHAR)
-                .param("walletId", payment.walletId(), Types.OTHER)
-                .param("accountId", payment.accountId(), Types.OTHER)
-                .param("orderedAt", PaymentsSql.timestamp(payment.orderedAt()), Types.TIMESTAMP_WITH_TIMEZONE)
-                .param("receivedAt", PaymentsSql.timestamp(payment.receivedAt()))
-                .update() == 1;
+                        .param("id", payment.id())
+                        .param("organizationId", payment.organizationId())
+                        .param("participantId", payment.participantId())
+                        .param("transactionId", payment.railTransactionId())
+                        .param("messageId", payment.railMessageId())
+                        .param("endToEndId", payment.endToEndId())
+                        .param("fingerprint", payment.fingerprint())
+                        .param("amount", payment.amount(), Types.BIGINT)
+                        .param("currency", payment.currency())
+                        .param("keyType", payment.keyType())
+                        .param("keyValue", payment.keyValue())
+                        .param("creditorAccount", payment.creditorAccount(), Types.VARCHAR)
+                        .param("debtorName", payment.debtorName())
+                        .param("debtorAccount", payment.debtorAccount(), Types.VARCHAR)
+                        .param("debtorParticipant", payment.debtorParticipant())
+                        .param("reference", payment.reference(), Types.VARCHAR)
+                        .param("walletId", payment.walletId(), Types.OTHER)
+                        .param("accountId", payment.accountId(), Types.OTHER)
+                        .param("orderedAt", PaymentsSql.timestamp(payment.orderedAt()), Types.TIMESTAMP_WITH_TIMEZONE)
+                        .param("receivedAt", PaymentsSql.timestamp(payment.receivedAt()))
+                        .update()
+                == 1;
     }
 
     /** Accepted, or rejected with its reason: the decision taken in the transaction that received the payment. */
@@ -136,8 +156,8 @@ public class PaymentRepository {
      * Completed or unapplied, with the entry that recorded what the rail settled; a completed payment also with the
      * instant its net is available and the hold of its release schedule, if one keeps the net apart until then.
      */
-    public void settled(UUID paymentId, PaymentStatus status, UUID entryId, Instant now, UUID releaseHoldId,
-            Instant availableAt) {
+    public void settled(
+            UUID paymentId, PaymentStatus status, UUID entryId, Instant now, UUID releaseHoldId, Instant availableAt) {
         jdbc.sql("""
                         UPDATE payments.incoming_payments SET status = :status, entry_id = :entryId, settled_at = :now,
                             release_hold_id = :releaseHoldId, available_at = :availableAt
@@ -223,6 +243,5 @@ public class PaymentRepository {
     }
 
     /** Accepted payments that wait for the rail, counted, and the instant the oldest was accepted. */
-    public record Awaiting(long count, Instant oldest) {
-    }
+    public record Awaiting(long count, Instant oldest) {}
 }

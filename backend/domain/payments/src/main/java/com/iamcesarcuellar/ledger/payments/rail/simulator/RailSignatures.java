@@ -27,8 +27,7 @@ public final class RailSignatures {
     private static final String VERSION = "v1=";
 
     /** The three headers of a signed message. */
-    public record Signature(String participant, String timestamp, String value) {
-    }
+    public record Signature(String participant, String timestamp, String value) {}
 
     private final byte[] root;
     private final Duration window;
@@ -42,27 +41,35 @@ public final class RailSignatures {
 
     public Signature signRequest(String participant, String method, String path, byte[] body) {
         String timestamp = Long.toString(clock.instant().getEpochSecond());
-        return new Signature(participant, timestamp, sign(participant, requestBase(participant, timestamp, method, path, body)));
+        return new Signature(
+                participant, timestamp, sign(participant, requestBase(participant, timestamp, method, path, body)));
     }
 
     public Signature signResponse(String participant, int status, String requestSignature, byte[] body) {
         String timestamp = Long.toString(clock.instant().getEpochSecond());
-        return new Signature(participant, timestamp,
+        return new Signature(
+                participant,
+                timestamp,
                 sign(participant, responseBase(participant, timestamp, status, requestSignature, body)));
     }
 
     public boolean verifyRequest(Signature signature, String method, String path, byte[] body) {
-        return fresh(signature) && matches(signature,
-                requestBase(signature.participant(), signature.timestamp(), method, path, body));
+        return fresh(signature)
+                && matches(signature, requestBase(signature.participant(), signature.timestamp(), method, path, body));
     }
 
     public boolean verifyResponse(Signature signature, int status, String requestSignature, byte[] body) {
-        return fresh(signature) && matches(signature,
-                responseBase(signature.participant(), signature.timestamp(), status, requestSignature, body));
+        return fresh(signature)
+                && matches(
+                        signature,
+                        responseBase(signature.participant(), signature.timestamp(), status, requestSignature, body));
     }
 
     private boolean fresh(Signature signature) {
-        if (signature == null || signature.participant() == null || signature.timestamp() == null || signature.value() == null) {
+        if (signature == null
+                || signature.participant() == null
+                || signature.timestamp() == null
+                || signature.value() == null) {
             return false;
         }
         try {
@@ -75,8 +82,8 @@ public final class RailSignatures {
 
     private boolean matches(Signature signature, String base) {
         String expected = sign(signature.participant(), base);
-        return MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),
-                signature.value().getBytes(StandardCharsets.US_ASCII));
+        return MessageDigest.isEqual(
+                expected.getBytes(StandardCharsets.US_ASCII), signature.value().getBytes(StandardCharsets.US_ASCII));
     }
 
     private String sign(String participant, String base) {
@@ -88,15 +95,22 @@ public final class RailSignatures {
         return String.join("\n", "rail-v1", participant, timestamp, method, path, digest(body));
     }
 
-    private static String responseBase(String participant, String timestamp, int status, String requestSignature,
-            byte[] body) {
-        return String.join("\n", "rail-v1-response", participant, timestamp, Integer.toString(status),
-                requestSignature == null ? "" : requestSignature, digest(body));
+    private static String responseBase(
+            String participant, String timestamp, int status, String requestSignature, byte[] body) {
+        return String.join(
+                "\n",
+                "rail-v1-response",
+                participant,
+                timestamp,
+                Integer.toString(status),
+                requestSignature == null ? "" : requestSignature,
+                digest(body));
     }
 
     static String digest(byte[] body) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(body == null ? new byte[0] : body));
+            return HexFormat.of()
+                    .formatHex(MessageDigest.getInstance("SHA-256").digest(body == null ? new byte[0] : body));
         } catch (GeneralSecurityException impossible) {
             throw new IllegalStateException(impossible);
         }

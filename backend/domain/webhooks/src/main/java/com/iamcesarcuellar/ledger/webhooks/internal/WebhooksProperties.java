@@ -16,8 +16,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param batchSize         deliveries the sender takes at a time
  */
 @ConfigurationProperties("ledger.webhooks")
-public record WebhooksProperties(Integer maxAttempts, Duration firstRetry, Integer backoffMultiplier, Duration maxRetryWait,
-        Duration timeout, Integer disableAfter, Integer batchSize) {
+public record WebhooksProperties(
+        Integer maxAttempts,
+        Duration firstRetry,
+        Integer backoffMultiplier,
+        Duration maxRetryWait,
+        Duration timeout,
+        Integer disableAfter,
+        Integer batchSize) {
 
     public WebhooksProperties {
         maxAttempts = maxAttempts == null ? 5 : maxAttempts;
@@ -28,7 +34,8 @@ public record WebhooksProperties(Integer maxAttempts, Duration firstRetry, Integ
         disableAfter = disableAfter == null ? 3 : disableAfter;
         batchSize = batchSize == null ? 20 : batchSize;
         if (maxAttempts < 1 || backoffMultiplier < 1 || disableAfter < 1 || batchSize < 1) {
-            throw new IllegalStateException("ledger.webhooks: attempts, multiplier, disable-after and batch size are positive");
+            throw new IllegalStateException(
+                    "ledger.webhooks: attempts, multiplier, disable-after and batch size are positive");
         }
     }
 

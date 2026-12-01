@@ -38,7 +38,8 @@ class TopicDeclarations {
                     created.get(10, TimeUnit.SECONDS);
                 } catch (ExecutionException failed) {
                     if (!(failed.getCause() instanceof TopicExistsException)) {
-                        throw new IllegalStateException("Topic " + name + " could not be declared: " + failed.getCause());
+                        throw new IllegalStateException(
+                                "Topic " + name + " could not be declared: " + failed.getCause());
                     }
                 } catch (TimeoutException | InterruptedException late) {
                     throw new IllegalStateException("Topic " + name + " could not be declared in time");

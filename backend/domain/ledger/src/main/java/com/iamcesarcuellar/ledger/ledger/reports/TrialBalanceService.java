@@ -41,23 +41,43 @@ public class TrialBalanceService {
     private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
 
     /** One row: a posting account or a group's subtotal. {@code level} is 0 for the five classes. */
-    public record Row(ChartAccount account, int level, NormalSide normalSide, long openingBalance, long debits, long credits,
-            long closingBalance, Long ledgerBalance) {
-    }
+    public record Row(
+            ChartAccount account,
+            int level,
+            NormalSide normalSide,
+            long openingBalance,
+            long debits,
+            long credits,
+            long closingBalance,
+            Long ledgerBalance) {}
 
     /** One of the report's equalities, with both of its sides. */
-    public record Check(String name, long left, long right, boolean holds) {
-    }
+    public record Check(String name, long left, long right, boolean holds) {}
 
     /** The whole report. {@code to} is null when the period runs until the snapshot, {@code asOf}. */
-    public record TrialBalance(UUID organizationId, String currency, Instant from, Instant to, Instant asOf,
-            List<Row> rows, long totalDebits, long totalCredits, long openingDebitBalances, long openingCreditBalances,
-            long closingDebitBalances, long closingCreditBalances, List<Check> checks, boolean balanced) {
-    }
+    public record TrialBalance(
+            UUID organizationId,
+            String currency,
+            Instant from,
+            Instant to,
+            Instant asOf,
+            List<Row> rows,
+            long totalDebits,
+            long totalCredits,
+            long openingDebitBalances,
+            long openingCreditBalances,
+            long closingDebitBalances,
+            long closingCreditBalances,
+            List<Check> checks,
+            boolean balanced) {}
 
-    private record Figures(long openingDebits, long openingCredits, long periodDebits, long periodCredits,
-            Long ledgerDebits, Long ledgerCredits) {
-    }
+    private record Figures(
+            long openingDebits,
+            long openingCredits,
+            long periodDebits,
+            long periodCredits,
+            Long ledgerDebits,
+            Long ledgerCredits) {}
 
     private final JdbcClient jdbc;
     private final AccountDirectory accounts;
@@ -75,14 +95,15 @@ public class TrialBalanceService {
     public TrialBalance read(ActiveOrganization active, String currency, Instant from, Instant to) {
         active.require(Permission.REPORTS_VIEW);
         if (currency == null || !CURRENCY.matcher(currency).matches()) {
-            throw CommonProblems.invalidParameter("currency", "A trial balance is of one currency, such as COP or USD.");
+            throw CommonProblems.invalidParameter(
+                    "currency", "A trial balance is of one currency, such as COP or USD.");
         }
         Instant asOf = clock.instant();
         limits.checkPeriod(from, to == null ? asOf : to);
         List<ChartAccount> chart = accounts.chart(active.organizationId(), currency);
         limits.checkRows("trial balance", chart.size() + 8L);
-        Map<UUID, Figures> figures = figures(active.organizationId(), currency, Ids.lowestAt(from),
-                to == null ? null : Ids.lowestAt(to));
+        Map<UUID, Figures> figures =
+                figures(active.organizationId(), currency, Ids.lowestAt(from), to == null ? null : Ids.lowestAt(to));
 
         Map<UUID, ChartAccount> byId = new HashMap<>();
         chart.forEach(account -> byId.put(account.id(), account));
@@ -100,16 +121,18 @@ public class TrialBalanceService {
                 continue;
             }
             NormalSide normal = account.type().normalSide();
-            Figures f = figures.getOrDefault(account.id(), new Figures(0, 0, 0, 0, to == null ? 0L : null,
-                    to == null ? 0L : null));
+            Figures f = figures.getOrDefault(
+                    account.id(), new Figures(0, 0, 0, 0, to == null ? 0L : null, to == null ? 0L : null));
             long opening = onNormalSide(normal, f.openingDebits(), f.openingCredits());
-            long closing = onNormalSide(normal, f.openingDebits() + f.periodDebits(), f.openingCredits() + f.periodCredits());
+            long closing =
+                    onNormalSide(normal, f.openingDebits() + f.periodDebits(), f.openingCredits() + f.periodCredits());
             Long ledger = f.ledgerDebits() == null ? null : onNormalSide(normal, f.ledgerDebits(), f.ledgerCredits());
             if (ledger != null && ledger != closing) {
                 ledgerMismatches++;
             }
-            postingRows.put(account.id(), new Row(account, 0, normal, opening, f.periodDebits(), f.periodCredits(), closing,
-                    ledger));
+            postingRows.put(
+                    account.id(),
+                    new Row(account, 0, normal, opening, f.periodDebits(), f.periodCredits(), closing, ledger));
             totalDebits += f.periodDebits();
             totalCredits += f.periodCredits();
             if (normal == NormalSide.DEBIT) {
@@ -136,8 +159,15 @@ public class TrialBalanceService {
             int level = level(account, byId);
             if (account.isPosting()) {
                 Row row = postingRows.get(account.id());
-                rows.add(new Row(account, level, row.normalSide(), row.openingBalance(), row.debits(), row.credits(),
-                        row.closingBalance(), row.ledgerBalance()));
+                rows.add(new Row(
+                        account,
+                        level,
+                        row.normalSide(),
+                        row.openingBalance(),
+                        row.debits(),
+                        row.credits(),
+                        row.closingBalance(),
+                        row.ledgerBalance()));
             } else if (sums.containsKey(account.id())) {
                 long[] sum = sums.get(account.id());
                 rows.add(new Row(account, level, account.type().normalSide(), sum[0], sum[1], sum[2], sum[3], null));
@@ -145,18 +175,40 @@ public class TrialBalanceService {
         }
         List<Check> checks = new ArrayList<>();
         checks.add(new Check("period_debits_equal_credits", totalDebits, totalCredits, totalDebits == totalCredits));
-        checks.add(new Check("opening_debit_balances_equal_credit_balances", openingDebitSide, openingCreditSide,
+        checks.add(new Check(
+                "opening_debit_balances_equal_credit_balances",
+                openingDebitSide,
+                openingCreditSide,
                 openingDebitSide == openingCreditSide));
-        checks.add(new Check("closing_debit_balances_equal_credit_balances", closingDebitSide, closingCreditSide,
+        checks.add(new Check(
+                "closing_debit_balances_equal_credit_balances",
+                closingDebitSide,
+                closingCreditSide,
                 closingDebitSide == closingCreditSide));
         if (to == null) {
             long postings = postingRows.size();
-            checks.add(new Check("closing_balances_equal_ledger_balances", postings - ledgerMismatches, postings,
+            checks.add(new Check(
+                    "closing_balances_equal_ledger_balances",
+                    postings - ledgerMismatches,
+                    postings,
                     ledgerMismatches == 0));
         }
         boolean balanced = checks.stream().allMatch(Check::holds);
-        return new TrialBalance(active.organizationId(), currency, from, to, asOf, rows, totalDebits, totalCredits,
-                openingDebitSide, openingCreditSide, closingDebitSide, closingCreditSide, checks, balanced);
+        return new TrialBalance(
+                active.organizationId(),
+                currency,
+                from,
+                to,
+                asOf,
+                rows,
+                totalDebits,
+                totalCredits,
+                openingDebitSide,
+                openingCreditSide,
+                closingDebitSide,
+                closingCreditSide,
+                checks,
+                balanced);
     }
 
     /**
@@ -197,9 +249,15 @@ public class TrialBalanceService {
                 .param("organizationId", organizationId)
                 .param("currency", currency)
                 .query((rs, row) -> {
-                    figures.put(rs.getObject("account_id", UUID.class), new Figures(rs.getLong("od"), rs.getLong("oc"),
-                            rs.getLong("pd"), rs.getLong("pc"), toId == null ? rs.getLong("ledger_debits") : null,
-                            toId == null ? rs.getLong("ledger_credits") : null));
+                    figures.put(
+                            rs.getObject("account_id", UUID.class),
+                            new Figures(
+                                    rs.getLong("od"),
+                                    rs.getLong("oc"),
+                                    rs.getLong("pd"),
+                                    rs.getLong("pc"),
+                                    toId == null ? rs.getLong("ledger_debits") : null,
+                                    toId == null ? rs.getLong("ledger_credits") : null));
                     return null;
                 })
                 .list();

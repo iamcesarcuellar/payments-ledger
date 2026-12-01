@@ -37,6 +37,9 @@ public interface ApiTokenRepository extends JpaRepository<ApiTokenEntity, UUID> 
     @Query("""
             update ApiTokenEntity t set t.revokedAt = :now, t.revokedBy = :by
             where t.organizationId = :organizationId and t.createdBy = :creator and t.revokedAt is null""")
-    int revokeAllOf(@Param("organizationId") UUID organizationId, @Param("creator") UUID creator, @Param("by") UUID by,
+    int revokeAllOf(
+            @Param("organizationId") UUID organizationId,
+            @Param("creator") UUID creator,
+            @Param("by") UUID by,
             @Param("now") Instant now);
 }

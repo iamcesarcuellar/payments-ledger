@@ -68,8 +68,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class PaymentReturnService {
 
     /** A return written pending, and what the rail needs to settle it. */
-    public record PreparedReturn(PaymentReturn paymentReturn, String participantId, ReturnOrder order) {
-    }
+    public record PreparedReturn(PaymentReturn paymentReturn, String participantId, ReturnOrder order) {}
 
     private final PaymentRepository payments;
     private final ReturnRepository returns;
@@ -87,11 +86,22 @@ public class PaymentReturnService {
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public PaymentReturnService(PaymentRepository payments, ReturnRepository returns, RefundRepository refunds,
-            ParticipantService participants, SystemAccounts systemAccounts, Holds holds, Ledger ledger, Charges charges,
+    public PaymentReturnService(
+            PaymentRepository payments,
+            ReturnRepository returns,
+            RefundRepository refunds,
+            ParticipantService participants,
+            SystemAccounts systemAccounts,
+            Holds holds,
+            Ledger ledger,
+            Charges charges,
             InstantPaymentRail rail,
-            PaymentsMetrics metrics, PaymentEvents events, PaymentsProperties properties, ObservationRegistry observations,
-            PlatformTransactionManager transactionManager, Clock clock) {
+            PaymentsMetrics metrics,
+            PaymentEvents events,
+            PaymentsProperties properties,
+            ObservationRegistry observations,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.payments = payments;
         this.returns = returns;
         this.refunds = refunds;
@@ -118,7 +128,8 @@ public class PaymentReturnService {
         active.require(Permission.PAYMENTS_RETURN);
         UUID organizationId = active.organizationId();
         return transactions.execute(status -> {
-            IncomingPayment payment = payments.lock(organizationId, paymentId).orElseThrow(PaymentsProblems::paymentNotFound);
+            IncomingPayment payment =
+                    payments.lock(organizationId, paymentId).orElseThrow(PaymentsProblems::paymentNotFound);
             if (payment.status() == PaymentStatus.RETURNED) {
                 throw PaymentsProblems.paymentAlreadyReturned(paymentId);
             }
@@ -127,13 +138,18 @@ public class PaymentReturnService {
                 if (requestKey != null && requestKey.equals(live.get().requestKey())) {
                     return prepared(payment, live.get());
                 }
-                throw PaymentsProblems.paymentReturnInProgress(paymentId, live.get().id());
+                throw PaymentsProblems.paymentReturnInProgress(
+                        paymentId, live.get().id());
             }
             if (payment.status() != PaymentStatus.COMPLETED && payment.status() != PaymentStatus.UNAPPLIED) {
                 throw PaymentsProblems.paymentNotReturnable(paymentId, payment.status());
             }
-            // A payment is either refunded in parts or returned whole, never both (ADR 65); the payment's row is locked.
-            if (refunds.totals(List.of(paymentId)).getOrDefault(paymentId, RefundRepository.Totals.NONE).live() > 0) {
+            // A payment is either refunded in parts or returned whole, never both (ADR 65); the payment's row is
+            // locked.
+            if (refunds.totals(List.of(paymentId))
+                            .getOrDefault(paymentId, RefundRepository.Totals.NONE)
+                            .live()
+                    > 0) {
                 throw PaymentsProblems.paymentHasRefunds(paymentId);
             }
             Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
@@ -142,21 +158,45 @@ public class PaymentReturnService {
             long chargesAmount = 0;
             if (payment.status() == PaymentStatus.COMPLETED) {
                 // Payments credited before charges existed kept their whole amount in the wallet.
-                long net = charges.find(organizationId, paymentId).map(ChargeSet::net).orElse(payment.amount());
+                long net = charges.find(organizationId, paymentId)
+                        .map(ChargeSet::net)
+                        .orElse(payment.amount());
                 chargesAmount = payment.amount() - net;
                 if (payment.releaseHoldId() != null) {
                     releaseSchedule(organizationId, payment.releaseHoldId(), active.actorId());
                 }
                 if (net > 0) {
-                    Hold hold = holds.place(new NewHold(organizationId, payment.accountId(), net, "COP",
-                            properties.returnHold(), "Return of the incoming payment from " + shorten(payment.debtorName()),
-                            active.actorId(), new Origin(Origin.PAYMENT_RETURN, returnId)));
+                    Hold hold = holds.place(new NewHold(
+                            organizationId,
+                            payment.accountId(),
+                            net,
+                            "COP",
+                            properties.returnHold(),
+                            "Return of the incoming payment from " + shorten(payment.debtorName()),
+                            active.actorId(),
+                            new Origin(Origin.PAYMENT_RETURN, returnId)));
                     holdId = hold.id();
                 }
             }
-            PaymentReturn created = new PaymentReturn(returnId, organizationId, paymentId, payment.status(), payment.amount(),
-                    "COP", reason, ReturnStatus.PENDING, null, messageId(), requestKey, active.actorId(), now, null, holdId,
-                    null, chargesAmount, null);
+            PaymentReturn created = new PaymentReturn(
+                    returnId,
+                    organizationId,
+                    paymentId,
+                    payment.status(),
+                    payment.amount(),
+                    "COP",
+                    reason,
+                    ReturnStatus.PENDING,
+                    null,
+                    messageId(),
+                    requestKey,
+                    active.actorId(),
+                    now,
+                    null,
+                    holdId,
+                    null,
+                    chargesAmount,
+                    null);
             returns.insert(created);
             events.returnChanged(created, payment);
             metrics.returnRequested();
@@ -191,7 +231,8 @@ public class PaymentReturnService {
         // Which payment it returns never changes, so it is read without a lock; then the payment's row is locked
         // before the return's (ADR 44).
         PaymentReturn found = returns.find(returnId).orElseThrow();
-        IncomingPayment payment = payments.lock(organizationId, found.paymentId()).orElseThrow();
+        IncomingPayment payment =
+                payments.lock(organizationId, found.paymentId()).orElseThrow();
         PaymentReturn pending = returns.lock(returnId).orElseThrow();
         if (pending.status() != ReturnStatus.PENDING) {
             return;
@@ -207,24 +248,34 @@ public class PaymentReturnService {
             ChargeSet undone = charged ? charges.undo(organizationId, payment.id(), pending.id()) : null;
             UUID entryId = null;
             if (pending.holdId() != null) {
-                Hold captured = holds.capture(new HoldCapture(organizationId, pending.holdId(), null,
+                Hold captured = holds.capture(new HoldCapture(
+                        organizationId,
+                        pending.holdId(),
+                        null,
                         List.of(new HoldDestination(clearing, holdAmount(pending))),
-                        "Incoming payment returned to " + shorten(payment.debtorName()), Actors.SYSTEM));
+                        "Incoming payment returned to " + shorten(payment.debtorName()),
+                        Actors.SYSTEM));
                 entryId = captured.captureEntryId();
             } else if (pending.fromStatus() == PaymentStatus.UNAPPLIED) {
                 UUID toReturn = systemAccount(organizationId, AccountPurpose.INCOMING_PAYMENTS_TO_RETURN);
-                Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.PAYMENT_RETURN,
+                Entry entry = ledger.record(new NewEntry(
+                        organizationId,
+                        EntryKind.PAYMENT_RETURN,
                         "Incoming payment returned to " + shorten(payment.debtorName()) + ": the wallet was closed",
-                        Actors.SYSTEM, new Origin(Origin.PAYMENT_RETURN, pending.id()),
-                        List.of(new NewLine(toReturn, Side.DEBIT, pending.amount(), "COP"),
+                        Actors.SYSTEM,
+                        new Origin(Origin.PAYMENT_RETURN, pending.id()),
+                        List.of(
+                                new NewLine(toReturn, Side.DEBIT, pending.amount(), "COP"),
                                 new NewLine(clearing, Side.CREDIT, pending.amount(), "COP"))));
                 entryId = entry.id();
             }
             UUID chargesEntryId = undone == null || pending.chargesAmount() == 0
-                    ? null : giveChargesBack(organizationId, payment, pending, undone, clearing);
+                    ? null
+                    : giveChargesBack(organizationId, payment, pending, undone, clearing);
             returns.completed(pending.id(), entryId, chargesEntryId, now);
             payments.returned(payment.id(), now);
-            events.returnChanged(PaymentEvents.resolved(pending, ReturnStatus.COMPLETED, null, entryId, chargesEntryId, now),
+            events.returnChanged(
+                    PaymentEvents.resolved(pending, ReturnStatus.COMPLETED, null, entryId, chargesEntryId, now),
                     payment);
             events.returned(payment, pending.id());
             metrics.returnResolved(ReturnStatus.COMPLETED);
@@ -234,7 +285,8 @@ public class PaymentReturnService {
             }
             StatusReason reason = answer.reason() == null ? StatusReason.MS03 : answer.reason();
             returns.rejected(pending.id(), reason, now);
-            events.returnChanged(PaymentEvents.resolved(pending, ReturnStatus.REJECTED, reason, null, null, now), payment);
+            events.returnChanged(
+                    PaymentEvents.resolved(pending, ReturnStatus.REJECTED, reason, null, null, now), payment);
             metrics.returnResolved(ReturnStatus.REJECTED);
         }
     }
@@ -248,14 +300,14 @@ public class PaymentReturnService {
      * One entry of kind payment_return, from the return, that gives back through the rail what the payment was charged:
      * each charge's account (4100, 2400, 2500) debited by what it took, and 1100 credited by their sum.
      */
-    private UUID giveChargesBack(UUID organizationId, IncomingPayment payment, PaymentReturn pending, ChargeSet undone,
-            UUID clearing) {
+    private UUID giveChargesBack(
+            UUID organizationId, IncomingPayment payment, PaymentReturn pending, ChargeSet undone, UUID clearing) {
         List<NewLine> lines = new ArrayList<>(undone.charges().size() + 1);
         long total = 0;
         for (Charge charge : undone.charges()) {
             if (charge.amount() > 0) {
-                lines.add(new NewLine(systemAccount(organizationId, charge.concept().account()), Side.DEBIT, charge.amount(),
-                        "COP"));
+                lines.add(new NewLine(
+                        systemAccount(organizationId, charge.concept().account()), Side.DEBIT, charge.amount(), "COP"));
                 total = Math.addExact(total, charge.amount());
             }
         }
@@ -264,23 +316,35 @@ public class PaymentReturnService {
                     + " of charges, but payment " + payment.id() + " was charged " + total);
         }
         lines.add(new NewLine(clearing, Side.CREDIT, total, "COP"));
-        Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.PAYMENT_RETURN,
+        Entry entry = ledger.record(new NewEntry(
+                organizationId,
+                EntryKind.PAYMENT_RETURN,
                 "Charges given back with the return of the incoming payment from " + shorten(payment.debtorName()),
-                Actors.SYSTEM, new Origin(Origin.PAYMENT_RETURN, pending.id()), lines));
+                Actors.SYSTEM,
+                new Origin(Origin.PAYMENT_RETURN, pending.id()),
+                lines));
         return entry.id();
     }
 
     /** The return message, the same every time it is sent for this return. */
     public PreparedReturn prepared(IncomingPayment payment, PaymentReturn paymentReturn) {
-        String participantId = participants.participantOf(payment.organizationId()).orElseThrow();
-        ReturnOrder order = new ReturnOrder(paymentReturn.railMessageId(), paymentReturn.id().toString().replace("-", ""),
-                payment.railTransactionId(), payment.railMessageId(), payment.endToEndId(), paymentReturn.amount(),
-                paymentReturn.currency(), paymentReturn.reason().code());
+        String participantId =
+                participants.participantOf(payment.organizationId()).orElseThrow();
+        ReturnOrder order = new ReturnOrder(
+                paymentReturn.railMessageId(),
+                paymentReturn.id().toString().replace("-", ""),
+                payment.railTransactionId(),
+                payment.railMessageId(),
+                payment.endToEndId(),
+                paymentReturn.amount(),
+                paymentReturn.currency(),
+                paymentReturn.reason().code());
         return new PreparedReturn(paymentReturn, participantId, order);
     }
 
     private UUID systemAccount(UUID organizationId, AccountPurpose purpose) {
-        return systemAccounts.posting(organizationId, purpose, "COP")
+        return systemAccounts
+                .posting(organizationId, purpose, "COP")
                 .orElseThrow(() -> new IllegalStateException("The chart has no " + purpose.code() + " account in COP"));
     }
 

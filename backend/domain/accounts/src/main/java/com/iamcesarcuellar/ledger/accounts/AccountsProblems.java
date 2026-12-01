@@ -25,84 +25,125 @@ public final class AccountsProblems {
     public static final String HOLDER_DOCUMENT_TAKEN = "holder-document-taken";
     public static final String HOLDER_DOCUMENT_ALREADY_SET = "holder-document-already-set";
 
-    private AccountsProblems() {
-    }
+    private AccountsProblems() {}
 
     public static ApiProblem accountNotFound() {
-        return new ApiProblem(HttpStatus.NOT_FOUND, ACCOUNT_NOT_FOUND,
-                "Account not found", "No account with that identifier exists in this organization.");
+        return new ApiProblem(
+                HttpStatus.NOT_FOUND,
+                ACCOUNT_NOT_FOUND,
+                "Account not found",
+                "No account with that identifier exists in this organization.");
     }
 
     public static ApiProblem walletNotFound() {
-        return new ApiProblem(HttpStatus.NOT_FOUND, WALLET_NOT_FOUND,
-                "Wallet not found", "No wallet with that identifier exists in this organization.");
+        return new ApiProblem(
+                HttpStatus.NOT_FOUND,
+                WALLET_NOT_FOUND,
+                "Wallet not found",
+                "No wallet with that identifier exists in this organization.");
     }
 
     public static ApiProblem currencyNotSupported(String currency) {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, CURRENCY_NOT_SUPPORTED,
-                "Currency not supported", "The currency " + currency + " is not supported. List them at /api/v1/currencies.");
+        return new ApiProblem(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                CURRENCY_NOT_SUPPORTED,
+                "Currency not supported",
+                "The currency " + currency + " is not supported. List them at /api/v1/currencies.");
     }
 
     public static ApiProblem parentAccountNotFound() {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, PARENT_ACCOUNT_NOT_FOUND,
-                "Parent account not found", "The parent account does not exist in this organization.");
+        return new ApiProblem(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                PARENT_ACCOUNT_NOT_FOUND,
+                "Parent account not found",
+                "The parent account does not exist in this organization.");
     }
 
     public static ApiProblem parentNotAGroup() {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, PARENT_NOT_A_GROUP,
-                "Parent is not a group", "Only group accounts have children; the parent is a posting account.");
+        return new ApiProblem(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                PARENT_NOT_A_GROUP,
+                "Parent is not a group",
+                "Only group accounts have children; the parent is a posting account.");
     }
 
     public static ApiProblem parentReservedForWallets() {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, PARENT_RESERVED_FOR_WALLETS,
-                "Parent reserved for wallets", "Wallet groups hold only wallet accounts, which are created with their wallet.");
+        return new ApiProblem(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                PARENT_RESERVED_FOR_WALLETS,
+                "Parent reserved for wallets",
+                "Wallet groups hold only wallet accounts, which are created with their wallet.");
     }
 
     public static ApiProblem parentAccountClosed() {
-        return new ApiProblem(HttpStatus.CONFLICT, PARENT_ACCOUNT_CLOSED,
-                "Parent account closed", "The parent account is closed: reopen it first.");
+        return new ApiProblem(
+                HttpStatus.CONFLICT,
+                PARENT_ACCOUNT_CLOSED,
+                "Parent account closed",
+                "The parent account is closed: reopen it first.");
     }
 
     public static ApiProblem accountCodeTaken(String code) {
-        return new ApiProblem(HttpStatus.CONFLICT, ACCOUNT_CODE_TAKEN,
-                "Account code taken", "Another account of this organization already uses the code " + code + ".");
+        return new ApiProblem(
+                HttpStatus.CONFLICT,
+                ACCOUNT_CODE_TAKEN,
+                "Account code taken",
+                "Another account of this organization already uses the code " + code + ".");
     }
 
     public static ApiProblem accountHasActiveChildren() {
-        return new ApiProblem(HttpStatus.CONFLICT, ACCOUNT_HAS_ACTIVE_CHILDREN,
-                "Account has active children", "Close every account inside this group before closing the group.");
+        return new ApiProblem(
+                HttpStatus.CONFLICT,
+                ACCOUNT_HAS_ACTIVE_CHILDREN,
+                "Account has active children",
+                "Close every account inside this group before closing the group.");
     }
 
     public static ApiProblem systemAccountLocked() {
-        return new ApiProblem(HttpStatus.CONFLICT, SYSTEM_ACCOUNT_LOCKED,
-                "System account", "System accounts belong to the starter chart: they cannot be renamed or closed.");
+        return new ApiProblem(
+                HttpStatus.CONFLICT,
+                SYSTEM_ACCOUNT_LOCKED,
+                "System account",
+                "System accounts belong to the starter chart: they cannot be renamed or closed.");
     }
 
     public static ApiProblem walletAccountLocked(UUID walletId) {
-        return new ApiProblem(HttpStatus.CONFLICT, WALLET_ACCOUNT_LOCKED,
-                "Wallet account", "This account belongs to a wallet: change it through /api/v1/wallets/" + walletId + ".")
+        return new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        WALLET_ACCOUNT_LOCKED,
+                        "Wallet account",
+                        "This account belongs to a wallet: change it through /api/v1/wallets/" + walletId + ".")
                 .with("walletId", walletId);
     }
 
     public static ApiProblem walletAlreadyExists(UUID walletId) {
-        return new ApiProblem(HttpStatus.CONFLICT, WALLET_ALREADY_EXISTS,
-                "Wallet already exists", "That holder already has a wallet in that currency: " + walletId + ".")
+        return new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        WALLET_ALREADY_EXISTS,
+                        "Wallet already exists",
+                        "That holder already has a wallet in that currency: " + walletId + ".")
                 .with("walletId", walletId);
     }
 
     /** Closing would hide money: a posting account or a wallet closes only at a zero balance. */
     public static ApiProblem accountHasBalance(UUID accountId, String currency, long balance) {
-        return new ApiProblem(HttpStatus.CONFLICT, ACCOUNT_HAS_BALANCE,
-                "Account has a balance", "The account holds a balance in " + currency
-                        + ": move it to another account before closing this one.")
+        return new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        ACCOUNT_HAS_BALANCE,
+                        "Account has a balance",
+                        "The account holds a balance in " + currency
+                                + ": move it to another account before closing this one.")
                 .with("accountId", accountId)
                 .with("currency", currency)
                 .with("balance", balance);
     }
 
     public static ApiProblem holderKindMismatch(HolderKind existing) {
-        return new ApiProblem(HttpStatus.CONFLICT, HOLDER_KIND_MISMATCH,
-                "Holder kind mismatch", "That external reference belongs to a holder who is a " + existing.code() + ".")
+        return new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        HOLDER_KIND_MISMATCH,
+                        "Holder kind mismatch",
+                        "That external reference belongs to a holder who is a " + existing.code() + ".")
                 .with("holderKind", existing);
     }
 
@@ -115,8 +156,11 @@ public final class AccountsProblems {
                     case NIT -> "it should be 5 to 15 digits followed by the check digit, as in 900123456-7";
                     case PP -> "it should be 5 to 20 letters and digits";
                 };
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, DOCUMENT_INVALID, "Document not valid",
-                "That " + type.code().toUpperCase(java.util.Locale.ROOT) + " number is not valid: " + why + ".")
+        return new ApiProblem(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        DOCUMENT_INVALID,
+                        "Document not valid",
+                        "That " + type.code().toUpperCase(java.util.Locale.ROOT) + " number is not valid: " + why + ".")
                 .with("pointer", "#/number")
                 .with("documentType", type.code())
                 .with("reason", reason.code());
@@ -124,14 +168,20 @@ public final class AccountsProblems {
 
     /** Another holder of the organization already has that document. */
     public static ApiProblem holderDocumentTaken() {
-        return new ApiProblem(HttpStatus.CONFLICT, HOLDER_DOCUMENT_TAKEN, "Document taken",
+        return new ApiProblem(
+                HttpStatus.CONFLICT,
+                HOLDER_DOCUMENT_TAKEN,
+                "Document taken",
                 "Another holder of this organization already has that document.");
     }
 
     /** The holder's document was given already and does not change. */
     public static ApiProblem holderDocumentAlreadySet(HolderDocument existing) {
-        return new ApiProblem(HttpStatus.CONFLICT, HOLDER_DOCUMENT_ALREADY_SET, "Document already set",
-                "The holder's document was given already and does not change.")
+        return new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        HOLDER_DOCUMENT_ALREADY_SET,
+                        "Document already set",
+                        "The holder's document was given already and does not change.")
                 .with("documentType", existing.type().code());
     }
 }

@@ -33,11 +33,10 @@ public final class FaultPoint {
     private static final ThreadLocal<int[]> ARMED = new ThreadLocal<>();
     private static final Map<String, AtomicLong> ERRORS = new ConcurrentHashMap<>();
     private static final AtomicLong CUTS = new AtomicLong();
-    private static final Set<String> STEPS = Set.of("execute", "executeQuery", "executeUpdate", "executeBatch",
-            "executeLargeUpdate", "executeLargeBatch");
+    private static final Set<String> STEPS = Set.of(
+            "execute", "executeQuery", "executeUpdate", "executeBatch", "executeLargeUpdate", "executeLargeBatch");
 
-    private FaultPoint() {
-    }
+    private FaultPoint() {}
 
     /** Arms the point on this thread: its {@code step}-th step is cut. */
     public static void arm(int step) {
@@ -75,8 +74,8 @@ public final class FaultPoint {
     }
 
     private static Connection connection(Connection raw) {
-        return (Connection) Proxy.newProxyInstance(FaultPoint.class.getClassLoader(), new Class<?>[] {Connection.class},
-                new ConnectionHandler(raw));
+        return (Connection) Proxy.newProxyInstance(
+                FaultPoint.class.getClassLoader(), new Class<?>[] {Connection.class}, new ConnectionHandler(raw));
     }
 
     private static final class ConnectionHandler implements InvocationHandler {
@@ -94,11 +93,16 @@ public final class FaultPoint {
                 step(raw);
             }
             Object result = call(raw, method, arguments);
-            if (result instanceof Statement statement && (name.equals("prepareStatement") || name.equals("createStatement")
-                    || name.equals("prepareCall"))) {
-                Class<?> type = statement instanceof CallableStatement ? CallableStatement.class
+            if (result instanceof Statement statement
+                    && (name.equals("prepareStatement")
+                            || name.equals("createStatement")
+                            || name.equals("prepareCall"))) {
+                Class<?> type = statement instanceof CallableStatement
+                        ? CallableStatement.class
                         : statement instanceof PreparedStatement ? PreparedStatement.class : Statement.class;
-                return Proxy.newProxyInstance(FaultPoint.class.getClassLoader(), new Class<?>[] {type},
+                return Proxy.newProxyInstance(
+                        FaultPoint.class.getClassLoader(),
+                        new Class<?>[] {type},
                         (statementProxy, statementMethod, statementArguments) -> {
                             if (STEPS.contains(statementMethod.getName())) {
                                 step(raw);
@@ -116,7 +120,8 @@ public final class FaultPoint {
         } catch (InvocationTargetException failed) {
             Throwable cause = failed.getCause();
             if (cause instanceof SQLException sql && sql.getSQLState() != null) {
-                ERRORS.computeIfAbsent(sql.getSQLState(), state -> new AtomicLong()).incrementAndGet();
+                ERRORS.computeIfAbsent(sql.getSQLState(), state -> new AtomicLong())
+                        .incrementAndGet();
             }
             throw cause;
         }
@@ -134,7 +139,8 @@ public final class FaultPoint {
         }
         ARMED.remove();
         int backend = raw.unwrap(PGConnection.class).getBackendPID();
-        try (Connection admin = TestDatabase.connect(); Statement statement = admin.createStatement()) {
+        try (Connection admin = TestDatabase.connect();
+                Statement statement = admin.createStatement()) {
             statement.execute("SELECT pg_terminate_backend(" + backend + ", 5000)");
         }
         CUTS.incrementAndGet();

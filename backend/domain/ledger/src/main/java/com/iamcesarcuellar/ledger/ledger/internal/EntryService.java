@@ -44,25 +44,24 @@ public class EntryService {
      * An entry with the accounts its lines name, as they are now, whether the API reverses it by hand (not a reversal, not
      * reversed yet, and not recorded by an operation), and the seal that holds it (null while it waits for one).
      */
-    public record EntryDetail(Entry entry, Map<UUID, AccountSummary> accounts, boolean reversible, Long sealNumber) {
-    }
+    public record EntryDetail(Entry entry, Map<UUID, AccountSummary> accounts, boolean reversible, Long sealNumber) {}
 
     /** The entries of one or several operations, in the order they were recorded, and every account they touch. */
-    public record Trail(List<EntryDetail> entries, Map<UUID, AccountSummary> accounts) {
-    }
+    public record Trail(List<EntryDetail> entries, Map<UUID, AccountSummary> accounts) {}
 
     /** At most this many operations in one trail. */
     public static final int TRAIL_ORIGINS = 20;
 
     /** A page of entries and, when more remain, the identifier the next page starts after. */
-    public record EntryPage(List<EntrySummary> items, UUID nextAfter) {
-    }
+    public record EntryPage(List<EntrySummary> items, UUID nextAfter) {}
 
     @Transactional
     public EntryDetail recordManual(ActiveOrganization active, String description, List<NewLine> lines) {
         active.require(Permission.ENTRIES_RECORD);
-        return detail(active, ledger.record(new NewEntry(active.organizationId(), EntryKind.MANUAL, description,
-                active.actorId(), null, lines)));
+        return detail(
+                active,
+                ledger.record(new NewEntry(
+                        active.organizationId(), EntryKind.MANUAL, description, active.actorId(), null, lines)));
     }
 
     /** Reverses a manual entry, or the capture of a hold placed by hand; an operation's entries are refused. */
@@ -80,7 +79,8 @@ public class EntryService {
     @Transactional(readOnly = true)
     public EntryDetail get(ActiveOrganization active, UUID entryId) {
         active.require(Permission.ENTRIES_VIEW);
-        return detail(active, entries.find(active.organizationId(), entryId).orElseThrow(LedgerProblems::entryNotFound));
+        return detail(
+                active, entries.find(active.organizationId(), entryId).orElseThrow(LedgerProblems::entryNotFound));
     }
 
     /**
@@ -92,11 +92,22 @@ public class EntryService {
         active.require(Permission.ENTRIES_VIEW);
         Map<UUID, Long> seals = new java.util.HashMap<>();
         List<Entry> found = entries.byOrigins(active.organizationId(), origins, seals);
-        Map<UUID, AccountSummary> accounts = directory.find(active.organizationId(), found.stream()
-                .flatMap(entry -> entry.lines().stream()).map(Line::accountId).distinct().toList());
-        List<EntryDetail> details = found.stream().map(entry -> new EntryDetail(entry, accounts,
-                entry.kind() != EntryKind.REVERSAL && entry.reversedBy() == null
-                        && operation(active.organizationId(), entry) == null, seals.get(entry.id()))).toList();
+        Map<UUID, AccountSummary> accounts = directory.find(
+                active.organizationId(),
+                found.stream()
+                        .flatMap(entry -> entry.lines().stream())
+                        .map(Line::accountId)
+                        .distinct()
+                        .toList());
+        List<EntryDetail> details = found.stream()
+                .map(entry -> new EntryDetail(
+                        entry,
+                        accounts,
+                        entry.kind() != EntryKind.REVERSAL
+                                && entry.reversedBy() == null
+                                && operation(active.organizationId(), entry) == null,
+                        seals.get(entry.id())))
+                .toList();
         return new Trail(details, accounts);
     }
 
@@ -121,15 +132,24 @@ public class EntryService {
             return entry.origin();
         }
         return switch (entry.kind()) {
-            case HOLD_CAPTURE -> holds.find(organizationId, entry.origin().id()).map(Hold::origin).orElse(null);
+            case HOLD_CAPTURE ->
+                holds.find(organizationId, entry.origin().id())
+                        .map(Hold::origin)
+                        .orElse(null);
             default -> null;
         };
     }
 
     private EntryDetail detail(ActiveOrganization active, Entry entry) {
-        boolean reversible = entry.kind() != EntryKind.REVERSAL && entry.reversedBy() == null
+        boolean reversible = entry.kind() != EntryKind.REVERSAL
+                && entry.reversedBy() == null
                 && operation(active.organizationId(), entry) == null;
-        return new EntryDetail(entry, directory.find(active.organizationId(),
-                entry.lines().stream().map(Line::accountId).distinct().toList()), reversible, entries.sealOf(entry.id()));
+        return new EntryDetail(
+                entry,
+                directory.find(
+                        active.organizationId(),
+                        entry.lines().stream().map(Line::accountId).distinct().toList()),
+                reversible,
+                entries.sealOf(entry.id()));
     }
 }

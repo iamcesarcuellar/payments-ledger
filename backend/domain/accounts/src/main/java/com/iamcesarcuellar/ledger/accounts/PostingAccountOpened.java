@@ -10,6 +10,12 @@ import java.util.UUID;
  * balance there, so no posting account exists without one. Every value here is fixed for the life of
  * the account.
  */
-public record PostingAccountOpened(UUID organizationId, UUID accountId, UUID parentId, String currency,
-        AccountOrigin origin, NormalSide normalSide, BalanceConstraint balanceConstraint, Instant openedAt) {
-}
+public record PostingAccountOpened(
+        UUID organizationId,
+        UUID accountId,
+        UUID parentId,
+        String currency,
+        AccountOrigin origin,
+        NormalSide normalSide,
+        BalanceConstraint balanceConstraint,
+        Instant openedAt) {}

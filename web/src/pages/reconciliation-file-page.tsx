@@ -56,7 +56,11 @@ function FileDetail({ organization, fileId }: { organization: Organization; file
   }
   const { file, lines, differences, receipts } = detail.data
   const money = (amount: number | null, className?: string) =>
-    amount === null ? '' : <Money organizationId={organization.id} amount={amount} currency="COP" className={className} />
+    amount === null ? (
+      ''
+    ) : (
+      <Money organizationId={organization.id} amount={amount} currency="COP" className={className} />
+    )
   const when = (iso: string | null) => (iso === null ? '' : formatDateTime(iso, i18n.language))
   return (
     <div>
@@ -64,9 +68,13 @@ function FileDetail({ organization, fileId }: { organization: Organization; file
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader
           title={fileName(t, file.sequence)}
-          description={file.settlementDate === null ? undefined : t('reconciliation.file.subtitle', {
-            date: formatDate(railDay(file.settlementDate), i18n.language),
-          })}
+          description={
+            file.settlementDate === null
+              ? undefined
+              : t('reconciliation.file.subtitle', {
+                  date: formatDate(railDay(file.settlementDate), i18n.language),
+                })
+          }
         />
         <div className="flex flex-wrap items-center gap-3">
           <Badge className={fileTone(file.status)}>{t(`reconciliation.fileStatuses.${file.status}`)}</Badge>
@@ -140,12 +148,24 @@ function FileDetail({ organization, fileId }: { organization: Organization; file
           <DataTable label={t('reconciliation.file.lines')}>
             <thead className="border-b border-neutral-200 text-xs text-neutral-500">
               <tr>
-                <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('reconciliation.file.columns.line')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('reconciliation.file.columns.kind')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('reconciliation.file.columns.reference')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('reconciliation.file.columns.settled')}</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">{t('reconciliation.file.columns.amount')}</th>
-                <th scope="col" className="py-2 pr-6 font-medium">{t('reconciliation.file.columns.outcome')}</th>
+                <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                  {t('reconciliation.file.columns.line')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('reconciliation.file.columns.kind')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('reconciliation.file.columns.reference')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('reconciliation.file.columns.settled')}
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  {t('reconciliation.file.columns.amount')}
+                </th>
+                <th scope="col" className="py-2 pr-6 font-medium">
+                  {t('reconciliation.file.columns.outcome')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
@@ -156,13 +176,18 @@ function FileDetail({ organization, fileId }: { organization: Organization; file
                     <div>{t(`reconciliation.lineKinds.${line.kind}`)}</div>
                     <div className="text-xs text-neutral-500">{t(`sides.${line.direction}`)}</div>
                   </td>
-                  <td className="max-w-56 truncate py-2.5 pr-4 font-mono text-xs text-neutral-600" title={line.reference}>
+                  <td
+                    className="max-w-56 truncate py-2.5 pr-4 font-mono text-xs text-neutral-600"
+                    title={line.reference}
+                  >
                     {line.reference}
                   </td>
                   <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600">
                     {formatDate(railDay(line.settlementDate), i18n.language)}
                   </td>
-                  <td className="py-2.5 pr-4 text-right">{money(line.direction === 'credit' ? line.amount : -line.amount)}</td>
+                  <td className="py-2.5 pr-4 text-right">
+                    {money(line.direction === 'credit' ? line.amount : -line.amount)}
+                  </td>
                   <td className="py-2.5 pr-6">
                     <LineOutcome line={line} reconciled={file.status === 'reconciled'} />
                   </td>
@@ -182,9 +207,16 @@ function FileDetail({ organization, fileId }: { organization: Organization; file
           <ul className="divide-y divide-neutral-100 text-sm">
             {differences.map((difference) => (
               <li key={difference.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5">
-                <Link to={`/reconciliation/differences/${difference.id}`} className="flex items-center gap-2 hover:underline">
-                  <Badge className={differenceTone(difference.type)}>{t(`reconciliation.differenceTypes.${difference.type}`)}</Badge>
-                  <span className="font-mono text-xs text-neutral-600">{difference.reference ?? t('reconciliation.differences.noReference')}</span>
+                <Link
+                  to={`/reconciliation/differences/${difference.id}`}
+                  className="flex items-center gap-2 hover:underline"
+                >
+                  <Badge className={differenceTone(difference.type)}>
+                    {t(`reconciliation.differenceTypes.${difference.type}`)}
+                  </Badge>
+                  <span className="font-mono text-xs text-neutral-600">
+                    {difference.reference ?? t('reconciliation.differences.noReference')}
+                  </span>
                 </Link>
                 <span className="flex items-center gap-3">
                   <Money organizationId={organization.id} amount={difference.amount} currency={difference.currency} />
@@ -223,14 +255,25 @@ function LineOutcome({ line, reconciled }: { line: SettlementFileLine; reconcile
   }
   if (line.openDifferenceId !== null) {
     return (
-      <Link to={`/reconciliation/differences/${line.openDifferenceId}`} className="text-xs font-medium text-amber-800 hover:underline">
-        {t(line.role === 'duplicate' ? 'reconciliation.lineOutcomes.duplicate' : 'reconciliation.lineOutcomes.difference')}
+      <Link
+        to={`/reconciliation/differences/${line.openDifferenceId}`}
+        className="text-xs font-medium text-amber-800 hover:underline"
+      >
+        {t(
+          line.role === 'duplicate'
+            ? 'reconciliation.lineOutcomes.duplicate'
+            : 'reconciliation.lineOutcomes.difference',
+        )}
       </Link>
     )
   }
   return (
     <span className="text-xs text-emerald-800">
-      {t(line.role === 'duplicate' ? 'reconciliation.lineOutcomes.duplicateResolved' : 'reconciliation.lineOutcomes.matched')}
+      {t(
+        line.role === 'duplicate'
+          ? 'reconciliation.lineOutcomes.duplicateResolved'
+          : 'reconciliation.lineOutcomes.matched',
+      )}
     </span>
   )
 }

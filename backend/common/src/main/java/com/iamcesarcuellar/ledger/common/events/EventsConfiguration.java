@@ -51,7 +51,11 @@ public class EventsConfiguration {
 
     @Bean
     @ConditionalOnProperty(name = "ledger.events.outbox.purge.enabled", havingValue = "true")
-    OutboxPurge outboxPurge(OutboxStore store, ObservationRegistry observations, MeterRegistry meters, Clock clock,
+    OutboxPurge outboxPurge(
+            OutboxStore store,
+            ObservationRegistry observations,
+            MeterRegistry meters,
+            Clock clock,
             @Value("${ledger.events.outbox.retention:P7D}") Duration retention) {
         return new OutboxPurge(store, observations, meters, clock, retention);
     }

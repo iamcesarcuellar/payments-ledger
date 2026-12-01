@@ -47,7 +47,8 @@ class ReconciliationPropertyTest {
 
     @Test
     void theEngineFindsExactlyTheDifferencesPutInTheFileAndLeavesNothingUnexplained() {
-        Property.of("days with differences put on purpose", ReconciliationPropertyTest::day).cases(5, 30)
+        Property.of("days with differences put on purpose", ReconciliationPropertyTest::day)
+                .cases(5, 30)
                 .check(ReconciliationPropertyTest::run);
     }
 
@@ -63,7 +64,12 @@ class ReconciliationPropertyTest {
             differences.add(Property.pick(random, List.of("none", "none", "omit", "alter", "duplicate", "late")));
         }
         int late = (int) differences.stream().filter("late"::equals).count();
-        return new Day(payments, random.nextInt(2), random.nextInt(2), differences, random.nextInt(3),
+        return new Day(
+                payments,
+                random.nextInt(2),
+                random.nextInt(2),
+                differences,
+                random.nextInt(3),
                 late == 0 ? 0 : random.nextInt(late + 1));
     }
 
@@ -81,13 +87,19 @@ class ReconciliationPropertyTest {
             payments.add(Scenario.pay(api, key, amount));
         }
         for (int index = 0; index < day.returns(); index++) {
-            api.post("/api/v1/payments/" + payments.get(index) + "/return", Map.of("reason", "requested_by_holder"),
-                    Keys.fresh()).expect(200);
+            api.post(
+                            "/api/v1/payments/" + payments.get(index) + "/return",
+                            Map.of("reason", "requested_by_holder"),
+                            Keys.fresh())
+                    .expect(200);
         }
         for (int index = 0; index < day.refunds(); index++) {
             UUID payment = payments.get(payments.size() - 1 - index);
-            api.post("/api/v1/payments/" + payment + "/refunds", Map.of("amount", 50L, "reason", "overpayment"),
-                    Keys.fresh()).expect(201);
+            api.post(
+                            "/api/v1/payments/" + payment + "/refunds",
+                            Map.of("amount", 50L, "reason", "overpayment"),
+                            Keys.fresh())
+                    .expect(201);
         }
         TestEvents.publish();
         TestApplication.CLOCK.advance(Duration.ofSeconds(2));
@@ -118,19 +130,22 @@ class ReconciliationPropertyTest {
                     expected.put(line.reference(), "missing_in_rail");
                     late.add(line.reference());
                 }
-                default -> { }
+                default -> {}
             }
         }
         Set<String> phantoms = new HashSet<>();
         for (int index = 0; index < day.phantoms(); index++) {
             first.addPhantom(10_000L + index);
         }
-        first.file().stream().filter(line -> line.reference().startsWith("TXPHANTOM"))
+        first.file().stream()
+                .filter(line -> line.reference().startsWith("TXPHANTOM"))
                 .forEach(line -> phantoms.add(line.reference()));
         phantoms.forEach(reference -> expected.put(reference, "missing_in_ledger"));
         first.publish();
         reconcile(api);
-        assertThat(open(organization.id)).as("the differences of the first file, by reference and type").isEqualTo(expected);
+        assertThat(open(organization.id))
+                .as("the differences of the first file, by reference and type")
+                .isEqualTo(expected);
 
         Set<String> adjusted = new HashSet<>(late.subList(0, Math.min(day.adjustLate(), late.size())));
         for (String reference : adjusted) {
@@ -141,10 +156,13 @@ class ReconciliationPropertyTest {
         Map<String, String> afterLate = new HashMap<>(expected);
         late.forEach(afterLate::remove);
         adjusted.forEach(reference -> afterLate.put(reference, "late"));
-        assertThat(open(organization.id)).as("after the next day's file carried the late lines").isEqualTo(afterLate);
+        assertThat(open(organization.id))
+                .as("after the next day's file carried the late lines")
+                .isEqualTo(afterLate);
         for (String reference : late) {
             if (!adjusted.contains(reference)) {
-                assertThat(closedHow(organization.id, reference)).as("a late line without an adjustment closes on its own")
+                assertThat(closedHow(organization.id, reference))
+                        .as("a late line without an adjustment closes on its own")
                         .contains("late");
             }
         }
@@ -154,7 +172,8 @@ class ReconciliationPropertyTest {
         }
         assertThat(open(organization.id)).isEmpty();
         assertThat(api.get("/api/v1/reconciliation/proof").expect(200).number("/unexplained"))
-                .as("nothing is unexplained once every adjustment is approved").isZero();
+                .as("nothing is unexplained once every adjustment is approved")
+                .isZero();
         Invariants.hold(organization.id);
     }
 
@@ -169,30 +188,46 @@ class ReconciliationPropertyTest {
     /** The open differences of the organization, by reference, with their types. */
     private static Map<String, String> open(UUID organizationId) {
         Map<String, String> open = new HashMap<>();
-        TestApplication.jdbc().sql("""
+        TestApplication.jdbc()
+                .sql("""
                         SELECT d.reference, d.type FROM reconciliation.differences d
                         WHERE d.organization_id = :org AND d.status = 'open'""")
                 .param("org", organizationId)
-                .query((row, number) -> open.put(row.getString("reference"), row.getString("type"))).list();
+                .query((row, number) -> open.put(row.getString("reference"), row.getString("type")))
+                .list();
         return open;
     }
 
     private static List<String> closedHow(UUID organizationId, String reference) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT closed_how FROM reconciliation.differences
                         WHERE organization_id = :org AND reference = :reference AND status = 'closed'""")
-                .param("org", organizationId).param("reference", reference).query(String.class).list();
+                .param("org", organizationId)
+                .param("reference", reference)
+                .query(String.class)
+                .list();
     }
 
     /** An operator proposes the adjustment of the open difference of that reference and an admin approves it. */
     private static void approve(Api operator, Api admin, UUID organizationId, String reference) {
-        UUID difference = TestApplication.jdbc().sql("""
+        UUID difference = TestApplication.jdbc()
+                .sql("""
                         SELECT id FROM reconciliation.differences
                         WHERE organization_id = :org AND reference = :reference AND status = 'open'""")
-                .param("org", organizationId).param("reference", reference).query(UUID.class).single();
-        Api.Reply proposal = operator.post("/api/v1/reconciliation/differences/" + difference + "/adjustments",
-                Map.of("note", "Adjust " + reference), Keys.fresh()).expect(201);
-        admin.post("/api/v1/reconciliation/adjustments/" + proposal.id() + "/approve", Map.of("note", "Approved"),
-                Keys.fresh()).expect(200);
+                .param("org", organizationId)
+                .param("reference", reference)
+                .query(UUID.class)
+                .single();
+        Api.Reply proposal = operator.post(
+                        "/api/v1/reconciliation/differences/" + difference + "/adjustments",
+                        Map.of("note", "Adjust " + reference),
+                        Keys.fresh())
+                .expect(201);
+        admin.post(
+                        "/api/v1/reconciliation/adjustments/" + proposal.id() + "/approve",
+                        Map.of("note", "Approved"),
+                        Keys.fresh())
+                .expect(200);
     }
 }

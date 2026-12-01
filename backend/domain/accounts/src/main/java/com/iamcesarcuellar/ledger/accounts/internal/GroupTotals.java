@@ -15,14 +15,15 @@ import java.util.UUID;
  */
 final class GroupTotals {
 
-    private GroupTotals() {
-    }
+    private GroupTotals() {}
 
     static Map<UUID, List<CurrencyBalance>> rollUp(List<AccountView> chart, Map<UUID, List<CurrencyBalance>> direct) {
         Map<UUID, List<UUID>> childGroups = new HashMap<>();
         for (AccountView account : chart) {
             if (account.isGroup() && account.parentId() != null) {
-                childGroups.computeIfAbsent(account.parentId(), parent -> new ArrayList<>()).add(account.id());
+                childGroups
+                        .computeIfAbsent(account.parentId(), parent -> new ArrayList<>())
+                        .add(account.id());
             }
         }
         Map<UUID, Map<String, CurrencyBalance>> sums = new HashMap<>();
@@ -36,8 +37,11 @@ final class GroupTotals {
         return totals;
     }
 
-    private static Map<String, CurrencyBalance> sum(UUID groupId, Map<UUID, List<UUID>> childGroups,
-            Map<UUID, List<CurrencyBalance>> direct, Map<UUID, Map<String, CurrencyBalance>> sums) {
+    private static Map<String, CurrencyBalance> sum(
+            UUID groupId,
+            Map<UUID, List<UUID>> childGroups,
+            Map<UUID, List<CurrencyBalance>> direct,
+            Map<UUID, Map<String, CurrencyBalance>> sums) {
         Map<String, CurrencyBalance> known = sums.get(groupId);
         if (known != null) {
             return known;
@@ -47,7 +51,8 @@ final class GroupTotals {
             byCurrency.merge(own.currency(), own, CurrencyBalance::plus);
         }
         for (UUID child : childGroups.getOrDefault(groupId, List.of())) {
-            sum(child, childGroups, direct, sums).values()
+            sum(child, childGroups, direct, sums)
+                    .values()
                     .forEach(total -> byCurrency.merge(total.currency(), total, CurrencyBalance::plus));
         }
         sums.put(groupId, byCurrency);

@@ -19,8 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class TestSettlementFiles implements SettlementFiles {
 
-    private record Stored(MailboxEntry entry, byte[] content) {
-    }
+    private record Stored(MailboxEntry entry, byte[] content) {}
 
     private final SettlementFiles real;
     private final Clock clock;
@@ -44,7 +43,11 @@ public final class TestSettlementFiles implements SettlementFiles {
         }
         List<Stored> files = mailboxes.getOrDefault(participantId, List.of());
         synchronized (files) {
-            return files.stream().map(Stored::entry).filter(entry -> entry.sequence() > after).limit(limit).toList();
+            return files.stream()
+                    .map(Stored::entry)
+                    .filter(entry -> entry.sequence() > after)
+                    .limit(limit)
+                    .toList();
         }
     }
 
@@ -52,7 +55,10 @@ public final class TestSettlementFiles implements SettlementFiles {
     public byte[] download(String participantId, String fileId) {
         List<Stored> files = mailboxes.getOrDefault(participantId, List.of());
         synchronized (files) {
-            return files.stream().filter(stored -> stored.entry().fileId().equals(fileId)).map(Stored::content).findFirst()
+            return files.stream()
+                    .filter(stored -> stored.entry().fileId().equals(fileId))
+                    .map(Stored::content)
+                    .findFirst()
                     .orElse(null);
         }
     }
@@ -72,8 +78,9 @@ public final class TestSettlementFiles implements SettlementFiles {
         List<Stored> files = mailboxes.computeIfAbsent(participantId, id -> new ArrayList<>());
         synchronized (files) {
             String fileId = "SF" + UUID.randomUUID().toString().replace("-", "");
-            files.add(new Stored(new MailboxEntry(files.size() + 1L, fileId, messageId, TestBank.sha256(content),
-                    clock.instant()), content));
+            files.add(new Stored(
+                    new MailboxEntry(files.size() + 1L, fileId, messageId, TestBank.sha256(content), clock.instant()),
+                    content));
             return fileId;
         }
     }

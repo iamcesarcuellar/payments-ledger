@@ -12,8 +12,7 @@ import java.util.UUID;
 public interface ReconciliationAttention {
 
     /** The open differences (how many, since when the oldest) and the proposers of the adjustments that wait. */
-    record Attention(boolean enrolled, long openDifferences, Instant oldestOpenAt, List<UUID> pendingProposers) {
-    }
+    record Attention(boolean enrolled, long openDifferences, Instant oldestOpenAt, List<UUID> pendingProposers) {}
 
     Attention attention(UUID organizationId);
 }

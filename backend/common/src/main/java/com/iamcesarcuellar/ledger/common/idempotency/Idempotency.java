@@ -51,8 +51,13 @@ public class Idempotency {
     private final Clock clock;
     private final Duration keyLifetime;
 
-    public Idempotency(IdempotencyStore store, PlatformTransactionManager transactionManager, JsonMapper mapper,
-            MeterRegistry meters, Clock clock, Duration keyLifetime) {
+    public Idempotency(
+            IdempotencyStore store,
+            PlatformTransactionManager transactionManager,
+            JsonMapper mapper,
+            MeterRegistry meters,
+            Clock clock,
+            Duration keyLifetime) {
         this.store = store;
         this.transactions = new TransactionTemplate(transactionManager);
         this.mapper = mapper;
@@ -62,19 +67,20 @@ public class Idempotency {
     }
 
     private enum Outcome {
-        EXECUTED, REPLAYED, REFUSED
+        EXECUTED,
+        REPLAYED,
+        REFUSED
     }
 
-    private record Result<T>(ResponseEntity<T> response, Outcome outcome) {
-    }
+    private record Result<T>(ResponseEntity<T> response, Outcome outcome) {}
 
     /**
      * Executes {@code action} under the key, or answers what it answered the first time. Without a key
      * the action simply runs. The action runs inside the transaction opened here, which the services it
      * calls join.
      */
-    public <T> ResponseEntity<T> execute(IdempotencyKey key, IdempotencyScope scope, UUID callerId,
-            Supplier<ResponseEntity<T>> action) {
+    public <T> ResponseEntity<T> execute(
+            IdempotencyKey key, IdempotencyScope scope, UUID callerId, Supplier<ResponseEntity<T>> action) {
         return execute(key, scope, callerId, action, null);
     }
 
@@ -83,21 +89,24 @@ public class Idempotency {
      * on every replay, is {@code kept} applied to the first answer's body: an answer that carries a secret to be shown
      * once keeps it out of the store, and its replays answer without it (ADR 86). The first answer is the action's own.
      */
-    public <T> ResponseEntity<T> execute(IdempotencyKey key, IdempotencyScope scope, UUID callerId,
-            Supplier<ResponseEntity<T>> action, java.util.function.UnaryOperator<T> kept) {
+    public <T> ResponseEntity<T> execute(
+            IdempotencyKey key,
+            IdempotencyScope scope,
+            UUID callerId,
+            Supplier<ResponseEntity<T>> action,
+            java.util.function.UnaryOperator<T> kept) {
         if (!key.isPresent()) {
             return action.get();
         }
         HttpServletRequest request = currentRequest();
         String route = request.getMethod() + " " + routeOf(request);
-        byte[] fingerprint = Fingerprints.of(mapper, callerId, request.getMethod(), request.getRequestURI(),
-                (byte[]) request.getAttribute(IdempotentBodyCapture.ATTRIBUTE));
+        byte[] fingerprint = Fingerprints.of(mapper, callerId, request.getMethod(), request.getRequestURI(), (byte[])
+                request.getAttribute(IdempotentBodyCapture.ATTRIBUTE));
         Result<T> result;
         try {
             result = transactions.execute(status -> run(key, scope, route, fingerprint, action, kept));
         } catch (RuntimeException failure) {
-            if (failure instanceof ApiProblem problem
-                    && IdempotencyProblems.KEY_REUSED.equals(problem.slug())) {
+            if (failure instanceof ApiProblem problem && IdempotencyProblems.KEY_REUSED.equals(problem.slug())) {
                 count(route, Outcome.REFUSED);
             }
             throw failure;
@@ -120,8 +129,8 @@ public class Idempotency {
         }
         HttpServletRequest request = currentRequest();
         String route = request.getMethod() + " " + routeOf(request);
-        byte[] fingerprint = Fingerprints.of(mapper, callerId, request.getMethod(), request.getRequestURI(),
-                (byte[]) request.getAttribute(IdempotentBodyCapture.ATTRIBUTE));
+        byte[] fingerprint = Fingerprints.of(mapper, callerId, request.getMethod(), request.getRequestURI(), (byte[])
+                request.getAttribute(IdempotentBodyCapture.ATTRIBUTE));
         Optional<IdempotencyStore.StoredResponse> stored = store.findCompleted(scope, key.value(), clock.instant());
         if (stored.isEmpty()) {
             return Optional.empty();
@@ -131,11 +140,17 @@ public class Idempotency {
             throw IdempotencyProblems.keyReused();
         }
         count(route, Outcome.REPLAYED);
-        return Optional.of(answer(stored.get().status(), stored.get().location(), stored.get().body(), true));
+        return Optional.of(answer(
+                stored.get().status(), stored.get().location(), stored.get().body(), true));
     }
 
-    private <T> Result<T> run(IdempotencyKey key, IdempotencyScope scope, String route, byte[] fingerprint,
-            Supplier<ResponseEntity<T>> action, java.util.function.UnaryOperator<T> kept) {
+    private <T> Result<T> run(
+            IdempotencyKey key,
+            IdempotencyScope scope,
+            String route,
+            byte[] fingerprint,
+            Supplier<ResponseEntity<T>> action,
+            java.util.function.UnaryOperator<T> kept) {
         Instant now = clock.instant();
         Optional<IdempotencyStore.StoredResponse> existing =
                 store.claimOrFind(scope, key.value(), route, fingerprint, now, now.plus(keyLifetime));
@@ -148,8 +163,8 @@ public class Idempotency {
         }
         ResponseEntity<T> response = action.get();
         if (!response.getStatusCode().is2xxSuccessful()) {
-            throw new IllegalStateException("Idempotent actions report failures by throwing, never by answering "
-                    + response.getStatusCode());
+            throw new IllegalStateException(
+                    "Idempotent actions report failures by throwing, never by answering " + response.getStatusCode());
         }
         byte[] body = response.getBody() == null ? null : mapper.writeValueAsBytes(response.getBody());
         byte[] stored = body == null || kept == null ? body : mapper.writeValueAsBytes(kept.apply(response.getBody()));
@@ -169,13 +184,16 @@ public class Idempotency {
         if (replayed) {
             builder.header(IdempotencyKey.REPLAYED_HEADER, "true");
         }
-        ResponseEntity<?> response = body == null ? builder.build() : builder.contentType(MediaType.APPLICATION_JSON).body(body);
+        ResponseEntity<?> response = body == null
+                ? builder.build()
+                : builder.contentType(MediaType.APPLICATION_JSON).body(body);
         return (ResponseEntity<T>) response;
     }
 
     private void count(String route, Outcome outcome) {
         Counter.builder("ledger.idempotency.requests")
-                .description("Writes that carried an Idempotency-Key, by outcome: executed, replayed or refused (key reused)")
+                .description(
+                        "Writes that carried an Idempotency-Key, by outcome: executed, replayed or refused (key reused)")
                 .tag("route", route)
                 .tag("outcome", outcome.name().toLowerCase(Locale.ROOT))
                 .register(meters)

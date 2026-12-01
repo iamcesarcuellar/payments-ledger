@@ -32,8 +32,7 @@ import tools.jackson.databind.JsonNode;
 class SealsPropertyTest {
 
     /** A field, which entry of the ledger it is changed on, and how to change it by one step. */
-    private record Field(String table, String column, String target, String change) {
-    }
+    private record Field(String table, String column, String target, String change) {}
 
     private static final List<Field> FIELDS = List.of(
             new Field("ledger.entries", "kind", "payout", "'payout_return'"),
@@ -47,18 +46,19 @@ class SealsPropertyTest {
             new Field("ledger.entry_lines", "side", "any", "CASE side WHEN 'debit' THEN 'credit' ELSE 'debit' END"),
             new Field("ledger.entry_lines", "amount", "any", "amount + 1"));
 
-    record Ledger(List<Integer> lots, int pick) {
-    }
+    record Ledger(List<Integer> lots, int pick) {}
 
     @Test
     void aSealedLedgerVerifiesAndAnyChangedFieldOfASealedEntryIsNamed() {
         Property.of("sealed ledgers and changed fields", random -> {
-            List<Integer> lots = new ArrayList<>();
-            for (int lot = 1 + random.nextInt(4); lot > 0; lot--) {
-                lots.add(1 + random.nextInt(6));
-            }
-            return new Ledger(lots, random.nextInt(1000));
-        }).cases(5, 30).check(SealsPropertyTest::run);
+                    List<Integer> lots = new ArrayList<>();
+                    for (int lot = 1 + random.nextInt(4); lot > 0; lot--) {
+                        lots.add(1 + random.nextInt(6));
+                    }
+                    return new Ledger(lots, random.nextInt(1000));
+                })
+                .cases(5, 30)
+                .check(SealsPropertyTest::run);
     }
 
     private static void run(Ledger ledger) throws SQLException {
@@ -76,21 +76,38 @@ class SealsPropertyTest {
                 entries.add(organization.entry(bank, wallet.accountId(), 100_000L + index));
             }
             if (reversal == null) {
-                reversal = api.post("/api/v1/entries/" + entries.getFirst() + "/reverse", Map.of("description",
-                        "Reversed before its seal"), Keys.fresh()).expect(201).id();
+                reversal = api.post(
+                                "/api/v1/entries/" + entries.getFirst() + "/reverse",
+                                Map.of("description", "Reversed before its seal"),
+                                Keys.fresh())
+                        .expect(201)
+                        .id();
                 entries.add(reversal);
                 entries.add(organization.entry(bank, wallet.accountId(), 1_000_000L));
-                UUID destination = api.post("/api/v1/wallets/" + wallet.id() + "/payout-destinations", Map.of("bankCode",
-                        "9001", "accountType", "savings", "accountNumber", "1234567890"), Keys.fresh()).expect(201).id();
-                UUID payout = api.post("/api/v1/payouts", Map.of("walletId", wallet.id(), "destinationId", destination,
-                        "amount", 150_000L), Keys.fresh()).expect(201).id();
-                payoutEntry = TestApplication.jdbc().sql("SELECT request_entry_id FROM payouts.payouts WHERE id = :id")
-                        .param("id", payout).query(UUID.class).single();
+                UUID destination = api.post(
+                                "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
+                                Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                                Keys.fresh())
+                        .expect(201)
+                        .id();
+                UUID payout = api.post(
+                                "/api/v1/payouts",
+                                Map.of("walletId", wallet.id(), "destinationId", destination, "amount", 150_000L),
+                                Keys.fresh())
+                        .expect(201)
+                        .id();
+                payoutEntry = TestApplication.jdbc()
+                        .sql("SELECT request_entry_id FROM payouts.payouts WHERE id = :id")
+                        .param("id", payout)
+                        .query(UUID.class)
+                        .single();
                 entries.add(payoutEntry);
             }
             api.post("/api/v1/seals", null).expect(200);
         }
-        assertThat(verify(api).get("intact").asBoolean()).as("a ledger sealed in " + ledger.lots() + " verifies").isTrue();
+        assertThat(verify(api).get("intact").asBoolean())
+                .as("a ledger sealed in " + ledger.lots() + " verifies")
+                .isTrue();
         UUID any = entries.get(ledger.pick() % entries.size());
         for (Field field : FIELDS) {
             UUID changed = switch (field.target()) {
@@ -98,20 +115,29 @@ class SealsPropertyTest {
                 case "reversal" -> reversal;
                 default -> any;
             };
-            String where = field.table().equals("ledger.entries") ? "id = '" + changed + "'"
+            String where = field.table().equals("ledger.entries")
+                    ? "id = '" + changed + "'"
                     : "entry_id = '" + changed + "' AND line_no = 1";
-            String keep = TestApplication.jdbc().sql("SELECT " + field.column() + "::text FROM " + field.table()
-                    + " WHERE " + where).query(String.class).single();
+            String keep = TestApplication.jdbc()
+                    .sql("SELECT " + field.column() + "::text FROM " + field.table() + " WHERE " + where)
+                    .query(String.class)
+                    .single();
             alter("UPDATE " + field.table() + " SET " + field.column() + " = " + field.change() + " WHERE " + where);
             JsonNode verification = verify(api);
             String name = field.table() + "." + field.column();
-            assertThat(verification.get("intact").asBoolean()).as("a change of " + name + " is found").isFalse();
+            assertThat(verification.get("intact").asBoolean())
+                    .as("a change of " + name + " is found")
+                    .isFalse();
             List<String> named = new ArrayList<>();
-            verification.get("mismatches").forEach(mismatch -> named.add(mismatch.path("entryId").asString(null)));
+            verification
+                    .get("mismatches")
+                    .forEach(mismatch -> named.add(mismatch.path("entryId").asString(null)));
             assertThat(named).as("the change of " + name + " names its entry").contains(changed.toString());
             alter("UPDATE " + field.table() + " SET " + field.column() + " = '" + keep.replace("'", "''") + "' WHERE "
                     + where);
-            assertThat(verify(api).get("intact").asBoolean()).as("put back, " + name + " verifies again").isTrue();
+            assertThat(verify(api).get("intact").asBoolean())
+                    .as("put back, " + name + " verifies again")
+                    .isTrue();
         }
         Invariants.hold(organization.id);
     }
@@ -122,7 +148,8 @@ class SealsPropertyTest {
 
     /** Changes a sealed row with the session's triggers off: the database refuses it any other way. */
     private static void alter(String update) throws SQLException {
-        try (Connection connection = TestDatabase.connect(); Statement statement = connection.createStatement()) {
+        try (Connection connection = TestDatabase.connect();
+                Statement statement = connection.createStatement()) {
             statement.execute("SET session_replication_role = replica");
             assertThat(statement.executeUpdate(update)).as(update).isEqualTo(1);
         }

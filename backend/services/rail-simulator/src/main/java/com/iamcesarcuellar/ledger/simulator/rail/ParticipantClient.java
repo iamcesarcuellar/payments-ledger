@@ -23,8 +23,7 @@ public class ParticipantClient {
     private static final Logger log = LoggerFactory.getLogger(ParticipantClient.class);
 
     /** A signed, verified answer of a participant. */
-    public record Answer(int status, byte[] body) {
-    }
+    public record Answer(int status, byte[] body) {}
 
     private final RestClient client;
     private final Signatures signatures;
@@ -36,7 +35,10 @@ public class ParticipantClient {
         // A participant's answer is waited for up to the longest a transfer may take; later than its deadline it
         // no longer counts anyway.
         factory.setReadTimeout(Duration.ofSeconds(20));
-        this.client = RestClient.builder().requestFactory(factory).observationRegistry(observations).build();
+        this.client = RestClient.builder()
+                .requestFactory(factory)
+                .observationRegistry(observations)
+                .build();
         this.signatures = signatures;
     }
 
@@ -57,12 +59,17 @@ public class ParticipantClient {
                     .exchange((request, response) -> {
                         int status = response.getStatusCode().value();
                         byte[] body = response.getBody().readAllBytes();
-                        Signatures.Signed answer = new Signatures.Signed(response.getHeaders().getFirst(Signatures.PARTICIPANT),
+                        Signatures.Signed answer = new Signatures.Signed(
+                                response.getHeaders().getFirst(Signatures.PARTICIPANT),
                                 response.getHeaders().getFirst(Signatures.TIMESTAMP),
                                 response.getHeaders().getFirst(Signatures.SIGNATURE));
                         if (!participant.id().equals(answer.participant())
                                 || !signatures.validAnswer(answer, status, signed.signature(), body)) {
-                            log.warn("Participant {} answered {} to {} without a valid signature", participant.id(), status, path);
+                            log.warn(
+                                    "Participant {} answered {} to {} without a valid signature",
+                                    participant.id(),
+                                    status,
+                                    path);
                             return null;
                         }
                         return new Answer(status, body);

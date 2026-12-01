@@ -33,9 +33,18 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param minInsyncReplicas  replicas that must have an event before Kafka confirms it
  */
 @ConfigurationProperties("ledger.events.relay")
-public record RelaySettings(String bootstrapServers, Integer threads, Integer batchSize, Duration pollInterval,
-        Duration confirmLimit, Duration closeLimit, Duration holdLimit, Duration maxBackoff, Duration measureInterval,
-        Short replicationFactor, Integer minInsyncReplicas) {
+public record RelaySettings(
+        String bootstrapServers,
+        Integer threads,
+        Integer batchSize,
+        Duration pollInterval,
+        Duration confirmLimit,
+        Duration closeLimit,
+        Duration holdLimit,
+        Duration maxBackoff,
+        Duration measureInterval,
+        Short replicationFactor,
+        Integer minInsyncReplicas) {
 
     /** How long one request to Kafka may take before the producer retries it. */
     static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
@@ -55,8 +64,10 @@ public record RelaySettings(String bootstrapServers, Integer threads, Integer ba
         replicationFactor = replicationFactor == null ? 1 : replicationFactor;
         minInsyncReplicas = minInsyncReplicas == null ? 1 : minInsyncReplicas;
         if (confirmLimit.compareTo(REQUEST_TIMEOUT) < 0) {
-            throw new IllegalStateException("ledger.events.relay.confirm-limit must be at least the producer's request timeout ("
-                    + REQUEST_TIMEOUT.toSeconds() + " s), so that a round waits for at least one answer from Kafka");
+            throw new IllegalStateException(
+                    "ledger.events.relay.confirm-limit must be at least the producer's request timeout ("
+                            + REQUEST_TIMEOUT.toSeconds()
+                            + " s), so that a round waits for at least one answer from Kafka");
         }
         if (closeLimit.isNegative() || closeLimit.isZero()) {
             throw new IllegalStateException("ledger.events.relay.close-limit must be positive");
@@ -81,7 +92,8 @@ public record RelaySettings(String bootstrapServers, Integer threads, Integer ba
         config.put(ProducerConfig.MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION, 5);
         config.put(ProducerConfig.LINGER_MS_CONFIG, 5);
         config.put(ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, (int) REQUEST_TIMEOUT.toMillis());
-        config.put(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, (int) deliveryTimeout().toMillis());
+        config.put(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, (int)
+                deliveryTimeout().toMillis());
         config.put(ProducerConfig.MAX_BLOCK_MS_CONFIG, 5_000);
         config.put(ProducerConfig.BUFFER_MEMORY_CONFIG, 8L * 1024 * 1024);
         config.put(ProducerConfig.RECONNECT_BACKOFF_MAX_MS_CONFIG, 10_000);

@@ -30,126 +30,183 @@ public final class IdentityProblems {
     public static final String TOKEN_NAME_TAKEN = "token-name-taken";
     public static final String TOKEN_EXPIRY_OUT_OF_RANGE = "token-expiry-out-of-range";
 
-    private IdentityProblems() {
-    }
+    private IdentityProblems() {}
 
     public static ApiProblem invalidCredentials() {
-        return new ApiProblem(HttpStatus.UNAUTHORIZED, INVALID_CREDENTIALS,
-                "Invalid credentials", "The email or the password is not correct.");
+        return new ApiProblem(
+                HttpStatus.UNAUTHORIZED,
+                INVALID_CREDENTIALS,
+                "Invalid credentials",
+                "The email or the password is not correct.");
     }
 
     public static ApiProblem passwordTooLong() {
-        return new ApiProblem(HttpStatus.BAD_REQUEST, PASSWORD_TOO_LONG,
-                "Password too long", "A password may take at most 72 bytes once encoded in UTF-8.");
+        return new ApiProblem(
+                HttpStatus.BAD_REQUEST,
+                PASSWORD_TOO_LONG,
+                "Password too long",
+                "A password may take at most 72 bytes once encoded in UTF-8.");
     }
 
     public static ApiProblem permissionDenied(Permission permission) {
-        return new ApiProblem(HttpStatus.FORBIDDEN, PERMISSION_DENIED,
-                "Permission denied", "Your role in this organization does not grant " + permission.code() + ".")
+        return new ApiProblem(
+                        HttpStatus.FORBIDDEN,
+                        PERMISSION_DENIED,
+                        "Permission denied",
+                        "Your role in this organization does not grant " + permission.code() + ".")
                 .with("permission", permission.code());
     }
 
     /** An API token asked for what only a person does (ADR 102). */
     public static ApiProblem permissionPeopleOnly(Permission permission) {
-        return new ApiProblem(HttpStatus.FORBIDDEN, PERMISSION_DENIED, "Permission denied",
-                "Only a person signed in to the panel holds " + permission.code() + ": an API token never does.")
+        return new ApiProblem(
+                        HttpStatus.FORBIDDEN,
+                        PERMISSION_DENIED,
+                        "Permission denied",
+                        "Only a person signed in to the panel holds " + permission.code()
+                                + ": an API token never does.")
                 .with("permission", permission.code());
     }
 
     /** An API token without the scope the operation asks for. */
     public static ApiProblem scopeMissing(Permission permission) {
-        return new ApiProblem(HttpStatus.FORBIDDEN, PERMISSION_DENIED, "Permission denied",
-                "This API token's scopes do not include " + permission.code() + ".")
+        return new ApiProblem(
+                        HttpStatus.FORBIDDEN,
+                        PERMISSION_DENIED,
+                        "Permission denied",
+                        "This API token's scopes do not include " + permission.code() + ".")
                 .with("permission", permission.code());
     }
 
     /** An API token whose scope its creator's role no longer grants: a token never does more than its creator. */
     public static ApiProblem creatorLacksPermission(Permission permission) {
-        return new ApiProblem(HttpStatus.FORBIDDEN, PERMISSION_DENIED, "Permission denied",
-                "The member who created this API token no longer holds " + permission.code() + ".")
+        return new ApiProblem(
+                        HttpStatus.FORBIDDEN,
+                        PERMISSION_DENIED,
+                        "Permission denied",
+                        "The member who created this API token no longer holds " + permission.code() + ".")
                 .with("permission", permission.code());
     }
 
     /** What a person does for themselves (their profile, their organizations, the tokens) is never done by a token. */
     public static ApiProblem personRequired() {
-        return new ApiProblem(HttpStatus.FORBIDDEN, PERSON_REQUIRED, "A person is required",
+        return new ApiProblem(
+                HttpStatus.FORBIDDEN,
+                PERSON_REQUIRED,
+                "A person is required",
                 "Only a person signed in to the panel does this; an API token cannot.");
     }
 
     /** The same answer for an unknown, a revoked and an expired token, on purpose: it never says which. */
     public static ApiProblem tokenInvalid() {
-        return new ApiProblem(HttpStatus.UNAUTHORIZED, TOKEN_INVALID, "Invalid API token",
+        return new ApiProblem(
+                HttpStatus.UNAUTHORIZED,
+                TOKEN_INVALID,
+                "Invalid API token",
                 "The API token is not valid: it is unknown, revoked or expired.");
     }
 
     public static ApiProblem tokenNotFound() {
-        return new ApiProblem(HttpStatus.NOT_FOUND, TOKEN_NOT_FOUND, "API token not found",
+        return new ApiProblem(
+                HttpStatus.NOT_FOUND,
+                TOKEN_NOT_FOUND,
+                "API token not found",
                 "No API token with that identifier exists in this organization.");
     }
 
     public static ApiProblem tokenScopePeopleOnly(Collection<Permission> scopes) {
         List<String> codes = scopes.stream().map(Permission::code).toList();
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, TOKEN_SCOPE_PEOPLE_ONLY, "Scope only for people",
-                "Only a person signed in to the panel does what these permissions allow, so no API token may have them: "
-                        + String.join(", ", codes) + ".")
+        return new ApiProblem(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        TOKEN_SCOPE_PEOPLE_ONLY,
+                        "Scope only for people",
+                        "Only a person signed in to the panel does what these permissions allow, so no API token may have them: "
+                                + String.join(", ", codes) + ".")
                 .with("scopes", codes);
     }
 
     public static ApiProblem tokenScopeNotHeld(Collection<Permission> scopes) {
         List<String> codes = scopes.stream().map(Permission::code).toList();
-        return new ApiProblem(HttpStatus.FORBIDDEN, TOKEN_SCOPE_NOT_HELD, "Scope not held",
-                "Your role does not grant these permissions, so you cannot give them to an API token: "
-                        + String.join(", ", codes) + ".")
+        return new ApiProblem(
+                        HttpStatus.FORBIDDEN,
+                        TOKEN_SCOPE_NOT_HELD,
+                        "Scope not held",
+                        "Your role does not grant these permissions, so you cannot give them to an API token: "
+                                + String.join(", ", codes) + ".")
                 .with("scopes", codes);
     }
 
     public static ApiProblem tokenNameTaken(String name) {
-        return new ApiProblem(HttpStatus.CONFLICT, TOKEN_NAME_TAKEN, "Name taken",
-                "An API token of this organization that is not revoked is already called " + name + ".")
+        return new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        TOKEN_NAME_TAKEN,
+                        "Name taken",
+                        "An API token of this organization that is not revoked is already called " + name + ".")
                 .with("name", name);
     }
 
     public static ApiProblem tokenExpiryOutOfRange(Duration minimum, Duration maximum) {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, TOKEN_EXPIRY_OUT_OF_RANGE, "Expiry out of range",
-                "An API token expires at least " + minimum.toMinutes() + " minute from now and at most "
-                        + maximum.toDays() + " days from now, or never.")
+        return new ApiProblem(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        TOKEN_EXPIRY_OUT_OF_RANGE,
+                        "Expiry out of range",
+                        "An API token expires at least " + minimum.toMinutes() + " minute from now and at most "
+                                + maximum.toDays() + " days from now, or never.")
                 .with("minimumSeconds", minimum.toSeconds())
                 .with("maximumDays", maximum.toDays());
     }
 
     public static ApiProblem organizationRequired() {
-        return new ApiProblem(HttpStatus.BAD_REQUEST, ORGANIZATION_REQUIRED,
-                "Organization required", "Send the Organization-Id header with the organization to act on.");
+        return new ApiProblem(
+                HttpStatus.BAD_REQUEST,
+                ORGANIZATION_REQUIRED,
+                "Organization required",
+                "Send the Organization-Id header with the organization to act on.");
     }
 
     /** Also used when the organization exists but the caller is not a member: both look the same. */
     public static ApiProblem organizationNotFound() {
-        return new ApiProblem(HttpStatus.NOT_FOUND, ORGANIZATION_NOT_FOUND,
-                "Organization not found", "No organization with that identifier is available to you.");
+        return new ApiProblem(
+                HttpStatus.NOT_FOUND,
+                ORGANIZATION_NOT_FOUND,
+                "Organization not found",
+                "No organization with that identifier is available to you.");
     }
 
     public static ApiProblem emailAlreadyRegistered() {
-        return new ApiProblem(HttpStatus.CONFLICT, EMAIL_ALREADY_REGISTERED,
-                "Email already registered", "A user with that email address already exists.");
+        return new ApiProblem(
+                HttpStatus.CONFLICT,
+                EMAIL_ALREADY_REGISTERED,
+                "Email already registered",
+                "A user with that email address already exists.");
     }
 
     public static ApiProblem userNotRegistered() {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, USER_NOT_REGISTERED,
-                "User not registered", "Only users who have already registered can be added as members.");
+        return new ApiProblem(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                USER_NOT_REGISTERED,
+                "User not registered",
+                "Only users who have already registered can be added as members.");
     }
 
     public static ApiProblem alreadyAMember() {
-        return new ApiProblem(HttpStatus.CONFLICT, ALREADY_A_MEMBER,
-                "Already a member", "That user already belongs to this organization.");
+        return new ApiProblem(
+                HttpStatus.CONFLICT,
+                ALREADY_A_MEMBER,
+                "Already a member",
+                "That user already belongs to this organization.");
     }
 
     public static ApiProblem memberNotFound() {
-        return new ApiProblem(HttpStatus.NOT_FOUND, MEMBER_NOT_FOUND,
-                "Member not found", "That user is not a member of this organization.");
+        return new ApiProblem(
+                HttpStatus.NOT_FOUND,
+                MEMBER_NOT_FOUND,
+                "Member not found",
+                "That user is not a member of this organization.");
     }
 
     public static ApiProblem lastOwner() {
-        return new ApiProblem(HttpStatus.CONFLICT, LAST_OWNER,
-                "Last owner", "An organization always keeps at least one owner.");
+        return new ApiProblem(
+                HttpStatus.CONFLICT, LAST_OWNER, "Last owner", "An organization always keeps at least one owner.");
     }
 }

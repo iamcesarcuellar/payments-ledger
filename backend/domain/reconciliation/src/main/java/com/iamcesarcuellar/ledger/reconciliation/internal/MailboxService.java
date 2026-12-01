@@ -53,9 +53,8 @@ public class MailboxService {
     private static final Logger log = LoggerFactory.getLogger(MailboxService.class);
 
     /** What one read of an organization's mailbox did. */
-    public record Poll(int entries, int stored, int repeated, int conflicts, int rejected, long lastSequence,
-            boolean answered) {
-    }
+    public record Poll(
+            int entries, int stored, int repeated, int conflicts, int rejected, long lastSequence, boolean answered) {}
 
     private final ReconciliationParticipantRepository participants;
     private final SettlementFileRepository files;
@@ -69,10 +68,18 @@ public class MailboxService {
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public MailboxService(ReconciliationParticipantRepository participants, SettlementFileRepository files,
-            SettlementFiles rail, RailParticipants railParticipants, ClearingAccounts accounts, ReconciliationEvents events,
-            ReconciliationMetrics metrics, ReconciliationProperties properties, ObservationRegistry observations,
-            PlatformTransactionManager transactionManager, Clock clock) {
+    public MailboxService(
+            ReconciliationParticipantRepository participants,
+            SettlementFileRepository files,
+            SettlementFiles rail,
+            RailParticipants railParticipants,
+            ClearingAccounts accounts,
+            ReconciliationEvents events,
+            ReconciliationMetrics metrics,
+            ReconciliationProperties properties,
+            ObservationRegistry observations,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.participants = participants;
         this.files = files;
         this.rail = rail;
@@ -92,15 +99,18 @@ public class MailboxService {
             try {
                 poll(enrolled.getKey(), enrolled.getValue());
             } catch (RuntimeException failed) {
-                log.warn("The mailbox of organization {} could not be read this time: {}", enrolled.getKey(), failed.getMessage());
+                log.warn(
+                        "The mailbox of organization {} could not be read this time: {}",
+                        enrolled.getKey(),
+                        failed.getMessage());
             }
         }
     }
 
     /** Reads the organization's mailbox now; 409 not-a-rail-participant when it is no participant of the rail yet. */
     public Poll pollNow(UUID organizationId) {
-        String participantId = railParticipants.participantOf(organizationId)
-                .orElseThrow(ReconciliationProblems::notARailParticipant);
+        String participantId =
+                railParticipants.participantOf(organizationId).orElseThrow(ReconciliationProblems::notARailParticipant);
         return poll(organizationId, participantId);
     }
 
@@ -132,12 +142,14 @@ public class MailboxService {
             }
             byte[] digest = sha256(content);
             if (!HexFormat.of().formatHex(digest).equalsIgnoreCase(entry.sha256())) {
-                log.error("The rail's settlement file {} does not match its SHA-256; it is taken again later", entry.fileId());
+                log.error(
+                        "The rail's settlement file {} does not match its SHA-256; it is taken again later",
+                        entry.fileId());
                 break;
             }
             Statement statement = rail.read(content);
-            String outcome = transactions.execute(status -> take(organizationId, participantId, entry, content, digest,
-                    statement));
+            String outcome = transactions.execute(
+                    status -> take(organizationId, participantId, entry, content, digest, statement));
             switch (outcome == null ? "skipped" : outcome) {
                 case "stored" -> stored++;
                 case "rejected" -> {
@@ -161,13 +173,20 @@ public class MailboxService {
             return known.get();
         }
         UUID clearing = accounts.clearing(organizationId)
-                .orElseThrow(() -> new IllegalStateException("Organization " + organizationId + " has no rail clearing account"));
-        transactions.executeWithoutResult(status -> participants.ensure(organizationId, participantId, clearing, now()));
+                .orElseThrow(() ->
+                        new IllegalStateException("Organization " + organizationId + " has no rail clearing account"));
+        transactions.executeWithoutResult(
+                status -> participants.ensure(organizationId, participantId, clearing, now()));
         return participants.find(organizationId).orElseThrow();
     }
 
     /** One entry of the mailbox, in its own transaction with the organization's row locked: what it was, and the cursor past it. */
-    private String take(UUID organizationId, String participantId, MailboxEntry entry, byte[] content, byte[] digest,
+    private String take(
+            UUID organizationId,
+            String participantId,
+            MailboxEntry entry,
+            byte[] content,
+            byte[] digest,
             Statement statement) {
         Participant participant = participants.lock(organizationId).orElseThrow();
         if (entry.sequence() <= participant.lastSequence()) {
@@ -176,8 +195,8 @@ public class MailboxService {
         Instant now = now();
         String messageId = statement == null ? entry.messageId() : statement.messageId();
         Optional<SettlementFile> sameMessage = files.byMessage(organizationId, messageId);
-        Optional<SettlementFile> sameNumber = statement == null ? Optional.empty()
-                : files.bySequence(organizationId, statement.sequence());
+        Optional<SettlementFile> sameNumber =
+                statement == null ? Optional.empty() : files.bySequence(organizationId, statement.sequence());
         String outcome;
         UUID fileId = null;
         String detail = null;
@@ -185,32 +204,62 @@ public class MailboxService {
             outcome = "repeated";
             fileId = sameMessage.get().id();
             detail = "The same message with the same content: no effect.";
-            log.info("Settlement file {} of organization {} arrived again with the same content: no effect", messageId,
+            log.info(
+                    "Settlement file {} of organization {} arrived again with the same content: no effect",
+                    messageId,
                     organizationId);
         } else if (sameMessage.isPresent() || sameNumber.isPresent()) {
             outcome = "conflict";
-            detail = sameMessage.isPresent() ? "The same message with other content: refused."
+            detail = sameMessage.isPresent()
+                    ? "The same message with other content: refused."
                     : "File number " + statement.sequence() + " was kept already with other content: refused.";
-            log.error("Settlement file {} of organization {} conflicts with one kept already: {}", messageId, organizationId,
+            log.error(
+                    "Settlement file {} of organization {} conflicts with one kept already: {}",
+                    messageId,
+                    organizationId,
                     detail);
         } else {
-            SettlementFile kept = keep(organizationId, participantId, entry, content, digest, statement, now,
+            SettlementFile kept = keep(
+                    organizationId,
+                    participantId,
+                    entry,
+                    content,
+                    digest,
+                    statement,
+                    now,
                     participant.clearingAccount());
             fileId = kept.id();
             outcome = SettlementFileRepository.REJECTED.equals(kept.status()) ? "rejected" : "stored";
         }
-        files.insertReceipt(new Receipt(Ids.newId(now), organizationId, entry.sequence(), entry.fileId(), messageId, digest,
-                "rejected".equals(outcome) ? "stored" : outcome, fileId, detail, now));
+        files.insertReceipt(new Receipt(
+                Ids.newId(now),
+                organizationId,
+                entry.sequence(),
+                entry.fileId(),
+                messageId,
+                digest,
+                "rejected".equals(outcome) ? "stored" : outcome,
+                fileId,
+                detail,
+                now));
         participants.advance(organizationId, entry.sequence(), now);
         metrics.fileTaken(outcome);
         return outcome;
     }
 
     /** Keeps a new file whole with its lines, validated before anything is applied; then what waited for it. */
-    private SettlementFile keep(UUID organizationId, String participantId, MailboxEntry entry, byte[] content, byte[] digest,
-            Statement statement, Instant now, UUID clearing) {
+    private SettlementFile keep(
+            UUID organizationId,
+            String participantId,
+            MailboxEntry entry,
+            byte[] content,
+            byte[] digest,
+            Statement statement,
+            Instant now,
+            UUID clearing) {
         UUID id = Ids.newId(now);
-        String reason = statement == null ? "The file is not a camt.053.001.08 settlement file this ledger reads."
+        String reason = statement == null
+                ? "The file is not a camt.053.001.08 settlement file this ledger reads."
                 : selfCheck(participantId, statement);
         String status;
         if (reason != null) {
@@ -220,31 +269,69 @@ public class MailboxService {
             status = continuity.status();
             reason = continuity.reason();
         }
-        SettlementFile file = new SettlementFile(id, organizationId, entry.fileId(),
+        SettlementFile file = new SettlementFile(
+                id,
+                organizationId,
+                entry.fileId(),
                 statement == null ? entry.messageId() : statement.messageId(),
-                statement == null ? null : statement.sequence(), statement == null ? null : statement.settlementDate(),
-                statement == null ? null : statement.periodFrom(), statement == null ? null : statement.periodTo(),
-                statement == null ? null : statement.currency(), statement == null ? null : statement.openingBalance(),
-                statement == null ? null : statement.closingBalance(), statement == null ? null : statement.lines().size(),
-                statement == null ? null : count(statement, "credit"), statement == null ? null : sum(statement, "credit"),
-                statement == null ? null : count(statement, "debit"), statement == null ? null : sum(statement, "debit"),
-                digest, content.length, truncated(now), status, reason,
-                SettlementFileRepository.VALIDATED.equals(status) ? now : null, null, null, null, null, null, null, null);
+                statement == null ? null : statement.sequence(),
+                statement == null ? null : statement.settlementDate(),
+                statement == null ? null : statement.periodFrom(),
+                statement == null ? null : statement.periodTo(),
+                statement == null ? null : statement.currency(),
+                statement == null ? null : statement.openingBalance(),
+                statement == null ? null : statement.closingBalance(),
+                statement == null ? null : statement.lines().size(),
+                statement == null ? null : count(statement, "credit"),
+                statement == null ? null : sum(statement, "credit"),
+                statement == null ? null : count(statement, "debit"),
+                statement == null ? null : sum(statement, "debit"),
+                digest,
+                content.length,
+                truncated(now),
+                status,
+                reason,
+                SettlementFileRepository.VALIDATED.equals(status) ? now : null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
         files.insert(file, content);
         if (statement != null) {
             for (Line line : statement.lines()) {
-                files.insertLine(organizationId, new FileLine(id, line.number(), line.direction(), line.amount(), line.kind(),
-                        line.reference(), line.endToEndId(), line.originalTransactionId(), line.settlementDate(),
-                        line.bookedAt()));
+                files.insertLine(
+                        organizationId,
+                        new FileLine(
+                                id,
+                                line.number(),
+                                line.direction(),
+                                line.amount(),
+                                line.kind(),
+                                line.reference(),
+                                line.endToEndId(),
+                                line.originalTransactionId(),
+                                line.settlementDate(),
+                                line.bookedAt()));
             }
         }
         if (SettlementFileRepository.REJECTED.equals(status)) {
             events.rejected(clearing, file, reason);
-            log.error("Settlement file {} of organization {} is kept rejected: {}", file.messageId(), organizationId, reason);
+            log.error(
+                    "Settlement file {} of organization {} is kept rejected: {}",
+                    file.messageId(),
+                    organizationId,
+                    reason);
             return file;
         }
         events.received(clearing, file);
-        log.info("Settlement file {} number {} of organization {} kept: {}", file.messageId(), file.sequence(), organizationId,
+        log.info(
+                "Settlement file {} number {} of organization {} kept: {}",
+                file.messageId(),
+                file.sequence(),
+                organizationId,
                 status);
         if (SettlementFileRepository.VALIDATED.equals(status)) {
             releaseWaiting(organizationId, clearing, now);
@@ -256,27 +343,34 @@ public class MailboxService {
     private void releaseWaiting(UUID organizationId, UUID clearing, Instant now) {
         for (SettlementFile waiting : files.waitingPrevious(organizationId)) {
             Optional<SettlementFile> previous = files.bySequence(organizationId, waiting.sequence() - 1);
-            if (previous.isEmpty() || SettlementFileRepository.WAITING_PREVIOUS.equals(previous.get().status())) {
+            if (previous.isEmpty()
+                    || SettlementFileRepository.WAITING_PREVIOUS.equals(
+                            previous.get().status())) {
                 return;
             }
             if (!waiting.openingBalance().equals(previous.get().closingBalance())) {
-                String reason = "It opens at " + waiting.openingBalance() + " but file " + previous.get().sequence()
-                        + " closed at " + previous.get().closingBalance() + ".";
+                String reason = "It opens at " + waiting.openingBalance() + " but file "
+                        + previous.get().sequence() + " closed at "
+                        + previous.get().closingBalance() + ".";
                 files.rejected(waiting.id(), reason);
                 events.rejected(clearing, waiting, reason);
                 metrics.fileTaken("rejected");
                 return;
             }
             files.validated(waiting.id(), now);
-            log.info("Settlement file {} number {} of organization {} no longer waits for the one before it", waiting.messageId(),
-                    waiting.sequence(), organizationId);
+            log.info(
+                    "Settlement file {} number {} of organization {} no longer waits for the one before it",
+                    waiting.messageId(),
+                    waiting.sequence(),
+                    organizationId);
         }
     }
 
     /** Why the file does not add up on its own, or null when it does. */
     static String selfCheck(String participantId, Statement statement) {
         if (!participantId.equals(statement.participantId())) {
-            return "The file tells the position of participant " + statement.participantId() + ", not of this organization's.";
+            return "The file tells the position of participant " + statement.participantId()
+                    + ", not of this organization's.";
         }
         if (!"COP".equals(statement.currency()) || !statement.allInCurrency()) {
             return "The file is not in COP.";
@@ -291,10 +385,13 @@ public class MailboxService {
         int debits = count(statement, "debit");
         long creditSum = sum(statement, "credit");
         long debitSum = sum(statement, "debit");
-        if (statement.statedEntries() != statement.lines().size() || statement.statedCredits() != credits
+        if (statement.statedEntries() != statement.lines().size()
+                || statement.statedCredits() != credits
                 || statement.statedDebits() != debits) {
-            return "The file says it has " + statement.statedEntries() + " lines (" + statement.statedCredits() + " credits, "
-                    + statement.statedDebits() + " debits) and has " + statement.lines().size() + " (" + credits + ", " + debits
+            return "The file says it has " + statement.statedEntries() + " lines (" + statement.statedCredits()
+                    + " credits, "
+                    + statement.statedDebits() + " debits) and has "
+                    + statement.lines().size() + " (" + credits + ", " + debits
                     + ").";
         }
         if (statement.statedCreditSum() != creditSum || statement.statedDebitSum() != debitSum) {
@@ -302,39 +399,51 @@ public class MailboxService {
                     + " debited) are not those of its lines (" + creditSum + ", " + debitSum + ").";
         }
         if (statement.closingBalance() != statement.openingBalance() + creditSum - debitSum) {
-            return "The file closes at " + statement.closingBalance() + ", not at its opening plus its credits minus its "
-                    + "debits (" + (statement.openingBalance() + creditSum - debitSum) + ").";
+            return "The file closes at " + statement.closingBalance()
+                    + ", not at its opening plus its credits minus its " + "debits ("
+                    + (statement.openingBalance() + creditSum - debitSum) + ").";
         }
         return null;
     }
 
-    private record Continuity(String status, String reason) {
-    }
+    private record Continuity(String status, String reason) {}
 
     /** Whether the file follows the one before it: validated, waiting for it, or rejected. */
     private Continuity continuity(UUID organizationId, Statement statement) {
         if (statement.sequence() == 1) {
-            return statement.openingBalance() == 0 ? new Continuity(SettlementFileRepository.VALIDATED, null)
-                    : new Continuity(SettlementFileRepository.REJECTED, "The first file opens at "
-                            + statement.openingBalance() + ", not at zero.");
+            return statement.openingBalance() == 0
+                    ? new Continuity(SettlementFileRepository.VALIDATED, null)
+                    : new Continuity(
+                            SettlementFileRepository.REJECTED,
+                            "The first file opens at " + statement.openingBalance() + ", not at zero.");
         }
         Optional<SettlementFile> previous = files.bySequence(organizationId, statement.sequence() - 1);
-        if (previous.isEmpty() || SettlementFileRepository.WAITING_PREVIOUS.equals(previous.get().status())) {
+        if (previous.isEmpty()
+                || SettlementFileRepository.WAITING_PREVIOUS.equals(
+                        previous.get().status())) {
             return new Continuity(SettlementFileRepository.WAITING_PREVIOUS, null);
         }
         if (previous.get().closingBalance() != statement.openingBalance()) {
-            return new Continuity(SettlementFileRepository.REJECTED, "It opens at " + statement.openingBalance() + " but file "
-                    + previous.get().sequence() + " closed at " + previous.get().closingBalance() + ".");
+            return new Continuity(
+                    SettlementFileRepository.REJECTED,
+                    "It opens at " + statement.openingBalance() + " but file "
+                            + previous.get().sequence() + " closed at "
+                            + previous.get().closingBalance() + ".");
         }
         return new Continuity(SettlementFileRepository.VALIDATED, null);
     }
 
     private static int count(Statement statement, String direction) {
-        return (int) statement.lines().stream().filter(line -> direction.equals(line.direction())).count();
+        return (int) statement.lines().stream()
+                .filter(line -> direction.equals(line.direction()))
+                .count();
     }
 
     private static long sum(Statement statement, String direction) {
-        return statement.lines().stream().filter(line -> direction.equals(line.direction())).mapToLong(Line::amount).sum();
+        return statement.lines().stream()
+                .filter(line -> direction.equals(line.direction()))
+                .mapToLong(Line::amount)
+                .sum();
     }
 
     static byte[] sha256(byte[] content) {

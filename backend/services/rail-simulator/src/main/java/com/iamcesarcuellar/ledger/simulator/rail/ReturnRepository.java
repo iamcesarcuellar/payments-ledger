@@ -22,11 +22,21 @@ public class ReturnRepository {
 
     private static final RowMapper<RailReturn> MAPPER = (rs, row) -> {
         Array faults = rs.getArray("faults");
-        return new RailReturn(rs.getObject("id", UUID.class), rs.getObject("transfer_id", UUID.class),
-                rs.getString("participant_id"), rs.getString("message_id"), rs.getString("return_id"),
-                rs.getString("original_tx_id"), rs.getBytes("fingerprint"), rs.getLong("amount"), rs.getString("currency"),
-                rs.getString("reason"), rs.getString("status"), rs.getString("rejection_reason"),
-                faults == null ? List.of() : Arrays.asList((String[]) faults.getArray()), Sql.instant(rs, "received_at"));
+        return new RailReturn(
+                rs.getObject("id", UUID.class),
+                rs.getObject("transfer_id", UUID.class),
+                rs.getString("participant_id"),
+                rs.getString("message_id"),
+                rs.getString("return_id"),
+                rs.getString("original_tx_id"),
+                rs.getBytes("fingerprint"),
+                rs.getLong("amount"),
+                rs.getString("currency"),
+                rs.getString("reason"),
+                rs.getString("status"),
+                rs.getString("rejection_reason"),
+                faults == null ? List.of() : Arrays.asList((String[]) faults.getArray()),
+                Sql.instant(rs, "received_at"));
     };
 
     private final JdbcClient jdbc;
@@ -45,14 +55,18 @@ public class ReturnRepository {
 
     /** What the settled returns of a transfer add up to: none, part of it, or all of it. */
     public long settledAmount(UUID transferId) {
-        return jdbc.sql("SELECT coalesce(sum(amount), 0) FROM rail.returns WHERE transfer_id = :id AND status = 'settled'")
+        return jdbc.sql(
+                        "SELECT coalesce(sum(amount), 0) FROM rail.returns WHERE transfer_id = :id AND status = 'settled'")
                 .param("id", transferId)
                 .query(Long.class)
                 .single();
     }
 
     public List<RailReturn> latest(int limit) {
-        return jdbc.sql(SELECT + "ORDER BY received_at DESC, id DESC LIMIT :limit").param("limit", limit).query(MAPPER).list();
+        return jdbc.sql(SELECT + "ORDER BY received_at DESC, id DESC LIMIT :limit")
+                .param("limit", limit)
+                .query(MAPPER)
+                .list();
     }
 
     public void insert(RailReturn decided) {

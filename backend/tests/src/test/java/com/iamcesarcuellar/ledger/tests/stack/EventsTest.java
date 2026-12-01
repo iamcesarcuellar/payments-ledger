@@ -48,21 +48,33 @@ class EventsTest {
         organization.entry(wallet.accountId(), organization.account("payout_bank"), 100_000);
         Stack.awaitQuiet(StackScenario.WAIT);
         Instant before = Instant.now().minus(1, ChronoUnit.SECONDS);
-        JsonNode original = Stack.worker("GET", "/events/fingerprint/" + before).expect(200).json();
-        long generation = Stack.worker("GET", "/events").expect(200).json().at("/movementsProjection/generation").asLong();
+        JsonNode original =
+                Stack.worker("GET", "/events/fingerprint/" + before).expect(200).json();
+        long generation = Stack.worker("GET", "/events")
+                .expect(200)
+                .json()
+                .at("/movementsProjection/generation")
+                .asLong();
 
         Stack.worker("POST", "/events/rebuild/" + CONSUMER + "/now").expect(200);
-        Api.Reply during = Stack.worker("POST", "/invariants/" + organization.id).expect(200);
-        assertThat(during.json().path("organizationsFailing").asLong()).as("no rule fails while the projection rebuilds: "
-                + during.text()).isZero();
+        Api.Reply during =
+                Stack.worker("POST", "/invariants/" + organization.id).expect(200);
+        assertThat(during.json().path("organizationsFailing").asLong())
+                .as("no rule fails while the projection rebuilds: " + during.text())
+                .isZero();
         Await.until("the projection rebuilt", StackScenario.WAIT, () -> {
             JsonNode state = Stack.worker("GET", "/events").expect(200).json().at("/movementsProjection");
-            return "ready".equals(state.path("status").asString(null)) && state.path("generation").asLong() > generation;
+            return "ready".equals(state.path("status").asString(null))
+                    && state.path("generation").asLong() > generation;
         });
         Stack.awaitQuiet(StackScenario.WAIT);
-        JsonNode rebuilt = Stack.worker("GET", "/events/fingerprint/" + before).expect(200).json();
-        assertThat(rebuilt.path("movements").asLong()).isEqualTo(original.path("movements").asLong()).isPositive();
-        assertThat(rebuilt.path("sha256").asString()).isEqualTo(original.path("sha256").asString());
+        JsonNode rebuilt =
+                Stack.worker("GET", "/events/fingerprint/" + before).expect(200).json();
+        assertThat(rebuilt.path("movements").asLong())
+                .isEqualTo(original.path("movements").asLong())
+                .isPositive();
+        assertThat(rebuilt.path("sha256").asString())
+                .isEqualTo(original.path("sha256").asString());
         StackScenario.invariantsHold(organization.id);
     }
 
@@ -74,31 +86,47 @@ class EventsTest {
     void aRefusedEventGoesThroughItsRetriesToTheFailedTopicAndIsReprocessedOnce() {
         TestOrg organization = TestOrg.create();
         TestOrg.Wallet wallet = organization.wallet("customer");
-        Stack.worker("POST", "/events/drill/" + CONSUMER + "/" + organization.id).expect(200);
+        Stack.worker("POST", "/events/drill/" + CONSUMER + "/" + organization.id)
+                .expect(200);
         UUID entry;
         try {
             entry = organization.fund(wallet, 70_000);
-            List<String> events = Stack.jdbc().sql("""
+            List<String> events = Stack.jdbc()
+                    .sql("""
                             SELECT event_id::text FROM common.outbox
                             WHERE organization_id = :org AND event_type = 'movement.recorded' AND message LIKE :entry""")
-                    .param("org", organization.id).param("entry", "%" + entry + "%").query(String.class).list();
+                    .param("org", organization.id)
+                    .param("entry", "%" + entry + "%")
+                    .query(String.class)
+                    .list();
             assertThat(events).hasSize(2);
-            Await.until("the entry's two events in the failed topic", StackScenario.WAIT,
+            Await.until(
+                    "the entry's two events in the failed topic",
+                    StackScenario.WAIT,
                     () -> eventIds("ledger." + CONSUMER + ".failed").containsAll(events));
             for (int retry = 1; retry <= 3; retry++) {
-                assertThat(eventIds("ledger." + CONSUMER + ".retry." + retry)).as("retry topic " + retry)
+                assertThat(eventIds("ledger." + CONSUMER + ".retry." + retry))
+                        .as("retry topic " + retry)
                         .containsAll(events);
             }
             assertThat(movementsOf(entry)).as("not applied while refused").isZero();
         } finally {
             Stack.worker("POST", "/events/drill/" + CONSUMER + "/off").expect(200);
         }
-        JsonNode first = Stack.worker("POST", "/events/reprocess/" + CONSUMER + "/all").expect(200).json().path("result");
+        JsonNode first = Stack.worker("POST", "/events/reprocess/" + CONSUMER + "/all")
+                .expect(200)
+                .json()
+                .path("result");
         assertThat(first.path("applied").asInt()).as("the reprocess: " + first).isGreaterThanOrEqualTo(2);
         assertThat(first.path("stillFailing").asInt()).isZero();
         assertThat(movementsOf(entry)).as("applied once").isEqualTo(2);
-        JsonNode second = Stack.worker("POST", "/events/reprocess/" + CONSUMER + "/all").expect(200).json().path("result");
-        assertThat(second.path("applied").asInt()).as("a second reprocess: " + second).isZero();
+        JsonNode second = Stack.worker("POST", "/events/reprocess/" + CONSUMER + "/all")
+                .expect(200)
+                .json()
+                .path("result");
+        assertThat(second.path("applied").asInt())
+                .as("a second reprocess: " + second)
+                .isZero();
         assertThat(movementsOf(entry)).isEqualTo(2);
         StackScenario.invariantsHold(organization.id);
     }
@@ -131,8 +159,17 @@ class EventsTest {
                         if (from.equals(to)) {
                             continue;
                         }
-                        organization.api().post("/api/v1/entries", TestOrg.entryBody("Ordered transfer", from.accountId(),
-                                to.accountId(), 100 + own.nextInt(900)), Keys.fresh()).expect(201);
+                        organization
+                                .api()
+                                .post(
+                                        "/api/v1/entries",
+                                        TestOrg.entryBody(
+                                                "Ordered transfer",
+                                                from.accountId(),
+                                                to.accountId(),
+                                                100 + own.nextInt(900)),
+                                        Keys.fresh())
+                                .expect(201);
                     }
                     return null;
                 }));
@@ -143,13 +180,18 @@ class EventsTest {
         }
         Stack.awaitQuiet(StackScenario.WAIT);
         for (TestOrg.Wallet wallet : wallets) {
-            List<String> written = Stack.jdbc().sql("""
+            List<String> written = Stack.jdbc()
+                    .sql("""
                             SELECT event_id::text FROM common.outbox
                             WHERE topic = 'ledger.movements.v1' AND event_key = :key ORDER BY position""")
-                    .param("key", wallet.accountId()).query(String.class).list();
+                    .param("key", wallet.accountId())
+                    .query(String.class)
+                    .list();
             assertThat(written).as("the wallet's movements").hasSizeGreaterThan(10);
-            assertThat(firstAppearances("ledger.movements.v1", wallet.accountId().toString()))
-                    .as("the topic's order of the wallet " + wallet.accountId() + "'s events").isEqualTo(written);
+            assertThat(firstAppearances(
+                            "ledger.movements.v1", wallet.accountId().toString()))
+                    .as("the topic's order of the wallet " + wallet.accountId() + "'s events")
+                    .isEqualTo(written);
         }
         StackScenario.invariantsHold(organization.id);
     }
@@ -159,7 +201,8 @@ class EventsTest {
         Set<String> seen = new LinkedHashSet<>();
         for (Stack.Record record : Stack.topic(topic)) {
             if (key.equals(record.key())) {
-                seen.add(record.headers().getOrDefault("event-id", record.json().path("id").asString()));
+                seen.add(record.headers()
+                        .getOrDefault("event-id", record.json().path("id").asString()));
             }
         }
         return new ArrayList<>(seen);
@@ -178,7 +221,10 @@ class EventsTest {
     }
 
     private static long movementsOf(UUID entry) {
-        return Stack.jdbc().sql("SELECT count(*) FROM ledger.movements WHERE entry_id = :entry").param("entry", entry)
-                .query(Long.class).single();
+        return Stack.jdbc()
+                .sql("SELECT count(*) FROM ledger.movements WHERE entry_id = :entry")
+                .param("entry", entry)
+                .query(Long.class)
+                .single();
     }
 }

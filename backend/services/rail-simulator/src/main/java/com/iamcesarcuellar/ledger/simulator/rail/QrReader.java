@@ -21,20 +21,30 @@ final class QrReader {
     private static final String[] KEY_TYPES = {null, "document", "mobile", "email", "alphanumeric", "merchant_code"};
 
     /** What a code says; {@code problem} names what is wrong with it when it cannot be paid. */
-    record Content(boolean crcValid, String initiation, String keyType, String keyValue, Long amount, String currency,
-            String reference, String merchantName, String merchantCity, String merchantCategory, String problem) {
-    }
+    record Content(
+            boolean crcValid,
+            String initiation,
+            String keyType,
+            String keyValue,
+            Long amount,
+            String currency,
+            String reference,
+            String merchantName,
+            String merchantCity,
+            String merchantCategory,
+            String problem) {}
 
-    private QrReader() {
-    }
+    private QrReader() {}
 
     static Content read(String text) {
         String content = text == null ? "" : text.strip();
-        if (content.length() < 8 || !content.substring(content.length() - 8, content.length() - 4).equals("6304")) {
+        if (content.length() < 8
+                || !content.substring(content.length() - 8, content.length() - 4)
+                        .equals("6304")) {
             return failed("format");
         }
-        boolean crcValid = crc(content.substring(0, content.length() - 4)).equals(content.substring(content.length() - 4)
-                .toUpperCase(Locale.ROOT));
+        boolean crcValid = crc(content.substring(0, content.length() - 4))
+                .equals(content.substring(content.length() - 4).toUpperCase(Locale.ROOT));
         Map<String, String> objects = objects(content.substring(0, content.length() - 8));
         if (objects == null || !"01".equals(objects.get("00"))) {
             return failed("format");
@@ -54,14 +64,29 @@ final class QrReader {
                 }
             }
         }
-        String initiation = "12".equals(objects.get("01")) ? "dynamic" : "11".equals(objects.get("01")) ? "static" : null;
+        String initiation =
+                "12".equals(objects.get("01")) ? "dynamic" : "11".equals(objects.get("01")) ? "static" : null;
         Long amount = amount(objects.get("54"));
         Map<String, String> additional = objects.get("62") == null ? null : objects(objects.get("62"));
         String currency = "170".equals(objects.get("53")) ? "COP" : objects.get("53");
-        String problem = !crcValid ? "crc" : keyType == null ? "not_simulated_rail" : initiation == null ? "format"
-                : "dynamic".equals(initiation) && amount == null ? "amount" : null;
-        return new Content(crcValid, initiation, keyType, keyValue, amount, currency,
-                additional == null ? null : additional.get("05"), objects.get("59"), objects.get("60"), objects.get("52"),
+        String problem = !crcValid
+                ? "crc"
+                : keyType == null
+                        ? "not_simulated_rail"
+                        : initiation == null
+                                ? "format"
+                                : "dynamic".equals(initiation) && amount == null ? "amount" : null;
+        return new Content(
+                crcValid,
+                initiation,
+                keyType,
+                keyValue,
+                amount,
+                currency,
+                additional == null ? null : additional.get("05"),
+                objects.get("59"),
+                objects.get("60"),
+                objects.get("52"),
                 problem);
     }
 

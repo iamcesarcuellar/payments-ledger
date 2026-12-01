@@ -41,14 +41,17 @@ class OutOfOrderTest {
         TestRailDesk.Transfer transfer = TestRailDesk.order(KeyType.MOBILE, key, 66_000);
         TestApplication.bean(TestRail.class);
         Api.Reply early = TestRailDesk.notice(transfer, "ACSC", null);
-        assertThat(early.status()).as("a notice of a payment the ledger never saw → " + early.text()).isEqualTo(409);
+        assertThat(early.status())
+                .as("a notice of a payment the ledger never saw → " + early.text())
+                .isEqualTo(409);
         assertThat(early.problem()).isEqualTo("rail-message-rejected");
         TestRailDesk.deliver(transfer).expect(200);
         TestRailDesk.settleSilently(transfer);
         TestApplication.CLOCK.advance(Duration.ofMinutes(1));
         Jobs.resolveAwaitingPayments();
         UUID payment = Scenario.paymentOf(api, transfer);
-        assertThat(api.get("/api/v1/payments/" + payment).expect(200).string("/status")).as("the worker asked the rail")
+        assertThat(api.get("/api/v1/payments/" + payment).expect(200).string("/status"))
+                .as("the worker asked the rail")
                 .isEqualTo("completed");
         Invariants.hold(organization.id);
     }
@@ -64,10 +67,15 @@ class OutOfOrderTest {
         String second = TestRailDesk.decision(TestRailDesk.deliver(transfer).expect(200));
         assertThat(second).isEqualTo(first).isEqualTo("ACCP");
         TestRailDesk.settle(transfer).expect(204);
-        assertThat(TestApplication.jdbc().sql("""
+        assertThat(TestApplication.jdbc()
+                        .sql("""
                         SELECT count(*) FROM payments.incoming_payments WHERE rail_transaction_id = :tx""")
-                .param("tx", transfer.transactionId()).query(Long.class).single()).isEqualTo(1);
-        String other = TestRailDesk.decision(TestRailDesk.deliver(transfer.withAmount(31_001)).expect(200));
+                        .param("tx", transfer.transactionId())
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
+        String other = TestRailDesk.decision(
+                TestRailDesk.deliver(transfer.withAmount(31_001)).expect(200));
         assertThat(other).as("the same identifier with other content").isEqualTo("RJCT AM05");
         Invariants.hold(organization.id);
     }
@@ -81,14 +89,15 @@ class OutOfOrderTest {
         TestRailDesk.Transfer transfer = TestRailDesk.order(KeyType.MOBILE, key, 54_000);
         TestRailDesk.deliver(transfer).expect(200);
         UUID payment = Scenario.paymentOf(api, transfer);
-        Api.Reply early = api.post("/api/v1/payments/" + payment + "/return", Map.of("reason", "requested_by_holder"),
-                Keys.fresh());
+        Api.Reply early = api.post(
+                "/api/v1/payments/" + payment + "/return", Map.of("reason", "requested_by_holder"), Keys.fresh());
         assertThat(early.status()).as(early.text()).isEqualTo(409);
         assertThat(early.problem()).isEqualTo("payment-not-returnable");
         TestRailDesk.settle(transfer).expect(204);
         api.post("/api/v1/payments/" + payment + "/return", Map.of("reason", "requested_by_holder"), Keys.fresh())
                 .expect(200);
-        assertThat(api.get("/api/v1/payments/" + payment).expect(200).string("/status")).isEqualTo("returned");
+        assertThat(api.get("/api/v1/payments/" + payment).expect(200).string("/status"))
+                .isEqualTo("returned");
         Invariants.hold(organization.id);
     }
 
@@ -102,8 +111,12 @@ class OutOfOrderTest {
         organization.fund(wallet, 9_000_000);
         Scenario.mobileKey(api, wallet);
         String participant = TestApplication.bean(TestRail.class).participantOf(organization.id);
-        UUID destination = api.post("/api/v1/wallets/" + wallet.id() + "/payout-destinations", Map.of("bankCode", "9001",
-                "accountType", "savings", "accountNumber", "1234567890"), Keys.fresh()).expect(201).id();
+        UUID destination = api.post(
+                        "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
+                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
         UUID first = payout(api, wallet, destination, 210_000);
         UUID second = payout(api, wallet, destination, 220_000);
         api.post("/api/v1/payouts/batches", null).expect(201);
@@ -112,20 +125,29 @@ class OutOfOrderTest {
         TestBank.Uploaded batch = bank.uploadsOf(participant).getFirst();
         // The return of what the bank will pay, before the report that pays it: it waits, it is not lost.
         BankMessages.Transaction early = bank.transactionOf(participant, second).orElseThrow();
-        bank.returnPaid(participant, List.of(new BankMessages.Returned(early.instructionId(), early.endToEndId(),
-                early.amount(), "MS03")));
+        bank.returnPaid(
+                participant,
+                List.of(new BankMessages.Returned(early.instructionId(), early.endToEndId(), early.amount(), "MS03")));
         Jobs.exchangeWithTheBank();
         assertThat(status(api, second)).as("its return waits for its payment").isEqualTo("sent");
         bank.report(batch.file().messageId(), Map.of());
         Jobs.exchangeWithTheBank();
         assertThat(status(api, first)).isEqualTo("paid");
-        assertThat(status(api, second)).as("the waiting return applied after the payment").isEqualTo("returned");
+        assertThat(status(api, second))
+                .as("the waiting return applied after the payment")
+                .isEqualTo("returned");
         bank.report(batch.file().messageId(), Map.of(first.toString().replace("-", ""), "AC01"));
         Jobs.exchangeWithTheBank();
-        assertThat(status(api, first)).as("a report of a batch answered already changes nothing").isEqualTo("paid");
-        long settlements = TestApplication.jdbc().sql("""
+        assertThat(status(api, first))
+                .as("a report of a batch answered already changes nothing")
+                .isEqualTo("paid");
+        long settlements = TestApplication.jdbc()
+                .sql("""
                         SELECT count(*) FROM ledger.entries WHERE kind = 'payout_settlement' AND origin_id IN (:a, :b)""")
-                .param("a", first).param("b", second).query(Long.class).single();
+                .param("a", first)
+                .param("b", second)
+                .query(Long.class)
+                .single();
         assertThat(settlements).as("one settlement entry each").isEqualTo(2);
         Invariants.hold(organization.id);
     }
@@ -140,8 +162,12 @@ class OutOfOrderTest {
         organization.fund(wallet, 9_000_000);
         Scenario.mobileKey(api, wallet);
         String participant = TestApplication.bean(TestRail.class).participantOf(organization.id);
-        UUID destination = api.post("/api/v1/wallets/" + wallet.id() + "/payout-destinations", Map.of("bankCode", "9001",
-                "accountType", "savings", "accountNumber", "1234567890"), Keys.fresh()).expect(201).id();
+        UUID destination = api.post(
+                        "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
+                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
         UUID first = payout(api, wallet, destination, 230_000);
         UUID second = payout(api, wallet, destination, 240_000);
         api.post("/api/v1/payouts/batches", null).expect(201);
@@ -167,33 +193,61 @@ class OutOfOrderTest {
         com.iamcesarcuellar.ledger.testing.WebhookReceiver receiver =
                 com.iamcesarcuellar.ledger.testing.WebhookReceiver.start();
         try {
-            api.post("/api/v1/webhooks", Map.of("url", receiver.url(), "description", "Twice", "eventTypes",
-                    List.of("payment.completed")), Keys.fresh()).expect(201);
+            api.post(
+                            "/api/v1/webhooks",
+                            Map.of(
+                                    "url",
+                                    receiver.url(),
+                                    "description",
+                                    "Twice",
+                                    "eventTypes",
+                                    List.of("payment.completed")),
+                            Keys.fresh())
+                    .expect(201);
             UUID payment = Scenario.pay(api, key, 47_000);
             TestEvents.publish();
             var jdbc = TestApplication.jdbc();
             List<UUID> events = jdbc.sql("""
                             SELECT event_id FROM common.outbox WHERE organization_id = :org
                             AND event_type IN ('movement.recorded', 'payment.completed')""")
-                    .param("org", organization.id).query(UUID.class).list();
+                    .param("org", organization.id)
+                    .query(UUID.class)
+                    .list();
             long movements = jdbc.sql("SELECT count(*) FROM ledger.movements WHERE organization_id = :org")
-                    .param("org", organization.id).query(Long.class).single();
+                    .param("org", organization.id)
+                    .query(Long.class)
+                    .single();
             long copies = jdbc.sql("SELECT count(*) FROM reconciliation.ledger_lines WHERE organization_id = :org")
-                    .param("org", organization.id).query(Long.class).single();
+                    .param("org", organization.id)
+                    .query(Long.class)
+                    .single();
             long deliveries = jdbc.sql("SELECT count(*) FROM webhooks.deliveries WHERE organization_id = :org")
-                    .param("org", organization.id).query(Long.class).single();
+                    .param("org", organization.id)
+                    .query(Long.class)
+                    .single();
             for (UUID event : events) {
                 for (TestConsumers.Outcome outcome : TestEvents.deliverAgain(event)) {
-                    assertThat(outcome.outcome()).as(outcome.consumer() + " with an event it applied already")
+                    assertThat(outcome.outcome())
+                            .as(outcome.consumer() + " with an event it applied already")
                             .isIn("DUPLICATE", "IGNORED");
                 }
             }
             assertThat(jdbc.sql("SELECT count(*) FROM ledger.movements WHERE organization_id = :org")
-                    .param("org", organization.id).query(Long.class).single()).isEqualTo(movements);
+                            .param("org", organization.id)
+                            .query(Long.class)
+                            .single())
+                    .isEqualTo(movements);
             assertThat(jdbc.sql("SELECT count(*) FROM reconciliation.ledger_lines WHERE organization_id = :org")
-                    .param("org", organization.id).query(Long.class).single()).isEqualTo(copies);
+                            .param("org", organization.id)
+                            .query(Long.class)
+                            .single())
+                    .isEqualTo(copies);
             assertThat(jdbc.sql("SELECT count(*) FROM webhooks.deliveries WHERE organization_id = :org")
-                    .param("org", organization.id).query(Long.class).single()).isEqualTo(deliveries).isPositive();
+                            .param("org", organization.id)
+                            .query(Long.class)
+                            .single())
+                    .isEqualTo(deliveries)
+                    .isPositive();
             assertThat(payment).isNotNull();
             Invariants.hold(organization.id);
         } finally {
@@ -202,8 +256,12 @@ class OutOfOrderTest {
     }
 
     private static UUID payout(Api api, TestOrg.Wallet wallet, UUID destination, long amount) {
-        return api.post("/api/v1/payouts", Map.of("walletId", wallet.id(), "destinationId", destination, "amount", amount),
-                Keys.fresh()).expect(201).id();
+        return api.post(
+                        "/api/v1/payouts",
+                        Map.of("walletId", wallet.id(), "destinationId", destination, "amount", amount),
+                        Keys.fresh())
+                .expect(201)
+                .id();
     }
 
     private static String status(Api api, UUID payout) {

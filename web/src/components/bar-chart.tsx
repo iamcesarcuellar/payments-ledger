@@ -42,7 +42,14 @@ export function BarChart({ title, bars, emptyText }: { title: string; bars: Bar[
               const x = index * (barWidth + gap)
               return (
                 <g key={bar.key}>
-                  <rect x={x} y={height - barHeight} width={barWidth} height={barHeight} rx="1" className="fill-accent-600">
+                  <rect
+                    x={x}
+                    y={height - barHeight}
+                    width={barWidth}
+                    height={barHeight}
+                    rx="1"
+                    className="fill-accent-600"
+                  >
                     <title>{`${bar.label}: ${bar.text}`}</title>
                   </rect>
                   {(index === 0 || index === bars.length - 1) && (

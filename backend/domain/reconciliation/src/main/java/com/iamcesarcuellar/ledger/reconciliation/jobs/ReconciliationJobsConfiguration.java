@@ -13,5 +13,4 @@ import org.springframework.context.annotation.Import;
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "ledger.reconciliation.jobs.enabled", havingValue = "true")
 @Import(ReconciliationJob.class)
-public class ReconciliationJobsConfiguration {
-}
+public class ReconciliationJobsConfiguration {}

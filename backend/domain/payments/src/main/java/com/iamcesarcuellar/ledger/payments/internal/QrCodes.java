@@ -33,21 +33,29 @@ public final class QrCodes {
 
     /** The simulator's own globally unique identifier, field 00 of the merchant account template. */
     public static final String SIMULATOR_IDENTIFIER = "SIM.PAYMENTSLEDGER";
+
     static final String MERCHANT_ACCOUNT_TEMPLATE = "26";
     private static final int NAME_LENGTH = 25;
     private static final int CITY_LENGTH = 15;
 
-    private QrCodes() {
-    }
+    private QrCodes() {}
 
     /** The content of a static code (no amount, no reference) or a dynamic one (both). */
-    public static String content(KeyType keyType, String keyValue, String merchantCategory, Long amount, String reference,
-            String name, String city) {
+    public static String content(
+            KeyType keyType,
+            String keyValue,
+            String merchantCategory,
+            Long amount,
+            String reference,
+            String name,
+            String city) {
         boolean dynamic = amount != null;
         StringBuilder payload = new StringBuilder()
                 .append(object("00", "01"))
                 .append(object("01", dynamic ? "12" : "11"))
-                .append(object(MERCHANT_ACCOUNT_TEMPLATE, object("00", SIMULATOR_IDENTIFIER) + object(keyField(keyType), keyValue)))
+                .append(object(
+                        MERCHANT_ACCOUNT_TEMPLATE,
+                        object("00", SIMULATOR_IDENTIFIER) + object(keyField(keyType), keyValue)))
                 .append(object("52", merchantCategory))
                 .append(object("53", "170"));
         if (dynamic) {
@@ -100,7 +108,8 @@ public final class QrCodes {
                 .replaceAll("\\p{M}", "")
                 .replaceAll("[^\\x20-\\x7E]", "")
                 .strip();
-        String cut = folded.length() <= length ? folded : folded.substring(0, length).strip();
+        String cut =
+                folded.length() <= length ? folded : folded.substring(0, length).strip();
         return cut.isEmpty() ? "NA" : cut;
     }
 }

@@ -46,14 +46,21 @@ public class SessionCookie {
 
     public void write(HttpServletResponse response, String token, Instant expiresAt) {
         Duration maxAge = Duration.between(clock.instant(), expiresAt);
-        response.addHeader(HttpHeaders.SET_COOKIE, builder(token).maxAge(maxAge).build().toString());
+        response.addHeader(
+                HttpHeaders.SET_COOKIE, builder(token).maxAge(maxAge).build().toString());
     }
 
     public void clear(HttpServletResponse response) {
-        response.addHeader(HttpHeaders.SET_COOKIE, builder("").maxAge(Duration.ZERO).build().toString());
+        response.addHeader(
+                HttpHeaders.SET_COOKIE,
+                builder("").maxAge(Duration.ZERO).build().toString());
     }
 
     private ResponseCookie.ResponseCookieBuilder builder(String value) {
-        return ResponseCookie.from(name, value).httpOnly(true).secure(secure).sameSite("Strict").path(PATH);
+        return ResponseCookie.from(name, value)
+                .httpOnly(true)
+                .secure(secure)
+                .sameSite("Strict")
+                .path(PATH);
     }
 }

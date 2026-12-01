@@ -21,27 +21,39 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public class PaymentJobsHealth {
 
     @Bean
-    MonitoredJob paymentResolutionHealth(JdbcClient jdbc, @Value("${ledger.payments.jobs.enabled:false}") boolean enabled) {
-        return MonitoredJob.of("payment-resolution", enabled, List.of("ledger.payments.resolve.awaiting",
-                "ledger.payments.resolve.returns", "ledger.payments.resolve.refunds"), now -> jdbc.sql("""
+    MonitoredJob paymentResolutionHealth(
+            JdbcClient jdbc, @Value("${ledger.payments.jobs.enabled:false}") boolean enabled) {
+        return MonitoredJob.of(
+                "payment-resolution",
+                enabled,
+                List.of(
+                        "ledger.payments.resolve.awaiting",
+                        "ledger.payments.resolve.returns",
+                        "ledger.payments.resolve.refunds"),
+                now -> jdbc.sql("""
                         SELECT (SELECT count(*) FROM payments.incoming_payments WHERE status = 'accepted') AS payments,
                                (SELECT min(decided_at) FROM payments.incoming_payments WHERE status = 'accepted') AS payments_at,
                                (SELECT count(*) FROM payments.payment_returns WHERE status = 'pending') AS returns,
                                (SELECT min(requested_at) FROM payments.payment_returns WHERE status = 'pending') AS returns_at,
                                (SELECT count(*) FROM payments.payment_refunds WHERE status = 'pending') AS refunds,
                                (SELECT min(requested_at) FROM payments.payment_refunds WHERE status = 'pending') AS refunds_at""")
-                .query((rs, row) -> {
-                    long payments = rs.getLong("payments");
-                    long returns = rs.getLong("returns");
-                    long refunds = rs.getLong("refunds");
-                    Instant oldest = Stream.of(rs.getObject("payments_at", OffsetDateTime.class),
-                                    rs.getObject("returns_at", OffsetDateTime.class),
-                                    rs.getObject("refunds_at", OffsetDateTime.class))
-                            .filter(java.util.Objects::nonNull).map(OffsetDateTime::toInstant).min(Instant::compareTo)
-                            .orElse(null);
-                    return new Pending(payments + returns + refunds, oldest,
-                            Map.of("payments", payments, "returns", returns, "refunds", refunds));
-                })
-                .single());
+                        .query((rs, row) -> {
+                            long payments = rs.getLong("payments");
+                            long returns = rs.getLong("returns");
+                            long refunds = rs.getLong("refunds");
+                            Instant oldest = Stream.of(
+                                            rs.getObject("payments_at", OffsetDateTime.class),
+                                            rs.getObject("returns_at", OffsetDateTime.class),
+                                            rs.getObject("refunds_at", OffsetDateTime.class))
+                                    .filter(java.util.Objects::nonNull)
+                                    .map(OffsetDateTime::toInstant)
+                                    .min(Instant::compareTo)
+                                    .orElse(null);
+                            return new Pending(
+                                    payments + returns + refunds,
+                                    oldest,
+                                    Map.of("payments", payments, "returns", returns, "refunds", refunds));
+                        })
+                        .single());
     }
 }

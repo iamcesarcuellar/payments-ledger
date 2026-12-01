@@ -8,8 +8,7 @@ final class ReceiverCases {
     private static final String RECEIVER = "name = 'fixture-receiver'";
     private static final String RECEIVED = "id = '019b0000-0000-7000-8000-0000000000a1'";
 
-    private ReceiverCases() {
-    }
+    private ReceiverCases() {}
 
     static List<Case> cases() {
         return List.of(
@@ -33,10 +32,11 @@ final class ReceiverCases {
                 Case.violates("receiver.receivers.receivers_faults_range", "a delay of 121 seconds")
                         .update("receiver.receivers", RECEIVER, "slow_seconds = 121"),
                 Case.accepts("receiver.receivers.receivers_faults_range", "faults at their limits")
-                        .update("receiver.receivers", RECEIVER,
+                        .update(
+                                "receiver.receivers",
+                                RECEIVER,
                                 "fail_next = 1000, slow_next = 1000, slow_seconds = 120")
                         .update("receiver.receivers", RECEIVER, "slow_seconds = 1"),
-
                 Case.violates("receiver.received.received_delay_range", "a negative delay")
                         .copy("receiver.received", RECEIVED, "id", "uuidv7()", "delayed_ms", "-1"),
                 Case.violates("receiver.received.received_status_range", "an answer of 99")
@@ -47,8 +47,10 @@ final class ReceiverCases {
                         .copy("receiver.received", RECEIVED, "id", "uuidv7()", "answered_status", "100")
                         .copy("receiver.received", RECEIVED, "id", "uuidv7()", "answered_status", "599"),
                 Case.violates("receiver.received.received_append_only", "a delivery changed")
-                        .update("receiver.received", RECEIVED, "answered_status = 500").state("23001"),
+                        .update("receiver.received", RECEIVED, "answered_status = 500")
+                        .state("23001"),
                 Case.violates("receiver.received.received_append_only", "a delivery deleted")
-                        .delete("receiver.received", RECEIVED).state("23001"));
+                        .delete("receiver.received", RECEIVED)
+                        .state("23001"));
     }
 }

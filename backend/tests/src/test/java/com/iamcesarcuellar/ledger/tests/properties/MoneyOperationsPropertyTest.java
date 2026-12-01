@@ -43,7 +43,8 @@ class MoneyOperationsPropertyTest {
 
     @Test
     void refundsNeverPassWhatWasPaidAndEveryOperationEndsWithItsEntries() {
-        Property.of("mixtures of money operations", MoneyOperationsPropertyTest::mixture).cases(6, 40)
+        Property.of("mixtures of money operations", MoneyOperationsPropertyTest::mixture)
+                .cases(6, 40)
                 .check(MoneyOperationsPropertyTest::run);
     }
 
@@ -57,7 +58,8 @@ class MoneyOperationsPropertyTest {
                 case "pay" -> Property.pick(random, List.of("settle", "settle", "settle", "fail", "unknown-key"));
                 case "refund" -> Property.pick(random, List.of("partial", "rest", "over", "rejected"));
                 case "return" -> Property.pick(random, List.of("settle", "settle", "reject"));
-                default -> Property.pick(random, List.of("pay", "pay", "reject", "pay-and-return", "cancel", "too-small"));
+                default ->
+                    Property.pick(random, List.of("pay", "pay", "reject", "pay-and-return", "cancel", "too-small"));
             };
             steps.add(new Step(kind, fate, Property.between(random, 1L, 2_000_000L), random.nextInt(1000)));
         }
@@ -73,9 +75,12 @@ class MoneyOperationsPropertyTest {
         organization.fund(merchant, 1_000_000L);
         String key = Scenario.mobileKey(api, merchant);
         String participant = TestApplication.bean(TestRail.class).participantOf(organization.id);
-        UUID destination = api.post("/api/v1/wallets/" + merchant.id() + "/payout-destinations",
-                Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"), Keys.fresh())
-                .expect(201).id();
+        UUID destination = api.post(
+                        "/api/v1/wallets/" + merchant.id() + "/payout-destinations",
+                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
         List<UUID> payments = new ArrayList<>();
         Map<UUID, Long> refundedSoFar = new HashMap<>();
         Map<UUID, String> rejected = new HashMap<>();
@@ -88,15 +93,27 @@ class MoneyOperationsPropertyTest {
                 case "pay" -> {
                     TestRailDesk.Transfer transfer = TestRailDesk.order(KeyType.MOBILE, key, step.amount());
                     if (step.fate().equals("unknown-key")) {
-                        transfer = new TestRailDesk.Transfer(transfer.participantId(), transfer.transactionId(),
-                                transfer.messageId(), transfer.endToEndId(), transfer.amount(), transfer.acceptedAt(),
-                                KeyType.MOBILE, "3999999999", transfer.creditorAccount(), transfer.creditorName(),
+                        transfer = new TestRailDesk.Transfer(
+                                transfer.participantId(),
+                                transfer.transactionId(),
+                                transfer.messageId(),
+                                transfer.endToEndId(),
+                                transfer.amount(),
+                                transfer.acceptedAt(),
+                                KeyType.MOBILE,
+                                "3999999999",
+                                transfer.creditorAccount(),
+                                transfer.creditorName(),
                                 transfer.reference());
-                        String decision = TestRailDesk.decision(TestRailDesk.deliver(transfer).expect(200));
+                        String decision = TestRailDesk.decision(
+                                TestRailDesk.deliver(transfer).expect(200));
                         assertThat(decision).as(where).isEqualTo("RJCT AC03");
                         continue;
                     }
-                    assertThat(TestRailDesk.decision(TestRailDesk.deliver(transfer).expect(200))).as(where).isEqualTo("ACCP");
+                    assertThat(TestRailDesk.decision(
+                                    TestRailDesk.deliver(transfer).expect(200)))
+                            .as(where)
+                            .isEqualTo("ACCP");
                     if (step.fate().equals("settle")) {
                         TestRailDesk.settle(transfer).expect(204);
                     } else {
@@ -110,10 +127,12 @@ class MoneyOperationsPropertyTest {
                     }
                     UUID payment = payments.get(step.pick() % payments.size());
                     Api.Reply detail = api.get("/api/v1/payments/" + payment).expect(200);
-                    long left = detail.number("/amount") - detail.number("/refundedAmount")
+                    long left = detail.number("/amount")
+                            - detail.number("/refundedAmount")
                             - detail.number("/refundPendingAmount");
-                    assertThat(left).as(where + ": what is left to refund").isLessThanOrEqualTo(
-                            detail.number("/amount") - refundedSoFar.getOrDefault(payment, 0L));
+                    assertThat(left)
+                            .as(where + ": what is left to refund")
+                            .isLessThanOrEqualTo(detail.number("/amount") - refundedSoFar.getOrDefault(payment, 0L));
                     long asked = switch (step.fate()) {
                         case "rest" -> Math.max(1, left);
                         case "over" -> left + 1 + step.amount() % 1000;
@@ -122,11 +141,16 @@ class MoneyOperationsPropertyTest {
                     if (step.fate().equals("rejected")) {
                         TestApplication.bean(TestRail.class).nextReturns(participant, TestRail.Script.REJECT);
                     }
-                    Api.Reply refund = api.post("/api/v1/payments/" + payment + "/refunds",
-                            Map.of("amount", asked, "reason", "goods_returned"), Keys.fresh());
-                    assertThat(refund.status()).as(where + " → " + refund.text()).isLessThan(500);
+                    Api.Reply refund = api.post(
+                            "/api/v1/payments/" + payment + "/refunds",
+                            Map.of("amount", asked, "reason", "goods_returned"),
+                            Keys.fresh());
+                    assertThat(refund.status())
+                            .as(where + " → " + refund.text())
+                            .isLessThan(500);
                     if (asked > left) {
-                        assertThat(refund.status()).as(where + ": more than is left was refunded → " + refund.text())
+                        assertThat(refund.status())
+                                .as(where + ": more than is left was refunded → " + refund.text())
                                 .isGreaterThanOrEqualTo(400);
                     }
                     if (refund.status() == 201 && !"rejected".equals(refund.string("/status"))) {
@@ -141,18 +165,26 @@ class MoneyOperationsPropertyTest {
                     if (step.fate().equals("reject")) {
                         TestApplication.bean(TestRail.class).nextReturns(participant, TestRail.Script.REJECT);
                     }
-                    Api.Reply returned = api.post("/api/v1/payments/" + payment + "/return",
-                            Map.of("reason", "requested_by_holder"), Keys.fresh());
-                    assertThat(returned.status()).as(where + " → " + returned.text()).isLessThan(500);
+                    Api.Reply returned = api.post(
+                            "/api/v1/payments/" + payment + "/return",
+                            Map.of("reason", "requested_by_holder"),
+                            Keys.fresh());
+                    assertThat(returned.status())
+                            .as(where + " → " + returned.text())
+                            .isLessThan(500);
                     if (returned.status() == 200 && "completed".equals(returned.string("/latestReturn/status"))) {
                         refundedSoFar.put(payment, 0L);
                     }
                 }
                 default -> {
                     long amount = step.fate().equals("too-small") ? 99_999L : 100_000L + step.amount() % 2_000_000L;
-                    Api.Reply payout = api.post("/api/v1/payouts", Map.of("walletId", merchant.id(), "destinationId",
-                            destination, "amount", amount), Keys.fresh());
-                    assertThat(payout.status()).as(where + " → " + payout.text()).isLessThan(500);
+                    Api.Reply payout = api.post(
+                            "/api/v1/payouts",
+                            Map.of("walletId", merchant.id(), "destinationId", destination, "amount", amount),
+                            Keys.fresh());
+                    assertThat(payout.status())
+                            .as(where + " → " + payout.text())
+                            .isLessThan(500);
                     if (step.fate().equals("too-small")) {
                         assertThat(payout.problem()).as(where).isEqualTo("payout-amount-out-of-range");
                     }
@@ -160,10 +192,12 @@ class MoneyOperationsPropertyTest {
                         continue;
                     }
                     switch (step.fate()) {
-                        case "cancel" -> api.post("/api/v1/payouts/" + payout.id() + "/cancel", null).expect(200);
+                        case "cancel" ->
+                            api.post("/api/v1/payouts/" + payout.id() + "/cancel", null)
+                                    .expect(200);
                         case "reject" -> rejected.put(payout.id(), "AC01");
                         case "pay-and-return" -> toReturn.add(payout.id());
-                        default -> { }
+                        default -> {}
                     }
                 }
             }
@@ -175,8 +209,9 @@ class MoneyOperationsPropertyTest {
         Jobs.exchangeWithTheBank();
         List<BankMessages.Returned> returns = new ArrayList<>();
         for (UUID payout : toReturn) {
-            bank.transactionOf(participant, payout).ifPresent(transaction -> returns.add(new BankMessages.Returned(
-                    transaction.instructionId(), transaction.endToEndId(), transaction.amount(), "AC04")));
+            bank.transactionOf(participant, payout)
+                    .ifPresent(transaction -> returns.add(new BankMessages.Returned(
+                            transaction.instructionId(), transaction.endToEndId(), transaction.amount(), "AC04")));
         }
         if (!returns.isEmpty()) {
             bank.returnPaid(participant, returns);
@@ -191,13 +226,14 @@ class MoneyOperationsPropertyTest {
     /** Every operation of the organization in a final state with its entries, and no payment refunded beyond itself. */
     private static void assertFinal(UUID organizationId) {
         var jdbc = TestApplication.jdbc();
-        List<String> overRefunded = jdbc.sql("""
+        List<String> overRefunded =
+                jdbc.sql("""
                         SELECT p.id::text FROM payments.incoming_payments p
                         WHERE p.organization_id = :org AND p.amount < (SELECT coalesce(sum(r.amount), 0)
-                            FROM payments.payment_refunds r WHERE r.payment_id = p.id AND r.status IN ('pending', 'completed'))""")
-                .param("org", organizationId).query(String.class).list();
+                            FROM payments.payment_refunds r WHERE r.payment_id = p.id AND r.status IN ('pending', 'completed'))""").param("org", organizationId).query(String.class).list();
         assertThat(overRefunded).as("payments refunded beyond their amount").isEmpty();
-        List<String> unfinished = jdbc.sql("""
+        List<String> unfinished =
+                jdbc.sql("""
                         SELECT 'payment ' || id || ' ' || status FROM payments.incoming_payments
                         WHERE organization_id = :org AND status IN ('received', 'accepted')
                         UNION ALL SELECT 'refund ' || id || ' ' || status FROM payments.payment_refunds
@@ -205,10 +241,10 @@ class MoneyOperationsPropertyTest {
                         UNION ALL SELECT 'return ' || id || ' ' || status FROM payments.payment_returns
                         WHERE organization_id = :org AND status = 'pending'
                         UNION ALL SELECT 'payout ' || id || ' ' || status FROM payouts.payouts
-                        WHERE organization_id = :org AND status IN ('requested', 'batched', 'sent')""")
-                .param("org", organizationId).query(String.class).list();
+                        WHERE organization_id = :org AND status IN ('requested', 'batched', 'sent')""").param("org", organizationId).query(String.class).list();
         assertThat(unfinished).as("operations not in a final state").isEmpty();
-        List<String> withoutEntries = jdbc.sql("""
+        List<String> withoutEntries =
+                jdbc.sql("""
                         SELECT 'payment ' || id FROM payments.incoming_payments
                         WHERE organization_id = :org AND status IN ('completed', 'unapplied', 'returned') AND entry_id IS NULL
                         UNION ALL SELECT 'refund ' || id FROM payments.payment_refunds
@@ -217,8 +253,9 @@ class MoneyOperationsPropertyTest {
                             (status IN ('paid', 'returned') AND settlement_entry_id IS NULL)
                             OR (status = 'rejected' AND rejection_entry_id IS NULL)
                             OR (status = 'returned' AND return_entry_id IS NULL)
-                            OR (status = 'cancelled' AND cancellation_entry_id IS NULL))""")
-                .param("org", organizationId).query(String.class).list();
-        assertThat(withoutEntries).as("operations in a final state without the entries of that state").isEmpty();
+                            OR (status = 'cancelled' AND cancellation_entry_id IS NULL))""").param("org", organizationId).query(String.class).list();
+        assertThat(withoutEntries)
+                .as("operations in a final state without the entries of that state")
+                .isEmpty();
     }
 }

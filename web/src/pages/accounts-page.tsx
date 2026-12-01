@@ -76,7 +76,10 @@ function Chart({ organization }: { organization: Organization }) {
   return (
     <div>
       <div className="flex items-start justify-between gap-4">
-        <PageHeader title={t('accounts.title')} description={t('accounts.description', { organization: organization.name })} />
+        <PageHeader
+          title={t('accounts.title')}
+          description={t('accounts.description', { organization: organization.name })}
+        />
         {canManage && !creating && accounts.isSuccess && (
           <Button
             onClick={() => {
@@ -110,14 +113,30 @@ function Chart({ organization }: { organization: Organization }) {
             <DataTable label={t('accounts.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('accounts.columns.code')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('accounts.columns.name')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('accounts.columns.type')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('accounts.columns.currency')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('accounts.columns.constraint')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('accounts.columns.system')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('accounts.columns.status')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('accounts.columns.balance')}</th>
+                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                    {t('accounts.columns.code')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('accounts.columns.name')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('accounts.columns.type')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('accounts.columns.currency')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('accounts.columns.constraint')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('accounts.columns.system')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('accounts.columns.status')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('accounts.columns.balance')}
+                  </th>
                   {canManage && (
                     <th scope="col" className="py-2 pr-6 font-medium">
                       <span className="sr-only">{t('accounts.columns.actions')}</span>
@@ -175,7 +194,8 @@ function AccountRow({
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.accounts(organizationId) })
   const rename = useMutation({
-    mutationFn: (body: { name: string }) => api<Account>(`/accounts/${account.id}`, { method: 'PATCH', body, organizationId }),
+    mutationFn: (body: { name: string }) =>
+      api<Account>(`/accounts/${account.id}`, { method: 'PATCH', body, organizationId }),
     onSuccess: async () => {
       setRenaming(false)
       await refresh()
@@ -204,7 +224,11 @@ function AccountRow({
               aria-label={t(expanded ? 'accounts.collapse' : 'accounts.expand', { name: shownName })}
               className="rounded p-0.5 text-neutral-500 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-accent-600"
             >
-              {expanded ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
+              {expanded ? (
+                <ChevronDown className="size-4" aria-hidden />
+              ) : (
+                <ChevronRight className="size-4" aria-hidden />
+              )}
             </button>
           ) : (
             <span className="inline-block size-5" aria-hidden />
@@ -258,7 +282,9 @@ function AccountRow({
         <span className="ml-1.5 text-xs text-neutral-500">{t(`accountKinds.${account.kind}`)}</span>
       </td>
       <td className="py-2.5 pr-4">{account.currency}</td>
-      <td className="py-2.5 pr-4">{account.kind === 'posting' && t(`balanceConstraints.${account.balanceConstraint}`)}</td>
+      <td className="py-2.5 pr-4">
+        {account.kind === 'posting' && t(`balanceConstraints.${account.balanceConstraint}`)}
+      </td>
       <td className="py-2.5 pr-4">{account.origin === 'system' && <Badge>{t('accounts.systemBadge')}</Badge>}</td>
       <td className="py-2.5 pr-4">
         <StatusBadge status={account.status} />
@@ -281,7 +307,12 @@ function AccountRow({
           <div key={total.currency}>
             <Money organizationId={organizationId} amount={total.balance} currency={total.currency} />
             {total.held > 0 && (
-              <HeldAndAvailable organizationId={organizationId} held={total.held} available={total.available} currency={total.currency} />
+              <HeldAndAvailable
+                organizationId={organizationId}
+                held={total.held}
+                available={total.available}
+                currency={total.currency}
+              />
             )}
           </div>
         ))}
@@ -291,7 +322,12 @@ function AccountRow({
           {editable && !renaming && (
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
-                <Button size="sm" variant="ghost" aria-label={t('accounts.actionsFor', { name: shownName })} disabled={busy}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={t('accounts.actionsFor', { name: shownName })}
+                  disabled={busy}
+                >
                   <Ellipsis className="size-4" aria-hidden />
                 </Button>
               </DropdownMenu.Trigger>

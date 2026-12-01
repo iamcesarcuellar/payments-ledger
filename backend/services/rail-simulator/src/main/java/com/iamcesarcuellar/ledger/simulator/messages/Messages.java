@@ -26,26 +26,42 @@ public final class Messages {
     public static final String CLEARING_SYSTEM = "SIMULATED-RAIL";
 
     /** What a transfer carries to its creditor. */
-    public record Delivery(String messageId, String transactionId, String endToEndId, long amount, String currency,
-            Instant acceptedAt, String debtorName, String debtorAccount, String debtorParticipant, String creditorParticipant,
-            String creditorName, String creditorAccount, String keyType, String keyValue, String reference) {
-    }
+    public record Delivery(
+            String messageId,
+            String transactionId,
+            String endToEndId,
+            long amount,
+            String currency,
+            Instant acceptedAt,
+            String debtorName,
+            String debtorAccount,
+            String debtorParticipant,
+            String creditorParticipant,
+            String creditorName,
+            String creditorAccount,
+            String keyType,
+            String keyValue,
+            String reference) {}
 
     /** A participant's answer to a transfer, or the rail's word on an operation: its status and reason. */
-    public record Status(String originalMessageId, String transactionId, String status, String reason) {
-    }
+    public record Status(String originalMessageId, String transactionId, String status, String reason) {}
 
     /** What the simulator reads of a return (pacs.004). */
-    public record Return(String messageId, String returnId, String originalMessageId, String originalTransactionId,
-            String endToEndId, String amount, String currency, String reason) {
-    }
+    public record Return(
+            String messageId,
+            String returnId,
+            String originalMessageId,
+            String originalTransactionId,
+            String endToEndId,
+            String amount,
+            String currency,
+            String reason) {}
 
     /** What the simulator reads of a status query (pacs.028): which message (and transaction) it asks about. */
-    public record StatusQuery(String messageId, String originalMessageId, String originalMessageName, String transactionId) {
-    }
+    public record StatusQuery(
+            String messageId, String originalMessageId, String originalMessageName, String transactionId) {}
 
-    private Messages() {
-    }
+    private Messages() {}
 
     static String namespace(String message) {
         return "urn:iso:std:iso:20022:tech:xsd:" + message;
@@ -59,27 +75,73 @@ public final class Messages {
                 .leaf("MsgId", delivery.messageId())
                 .leaf("CreDtTm", dateTime(now))
                 .leaf("NbOfTxs", "1")
-                .open("SttlmInf").leaf("SttlmMtd", "CLRG").open("ClrSys").leaf("Prtry", CLEARING_SYSTEM).close().close()
+                .open("SttlmInf")
+                .leaf("SttlmMtd", "CLRG")
+                .open("ClrSys")
+                .leaf("Prtry", CLEARING_SYSTEM)
+                .close()
+                .close()
                 .close()
                 .open("CdtTrfTxInf")
-                .open("PmtId").leaf("EndToEndId", delivery.endToEndId()).leaf("TxId", delivery.transactionId()).close()
+                .open("PmtId")
+                .leaf("EndToEndId", delivery.endToEndId())
+                .leaf("TxId", delivery.transactionId())
+                .close()
                 .leaf("IntrBkSttlmAmt", "Ccy", delivery.currency(), amount(delivery.amount()))
-                .leaf("IntrBkSttlmDt", LocalDate.ofInstant(delivery.acceptedAt(), ZoneOffset.UTC).toString())
+                .leaf(
+                        "IntrBkSttlmDt",
+                        LocalDate.ofInstant(delivery.acceptedAt(), ZoneOffset.UTC)
+                                .toString())
                 .leaf("AccptncDtTm", dateTime(delivery.acceptedAt()))
                 .leaf("ChrgBr", "SLEV")
-                .open("Dbtr").leaf("Nm", delivery.debtorName()).close()
-                .open("DbtrAcct").open("Id").open("Othr").leaf("Id", delivery.debtorAccount()).close().close().close()
-                .open("DbtrAgt").open("FinInstnId").open("ClrSysMmbId").leaf("MmbId", delivery.debtorParticipant())
-                .close().close().close()
-                .open("CdtrAgt").open("FinInstnId").open("ClrSysMmbId").leaf("MmbId", delivery.creditorParticipant())
-                .close().close().close()
-                .open("Cdtr").leaf("Nm", delivery.creditorName()).close()
+                .open("Dbtr")
+                .leaf("Nm", delivery.debtorName())
+                .close()
+                .open("DbtrAcct")
+                .open("Id")
+                .open("Othr")
+                .leaf("Id", delivery.debtorAccount())
+                .close()
+                .close()
+                .close()
+                .open("DbtrAgt")
+                .open("FinInstnId")
+                .open("ClrSysMmbId")
+                .leaf("MmbId", delivery.debtorParticipant())
+                .close()
+                .close()
+                .close()
+                .open("CdtrAgt")
+                .open("FinInstnId")
+                .open("ClrSysMmbId")
+                .leaf("MmbId", delivery.creditorParticipant())
+                .close()
+                .close()
+                .close()
+                .open("Cdtr")
+                .leaf("Nm", delivery.creditorName())
+                .close()
                 .open("CdtrAcct")
-                .open("Id").open("Othr").leaf("Id", delivery.creditorAccount()).close().close()
-                .open("Prxy").open("Tp").leaf("Prtry", delivery.keyType()).close().leaf("Id", delivery.keyValue()).close()
+                .open("Id")
+                .open("Othr")
+                .leaf("Id", delivery.creditorAccount())
+                .close()
+                .close()
+                .open("Prxy")
+                .open("Tp")
+                .leaf("Prtry", delivery.keyType())
+                .close()
+                .leaf("Id", delivery.keyValue())
+                .close()
                 .close();
         if (delivery.reference() != null) {
-            xml.open("RmtInf").open("Strd").open("CdtrRefInf").leaf("Ref", delivery.reference()).close().close().close();
+            xml.open("RmtInf")
+                    .open("Strd")
+                    .open("CdtrRefInf")
+                    .leaf("Ref", delivery.reference())
+                    .close()
+                    .close()
+                    .close();
         }
         return xml.bytes();
     }
@@ -89,13 +151,27 @@ public final class Messages {
      * return received (pacs.004). Settled is ACSC with the instant of settlement; rejected is RJCT with its reason;
      * pending is PDNG.
      */
-    public static byte[] status(String messageId, Instant now, String originalMessageId, String originalMessageName,
-            String endToEndId, String transactionId, String status, String reason, Instant settledAt) {
+    public static byte[] status(
+            String messageId,
+            Instant now,
+            String originalMessageId,
+            String originalMessageName,
+            String endToEndId,
+            String transactionId,
+            String status,
+            String reason,
+            Instant settledAt) {
         Xml.Writer xml = new Xml.Writer(namespace(PACS_002))
                 .open("FIToFIPmtStsRpt")
-                .open("GrpHdr").leaf("MsgId", messageId).leaf("CreDtTm", dateTime(now)).close()
+                .open("GrpHdr")
+                .leaf("MsgId", messageId)
+                .leaf("CreDtTm", dateTime(now))
+                .close()
                 .open("TxInfAndSts")
-                .open("OrgnlGrpInf").leaf("OrgnlMsgId", originalMessageId).leaf("OrgnlMsgNmId", originalMessageName).close()
+                .open("OrgnlGrpInf")
+                .leaf("OrgnlMsgId", originalMessageId)
+                .leaf("OrgnlMsgNmId", originalMessageName)
+                .close()
                 .leaf("OrgnlEndToEndId", endToEndId)
                 .leaf("OrgnlTxId", transactionId)
                 .leaf("TxSts", status);
@@ -116,8 +192,13 @@ public final class Messages {
         }
         Element transaction = Xml.at(document, "FIToFIPmtStsRpt", "TxInfAndSts");
         String status = Xml.text(transaction, "TxSts");
-        return status == null ? null : new Status(Xml.text(transaction, "OrgnlGrpInf", "OrgnlMsgId"),
-                Xml.text(transaction, "OrgnlTxId"), status, Xml.text(transaction, "StsRsnInf", "Rsn", "Cd"));
+        return status == null
+                ? null
+                : new Status(
+                        Xml.text(transaction, "OrgnlGrpInf", "OrgnlMsgId"),
+                        Xml.text(transaction, "OrgnlTxId"),
+                        status,
+                        Xml.text(transaction, "StsRsnInf", "Rsn", "Cd"));
     }
 
     /** A return of one transaction, or null when the bytes are not a pacs.004 with what a return needs. */
@@ -134,9 +215,15 @@ public final class Messages {
             return null;
         }
         String reason = Xml.text(transaction, "RtrRsnInf", "Rsn", "Prtry");
-        return new Return(messageId, Xml.text(transaction, "RtrId"), Xml.text(transaction, "OrgnlGrpInf", "OrgnlMsgId"),
-                Xml.text(transaction, "OrgnlTxId"), Xml.text(transaction, "OrgnlEndToEndId"), amount.getTextContent().strip(),
-                amount.getAttribute("Ccy"), reason == null ? Xml.text(transaction, "RtrRsnInf", "Rsn", "Cd") : reason);
+        return new Return(
+                messageId,
+                Xml.text(transaction, "RtrId"),
+                Xml.text(transaction, "OrgnlGrpInf", "OrgnlMsgId"),
+                Xml.text(transaction, "OrgnlTxId"),
+                Xml.text(transaction, "OrgnlEndToEndId"),
+                amount.getTextContent().strip(),
+                amount.getAttribute("Ccy"),
+                reason == null ? Xml.text(transaction, "RtrRsnInf", "Rsn", "Cd") : reason);
     }
 
     /** A status query about one message, or null when the bytes are not a pacs.028. */
@@ -148,8 +235,13 @@ public final class Messages {
         Element message = Xml.child(document, "FIToFIPmtStsReq");
         Element transaction = Xml.child(message, "TxInf");
         String original = Xml.text(transaction, "OrgnlGrpInf", "OrgnlMsgId");
-        return original == null ? null : new StatusQuery(Xml.text(message, "GrpHdr", "MsgId"), original,
-                Xml.text(transaction, "OrgnlGrpInf", "OrgnlMsgNmId"), Xml.text(transaction, "OrgnlTxId"));
+        return original == null
+                ? null
+                : new StatusQuery(
+                        Xml.text(message, "GrpHdr", "MsgId"),
+                        original,
+                        Xml.text(transaction, "OrgnlGrpInf", "OrgnlMsgNmId"),
+                        Xml.text(transaction, "OrgnlTxId"));
     }
 
     static String amount(long minor) {

@@ -5,5 +5,4 @@ import java.time.Instant;
 import java.util.UUID;
 
 /** An organization seen from one of its members. */
-public record OrganizationMembershipView(UUID organizationId, String name, Role role, Instant createdAt) {
-}
+public record OrganizationMembershipView(UUID organizationId, String name, Role role, Instant createdAt) {}

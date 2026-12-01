@@ -62,8 +62,14 @@ public class SealService implements Seals {
     private final Clock clock;
     private final SealSettings settings;
 
-    public SealService(SealRepository seals, LedgerEvents events, PlatformTransactionManager transactionManager,
-            MeterRegistry meters, ObservationRegistry observations, Clock clock, SealSettings settings) {
+    public SealService(
+            SealRepository seals,
+            LedgerEvents events,
+            PlatformTransactionManager transactionManager,
+            MeterRegistry meters,
+            ObservationRegistry observations,
+            Clock clock,
+            SealSettings settings) {
         this.seals = seals;
         this.events = events;
         this.writes = new TransactionTemplate(transactionManager);
@@ -124,24 +130,61 @@ public class SealService implements Seals {
             }
         }
         List<CanonicalForm.Total> totals = sums.entrySet().stream()
-                .map(sum -> new CanonicalForm.Total(sum.getKey(), sum.getValue()[0], sum.getValue()[1])).toList();
+                .map(sum -> new CanonicalForm.Total(sum.getKey(), sum.getValue()[0], sum.getValue()[1]))
+                .toList();
         byte[] entryDigests = digests.toByteArray();
         byte[] entriesSha256 = CanonicalForm.sha256(entryDigests);
-        SealHeader header = new SealHeader(organizationId, number, head.lastSha256(), sealedAt, sealedBy, entries.size(),
-                lines, entryIds.getFirst(), entryIds.getLast(), totals, entriesSha256);
+        SealHeader header = new SealHeader(
+                organizationId,
+                number,
+                head.lastSha256(),
+                sealedAt,
+                sealedBy,
+                entries.size(),
+                lines,
+                entryIds.getFirst(),
+                entryIds.getLast(),
+                totals,
+                entriesSha256);
         byte[] chainSha256 = CanonicalForm.digest(CanonicalForm.seal(header));
-        seals.insertSeal(organizationId, number, head.lastSha256(), sealedAt, sealedBy, entries.size(), lines, entryIds,
-                entryDigests, entriesSha256, chainSha256);
+        seals.insertSeal(
+                organizationId,
+                number,
+                head.lastSha256(),
+                sealedAt,
+                sealedBy,
+                entries.size(),
+                lines,
+                entryIds,
+                entryDigests,
+                entriesSha256,
+                chainSha256);
         seals.insertMembers(organizationId, number, entryIds);
         seals.insertTotals(organizationId, number, totals);
         seals.advance(organizationId, number, chainSha256, sealedAt);
-        Seal seal = new Seal(organizationId, number, CanonicalForm.VERSION, sealedAt, sealedBy, entries.size(), lines,
-                entryIds.getFirst(), entryIds.getLast(), totals.stream()
-                        .map(total -> new Seals.Total(total.currency(), total.debits(), total.credits())).toList(),
-                CanonicalForm.hex(entriesSha256), CanonicalForm.hex(head.lastSha256()), CanonicalForm.hex(chainSha256));
+        Seal seal = new Seal(
+                organizationId,
+                number,
+                CanonicalForm.VERSION,
+                sealedAt,
+                sealedBy,
+                entries.size(),
+                lines,
+                entryIds.getFirst(),
+                entryIds.getLast(),
+                totals.stream()
+                        .map(total -> new Seals.Total(total.currency(), total.debits(), total.credits()))
+                        .toList(),
+                CanonicalForm.hex(entriesSha256),
+                CanonicalForm.hex(head.lastSha256()),
+                CanonicalForm.hex(chainSha256));
         events.sealed(seal);
         counted(seal, late);
-        log.info("Sealed {} entries of organization {} in seal {} ({})", entries.size(), organizationId, number,
+        log.info(
+                "Sealed {} entries of organization {} in seal {} ({})",
+                entries.size(),
+                organizationId,
+                number,
                 seal.sha256());
         return Optional.of(seal);
     }
@@ -156,7 +199,8 @@ public class SealService implements Seals {
                     @Override
                     public void afterCommit() {
                         Counter.builder("ledger.seals.created")
-                                .description("Seals made, by who asked for them: system (the worker's job), person or token")
+                                .description(
+                                        "Seals made, by who asked for them: system (the worker's job), person or token")
                                 .tag("sealed.by", Actors.kindOf(seal.sealedBy()).code())
                                 .register(meters)
                                 .increment();
@@ -166,8 +210,9 @@ public class SealService implements Seals {
                                 .record(seal.entryCount());
                         if (late > 0) {
                             Counter.builder("ledger.seals.entries.late")
-                                    .description("Entries sealed after the seal before theirs was made by more than the "
-                                            + "margin (shown as warnings by the verification)")
+                                    .description(
+                                            "Entries sealed after the seal before theirs was made by more than the "
+                                                    + "margin (shown as warnings by the verification)")
                                     .register(meters)
                                     .increment(late);
                         }
@@ -226,7 +271,8 @@ public class SealService implements Seals {
 
     private Verification verifyIn(UUID organizationId) {
         List<StoredSeal> stored = seals.seals(organizationId, null, Integer.MAX_VALUE, false);
-        Map<Long, List<CanonicalForm.Total>> totals = seals.totals(organizationId, stored.stream().map(StoredSeal::number).toList());
+        Map<Long, List<CanonicalForm.Total>> totals = seals.totals(
+                organizationId, stored.stream().map(StoredSeal::number).toList());
         List<Mismatch> mismatches = new ArrayList<>();
         List<Warning> warnings = new ArrayList<>();
         byte[] previousChain = null;
@@ -237,29 +283,64 @@ public class SealService implements Seals {
         for (StoredSeal seal : stored) {
             long number = seal.number();
             if (number != expected) {
-                add(mismatches, new Mismatch(number, "chain_broken", null,
-                        "Seal " + expected + (expected == number - 1 ? " is" : " to " + (number - 1) + " are")
-                                + " missing before seal " + number + "."));
+                add(
+                        mismatches,
+                        new Mismatch(
+                                number,
+                                "chain_broken",
+                                null,
+                                "Seal " + expected + (expected == number - 1 ? " is" : " to " + (number - 1) + " are")
+                                        + " missing before seal " + number + "."));
             }
             if (!Arrays.equals(seal.previousSha256(), previousChain)) {
-                add(mismatches, new Mismatch(number, "chain_broken", null,
-                        "Seal " + number + " does not name the fingerprint of the seal before it."));
+                add(
+                        mismatches,
+                        new Mismatch(
+                                number,
+                                "chain_broken",
+                                null,
+                                "Seal " + number + " does not name the fingerprint of the seal before it."));
             }
             List<CanonicalForm.Total> sealTotals = totals.getOrDefault(number, List.of());
             if (!Arrays.equals(CanonicalForm.sha256(seal.entryDigests()), seal.entriesSha256())) {
-                add(mismatches, new Mismatch(number, "seal_altered", null,
-                        "The digests seal " + number + " keeps of its entries do not give its fingerprint of entries."));
+                add(
+                        mismatches,
+                        new Mismatch(
+                                number,
+                                "seal_altered",
+                                null,
+                                "The digests seal " + number
+                                        + " keeps of its entries do not give its fingerprint of entries."));
             }
-            SealHeader header = new SealHeader(organizationId, number, seal.previousSha256(), seal.sealedAt(),
-                    seal.sealedBy(), seal.entryCount(), seal.lineCount(), seal.firstEntryId(), seal.lastEntryId(), sealTotals,
+            SealHeader header = new SealHeader(
+                    organizationId,
+                    number,
+                    seal.previousSha256(),
+                    seal.sealedAt(),
+                    seal.sealedBy(),
+                    seal.entryCount(),
+                    seal.lineCount(),
+                    seal.firstEntryId(),
+                    seal.lastEntryId(),
+                    sealTotals,
                     seal.entriesSha256());
             if (seal.formatVersion() != CanonicalForm.VERSION) {
-                add(mismatches, new Mismatch(number, "seal_altered", null,
-                        "Seal " + number + " says it uses canonical form " + seal.formatVersion() + ", which this version "
-                                + "does not know."));
+                add(
+                        mismatches,
+                        new Mismatch(
+                                number,
+                                "seal_altered",
+                                null,
+                                "Seal " + number + " says it uses canonical form " + seal.formatVersion()
+                                        + ", which this version " + "does not know."));
             } else if (!Arrays.equals(CanonicalForm.digest(CanonicalForm.seal(header)), seal.chainSha256())) {
-                add(mismatches, new Mismatch(number, "seal_altered", null,
-                        "The fields of seal " + number + " no longer give its fingerprint."));
+                add(
+                        mismatches,
+                        new Mismatch(
+                                number,
+                                "seal_altered",
+                                null,
+                                "The fields of seal " + number + " no longer give its fingerprint."));
             }
             Map<UUID, SealedEntry> current = seals.entries(seal.entryIds());
             Map<String, long[]> sums = new TreeMap<>();
@@ -267,16 +348,27 @@ public class SealService implements Seals {
                 UUID entryId = seal.entryIds().get(index);
                 SealedEntry entry = current.get(entryId);
                 if (entry == null) {
-                    add(mismatches, new Mismatch(number, "entry_missing", entryId,
-                            "Entry " + entryId + " of seal " + number + " is no longer in the ledger."));
+                    add(
+                            mismatches,
+                            new Mismatch(
+                                    number,
+                                    "entry_missing",
+                                    entryId,
+                                    "Entry " + entryId + " of seal " + number + " is no longer in the ledger."));
                     continue;
                 }
                 byte[] digest = CanonicalForm.digest(CanonicalForm.entry(entry));
                 byte[] kept = index * 32 + 32 <= seal.entryDigests().length
-                        ? Arrays.copyOfRange(seal.entryDigests(), index * 32, index * 32 + 32) : new byte[0];
+                        ? Arrays.copyOfRange(seal.entryDigests(), index * 32, index * 32 + 32)
+                        : new byte[0];
                 if (!Arrays.equals(digest, kept)) {
-                    add(mismatches, new Mismatch(number, "entry_changed", entryId,
-                            "Entry " + entryId + " of seal " + number + " is not as it was sealed."));
+                    add(
+                            mismatches,
+                            new Mismatch(
+                                    number,
+                                    "entry_changed",
+                                    entryId,
+                                    "Entry " + entryId + " of seal " + number + " is not as it was sealed."));
                 }
                 for (SealedLine line : entry.lines()) {
                     long[] sum = sums.computeIfAbsent(line.currency(), currency -> new long[2]);
@@ -289,23 +381,41 @@ public class SealService implements Seals {
                 }
             }
             List<CanonicalForm.Total> recomputed = sums.entrySet().stream()
-                    .map(sum -> new CanonicalForm.Total(sum.getKey(), sum.getValue()[0], sum.getValue()[1])).toList();
+                    .map(sum -> new CanonicalForm.Total(sum.getKey(), sum.getValue()[0], sum.getValue()[1]))
+                    .toList();
             if (!recomputed.equals(sealTotals)) {
-                add(mismatches, new Mismatch(number, "totals_changed", null,
-                        "What the entries of seal " + number + " move is not what the seal kept."));
+                add(
+                        mismatches,
+                        new Mismatch(
+                                number,
+                                "totals_changed",
+                                null,
+                                "What the entries of seal " + number + " move is not what the seal kept."));
             }
             Set<UUID> listed = new HashSet<>(seal.entryIds());
             Set<UUID> placed = new HashSet<>(seals.members(organizationId, number));
             for (UUID entryId : placed) {
                 if (!listed.contains(entryId)) {
-                    add(mismatches, new Mismatch(number, "entry_extra", entryId,
-                            "Entry " + entryId + " is placed in seal " + number + " but the seal does not list it."));
+                    add(
+                            mismatches,
+                            new Mismatch(
+                                    number,
+                                    "entry_extra",
+                                    entryId,
+                                    "Entry " + entryId + " is placed in seal " + number
+                                            + " but the seal does not list it."));
                 }
             }
             for (UUID entryId : listed) {
                 if (!placed.contains(entryId)) {
-                    add(mismatches, new Mismatch(number, "entry_unplaced", entryId,
-                            "Seal " + number + " lists entry " + entryId + " but the ledger no longer places it there."));
+                    add(
+                            mismatches,
+                            new Mismatch(
+                                    number,
+                                    "entry_unplaced",
+                                    entryId,
+                                    "Seal " + number + " lists entry " + entryId
+                                            + " but the ledger no longer places it there."));
                 }
             }
             previousChain = seal.chainSha256();
@@ -314,15 +424,31 @@ public class SealService implements Seals {
         }
         Optional<Head> head = seals.head(organizationId);
         long lastNumber = stored.isEmpty() ? 0 : stored.getLast().number();
-        if (head.isPresent() && (head.get().lastNumber() != lastNumber || !Arrays.equals(head.get().lastSha256(), previousChain))) {
-            add(mismatches, new Mismatch(lastNumber, "head_mismatch", null,
-                    "The organization's chain says its last seal is " + head.get().lastNumber() + ", but the last seal kept is "
-                            + lastNumber + "."));
+        if (head.isPresent()
+                && (head.get().lastNumber() != lastNumber
+                        || !Arrays.equals(head.get().lastSha256(), previousChain))) {
+            add(
+                    mismatches,
+                    new Mismatch(
+                            lastNumber,
+                            "head_mismatch",
+                            null,
+                            "The organization's chain says its last seal is "
+                                    + head.get().lastNumber() + ", but the last seal kept is " + lastNumber + "."));
         }
         SealRepository.Waiting waiting = seals.waiting(organizationId);
-        return new Verification(organizationId, clock.instant(), mismatches.isEmpty(), stored.size(), entries, lines,
-                stored.isEmpty() ? null : lastNumber, CanonicalForm.hex(previousChain),
-                mismatches.isEmpty() ? null : mismatches.getFirst(), List.copyOf(mismatches), List.copyOf(warnings),
+        return new Verification(
+                organizationId,
+                clock.instant(),
+                mismatches.isEmpty(),
+                stored.size(),
+                entries,
+                lines,
+                stored.isEmpty() ? null : lastNumber,
+                CanonicalForm.hex(previousChain),
+                mismatches.isEmpty() ? null : mismatches.getFirst(),
+                List.copyOf(mismatches),
+                List.copyOf(warnings),
                 new Waiting(waiting.entries(), waiting.lines(), waiting.oldest()));
     }
 
@@ -341,8 +467,11 @@ public class SealService implements Seals {
         Map<Long, List<CanonicalForm.Total>> totals = snapshot.execute(status -> seals.totals(organizationId, numbers));
         Map<Long, List<Seals.Total>> answer = new TreeMap<>();
         if (totals != null) {
-            totals.forEach((number, items) -> answer.put(number, items.stream()
-                    .map(total -> new Seals.Total(total.currency(), total.debits(), total.credits())).toList()));
+            totals.forEach((number, items) -> answer.put(
+                    number,
+                    items.stream()
+                            .map(total -> new Seals.Total(total.currency(), total.debits(), total.credits()))
+                            .toList()));
         }
         return answer;
     }

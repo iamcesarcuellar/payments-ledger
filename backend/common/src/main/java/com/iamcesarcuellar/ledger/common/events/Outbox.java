@@ -32,9 +32,15 @@ public class Outbox {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Outbox.class);
 
     /** The envelope of every event, in this order. */
-    public record Envelope(UUID id, String type, int schemaVersion, Instant occurredAt, UUID organizationId, UUID key,
-            String traceparent, Object data) {
-    }
+    public record Envelope(
+            UUID id,
+            String type,
+            int schemaVersion,
+            Instant occurredAt,
+            UUID organizationId,
+            UUID key,
+            String traceparent,
+            Object data) {}
 
     private final JdbcClient jdbc;
     private final JsonMapper mapper;
@@ -66,8 +72,8 @@ public class Outbox {
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         UUID id = Ids.newId(now);
         String traceparent = traceparents.current();
-        String message = mapper.writeValueAsString(new Envelope(id, type.name(), type.version(), now, organizationId, key,
-                traceparent, data));
+        String message = mapper.writeValueAsString(
+                new Envelope(id, type.name(), type.version(), now, organizationId, key, traceparent, data));
         jdbc.sql("""
                         INSERT INTO common.outbox (event_id, topic, event_type, schema_version, organization_id, event_key,
                             occurred_at, traceparent, message)
@@ -86,8 +92,7 @@ public class Outbox {
         return id;
     }
 
-    private record Written(UUID id, EventType type) {
-    }
+    private record Written(UUID id, EventType type) {}
 
     /**
      * The events this transaction wrote, kept until it ends: on commit they are counted and logged once, in the trace of
@@ -106,17 +111,21 @@ public class Outbox {
             public void afterCommit() {
                 for (Written event : list) {
                     Counter.builder("ledger.events.outbox.written")
-                            .description("Events written into the outbox with their fact, by topic and type (counted on commit)")
+                            .description(
+                                    "Events written into the outbox with their fact, by topic and type (counted on commit)")
                             .tag("topic", event.type().topic().name())
                             .tag("type", event.type().name())
                             .register(meters)
                             .increment();
                 }
-                log.info("Wrote {} events with their facts: {}", list.size(), list.stream()
-                        .map(event -> event.type().name() + " " + event.id())
-                        .limit(10)
-                        .collect(java.util.stream.Collectors.joining(", "))
-                        + (list.size() > 10 ? ", and " + (list.size() - 10) + " more" : ""));
+                log.info(
+                        "Wrote {} events with their facts: {}",
+                        list.size(),
+                        list.stream()
+                                        .map(event -> event.type().name() + " " + event.id())
+                                        .limit(10)
+                                        .collect(java.util.stream.Collectors.joining(", "))
+                                + (list.size() > 10 ? ", and " + (list.size() - 10) + " more" : ""));
             }
 
             @Override

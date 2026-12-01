@@ -129,8 +129,9 @@ export function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   if (method === 'GET') {
     return request<T>(path, options)
   }
-  return once([method, path, options.organizationId ?? null, options.idempotencyKey ?? null, options.body ?? null], () =>
-    request<T>(path, options),
+  return once(
+    [method, path, options.organizationId ?? null, options.idempotencyKey ?? null, options.body ?? null],
+    () => request<T>(path, options),
   )
 }
 
@@ -153,7 +154,10 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
  * Downloads a file the API serves (a batch's file, for instance) with the session and the organization's header, and
  * hands it to the browser as a file to save, under the name the API gives it.
  */
-export async function downloadFile(path: string, options: { organizationId?: string; fallbackName: string }): Promise<void> {
+export async function downloadFile(
+  path: string,
+  options: { organizationId?: string; fallbackName: string },
+): Promise<void> {
   const headers: Record<string, string> = { Accept: '*/*' }
   if (options.organizationId !== undefined) {
     headers[ORGANIZATION_HEADER] = options.organizationId

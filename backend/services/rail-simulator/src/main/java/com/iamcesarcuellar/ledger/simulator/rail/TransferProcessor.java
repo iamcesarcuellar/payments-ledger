@@ -46,9 +46,16 @@ public class TransferProcessor {
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public TransferProcessor(TransferRepository transfers, ParticipantRepository participants, PositionRepository positions,
-            ParticipantClient client, SettlementRepository settlementDay, SimulatorMetrics metrics,
-            ObservationRegistry observations, PlatformTransactionManager transactionManager, Clock clock) {
+    public TransferProcessor(
+            TransferRepository transfers,
+            ParticipantRepository participants,
+            PositionRepository positions,
+            ParticipantClient client,
+            SettlementRepository settlementDay,
+            SimulatorMetrics metrics,
+            ObservationRegistry observations,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.transfers = transfers;
         this.participants = participants;
         this.positions = positions;
@@ -70,7 +77,10 @@ public class TransferProcessor {
                     try {
                         process(transferId, faults);
                     } catch (RuntimeException failure) {
-                        log.error("Transfer {} could not be processed; the deadline sweeper ends it", transferId, failure);
+                        log.error(
+                                "Transfer {} could not be processed; the deadline sweeper ends it",
+                                transferId,
+                                failure);
                     }
                 }));
     }
@@ -127,7 +137,8 @@ public class TransferProcessor {
     private void tell(Participant creditor, Transfer transfer, AppliedFaults faults) {
         // A creditor that refused the transfer itself knows how it ended; one that accepted it, or whose answer was
         // lost or came late, is told.
-        if (transfer.isPending() || ("rejected".equals(transfer.status()) && "RJCT".equals(transfer.creditorAnswer()))) {
+        if (transfer.isPending()
+                || ("rejected".equals(transfer.status()) && "RJCT".equals(transfer.creditorAnswer()))) {
             return;
         }
         boolean settled = "settled".equals(transfer.status());
@@ -138,8 +149,15 @@ public class TransferProcessor {
             log.info("Transfer {} settled; its confirmation is dropped by a fault", transfer.id());
             return;
         }
-        byte[] notice = Messages.status(messageId(), clock.instant(), transfer.deliveryMessageId(), Messages.PACS_008,
-                transfer.endToEndId(), transfer.id().toString(), settled ? "ACSC" : "RJCT", settled ? null : transfer.reason(),
+        byte[] notice = Messages.status(
+                messageId(),
+                clock.instant(),
+                transfer.deliveryMessageId(),
+                Messages.PACS_008,
+                transfer.endToEndId(),
+                transfer.id().toString(),
+                settled ? "ACSC" : "RJCT",
+                settled ? null : transfer.reason(),
                 settled ? transfer.resolvedAt() : null);
         boolean delivered = false;
         for (ParticipantClient.Answer answer : all(creditor, "/status-reports", notice, faults.copies())) {
@@ -152,11 +170,24 @@ public class TransferProcessor {
 
     /** Delivers the order, in as many copies as a duplicate fault asks for, and reads the first answer that came. */
     private Messages.Status deliver(Participant creditor, Transfer transfer, int copies) {
-        byte[] order = Messages.transfer(new Messages.Delivery(transfer.deliveryMessageId(), transfer.id().toString(),
-                transfer.endToEndId(), transfer.amount(), transfer.currency(), transfer.acceptedAt(), transfer.debtorName(),
-                transfer.debtorAccount(), transfer.debtorParticipant(), transfer.creditorParticipant(),
-                transfer.creditorName(), transfer.creditorAccount(), transfer.keyType(), transfer.keyValue(),
-                transfer.reference()), clock.instant());
+        byte[] order = Messages.transfer(
+                new Messages.Delivery(
+                        transfer.deliveryMessageId(),
+                        transfer.id().toString(),
+                        transfer.endToEndId(),
+                        transfer.amount(),
+                        transfer.currency(),
+                        transfer.acceptedAt(),
+                        transfer.debtorName(),
+                        transfer.debtorAccount(),
+                        transfer.debtorParticipant(),
+                        transfer.creditorParticipant(),
+                        transfer.creditorName(),
+                        transfer.creditorAccount(),
+                        transfer.keyType(),
+                        transfer.keyValue(),
+                        transfer.reference()),
+                clock.instant());
         for (ParticipantClient.Answer answer : all(creditor, "/transfers", order, copies)) {
             if (answer != null && answer.status() == 200) {
                 Messages.Status status = Messages.readStatus(answer.body());
@@ -177,7 +208,11 @@ public class TransferProcessor {
             if (!transfers.settle(transfer.id())) {
                 return false;
             }
-            positions.move(transfer.debtorParticipant(), transfer.creditorParticipant(), transfer.currency(), transfer.amount());
+            positions.move(
+                    transfer.debtorParticipant(),
+                    transfer.creditorParticipant(),
+                    transfer.currency(),
+                    transfer.amount());
             settlementDay.recordTransfer(transfer.id(), settlementDay.dateForSettling());
             return true;
         });
@@ -215,8 +250,10 @@ public class TransferProcessor {
 
     private void resolved(UUID id, String outcome, String reason) {
         Transfer transfer = transfers.find(id).orElseThrow();
-        metrics.transferResolved(outcome, reason, transfer.resolvedAt() == null ? null
-                : Duration.between(transfer.acceptedAt(), transfer.resolvedAt()));
+        metrics.transferResolved(
+                outcome,
+                reason,
+                transfer.resolvedAt() == null ? null : Duration.between(transfer.acceptedAt(), transfer.resolvedAt()));
     }
 
     private static void sleep(Duration duration) {

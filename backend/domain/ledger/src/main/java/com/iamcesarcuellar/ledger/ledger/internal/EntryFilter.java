@@ -11,8 +11,15 @@ import java.util.UUID;
  * of an operation; {@code recordedByKind} those a person, an API token or the system recorded, and {@code recordedBy}
  * those of one actor.
  */
-public record EntryFilter(UUID accountId, EntryKind kind, Instant from, Instant to, String originType, UUID originId,
-        ActorKind recordedByKind, UUID recordedBy) {
+public record EntryFilter(
+        UUID accountId,
+        EntryKind kind,
+        Instant from,
+        Instant to,
+        String originType,
+        UUID originId,
+        ActorKind recordedByKind,
+        UUID recordedBy) {
 
     public EntryFilter(UUID accountId, EntryKind kind, Instant from, Instant to) {
         this(accountId, kind, from, to, null, null, null, null);

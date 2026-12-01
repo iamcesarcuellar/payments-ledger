@@ -33,8 +33,13 @@ export function OperationTrail({ organization, origins }: { organization: Organi
               {trail.data.entries.map((entry, index) => (
                 <li key={entry.id} className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                    <span className="font-medium text-neutral-500 tabular-nums">{t('trail.step', { number: index + 1 })}</span>
-                    <Link to={`/entries/${entry.id}`} className="font-medium break-words text-accent-700 hover:underline">
+                    <span className="font-medium text-neutral-500 tabular-nums">
+                      {t('trail.step', { number: index + 1 })}
+                    </span>
+                    <Link
+                      to={`/entries/${entry.id}`}
+                      className="font-medium break-words text-accent-700 hover:underline"
+                    >
                       {entry.description}
                     </Link>
                     <EntryKindBadge kind={entry.kind} />

@@ -36,12 +36,14 @@ public final class HoldProblems {
         }
     }
 
-    private HoldProblems() {
-    }
+    private HoldProblems() {}
 
     public static ApiProblem holdNotFound() {
-        return new ApiProblem(HttpStatus.NOT_FOUND, HOLD_NOT_FOUND,
-                "Hold not found", "No hold with that identifier exists in this organization.");
+        return new ApiProblem(
+                HttpStatus.NOT_FOUND,
+                HOLD_NOT_FOUND,
+                "Hold not found",
+                "No hold with that identifier exists in this organization.");
     }
 
     public static ApiProblem accountTakesNoHolds(UUID accountId, String code, NotHoldable reason) {
@@ -50,8 +52,11 @@ public final class HoldProblems {
             case CLOSED -> "is closed: nothing reaches it until it is reopened";
             case NO_BALANCE_CONSTRAINT -> "may go negative: only accounts that may not go negative take holds";
         };
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, ACCOUNT_TAKES_NO_HOLDS, "Account takes no holds",
-                "Account " + code + " " + why + ".")
+        return new ApiProblem(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        ACCOUNT_TAKES_NO_HOLDS,
+                        "Account takes no holds",
+                        "Account " + code + " " + why + ".")
                 .with("pointer", "#/accountId")
                 .with("accountId", accountId)
                 .with("reason", reason.code());
@@ -59,9 +64,12 @@ public final class HoldProblems {
 
     /** The hold asks for more than the account's available balance: its balance minus what it already holds. */
     public static ApiProblem insufficientAvailableFunds(UUID accountId, String code, String currency, long amount) {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, INSUFFICIENT_AVAILABLE_FUNDS, "Insufficient available funds",
-                "Account " + code + " does not have " + amount + " (minor units of " + currency
-                        + ") available: its balance minus what it already holds is less.")
+        return new ApiProblem(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        INSUFFICIENT_AVAILABLE_FUNDS,
+                        "Insufficient available funds",
+                        "Account " + code + " does not have " + amount + " (minor units of " + currency
+                                + ") available: its balance minus what it already holds is less.")
                 .with("accountId", accountId)
                 .with("currency", currency)
                 .with("amount", amount);
@@ -69,35 +77,47 @@ public final class HoldProblems {
 
     /** The hold was resolved already; {@code holdStatus} says how (the member {@code status} is the HTTP status). */
     public static ApiProblem holdNotActive(UUID holdId, HoldStatus status) {
-        return new ApiProblem(HttpStatus.CONFLICT, HOLD_NOT_ACTIVE, "Hold not active",
-                "The hold is " + status.code() + " already; a hold is resolved once.")
+        return new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        HOLD_NOT_ACTIVE,
+                        "Hold not active",
+                        "The hold is " + status.code() + " already; a hold is resolved once.")
                 .with("holdId", holdId)
                 .with("holdStatus", status.code());
     }
 
     /** The hold's expiry has come: it can no longer be captured, whether or not the worker has expired it yet. */
     public static ApiProblem holdExpired(UUID holdId, Instant expiresAt) {
-        return new ApiProblem(HttpStatus.CONFLICT, HOLD_EXPIRED, "Hold expired",
-                "The hold expired at " + expiresAt + " and can no longer be captured; what it held is available again "
-                        + "or will be within seconds.")
+        return new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        HOLD_EXPIRED,
+                        "Hold expired",
+                        "The hold expired at " + expiresAt
+                                + " and can no longer be captured; what it held is available again "
+                                + "or will be within seconds.")
                 .with("holdId", holdId)
                 .with("expiresAt", expiresAt.toString());
     }
 
     public static ApiProblem captureExceedsHold(long requested, long held) {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, CAPTURE_EXCEEDS_HOLD, "Capture exceeds the hold",
-                "The capture asks for " + requested + " but the hold sets aside " + held
-                        + " (minor units): a capture takes all of a hold or less.")
+        return new ApiProblem(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        CAPTURE_EXCEEDS_HOLD,
+                        "Capture exceeds the hold",
+                        "The capture asks for " + requested + " but the hold sets aside " + held
+                                + " (minor units): a capture takes all of a hold or less.")
                 .with("pointer", "#/amount")
                 .with("amount", requested)
                 .with("held", held);
     }
 
     public static ApiProblem captureDestinationsMismatch(long captured, long destinations) {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, CAPTURE_DESTINATIONS_MISMATCH,
-                "Destinations do not add up to the capture",
-                "The destinations add up to " + destinations + " but the capture takes " + captured
-                        + " (minor units): they differ by " + Math.abs(captured - destinations) + ".")
+        return new ApiProblem(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        CAPTURE_DESTINATIONS_MISMATCH,
+                        "Destinations do not add up to the capture",
+                        "The destinations add up to " + destinations + " but the capture takes " + captured
+                                + " (minor units): they differ by " + Math.abs(captured - destinations) + ".")
                 .with("pointer", "#/destinations")
                 .with("captured", captured)
                 .with("destinations", destinations)
@@ -109,19 +129,26 @@ public final class HoldProblems {
      * captures or releases it, and the worker still releases it at its expiry (ADR 57).
      */
     public static ApiProblem holdFromOperation(UUID holdId, Origin origin) {
-        return new ApiProblem(HttpStatus.CONFLICT, HOLD_FROM_OPERATION, "Hold resolved by its operation",
-                "The hold comes from an operation (" + origin.type() + "), which captures or releases it; it is not "
-                        + "resolved by hand. It is released at its expiry if nothing resolves it before.")
+        return new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        HOLD_FROM_OPERATION,
+                        "Hold resolved by its operation",
+                        "The hold comes from an operation (" + origin.type()
+                                + "), which captures or releases it; it is not "
+                                + "resolved by hand. It is released at its expiry if nothing resolves it before.")
                 .with("holdId", holdId)
                 .with("originType", origin.type())
                 .with("originId", origin.id());
     }
 
     public static ApiProblem holdExpiryOutOfRange() {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, HOLD_EXPIRY_OUT_OF_RANGE, "Expiry out of range",
-                "A hold lasts from " + Holds.MIN_EXPIRY.toSeconds() + " to " + Holds.MAX_EXPIRY.toSeconds()
-                        + " seconds (1 minute to 30 days); without expiresIn it lasts "
-                        + Holds.DEFAULT_EXPIRY.toSeconds() + " seconds (7 days).")
+        return new ApiProblem(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        HOLD_EXPIRY_OUT_OF_RANGE,
+                        "Expiry out of range",
+                        "A hold lasts from " + Holds.MIN_EXPIRY.toSeconds() + " to " + Holds.MAX_EXPIRY.toSeconds()
+                                + " seconds (1 minute to 30 days); without expiresIn it lasts "
+                                + Holds.DEFAULT_EXPIRY.toSeconds() + " seconds (7 days).")
                 .with("pointer", "#/expiresIn")
                 .with("minimum", Holds.MIN_EXPIRY.toSeconds())
                 .with("maximum", Holds.MAX_EXPIRY.toSeconds());

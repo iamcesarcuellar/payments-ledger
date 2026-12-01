@@ -1,12 +1,12 @@
 package com.iamcesarcuellar.ledger.payouts.web;
 
-import com.iamcesarcuellar.ledger.identity.Permission;
-import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.payouts.PayoutStatus;
 import com.iamcesarcuellar.ledger.payouts.internal.DestinationService;
 import com.iamcesarcuellar.ledger.payouts.internal.PayoutFilter;
@@ -56,7 +56,8 @@ public class PayoutController {
     @GetMapping("/banks")
     @RequiresPermission(Permission.PAYOUTS_VIEW)
     public BankListResponse banks(ActiveOrganization active) {
-        return new BankListResponse(destinations.banks(active).stream().map(BankResponse::of).toList());
+        return new BankListResponse(
+                destinations.banks(active).stream().map(BankResponse::of).toList());
     }
 
     /**
@@ -65,7 +66,8 @@ public class PayoutController {
      */
     @GetMapping
     @RequiresPermission(Permission.PAYOUTS_VIEW)
-    public PayoutPageResponse list(ActiveOrganization active,
+    public PayoutPageResponse list(
+            ActiveOrganization active,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) UUID walletId,
             @RequestParam(required = false) UUID batchId,
@@ -79,10 +81,13 @@ public class PayoutController {
         Instant start = instant("from", from);
         Instant end = instant("to", to);
         CommonProblems.requirePeriod(start, end);
-        PayoutPage page = payouts.list(active, new PayoutFilter(status(status), walletId, batchId, start, end),
-                PayoutCursor.decode(cursor), limit);
-        return new PayoutPageResponse(page.items().stream().map(PayoutResponse::of).toList(),
-                PayoutCursor.encode(page.nextAfter()));
+        PayoutPage page = payouts.list(
+                active,
+                new PayoutFilter(status(status), walletId, batchId, start, end),
+                PayoutCursor.decode(cursor),
+                limit);
+        return new PayoutPageResponse(
+                page.items().stream().map(PayoutResponse::of).toList(), PayoutCursor.encode(page.nextAfter()));
     }
 
     /** One payout with its timeline: each step with its entry, the bank's reason, and what the bank's files said of it. */
@@ -100,13 +105,18 @@ public class PayoutController {
      */
     @PostMapping
     @RequiresPermission(Permission.PAYOUTS_REQUEST)
-    public ResponseEntity<PayoutResponse> request(ActiveOrganization active,
-            @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody PayoutRequest body) {
+    public ResponseEntity<PayoutResponse> request(
+            ActiveOrganization active,
+            @IdempotencyKey.Required IdempotencyKey idempotencyKey,
+            @Valid @RequestBody PayoutRequest body) {
         IdempotencyScope scope = IdempotencyScope.organization(active.organizationId());
         return idempotency.execute(idempotencyKey, scope, active.actorId(), () -> {
-            PayoutResponse requested = PayoutResponse.of(payouts.request(active,
-                    new NewPayout(body.walletId(), body.destinationId(), body.amount()), idempotencyKey.value()));
-            return ResponseEntity.created(URI.create("/api/v1/payouts/" + requested.id())).body(requested);
+            PayoutResponse requested = PayoutResponse.of(payouts.request(
+                    active,
+                    new NewPayout(body.walletId(), body.destinationId(), body.amount()),
+                    idempotencyKey.value()));
+            return ResponseEntity.created(URI.create("/api/v1/payouts/" + requested.id()))
+                    .body(requested);
         });
     }
 
@@ -139,7 +149,8 @@ public class PayoutController {
         try {
             return Instant.parse(value.strip());
         } catch (DateTimeParseException malformed) {
-            throw CommonProblems.invalidParameter(parameter, "The value of " + parameter + " is not an ISO 8601 instant.");
+            throw CommonProblems.invalidParameter(
+                    parameter, "The value of " + parameter + " is not an ISO 8601 instant.");
         }
     }
 }

@@ -54,7 +54,10 @@ function Wallets({ organization }: { organization: Organization }) {
 
   // The list follows the search box once typing pauses, not on every key.
   useEffect(() => {
-    const timer = window.setTimeout(() => setFilters((current) => (current.q === search ? current : { ...current, q: search })), SEARCH_DELAY_MS)
+    const timer = window.setTimeout(
+      () => setFilters((current) => (current.q === search ? current : { ...current, q: search })),
+      SEARCH_DELAY_MS,
+    )
     return () => window.clearTimeout(timer)
   }, [search])
 
@@ -71,7 +74,11 @@ function Wallets({ organization }: { organization: Organization }) {
       </div>
       <div className="mt-8 flex flex-col gap-6">
         {creating && (
-          <NewWalletForm organization={organization} currencies={currencies.data?.items ?? []} onCancel={() => setCreating(false)} />
+          <NewWalletForm
+            organization={organization}
+            currencies={currencies.data?.items ?? []}
+            onCancel={() => setCreating(false)}
+          />
         )}
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-64 flex-1">
@@ -104,7 +111,11 @@ function Wallets({ organization }: { organization: Organization }) {
           </div>
           <div className="w-40">
             <Field label={t('wallets.filters.currency')} htmlFor="walletCurrency">
-              <Select id="walletCurrency" value={filters.currency} onChange={(event) => setFilters({ ...filters, currency: event.target.value })}>
+              <Select
+                id="walletCurrency"
+                value={filters.currency}
+                onChange={(event) => setFilters({ ...filters, currency: event.target.value })}
+              >
                 <option value="">{t('wallets.filters.all')}</option>
                 {(currencies.data?.items ?? []).map((currency) => (
                   <option key={currency.code} value={currency.code}>
@@ -133,20 +144,38 @@ function Wallets({ organization }: { organization: Organization }) {
         </div>
         {wallets.isPending && <LoadingState />}
         {wallets.isError && <ErrorState of={wallets} />}
-        {wallets.isSuccess && items.length === 0 && <EmptyState>{filtered ? t('wallets.empty') : t('wallets.emptyAll')}</EmptyState>}
+        {wallets.isSuccess && items.length === 0 && (
+          <EmptyState>{filtered ? t('wallets.empty') : t('wallets.emptyAll')}</EmptyState>
+        )}
         {items.length > 0 && (
           <Card>
             <DataTable label={t('wallets.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('wallets.columns.holder')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('wallets.columns.holderKind')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('wallets.columns.account')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('wallets.columns.status')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('balances.ledger')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('balances.held')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('balances.available')}</th>
-                  <th scope="col" className="py-2 pr-6 font-medium">{t('wallets.columns.createdAt')}</th>
+                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                    {t('wallets.columns.holder')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('wallets.columns.holderKind')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('wallets.columns.account')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('wallets.columns.status')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('balances.ledger')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('balances.held')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('balances.available')}
+                  </th>
+                  <th scope="col" className="py-2 pr-6 font-medium">
+                    {t('wallets.columns.createdAt')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -165,20 +194,34 @@ function Wallets({ organization }: { organization: Organization }) {
                     </td>
                     <td className="py-2.5 pr-4 text-right">
                       {wallet.account.balance !== null && (
-                        <Money organizationId={organization.id} amount={wallet.account.balance.balance} currency={wallet.currency} />
+                        <Money
+                          organizationId={organization.id}
+                          amount={wallet.account.balance.balance}
+                          currency={wallet.currency}
+                        />
                       )}
                     </td>
                     <td className="py-2.5 pr-4 text-right text-neutral-600">
                       {wallet.account.balance !== null && (
-                        <Money organizationId={organization.id} amount={wallet.account.balance.held} currency={wallet.currency} />
+                        <Money
+                          organizationId={organization.id}
+                          amount={wallet.account.balance.held}
+                          currency={wallet.currency}
+                        />
                       )}
                     </td>
                     <td className="py-2.5 pr-4 text-right font-medium">
                       {wallet.account.balance !== null && (
-                        <Money organizationId={organization.id} amount={wallet.account.balance.available} currency={wallet.currency} />
+                        <Money
+                          organizationId={organization.id}
+                          amount={wallet.account.balance.available}
+                          currency={wallet.currency}
+                        />
                       )}
                     </td>
-                    <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600"><DateTime value={wallet.createdAt} date /></td>
+                    <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600">
+                      <DateTime value={wallet.createdAt} date />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -187,7 +230,12 @@ function Wallets({ organization }: { organization: Organization }) {
         )}
         {items.length > 0 && (
           <div className="flex items-center gap-4">
-            <LoadMore hasNextPage={wallets.hasNextPage} isFetchingNextPage={wallets.isFetchingNextPage} fetchNextPage={wallets.fetchNextPage} shown={items.length} />
+            <LoadMore
+              hasNextPage={wallets.hasNextPage}
+              isFetchingNextPage={wallets.isFetchingNextPage}
+              fetchNextPage={wallets.fetchNextPage}
+              shown={items.length}
+            />
           </div>
         )}
       </div>
@@ -220,7 +268,12 @@ function NewWalletForm({
 
   const create = useMutation({
     mutationFn: (body: CreateWalletBody) =>
-      api<Wallet>('/wallets', { method: 'POST', body, organizationId: organization.id, idempotencyKey: idempotency.keyFor(body) }),
+      api<Wallet>('/wallets', {
+        method: 'POST',
+        body,
+        organizationId: organization.id,
+        idempotencyKey: idempotency.keyFor(body),
+      }),
     onSuccess: async (wallet) => {
       idempotency.renew()
       await queryClient.invalidateQueries({ queryKey: queryKeys.wallets(organization.id) })
@@ -228,7 +281,9 @@ function NewWalletForm({
     },
   })
   const existing =
-    create.error instanceof ApiError && create.error.code === 'wallet-already-exists' && typeof create.error.problem.walletId === 'string'
+    create.error instanceof ApiError &&
+    create.error.code === 'wallet-already-exists' &&
+    typeof create.error.problem.walletId === 'string'
       ? create.error.problem.walletId
       : undefined
 
@@ -257,13 +312,22 @@ function NewWalletForm({
               <Select id="newWalletCurrency" value={currency} onChange={(event) => setCurrency(event.target.value)}>
                 {currencies.map((option) => (
                   <option key={option.code} value={option.code}>
-                    {t('common.codeAndName', { code: option.code, name: t(`currencies.${option.code}`, { defaultValue: option.code }) })}
+                    {t('common.codeAndName', {
+                      code: option.code,
+                      name: t(`currencies.${option.code}`, { defaultValue: option.code }),
+                    })}
                   </option>
                 ))}
               </Select>
             </Field>
             <Field label={t('wallets.form.holderName')} htmlFor="newWalletName">
-              <Input id="newWalletName" required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
+              <Input
+                id="newWalletName"
+                required
+                maxLength={120}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
             </Field>
             <Field label={t('wallets.form.externalReference')} htmlFor="newWalletReference">
               <Input

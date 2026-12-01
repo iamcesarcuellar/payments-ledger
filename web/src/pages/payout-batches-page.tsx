@@ -48,7 +48,11 @@ function Batches({ organization }: { organization: Organization }) {
       <div className="mt-6 flex flex-col gap-6">
         <div className="w-44">
           <Field label={t('batches.filters.status')} htmlFor="batchStatus">
-            <Select id="batchStatus" value={status} onChange={(event) => setStatus(event.target.value as BatchStatus | '')}>
+            <Select
+              id="batchStatus"
+              value={status}
+              onChange={(event) => setStatus(event.target.value as BatchStatus | '')}
+            >
               <option value="">{t('batches.filters.all')}</option>
               {BATCH_STATUSES.map((code) => (
                 <option key={code} value={code}>
@@ -60,19 +64,35 @@ function Batches({ organization }: { organization: Organization }) {
         </div>
         {batches.isPending && <LoadingState />}
         {batches.isError && <ErrorState of={batches} />}
-        {batches.isSuccess && items.length === 0 && <EmptyState>{status === '' ? t('batches.emptyAll') : t('batches.empty')}</EmptyState>}
+        {batches.isSuccess && items.length === 0 && (
+          <EmptyState>{status === '' ? t('batches.emptyAll') : t('batches.empty')}</EmptyState>
+        )}
         {items.length > 0 && (
           <Card>
             <DataTable label={t('batches.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('batches.columns.number')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('batches.columns.closedAt')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('batches.columns.status')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('batches.columns.payouts')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('batches.columns.total')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('batches.columns.sha256')}</th>
-                  <th scope="col" className="py-2 pr-6 font-medium">{t('batches.columns.file')}</th>
+                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                    {t('batches.columns.number')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('batches.columns.closedAt')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('batches.columns.status')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('batches.columns.payouts')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('batches.columns.total')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('batches.columns.sha256')}
+                  </th>
+                  <th scope="col" className="py-2 pr-6 font-medium">
+                    {t('batches.columns.file')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -84,7 +104,9 @@ function Batches({ organization }: { organization: Organization }) {
                       </Link>
                       <div className="text-xs text-neutral-500">{t(`batches.cutoffs.${batch.cutoff}`)}</div>
                     </td>
-                    <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600"><DateTime value={batch.closedAt} /></td>
+                    <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600">
+                      <DateTime value={batch.closedAt} />
+                    </td>
                     <td className="py-2.5 pr-4">
                       <BatchStatusBadge status={batch.status} />
                     </td>
@@ -107,7 +129,12 @@ function Batches({ organization }: { organization: Organization }) {
           </Card>
         )}
         {items.length > 0 && (
-          <LoadMore hasNextPage={batches.hasNextPage} isFetchingNextPage={batches.isFetchingNextPage} fetchNextPage={batches.fetchNextPage} shown={items.length} />
+          <LoadMore
+            hasNextPage={batches.hasNextPage}
+            isFetchingNextPage={batches.isFetchingNextPage}
+            fetchNextPage={batches.fetchNextPage}
+            shown={items.length}
+          />
         )}
       </div>
     </div>

@@ -44,36 +44,54 @@ import org.springframework.transaction.annotation.Transactional;
 public class ActivityQueries {
 
     /** How many operations and how much they add up to. */
-    public record Figure(long count, long amount) {
-    }
+    public record Figure(long count, long amount) {}
 
     /** What happened in one currency in one stretch of time. */
-    public record Activity(Figure paymentsReceived, Figure returns, Figure refunds, Figure payoutsRequested,
-            Figure payoutsPaid, Figure fees, long feesUndone, long income, long expenses, long result) {
-    }
+    public record Activity(
+            Figure paymentsReceived,
+            Figure returns,
+            Figure refunds,
+            Figure payoutsRequested,
+            Figure payoutsPaid,
+            Figure fees,
+            long feesUndone,
+            long income,
+            long expenses,
+            long result) {}
 
     /** A stretch of time: its name, its bounds and its activity by currency. */
-    public record Period(String name, Instant from, Instant to, Map<String, Activity> currencies) {
-    }
+    public record Period(String name, Instant from, Instant to, Map<String, Activity> currencies) {}
 
     /** One bucket of a series: where it starts and its activity by currency (empty when nothing happened). */
-    public record Bucket(Instant from, Map<String, Activity> currencies) {
-    }
+    public record Bucket(Instant from, Map<String, Activity> currencies) {}
 
     /**
      * How far behind the projection is: the consumer's lag as the worker last measured it, the organization's ledger lines
      * the projection does not show yet, and until when it shows every line ({@code upToDate}).
      */
-    public record Freshness(long consumerLag, Instant lagMeasuredAt, long missingLines, Instant upToDate) {
-    }
+    public record Freshness(long consumerLag, Instant lagMeasuredAt, long missingLines, Instant upToDate) {}
 
-    public record OrganizationActivity(UUID organizationId, String timeZone, Instant asOf, Freshness projection,
-            List<String> currencies, List<Period> periods, List<Bucket> hourly, List<Bucket> daily) {
-    }
+    public record OrganizationActivity(
+            UUID organizationId,
+            String timeZone,
+            Instant asOf,
+            Freshness projection,
+            List<String> currencies,
+            List<Period> periods,
+            List<Bucket> hourly,
+            List<Bucket> daily) {}
 
-    private record Row(UUID entryId, UUID accountId, String side, long amount, String currency, String kind,
-            UUID originId, String holdOriginType, UUID holdOriginId, Instant recordedAt) {
-    }
+    private record Row(
+            UUID entryId,
+            UUID accountId,
+            String side,
+            long amount,
+            String currency,
+            String kind,
+            UUID originId,
+            String holdOriginType,
+            UUID holdOriginId,
+            Instant recordedAt) {}
 
     /** Running figures of one currency in one bucket, with the operations counted once each. */
     private static final class Tally {
@@ -97,8 +115,16 @@ public class ActivityQueries {
 
         Activity activity() {
             long fees = amounts.getOrDefault("fees", 0L);
-            return new Activity(figure("payments"), figure("returns"), figure("refunds"), figure("payoutsRequested"),
-                    figure("payoutsPaid"), new Figure(feeLines, fees), feesUndone, income, expenses,
+            return new Activity(
+                    figure("payments"),
+                    figure("returns"),
+                    figure("refunds"),
+                    figure("payoutsRequested"),
+                    figure("payoutsPaid"),
+                    new Figure(feeLines, fees),
+                    feesUndone,
+                    income,
+                    expenses,
                     income - expenses);
         }
     }
@@ -109,7 +135,11 @@ public class ActivityQueries {
     private final Clock clock;
     private final ZoneId zone;
 
-    public ActivityQueries(JdbcClient jdbc, AccountDirectory accounts, ConsumerLagStore lags, Clock clock,
+    public ActivityQueries(
+            JdbcClient jdbc,
+            AccountDirectory accounts,
+            ConsumerLagStore lags,
+            Clock clock,
             @Value("${ledger.payouts.cutoff-zone:America/Bogota}") String zone) {
         this.jdbc = jdbc;
         this.accounts = accounts;
@@ -134,7 +164,9 @@ public class ActivityQueries {
         List<String> currencies = jdbc.sql("""
                         SELECT DISTINCT currency FROM ledger.balances WHERE organization_id = :organizationId
                         ORDER BY currency""")
-                .param("organizationId", organizationId).query(String.class).list();
+                .param("organizationId", organizationId)
+                .query(String.class)
+                .list();
         for (String currency : currencies) {
             for (ChartAccount account : accounts.chart(organizationId, currency)) {
                 if (!account.isPosting()) {
@@ -149,10 +181,12 @@ public class ActivityQueries {
             }
         }
 
-        Instant first = jdbc.sql("SELECT min(recorded_at) FROM ledger.movements WHERE organization_id = :organizationId")
+        Instant first = jdbc.sql(
+                        "SELECT min(recorded_at) FROM ledger.movements WHERE organization_id = :organizationId")
                 .param("organizationId", organizationId)
                 .query((rs, row) -> instant(rs.getObject(1, OffsetDateTime.class)))
-                .optional().orElse(null);
+                .optional()
+                .orElse(null);
 
         Map<String, Tally> todayTally = new TreeMap<>();
         Map<String, Tally> weekTally = new TreeMap<>();
@@ -177,7 +211,10 @@ public class ActivityQueries {
             List<Map<String, Tally>> into = new ArrayList<>();
             if (!row.recordedAt().isBefore(dayFrom)) {
                 into.add(monthTally);
-                into.add(daily.floorEntry(row.recordedAt()) == null ? new HashMap<>() : daily.floorEntry(row.recordedAt()).getValue());
+                into.add(
+                        daily.floorEntry(row.recordedAt()) == null
+                                ? new HashMap<>()
+                                : daily.floorEntry(row.recordedAt()).getValue());
             }
             if (!row.recordedAt().isBefore(weekFrom)) {
                 into.add(weekTally);
@@ -201,8 +238,8 @@ public class ActivityQueries {
         hourly.forEach((start, tallies) -> hours.add(new Bucket(start, activities(tallies))));
         List<Bucket> days = new ArrayList<>();
         daily.forEach((start, tallies) -> days.add(new Bucket(start, activities(tallies))));
-        return new OrganizationActivity(organizationId, zone.getId(), now, freshness(organizationId, now), currencies,
-                periods, hours, days);
+        return new OrganizationActivity(
+                organizationId, zone.getId(), now, freshness(organizationId, now), currencies, periods, hours, days);
     }
 
     /** Counts one movement: the operation it belongs to, and how much of it the figure takes. */
@@ -210,9 +247,13 @@ public class ActivityQueries {
         boolean debit = "debit".equals(row.side());
         boolean railCredit = !debit && rail.contains(row.accountId());
         switch (row.kind()) {
-            // The gross amount is what the rail brought: its debit. The wallet's debits for the charges are not received.
-            case "incoming_payment" -> tally.add("payments", row.entryId().toString(),
-                    debit && rail.contains(row.accountId()) ? row.amount() : 0);
+            // The gross amount is what the rail brought: its debit. The wallet's debits for the charges are not
+            // received.
+            case "incoming_payment" ->
+                tally.add(
+                        "payments",
+                        row.entryId().toString(),
+                        debit && rail.contains(row.accountId()) ? row.amount() : 0);
             case "payment_return" -> tally.add("returns", row.originId().toString(), railCredit ? row.amount() : 0);
             case "hold_capture" -> {
                 if ("payment_return".equals(row.holdOriginType())) {
@@ -223,8 +264,7 @@ public class ActivityQueries {
             }
             case "payout_request" -> tally.add("payoutsRequested", row.entryId().toString(), debit ? row.amount() : 0);
             case "payout_settlement" -> tally.add("payoutsPaid", row.entryId().toString(), debit ? row.amount() : 0);
-            default -> {
-            }
+            default -> {}
         }
         if (fees.contains(row.accountId())) {
             if (debit) {
@@ -258,10 +298,17 @@ public class ActivityQueries {
                         ORDER BY m.entry_id, m.line_no""")
                 .param("organizationId", organizationId)
                 .param("from", OffsetDateTime.ofInstant(from, java.time.ZoneOffset.UTC))
-                .query((rs, row) -> new Row(rs.getObject("entry_id", UUID.class), rs.getObject("account_id", UUID.class),
-                        rs.getString("side"), rs.getLong("amount"), rs.getString("currency"), rs.getString("entry_kind"),
-                        rs.getObject("origin_id", UUID.class), rs.getString("hold_origin_type"),
-                        rs.getObject("hold_origin_id", UUID.class), instant(rs.getObject("recorded_at", OffsetDateTime.class))))
+                .query((rs, row) -> new Row(
+                        rs.getObject("entry_id", UUID.class),
+                        rs.getObject("account_id", UUID.class),
+                        rs.getString("side"),
+                        rs.getLong("amount"),
+                        rs.getString("currency"),
+                        rs.getString("entry_kind"),
+                        rs.getObject("origin_id", UUID.class),
+                        rs.getString("hold_origin_type"),
+                        rs.getObject("hold_origin_id", UUID.class),
+                        instant(rs.getObject("recorded_at", OffsetDateTime.class))))
                 .list();
     }
 
@@ -283,7 +330,8 @@ public class ActivityQueries {
                         WHERE l.organization_id = :organizationId
                             AND NOT EXISTS (SELECT 1 FROM ledger.movements m WHERE m.entry_id = l.entry_id AND m.line_no = l.line_no)""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new Object[] {rs.getLong("lines"), instant(rs.getObject("oldest", OffsetDateTime.class))})
+                .query((rs, row) ->
+                        new Object[] {rs.getLong("lines"), instant(rs.getObject("oldest", OffsetDateTime.class))})
                 .single();
         long lines = (Long) missing[0];
         Instant oldest = (Instant) missing[1];

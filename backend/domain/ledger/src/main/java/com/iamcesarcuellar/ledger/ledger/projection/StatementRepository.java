@@ -58,7 +58,8 @@ class StatementRepository {
 
     /** The account's balance on its normal side counting every movement before (entryId, lineNumber). */
     long balanceBefore(UUID accountId, String normalSide, UUID entryId, int lineNumber) {
-        Long balance = jdbc.queryForObject("""
+        Long balance = jdbc.queryForObject(
+                """
                         SELECT coalesce(sum(CASE WHEN side = :normalSide THEN amount ELSE -amount END), 0)
                         FROM ledger.movements
                         WHERE account_id = :accountId AND (entry_id, line_no) < (:entryId, :lineNo)""",
@@ -69,7 +70,9 @@ class StatementRepository {
 
     /** Every movement of the period, oldest first, handed over one at a time as the rows arrive. */
     void stream(UUID accountId, UUID fromId, UUID toId, Consumer<Movement> each) {
-        jdbc.query(COLUMNS + " ORDER BY entry_id, line_no", Map.of("accountId", accountId, "fromId", fromId, "toId", toId),
+        jdbc.query(
+                COLUMNS + " ORDER BY entry_id, line_no",
+                Map.of("accountId", accountId, "fromId", fromId, "toId", toId),
                 rs -> {
                     each.accept(movement(rs));
                 });
@@ -78,8 +81,16 @@ class StatementRepository {
     private static Movement movement(java.sql.ResultSet rs) throws java.sql.SQLException {
         OffsetDateTime recorded = rs.getObject("recorded_at", OffsetDateTime.class);
         Instant recordedAt = recorded == null ? null : recorded.toInstant();
-        return new Movement(rs.getObject("entry_id", UUID.class), rs.getInt("line_no"), rs.getString("side"),
-                rs.getLong("amount"), rs.getString("currency"), rs.getString("entry_kind"), rs.getString("origin_type"),
-                rs.getObject("origin_id", UUID.class), rs.getObject("reverses_entry_id", UUID.class), recordedAt);
+        return new Movement(
+                rs.getObject("entry_id", UUID.class),
+                rs.getInt("line_no"),
+                rs.getString("side"),
+                rs.getLong("amount"),
+                rs.getString("currency"),
+                rs.getString("entry_kind"),
+                rs.getString("origin_type"),
+                rs.getObject("origin_id", UUID.class),
+                rs.getObject("reverses_entry_id", UUID.class),
+                recordedAt);
     }
 }

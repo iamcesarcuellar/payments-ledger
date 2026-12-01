@@ -30,7 +30,9 @@ public record HolderDocument(DocumentType type, String number) {
 
     /** The document as stored, or the document-invalid problem. */
     public static HolderDocument of(DocumentType type, String typed) {
-        String text = typed == null ? "" : typed.replace(".", "").replace(" ", "").strip().toUpperCase(Locale.ROOT);
+        String text = typed == null
+                ? ""
+                : typed.replace(".", "").replace(" ", "").strip().toUpperCase(Locale.ROOT);
         return switch (type) {
             case CC, CE -> {
                 if (!CARD.matcher(text).matches()) {

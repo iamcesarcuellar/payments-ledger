@@ -11,6 +11,10 @@ import org.springframework.context.annotation.Import;
  */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "ledger.payments.jobs.enabled", havingValue = "true")
-@Import({PendingPaymentResolver.class, PendingReturnResolver.class, PendingRefundResolver.class, KeyRegistrationJanitor.class})
-public class PaymentJobsConfiguration {
-}
+@Import({
+    PendingPaymentResolver.class,
+    PendingReturnResolver.class,
+    PendingRefundResolver.class,
+    KeyRegistrationJanitor.class
+})
+public class PaymentJobsConfiguration {}

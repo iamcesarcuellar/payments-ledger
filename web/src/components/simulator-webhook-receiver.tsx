@@ -63,11 +63,16 @@ export function SimulatorWebhookReceiverSection() {
         <p className="mt-1 text-sm text-neutral-600">{t('simulator.webhookReceiver.description')}</p>
       </div>
       <Card>
-        <CardHeader title={t('simulator.webhookReceiver.receivers.title')} description={t('simulator.webhookReceiver.receivers.hint')} />
+        <CardHeader
+          title={t('simulator.webhookReceiver.receivers.title')}
+          description={t('simulator.webhookReceiver.receivers.hint')}
+        />
         <CardBody className="flex flex-col gap-4">
           {receivers.isPending && <LoadingState />}
           {receivers.isError && <ErrorState of={receivers} />}
-          {receivers.isSuccess && items.length === 0 && <p className="text-sm text-neutral-600">{t('simulator.webhookReceiver.receivers.none')}</p>}
+          {receivers.isSuccess && items.length === 0 && (
+            <p className="text-sm text-neutral-600">{t('simulator.webhookReceiver.receivers.none')}</p>
+          )}
           {items.map((receiver) => (
             <ReceiverPanel key={receiver.name} receiver={receiver} />
           ))}
@@ -122,7 +127,9 @@ function ReceiverPanel({ receiver }: { receiver: SimWebhookReceiver }) {
               ? t('simulator.webhookReceiver.receivers.noSecret')
               : receiver.secretUpdatedAt === null
                 ? t('simulator.webhookReceiver.receivers.secretSetUndated')
-                : t('simulator.webhookReceiver.receivers.secretSet', { date: formatDateTime(receiver.secretUpdatedAt, i18n.language) })}
+                : t('simulator.webhookReceiver.receivers.secretSet', {
+                    date: formatDateTime(receiver.secretUpdatedAt, i18n.language),
+                  })}
           </div>
         </div>
       </div>
@@ -137,11 +144,21 @@ function ReceiverPanel({ receiver }: { receiver: SimWebhookReceiver }) {
       >
         <div className="min-w-56 flex-1">
           <Field
-            label={receiver.secretSet ? t('simulator.webhookReceiver.receivers.newSecret') : t('simulator.webhookReceiver.receivers.secret')}
+            label={
+              receiver.secretSet
+                ? t('simulator.webhookReceiver.receivers.newSecret')
+                : t('simulator.webhookReceiver.receivers.secret')
+            }
             htmlFor={`${id}-secret`}
             hint={t('simulator.webhookReceiver.receivers.secretHint')}
           >
-            <Input id={`${id}-secret`} type="password" autoComplete="new-password" value={secret} onChange={(event) => setSecret(event.target.value)} />
+            <Input
+              id={`${id}-secret`}
+              type="password"
+              autoComplete="new-password"
+              value={secret}
+              onChange={(event) => setSecret(event.target.value)}
+            />
           </Field>
         </div>
         <Button type="submit" variant="secondary" disabled={saveSecret.isPending || secret === ''}>
@@ -157,7 +174,9 @@ function ReceiverPanel({ receiver }: { receiver: SimWebhookReceiver }) {
       <div className="grid gap-4 border-t border-neutral-100 pt-4 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
           <div>
-            <div className="text-sm font-medium text-neutral-900">{t('simulator.webhookReceiver.receivers.fail.title')}</div>
+            <div className="text-sm font-medium text-neutral-900">
+              {t('simulator.webhookReceiver.receivers.fail.title')}
+            </div>
             <div className="text-xs text-neutral-500">{t('simulator.webhookReceiver.receivers.fail.hint')}</div>
           </div>
           <p className={cn('text-xs', receiver.failNext > 0 ? 'text-amber-700' : 'text-neutral-500')}>
@@ -190,7 +209,11 @@ function ReceiverPanel({ receiver }: { receiver: SimWebhookReceiver }) {
               {t('simulator.webhookReceiver.receivers.fail.apply', { count: fail ?? 0 })}
             </Button>
             {receiver.failNext > 0 && (
-              <Button variant="ghost" disabled={saveFaults.isPending} onClick={() => saveFaults.mutate({ failNext: 0 })}>
+              <Button
+                variant="ghost"
+                disabled={saveFaults.isPending}
+                onClick={() => saveFaults.mutate({ failNext: 0 })}
+              >
                 {t('simulator.webhookReceiver.receivers.switchOff')}
               </Button>
             )}
@@ -198,12 +221,17 @@ function ReceiverPanel({ receiver }: { receiver: SimWebhookReceiver }) {
         </div>
         <div className="flex flex-col gap-2">
           <div>
-            <div className="text-sm font-medium text-neutral-900">{t('simulator.webhookReceiver.receivers.slow.title')}</div>
+            <div className="text-sm font-medium text-neutral-900">
+              {t('simulator.webhookReceiver.receivers.slow.title')}
+            </div>
             <div className="text-xs text-neutral-500">{t('simulator.webhookReceiver.receivers.slow.hint')}</div>
           </div>
           <p className={cn('text-xs', receiver.slowNext > 0 ? 'text-amber-700' : 'text-neutral-500')}>
             {receiver.slowNext > 0
-              ? t('simulator.webhookReceiver.receivers.slow.on', { count: receiver.slowNext, seconds: receiver.slowSeconds })
+              ? t('simulator.webhookReceiver.receivers.slow.on', {
+                  count: receiver.slowNext,
+                  seconds: receiver.slowSeconds,
+                })
               : t('simulator.webhookReceiver.receivers.slow.off')}
           </p>
           <div className="flex flex-wrap items-end gap-2">
@@ -245,7 +273,11 @@ function ReceiverPanel({ receiver }: { receiver: SimWebhookReceiver }) {
               {t('simulator.webhookReceiver.receivers.slow.apply', { count: slow ?? 0, seconds: seconds ?? 0 })}
             </Button>
             {receiver.slowNext > 0 && (
-              <Button variant="ghost" disabled={saveFaults.isPending} onClick={() => saveFaults.mutate({ slowNext: 0 })}>
+              <Button
+                variant="ghost"
+                disabled={saveFaults.isPending}
+                onClick={() => saveFaults.mutate({ slowNext: 0 })}
+              >
                 {t('simulator.webhookReceiver.receivers.switchOff')}
               </Button>
             )}
@@ -266,7 +298,11 @@ function NewReceiver() {
   const [added, setAdded] = useState<string | null>(null)
   const valid = RECEIVER_NAME.test(name)
   const add = useMutation({
-    mutationFn: () => simulator<SimWebhookReceiver>(`/webhook-receivers/${encodeURIComponent(name)}`, { method: 'PUT', body: { secret } }),
+    mutationFn: () =>
+      simulator<SimWebhookReceiver>(`/webhook-receivers/${encodeURIComponent(name)}`, {
+        method: 'PUT',
+        body: { secret },
+      }),
     onSuccess: (receiver) => {
       setAdded(receiver.name)
       setName('')
@@ -292,7 +328,11 @@ function NewReceiver() {
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-56">
-          <Field label={t('simulator.webhookReceiver.add.name')} htmlFor="newReceiverName" hint={t('simulator.webhookReceiver.add.nameHint')}>
+          <Field
+            label={t('simulator.webhookReceiver.add.name')}
+            htmlFor="newReceiverName"
+            hint={t('simulator.webhookReceiver.add.nameHint')}
+          >
             <Input
               id="newReceiverName"
               maxLength={40}
@@ -306,8 +346,18 @@ function NewReceiver() {
           </Field>
         </div>
         <div className="min-w-56 flex-1">
-          <Field label={t('simulator.webhookReceiver.add.secret')} htmlFor="newReceiverSecret" hint={t('simulator.webhookReceiver.add.secretHint')}>
-            <Input id="newReceiverSecret" type="password" autoComplete="new-password" value={secret} onChange={(event) => setSecret(event.target.value)} />
+          <Field
+            label={t('simulator.webhookReceiver.add.secret')}
+            htmlFor="newReceiverSecret"
+            hint={t('simulator.webhookReceiver.add.secretHint')}
+          >
+            <Input
+              id="newReceiverSecret"
+              type="password"
+              autoComplete="new-password"
+              value={secret}
+              onChange={(event) => setSecret(event.target.value)}
+            />
           </Field>
         </div>
         <Button type="submit" disabled={add.isPending || !valid || secret === ''}>
@@ -328,7 +378,10 @@ function Received({ receivers }: { receivers: readonly SimWebhookReceiver[] }) {
   const items = received.data?.items ?? []
   return (
     <Card>
-      <CardHeader title={t('simulator.webhookReceiver.received.title')} description={t('simulator.webhookReceiver.received.hint')} />
+      <CardHeader
+        title={t('simulator.webhookReceiver.received.title')}
+        description={t('simulator.webhookReceiver.received.hint')}
+      />
       <CardBody className="flex flex-col gap-4">
         <div className="w-56">
           <Field label={t('simulator.webhookReceiver.received.receiver')} htmlFor="receivedBy">
@@ -343,7 +396,9 @@ function Received({ receivers }: { receivers: readonly SimWebhookReceiver[] }) {
           </Field>
         </div>
         {received.isError && <ErrorState of={received} />}
-        {received.isSuccess && items.length === 0 && <p className="text-sm text-neutral-600">{t('simulator.webhookReceiver.received.empty')}</p>}
+        {received.isSuccess && items.length === 0 && (
+          <p className="text-sm text-neutral-600">{t('simulator.webhookReceiver.received.empty')}</p>
+        )}
       </CardBody>
       {items.length > 0 && (
         <DataTable label={t('simulator.webhookReceiver.received.title')}>
@@ -352,13 +407,27 @@ function Received({ receivers }: { receivers: readonly SimWebhookReceiver[] }) {
               <th scope="col" className="w-10 py-2 pl-6">
                 <span className="sr-only">{t('simulator.webhookReceiver.received.columns.body')}</span>
               </th>
-              <th scope="col" className="py-2 pr-4 pl-2 font-medium">{t('simulator.webhookReceiver.received.columns.receivedAt')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.webhookReceiver.received.columns.receiver')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.webhookReceiver.received.columns.event')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.webhookReceiver.received.columns.eventId')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.webhookReceiver.received.columns.signature')}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">{t('simulator.webhookReceiver.received.columns.answered')}</th>
-              <th scope="col" className="py-2 pr-6 text-right font-medium">{t('simulator.webhookReceiver.received.columns.delay')}</th>
+              <th scope="col" className="py-2 pr-4 pl-2 font-medium">
+                {t('simulator.webhookReceiver.received.columns.receivedAt')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.webhookReceiver.received.columns.receiver')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.webhookReceiver.received.columns.event')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.webhookReceiver.received.columns.eventId')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.webhookReceiver.received.columns.signature')}
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                {t('simulator.webhookReceiver.received.columns.answered')}
+              </th>
+              <th scope="col" className="py-2 pr-6 text-right font-medium">
+                {t('simulator.webhookReceiver.received.columns.delay')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
@@ -384,7 +453,10 @@ function ReceivedRows({ item }: { item: SimWebhookReceived }) {
           <button
             type="button"
             aria-expanded={open}
-            aria-label={t(open ? 'simulator.webhookReceiver.received.hide' : 'simulator.webhookReceiver.received.show', { date: at })}
+            aria-label={t(
+              open ? 'simulator.webhookReceiver.received.hide' : 'simulator.webhookReceiver.received.show',
+              { date: at },
+            )}
             onClick={() => setOpen((current) => !current)}
             className="rounded p-0.5 text-neutral-500 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-accent-600"
           >
@@ -413,9 +485,13 @@ function ReceivedRows({ item }: { item: SimWebhookReceived }) {
         <td className="py-2.5 pr-4">
           <SignatureBadge valid={item.signatureValid} />
         </td>
-        <td className={cn('py-2.5 pr-4 text-right tabular-nums', answeredOk ? 'text-emerald-700' : 'text-red-700')}>{item.answeredStatus}</td>
+        <td className={cn('py-2.5 pr-4 text-right tabular-nums', answeredOk ? 'text-emerald-700' : 'text-red-700')}>
+          {item.answeredStatus}
+        </td>
         <td className="py-2.5 pr-6 text-right whitespace-nowrap text-neutral-600 tabular-nums">
-          {item.delayedMs > 0 ? t('simulator.webhookReceiver.received.delay', { value: item.delayedMs }) : t('simulator.webhookReceiver.received.noDelay')}
+          {item.delayedMs > 0
+            ? t('simulator.webhookReceiver.received.delay', { value: item.delayedMs })
+            : t('simulator.webhookReceiver.received.noDelay')}
         </td>
       </tr>
       {open && (
@@ -466,7 +542,9 @@ function SignatureBadge({ valid }: { valid: boolean | null }) {
     return <Badge>{t('simulator.webhookReceiver.signatures.noSecret')}</Badge>
   }
   return valid ? (
-    <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800">{t('simulator.webhookReceiver.signatures.valid')}</Badge>
+    <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800">
+      {t('simulator.webhookReceiver.signatures.valid')}
+    </Badge>
   ) : (
     <Badge className="border-red-200 bg-red-50 text-red-800">{t('simulator.webhookReceiver.signatures.invalid')}</Badge>
   )

@@ -46,17 +46,19 @@ public class PayoutService {
      * A payout with its wallet and its destination as they are now, the number of its batch, and, for one payout read on
      * its own, what each of the bank's files said of it and the return that waits for it to be paid, if one does.
      */
-    public record PayoutDetail(Payout payout, WalletSummary wallet, Destination destination, Integer batchNumber,
-            List<BankFileRepository.Answer> answers, BankFileRepository.WaitingReturn waitingReturn) {
-    }
+    public record PayoutDetail(
+            Payout payout,
+            WalletSummary wallet,
+            Destination destination,
+            Integer batchNumber,
+            List<BankFileRepository.Answer> answers,
+            BankFileRepository.WaitingReturn waitingReturn) {}
 
     /** A page of payouts and, when more remain, the identifier the next page starts after. */
-    public record PayoutPage(List<PayoutDetail> items, UUID nextAfter) {
-    }
+    public record PayoutPage(List<PayoutDetail> items, UUID nextAfter) {}
 
     /** A payout to request: from a wallet to one of its destinations, an amount in minor units of COP. */
-    public record NewPayout(UUID walletId, UUID destinationId, long amount) {
-    }
+    public record NewPayout(UUID walletId, UUID destinationId, long amount) {}
 
     private final PayoutRepository payouts;
     private final DestinationRepository destinations;
@@ -71,9 +73,18 @@ public class PayoutService {
     private final ObservationRegistry observations;
     private final Clock clock;
 
-    public PayoutService(PayoutRepository payouts, DestinationRepository destinations, BatchRepository batches,
-            BankFileRepository files, WalletDirectory wallets, SystemAccounts systemAccounts, Ledger ledger,
-            PayoutsMetrics metrics, PayoutEvents events, PayoutsProperties properties, ObservationRegistry observations,
+    public PayoutService(
+            PayoutRepository payouts,
+            DestinationRepository destinations,
+            BatchRepository batches,
+            BankFileRepository files,
+            WalletDirectory wallets,
+            SystemAccounts systemAccounts,
+            Ledger ledger,
+            PayoutsMetrics metrics,
+            PayoutEvents events,
+            PayoutsProperties properties,
+            ObservationRegistry observations,
             Clock clock) {
         this.payouts = payouts;
         this.destinations = destinations;
@@ -111,21 +122,57 @@ public class PayoutService {
                     if (!wallet.isActive()) {
                         throw PayoutsProblems.walletTakesNoPayouts(wallet.id(), PayoutsProblems.NoPayouts.CLOSED);
                     }
-                    Destination destination = destinations.find(organizationId, wallet.id(), request.destinationId())
+                    Destination destination = destinations
+                            .find(organizationId, wallet.id(), request.destinationId())
                             .orElseThrow(PayoutsProblems::destinationNotFound);
                     if (!destination.isActive()) {
                         throw PayoutsProblems.destinationInactive(destination.id());
                     }
                     Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
                     UUID payoutId = Ids.newId(now);
-                    Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.PAYOUT_REQUEST,
-                            "Payout to " + destinationText(destination), active.actorId(), new Origin(Origin.PAYOUT, payoutId),
-                            List.of(new NewLine(wallet.accountId(), Side.DEBIT, request.amount(), "COP"),
-                                    new NewLine(systemAccount(organizationId, AccountPurpose.PAYOUTS_IN_TRANSIT), Side.CREDIT,
-                                            request.amount(), "COP"))));
-                    Payout payout = new Payout(payoutId, organizationId, wallet.id(), wallet.accountId(), destination.id(),
-                            request.amount(), "COP", PayoutStatus.REQUESTED, null, null, requestKey, active.actorId(), now, null,
-                            null, null, null, null, null, null, null, null, null, null, entry.id(), null, null, null, null);
+                    Entry entry = ledger.record(new NewEntry(
+                            organizationId,
+                            EntryKind.PAYOUT_REQUEST,
+                            "Payout to " + destinationText(destination),
+                            active.actorId(),
+                            new Origin(Origin.PAYOUT, payoutId),
+                            List.of(
+                                    new NewLine(wallet.accountId(), Side.DEBIT, request.amount(), "COP"),
+                                    new NewLine(
+                                            systemAccount(organizationId, AccountPurpose.PAYOUTS_IN_TRANSIT),
+                                            Side.CREDIT,
+                                            request.amount(),
+                                            "COP"))));
+                    Payout payout = new Payout(
+                            payoutId,
+                            organizationId,
+                            wallet.id(),
+                            wallet.accountId(),
+                            destination.id(),
+                            request.amount(),
+                            "COP",
+                            PayoutStatus.REQUESTED,
+                            null,
+                            null,
+                            requestKey,
+                            active.actorId(),
+                            now,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            entry.id(),
+                            null,
+                            null,
+                            null,
+                            null);
                     payouts.insert(payout);
                     events.changed(payout, PayoutStatus.REQUESTED, null, null, null, null, entry.id());
                     metrics.step(PayoutStatus.REQUESTED, null);
@@ -149,12 +196,21 @@ public class PayoutService {
             throw PayoutsProblems.notCancellable(payoutId, payout.status());
         }
         Instant now = after(payout.requestedAt());
-        Destination destination = destinations.find(organizationId, payout.walletId(), payout.destinationId()).orElseThrow();
+        Destination destination = destinations
+                .find(organizationId, payout.walletId(), payout.destinationId())
+                .orElseThrow();
         CreditedBack back = creditBack(organizationId, payout);
-        Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.PAYOUT_CANCELLATION,
-                "Payout to " + destinationText(destination) + " cancelled" + back.note(), active.actorId(),
+        Entry entry = ledger.record(new NewEntry(
+                organizationId,
+                EntryKind.PAYOUT_CANCELLATION,
+                "Payout to " + destinationText(destination) + " cancelled" + back.note(),
+                active.actorId(),
                 new Origin(Origin.PAYOUT, payout.id()),
-                List.of(new NewLine(systemAccount(organizationId, AccountPurpose.PAYOUTS_IN_TRANSIT), Side.DEBIT, payout.amount(),
+                List.of(
+                        new NewLine(
+                                systemAccount(organizationId, AccountPurpose.PAYOUTS_IN_TRANSIT),
+                                Side.DEBIT,
+                                payout.amount(),
                                 "COP"),
                         new NewLine(back.accountId(), Side.CREDIT, payout.amount(), "COP"))));
         payouts.cancelled(payout.id(), active.actorId(), entry.id(), back.creditedTo(), now);
@@ -167,13 +223,15 @@ public class PayoutService {
     public PayoutDetail get(ActiveOrganization active, UUID payoutId) {
         active.require(Permission.PAYOUTS_VIEW);
         UUID organizationId = active.organizationId();
-        return detail(organizationId, payouts.find(organizationId, payoutId).orElseThrow(PayoutsProblems::payoutNotFound));
+        return detail(
+                organizationId, payouts.find(organizationId, payoutId).orElseThrow(PayoutsProblems::payoutNotFound));
     }
 
     /** One payout as it stands now, for whoever has already checked the caller's permission. */
     @Transactional(readOnly = true)
     public PayoutDetail detail(UUID organizationId, UUID payoutId) {
-        return detail(organizationId, payouts.find(organizationId, payoutId).orElseThrow(PayoutsProblems::payoutNotFound));
+        return detail(
+                organizationId, payouts.find(organizationId, payoutId).orElseThrow(PayoutsProblems::payoutNotFound));
     }
 
     /** The payout a request with that key wrote: a retry after its answer was lost finds it again. */
@@ -188,27 +246,50 @@ public class PayoutService {
         UUID organizationId = active.organizationId();
         List<Payout> rows = payouts.page(organizationId, filter, after, limit + 1);
         List<Payout> items = rows.size() <= limit ? rows : List.copyOf(rows.subList(0, limit));
-        return new PayoutPage(describe(organizationId, items), rows.size() <= limit ? null : items.getLast().id());
+        return new PayoutPage(
+                describe(organizationId, items),
+                rows.size() <= limit ? null : items.getLast().id());
     }
 
     /** Payouts as the API lists them: each with its wallet, its destination and the number of its batch. */
     public List<PayoutDetail> describe(UUID organizationId, List<Payout> items) {
-        Map<UUID, WalletSummary> named = wallets.find(organizationId,
-                items.stream().map(Payout::walletId).filter(Objects::nonNull).distinct().toList());
-        Map<UUID, Destination> sent = destinations.find(organizationId,
+        Map<UUID, WalletSummary> named = wallets.find(
+                organizationId,
+                items.stream()
+                        .map(Payout::walletId)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList());
+        Map<UUID, Destination> sent = destinations.find(
+                organizationId,
                 items.stream().map(Payout::destinationId).distinct().toList());
-        Map<UUID, Integer> numbers = batches.numbers(organizationId,
-                items.stream().map(Payout::batchId).filter(Objects::nonNull).distinct().toList());
+        Map<UUID, Integer> numbers = batches.numbers(
+                organizationId,
+                items.stream()
+                        .map(Payout::batchId)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList());
         return items.stream()
-                .map(payout -> new PayoutDetail(payout, named.get(payout.walletId()), sent.get(payout.destinationId()),
-                        payout.batchId() == null ? null : numbers.get(payout.batchId()), List.of(), null))
+                .map(payout -> new PayoutDetail(
+                        payout,
+                        named.get(payout.walletId()),
+                        sent.get(payout.destinationId()),
+                        payout.batchId() == null ? null : numbers.get(payout.batchId()),
+                        List.of(),
+                        null))
                 .toList();
     }
 
     /** One payout on its own: what the bank's files said of it, and the return that waits for its payment. */
     private PayoutDetail detail(UUID organizationId, Payout payout) {
         PayoutDetail listed = describe(organizationId, List.of(payout)).getFirst();
-        return new PayoutDetail(payout, listed.wallet(), listed.destination(), listed.batchNumber(), files.answersFor(payout.id()),
+        return new PayoutDetail(
+                payout,
+                listed.wallet(),
+                listed.destination(),
+                listed.batchNumber(),
+                files.answersFor(payout.id()),
                 files.waitingFor(payout.id()).orElse(null));
     }
 
@@ -227,18 +308,22 @@ public class PayoutService {
      */
     public CreditedBack creditBack(UUID organizationId, Payout payout) {
         WalletSummary wallet = wallets.find(organizationId, payout.walletId()).orElseThrow();
-        return wallet.isActive() ? new CreditedBack(payout.accountId(), CreditedTo.WALLET)
-                : new CreditedBack(systemAccount(organizationId, AccountPurpose.PAYOUTS_TO_RETURN), CreditedTo.PAYOUTS_TO_RETURN);
+        return wallet.isActive()
+                ? new CreditedBack(payout.accountId(), CreditedTo.WALLET)
+                : new CreditedBack(
+                        systemAccount(organizationId, AccountPurpose.PAYOUTS_TO_RETURN), CreditedTo.PAYOUTS_TO_RETURN);
     }
 
     public UUID systemAccount(UUID organizationId, AccountPurpose purpose) {
-        return systemAccounts.posting(organizationId, purpose, "COP")
+        return systemAccounts
+                .posting(organizationId, purpose, "COP")
                 .orElseThrow(() -> new IllegalStateException("The chart has no " + purpose.code() + " account in COP"));
     }
 
     /** How an entry names a destination: the holder and the bank (its code when the directory did not name it). */
     static String destinationText(Destination destination) {
-        String holder = destination.holderName().length() > 100 ? destination.holderName().substring(0, 100).strip()
+        String holder = destination.holderName().length() > 100
+                ? destination.holderName().substring(0, 100).strip()
                 : destination.holderName();
         String bankText = destination.bankName() == null ? "bank " + destination.bankCode() : destination.bankName();
         if (bankText.length() > 60) {

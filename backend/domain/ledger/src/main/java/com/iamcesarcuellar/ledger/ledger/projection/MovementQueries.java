@@ -36,29 +36,34 @@ public class MovementQueries {
      * {@code checkedAt}; otherwise it shows every movement recorded before {@code upToDate}. {@code status} is ready or
      * rebuilding.
      */
-    public record Freshness(String status, boolean complete, Instant upToDate, Instant checkedAt) {
-    }
+    public record Freshness(String status, boolean complete, Instant upToDate, Instant checkedAt) {}
 
     /** A movement with the account's balance, on its normal side, after it. */
-    public record MovementLine(Movement movement, long balanceAfter) {
-    }
+    public record MovementLine(Movement movement, long balanceAfter) {}
 
     /** A page of movements, the movement the next page starts after (null at the end), and the freshness. */
-    public record MovementPage(AccountSummary account, List<MovementLine> items, Movement last, boolean more,
-            Freshness projection) {
-    }
+    public record MovementPage(
+            AccountSummary account, List<MovementLine> items, Movement last, boolean more, Freshness projection) {}
 
     /** What moved an account in [from, to): its balance before, its debits and credits, and its balance at the end. */
-    public record PeriodSummary(AccountSummary account, Instant from, Instant to, long openingBalance, long debits,
-            long credits, long closingBalance, long movements, Freshness projection) {
-    }
+    public record PeriodSummary(
+            AccountSummary account,
+            Instant from,
+            Instant to,
+            long openingBalance,
+            long debits,
+            long credits,
+            long closingBalance,
+            long movements,
+            Freshness projection) {}
 
     private final MovementRepository movements;
     private final AccountDirectory directory;
     private final BalanceService balances;
     private final Clock clock;
 
-    public MovementQueries(MovementRepository movements, AccountDirectory directory, BalanceService balances, Clock clock) {
+    public MovementQueries(
+            MovementRepository movements, AccountDirectory directory, BalanceService balances, Clock clock) {
         this.movements = movements;
         this.directory = directory;
         this.balances = balances;
@@ -67,14 +72,26 @@ public class MovementQueries {
 
     /** One page of the account's movements, newest first, within [from, to) when given, after the cursor when given. */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public MovementPage page(ActiveOrganization active, UUID accountId, Instant from, Instant to, UUID afterEntry,
-            Integer afterLine, int limit) {
+    public MovementPage page(
+            ActiveOrganization active,
+            UUID accountId,
+            Instant from,
+            Instant to,
+            UUID afterEntry,
+            Integer afterLine,
+            int limit) {
         active.require(Permission.ENTRIES_VIEW);
         AccountSummary account = postingAccount(active, accountId);
         CommonProblems.requirePeriod(from, to);
         String normal = account.type().normalSide().code();
-        List<Movement> rows = movements.page(active.organizationId(), accountId, from == null ? null : Ids.lowestAt(from),
-                to == null ? null : Ids.lowestAt(to), afterEntry, afterLine, limit + 1);
+        List<Movement> rows = movements.page(
+                active.organizationId(),
+                accountId,
+                from == null ? null : Ids.lowestAt(from),
+                to == null ? null : Ids.lowestAt(to),
+                afterEntry,
+                afterLine,
+                limit + 1);
         boolean more = rows.size() > limit;
         List<Movement> page = more ? rows.subList(0, limit) : rows;
         List<MovementLine> items = new ArrayList<>(page.size());
@@ -86,8 +103,8 @@ public class MovementQueries {
                 balance -= signed(movement, normal);
             }
         }
-        return new MovementPage(account, items, more ? page.getLast() : null, more,
-                freshness(active.organizationId(), account));
+        return new MovementPage(
+                account, items, more ? page.getLast() : null, more, freshness(active.organizationId(), account));
     }
 
     /** The summary of [from, to): from the account's first movement when {@code from} is null, until now when {@code to} is. */
@@ -105,7 +122,15 @@ public class MovementQueries {
         long closing = "debit".equals(normal)
                 ? opening + within.debits() - within.credits()
                 : opening + within.credits() - within.debits();
-        return new PeriodSummary(account, from, until, opening, within.debits(), within.credits(), closing, within.count(),
+        return new PeriodSummary(
+                account,
+                from,
+                until,
+                opening,
+                within.debits(),
+                within.credits(),
+                closing,
+                within.count(),
                 freshness(active.organizationId(), account));
     }
 
@@ -115,18 +140,20 @@ public class MovementQueries {
         Totals projected = movements.totals(account.id(), null, null);
         Balance ledger = balances.of(organizationId, List.of(account.id())).getOrDefault(account.id(), Balance.ZERO);
         boolean complete = projected.debits() == ledger.debits() && projected.credits() == ledger.credits();
-        Instant upToDate = complete ? checkedAt : movements.oldestMissing(account.id()).orElse(checkedAt);
+        Instant upToDate =
+                complete ? checkedAt : movements.oldestMissing(account.id()).orElse(checkedAt);
         return new Freshness(state.status(), complete, upToDate, checkedAt);
     }
 
     private AccountSummary postingAccount(ActiveOrganization active, UUID accountId) {
-        AccountSummary account = directory.find(active.organizationId(), List.of(accountId)).get(accountId);
+        AccountSummary account =
+                directory.find(active.organizationId(), List.of(accountId)).get(accountId);
         if (account == null) {
             throw AccountsProblems.accountNotFound();
         }
         if (!account.isPosting()) {
-            throw CommonProblems.invalidParameter("accountId",
-                    "Account " + account.code() + " is a group: movements belong to posting accounts.");
+            throw CommonProblems.invalidParameter(
+                    "accountId", "Account " + account.code() + " is a group: movements belong to posting accounts.");
         }
         return account;
     }

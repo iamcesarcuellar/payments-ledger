@@ -39,7 +39,9 @@ public class DeadlineSweeper {
     }
 
     private void end(Transfer overdue) {
-        String reason = overdue.deliveredAt() == null || !overdue.deliveredAt().isBefore(overdue.deadlineAt()) ? "AB06" : "AB05";
+        String reason = overdue.deliveredAt() == null || !overdue.deliveredAt().isBefore(overdue.deadlineAt())
+                ? "AB06"
+                : "AB05";
         if (transfers.reject(overdue.id(), reason)) {
             metrics.transferResolved("rejected", reason, Duration.between(overdue.acceptedAt(), overdue.deadlineAt()));
         }

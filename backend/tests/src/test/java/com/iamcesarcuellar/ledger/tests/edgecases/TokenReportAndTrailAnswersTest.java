@@ -79,18 +79,21 @@ class TokenReportAndTrailAnswersTest {
         TestOrg organization = TestOrg.create();
         Api owner = organization.owner();
         String name = "Synthetic integration " + UUID.randomUUID().toString().substring(0, 8);
-        Api.Reply first = owner.post("/api/v1/organization/tokens",
-                Map.of("name", name, "scopes", List.of("entries.view"))).expect(201);
+        Api.Reply first = owner.post(
+                        "/api/v1/organization/tokens", Map.of("name", name, "scopes", List.of("entries.view")))
+                .expect(201);
         int tokens = tokenCount(owner);
-        Api.Reply taken = owner.post("/api/v1/organization/tokens",
-                Map.of("name", "  " + name + " ", "scopes", List.of("payments.view")));
+        Api.Reply taken = owner.post(
+                "/api/v1/organization/tokens", Map.of("name", "  " + name + " ", "scopes", List.of("payments.view")));
         assertThat(taken.status()).as(taken.text()).isEqualTo(409);
         assertThat(taken.problem()).isEqualTo("token-name-taken");
         assertThat(taken.string("/name")).isEqualTo(name);
         assertThat(tokenCount(owner)).as("no token was created").isEqualTo(tokens);
-        owner.post("/api/v1/organization/tokens/" + first.id() + "/revoke", null).expect(200);
-        Api.Reply again = owner.post("/api/v1/organization/tokens",
-                Map.of("name", name, "scopes", List.of("entries.view"))).expect(201);
+        owner.post("/api/v1/organization/tokens/" + first.id() + "/revoke", null)
+                .expect(200);
+        Api.Reply again = owner.post(
+                        "/api/v1/organization/tokens", Map.of("name", name, "scopes", List.of("entries.view")))
+                .expect(201);
         assertThat(again.id()).isNotEqualTo(first.id());
         assertThat(again.string("/status")).isEqualTo("active");
     }
@@ -100,11 +103,14 @@ class TokenReportAndTrailAnswersTest {
     void aTokenExpiryOutsideItsRangeIsRefusedAndBothOfItsBoundsAreAccepted() {
         TestOrg organization = TestOrg.create();
         Api owner = organization.owner();
-        Duration longest = TestApplication.bean(IdentityProperties.class).tokens().maxLifetime();
+        Duration longest =
+                TestApplication.bean(IdentityProperties.class).tokens().maxLifetime();
         int tokens = tokenCount(owner);
         try {
             Instant now = TestApplication.CLOCK.freeze();
-            for (Instant wrong : List.of(now.minusSeconds(1), now.plusSeconds(60).minusMillis(1),
+            for (Instant wrong : List.of(
+                    now.minusSeconds(1),
+                    now.plusSeconds(60).minusMillis(1),
                     now.plus(longest).plusMillis(1))) {
                 Api.Reply refused = createToken(owner, "Out of range", wrong);
                 assertThat(refused.status()).as(wrong + " → " + refused.text()).isEqualTo(422);
@@ -128,15 +134,23 @@ class TokenReportAndTrailAnswersTest {
     void whatAPersonDoesForThemselvesIsRefusedToATokenWhateverItsScopes() {
         TestOrg organization = TestOrg.create();
         Api token = organization.api();
-        List<Api.Reply> refused = List.of(token.get("/api/v1/me"), token.in(null).get("/api/v1/me"),
+        List<Api.Reply> refused = List.of(
+                token.get("/api/v1/me"),
+                token.in(null).get("/api/v1/me"),
                 token.get("/api/v1/organizations"),
                 token.post("/api/v1/organizations", Map.of("name", "Synthetic organization of a token")));
         for (Api.Reply reply : refused) {
             assertThat(reply.status()).as(reply.text()).isEqualTo(403);
             assertThat(reply.problem()).isEqualTo("person-required");
         }
-        assertThat(organization.owner().get("/api/v1/organizations").expect(200).at("/items").size())
-                .as("no organization was created").isEqualTo(1);
+        assertThat(organization
+                        .owner()
+                        .get("/api/v1/organizations")
+                        .expect(200)
+                        .at("/items")
+                        .size())
+                .as("no organization was created")
+                .isEqualTo(1);
         assertThat(organization.owner().get("/api/v1/me").expect(200).string("/user/id"))
                 .isEqualTo(organization.ownerId.toString());
     }
@@ -146,8 +160,10 @@ class TokenReportAndTrailAnswersTest {
         TestOrg organization = TestOrg.create();
         TestOrg other = TestOrg.create();
         Api owner = organization.owner();
-        Api.Reply foreign = other.owner().post("/api/v1/organization/tokens",
-                Map.of("name", "Synthetic token of another organization", "scopes", List.of("entries.view")))
+        Api.Reply foreign = other.owner()
+                .post(
+                        "/api/v1/organization/tokens",
+                        Map.of("name", "Synthetic token of another organization", "scopes", List.of("entries.view")))
                 .expect(201);
         for (UUID unknown : List.of(UUID.randomUUID(), foreign.id())) {
             Api.Reply read = owner.get("/api/v1/organization/tokens/" + unknown);
@@ -157,20 +173,29 @@ class TokenReportAndTrailAnswersTest {
                 assertThat(reply.problem()).isEqualTo("token-not-found");
             }
         }
-        assertThat(other.owner().get("/api/v1/organization/tokens/" + foreign.id()).expect(200).string("/status"))
-                .as("the other organization's token").isEqualTo("active");
-        Api.token(foreign.string("/secret"), other.id).get("/api/v1/entries?limit=1").expect(200);
+        assertThat(other.owner()
+                        .get("/api/v1/organization/tokens/" + foreign.id())
+                        .expect(200)
+                        .string("/status"))
+                .as("the other organization's token")
+                .isEqualTo("active");
+        Api.token(foreign.string("/secret"), other.id)
+                .get("/api/v1/entries?limit=1")
+                .expect(200);
     }
 
     @Test
     void aSealNumberTheOrganizationDoesNotHaveIsNotFound() {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
-        assertThat(api.get("/api/v1/seals/status").expect(200).number("/lastNumber")).isZero();
+        assertThat(api.get("/api/v1/seals/status").expect(200).number("/lastNumber"))
+                .isZero();
         assertSealNotFound(api, 1);
         organization.entry(organization.account("payout_bank"), organization.account("capital"), 9_000);
-        assertThat(api.post("/api/v1/seals", null).expect(200).number("/created/0/number")).isEqualTo(1);
-        assertThat(api.get("/api/v1/seals/1").expect(200).at("/entryIds").size()).isEqualTo(1);
+        assertThat(api.post("/api/v1/seals", null).expect(200).number("/created/0/number"))
+                .isEqualTo(1);
+        assertThat(api.get("/api/v1/seals/1").expect(200).at("/entryIds").size())
+                .isEqualTo(1);
         for (long number : List.of(0L, 2L)) {
             assertSealNotFound(api, number);
         }
@@ -186,14 +211,19 @@ class TokenReportAndTrailAnswersTest {
         for (String report : List.of("statement", "statement.csv")) {
             for (String query : List.of(from, both)) {
                 Api.Reply refused = api.get("/api/v1/reports/" + report + "?" + query);
-                assertThat(refused.status()).as(report + "?" + query + " → " + refused.text()).isEqualTo(400);
+                assertThat(refused.status())
+                        .as(report + "?" + query + " → " + refused.text())
+                        .isEqualTo(400);
                 assertThat(refused.problem()).isEqualTo("statement-account-required");
-                assertThat(refused.headers().firstValue("Content-Type").orElse("")).as("no CSV began")
+                assertThat(refused.headers().firstValue("Content-Type").orElse(""))
+                        .as("no CSV began")
                         .doesNotContain("csv");
             }
         }
-        api.get("/api/v1/reports/statement?walletId=" + wallet.id() + "&" + from).expect(200);
-        api.get("/api/v1/reports/statement.csv?accountId=" + wallet.accountId() + "&" + from).expect(200);
+        api.get("/api/v1/reports/statement?walletId=" + wallet.id() + "&" + from)
+                .expect(200);
+        api.get("/api/v1/reports/statement.csv?accountId=" + wallet.accountId() + "&" + from)
+                .expect(200);
     }
 
     @Test
@@ -205,7 +235,8 @@ class TokenReportAndTrailAnswersTest {
         Instant to = TestApplication.CLOCK.instant().truncatedTo(ChronoUnit.MILLIS);
         String tooLong = "&from=" + to.minus(longest).minus(Duration.ofDays(1)) + "&to=" + to;
         String longestPeriod = "&from=" + to.minus(longest) + "&to=" + to;
-        List<String> reports = List.of("/api/v1/reports/trial-balance?currency=COP",
+        List<String> reports = List.of(
+                "/api/v1/reports/trial-balance?currency=COP",
                 "/api/v1/reports/trial-balance.csv?currency=COP",
                 "/api/v1/reports/statement?walletId=" + merchant.id(),
                 "/api/v1/reports/statement.csv?walletId=" + merchant.id(),
@@ -245,8 +276,8 @@ class TokenReportAndTrailAnswersTest {
                     SELECT CAST(CAST(? AS text) || '-7000-8000-' || lpad(to_hex(n), 12, '0') AS uuid), 1, ?, ?,
                         'credit', 1, 'COP', 'manual', NULL, NULL, NULL, ?,
                         CAST(CAST(? AS text) || '-7000-9000-' || lpad(to_hex(n), 12, '0') AS uuid)
-                    FROM generate_series(1, ?) AS n""", prefix, organization.id, wallet.accountId(), at, prefix,
-                    movements)).isEqualTo(movements);
+                    FROM generate_series(1, ?) AS n""", prefix, organization.id, wallet.accountId(), at, prefix, movements))
+                    .isEqualTo(movements);
             try {
                 Api.Reply refused = api.get("/api/v1/reports/statement.csv?walletId=" + wallet.id() + period);
                 assertThat(refused.status()).as(refused.text()).isEqualTo(422);
@@ -260,8 +291,11 @@ class TokenReportAndTrailAnswersTest {
                 assertThat(page.at("/items").size()).isEqualTo(5);
                 assertThat(page.string("/nextCursor")).isNotNull();
             } finally {
-                assertThat(tamper.update("DELETE FROM ledger.movements WHERE organization_id = ? AND account_id = ?",
-                        organization.id, wallet.accountId())).isEqualTo(movements);
+                assertThat(tamper.update(
+                                "DELETE FROM ledger.movements WHERE organization_id = ? AND account_id = ?",
+                                organization.id,
+                                wallet.accountId()))
+                        .isEqualTo(movements);
             }
         }
         Invariants.hold(organization.id);
@@ -271,9 +305,16 @@ class TokenReportAndTrailAnswersTest {
     void aCreatorWhoseRoleIsLoweredNarrowsTheirTokenToWhatTheNewRoleGrants() {
         TestOrg organization = TestOrg.create();
         TestOrg.Person admin = organization.memberPerson(Role.ADMIN);
-        Api.Reply created = admin.session().in(organization.id).post("/api/v1/organization/tokens",
-                Map.of("name", "Synthetic token of an admin", "scopes",
-                        List.of("organization.view", "entries.view", "entries.record"))).expect(201);
+        Api.Reply created = admin.session()
+                .in(organization.id)
+                .post(
+                        "/api/v1/organization/tokens",
+                        Map.of(
+                                "name",
+                                "Synthetic token of an admin",
+                                "scopes",
+                                List.of("organization.view", "entries.view", "entries.record")))
+                .expect(201);
         Api token = Api.token(created.string("/secret"), organization.id);
         UUID bank = organization.account("payout_bank");
         UUID capital = organization.account("capital");
@@ -283,21 +324,29 @@ class TokenReportAndTrailAnswersTest {
 
         changeRole(organization, admin.userId(), Role.OPERATOR);
         Footprint before = Footprint.of(organization.id);
-        Api.Reply refused = token.post("/api/v1/entries",
-                TestOrg.entryBody("After the role went down", bank, capital, 1_000), Keys.fresh());
+        Api.Reply refused = token.post(
+                "/api/v1/entries", TestOrg.entryBody("After the role went down", bank, capital, 1_000), Keys.fresh());
         assertThat(refused.status()).as(refused.text()).isEqualTo(403);
         assertThat(refused.problem()).isEqualTo("permission-denied");
         assertThat(refused.string("/permission")).isEqualTo("entries.record");
         assertThat(Footprint.of(organization.id)).as("nothing written").isEqualTo(before);
         token.get("/api/v1/entries?limit=1").expect(200);
-        assertThat(token.get("/api/v1/organization").expect(200).string("/role")).isEqualTo("operator");
-        assertThat(permissions(token)).contains("organization.view", "entries.view").doesNotContain("entries.record");
-        assertThat(codes(organization.owner().get("/api/v1/organization/tokens/" + created.id()).expect(200)
-                .at("/scopes"))).as("the token keeps its scopes").contains("entries.record");
+        assertThat(token.get("/api/v1/organization").expect(200).string("/role"))
+                .isEqualTo("operator");
+        assertThat(permissions(token))
+                .contains("organization.view", "entries.view")
+                .doesNotContain("entries.record");
+        assertThat(codes(organization
+                        .owner()
+                        .get("/api/v1/organization/tokens/" + created.id())
+                        .expect(200)
+                        .at("/scopes")))
+                .as("the token keeps its scopes")
+                .contains("entries.record");
 
         changeRole(organization, admin.userId(), Role.ADMIN);
-        token.post("/api/v1/entries", TestOrg.entryBody("After the role came back", bank, capital, 1_000),
-                Keys.fresh()).expect(201);
+        token.post("/api/v1/entries", TestOrg.entryBody("After the role came back", bank, capital, 1_000), Keys.fresh())
+                .expect(201);
         Invariants.hold(organization.id);
     }
 
@@ -306,11 +355,18 @@ class TokenReportAndTrailAnswersTest {
     void aTokensLastUseIsWrittenAtMostOncePerInterval() {
         TestOrg organization = TestOrg.create();
         Api owner = organization.owner();
-        Api.Reply created = owner.post("/api/v1/organization/tokens", Map.of("name",
-                "Synthetic busy token " + UUID.randomUUID().toString().substring(0, 8), "scopes",
-                List.of("entries.view"))).expect(201);
+        Api.Reply created = owner.post(
+                        "/api/v1/organization/tokens",
+                        Map.of(
+                                "name",
+                                "Synthetic busy token "
+                                        + UUID.randomUUID().toString().substring(0, 8),
+                                "scopes",
+                                List.of("entries.view")))
+                .expect(201);
         Api token = Api.token(created.string("/secret"), organization.id);
-        Duration interval = TestApplication.bean(IdentityProperties.class).tokens().touchInterval();
+        Duration interval =
+                TestApplication.bean(IdentityProperties.class).tokens().touchInterval();
         assertThat(lastUse(owner, created.id())).as("never used").isNull();
         try {
             Instant first = TestApplication.CLOCK.freeze();
@@ -318,10 +374,13 @@ class TokenReportAndTrailAnswersTest {
             assertThat(lastUse(owner, created.id())).isEqualTo(first);
             TestApplication.CLOCK.advance(interval.minusSeconds(1));
             token.get("/api/v1/entries?limit=1").expect(200);
-            assertThat(lastUse(owner, created.id())).as("used again within the interval").isEqualTo(first);
+            assertThat(lastUse(owner, created.id()))
+                    .as("used again within the interval")
+                    .isEqualTo(first);
             TestApplication.CLOCK.advance(Duration.ofSeconds(2));
             token.get("/api/v1/entries?limit=1").expect(200);
-            assertThat(lastUse(owner, created.id())).as("used again past the interval")
+            assertThat(lastUse(owner, created.id()))
+                    .as("used again past the interval")
                     .isEqualTo(first.plus(interval).plusSeconds(1));
         } finally {
             TestApplication.CLOCK.resume();
@@ -340,51 +399,75 @@ class TokenReportAndTrailAnswersTest {
         chargeAFee(api, 1000);
         TestOrg.Wallet merchant = organization.wallet("merchant");
         giveDocument(api, merchant, "nit", "999000222-3");
-        Instant from = TestApplication.CLOCK.instant().truncatedTo(ChronoUnit.MILLIS).minusSeconds(1);
+        Instant from =
+                TestApplication.CLOCK.instant().truncatedTo(ChronoUnit.MILLIS).minusSeconds(1);
         String key = Scenario.mobileKey(api, merchant);
         UUID refunded = Scenario.pay(api, key, 300_000);
         Scenario.pay(api, key, 200_000);
-        api.post("/api/v1/payments/" + refunded + "/refunds", Map.of("amount", 50_000, "reason", "goods_returned"),
-                Keys.fresh()).expect(201);
+        api.post(
+                        "/api/v1/payments/" + refunded + "/refunds",
+                        Map.of("amount", 50_000, "reason", "goods_returned"),
+                        Keys.fresh())
+                .expect(201);
         payout(api, merchant, destination(api, merchant), 120_000);
 
-        JsonNode trial = api.get("/api/v1/reports/trial-balance?currency=COP&from=" + from).expect(200).json();
+        JsonNode trial = api.get("/api/v1/reports/trial-balance?currency=COP&from=" + from)
+                .expect(200)
+                .json();
         List<List<String>> trialCsv = records(api.get("/api/v1/reports/trial-balance.csv?currency=COP&from=" + from)
-                .expect(200).bytes());
+                .expect(200)
+                .bytes());
         int rows = trial.get("rows").size();
         List<List<String>> totals = ofRecord(trialCsv, "totals");
         List<List<String>> trialChecks = ofRecord(trialCsv, "check");
         assertThat(trialCsv.getFirst().getFirst()).isEqualTo("record");
         assertThat(ofRecord(trialCsv, "account")).hasSize(rows);
         assertThat(totals).hasSize(1);
-        assertThat(Long.parseLong(totals.getFirst().get(9))).isEqualTo(trial.get("totalDebits").asLong());
-        assertThat(Long.parseLong(totals.getFirst().get(10))).isEqualTo(trial.get("totalCredits").asLong());
+        assertThat(Long.parseLong(totals.getFirst().get(9)))
+                .isEqualTo(trial.get("totalDebits").asLong());
+        assertThat(Long.parseLong(totals.getFirst().get(10)))
+                .isEqualTo(trial.get("totalCredits").asLong());
         assertThat(trialChecks).hasSize(trial.get("checks").size());
         for (int index = 0; index < trialChecks.size(); index++) {
-            assertThat(trialChecks.get(index).get(2)).isEqualTo(trial.at("/checks/" + index + "/name").asString());
-            assertThat(trialChecks.get(index).get(13)).as(trialChecks.get(index).get(2)).isEqualTo("true");
+            assertThat(trialChecks.get(index).get(2))
+                    .isEqualTo(trial.at("/checks/" + index + "/name").asString());
+            assertThat(trialChecks.get(index).get(13))
+                    .as(trialChecks.get(index).get(2))
+                    .isEqualTo("true");
         }
         assertThat(trialCsv).hasSize(1 + rows + 1 + trialChecks.size());
-        assertThat(trialCsv.size()).as("within the rows the trial balance counts").isLessThanOrEqualTo(rows + 8);
+        assertThat(trialCsv.size())
+                .as("within the rows the trial balance counts")
+                .isLessThanOrEqualTo(rows + 8);
 
         String settlementQuery = "?walletId=" + merchant.id() + "&from=" + from;
-        JsonNode settlement = api.get("/api/v1/reports/merchant-settlement" + settlementQuery).expect(200).json();
+        JsonNode settlement = api.get("/api/v1/reports/merchant-settlement" + settlementQuery)
+                .expect(200)
+                .json();
         List<List<String>> settlementCsv = records(api.get("/api/v1/reports/merchant-settlement.csv" + settlementQuery)
-                .expect(200).bytes());
+                .expect(200)
+                .bytes());
         Map<String, List<String>> summaries = new LinkedHashMap<>();
         ofRecord(settlementCsv, "summary").forEach(record -> summaries.put(record.get(1), record));
-        assertThat(amount(summaries, "opening_balance")).isEqualTo(settlement.get("openingBalance").asLong());
-        assertThat(amount(summaries, "payments_gross")).isEqualTo(settlement.at("/payments/gross").asLong());
+        assertThat(amount(summaries, "opening_balance"))
+                .isEqualTo(settlement.get("openingBalance").asLong());
+        assertThat(amount(summaries, "payments_gross"))
+                .isEqualTo(settlement.at("/payments/gross").asLong());
         assertThat(summaries.get("payments_gross").get(2)).isEqualTo("2");
-        assertThat(amount(summaries, "payments_net")).isEqualTo(settlement.at("/payments/net").asLong());
+        assertThat(amount(summaries, "payments_net"))
+                .isEqualTo(settlement.at("/payments/net").asLong());
         assertThat(amount(summaries, "refunds")).isEqualTo(50_000);
         assertThat(amount(summaries, "payouts_requested")).isEqualTo(120_000);
-        assertThat(amount(summaries, "computed_closing")).isEqualTo(settlement.get("computedClosing").asLong());
-        assertThat(amount(summaries, "closing_balance")).isEqualTo(settlement.get("closingBalance").asLong());
-        assertThat(amount(summaries, "ledger_balance")).isEqualTo(settlement.get("ledgerBalance").asLong());
+        assertThat(amount(summaries, "computed_closing"))
+                .isEqualTo(settlement.get("computedClosing").asLong());
+        assertThat(amount(summaries, "closing_balance"))
+                .isEqualTo(settlement.get("closingBalance").asLong());
+        assertThat(amount(summaries, "ledger_balance"))
+                .isEqualTo(settlement.get("ledgerBalance").asLong());
         List<List<String>> settlementChecks = ofRecord(settlementCsv, "check");
         assertThat(settlementChecks).hasSize(settlement.get("checks").size());
-        settlementChecks.forEach(check -> assertThat(check.get(6)).as(check.get(1)).isEqualTo("true"));
+        settlementChecks.forEach(
+                check -> assertThat(check.get(6)).as(check.get(1)).isEqualTo("true"));
         List<List<String>> operations = ofRecord(settlementCsv, "operation");
         JsonNode listed = settlement.get("operations");
         assertThat(operations).hasSize(listed.size());
@@ -393,7 +476,8 @@ class TokenReportAndTrailAnswersTest {
             assertThat(operations.get(index).get(8)).isEqualTo(absent(operationId) ? "" : operationId.asString());
         }
         assertThat(settlementCsv).hasSize(1 + summaries.size() + settlementChecks.size() + operations.size());
-        assertThat(settlementCsv.size()).as("within the rows the settlement counts")
+        assertThat(settlementCsv.size())
+                .as("within the rows the settlement counts")
                 .isLessThanOrEqualTo(listed.size() + 40);
         assertThat(settlement.get("balanced").asBoolean()).isTrue();
         Invariants.hold(organization.id);
@@ -425,7 +509,9 @@ class TokenReportAndTrailAnswersTest {
         UUID late = UUID.fromString(api.get("/api/v1/seals/2").expect(200).string("/entryIds/0"));
         assertThat(entries).contains(late);
         JsonNode verification = verify(api);
-        assertThat(verification.get("intact").asBoolean()).as("a warning does not break the chain").isTrue();
+        assertThat(verification.get("intact").asBoolean())
+                .as("a warning does not break the chain")
+                .isTrue();
         assertThat(verification.get("mismatches").size()).isZero();
         assertThat(verification.get("warnings").size()).isEqualTo(1);
         JsonNode warning = verification.at("/warnings/0");
@@ -441,16 +527,22 @@ class TokenReportAndTrailAnswersTest {
         SealedLedger sealed = sealedInTwo();
         UUID organizationId = sealed.organization().id;
         try (Tamper tamper = Tamper.open()) {
-            assertThat(tamper.update("UPDATE ledger.seals SET sealed_at = sealed_at + interval '1 millisecond' "
-                    + "WHERE organization_id = ? AND number = 1", organizationId)).isEqualTo(1);
+            assertThat(tamper.update(
+                            "UPDATE ledger.seals SET sealed_at = sealed_at + interval '1 millisecond' "
+                                    + "WHERE organization_id = ? AND number = 1",
+                            organizationId))
+                    .isEqualTo(1);
             try {
                 JsonNode verification = verify(sealed.api());
                 assertThat(verification.get("intact").asBoolean()).isFalse();
                 assertThat(findings(verification)).containsExactly("1 seal_altered");
                 assertThat(verification.at("/firstMismatch/problem").asString()).isEqualTo("seal_altered");
             } finally {
-                assertThat(tamper.update("UPDATE ledger.seals SET sealed_at = sealed_at - interval '1 millisecond' "
-                        + "WHERE organization_id = ? AND number = 1", organizationId)).isEqualTo(1);
+                assertThat(tamper.update(
+                                "UPDATE ledger.seals SET sealed_at = sealed_at - interval '1 millisecond' "
+                                        + "WHERE organization_id = ? AND number = 1",
+                                organizationId))
+                        .isEqualTo(1);
             }
         }
         assertIntactAgain(sealed);
@@ -462,10 +554,15 @@ class TokenReportAndTrailAnswersTest {
         UUID organizationId = sealed.organization().id;
         byte[] previous = TestApplication.jdbc()
                 .sql("SELECT previous_sha256 FROM ledger.seals WHERE organization_id = :org AND number = 2")
-                .param("org", organizationId).query(byte[].class).single();
+                .param("org", organizationId)
+                .query(byte[].class)
+                .single();
         try (Tamper tamper = Tamper.open()) {
-            assertThat(tamper.update("UPDATE ledger.seals SET previous_sha256 = sha256(previous_sha256) "
-                    + "WHERE organization_id = ? AND number = 2", organizationId)).isEqualTo(1);
+            assertThat(tamper.update(
+                            "UPDATE ledger.seals SET previous_sha256 = sha256(previous_sha256) "
+                                    + "WHERE organization_id = ? AND number = 2",
+                            organizationId))
+                    .isEqualTo(1);
             try {
                 JsonNode verification = verify(sealed.api());
                 assertThat(verification.get("intact").asBoolean()).isFalse();
@@ -473,8 +570,12 @@ class TokenReportAndTrailAnswersTest {
                 assertThat(findings(verification)).containsExactlyInAnyOrder("2 chain_broken", "2 seal_altered");
                 assertThat(verification.at("/firstMismatch/problem").asString()).isEqualTo("chain_broken");
             } finally {
-                assertThat(tamper.update("UPDATE ledger.seals SET previous_sha256 = ? WHERE organization_id = ? "
-                        + "AND number = 2", previous, organizationId)).isEqualTo(1);
+                assertThat(tamper.update(
+                                "UPDATE ledger.seals SET previous_sha256 = ? WHERE organization_id = ? "
+                                        + "AND number = 2",
+                                previous,
+                                organizationId))
+                        .isEqualTo(1);
             }
         }
         assertIntactAgain(sealed);
@@ -486,15 +587,17 @@ class TokenReportAndTrailAnswersTest {
         UUID gone = sealed.first().get(1);
         try (Tamper tamper = Tamper.open()) {
             tamper.execute("CREATE TEMP TABLE kept_entry AS SELECT * FROM ledger.entries WHERE id = '" + gone + "'");
-            assertThat(tamper.update("DELETE FROM ledger.entries WHERE id = ?", gone)).isEqualTo(1);
+            assertThat(tamper.update("DELETE FROM ledger.entries WHERE id = ?", gone))
+                    .isEqualTo(1);
             try {
                 JsonNode verification = verify(sealed.api());
                 assertThat(verification.get("intact").asBoolean()).isFalse();
-                assertThat(findings(verification)).containsExactlyInAnyOrder("1 entry_missing " + gone,
-                        "1 totals_changed");
+                assertThat(findings(verification))
+                        .containsExactlyInAnyOrder("1 entry_missing " + gone, "1 totals_changed");
             } finally {
                 assertThat(tamper.update("INSERT INTO ledger.entries (" + ENTRY_COLUMNS + ") SELECT " + ENTRY_COLUMNS
-                        + " FROM kept_entry")).isEqualTo(1);
+                                + " FROM kept_entry"))
+                        .isEqualTo(1);
             }
         }
         assertIntactAgain(sealed);
@@ -510,11 +613,11 @@ class TokenReportAndTrailAnswersTest {
             try {
                 JsonNode verification = verify(sealed.api());
                 assertThat(verification.get("intact").asBoolean()).isFalse();
-                assertThat(findings(verification)).containsExactlyInAnyOrder("1 entry_extra " + moved,
-                        "2 entry_unplaced " + moved);
+                assertThat(findings(verification))
+                        .containsExactlyInAnyOrder("1 entry_extra " + moved, "2 entry_unplaced " + moved);
             } finally {
-                assertThat(tamper.update("UPDATE ledger.sealed_entries SET seal_number = 2 WHERE entry_id = ?",
-                        moved)).isEqualTo(1);
+                assertThat(tamper.update("UPDATE ledger.sealed_entries SET seal_number = 2 WHERE entry_id = ?", moved))
+                        .isEqualTo(1);
             }
         }
         assertIntactAgain(sealed);
@@ -525,15 +628,21 @@ class TokenReportAndTrailAnswersTest {
         SealedLedger sealed = sealedInTwo();
         UUID organizationId = sealed.organization().id;
         try (Tamper tamper = Tamper.open()) {
-            assertThat(tamper.update("UPDATE ledger.seal_chains SET last_number = last_number - 1 "
-                    + "WHERE organization_id = ?", organizationId)).isEqualTo(1);
+            assertThat(tamper.update(
+                            "UPDATE ledger.seal_chains SET last_number = last_number - 1 "
+                                    + "WHERE organization_id = ?",
+                            organizationId))
+                    .isEqualTo(1);
             try {
                 JsonNode verification = verify(sealed.api());
                 assertThat(verification.get("intact").asBoolean()).isFalse();
                 assertThat(findings(verification)).containsExactly("2 head_mismatch");
             } finally {
-                assertThat(tamper.update("UPDATE ledger.seal_chains SET last_number = last_number + 1 "
-                        + "WHERE organization_id = ?", organizationId)).isEqualTo(1);
+                assertThat(tamper.update(
+                                "UPDATE ledger.seal_chains SET last_number = last_number + 1 "
+                                        + "WHERE organization_id = ?",
+                                organizationId))
+                        .isEqualTo(1);
             }
         }
         assertIntactAgain(sealed);
@@ -551,14 +660,19 @@ class TokenReportAndTrailAnswersTest {
         Api token = reconciled.api();
         Api owner = organization.owner();
         Api admin = organization.member(Role.ADMIN);
-        Api.Reply proposed = token.post("/api/v1/reconciliation/differences/" + reconciled.phantom() + "/adjustments",
-                Map.of("note", "Proposed by a synthetic back office"), Keys.fresh()).expect(201);
+        Api.Reply proposed = token.post(
+                        "/api/v1/reconciliation/differences/" + reconciled.phantom() + "/adjustments",
+                        Map.of("note", "Proposed by a synthetic back office"),
+                        Keys.fresh())
+                .expect(201);
         UUID adjustment = proposed.id();
         assertThat(proposed.string("/proposedByKind")).isEqualTo("token");
         assertThat(proposed.string("/status")).isEqualTo("pending");
         JsonNode forOwner = item(attention(owner), "adjustments_pending");
         assertThat(forOwner.get("count").asLong()).isEqualTo(1);
-        assertThat(forOwner.get("canApprove").asLong()).as("never what one's own token proposed").isZero();
+        assertThat(forOwner.get("canApprove").asLong())
+                .as("never what one's own token proposed")
+                .isZero();
         JsonNode forAdmin = item(attention(admin), "adjustments_pending");
         assertThat(forAdmin.get("count").asLong()).isEqualTo(1);
         assertThat(forAdmin.get("canApprove").asLong()).isEqualTo(1);
@@ -582,8 +696,10 @@ class TokenReportAndTrailAnswersTest {
         assertThat(approved.string("/entryId")).isNotNull();
         assertThat(count(attention(admin), "adjustments_pending")).isZero();
         assertThat(count(attention(admin), "differences_open")).isEqualTo(1);
-        assertThat(token.get("/api/v1/reconciliation/differences/" + reconciled.omitted()).expect(200)
-                .string("/difference/status")).isEqualTo("open");
+        assertThat(token.get("/api/v1/reconciliation/differences/" + reconciled.omitted())
+                        .expect(200)
+                        .string("/difference/status"))
+                .isEqualTo("open");
         Invariants.hold(organization.id);
     }
 
@@ -594,11 +710,31 @@ class TokenReportAndTrailAnswersTest {
         TestOrg.Wallet customer = organization.wallet("customer");
         TestOrg.Wallet merchant = organization.wallet("merchant");
         UUID funding = organization.fund(customer, 200_000);
-        UUID hold = api.post("/api/v1/holds", Map.of("accountId", customer.accountId(), "amount", 50_000, "currency",
-                "COP", "description", "Synthetic hold for its trail", "expiresIn", 3600), Keys.fresh())
-                .expect(201).id();
-        api.post("/api/v1/holds/" + hold + "/capture", Map.of("amount", 30_000, "destinations",
-                List.of(Map.of("accountId", merchant.accountId(), "amount", 30_000))), Keys.fresh()).expect(200);
+        UUID hold = api.post(
+                        "/api/v1/holds",
+                        Map.of(
+                                "accountId",
+                                customer.accountId(),
+                                "amount",
+                                50_000,
+                                "currency",
+                                "COP",
+                                "description",
+                                "Synthetic hold for its trail",
+                                "expiresIn",
+                                3600),
+                        Keys.fresh())
+                .expect(201)
+                .id();
+        api.post(
+                        "/api/v1/holds/" + hold + "/capture",
+                        Map.of(
+                                "amount",
+                                30_000,
+                                "destinations",
+                                List.of(Map.of("accountId", merchant.accountId(), "amount", 30_000))),
+                        Keys.fresh())
+                .expect(200);
         JsonNode trail = trail(api, "hold:" + hold);
         assertThat(kinds(trail)).containsExactly("hold_capture");
         assertThat(trail.at("/entries/0/origin/type").asString()).isEqualTo("hold");
@@ -626,8 +762,10 @@ class TokenReportAndTrailAnswersTest {
         String participant = TestApplication.bean(TestRail.class).participantOf(organization.id);
         TestApplication.bean(TestBank.class).close(participant, Map.of(rejected, "AC01"));
         Jobs.exchangeWithTheBank();
-        assertThat(api.get("/api/v1/payouts/" + paid).expect(200).string("/status")).isEqualTo("paid");
-        assertThat(api.get("/api/v1/payouts/" + rejected).expect(200).string("/status")).isEqualTo("rejected");
+        assertThat(api.get("/api/v1/payouts/" + paid).expect(200).string("/status"))
+                .isEqualTo("paid");
+        assertThat(api.get("/api/v1/payouts/" + rejected).expect(200).string("/status"))
+                .isEqualTo("rejected");
         UUID inTransit = organization.account("payouts_in_transit");
         UUID bank = organization.account("payout_bank");
 
@@ -648,7 +786,8 @@ class TokenReportAndTrailAnswersTest {
         assertThat(entryIds(both)).hasSize(4).containsAll(entryIds(paidTrail)).containsAll(entryIds(rejectedTrail));
         for (int index = 1; index < 4; index++) {
             Instant previous = instant(both.at("/entries/" + (index - 1) + "/recordedAt"));
-            assertThat(instant(both.at("/entries/" + index + "/recordedAt"))).as("in the order they were recorded")
+            assertThat(instant(both.at("/entries/" + index + "/recordedAt")))
+                    .as("in the order they were recorded")
                     .isAfterOrEqualTo(previous);
         }
         assertEffect(both, wallet.accountId(), -150_000, "decrease");
@@ -672,12 +811,19 @@ class TokenReportAndTrailAnswersTest {
         long net = credited.at("/charges/net").asLong();
         long fee = 0;
         for (JsonNode charge : credited.at("/charges/items")) {
-            fee += "fee".equals(charge.get("concept").asString()) ? charge.get("amount").asLong() : 0;
+            fee += "fee".equals(charge.get("concept").asString())
+                    ? charge.get("amount").asLong()
+                    : 0;
         }
         assertThat(fee).as("the fee the payment was charged").isPositive();
         UUID paymentEntry = UUID.fromString(credited.get("entryId").asString());
-        JsonNode returned = api.post("/api/v1/payments/" + payment + "/return",
-                Map.of("reason", "requested_by_holder"), Keys.fresh()).expect(200).json().get("latestReturn");
+        JsonNode returned = api.post(
+                        "/api/v1/payments/" + payment + "/return",
+                        Map.of("reason", "requested_by_holder"),
+                        Keys.fresh())
+                .expect(200)
+                .json()
+                .get("latestReturn");
         assertThat(returned.get("status").asString()).isEqualTo("completed");
         UUID returnId = UUID.fromString(returned.get("id").asString());
         UUID hold = UUID.fromString(returned.get("holdId").asString());
@@ -702,15 +848,25 @@ class TokenReportAndTrailAnswersTest {
         TestOrg organization = reconciled.organization();
         Api operator = organization.member(Role.OPERATOR);
         Api admin = organization.member(Role.ADMIN);
-        UUID adjustment = operator.post("/api/v1/reconciliation/differences/" + reconciled.phantom()
-                + "/adjustments", Map.of("note", "Adjust the synthetic phantom line"), Keys.fresh()).expect(201).id();
-        UUID entry = UUID.fromString(admin.post("/api/v1/reconciliation/adjustments/" + adjustment + "/approve",
-                Map.of("note", "Approved"), Keys.fresh()).expect(200).string("/entryId"));
+        UUID adjustment = operator.post(
+                        "/api/v1/reconciliation/differences/" + reconciled.phantom() + "/adjustments",
+                        Map.of("note", "Adjust the synthetic phantom line"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
+        UUID entry = UUID.fromString(admin.post(
+                        "/api/v1/reconciliation/adjustments/" + adjustment + "/approve",
+                        Map.of("note", "Approved"),
+                        Keys.fresh())
+                .expect(200)
+                .string("/entryId"));
         JsonNode trail = trail(reconciled.api(), "reconciliation_resolution:" + adjustment);
         assertThat(entryIds(trail)).containsExactly(entry);
         assertThat(kinds(trail)).containsExactly("reconciliation_adjustment");
         assertThat(trail.at("/entries/0/origin/id").asString()).isEqualTo(adjustment.toString());
-        assertThat(trail.at("/entries/0/reversible").asBoolean()).as("undone only by reconciliation").isFalse();
+        assertThat(trail.at("/entries/0/reversible").asBoolean())
+                .as("undone only by reconciliation")
+                .isFalse();
         assertEffect(trail, organization.account("rail_clearing"), 7_777, "increase");
         assertEffect(trail, organization.account("unidentified_rail_funds"), 7_777, "increase");
         assertBalanced(trail, 7_777);
@@ -725,14 +881,16 @@ class TokenReportAndTrailAnswersTest {
         for (int index = 0; index <= TRAIL_ORIGINS; index++) {
             origins.add("payout:" + UUID.randomUUID());
         }
-        for (String path : List.of(trailPath(origins), trailPath(List.of("payout")),
-                trailPath(List.of("payout:not-an-identifier")))) {
+        for (String path : List.of(
+                trailPath(origins), trailPath(List.of("payout")), trailPath(List.of("payout:not-an-identifier")))) {
             Api.Reply refused = api.get(path);
             assertThat(refused.status()).as(refused.text()).isEqualTo(400);
             assertThat(refused.problem()).isEqualTo("invalid-parameter");
             assertThat(refused.string("/parameter")).isEqualTo("origin");
         }
-        JsonNode twenty = api.get(trailPath(origins.subList(0, TRAIL_ORIGINS))).expect(200).json();
+        JsonNode twenty = api.get(trailPath(origins.subList(0, TRAIL_ORIGINS)))
+                .expect(200)
+                .json();
         assertThat(twenty.get("entries").size()).isZero();
         assertThat(twenty.get("netEffect").size()).isZero();
         assertThat(twenty.get("checks").size()).isZero();
@@ -742,20 +900,31 @@ class TokenReportAndTrailAnswersTest {
     void theExplorerFiltersEntriesByWhoRecordedThemPersonTokenOrSystem() {
         TestOrg organization = TestOrg.create();
         Api owner = organization.owner();
-        Api.Reply created = owner.post("/api/v1/organization/tokens", Map.of("name",
-                "Synthetic recorder " + UUID.randomUUID().toString().substring(0, 8), "scopes",
-                List.of("entries.view", "entries.record"))).expect(201);
+        Api.Reply created = owner.post(
+                        "/api/v1/organization/tokens",
+                        Map.of(
+                                "name",
+                                "Synthetic recorder "
+                                        + UUID.randomUUID().toString().substring(0, 8),
+                                "scopes",
+                                List.of("entries.view", "entries.record")))
+                .expect(201);
         UUID tokenId = created.id();
         Api token = Api.token(created.string("/secret"), organization.id);
         UUID bank = organization.account("payout_bank");
         UUID capital = organization.account("capital");
-        UUID byToken = token.post("/api/v1/entries", TestOrg.entryBody("Recorded by a token", bank, capital, 3_000),
-                Keys.fresh()).expect(201).id();
-        UUID byPerson = owner.post("/api/v1/entries", TestOrg.entryBody("Recorded in person", bank, capital, 4_000),
-                Keys.fresh()).expect(201).id();
+        UUID byToken = token.post(
+                        "/api/v1/entries", TestOrg.entryBody("Recorded by a token", bank, capital, 3_000), Keys.fresh())
+                .expect(201)
+                .id();
+        UUID byPerson = owner.post(
+                        "/api/v1/entries", TestOrg.entryBody("Recorded in person", bank, capital, 4_000), Keys.fresh())
+                .expect(201)
+                .id();
         Api api = organization.api();
         UUID payment = Scenario.pay(api, Scenario.mobileKey(api, organization.wallet("customer")), 25_000);
-        UUID bySystem = UUID.fromString(api.get("/api/v1/payments/" + payment).expect(200).string("/entryId"));
+        UUID bySystem = UUID.fromString(
+                api.get("/api/v1/payments/" + payment).expect(200).string("/entryId"));
 
         assertThat(listed(token, "recordedByKind=person")).containsExactly(byPerson);
         assertThat(listed(token, "recordedByKind=token")).containsExactly(byToken);
@@ -763,7 +932,8 @@ class TokenReportAndTrailAnswersTest {
         assertThat(listed(token, "recordedBy=" + organization.ownerId)).containsExactly(byPerson);
         assertThat(listed(token, "recordedBy=" + tokenId)).containsExactly(byToken);
         assertThat(listed(token, "recordedBy=" + Actors.SYSTEM)).containsExactly(bySystem);
-        assertThat(listed(token, "recordedByKind=token&recordedBy=" + organization.ownerId)).isEmpty();
+        assertThat(listed(token, "recordedByKind=token&recordedBy=" + organization.ownerId))
+                .isEmpty();
         Map<UUID, String> kinds = Map.of(byPerson, "person", byToken, "token", bySystem, "system");
         for (JsonNode item : token.get("/api/v1/entries?limit=200").expect(200).at("/items")) {
             UUID id = UUID.fromString(item.get("id").asString());
@@ -796,26 +966,34 @@ class TokenReportAndTrailAnswersTest {
                         running_trigger = EXCLUDED.running_trigger""", organization.id, since)).isEqualTo(1);
         }
         try {
-            JsonNode busy = api.post("/api/v1/invariants/evaluations", null).expect(202).json();
+            JsonNode busy =
+                    api.post("/api/v1/invariants/evaluations", null).expect(202).json();
             assertThat(instant(busy.at("/evaluation/runningSince"))).isEqualTo(since);
             assertThat(busy.at("/evaluation/runningTrigger").asString()).isEqualTo("job");
             for (JsonNode rule : busy.get("rules")) {
                 assertThat(rule.get("status").asString()).as("none was started").isEqualTo("not_evaluated");
             }
             TestApplication.CLOCK.advance(lease.plusSeconds(1));
-            JsonNode taken = api.post("/api/v1/invariants/evaluations", null).expect(200).json();
-            assertThat(absent(taken.at("/evaluation/runningSince"))).as("released when it ended").isTrue();
+            JsonNode taken =
+                    api.post("/api/v1/invariants/evaluations", null).expect(200).json();
+            assertThat(absent(taken.at("/evaluation/runningSince")))
+                    .as("released when it ended")
+                    .isTrue();
             assertThat(taken.at("/evaluation/trigger").asString()).isEqualTo("request");
             assertThat(instant(taken.at("/evaluation/startedAt"))).isAfter(since.plus(lease));
             assertThat(taken.get("failing").asLong()).isZero();
             for (JsonNode rule : taken.get("rules")) {
-                assertThat(rule.get("status").asString()).as(rule.get("invariant").asString())
+                assertThat(rule.get("status").asString())
+                        .as(rule.get("invariant").asString())
                         .isNotEqualTo("not_evaluated");
             }
         } finally {
             try (Tamper tamper = Tamper.open()) {
-                tamper.update("UPDATE common.invariant_evaluations SET running_since = NULL, running_trigger = NULL "
-                        + "WHERE organization_id = ? AND running_since = ?", organization.id, since);
+                tamper.update(
+                        "UPDATE common.invariant_evaluations SET running_since = NULL, running_trigger = NULL "
+                                + "WHERE organization_id = ? AND running_since = ?",
+                        organization.id,
+                        since);
             }
         }
     }
@@ -835,7 +1013,8 @@ class TokenReportAndTrailAnswersTest {
         String key = Scenario.mobileKey(api, wallet);
         UUID destination = destination(api, wallet);
         ZoneId zone = ZoneId.of(setting("ledger.payouts.cutoff-zone", String.class, "America/Bogota"));
-        ZonedDateTime soon = TestApplication.CLOCK.instant().plus(Duration.ofHours(1)).atZone(zone);
+        ZonedDateTime soon =
+                TestApplication.CLOCK.instant().plus(Duration.ofHours(1)).atZone(zone);
         ZonedDateTime morning = soon.truncatedTo(ChronoUnit.DAYS).withHour(10);
         if (!morning.isAfter(soon)) {
             morning = morning.plusDays(1);
@@ -853,8 +1032,13 @@ class TokenReportAndTrailAnswersTest {
             TestApplication.CLOCK.advance(Duration.ofHours(2));
             third = TestApplication.CLOCK.instant();
             UUID refunded = Scenario.pay(api, key, 333_000);
-            assertThat(api.post("/api/v1/payments/" + refunded + "/refunds", Map.of("amount", 44_000, "reason",
-                    "goods_returned"), Keys.fresh()).expect(201).string("/status")).isEqualTo("completed");
+            assertThat(api.post(
+                                    "/api/v1/payments/" + refunded + "/refunds",
+                                    Map.of("amount", 44_000, "reason", "goods_returned"),
+                                    Keys.fresh())
+                            .expect(201)
+                            .string("/status"))
+                    .isEqualTo("completed");
             payout(api, wallet, destination, 150_000);
             TestEvents.publish();
             activity = api.get("/api/v1/movements/activity").expect(200).json();
@@ -903,14 +1087,19 @@ class TokenReportAndTrailAnswersTest {
         Api api = organization.api();
         Duration margin = setting("ledger.seals.late-entry-margin", Duration.class, Duration.ofMinutes(1));
         UUID entry = organization.entry(organization.account("payout_bank"), organization.account("capital"), 6_000);
-        Instant recordedAt = Instant.parse(api.get("/api/v1/entries/" + entry).expect(200).string("/recordedAt"));
-        assertThat(count(attention(api), "entries_waiting_for_seal")).as("within the margin").isZero();
+        Instant recordedAt =
+                Instant.parse(api.get("/api/v1/entries/" + entry).expect(200).string("/recordedAt"));
+        assertThat(count(attention(api), "entries_waiting_for_seal"))
+                .as("within the margin")
+                .isZero();
         TestApplication.CLOCK.advance(margin.plusSeconds(1));
         JsonNode late = item(attention(api), "entries_waiting_for_seal");
         assertThat(late.get("count").asLong()).isEqualTo(1);
         assertThat(instant(late.get("since"))).isEqualTo(recordedAt);
         api.post("/api/v1/seals", null).expect(200);
-        assertThat(count(attention(api), "entries_waiting_for_seal")).as("sealed").isZero();
+        assertThat(count(attention(api), "entries_waiting_for_seal"))
+                .as("sealed")
+                .isZero();
     }
 
     @Test
@@ -921,15 +1110,22 @@ class TokenReportAndTrailAnswersTest {
         Instant now = TestApplication.CLOCK.instant().truncatedTo(ChronoUnit.MILLIS);
         Instant soon = now.plus(Duration.ofDays(2));
         createToken(owner, "Expires soon", soon).expect(201);
-        createToken(owner, "Expires after the window", now.plus(within).plus(Duration.ofDays(3))).expect(201);
+        createToken(owner, "Expires after the window", now.plus(within).plus(Duration.ofDays(3)))
+                .expect(201);
         createToken(owner, "Never expires", null).expect(201);
-        UUID revoked = createToken(owner, "Revoked before it expires", now.plus(Duration.ofDays(1))).expect(201).id();
+        UUID revoked = createToken(owner, "Revoked before it expires", now.plus(Duration.ofDays(1)))
+                .expect(201)
+                .id();
         owner.post("/api/v1/organization/tokens/" + revoked + "/revoke", null).expect(200);
         JsonNode expiring = item(attention(owner), "tokens_expiring");
         assertThat(expiring.get("count").asLong()).isEqualTo(1);
         assertThat(instant(expiring.get("since"))).isEqualTo(soon);
-        assertThat(item(attention(organization.member(Role.VIEWER)), "tokens_expiring")).as("a viewer").isNull();
-        assertThat(item(attention(organization.api()), "tokens_expiring")).as("a token").isNull();
+        assertThat(item(attention(organization.member(Role.VIEWER)), "tokens_expiring"))
+                .as("a viewer")
+                .isNull();
+        assertThat(item(attention(organization.api()), "tokens_expiring"))
+                .as("a token")
+                .isNull();
     }
 
     /** Disabling a destination by hand ends the deliveries that waited for it as failed. */
@@ -940,20 +1136,33 @@ class TokenReportAndTrailAnswersTest {
         WebhookReceiver receiver = WebhookReceiver.start();
         try {
             String key = Scenario.mobileKey(api, organization.wallet("customer"));
-            UUID webhook = api.post("/api/v1/webhooks", Map.of("url", receiver.url(), "description",
-                    "Synthetic destination disabled by hand", "eventTypes", List.of("payment.completed")),
-                    Keys.fresh()).expect(201).id();
+            UUID webhook = api.post(
+                            "/api/v1/webhooks",
+                            Map.of(
+                                    "url",
+                                    receiver.url(),
+                                    "description",
+                                    "Synthetic destination disabled by hand",
+                                    "eventTypes",
+                                    List.of("payment.completed")),
+                            Keys.fresh())
+                    .expect(201)
+                    .id();
             assertThat(count(attention(api), "webhook_destinations_disabled")).isZero();
             assertThat(count(attention(api), "webhook_deliveries_failed")).isZero();
             Scenario.pay(api, key, 31_000);
             Scenario.pay(api, key, 32_000);
             TestEvents.publish();
             String deliveries = "/api/v1/webhooks/" + webhook + "/deliveries?status=";
-            assertThat(api.get(deliveries + "pending").expect(200).at("/items").size()).isEqualTo(2);
-            JsonNode disabled = api.post("/api/v1/webhooks/" + webhook + "/disable", null).expect(200).json();
+            assertThat(api.get(deliveries + "pending").expect(200).at("/items").size())
+                    .isEqualTo(2);
+            JsonNode disabled = api.post("/api/v1/webhooks/" + webhook + "/disable", null)
+                    .expect(200)
+                    .json();
             assertThat(disabled.get("status").asString()).isEqualTo("disabled");
             assertThat(disabled.get("disabledReason").asString()).isEqualTo("by_member");
-            assertThat(api.get(deliveries + "failed").expect(200).at("/items").size()).as("what waited")
+            assertThat(api.get(deliveries + "failed").expect(200).at("/items").size())
+                    .as("what waited")
                     .isEqualTo(2);
             assertThat(count(attention(api), "webhook_destinations_disabled")).isEqualTo(1);
             assertThat(count(attention(api), "webhook_deliveries_failed")).isEqualTo(2);
@@ -987,8 +1196,11 @@ class TokenReportAndTrailAnswersTest {
         String participant = TestApplication.bean(TestRail.class).participantOf(organization.id);
         TestApplication.bean(TestBank.class).close(participant, Map.of());
         Jobs.exchangeWithTheBank();
-        assertThat(api.get("/api/v1/payouts/" + payout).expect(200).string("/status")).isEqualTo("paid");
-        assertThat(count(attention(api), "payouts_late")).as("answered by the bank").isZero();
+        assertThat(api.get("/api/v1/payouts/" + payout).expect(200).string("/status"))
+                .isEqualTo("paid");
+        assertThat(count(attention(api), "payouts_late"))
+                .as("answered by the bank")
+                .isZero();
         Invariants.hold(organization.id);
     }
 
@@ -1034,9 +1246,11 @@ class TokenReportAndTrailAnswersTest {
         try {
             Jobs.foldBalances();
             TestApplication.CLOCK.advance(Duration.ofSeconds(1));
-            assertThatThrownBy(() -> Observation.createNotStarted("ledger.balances.fold", observations).observe(() -> {
-                throw new IllegalStateException("A synthetic failure of one run of the job");
-            })).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> Observation.createNotStarted("ledger.balances.fold", observations)
+                            .observe(() -> {
+                                throw new IllegalStateException("A synthetic failure of one run of the job");
+                            }))
+                    .isInstanceOf(IllegalStateException.class);
             monitor.measure();
             JsonNode folding = job(health(api), "balance-folding");
             assertThat(folding.get("lastFailure").asString()).isEqualTo("IllegalStateException");
@@ -1073,9 +1287,12 @@ class TokenReportAndTrailAnswersTest {
             assertThat(tamper.update("""
                     UPDATE ledger.movements_projection SET status = 'rebuilding', rebuild_started_at = ?,
                         rebuild_finished_at = NULL, rebuild_targets = ?
-                    WHERE name = 'movements'""", TestApplication.CLOCK.instant(), "0:0")).isEqualTo(1);
+                    WHERE name = 'movements'""", TestApplication.CLOCK.instant(), "0:0"))
+                    .isEqualTo(1);
             try {
-                JsonNode evaluated = api.post("/api/v1/invariants/evaluations", null).expect(200).json();
+                JsonNode evaluated = api.post("/api/v1/invariants/evaluations", null)
+                        .expect(200)
+                        .json();
                 JsonNode rule = rule(evaluated, "projection-matches-ledger");
                 assertThat(rule.get("status").asString()).isEqualTo("not_evaluable");
                 assertThat(rule.get("reason").asString()).isEqualTo("projection_rebuilding");
@@ -1088,8 +1305,8 @@ class TokenReportAndTrailAnswersTest {
                 assertThat(tamper.update("""
                         UPDATE ledger.movements_projection SET status = ?, rebuild_started_at = ?,
                             rebuild_finished_at = ?, rebuild_targets = ?
-                        WHERE name = 'movements'""", kept.status(), kept.startedAt(), kept.finishedAt(),
-                        kept.targets())).isEqualTo(1);
+                        WHERE name = 'movements'""", kept.status(), kept.startedAt(), kept.finishedAt(), kept.targets()))
+                        .isEqualTo(1);
             }
         }
         assertThat(health(api).at("/projections/0/status").asString()).isEqualTo(kept.status());
@@ -1100,7 +1317,9 @@ class TokenReportAndTrailAnswersTest {
     void reconciliationIsExplainedInAnEnrolledOrganizationWithDifferencesOpen() {
         Reconciled reconciled = reconciledWithTwoDifferences(9_999);
         Api api = reconciled.api();
-        JsonNode open = api.get("/api/v1/reconciliation/differences?status=open").expect(200).at("/items");
+        JsonNode open = api.get("/api/v1/reconciliation/differences?status=open")
+                .expect(200)
+                .at("/items");
         assertThat(open.size()).isEqualTo(2);
         long openAmount = 0;
         Instant oldest = null;
@@ -1109,7 +1328,8 @@ class TokenReportAndTrailAnswersTest {
             Instant openedAt = instant(difference.get("openedAt"));
             oldest = oldest == null || openedAt.isBefore(oldest) ? openedAt : oldest;
         }
-        JsonNode evaluated = api.post("/api/v1/invariants/evaluations", null).expect(200).json();
+        JsonNode evaluated =
+                api.post("/api/v1/invariants/evaluations", null).expect(200).json();
         JsonNode rule = rule(evaluated, "reconciliation-explained");
         assertThat(rule.get("status").asString()).as(rule.toString()).isEqualTo("holds");
         assertThat(absent(rule.get("note"))).as("enrolled, with a file").isTrue();
@@ -1139,18 +1359,38 @@ class TokenReportAndTrailAnswersTest {
         UUID capital = organization.account("capital");
         DollarWallet customer = dollarWallet(api, "customer");
         DollarWallet merchant = dollarWallet(api, "merchant");
-        Instant from = TestApplication.CLOCK.instant().truncatedTo(ChronoUnit.MILLIS).minusSeconds(1);
+        Instant from =
+                TestApplication.CLOCK.instant().truncatedTo(ChronoUnit.MILLIS).minusSeconds(1);
 
-        api.post("/api/v1/entries", entry("Synthetic dollars into a wallet", List.of(
-                line(bank, "debit", 250_000, "USD"), line(customer.accountId(), "credit", 250_000, "USD"))),
-                Keys.fresh()).expect(201);
+        api.post(
+                        "/api/v1/entries",
+                        entry(
+                                "Synthetic dollars into a wallet",
+                                List.of(
+                                        line(bank, "debit", 250_000, "USD"),
+                                        line(customer.accountId(), "credit", 250_000, "USD"))),
+                        Keys.fresh())
+                .expect(201);
         UUID captured = dollarHold(api, customer.accountId(), 100_000);
-        api.post("/api/v1/holds/" + captured + "/capture", Map.of("amount", 60_000, "destinations",
-                List.of(Map.of("accountId", merchant.accountId(), "amount", 60_000))), Keys.fresh()).expect(200);
+        api.post(
+                        "/api/v1/holds/" + captured + "/capture",
+                        Map.of(
+                                "amount",
+                                60_000,
+                                "destinations",
+                                List.of(Map.of("accountId", merchant.accountId(), "amount", 60_000))),
+                        Keys.fresh())
+                .expect(200);
         dollarHold(api, customer.accountId(), 30_000);
-        Api.Reply mixed = api.post("/api/v1/entries", entry("Synthetic pesos and dollars in one entry", List.of(
-                line(pesoBank, "debit", 5_000, "COP"), line(capital, "credit", 5_000, "COP"),
-                line(costs, "debit", 1_000, "USD"), line(bank, "credit", 1_000, "USD"))), Keys.fresh()).expect(201);
+        Api.Reply mixed = api.post(
+                        "/api/v1/entries",
+                        entry(
+                                "Synthetic pesos and dollars in one entry",
+                                List.of(
+                                        line(pesoBank, "debit", 5_000, "COP"), line(capital, "credit", 5_000, "COP"),
+                                        line(costs, "debit", 1_000, "USD"), line(bank, "credit", 1_000, "USD"))),
+                        Keys.fresh())
+                .expect(201);
         assertThat(mixed.at("/totals").size()).isEqualTo(2);
         assertThat(mixed.at("/checks").size()).isEqualTo(2);
         for (JsonNode check : mixed.at("/checks")) {
@@ -1158,37 +1398,59 @@ class TokenReportAndTrailAnswersTest {
         }
 
         Footprint before = Footprint.of(organization.id);
-        Api.Reply mismatch = api.post("/api/v1/entries", entry("A dollar line on an account in pesos", List.of(
-                line(pesoBank, "debit", 1_000, "USD"), line(bank, "credit", 1_000, "USD"))), Keys.fresh());
+        Api.Reply mismatch = api.post(
+                "/api/v1/entries",
+                entry(
+                        "A dollar line on an account in pesos",
+                        List.of(line(pesoBank, "debit", 1_000, "USD"), line(bank, "credit", 1_000, "USD"))),
+                Keys.fresh());
         assertThat(mismatch.status()).as(mismatch.text()).isEqualTo(422);
         assertThat(mismatch.problem()).isEqualTo("currency-mismatch");
         assertThat(mismatch.string("/accountCurrency")).isEqualTo("COP");
-        Api.Reply unbalanced = api.post("/api/v1/entries", entry("Balanced in pesos, not in dollars", List.of(
-                line(pesoBank, "debit", 5_000, "COP"), line(capital, "credit", 5_000, "COP"),
-                line(costs, "debit", 1_000, "USD"), line(bank, "credit", 999, "USD"))), Keys.fresh());
+        Api.Reply unbalanced = api.post(
+                "/api/v1/entries",
+                entry(
+                        "Balanced in pesos, not in dollars",
+                        List.of(
+                                line(pesoBank, "debit", 5_000, "COP"), line(capital, "credit", 5_000, "COP"),
+                                line(costs, "debit", 1_000, "USD"), line(bank, "credit", 999, "USD"))),
+                Keys.fresh());
         assertThat(unbalanced.status()).as(unbalanced.text()).isEqualTo(422);
         assertThat(unbalanced.problem()).isEqualTo("entry-unbalanced");
         assertThat(unbalanced.string("/currency")).isEqualTo("USD");
         assertThat(Footprint.of(organization.id)).as("nothing written").isEqualTo(before);
 
-        JsonNode dollars = api.get("/api/v1/reports/trial-balance?currency=USD&from=" + from).expect(200).json();
-        assertThat(dollars.get("balanced").asBoolean()).as(dollars.get("checks").toString()).isTrue();
+        JsonNode dollars = api.get("/api/v1/reports/trial-balance?currency=USD&from=" + from)
+                .expect(200)
+                .json();
+        assertThat(dollars.get("balanced").asBoolean())
+                .as(dollars.get("checks").toString())
+                .isTrue();
         assertThat(dollars.get("totalDebits").asLong()).isEqualTo(311_000);
         assertThat(dollars.get("totalCredits").asLong()).isEqualTo(311_000);
         assertThat(row(dollars, bank).get("closingBalance").asLong()).isEqualTo(249_000);
-        assertThat(row(dollars, customer.accountId()).get("closingBalance").asLong()).isEqualTo(190_000);
-        assertThat(row(dollars, merchant.accountId()).get("closingBalance").asLong()).isEqualTo(60_000);
+        assertThat(row(dollars, customer.accountId()).get("closingBalance").asLong())
+                .isEqualTo(190_000);
+        assertThat(row(dollars, merchant.accountId()).get("closingBalance").asLong())
+                .isEqualTo(60_000);
         assertThat(row(dollars, costs).get("closingBalance").asLong()).isEqualTo(1_000);
-        JsonNode pesos = api.get("/api/v1/reports/trial-balance?currency=COP&from=" + from).expect(200).json();
+        JsonNode pesos = api.get("/api/v1/reports/trial-balance?currency=COP&from=" + from)
+                .expect(200)
+                .json();
         assertThat(pesos.get("balanced").asBoolean()).isTrue();
-        assertThat(pesos.get("totalDebits").asLong()).as("only the pesos of the mixed entry").isEqualTo(5_000);
+        assertThat(pesos.get("totalDebits").asLong())
+                .as("only the pesos of the mixed entry")
+                .isEqualTo(5_000);
         for (UUID dollar : List.of(bank, costs, customer.accountId(), merchant.accountId())) {
-            assertThat(row(pesos, dollar)).as("an account in dollars in the report in pesos").isNull();
+            assertThat(row(pesos, dollar))
+                    .as("an account in dollars in the report in pesos")
+                    .isNull();
         }
 
         TestEvents.publish();
         JsonNode statement = api.get("/api/v1/reports/statement?walletId=" + customer.id() + "&from=" + from)
-                .expect(200).json();
+                .expect(200)
+                .json();
         assertThat(statement.get("currency").asString()).isEqualTo("USD");
         assertThat(statement.get("movements").asLong()).isEqualTo(2);
         assertThat(statement.get("closingBalance").asLong()).isEqualTo(190_000);
@@ -1201,32 +1463,32 @@ class TokenReportAndTrailAnswersTest {
         assertThat(customers.get("balance").asLong()).isEqualTo(190_000);
         assertThat(customers.get("held").asLong()).isEqualTo(30_000);
         assertThat(customers.get("available").asLong()).isEqualTo(160_000);
-        assertThat(position(inDollars, "merchant_wallets").get("balance").asLong()).isEqualTo(60_000);
+        assertThat(position(inDollars, "merchant_wallets").get("balance").asLong())
+                .isEqualTo(60_000);
         assertThat(position(inDollars, "expenses").get("balance").asLong()).isEqualTo(1_000);
-        assertThat(inDollars.at("/equation/holds").asBoolean()).as(inDollars.get("equation").toString()).isTrue();
+        assertThat(inDollars.at("/equation/holds").asBoolean())
+                .as(inDollars.get("equation").toString())
+                .isTrue();
         assertThat(inDollars.at("/customerFunds/owed").asLong()).isEqualTo(250_000);
         assertThat(inDollars.at("/customerFunds/payoutBank").asLong()).isEqualTo(249_000);
         JsonNode inPesos = currency(balance, "COP");
         assertThat(position(inPesos, "payout_bank").get("balance").asLong()).isEqualTo(5_000);
-        assertThat(position(inPesos, "customer_wallets").get("balance").asLong()).isZero();
+        assertThat(position(inPesos, "customer_wallets").get("balance").asLong())
+                .isZero();
         assertThat(inPesos.at("/equation/holds").asBoolean()).isTrue();
         Invariants.hold(organization.id);
     }
 
     // What the tests share.
 
-    private record SealedLedger(TestOrg organization, Api api, List<UUID> first, List<UUID> second) {
-    }
+    private record SealedLedger(TestOrg organization, Api api, List<UUID> first, List<UUID> second) {}
 
-    private record Reconciled(TestOrg organization, Api api, UUID phantom, UUID omitted) {
-    }
+    private record Reconciled(TestOrg organization, Api api, UUID phantom, UUID omitted) {}
 
-    private record ProjectionState(String status, int generation, OffsetDateTime startedAt, OffsetDateTime finishedAt,
-            String targets) {
-    }
+    private record ProjectionState(
+            String status, int generation, OffsetDateTime startedAt, OffsetDateTime finishedAt, String targets) {}
 
-    private record DollarWallet(UUID id, UUID accountId) {
-    }
+    private record DollarWallet(UUID id, UUID accountId) {}
 
     /** A new organization with three entries in seal 1 and three more in seal 2, whose chain verifies. */
     private static SealedLedger sealedInTwo() {
@@ -1240,15 +1502,20 @@ class TokenReportAndTrailAnswersTest {
             for (int index = 0; index < 3; index++) {
                 entries.add(organization.entry(bank, capital, 10_000L * lot + index));
             }
-            assertThat(api.post("/api/v1/seals", null).expect(200).number("/created/0/number")).isEqualTo(lot);
+            assertThat(api.post("/api/v1/seals", null).expect(200).number("/created/0/number"))
+                    .isEqualTo(lot);
             lots.add(List.copyOf(entries));
         }
-        assertThat(verify(api).get("intact").asBoolean()).as("the chain as it was sealed").isTrue();
+        assertThat(verify(api).get("intact").asBoolean())
+                .as("the chain as it was sealed")
+                .isTrue();
         return new SealedLedger(organization, api, lots.get(0), lots.get(1));
     }
 
     private static void assertIntactAgain(SealedLedger sealed) {
-        assertThat(verify(sealed.api()).get("intact").asBoolean()).as("put back, the chain verifies").isTrue();
+        assertThat(verify(sealed.api()).get("intact").asBoolean())
+                .as("put back, the chain verifies")
+                .isTrue();
         Invariants.hold(sealed.organization().id);
     }
 
@@ -1261,15 +1528,17 @@ class TokenReportAndTrailAnswersTest {
         List<String> found = new ArrayList<>();
         for (JsonNode mismatch : verification.get("mismatches")) {
             JsonNode entry = mismatch.get("entryId");
-            found.add(mismatch.get("sealNumber").asLong() + " " + mismatch.get("problem").asString()
-                    + (absent(entry) ? "" : " " + entry.asString()));
+            found.add(mismatch.get("sealNumber").asLong() + " "
+                    + mismatch.get("problem").asString() + (absent(entry) ? "" : " " + entry.asString()));
         }
         return found;
     }
 
     private static void assertSealNotFound(Api api, long number) {
         Api.Reply missing = api.get("/api/v1/seals/" + number);
-        assertThat(missing.status()).as("seal " + number + " → " + missing.text()).isEqualTo(404);
+        assertThat(missing.status())
+                .as("seal " + number + " → " + missing.text())
+                .isEqualTo(404);
         assertThat(missing.problem()).isEqualTo("seal-not-found");
     }
 
@@ -1295,12 +1564,13 @@ class TokenReportAndTrailAnswersTest {
         TestApplication.CLOCK.advance(Duration.ofSeconds(6));
         Jobs.reconcile();
         TestEvents.publish();
-        return new Reconciled(organization, api, openDifference(api, "missing_in_ledger"),
-                openDifference(api, "missing_in_rail"));
+        return new Reconciled(
+                organization, api, openDifference(api, "missing_in_ledger"), openDifference(api, "missing_in_rail"));
     }
 
     private static UUID openDifference(Api api, String type) {
-        JsonNode open = api.get("/api/v1/reconciliation/differences?status=open&type=" + type).expect(200)
+        JsonNode open = api.get("/api/v1/reconciliation/differences?status=open&type=" + type)
+                .expect(200)
                 .at("/items");
         assertThat(open.size()).as("open differences of type " + type).isEqualTo(1);
         return UUID.fromString(open.get(0).get("id").asString());
@@ -1313,7 +1583,8 @@ class TokenReportAndTrailAnswersTest {
     /** Asks for a token with one scope, a name of its own and that expiry (none when null). */
     private static Api.Reply createToken(Api owner, String name, Instant expiresAt) {
         Map<String, Object> body = new HashMap<>();
-        body.put("name", "Synthetic " + name + " " + UUID.randomUUID().toString().substring(0, 8));
+        body.put(
+                "name", "Synthetic " + name + " " + UUID.randomUUID().toString().substring(0, 8));
         body.put("scopes", List.of("entries.view"));
         if (expiresAt != null) {
             body.put("expiresAt", expiresAt.toString());
@@ -1322,7 +1593,8 @@ class TokenReportAndTrailAnswersTest {
     }
 
     private static Instant lastUse(Api owner, UUID tokenId) {
-        return instant(owner.get("/api/v1/organization/tokens/" + tokenId).expect(200).at("/lastUsedAt"));
+        return instant(
+                owner.get("/api/v1/organization/tokens/" + tokenId).expect(200).at("/lastUsedAt"));
     }
 
     private static List<String> permissions(Api caller) {
@@ -1336,7 +1608,9 @@ class TokenReportAndTrailAnswersTest {
     }
 
     private static void changeRole(TestOrg organization, UUID userId, Role role) {
-        organization.owner().patch("/api/v1/organization/members/" + userId, Map.of("role", role.code()))
+        organization
+                .owner()
+                .patch("/api/v1/organization/members/" + userId, Map.of("role", role.code()))
                 .expect(200);
     }
 
@@ -1383,12 +1657,16 @@ class TokenReportAndTrailAnswersTest {
     }
 
     private static ProjectionState projectionState() {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT status, generation, rebuild_started_at, rebuild_finished_at, rebuild_targets
                         FROM ledger.movements_projection WHERE name = 'movements'""")
-                .query((row, number) -> new ProjectionState(row.getString("status"), row.getInt("generation"),
+                .query((row, number) -> new ProjectionState(
+                        row.getString("status"),
+                        row.getInt("generation"),
                         row.getObject("rebuild_started_at", OffsetDateTime.class),
-                        row.getObject("rebuild_finished_at", OffsetDateTime.class), row.getString("rebuild_targets")))
+                        row.getObject("rebuild_finished_at", OffsetDateTime.class),
+                        row.getString("rebuild_targets")))
                 .single();
     }
 
@@ -1406,7 +1684,8 @@ class TokenReportAndTrailAnswersTest {
 
     private static List<UUID> entryIds(JsonNode trail) {
         List<UUID> ids = new ArrayList<>();
-        trail.get("entries").forEach(entry -> ids.add(UUID.fromString(entry.get("id").asString())));
+        trail.get("entries")
+                .forEach(entry -> ids.add(UUID.fromString(entry.get("id").asString())));
         return ids;
     }
 
@@ -1426,7 +1705,9 @@ class TokenReportAndTrailAnswersTest {
         }
         assertThat(found).as("the net effect on " + account).isNotNull();
         assertThat(found.get("change").asLong()).as("the change of " + account).isEqualTo(change);
-        assertThat(found.get("effect").asString()).as("the effect on " + account).isEqualTo(effect);
+        assertThat(found.get("effect").asString())
+                .as("the effect on " + account)
+                .isEqualTo(effect);
     }
 
     /** The trail moves {@code amount} on each side, in pesos only, and says it balances. */
@@ -1441,13 +1722,16 @@ class TokenReportAndTrailAnswersTest {
 
     private static List<UUID> listed(Api api, String filter) {
         List<UUID> ids = new ArrayList<>();
-        api.get("/api/v1/entries?limit=200&" + filter).expect(200).at("/items")
+        api.get("/api/v1/entries?limit=200&" + filter)
+                .expect(200)
+                .at("/items")
                 .forEach(item -> ids.add(UUID.fromString(item.get("id").asString())));
         return ids;
     }
 
     private static void chargeAFee(Api api, int rate) {
-        api.post("/api/v1/pricing/fee", Map.of("rate", rate, "fixedAmount", 0), Keys.fresh()).expect(201);
+        api.post("/api/v1/pricing/fee", Map.of("rate", rate, "fixedAmount", 0), Keys.fresh())
+                .expect(201);
     }
 
     private static void giveDocument(Api api, TestOrg.Wallet wallet, String type, String number) {
@@ -1456,18 +1740,27 @@ class TokenReportAndTrailAnswersTest {
     }
 
     private static UUID destination(Api api, TestOrg.Wallet wallet) {
-        return api.post("/api/v1/wallets/" + wallet.id() + "/payout-destinations", Map.of("bankCode", "9001",
-                "accountType", "savings", "accountNumber", "1234567890"), Keys.fresh()).expect(201).id();
+        return api.post(
+                        "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
+                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
     }
 
     private static UUID payout(Api api, TestOrg.Wallet wallet, UUID destination, long amount) {
-        return api.post("/api/v1/payouts", Map.of("walletId", wallet.id(), "destinationId", destination, "amount",
-                amount), Keys.fresh()).expect(201).id();
+        return api.post(
+                        "/api/v1/payouts",
+                        Map.of("walletId", wallet.id(), "destinationId", destination, "amount", amount),
+                        Keys.fresh())
+                .expect(201)
+                .id();
     }
 
     /** The organization's system account of that purpose in that currency. */
     private static UUID accountIn(TestOrg organization, String purpose, String currency) {
-        for (JsonNode account : organization.api().get("/api/v1/accounts").expect(200).at("/items")) {
+        for (JsonNode account :
+                organization.api().get("/api/v1/accounts").expect(200).at("/items")) {
             if (purpose.equals(account.path("purpose").asString(null))
                     && currency.equals(account.path("currency").asString(null))) {
                 return UUID.fromString(account.get("id").asString());
@@ -1477,15 +1770,42 @@ class TokenReportAndTrailAnswersTest {
     }
 
     private static DollarWallet dollarWallet(Api api, String kind) {
-        String reference = (kind.equals("merchant") ? "MER-" : "CUS-") + UUID.randomUUID().toString().substring(0, 12);
-        Api.Reply created = api.post("/api/v1/wallets", Map.of("holder", Map.of("kind", kind, "externalReference",
-                reference, "name", "Synthetic holder " + reference), "currency", "USD")).expect(201);
+        String reference = (kind.equals("merchant") ? "MER-" : "CUS-")
+                + UUID.randomUUID().toString().substring(0, 12);
+        Api.Reply created = api.post(
+                        "/api/v1/wallets",
+                        Map.of(
+                                "holder",
+                                Map.of(
+                                        "kind",
+                                        kind,
+                                        "externalReference",
+                                        reference,
+                                        "name",
+                                        "Synthetic holder " + reference),
+                                "currency",
+                                "USD"))
+                .expect(201);
         return new DollarWallet(created.id(), UUID.fromString(created.string("/account/id")));
     }
 
     private static UUID dollarHold(Api api, UUID account, long amount) {
-        return api.post("/api/v1/holds", Map.of("accountId", account, "amount", amount, "currency", "USD",
-                "description", "Synthetic hold in dollars", "expiresIn", 3600), Keys.fresh()).expect(201).id();
+        return api.post(
+                        "/api/v1/holds",
+                        Map.of(
+                                "accountId",
+                                account,
+                                "amount",
+                                amount,
+                                "currency",
+                                "USD",
+                                "description",
+                                "Synthetic hold in dollars",
+                                "expiresIn",
+                                3600),
+                        Keys.fresh())
+                .expect(201)
+                .id();
     }
 
     private static Map<String, Object> line(UUID account, String side, long amount, String currency) {
@@ -1543,15 +1863,23 @@ class TokenReportAndTrailAnswersTest {
     private static void assertFigure(JsonNode stretch, String figure, long count, long amount) {
         assertThat(stretch).as("a stretch of the activity with " + figure).isNotNull();
         JsonNode found = stretch.at("/currencies/COP/" + figure);
-        assertThat(found.isMissingNode()).as(figure + " in pesos from " + stretch.get("from")).isFalse();
-        assertThat(found.get("count").asLong()).as(figure + " from " + stretch.get("from")).isEqualTo(count);
-        assertThat(found.get("amount").asLong()).as(figure + " from " + stretch.get("from")).isEqualTo(amount);
+        assertThat(found.isMissingNode())
+                .as(figure + " in pesos from " + stretch.get("from"))
+                .isFalse();
+        assertThat(found.get("count").asLong())
+                .as(figure + " from " + stretch.get("from"))
+                .isEqualTo(count);
+        assertThat(found.get("amount").asLong())
+                .as(figure + " from " + stretch.get("from"))
+                .isEqualTo(amount);
     }
 
     private static void assertNothingElse(Map<Instant, JsonNode> buckets, List<Instant> busy) {
         buckets.forEach((start, bucket) -> {
             if (!busy.contains(start)) {
-                assertThat(bucket.get("currencies").size()).as("nothing happened from " + start).isZero();
+                assertThat(bucket.get("currencies").size())
+                        .as("nothing happened from " + start)
+                        .isZero();
             }
         });
     }
@@ -1615,7 +1943,9 @@ class TokenReportAndTrailAnswersTest {
 
     /** A setting of the tests' application, as Spring Boot binds it. */
     private static <T> T setting(String name, Class<T> type, T fallback) {
-        return Binder.get(TestApplication.context().getEnvironment()).bind(name, type).orElse(fallback);
+        return Binder.get(TestApplication.context().getEnvironment())
+                .bind(name, type)
+                .orElse(fallback);
     }
 
     /**

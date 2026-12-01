@@ -16,17 +16,17 @@ import com.iamcesarcuellar.ledger.ledger.NewHold;
 import com.iamcesarcuellar.ledger.ledger.NewLine;
 import com.iamcesarcuellar.ledger.ledger.Origin;
 import com.iamcesarcuellar.ledger.ledger.Side;
-import com.iamcesarcuellar.ledger.pricing.Charge;
-import com.iamcesarcuellar.ledger.pricing.ChargeSet;
-import com.iamcesarcuellar.ledger.pricing.Charges;
-import com.iamcesarcuellar.ledger.pricing.PaymentToCharge;
-import com.iamcesarcuellar.ledger.pricing.Rail;
 import com.iamcesarcuellar.ledger.payments.PaymentStatus;
 import com.iamcesarcuellar.ledger.payments.PaymentsProblems;
 import com.iamcesarcuellar.ledger.payments.StatusReason;
 import com.iamcesarcuellar.ledger.payments.rail.IncomingOrder;
 import com.iamcesarcuellar.ledger.payments.rail.RailAnswer;
 import com.iamcesarcuellar.ledger.payments.rail.SettlementNotice;
+import com.iamcesarcuellar.ledger.pricing.Charge;
+import com.iamcesarcuellar.ledger.pricing.ChargeSet;
+import com.iamcesarcuellar.ledger.pricing.Charges;
+import com.iamcesarcuellar.ledger.pricing.PaymentToCharge;
+import com.iamcesarcuellar.ledger.pricing.Rail;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.security.MessageDigest;
@@ -66,8 +66,7 @@ public class IncomingPaymentService {
     private static final String COP = "COP";
 
     /** What the ledger answers to a delivered order. {@code repeated} when the order had arrived before. */
-    public record Decision(boolean accepted, StatusReason reason, boolean repeated) {
-    }
+    public record Decision(boolean accepted, StatusReason reason, boolean repeated) {}
 
     private final PaymentRepository payments;
     private final KeyRepository keys;
@@ -82,9 +81,19 @@ public class IncomingPaymentService {
     private final ObservationRegistry observations;
     private final Clock clock;
 
-    public IncomingPaymentService(PaymentRepository payments, KeyRepository keys, WalletDirectory wallets,
-            SystemAccounts systemAccounts, Ledger ledger, Holds holds, Charges charges, PaymentsMetrics metrics,
-            PaymentEvents events, PaymentsProperties properties, ObservationRegistry observations, Clock clock) {
+    public IncomingPaymentService(
+            PaymentRepository payments,
+            KeyRepository keys,
+            WalletDirectory wallets,
+            SystemAccounts systemAccounts,
+            Ledger ledger,
+            Holds holds,
+            Charges charges,
+            PaymentsMetrics metrics,
+            PaymentEvents events,
+            PaymentsProperties properties,
+            ObservationRegistry observations,
+            Clock clock) {
         this.payments = payments;
         this.keys = keys;
         this.wallets = wallets;
@@ -110,28 +119,61 @@ public class IncomingPaymentService {
                 .contextualName("receive incoming payment")
                 .observe(() -> {
                     UUID organizationId = order.organizationId();
-                    IncomingPayment existing = payments.findByTransaction(organizationId, order.transactionId()).orElse(null);
+                    IncomingPayment existing = payments.findByTransaction(organizationId, order.transactionId())
+                            .orElse(null);
                     if (existing != null) {
                         return repeated(existing, order);
                     }
-                    WalletKey key = keys.findActive(organizationId, order.keyType(), order.keyValue()).orElse(null);
-                    WalletSummary wallet = key == null ? null : wallets.find(organizationId, key.walletId()).orElse(null);
+                    WalletKey key = keys.findActive(organizationId, order.keyType(), order.keyValue())
+                            .orElse(null);
+                    WalletSummary wallet = key == null
+                            ? null
+                            : wallets.find(organizationId, key.walletId()).orElse(null);
                     StatusReason rejection = decide(order, wallet);
                     Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-                    IncomingPayment payment = new IncomingPayment(Ids.newId(now), organizationId, order.participantId(),
-                            order.transactionId(), order.messageId(), blank(order.endToEndId()), order.fingerprint(),
-                            order.amount(), blank(order.currency()), blank(order.keyType()), blank(order.keyValue()),
-                            order.creditorAccount(), blank(order.debtorName()), order.debtorAccount(),
-                            blank(order.debtorParticipant()), order.reference(), wallet == null ? null : wallet.id(),
-                            wallet == null ? null : wallet.accountId(), PaymentStatus.RECEIVED, null, order.orderedAt(), now,
-                            null, null, null, null, null, null, null);
+                    IncomingPayment payment = new IncomingPayment(
+                            Ids.newId(now),
+                            organizationId,
+                            order.participantId(),
+                            order.transactionId(),
+                            order.messageId(),
+                            blank(order.endToEndId()),
+                            order.fingerprint(),
+                            order.amount(),
+                            blank(order.currency()),
+                            blank(order.keyType()),
+                            blank(order.keyValue()),
+                            order.creditorAccount(),
+                            blank(order.debtorName()),
+                            order.debtorAccount(),
+                            blank(order.debtorParticipant()),
+                            order.reference(),
+                            wallet == null ? null : wallet.id(),
+                            wallet == null ? null : wallet.accountId(),
+                            PaymentStatus.RECEIVED,
+                            null,
+                            order.orderedAt(),
+                            now,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null);
                     if (!payments.insertReceived(payment)) {
-                        return repeated(payments.findByTransaction(organizationId, order.transactionId()).orElseThrow(), order);
+                        return repeated(
+                                payments.findByTransaction(organizationId, order.transactionId())
+                                        .orElseThrow(),
+                                order);
                     }
                     payments.decide(payment.id(), rejection, now);
                     events.decided(payment, rejection);
-                    metrics.decided(rejection == null ? PaymentStatus.ACCEPTED : PaymentStatus.REJECTED, rejection,
-                            order.orderedAt(), now);
+                    metrics.decided(
+                            rejection == null ? PaymentStatus.ACCEPTED : PaymentStatus.REJECTED,
+                            rejection,
+                            order.orderedAt(),
+                            now);
                     return new Decision(rejection == null, rejection, false);
                 });
     }
@@ -142,12 +184,13 @@ public class IncomingPaymentService {
         Observation.createNotStarted("ledger.payments.settle", observations)
                 .contextualName("settle incoming payment")
                 .observe(() -> {
-                    IncomingPayment payment = payments.lockByTransaction(notice.organizationId(), notice.transactionId())
+                    IncomingPayment payment = payments.lockByTransaction(
+                                    notice.organizationId(), notice.transactionId())
                             .orElse(null);
                     if (payment == null) {
                         metrics.messageRejected("unknown_payment");
-                        throw PaymentsProblems.railMessageRejected("unknown_payment",
-                                "No payment of this participant has that transaction identifier.");
+                        throw PaymentsProblems.railMessageRejected(
+                                "unknown_payment", "No payment of this participant has that transaction identifier.");
                     }
                     apply(payment, notice.answer(), true);
                 });
@@ -178,19 +221,27 @@ public class IncomingPaymentService {
                 }
             }
             case COMPLETED, UNAPPLIED, RETURNED, FAILED -> {
-                boolean same = (answer.outcome() == RailAnswer.Outcome.SETTLED) == (payment.status() != PaymentStatus.FAILED);
+                boolean same =
+                        (answer.outcome() == RailAnswer.Outcome.SETTLED) == (payment.status() != PaymentStatus.FAILED);
                 if (answer.isFinal() && !same) {
-                    log.error("The rail says {} payment {} ({}) is {}", payment.status().code(), payment.id(),
-                            payment.railTransactionId(), answer.outcome());
+                    log.error(
+                            "The rail says {} payment {} ({}) is {}",
+                            payment.status().code(),
+                            payment.id(),
+                            payment.railTransactionId(),
+                            answer.outcome());
                     metrics.messageRejected("contradicts_outcome");
-                    throw PaymentsProblems.railMessageRejected("contradicts_outcome",
-                            "The payment already ended " + payment.status().code() + ", which the message contradicts.");
+                    throw PaymentsProblems.railMessageRejected(
+                            "contradicts_outcome",
+                            "The payment already ended " + payment.status().code()
+                                    + ", which the message contradicts.");
                 }
                 metrics.messageRepeated(notice ? "notice" : "query");
             }
             default -> {
                 metrics.messageRejected("not_accepted");
-                throw PaymentsProblems.railMessageRejected("not_accepted",
+                throw PaymentsProblems.railMessageRejected(
+                        "not_accepted",
                         "The payment was " + payment.status().code() + ", not accepted: there is nothing to settle.");
             }
         }
@@ -213,39 +264,57 @@ public class IncomingPaymentService {
         UUID clearing = systemAccount(organizationId, AccountPurpose.RAIL_CLEARING);
         Origin origin = new Origin(Origin.INCOMING_PAYMENT, payment.id());
         if (!wallet.isActive()) {
-            Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.INCOMING_PAYMENT,
+            Entry entry = ledger.record(new NewEntry(
+                    organizationId,
+                    EntryKind.INCOMING_PAYMENT,
                     "Incoming payment from " + shorten(payment.debtorName()) + ", to return: the wallet was closed",
-                    Actors.SYSTEM, origin,
-                    List.of(new NewLine(clearing, Side.DEBIT, payment.amount(), COP),
-                            new NewLine(systemAccount(organizationId, AccountPurpose.INCOMING_PAYMENTS_TO_RETURN),
-                                    Side.CREDIT, payment.amount(), COP))));
+                    Actors.SYSTEM,
+                    origin,
+                    List.of(
+                            new NewLine(clearing, Side.DEBIT, payment.amount(), COP),
+                            new NewLine(
+                                    systemAccount(organizationId, AccountPurpose.INCOMING_PAYMENTS_TO_RETURN),
+                                    Side.CREDIT,
+                                    payment.amount(),
+                                    COP))));
             Instant now = after(payment.decidedAt());
             payments.settled(payment.id(), PaymentStatus.UNAPPLIED, entry.id(), now, null, null);
             events.settled(payment, PaymentStatus.UNAPPLIED, entry.id(), null, null, null);
             metrics.resolved(PaymentStatus.UNAPPLIED, null, payment.orderedAt(), now);
             return;
         }
-        ChargeSet charged = charges.charge(new PaymentToCharge(organizationId, payment.id(), wallet.id(), Rail.INSTANT,
-                payment.amount(), COP, payment.decidedAt()));
+        ChargeSet charged = charges.charge(new PaymentToCharge(
+                organizationId, payment.id(), wallet.id(), Rail.INSTANT, payment.amount(), COP, payment.decidedAt()));
         List<NewLine> lines = new ArrayList<>(2 + 2 * charged.charges().size());
         lines.add(new NewLine(clearing, Side.DEBIT, payment.amount(), COP));
         lines.add(new NewLine(payment.accountId(), Side.CREDIT, payment.amount(), COP));
         for (Charge charge : charged.charges()) {
             if (charge.amount() > 0) {
                 lines.add(new NewLine(payment.accountId(), Side.DEBIT, charge.amount(), COP));
-                lines.add(new NewLine(systemAccount(organizationId, charge.concept().account()), Side.CREDIT,
-                        charge.amount(), COP));
+                lines.add(new NewLine(
+                        systemAccount(organizationId, charge.concept().account()), Side.CREDIT, charge.amount(), COP));
             }
         }
-        Entry entry = ledger.record(new NewEntry(organizationId, EntryKind.INCOMING_PAYMENT,
-                "Incoming payment from " + shorten(payment.debtorName()), Actors.SYSTEM, origin, lines));
+        Entry entry = ledger.record(new NewEntry(
+                organizationId,
+                EntryKind.INCOMING_PAYMENT,
+                "Incoming payment from " + shorten(payment.debtorName()),
+                Actors.SYSTEM,
+                origin,
+                lines));
         Instant creditedAt = charged.creditedAt();
         UUID releaseHoldId = null;
         Instant availableAt = creditedAt;
         if (charged.net() > 0 && !charged.releaseDelay().isZero()) {
-            Hold held = holds.place(new NewHold(organizationId, payment.accountId(), charged.net(), COP,
-                    charged.releaseDelay(), "Release schedule of the incoming payment from " + shorten(payment.debtorName()),
-                    Actors.SYSTEM, origin));
+            Hold held = holds.place(new NewHold(
+                    organizationId,
+                    payment.accountId(),
+                    charged.net(),
+                    COP,
+                    charged.releaseDelay(),
+                    "Release schedule of the incoming payment from " + shorten(payment.debtorName()),
+                    Actors.SYSTEM,
+                    origin));
             releaseHoldId = held.id();
             availableAt = held.expiresAt();
             metrics.releaseHold("placed");
@@ -269,7 +338,8 @@ public class IncomingPaymentService {
         if (order.amount() == null || order.amount() < 1 || order.amount() > properties.maxAmount()) {
             return StatusReason.AM02;
         }
-        if (wallet == null || (order.creditorAccount() != null && !order.creditorAccount().equals(wallet.accountCode()))) {
+        if (wallet == null
+                || (order.creditorAccount() != null && !order.creditorAccount().equals(wallet.accountCode()))) {
             return StatusReason.AC03;
         }
         if (!wallet.isActive()) {
@@ -290,7 +360,8 @@ public class IncomingPaymentService {
     }
 
     private UUID systemAccount(UUID organizationId, AccountPurpose purpose) {
-        return systemAccounts.posting(organizationId, purpose, COP)
+        return systemAccounts
+                .posting(organizationId, purpose, COP)
                 .orElseThrow(() -> new IllegalStateException("The chart has no " + purpose.code() + " account in COP"));
     }
 

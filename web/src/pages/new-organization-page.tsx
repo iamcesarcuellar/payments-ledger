@@ -46,7 +46,13 @@ export function NewOrganizationPage() {
             }}
           >
             <Field label={t('organization.name')} htmlFor="organizationName">
-              <Input id="organizationName" required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
+              <Input
+                id="organizationName"
+                required
+                maxLength={120}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
             </Field>
             {create.isError && <ErrorState of={create} />}
             <div className="flex items-center gap-3">

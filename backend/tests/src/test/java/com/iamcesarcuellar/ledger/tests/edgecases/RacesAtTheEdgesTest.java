@@ -43,11 +43,23 @@ class RacesAtTheEdgesTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         UUID entry = organization.entry(organization.account("payout_bank"), organization.account("capital"), 5_000);
-        List<Api.Reply> reversals = Concurrency.round("one entry reversed twice at once", 8, 8,
-                number -> Concurrency.noServerError(api.post("/api/v1/entries/" + entry + "/reverse",
-                        Map.of("description", "Reversed at once"), Keys.fresh()), "a reversal"));
-        assertThat(reversals.stream().filter(reply -> reply.status() == 201).count()).isEqualTo(1);
-        assertThat(reversals.stream().filter(reply -> reply.status() != 201).map(Api.Reply::problem).distinct().toList())
+        List<Api.Reply> reversals = Concurrency.round(
+                "one entry reversed twice at once",
+                8,
+                8,
+                number -> Concurrency.noServerError(
+                        api.post(
+                                "/api/v1/entries/" + entry + "/reverse",
+                                Map.of("description", "Reversed at once"),
+                                Keys.fresh()),
+                        "a reversal"));
+        assertThat(reversals.stream().filter(reply -> reply.status() == 201).count())
+                .isEqualTo(1);
+        assertThat(reversals.stream()
+                        .filter(reply -> reply.status() != 201)
+                        .map(Api.Reply::problem)
+                        .distinct()
+                        .toList())
                 .containsOnly("entry-already-reversed");
         Invariants.hold(organization.id);
     }
@@ -64,9 +76,14 @@ class RacesAtTheEdgesTest {
             Jobs.foldBalances();
             return null;
         });
-        assertThat(TestApplication.jdbc().sql("""
+        assertThat(TestApplication.jdbc()
+                        .sql("""
                         SELECT count(*) FROM ledger.balance_deltas d JOIN ledger.balances b ON b.account_id = d.account_id
-                        WHERE b.organization_id = :org""").param("org", organization.id).query(Long.class).single()).isZero();
+                        WHERE b.organization_id = :org""")
+                        .param("org", organization.id)
+                        .query(Long.class)
+                        .single())
+                .isZero();
         Invariants.hold(organization.id);
     }
 
@@ -77,14 +94,33 @@ class RacesAtTheEdgesTest {
         TestOrg.Wallet wallet = organization.wallet("customer");
         String key = Keys.fresh();
         Footprint before = Footprint.of(organization.id);
-        List<Api.Reply> replies = Concurrency.round("one key with two bodies at once", 8, 8,
-                number -> Concurrency.noServerError(api.post("/api/v1/entries", TestOrg.entryBody("Two bodies",
-                        organization.account("payout_bank"), wallet.accountId(), 1_000 + number % 2), key), "a write"));
+        List<Api.Reply> replies = Concurrency.round(
+                "one key with two bodies at once",
+                8,
+                8,
+                number -> Concurrency.noServerError(
+                        api.post(
+                                "/api/v1/entries",
+                                TestOrg.entryBody(
+                                        "Two bodies",
+                                        organization.account("payout_bank"),
+                                        wallet.accountId(),
+                                        1_000 + number % 2),
+                                key),
+                        "a write"));
         assertThat(Footprint.of(organization.id).entries() - before.entries()).isEqualTo(1);
         long done = replies.stream().filter(reply -> reply.status() == 201).count();
-        assertThat(replies.stream().filter(reply -> reply.status() == 422).map(Api.Reply::problem).distinct().toList())
+        assertThat(replies.stream()
+                        .filter(reply -> reply.status() == 422)
+                        .map(Api.Reply::problem)
+                        .distinct()
+                        .toList())
                 .containsOnly("idempotency-key-reused");
-        assertThat(done + replies.stream().filter(reply -> reply.status() == 422).count()).isEqualTo(8);
+        assertThat(done
+                        + replies.stream()
+                                .filter(reply -> reply.status() == 422)
+                                .count())
+                .isEqualTo(8);
     }
 
     @Test
@@ -93,13 +129,18 @@ class RacesAtTheEdgesTest {
         Api api = organization.api();
         TestOrg.Wallet wallet = organization.wallet("customer");
         String key = Keys.fresh();
-        Object body = TestOrg.entryBody("A key's lifetime", organization.account("payout_bank"), wallet.accountId(), 7_000);
+        Object body =
+                TestOrg.entryBody("A key's lifetime", organization.account("payout_bank"), wallet.accountId(), 7_000);
         Api.Reply first = api.post("/api/v1/entries", body, key).expect(201);
         TestApplication.CLOCK.advance(Duration.ofHours(24).minusSeconds(5));
-        assertThat(api.post("/api/v1/entries", body, key).expect(201).id()).as("within its lifetime").isEqualTo(first.id());
+        assertThat(api.post("/api/v1/entries", body, key).expect(201).id())
+                .as("within its lifetime")
+                .isEqualTo(first.id());
         TestApplication.CLOCK.advance(Duration.ofSeconds(10));
         Api.Reply after = api.post("/api/v1/entries", body, key).expect(201);
-        assertThat(after.id()).as("after its lifetime the same key runs a new write").isNotEqualTo(first.id());
+        assertThat(after.id())
+                .as("after its lifetime the same key runs a new write")
+                .isNotEqualTo(first.id());
         Invariants.hold(organization.id);
     }
 
@@ -119,9 +160,18 @@ class RacesAtTheEdgesTest {
             Concurrency.round("captures crossed between two wallets", 16, 40, number -> {
                 UUID[] pair = pairs.get(number / 2);
                 boolean fromA = number % 2 == 0;
-                return Concurrency.noServerError(api.post("/api/v1/holds/" + pair[fromA ? 0 : 1] + "/capture",
-                        Map.of("amount", 100, "destinations", List.of(Map.of("accountId", (fromA ? b : a).accountId(),
-                                "amount", 100))), Keys.fresh()), "a capture").expect(200);
+                return Concurrency.noServerError(
+                                api.post(
+                                        "/api/v1/holds/" + pair[fromA ? 0 : 1] + "/capture",
+                                        Map.of(
+                                                "amount",
+                                                100,
+                                                "destinations",
+                                                List.of(Map.of(
+                                                        "accountId", (fromA ? b : a).accountId(), "amount", 100))),
+                                        Keys.fresh()),
+                                "a capture")
+                        .expect(200);
             });
         }
         Invariants.hold(organization.id);
@@ -147,9 +197,13 @@ class RacesAtTheEdgesTest {
                 return null;
             });
             UUID payment = Scenario.paymentOf(api, transfer);
-            assertThat(TestApplication.jdbc().sql("""
+            assertThat(TestApplication.jdbc()
+                            .sql("""
                             SELECT count(*) FROM ledger.entries WHERE kind = 'incoming_payment' AND origin_id = :p""")
-                    .param("p", payment).query(Long.class).single()).isEqualTo(1);
+                            .param("p", payment)
+                            .query(Long.class)
+                            .single())
+                    .isEqualTo(1);
         }
         Invariants.hold(organization.id);
     }
@@ -163,14 +217,27 @@ class RacesAtTheEdgesTest {
         String key = Scenario.mobileKey(api, wallet);
         for (int round = 0; round < Concurrency.rounds(); round++) {
             UUID payment = Scenario.pay(api, key, 100_000);
-            List<Api.Reply> raced = Concurrency.round("a refund and a whole return at once", 2, 2,
-                    number -> Concurrency.noServerError(number == 0
-                            ? api.post("/api/v1/payments/" + payment + "/refunds", Map.of("amount", 10_000, "reason",
-                                    "goods_returned"), Keys.fresh())
-                            : api.post("/api/v1/payments/" + payment + "/return", Map.of("reason", "requested_by_holder"),
-                                    Keys.fresh()), number == 0 ? "the refund" : "the return"));
-            long done = raced.stream().filter(reply -> reply.status() == 200 || reply.status() == 201).count();
-            assertThat(done).as("one of them, " + raced.stream().map(Api.Reply::problem).toList()).isEqualTo(1);
+            List<Api.Reply> raced = Concurrency.round(
+                    "a refund and a whole return at once",
+                    2,
+                    2,
+                    number -> Concurrency.noServerError(
+                            number == 0
+                                    ? api.post(
+                                            "/api/v1/payments/" + payment + "/refunds",
+                                            Map.of("amount", 10_000, "reason", "goods_returned"),
+                                            Keys.fresh())
+                                    : api.post(
+                                            "/api/v1/payments/" + payment + "/return",
+                                            Map.of("reason", "requested_by_holder"),
+                                            Keys.fresh()),
+                            number == 0 ? "the refund" : "the return"));
+            long done = raced.stream()
+                    .filter(reply -> reply.status() == 200 || reply.status() == 201)
+                    .count();
+            assertThat(done)
+                    .as("one of them, " + raced.stream().map(Api.Reply::problem).toList())
+                    .isEqualTo(1);
         }
         Invariants.hold(organization.id);
     }
@@ -185,11 +252,18 @@ class RacesAtTheEdgesTest {
         organization.fund(wallet, 50_000_000);
         Scenario.mobileKey(api, wallet);
         String participant = TestApplication.bean(TestRail.class).participantOf(organization.id);
-        UUID destination = api.post("/api/v1/wallets/" + wallet.id() + "/payout-destinations", Map.of("bankCode", "9001",
-                "accountType", "savings", "accountNumber", "1234567890"), Keys.fresh()).expect(201).id();
+        UUID destination = api.post(
+                        "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
+                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
         for (int index = 0; index < 10; index++) {
-            api.post("/api/v1/payouts", Map.of("walletId", wallet.id(), "destinationId", destination, "amount",
-                    100_000 + index), Keys.fresh()).expect(201);
+            api.post(
+                            "/api/v1/payouts",
+                            Map.of("walletId", wallet.id(), "destinationId", destination, "amount", 100_000 + index),
+                            Keys.fresh())
+                    .expect(201);
         }
         api.post("/api/v1/payouts/batches", null).expect(201);
         Jobs.exchangeWithTheBank();
@@ -198,9 +272,13 @@ class RacesAtTheEdgesTest {
             Jobs.exchangeWithTheBank();
             return null;
         });
-        assertThat(TestApplication.jdbc().sql("""
+        assertThat(TestApplication.jdbc()
+                        .sql("""
                         SELECT count(*) FROM ledger.entries WHERE organization_id = :org AND kind = 'payout_settlement'""")
-                .param("org", organization.id).query(Long.class).single()).isEqualTo(10);
+                        .param("org", organization.id)
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(10);
         Invariants.hold(organization.id);
     }
 
@@ -226,9 +304,13 @@ class RacesAtTheEdgesTest {
             Jobs.reconcile();
             return null;
         });
-        assertThat(TestApplication.jdbc().sql("""
+        assertThat(TestApplication.jdbc()
+                        .sql("""
                         SELECT count(*) FROM reconciliation.differences WHERE organization_id = :org""")
-                .param("org", organization.id).query(Long.class).single()).isEqualTo(2);
+                        .param("org", organization.id)
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(2);
         Invariants.hold(organization.id);
     }
 
@@ -236,12 +318,21 @@ class RacesAtTheEdgesTest {
     void aMembersTokenStopsWorkingWhenTheMemberIsRemoved() {
         TestOrg organization = TestOrg.create();
         TestOrg.Person admin = organization.memberPerson(Role.ADMIN);
-        Api.Reply created = admin.session().in(organization.id).post("/api/v1/organization/tokens",
-                Map.of("name", "the admin's token", "scopes", List.of("entries.view"))).expect(201);
+        Api.Reply created = admin.session()
+                .in(organization.id)
+                .post(
+                        "/api/v1/organization/tokens",
+                        Map.of("name", "the admin's token", "scopes", List.of("entries.view")))
+                .expect(201);
         Api token = Api.token(created.string("/secret"), organization.id);
         token.get("/api/v1/entries?limit=1").expect(200);
-        organization.owner().delete("/api/v1/organization/members/" + admin.userId()).expect(204);
-        assertThat(token.get("/api/v1/entries?limit=1").status()).as("the removed member's token").isEqualTo(401);
+        organization
+                .owner()
+                .delete("/api/v1/organization/members/" + admin.userId())
+                .expect(204);
+        assertThat(token.get("/api/v1/entries?limit=1").status())
+                .as("the removed member's token")
+                .isEqualTo(401);
     }
 
     @Test
@@ -249,13 +340,23 @@ class RacesAtTheEdgesTest {
         TestOrg organization = TestOrg.create();
         organization.fund(organization.wallet("customer"), 1_000);
         InvariantEvaluator evaluator = TestApplication.bean(InvariantEvaluator.class);
-        List<InvariantEvaluator.Attempt> attempts = Concurrency.round("two evaluations of the invariants at once", 4, 4,
+        List<InvariantEvaluator.Attempt> attempts = Concurrency.round(
+                "two evaluations of the invariants at once",
+                4,
+                4,
                 number -> evaluator.evaluate(organization.id, InvariantEvaluator.Trigger.REQUEST));
-        assertThat(attempts.stream().filter(InvariantEvaluator.Done.class::isInstance).count()).isGreaterThanOrEqualTo(1);
-        assertThat(attempts).allMatch(attempt -> attempt instanceof InvariantEvaluator.Done
-                || attempt instanceof InvariantEvaluator.Busy);
-        assertThat(attempts.stream().filter(InvariantEvaluator.Done.class::isInstance)
-                .map(InvariantEvaluator.Done.class::cast).anyMatch(InvariantEvaluator.Done::failing)).isFalse();
+        assertThat(attempts.stream()
+                        .filter(InvariantEvaluator.Done.class::isInstance)
+                        .count())
+                .isGreaterThanOrEqualTo(1);
+        assertThat(attempts)
+                .allMatch(attempt ->
+                        attempt instanceof InvariantEvaluator.Done || attempt instanceof InvariantEvaluator.Busy);
+        assertThat(attempts.stream()
+                        .filter(InvariantEvaluator.Done.class::isInstance)
+                        .map(InvariantEvaluator.Done.class::cast)
+                        .anyMatch(InvariantEvaluator.Done::failing))
+                .isFalse();
     }
 
     @Test
@@ -272,16 +373,23 @@ class RacesAtTheEdgesTest {
             busy.get("/api/v1/me").expect(200);
         }
         TestApplication.CLOCK.advance(Duration.ofMinutes(60));
-        assertThat(busy.get("/api/v1/me").status()).as("used all along, past its absolute limit").isEqualTo(401);
+        assertThat(busy.get("/api/v1/me").status())
+                .as("used all along, past its absolute limit")
+                .isEqualTo(401);
         TestOrg third = TestOrg.create();
         Api session = third.owner();
-        Api.Reply wrong = session.request("PATCH", "/api/v1/organization").body(Map.of("name", "Renamed"))
-                .header("X-XSRF-TOKEN", "not-the-token").send();
+        Api.Reply wrong = session.request("PATCH", "/api/v1/organization")
+                .body(Map.of("name", "Renamed"))
+                .header("X-XSRF-TOKEN", "not-the-token")
+                .send();
         assertThat(wrong.status()).as("a wrong CSRF token → " + wrong.text()).isEqualTo(403);
-        Api.Reply missing = session.request("PATCH", "/api/v1/organization").body(Map.of("name", "Renamed"))
-                .without("X-XSRF-TOKEN").send();
+        Api.Reply missing = session.request("PATCH", "/api/v1/organization")
+                .body(Map.of("name", "Renamed"))
+                .without("X-XSRF-TOKEN")
+                .send();
         assertThat(missing.status()).as("no CSRF token → " + missing.text()).isEqualTo(403);
-        assertThat(session.get("/api/v1/organization").expect(200).string("/name")).as("nothing renamed")
+        assertThat(session.get("/api/v1/organization").expect(200).string("/name"))
+                .as("nothing renamed")
                 .isNotEqualTo("Renamed");
     }
 
@@ -297,18 +405,25 @@ class RacesAtTheEdgesTest {
         Api owner = organization.owner();
         String token = owner.cookie("XSRF-TOKEN");
         assertThat(token).as("the session's CSRF token").isNotBlank();
-        for (Api.Reply answer : List.of(owner.get("/api/v1/organization").expect(200),
+        for (Api.Reply answer : List.of(
+                owner.get("/api/v1/organization").expect(200),
                 owner.post("/api/v1/invariants/evaluations", null).expect(200))) {
-            assertThat(answer.headers().allValues("Set-Cookie")).as("an answer leaves the CSRF token as it is")
+            assertThat(answer.headers().allValues("Set-Cookie"))
+                    .as("an answer leaves the CSRF token as it is")
                     .noneMatch(cookie -> cookie.startsWith("XSRF-TOKEN="));
         }
         assertThat(owner.cookie("XSRF-TOKEN")).isEqualTo(token);
-        Api.Reply late = owner.request("PATCH", "/api/v1/organization").body(Map.of("name", "Renamed later"))
-                .header("X-XSRF-TOKEN", token).send();
-        assertThat(late.status()).as("a write with the token read before the other answers → " + late.text())
+        Api.Reply late = owner.request("PATCH", "/api/v1/organization")
+                .body(Map.of("name", "Renamed later"))
+                .header("X-XSRF-TOKEN", token)
+                .send();
+        assertThat(late.status())
+                .as("a write with the token read before the other answers → " + late.text())
                 .isEqualTo(200);
         owner.post("/api/v1/auth/logout", null).expect(204);
-        assertThat(owner.cookie("XSRF-TOKEN")).as("signing out takes the token away").isNull();
+        assertThat(owner.cookie("XSRF-TOKEN"))
+                .as("signing out takes the token away")
+                .isNull();
     }
 
     @Test
@@ -332,7 +447,8 @@ class RacesAtTheEdgesTest {
             Scenario.pay(api, key, 100_000);
             return null;
         });
-        List<String> wrong = TestApplication.jdbc().sql("""
+        List<String> wrong = TestApplication.jdbc()
+                .sql("""
                         SELECT c.payment_id::text FROM pricing.payment_charges c
                         JOIN pricing.payment_charge_lines l ON l.payment_id = c.payment_id AND l.concept = 'fee'
                         JOIN pricing.fee_tariffs t ON t.id = l.fee_tariff_id
@@ -340,13 +456,31 @@ class RacesAtTheEdgesTest {
                             SELECT 1 FROM pricing.fee_tariffs later WHERE later.organization_id = c.organization_id
                             AND later.wallet_id IS NULL AND later.effective_from > t.effective_from
                             AND later.effective_from <= c.credited_at))""")
-                .param("org", organization.id).query(String.class).list();
-        assertThat(wrong).as("payments charged with a version not in force when they were credited").isEmpty();
+                .param("org", organization.id)
+                .query(String.class)
+                .list();
+        assertThat(wrong)
+                .as("payments charged with a version not in force when they were credited")
+                .isEmpty();
         Invariants.hold(organization.id);
     }
 
     private static UUID hold(Api api, TestOrg.Wallet wallet) {
-        return api.post("/api/v1/holds", Map.of("accountId", wallet.accountId(), "amount", 1_000, "currency", "COP",
-                "description", "Crossed", "expiresIn", 3600), Keys.fresh()).expect(201).id();
+        return api.post(
+                        "/api/v1/holds",
+                        Map.of(
+                                "accountId",
+                                wallet.accountId(),
+                                "amount",
+                                1_000,
+                                "currency",
+                                "COP",
+                                "description",
+                                "Crossed",
+                                "expiresIn",
+                                3600),
+                        Keys.fresh())
+                .expect(201)
+                .id();
     }
 }

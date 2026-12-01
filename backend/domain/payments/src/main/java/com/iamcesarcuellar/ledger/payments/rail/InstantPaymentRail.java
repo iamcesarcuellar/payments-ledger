@@ -16,8 +16,13 @@ public interface InstantPaymentRail {
     Enrollment enroll(UUID organizationId, String name);
 
     /** Registers a key in the rail's directory for an account of the participant; registering it again answers the same. */
-    KeyRegistration registerKey(String participantId, KeyType type, String value, String accountReference,
-            String holderName, boolean merchant);
+    KeyRegistration registerKey(
+            String participantId,
+            KeyType type,
+            String value,
+            String accountReference,
+            String holderName,
+            boolean merchant);
 
     /** Takes the participant's key out of the directory; a key that is not there any more is cancelled already. */
     KeyRegistration cancelKey(String participantId, KeyType type, String value);
@@ -32,8 +37,7 @@ public interface InstantPaymentRail {
     RailAnswer returnStatus(String participantId, String returnMessageId);
 
     /** The answer to an enrollment; empty {@code participantId} when the rail did not answer. */
-    record Enrollment(String participantId) {
-    }
+    record Enrollment(String participantId) {}
 
     /** What the directory did with a key. */
     record KeyRegistration(Result result) {

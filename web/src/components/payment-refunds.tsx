@@ -38,11 +38,21 @@ export function PaymentRefundsCard({ organization, payment }: { organization: Or
         <div className="flex flex-wrap gap-x-10 gap-y-3">
           <div>
             <div className="text-xs text-neutral-500">{t('refunds.refunded')}</div>
-            <Money organizationId={organization.id} amount={payment.refundedAmount} currency={payment.currency} className="text-lg font-semibold" />
+            <Money
+              organizationId={organization.id}
+              amount={payment.refundedAmount}
+              currency={payment.currency}
+              className="text-lg font-semibold"
+            />
           </div>
           <div>
             <div className="text-xs text-neutral-500">{t('refunds.pending')}</div>
-            <Money organizationId={organization.id} amount={payment.refundPendingAmount} currency={payment.currency} className="text-lg font-semibold" />
+            <Money
+              organizationId={organization.id}
+              amount={payment.refundPendingAmount}
+              currency={payment.currency}
+              className="text-lg font-semibold"
+            />
           </div>
         </div>
         {refunds.isError && <ErrorState of={refunds} />}
@@ -57,11 +67,16 @@ export function PaymentRefundsCard({ organization, payment }: { organization: Or
                     <span className="font-medium">{t(`refundReasons.${refund.reason}`)}</span>
                   </span>
                   <span className="mt-1 block text-xs text-neutral-500">
-                    {t('refunds.requestedBy', { date: when(refund.requestedAt), name: actorName(t, members.data?.items, refund.requestedBy, tokens.data?.items) })}
+                    {t('refunds.requestedBy', {
+                      date: when(refund.requestedAt),
+                      name: actorName(t, members.data?.items, refund.requestedBy, tokens.data?.items),
+                    })}
                     {refund.resolvedAt !== null && ` · ${t('refunds.resolvedAt', { date: when(refund.resolvedAt) })}`}
                   </span>
                   {refund.rejectionReason !== null && (
-                    <span className="block text-xs text-red-700">{t('refunds.rejection', { reason: t(`paymentReasons.${refund.rejectionReason}`) })}</span>
+                    <span className="block text-xs text-red-700">
+                      {t('refunds.rejection', { reason: t(`paymentReasons.${refund.rejectionReason}`) })}
+                    </span>
                   )}
                   <span className="mt-1 flex flex-wrap gap-x-4 text-xs">
                     <Link to={`/holds/${refund.holdId}`} className="font-medium text-accent-700 hover:underline">
@@ -74,7 +89,12 @@ export function PaymentRefundsCard({ organization, payment }: { organization: Or
                     )}
                   </span>
                 </span>
-                <Money organizationId={organization.id} amount={refund.amount} currency={refund.currency} className="font-medium" />
+                <Money
+                  organizationId={organization.id}
+                  amount={refund.amount}
+                  currency={refund.currency}
+                  className="font-medium"
+                />
               </li>
             ))}
           </ul>
@@ -144,12 +164,22 @@ export function RefundForm({
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-48">
             <Field label={t('refunds.amount')} htmlFor="refundAmount" hint={t('refunds.amountHint', { amount: left })}>
-              <Input id="refundAmount" inputMode="decimal" autoComplete="off" value={amountText} onChange={(event) => setAmountText(event.target.value)} />
+              <Input
+                id="refundAmount"
+                inputMode="decimal"
+                autoComplete="off"
+                value={amountText}
+                onChange={(event) => setAmountText(event.target.value)}
+              />
             </Field>
           </div>
           <div className="w-64">
             <Field label={t('refunds.reason')} htmlFor="refundReason">
-              <Select id="refundReason" value={reason} onChange={(event) => setReason(event.target.value as RefundReason)}>
+              <Select
+                id="refundReason"
+                value={reason}
+                onChange={(event) => setReason(event.target.value as RefundReason)}
+              >
                 {REFUND_REASONS.map((code) => (
                   <option key={code} value={code}>
                     {t(`refundReasons.${code}`)}
@@ -165,9 +195,14 @@ export function RefundForm({
           <Button
             disabled={submit.isPending || amount === null || tooMuch}
             onClick={async () => {
-              if (amount !== null && await confirm(t('refunds.confirm', {
-                amount: formatMoney(t, i18n.language, amount, payment.currency, minorUnits),
-              }))) {
+              if (
+                amount !== null &&
+                (await confirm(
+                  t('refunds.confirm', {
+                    amount: formatMoney(t, i18n.language, amount, payment.currency, minorUnits),
+                  }),
+                ))
+              ) {
                 submit.mutate()
               }
             }}

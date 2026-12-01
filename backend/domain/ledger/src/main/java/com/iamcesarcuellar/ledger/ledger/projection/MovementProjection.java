@@ -64,11 +64,16 @@ public class MovementProjection {
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean apply(ConsumedEvent event) {
         if (event.schemaVersion() != EventCatalog.MOVEMENT_RECORDED.version()) {
-            throw new IllegalStateException("movement.recorded version " + event.schemaVersion() + " is not known here");
+            throw new IllegalStateException(
+                    "movement.recorded version " + event.schemaVersion() + " is not known here");
         }
         MovementRecorded movement = event.data(mapper, MovementRecorded.class);
-        if (movement.entryId() == null || movement.accountId() == null || movement.side() == null
-                || movement.currency() == null || movement.entryKind() == null || movement.recordedAt() == null) {
+        if (movement.entryId() == null
+                || movement.accountId() == null
+                || movement.side() == null
+                || movement.currency() == null
+                || movement.entryKind() == null
+                || movement.recordedAt() == null) {
             throw new IllegalArgumentException("Event " + event.id() + " is not a whole movement");
         }
         return movements.insert(event.organizationId(), event.id(), movement);
@@ -131,7 +136,9 @@ public class MovementProjection {
 
     private double behindSeconds() {
         Instant oldest = oldestMissing.get();
-        return oldest == null ? 0 : Math.max(0, Duration.between(oldest, clock.instant()).toMillis() / 1000.0);
+        return oldest == null
+                ? 0
+                : Math.max(0, Duration.between(oldest, clock.instant()).toMillis() / 1000.0);
     }
 
     private void rebuilds(String outcome) {

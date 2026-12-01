@@ -50,7 +50,8 @@ export function SimulatorSettlementSection() {
   const { t } = useTranslation()
   const { active } = useActiveOrganization()
   const participants = useSimulatorParticipants()
-  const participant = active === undefined ? undefined : (participants.data?.items ?? []).find((item) => item.reference === active.id)
+  const participant =
+    active === undefined ? undefined : (participants.data?.items ?? []).find((item) => item.reference === active.id)
   return (
     <section className="flex flex-col gap-6" aria-labelledby="settlementDay">
       <div>
@@ -65,7 +66,9 @@ export function SimulatorSettlementSection() {
         <MailboxFault />
       </div>
       {participant === undefined ? (
-        <Alert>{active === undefined ? t('simulator.bank.noOrganization') : t('simulator.settlement.notParticipant')}</Alert>
+        <Alert>
+          {active === undefined ? t('simulator.bank.noOrganization') : t('simulator.settlement.notParticipant')}
+        </Alert>
       ) : (
         <>
           <div className="grid gap-6 lg:grid-cols-2">
@@ -106,7 +109,9 @@ function SettlementDayCard() {
           {settlement.data !== undefined && (
             <div>
               <div className="text-xs text-neutral-500">{t('simulator.settlement.day.date')}</div>
-              <div className="text-xl font-semibold">{formatDate(railDay(settlement.data.settlementDate), i18n.language)}</div>
+              <div className="text-xl font-semibold">
+                {formatDate(railDay(settlement.data.settlementDate), i18n.language)}
+              </div>
             </div>
           )}
           {last !== null && (
@@ -170,7 +175,11 @@ function MailboxFaultRow({ fault }: { fault: SimMailboxFault }) {
       </div>
       <div className="w-40">
         <Field label={t('simulator.faults.mode')} htmlFor={`mailbox-fault-${fault.kind}`}>
-          <Select id={`mailbox-fault-${fault.kind}`} value={mode} onChange={(event) => setMode(event.target.value as FaultMode)}>
+          <Select
+            id={`mailbox-fault-${fault.kind}`}
+            value={mode}
+            onChange={(event) => setMode(event.target.value as FaultMode)}
+          >
             {FAULT_MODES.map((option) => (
               <option key={option} value={option}>
                 {t(`simulator.settlement.fault.modes.${option}`)}
@@ -194,14 +203,28 @@ function Position({ participantId }: { participantId: string }) {
   const position = positions.data?.items[0]
   return (
     <Card>
-      <CardHeader title={t('simulator.settlement.position.title')} description={t('simulator.settlement.position.hint')} />
+      <CardHeader
+        title={t('simulator.settlement.position.title')}
+        description={t('simulator.settlement.position.hint')}
+      />
       <CardBody>
         {positions.isError && <ErrorState of={positions} />}
         {position !== undefined && (
           <DetailList
             items={[
-              { label: t('simulator.settlement.position.participant'), value: t('simulator.directory.participant', { name: position.participantName, id: position.participantId }) },
-              { label: t('simulator.settlement.position.rail'), value: <span className="font-semibold tabular-nums">{money(t, i18n.language, position.railPosition)}</span> },
+              {
+                label: t('simulator.settlement.position.participant'),
+                value: t('simulator.directory.participant', {
+                  name: position.participantName,
+                  id: position.participantId,
+                }),
+              },
+              {
+                label: t('simulator.settlement.position.rail'),
+                value: (
+                  <span className="font-semibold tabular-nums">{money(t, i18n.language, position.railPosition)}</span>
+                ),
+              },
               {
                 label: t('simulator.settlement.position.lastFile'),
                 value:
@@ -227,15 +250,29 @@ function DifferencesRequest({ participantId }: { participantId: string }) {
   const queryClient = useQueryClient()
   const requests = useSimulatorStatementRequests()
   const current = (requests.data?.items ?? []).find((item) => item.participantId === participantId)
-  const [counts, setCounts] = useState<Record<StatementDifferenceKind, string>>({ omitted: '', phantom: '', altered: '', duplicate: '', late: '' })
+  const [counts, setCounts] = useState<Record<StatementDifferenceKind, string>>({
+    omitted: '',
+    phantom: '',
+    altered: '',
+    duplicate: '',
+    late: '',
+  })
   const [saved, setSaved] = useState(false)
   const parsed = Object.fromEntries(
-    STATEMENT_DIFFERENCE_KINDS.map((kind) => [kind, counts[kind].trim() === '' ? 0 : Number.parseInt(counts[kind], 10)]),
+    STATEMENT_DIFFERENCE_KINDS.map((kind) => [
+      kind,
+      counts[kind].trim() === '' ? 0 : Number.parseInt(counts[kind], 10),
+    ]),
   ) as Record<StatementDifferenceKind, number>
-  const valid = STATEMENT_DIFFERENCE_KINDS.every((kind) => Number.isInteger(parsed[kind]) && parsed[kind] >= 0 && parsed[kind] <= 50)
+  const valid = STATEMENT_DIFFERENCE_KINDS.every(
+    (kind) => Number.isInteger(parsed[kind]) && parsed[kind] >= 0 && parsed[kind] <= 50,
+  )
   const save = useMutation({
     mutationFn: (body: Record<StatementDifferenceKind, number>) =>
-      simulator<SimStatementRequest>(`/settlement/requests/${encodeURIComponent(participantId)}`, { method: 'PUT', body }),
+      simulator<SimStatementRequest>(`/settlement/requests/${encodeURIComponent(participantId)}`, {
+        method: 'PUT',
+        body,
+      }),
     onSuccess: () => {
       setSaved(true)
       setCounts({ omitted: '', phantom: '', altered: '', duplicate: '', late: '' })
@@ -244,7 +281,10 @@ function DifferencesRequest({ participantId }: { participantId: string }) {
   })
   return (
     <Card>
-      <CardHeader title={t('simulator.settlement.request.title')} description={t('simulator.settlement.request.hint')} />
+      <CardHeader
+        title={t('simulator.settlement.request.title')}
+        description={t('simulator.settlement.request.hint')}
+      />
       <CardBody className="flex flex-col gap-4">
         <p className="text-sm text-neutral-700">
           {current === undefined
@@ -320,19 +360,33 @@ function Statements({ participantId }: { participantId: string }) {
         <DataTable label={t('simulator.settlement.files.title')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
-              <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('simulator.settlement.files.number')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.settlement.files.date')}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">{t('simulator.settlement.files.lines')}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">{t('simulator.settlement.files.closing')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.settlement.files.sha256')}</th>
-              <th scope="col" className="py-2 pr-6 font-medium">{t('simulator.settlement.files.file')}</th>
+              <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                {t('simulator.settlement.files.number')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.settlement.files.date')}
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                {t('simulator.settlement.files.lines')}
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                {t('simulator.settlement.files.closing')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.settlement.files.sha256')}
+              </th>
+              <th scope="col" className="py-2 pr-6 font-medium">
+                {t('simulator.settlement.files.file')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
             {items.map((file) => (
               <tr key={file.id}>
                 <td className="py-2.5 pr-4 pl-6 tabular-nums">{file.sequence}</td>
-                <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-700">{formatDate(railDay(file.settlementDate), i18n.language)}</td>
+                <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-700">
+                  {formatDate(railDay(file.settlementDate), i18n.language)}
+                </td>
                 <td className="py-2.5 pr-4 text-right tabular-nums">{file.creditCount + file.debitCount}</td>
                 <td className="py-2.5 pr-4 text-right tabular-nums">{money(t, i18n.language, file.closingBalance)}</td>
                 <td className="py-2.5 pr-4">
@@ -383,11 +437,21 @@ function PutDifferences({ participantId }: { participantId: string }) {
         <DataTable label={t('simulator.settlement.put.title')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
-              <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('simulator.settlement.put.file')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.settlement.put.kind')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.settlement.put.reference')}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">{t('simulator.settlement.put.settled')}</th>
-              <th scope="col" className="py-2 pr-6 text-right font-medium">{t('simulator.settlement.put.inFile')}</th>
+              <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                {t('simulator.settlement.put.file')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.settlement.put.kind')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.settlement.put.reference')}
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                {t('simulator.settlement.put.settled')}
+              </th>
+              <th scope="col" className="py-2 pr-6 text-right font-medium">
+                {t('simulator.settlement.put.inFile')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
@@ -397,17 +461,24 @@ function PutDifferences({ participantId }: { participantId: string }) {
                 <td className="py-2.5 pr-4">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge>{t(`simulator.settlement.kinds.${difference.kind}.name`)}</Badge>
-                    {!difference.applied && <span className="text-xs text-amber-700">{t('simulator.settlement.put.notApplied')}</span>}
+                    {!difference.applied && (
+                      <span className="text-xs text-amber-700">{t('simulator.settlement.put.notApplied')}</span>
+                    )}
                   </div>
                 </td>
-                <td className="max-w-56 truncate py-2.5 pr-4 font-mono text-xs text-neutral-600" title={difference.reference ?? ''}>
+                <td
+                  className="max-w-56 truncate py-2.5 pr-4 font-mono text-xs text-neutral-600"
+                  title={difference.reference ?? ''}
+                >
                   {difference.reference ?? ''}
                 </td>
                 <td className="py-2.5 pr-4 text-right tabular-nums">
                   {difference.settledAmount === null ? '' : money(t, i18n.language, difference.settledAmount)}
                 </td>
                 <td className="py-2.5 pr-6 text-right tabular-nums">
-                  {difference.fileAmount === null ? t('simulator.settlement.put.absent') : money(t, i18n.language, difference.fileAmount)}
+                  {difference.fileAmount === null
+                    ? t('simulator.settlement.put.absent')
+                    : money(t, i18n.language, difference.fileAmount)}
                 </td>
               </tr>
             ))}

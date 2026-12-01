@@ -20,6 +20,5 @@ public final class PricingLimits {
     /** The largest fixed part or bound of a fee, as any amount of the ledger. */
     public static final long MAX_AMOUNT = 999_999_999_999_999L;
 
-    private PricingLimits() {
-    }
+    private PricingLimits() {}
 }

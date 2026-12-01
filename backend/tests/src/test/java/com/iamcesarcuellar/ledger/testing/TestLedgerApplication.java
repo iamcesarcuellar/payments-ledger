@@ -17,11 +17,18 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
  */
 @SpringBootConfiguration
 @EnableAutoConfiguration
-@ComponentScan(basePackages = "com.iamcesarcuellar.ledger", excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX,
-        pattern = {"com\\.iamcesarcuellar\\.ledger\\.worker\\..*", "com\\.iamcesarcuellar\\.ledger\\.simulator\\..*",
-            "com\\.iamcesarcuellar\\.ledger\\.testing\\..*", "com\\.iamcesarcuellar\\.ledger\\.api\\.LedgerApiApplication"}))
+@ComponentScan(
+        basePackages = "com.iamcesarcuellar.ledger",
+        excludeFilters =
+                @ComponentScan.Filter(
+                        type = FilterType.REGEX,
+                        pattern = {
+                            "com\\.iamcesarcuellar\\.ledger\\.worker\\..*",
+                            "com\\.iamcesarcuellar\\.ledger\\.simulator\\..*",
+                            "com\\.iamcesarcuellar\\.ledger\\.testing\\..*",
+                            "com\\.iamcesarcuellar\\.ledger\\.api\\.LedgerApiApplication"
+                        }))
 @EntityScan("com.iamcesarcuellar.ledger")
 @EnableJpaRepositories("com.iamcesarcuellar.ledger")
 @Import(TestBeans.class)
-public class TestLedgerApplication {
-}
+public class TestLedgerApplication {}

@@ -44,10 +44,25 @@ export function RegisterPage() {
         }}
       >
         <Field label={t('auth.fields.displayName')} htmlFor="displayName">
-          <Input id="displayName" autoComplete="name" required maxLength={120} value={form.displayName} onChange={update('displayName')} />
+          <Input
+            id="displayName"
+            autoComplete="name"
+            required
+            maxLength={120}
+            value={form.displayName}
+            onChange={update('displayName')}
+          />
         </Field>
         <Field label={t('auth.fields.email')} htmlFor="email">
-          <Input id="email" type="email" autoComplete="email" required maxLength={254} value={form.email} onChange={update('email')} />
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            required
+            maxLength={254}
+            value={form.email}
+            onChange={update('email')}
+          />
         </Field>
         <Field label={t('auth.fields.password')} htmlFor="password" hint={t('auth.passwordHint')}>
           <Input
@@ -62,7 +77,13 @@ export function RegisterPage() {
           />
         </Field>
         <Field label={t('auth.fields.organizationName')} htmlFor="organizationName">
-          <Input id="organizationName" required maxLength={120} value={form.organizationName} onChange={update('organizationName')} />
+          <Input
+            id="organizationName"
+            required
+            maxLength={120}
+            value={form.organizationName}
+            onChange={update('organizationName')}
+          />
         </Field>
         {register.isError && <ErrorState of={register} />}
         <Button type="submit" disabled={register.isPending}>

@@ -63,8 +63,7 @@ class MoreRacesConcurrencyTest {
     private static final Duration KEY_WAIT = Duration.ofMinutes(2).plusSeconds(1);
 
     /** A wallet that takes payouts: its holder's document given, and one bank account of its own. */
-    private record Payable(TestOrg.Wallet wallet, UUID destination) {
-    }
+    private record Payable(TestOrg.Wallet wallet, UUID destination) {}
 
     @AfterEach
     void resume() {
@@ -88,12 +87,17 @@ class MoreRacesConcurrencyTest {
         for (int round = 1; round <= Concurrency.rounds() * 2; round++) {
             UUID account = customAccount(api, expenses);
             boolean debited = round % 2 == 1;
-            Map<String, Object> body = debited ? TestOrg.entryBody("Into a closing account", account, bank, 5_000)
+            Map<String, Object> body = debited
+                    ? TestOrg.entryBody("Into a closing account", account, bank, 5_000)
                     : TestOrg.entryBody("Out of a closing account", bank, account, 5_000);
-            List<Api.Reply> raced = Concurrency.round("a custom account closed while entries post to it", entries + 1,
-                    entries + 1, number -> Concurrency.noServerError(number == 0
-                            ? api.post("/api/v1/accounts/" + account + "/close", null)
-                            : api.post("/api/v1/entries", body, Keys.fresh()),
+            List<Api.Reply> raced = Concurrency.round(
+                    "a custom account closed while entries post to it",
+                    entries + 1,
+                    entries + 1,
+                    number -> Concurrency.noServerError(
+                            number == 0
+                                    ? api.post("/api/v1/accounts/" + account + "/close", null)
+                                    : api.post("/api/v1/entries", body, Keys.fresh()),
                             number == 0 ? "the closing" : "an entry"));
             Api.Reply closing = raced.getFirst();
             List<Api.Reply> posted = raced.subList(1, raced.size());
@@ -106,10 +110,14 @@ class MoreRacesConcurrencyTest {
                 assertThat(now.string("/status")).isEqualTo("closed");
                 assertThat(now.number("/balance/balance")).isZero();
             } else {
-                assertThat(closing.status()).as("the closing after an entry → " + closing.text()).isEqualTo(409);
+                assertThat(closing.status())
+                        .as("the closing after an entry → " + closing.text())
+                        .isEqualTo(409);
                 assertThat(closing.problem()).isEqualTo("account-has-balance");
-                assertThat(posted).as("entries into an account that stayed open")
-                        .allSatisfy(entry -> assertThat(entry.status()).as(entry.text()).isEqualTo(201));
+                assertThat(posted)
+                        .as("entries into an account that stayed open")
+                        .allSatisfy(entry ->
+                                assertThat(entry.status()).as(entry.text()).isEqualTo(201));
                 assertThat(now.string("/status")).isEqualTo("active");
                 assertThat(now.number("/balance/balance")).isEqualTo((debited ? 5_000L : -5_000L) * entries);
             }
@@ -138,31 +146,49 @@ class MoreRacesConcurrencyTest {
             boolean addsUpToZero = round % 2 == 0;
             Map<String, Object> toFold = TestOrg.entryBody("A delta to fold", account, bank, 700);
             Map<String, Object> back = TestOrg.entryBody("A delta that takes it back", bank, account, 700);
-            Concurrency.round("deltas left on a custom account", 8, pairs * 2, number -> Concurrency.noServerError(
-                    api.post("/api/v1/entries", addsUpToZero && number % 2 == 1 ? back : toFold, Keys.fresh()),
-                    "an entry").expect(201));
+            Concurrency.round(
+                    "deltas left on a custom account",
+                    8,
+                    pairs * 2,
+                    number -> Concurrency.noServerError(
+                                    api.post(
+                                            "/api/v1/entries",
+                                            addsUpToZero && number % 2 == 1 ? back : toFold,
+                                            Keys.fresh()),
+                                    "an entry")
+                            .expect(201));
             long debits = addsUpToZero ? 700L * pairs : 700L * pairs * 2;
             long credits = addsUpToZero ? 700L * pairs : 0L;
-            assertThat(pendingDeltas(account)).as("the account's lines wait as deltas").isEqualTo(pairs * 2L);
+            assertThat(pendingDeltas(account))
+                    .as("the account's lines wait as deltas")
+                    .isEqualTo(pairs * 2L);
             List<Api.Reply> raced = Concurrency.round("the folder against the closing of an account", 4, 4, number -> {
                 if (number == 0) {
-                    return Concurrency.noServerError(api.post("/api/v1/accounts/" + account + "/close", null),
-                            "the closing");
+                    return Concurrency.noServerError(
+                            api.post("/api/v1/accounts/" + account + "/close", null), "the closing");
                 }
                 Jobs.foldBalances();
                 return null;
             });
             Api.Reply closing = raced.getFirst();
             if (addsUpToZero) {
-                assertThat(closing.status()).as("lines that add up to zero → " + closing.text()).isEqualTo(200);
+                assertThat(closing.status())
+                        .as("lines that add up to zero → " + closing.text())
+                        .isEqualTo(200);
             } else {
-                assertThat(closing.status()).as("lines with a balance → " + closing.text()).isEqualTo(409);
+                assertThat(closing.status())
+                        .as("lines with a balance → " + closing.text())
+                        .isEqualTo(409);
                 assertThat(closing.problem()).isEqualTo("account-has-balance");
-                assertThat(closing.number("/balance")).as("the balance the closing read").isEqualTo(debits - credits);
+                assertThat(closing.number("/balance"))
+                        .as("the balance the closing read")
+                        .isEqualTo(debits - credits);
             }
             Jobs.foldBalances();
             assertThat(pendingDeltas(account)).as("deltas left after folding").isZero();
-            assertThat(foldedTotals(account)).as("debits and credits folded once").containsExactly(debits, credits);
+            assertThat(foldedTotals(account))
+                    .as("debits and credits folded once")
+                    .containsExactly(debits, credits);
             Api.Reply now = api.get("/api/v1/accounts/" + account).expect(200);
             assertThat(now.string("/status")).isEqualTo(addsUpToZero ? "closed" : "active");
             assertThat(now.number("/balance/balance")).isEqualTo(debits - credits);
@@ -189,19 +215,26 @@ class MoreRacesConcurrencyTest {
         for (int round = 1; round <= Concurrency.rounds(); round++) {
             // Holds other tests left past their expiry go first, so that both jobs meet on this organization's.
             Jobs.expireHolds();
-            Concurrency.round("holds placed to expire", 8, holds,
+            Concurrency.round(
+                    "holds placed to expire",
+                    8,
+                    holds,
                     number -> place(api, wallets.get(number % wallets.size()), 1_000L + number, 60));
             TestApplication.CLOCK.advance(Duration.ofSeconds(61));
             Concurrency.round("two expiry jobs at once", 2, 2, number -> {
                 Jobs.expireHolds();
                 return null;
             });
-            assertThat(holdsNotExpiredOnce(organization.id)).as("holds not expired, or expired more than once")
+            assertThat(holdsNotExpiredOnce(organization.id))
+                    .as("holds not expired, or expired more than once")
                     .isZero();
             for (TestOrg.Wallet wallet : wallets) {
                 Api.Reply now = walletNow(api, wallet);
-                assertThat(now.number("/account/balance/held")).as("what a wallet still holds").isZero();
-                assertThat(now.number("/account/balance/balance")).as("an expiry moves no money")
+                assertThat(now.number("/account/balance/held"))
+                        .as("what a wallet still holds")
+                        .isZero();
+                assertThat(now.number("/account/balance/balance"))
+                        .as("an expiry moves no money")
                         .isEqualTo(10_000_000L);
             }
             Invariants.hold(organization.id);
@@ -225,43 +258,61 @@ class MoreRacesConcurrencyTest {
             TestOrg.Wallet wallet = organization.wallet("customer");
             organization.fund(wallet, 8_000);
             Map<String, Object> emptying = TestOrg.entryBody("The wallet emptied", wallet.accountId(), bank, 8_000);
-            List<Api.Reply> raced = Concurrency.round("a hold placed while its wallet closes", 3, 3,
-                    number -> Concurrency.noServerError(switch (number) {
-                        case 0 -> api.post("/api/v1/wallets/" + wallet.id() + "/close", null);
-                        case 1 -> api.post("/api/v1/holds", holdBody(wallet, 8_000, 3_600), Keys.fresh());
-                        default -> api.post("/api/v1/entries", emptying, Keys.fresh());
-                    }, "operation " + number + " of the race"));
+            List<Api.Reply> raced = Concurrency.round(
+                    "a hold placed while its wallet closes",
+                    3,
+                    3,
+                    number -> Concurrency.noServerError(
+                            switch (number) {
+                                case 0 -> api.post("/api/v1/wallets/" + wallet.id() + "/close", null);
+                                case 1 -> api.post("/api/v1/holds", holdBody(wallet, 8_000, 3_600), Keys.fresh());
+                                default -> api.post("/api/v1/entries", emptying, Keys.fresh());
+                            },
+                            "operation " + number + " of the race"));
             Api.Reply closing = raced.get(0);
             Api.Reply hold = raced.get(1);
             Api.Reply entry = raced.get(2);
             Api.Reply now = walletNow(api, wallet);
-            assertThat(hold.status() == 201 && entry.status() == 201).as("the wallet's money served both").isFalse();
+            assertThat(hold.status() == 201 && entry.status() == 201)
+                    .as("the wallet's money served both")
+                    .isFalse();
             if (closing.status() == 200) {
-                assertThat(entry.status()).as("the entry before the closing → " + entry.text()).isEqualTo(201);
+                assertThat(entry.status())
+                        .as("the entry before the closing → " + entry.text())
+                        .isEqualTo(201);
                 assertThat(hold.status()).as("the hold → " + hold.text()).isEqualTo(422);
                 assertThat(hold.problem()).isIn("insufficient-available-funds", "account-takes-no-holds");
                 assertThat(now.string("/status")).isEqualTo("closed");
                 assertThat(now.number("/account/balance/balance")).isZero();
             } else {
-                assertThat(closing.status()).as("the closing of a wallet with money → " + closing.text())
+                assertThat(closing.status())
+                        .as("the closing of a wallet with money → " + closing.text())
                         .isEqualTo(409);
                 assertThat(closing.problem()).isEqualTo("account-has-balance");
                 assertThat(now.string("/status")).isEqualTo("active");
                 if (hold.status() == 201) {
-                    assertThat(entry.status()).as("the entry against held money → " + entry.text()).isEqualTo(422);
+                    assertThat(entry.status())
+                            .as("the entry against held money → " + entry.text())
+                            .isEqualTo(422);
                     assertThat(entry.problem()).isEqualTo("insufficient-funds");
                     assertThat(now.number("/account/balance/balance")).isEqualTo(8_000);
                     assertThat(now.number("/account/balance/held")).isEqualTo(8_000);
                 } else {
-                    assertThat(hold.status()).as("the hold after the entry → " + hold.text()).isEqualTo(422);
+                    assertThat(hold.status())
+                            .as("the hold after the entry → " + hold.text())
+                            .isEqualTo(422);
                     assertThat(hold.problem()).isEqualTo("insufficient-available-funds");
                     assertThat(entry.status()).as("the entry → " + entry.text()).isEqualTo(201);
                     assertThat(now.number("/account/balance/balance")).isZero();
                 }
             }
             if (hold.status() != 201) {
-                assertThat(now.number("/account/balance/held")).as("what a refused hold left held").isZero();
-                assertThat(activeHolds(wallet.accountId())).as("holds a refused hold left").isZero();
+                assertThat(now.number("/account/balance/held"))
+                        .as("what a refused hold left held")
+                        .isZero();
+                assertThat(activeHolds(wallet.accountId()))
+                        .as("holds a refused hold left")
+                        .isZero();
             }
             Invariants.hold(organization.id);
         }
@@ -284,34 +335,50 @@ class MoreRacesConcurrencyTest {
             TestOrg.Wallet destination = organization.wallet("merchant");
             long before = walletBalance(api, payer);
             UUID hold = place(api, payer, 6_000, 3_600);
-            Map<String, Object> capture = Map.of("amount", 6_000, "destinations",
+            Map<String, Object> capture = Map.of(
+                    "amount",
+                    6_000,
+                    "destinations",
                     List.of(Map.of("accountId", destination.accountId(), "amount", 6_000)));
-            List<Api.Reply> raced = Concurrency.round("a capture into a wallet being closed", 2, 2,
-                    number -> Concurrency.noServerError(number == 0
-                            ? api.post("/api/v1/wallets/" + destination.id() + "/close", null)
-                            : api.post("/api/v1/holds/" + hold + "/capture", capture, Keys.fresh()),
+            List<Api.Reply> raced = Concurrency.round(
+                    "a capture into a wallet being closed",
+                    2,
+                    2,
+                    number -> Concurrency.noServerError(
+                            number == 0
+                                    ? api.post("/api/v1/wallets/" + destination.id() + "/close", null)
+                                    : api.post("/api/v1/holds/" + hold + "/capture", capture, Keys.fresh()),
                             number == 0 ? "the closing" : "the capture"));
             Api.Reply closing = raced.get(0);
             Api.Reply captured = raced.get(1);
             Api.Reply now = walletNow(api, destination);
             if (closing.status() == 200) {
-                assertThat(captured.status()).as("the capture into a closed wallet → " + captured.text())
+                assertThat(captured.status())
+                        .as("the capture into a closed wallet → " + captured.text())
                         .isEqualTo(422);
                 assertThat(captured.problem()).isEqualTo("account-closed");
-                assertThat(holdStatus(api, hold)).as("the hold the refused capture left").isEqualTo("active");
+                assertThat(holdStatus(api, hold))
+                        .as("the hold the refused capture left")
+                        .isEqualTo("active");
                 assertThat(entries("hold_capture", hold)).isZero();
                 assertThat(now.string("/status")).isEqualTo("closed");
                 assertThat(now.number("/account/balance/balance")).isZero();
                 assertThat(walletBalance(api, payer)).as("the payer, untouched").isEqualTo(before);
                 api.post("/api/v1/holds/" + hold + "/release", null).expect(200);
             } else {
-                assertThat(closing.status()).as("the closing after the capture → " + closing.text()).isEqualTo(409);
+                assertThat(closing.status())
+                        .as("the closing after the capture → " + closing.text())
+                        .isEqualTo(409);
                 assertThat(closing.problem()).isEqualTo("account-has-balance");
-                assertThat(captured.status()).as("the capture → " + captured.text()).isEqualTo(200);
+                assertThat(captured.status())
+                        .as("the capture → " + captured.text())
+                        .isEqualTo(200);
                 assertThat(holdStatus(api, hold)).isEqualTo("captured");
                 assertThat(entries("hold_capture", hold)).isEqualTo(1);
                 assertThat(now.number("/account/balance/balance")).isEqualTo(6_000);
-                assertThat(walletBalance(api, payer)).as("the payer, after the capture").isEqualTo(before - 6_000);
+                assertThat(walletBalance(api, payer))
+                        .as("the payer, after the capture")
+                        .isEqualTo(before - 6_000);
             }
             assertThat(walletHeld(api, payer)).as("what the payer still holds").isZero();
             Invariants.hold(organization.id);
@@ -334,18 +401,19 @@ class MoreRacesConcurrencyTest {
         for (int round = 1; round <= Concurrency.rounds(); round++) {
             Jobs.expireHolds();
             UUID hold = place(api, wallet, 7_000, 60);
-            Instant expiry = Instant.parse(api.get("/api/v1/holds/" + hold).expect(200).string("/expiresAt"));
+            Instant expiry =
+                    Instant.parse(api.get("/api/v1/holds/" + hold).expect(200).string("/expiresAt"));
             List<Api.Reply> raced;
             TestApplication.CLOCK.freezeAt(expiry);
             try {
-                raced = Concurrency.round("a release against the expiry job at its instant", threads, threads,
-                        number -> {
+                raced = Concurrency.round(
+                        "a release against the expiry job at its instant", threads, threads, number -> {
                             if (number % 2 == 1) {
                                 Jobs.expireHolds();
                                 return null;
                             }
-                            return Concurrency.noServerError(api.post("/api/v1/holds/" + hold + "/release", null),
-                                    "a release");
+                            return Concurrency.noServerError(
+                                    api.post("/api/v1/holds/" + hold + "/release", null), "a release");
                         });
             } finally {
                 TestApplication.CLOCK.resume();
@@ -355,17 +423,25 @@ class MoreRacesConcurrencyTest {
             for (int number = 0; number < raced.size(); number += 2) {
                 Api.Reply release = raced.get(number);
                 if (ended.equals("released")) {
-                    assertThat(release.status()).as("a release of a hold that ended released → " + release.text())
+                    assertThat(release.status())
+                            .as("a release of a hold that ended released → " + release.text())
                             .isEqualTo(200);
                 } else {
-                    assertThat(release.status()).as("a release of a hold the job expired → " + release.text())
+                    assertThat(release.status())
+                            .as("a release of a hold the job expired → " + release.text())
                             .isEqualTo(409);
                     assertThat(release.problem()).isEqualTo("hold-not-active");
                 }
             }
-            assertThat(resolutionEvents(organization.id, hold)).as("events that ended the hold").isEqualTo(1);
-            assertThat(walletBalance(api, wallet)).as("an ended hold moves no money").isEqualTo(10_000_000L);
-            assertThat(walletHeld(api, wallet)).as("what it held came back once").isZero();
+            assertThat(resolutionEvents(organization.id, hold))
+                    .as("events that ended the hold")
+                    .isEqualTo(1);
+            assertThat(walletBalance(api, wallet))
+                    .as("an ended hold moves no money")
+                    .isEqualTo(10_000_000L);
+            assertThat(walletHeld(api, wallet))
+                    .as("what it held came back once")
+                    .isZero();
             Invariants.hold(organization.id);
         }
     }
@@ -392,14 +468,17 @@ class MoreRacesConcurrencyTest {
             String requestKey = Keys.fresh();
             rail.nextKeys(participant, TestRail.Script.LOST_ANSWER, TestRail.Script.NO_ANSWER);
             Api.Reply first = api.post(path, body, requestKey);
-            assertThat(first.status()).as("a registration the rail left unanswered → " + first.text()).isEqualTo(503);
+            assertThat(first.status())
+                    .as("a registration the rail left unanswered → " + first.text())
+                    .isEqualTo(503);
             assertThat(first.problem()).isEqualTo("rail-unavailable");
             UUID halfDone = pendingKey(organization.id, value);
-            assertThat(rail.resolve(KeyType.MOBILE, value)).as("the rail registered it, and its answer was lost")
+            assertThat(rail.resolve(KeyType.MOBILE, value))
+                    .as("the rail registered it, and its answer was lost")
                     .isPresent();
             TestApplication.CLOCK.advance(KEY_WAIT);
-            List<Api.Reply> raced = Concurrency.round("a key registration retried while the janitor settles it", 4, 4,
-                    number -> {
+            List<Api.Reply> raced =
+                    Concurrency.round("a key registration retried while the janitor settles it", 4, 4, number -> {
                         if (number == 0) {
                             Jobs.settleUnfinishedKeys();
                             return null;
@@ -418,7 +497,9 @@ class MoreRacesConcurrencyTest {
                     assertThat(retry.problem()).isEqualTo("key-registration-in-progress");
                 }
             }
-            Set<UUID> answered = retries.stream().filter(reply -> reply.status() == 201).map(Api.Reply::id)
+            Set<UUID> answered = retries.stream()
+                    .filter(reply -> reply.status() == 201)
+                    .map(Api.Reply::id)
                     .collect(Collectors.toSet());
             List<UUID> active = activeKeys(organization.id, value);
             assertThat(active).as("active keys of the value").hasSizeLessThanOrEqualTo(1);
@@ -427,7 +508,8 @@ class MoreRacesConcurrencyTest {
             if (active.isEmpty()) {
                 assertThat(listed).as("a key in neither place").isEmpty();
             } else {
-                assertThat(listed.map(TestRail.DirectoryEntry::participantId)).as("a key in both places")
+                assertThat(listed.map(TestRail.DirectoryEntry::participantId))
+                        .as("a key in both places")
                         .contains(participant);
             }
             Invariants.hold(organization.id);
@@ -448,23 +530,39 @@ class MoreRacesConcurrencyTest {
         TestRail rail = TestApplication.bean(TestRail.class);
         for (int round = 1; round <= Concurrency.rounds(); round++) {
             String value = mobileValue();
-            List<Api.Reply> raced = Concurrency.round("two organizations registering one key at once", 2, 2,
-                    number -> Concurrency.noServerError(organizations.get(number).api().post("/api/v1/wallets/"
-                            + wallets.get(number).id() + "/payment-keys", Map.of("type", "mobile", "value", value),
-                            Keys.fresh()), "a registration"));
-            assertThat(raced.stream().filter(reply -> reply.status() == 201).count()).as("registrations that won")
+            List<Api.Reply> raced = Concurrency.round(
+                    "two organizations registering one key at once",
+                    2,
+                    2,
+                    number -> Concurrency.noServerError(
+                            organizations
+                                    .get(number)
+                                    .api()
+                                    .post(
+                                            "/api/v1/wallets/"
+                                                    + wallets.get(number).id() + "/payment-keys",
+                                            Map.of("type", "mobile", "value", value),
+                                            Keys.fresh()),
+                            "a registration"));
+            assertThat(raced.stream().filter(reply -> reply.status() == 201).count())
+                    .as("registrations that won")
                     .isEqualTo(1);
             int winner = raced.get(0).status() == 201 ? 0 : 1;
             Api.Reply lost = raced.get(1 - winner);
-            assertThat(lost.status()).as("the other registration → " + lost.text()).isEqualTo(409);
+            assertThat(lost.status())
+                    .as("the other registration → " + lost.text())
+                    .isEqualTo(409);
             assertThat(lost.problem()).isEqualTo("key-already-registered");
             assertThat(raced.get(winner).string("/status")).isEqualTo("active");
-            assertThat(keyStatuses(organizations.get(winner).id, value)).as("the winner's key")
+            assertThat(keyStatuses(organizations.get(winner).id, value))
+                    .as("the winner's key")
                     .containsExactly("active");
-            assertThat(keyStatuses(organizations.get(1 - winner).id, value)).as("the other's key")
+            assertThat(keyStatuses(organizations.get(1 - winner).id, value))
+                    .as("the other's key")
                     .containsExactly("refused");
             assertThat(rail.resolve(KeyType.MOBILE, value).map(TestRail.DirectoryEntry::participantId))
-                    .as("the directory's owner of the key").contains(rail.participantOf(organizations.get(winner).id));
+                    .as("the directory's owner of the key")
+                    .contains(rail.participantOf(organizations.get(winner).id));
             Invariants.hold(first.id, second.id);
         }
     }
@@ -486,31 +584,40 @@ class MoreRacesConcurrencyTest {
             String key = Scenario.mobileKey(api, wallet);
             long amount = 20_000L + round;
             TestRailDesk.Transfer transfer = TestRailDesk.order(KeyType.MOBILE, key, amount);
-            assertThat(TestRailDesk.decision(TestRailDesk.deliver(transfer).expect(200))).isEqualTo("ACCP");
+            assertThat(TestRailDesk.decision(TestRailDesk.deliver(transfer).expect(200)))
+                    .isEqualTo("ACCP");
             TestRailDesk.settleSilently(transfer);
             TestApplication.CLOCK.advance(CONFIRMATION_WAIT);
             UUID payment = paymentOf(organization.id, transfer);
-            List<Api.Reply> raced = Concurrency.round("a wallet closed while the worker applies its payment", 2, 2,
-                    number -> {
+            List<Api.Reply> raced =
+                    Concurrency.round("a wallet closed while the worker applies its payment", 2, 2, number -> {
                         if (number == 0) {
                             Jobs.resolveAwaitingPayments();
                             return null;
                         }
-                        return Concurrency.noServerError(api.post("/api/v1/wallets/" + wallet.id() + "/close", null),
-                                "the closing");
+                        return Concurrency.noServerError(
+                                api.post("/api/v1/wallets/" + wallet.id() + "/close", null), "the closing");
                     });
             // An answer the ledger refused because the wallet closed in between is applied again by the next run.
             Jobs.resolveAwaitingPayments();
             Api.Reply closing = raced.get(1);
             Api.Reply now = walletNow(api, wallet);
-            assertThat(entries("incoming_payment", payment)).as("entries of the payment").isEqualTo(1);
+            assertThat(entries("incoming_payment", payment))
+                    .as("entries of the payment")
+                    .isEqualTo(1);
             if (closing.status() == 200) {
-                assertThat(paymentStatus(payment)).as("a payment for a closed wallet").isEqualTo("unapplied");
-                assertThat(credited("incoming_payment", payment)).as("where its money waits").isEqualTo(toReturn);
+                assertThat(paymentStatus(payment))
+                        .as("a payment for a closed wallet")
+                        .isEqualTo("unapplied");
+                assertThat(credited("incoming_payment", payment))
+                        .as("where its money waits")
+                        .isEqualTo(toReturn);
                 assertThat(now.string("/status")).isEqualTo("closed");
                 assertThat(now.number("/account/balance/balance")).isZero();
             } else {
-                assertThat(closing.status()).as("the closing after the credit → " + closing.text()).isEqualTo(409);
+                assertThat(closing.status())
+                        .as("the closing after the credit → " + closing.text())
+                        .isEqualTo(409);
                 assertThat(closing.problem()).isEqualTo("account-has-balance");
                 assertThat(paymentStatus(payment)).isEqualTo("completed");
                 assertThat(credited("incoming_payment", payment)).isEqualTo(wallet.accountId());
@@ -536,17 +643,23 @@ class MoreRacesConcurrencyTest {
         for (int round = 1; round <= Concurrency.rounds() * 2; round++) {
             UUID payment = Scenario.pay(api, key, 30_000L + round);
             AtomicBoolean answered = new AtomicBoolean();
-            List<Api.Reply> raced = Concurrency.round("a return resolved by its request and by the worker", 2, 2,
-                    number -> {
+            List<Api.Reply> raced =
+                    Concurrency.round("a return resolved by its request and by the worker", 2, 2, number -> {
                         if (number == 0) {
                             try {
-                                return Concurrency.noServerError(api.post("/api/v1/payments/" + payment + "/return",
-                                        Map.of("reason", "requested_by_holder"), Keys.fresh()), "the return");
+                                return Concurrency.noServerError(
+                                        api.post(
+                                                "/api/v1/payments/" + payment + "/return",
+                                                Map.of("reason", "requested_by_holder"),
+                                                Keys.fresh()),
+                                        "the return");
                             } finally {
                                 answered.set(true);
                             }
                         }
-                        Await.until("the return written pending, or answered", Duration.ofSeconds(60),
+                        Await.until(
+                                "the return written pending, or answered",
+                                Duration.ofSeconds(60),
                                 () -> answered.get() || returns(payment, "pending") > 0);
                         if (!answered.get()) {
                             // Past the worker's wait for the rail's answer, the pending return is the worker's too.
@@ -555,11 +668,15 @@ class MoreRacesConcurrencyTest {
                         }
                         return null;
                     });
-            assertThat(raced.getFirst().status()).as("the return → " + raced.getFirst().text()).isEqualTo(200);
+            assertThat(raced.getFirst().status())
+                    .as("the return → " + raced.getFirst().text())
+                    .isEqualTo(200);
             assertThat(paymentStatus(payment)).isEqualTo("returned");
             assertThat(returns(payment, "completed")).as("returns completed").isEqualTo(1);
             assertThat(returns(payment, "pending")).as("returns left pending").isZero();
-            assertThat(returnCaptures(payment)).as("entries that took the money back to the rail").isEqualTo(1);
+            assertThat(returnCaptures(payment))
+                    .as("entries that took the money back to the rail")
+                    .isEqualTo(1);
             assertThat(walletBalance(api, wallet)).isZero();
             assertThat(walletHeld(api, wallet)).isZero();
             Invariants.hold(organization.id);
@@ -585,23 +702,41 @@ class MoreRacesConcurrencyTest {
         for (int round = 1; round <= Concurrency.rounds(); round++) {
             UUID payment = Scenario.pay(api, key, 40_000L + round);
             UUID schedule = releaseHold(payment);
-            assertThat(holdStatus(api, schedule)).as("the release schedule keeps the net apart").isEqualTo("active");
-            List<Api.Reply> raced = Concurrency.round("returns at once of a payment its schedule keeps apart",
-                    returning, returning, number -> Concurrency.noServerError(api.post("/api/v1/payments/" + payment
-                            + "/return", Map.of("reason", "requested_by_holder"), Keys.fresh()), "a return"));
-            assertThat(raced.stream().filter(reply -> reply.status() == 200).count()).as("returns that won")
+            assertThat(holdStatus(api, schedule))
+                    .as("the release schedule keeps the net apart")
+                    .isEqualTo("active");
+            List<Api.Reply> raced = Concurrency.round(
+                    "returns at once of a payment its schedule keeps apart",
+                    returning,
+                    returning,
+                    number -> Concurrency.noServerError(
+                            api.post(
+                                    "/api/v1/payments/" + payment + "/return",
+                                    Map.of("reason", "requested_by_holder"),
+                                    Keys.fresh()),
+                            "a return"));
+            assertThat(raced.stream().filter(reply -> reply.status() == 200).count())
+                    .as("returns that won")
                     .isEqualTo(1);
             for (Api.Reply reply : raced) {
                 if (reply.status() != 200) {
-                    assertThat(reply.status()).as("a return that lost → " + reply.text()).isEqualTo(409);
+                    assertThat(reply.status())
+                            .as("a return that lost → " + reply.text())
+                            .isEqualTo(409);
                     assertThat(reply.problem()).isIn("payment-return-in-progress", "payment-already-returned");
                 }
             }
             assertThat(paymentStatus(payment)).isEqualTo("returned");
-            assertThat(holdStatus(api, schedule)).as("the schedule's hold, let go").isEqualTo("released");
-            assertThat(resolutionEvents(organization.id, schedule)).as("events that ended it").isEqualTo(1);
+            assertThat(holdStatus(api, schedule))
+                    .as("the schedule's hold, let go")
+                    .isEqualTo("released");
+            assertThat(resolutionEvents(organization.id, schedule))
+                    .as("events that ended it")
+                    .isEqualTo(1);
             assertThat(returns(payment, "completed")).as("returns completed").isEqualTo(1);
-            assertThat(returnCaptures(payment)).as("entries that took the money back to the rail").isEqualTo(1);
+            assertThat(returnCaptures(payment))
+                    .as("entries that took the money back to the rail")
+                    .isEqualTo(1);
             assertThat(walletBalance(api, merchant)).isZero();
             assertThat(walletHeld(api, merchant)).isZero();
             Invariants.hold(organization.id);
@@ -625,7 +760,8 @@ class MoreRacesConcurrencyTest {
         for (int round = 1; round <= Concurrency.rounds() * 2; round++) {
             UUID payment = Scenario.pay(api, key, 45_000L + round);
             UUID schedule = releaseHold(payment);
-            Instant expiry = Instant.parse(api.get("/api/v1/holds/" + schedule).expect(200).string("/expiresAt"));
+            Instant expiry = Instant.parse(
+                    api.get("/api/v1/holds/" + schedule).expect(200).string("/expiresAt"));
             Jobs.expireHolds();
             List<Api.Reply> raced;
             TestApplication.CLOCK.freezeAt(expiry);
@@ -635,18 +771,28 @@ class MoreRacesConcurrencyTest {
                         Jobs.expireHolds();
                         return null;
                     }
-                    return Concurrency.noServerError(api.post("/api/v1/payments/" + payment + "/return",
-                            Map.of("reason", "requested_by_holder"), Keys.fresh()), "the return");
+                    return Concurrency.noServerError(
+                            api.post(
+                                    "/api/v1/payments/" + payment + "/return",
+                                    Map.of("reason", "requested_by_holder"),
+                                    Keys.fresh()),
+                            "the return");
                 });
             } finally {
                 TestApplication.CLOCK.resume();
             }
-            assertThat(raced.get(1).status()).as("the return → " + raced.get(1).text()).isEqualTo(200);
+            assertThat(raced.get(1).status())
+                    .as("the return → " + raced.get(1).text())
+                    .isEqualTo(200);
             assertThat(paymentStatus(payment)).isEqualTo("returned");
             assertThat(holdStatus(api, schedule)).as("the schedule's hold").isIn("released", "expired");
-            assertThat(resolutionEvents(organization.id, schedule)).as("events that ended it").isEqualTo(1);
+            assertThat(resolutionEvents(organization.id, schedule))
+                    .as("events that ended it")
+                    .isEqualTo(1);
             assertThat(returns(payment, "completed")).as("returns completed").isEqualTo(1);
-            assertThat(returnCaptures(payment)).as("entries that took the money back to the rail").isEqualTo(1);
+            assertThat(returnCaptures(payment))
+                    .as("entries that took the money back to the rail")
+                    .isEqualTo(1);
             assertThat(walletBalance(api, merchant)).isZero();
             assertThat(walletHeld(api, merchant)).isZero();
             Invariants.hold(organization.id);
@@ -671,7 +817,8 @@ class MoreRacesConcurrencyTest {
             List<TestRailDesk.Transfer> transfers = new ArrayList<>();
             for (int index = 0; index < payments; index++) {
                 TestRailDesk.Transfer transfer = TestRailDesk.order(KeyType.MOBILE, key, 100_000L + index);
-                assertThat(TestRailDesk.decision(TestRailDesk.deliver(transfer).expect(200))).isEqualTo("ACCP");
+                assertThat(TestRailDesk.decision(TestRailDesk.deliver(transfer).expect(200)))
+                        .isEqualTo("ACCP");
                 TestRailDesk.settleSilently(transfer);
                 transfers.add(transfer);
             }
@@ -679,18 +826,24 @@ class MoreRacesConcurrencyTest {
             int rate = 1_000 + 250 * round;
             Concurrency.round("payments credited by the worker while the fee changes", 3, 3, number -> {
                 if (number == 1) {
-                    return Concurrency.noServerError(api.post("/api/v1/pricing/fee", fee(rate), Keys.fresh()),
-                            "the change").expect(201);
+                    return Concurrency.noServerError(
+                                    api.post("/api/v1/pricing/fee", fee(rate), Keys.fresh()), "the change")
+                            .expect(201);
                 }
                 Jobs.resolveAwaitingPayments();
                 return null;
             });
             for (TestRailDesk.Transfer transfer : transfers) {
                 UUID payment = paymentOf(organization.id, transfer);
-                assertThat(paymentStatus(payment)).as("payment of " + transfer.transactionId()).isEqualTo("completed");
-                assertThat(entries("incoming_payment", payment)).as("entries of " + payment).isEqualTo(1);
+                assertThat(paymentStatus(payment))
+                        .as("payment of " + transfer.transactionId())
+                        .isEqualTo("completed");
+                assertThat(entries("incoming_payment", payment))
+                        .as("entries of " + payment)
+                        .isEqualTo(1);
             }
-            assertThat(wrongFeeVersions(organization.id)).as("payments charged a version not in force when credited")
+            assertThat(wrongFeeVersions(organization.id))
+                    .as("payments charged a version not in force when credited")
                     .isEmpty();
             Invariants.hold(organization.id);
         }
@@ -717,20 +870,36 @@ class MoreRacesConcurrencyTest {
             UUID tariff = feeTariff(payment);
             assertThat(charged).as("what the payment was charged").isPositive();
             int rate = 1_500 + 100 * round;
-            List<Api.Reply> raced = Concurrency.round("a fee changed while a return undoes the charges", 2, 2,
-                    number -> Concurrency.noServerError(number == 0
-                            ? api.post("/api/v1/payments/" + payment + "/return",
-                                    Map.of("reason", "requested_by_holder"), Keys.fresh())
-                            : api.post("/api/v1/pricing/fee", fee(rate), Keys.fresh()),
+            List<Api.Reply> raced = Concurrency.round(
+                    "a fee changed while a return undoes the charges",
+                    2,
+                    2,
+                    number -> Concurrency.noServerError(
+                            number == 0
+                                    ? api.post(
+                                            "/api/v1/payments/" + payment + "/return",
+                                            Map.of("reason", "requested_by_holder"),
+                                            Keys.fresh())
+                                    : api.post("/api/v1/pricing/fee", fee(rate), Keys.fresh()),
                             number == 0 ? "the return" : "the change"));
-            assertThat(raced.get(0).status()).as("the return → " + raced.get(0).text()).isEqualTo(200);
-            assertThat(raced.get(1).status()).as("the change → " + raced.get(1).text()).isEqualTo(201);
+            assertThat(raced.get(0).status())
+                    .as("the return → " + raced.get(0).text())
+                    .isEqualTo(200);
+            assertThat(raced.get(1).status())
+                    .as("the change → " + raced.get(1).text())
+                    .isEqualTo(201);
             assertThat(paymentStatus(payment)).isEqualTo("returned");
-            assertThat(charged(payment)).as("what the payment was charged, never changed").isEqualTo(charged);
+            assertThat(charged(payment))
+                    .as("what the payment was charged, never changed")
+                    .isEqualTo(charged);
             assertThat(feeTariff(payment)).as("the version it was charged with").isEqualTo(tariff);
             assertThat(chargesUndone(payment)).as("its charges undone").isTrue();
-            assertThat(chargesGivenBack(payment)).as("what the return gives back of the charges").isEqualTo(charged);
-            assertThat(walletBalance(api, merchant)).as("the merchant after the return").isEqualTo(before);
+            assertThat(chargesGivenBack(payment))
+                    .as("what the return gives back of the charges")
+                    .isEqualTo(charged);
+            assertThat(walletBalance(api, merchant))
+                    .as("the merchant after the return")
+                    .isEqualTo(before);
             assertThat(walletHeld(api, merchant)).isZero();
             Invariants.hold(organization.id);
         }
@@ -759,7 +928,8 @@ class MoreRacesConcurrencyTest {
             long before = walletBalance(api, payable.wallet());
             api.post("/api/v1/payouts/batches", null).expect(201);
             Jobs.exchangeWithTheBank();
-            String batch = uploadOf(bank, participant, payouts.getFirst()).file().messageId();
+            String batch =
+                    uploadOf(bank, participant, payouts.getFirst()).file().messageId();
             Map<String, String> rejected = Map.of(endToEnd(payouts.get(0)), "AC01", endToEnd(payouts.get(1)), "AC04");
             bank.report(batch, rejected);
             // What the bank publishes when it is asked about the batch: the same answers, in a file of their own.
@@ -774,14 +944,17 @@ class MoreRacesConcurrencyTest {
                 UUID payout = payouts.get(index);
                 boolean refused = index < 2;
                 assertThat(payoutStatus(payout)).as("payout " + index).isEqualTo(refused ? "rejected" : "paid");
-                assertThat(entries("payout_settlement", payout)).as("settlements of payout " + index)
+                assertThat(entries("payout_settlement", payout))
+                        .as("settlements of payout " + index)
                         .isEqualTo(refused ? 0 : 1);
-                assertThat(entries("payout_rejection", payout)).as("rejections of payout " + index)
+                assertThat(entries("payout_rejection", payout))
+                        .as("rejections of payout " + index)
                         .isEqualTo(refused ? 1 : 0);
                 givenBack += refused ? 150_000L + index : 0;
             }
             assertThat(batchStatus(payouts.getFirst())).as("the batch").isEqualTo("answered");
-            assertThat(walletBalance(api, payable.wallet())).as("what the rejections gave back")
+            assertThat(walletBalance(api, payable.wallet()))
+                    .as("what the rejections gave back")
                     .isEqualTo(before + givenBack);
             Invariants.hold(organization.id);
         }
@@ -810,13 +983,14 @@ class MoreRacesConcurrencyTest {
             long before = walletBalance(api, payable.wallet());
             api.post("/api/v1/payouts/batches", null).expect(201);
             Jobs.exchangeWithTheBank();
-            String batch = uploadOf(bank, participant, payouts.getFirst()).file().messageId();
+            String batch =
+                    uploadOf(bank, participant, payouts.getFirst()).file().messageId();
             List<BankMessages.Returned> returned = new ArrayList<>();
             for (int index = 0; index < 3; index++) {
-                BankMessages.Transaction transaction = bank.transactionOf(participant, payouts.get(index))
-                        .orElseThrow();
-                returned.add(new BankMessages.Returned(transaction.instructionId(), transaction.endToEndId(),
-                        transaction.amount(), "AC04"));
+                BankMessages.Transaction transaction =
+                        bank.transactionOf(participant, payouts.get(index)).orElseThrow();
+                returned.add(new BankMessages.Returned(
+                        transaction.instructionId(), transaction.endToEndId(), transaction.amount(), "AC04"));
             }
             if (round % 2 == 0) {
                 bank.returnPaid(participant, returned);
@@ -835,12 +1009,16 @@ class MoreRacesConcurrencyTest {
                 UUID payout = payouts.get(index);
                 boolean back = index < 3;
                 assertThat(payoutStatus(payout)).as("payout " + index).isEqualTo(back ? "returned" : "paid");
-                assertThat(entries("payout_settlement", payout)).as("settlements of payout " + index).isEqualTo(1);
-                assertThat(entries("payout_return", payout)).as("returns of payout " + index)
+                assertThat(entries("payout_settlement", payout))
+                        .as("settlements of payout " + index)
+                        .isEqualTo(1);
+                assertThat(entries("payout_return", payout))
+                        .as("returns of payout " + index)
                         .isEqualTo(back ? 1 : 0);
                 cameBack += back ? 150_000L + index : 0;
             }
-            assertThat(walletBalance(api, payable.wallet())).as("what came back to the wallet")
+            assertThat(walletBalance(api, payable.wallet()))
+                    .as("what came back to the wallet")
                     .isEqualTo(before + cameBack);
             Invariants.hold(organization.id);
         }
@@ -868,24 +1046,29 @@ class MoreRacesConcurrencyTest {
             UUID payout = payout(api, payable, 150_000L);
             api.post("/api/v1/payouts/batches", null).expect(201);
             Jobs.exchangeWithTheBank();
-            BankMessages.Transaction transaction = bank.transactionOf(participant, payout).orElseThrow();
+            BankMessages.Transaction transaction =
+                    bank.transactionOf(participant, payout).orElseThrow();
             String batch = uploadOf(bank, participant, payout).file().messageId();
             if (rejection) {
                 bank.report(batch, Map.of(transaction.endToEndId(), "AC04"));
             } else {
                 bank.report(batch, Map.of());
                 Jobs.exchangeWithTheBank();
-                assertThat(payoutStatus(payout)).as("the payout before its return").isEqualTo("paid");
-                bank.returnPaid(participant, List.of(new BankMessages.Returned(transaction.instructionId(),
-                        transaction.endToEndId(), transaction.amount(), "AC04")));
+                assertThat(payoutStatus(payout))
+                        .as("the payout before its return")
+                        .isEqualTo("paid");
+                bank.returnPaid(
+                        participant,
+                        List.of(new BankMessages.Returned(
+                                transaction.instructionId(), transaction.endToEndId(), transaction.amount(), "AC04")));
             }
             List<Api.Reply> raced = Concurrency.round("a wallet closed while its payout is answered", 2, 2, number -> {
                 if (number == 0) {
                     Jobs.exchangeWithTheBank();
                     return null;
                 }
-                return Concurrency.noServerError(api.post("/api/v1/wallets/" + payable.wallet().id() + "/close",
-                        null), "the closing");
+                return Concurrency.noServerError(
+                        api.post("/api/v1/wallets/" + payable.wallet().id() + "/close", null), "the closing");
             });
             // An answer refused because the wallet closed in between is applied again by the next exchange.
             Jobs.exchangeWithTheBank();
@@ -893,14 +1076,19 @@ class MoreRacesConcurrencyTest {
             Api.Reply closing = raced.get(1);
             Api.Reply now = walletNow(api, payable.wallet());
             assertThat(payoutStatus(payout)).isEqualTo(rejection ? "rejected" : "returned");
-            assertThat(entries(kind, payout)).as("entries that gave the payout's money back").isEqualTo(1);
+            assertThat(entries(kind, payout))
+                    .as("entries that gave the payout's money back")
+                    .isEqualTo(1);
             if (closing.status() == 200) {
                 assertThat(creditedTo(payout)).isEqualTo("payouts_to_return");
-                assertThat(credited(kind, payout)).as("where the money went back").isEqualTo(payoutsToReturn);
+                assertThat(credited(kind, payout))
+                        .as("where the money went back")
+                        .isEqualTo(payoutsToReturn);
                 assertThat(now.string("/status")).isEqualTo("closed");
                 assertThat(now.number("/account/balance/balance")).isZero();
             } else {
-                assertThat(closing.status()).as("the closing after the money came back → " + closing.text())
+                assertThat(closing.status())
+                        .as("the closing after the money came back → " + closing.text())
                         .isEqualTo(409);
                 assertThat(closing.problem()).isEqualTo("account-has-balance");
                 assertThat(creditedTo(payout)).isEqualTo("wallet");
@@ -934,21 +1122,30 @@ class MoreRacesConcurrencyTest {
             day.publish();
             reconcile(api);
             UUID difference = openDifference(organization.id, "missing_in_rail");
-            UUID proposal = operator.post("/api/v1/reconciliation/differences/" + difference + "/adjustments",
-                    Map.of("note", "Adjust the line the file left out"), Keys.fresh()).expect(201).id();
+            UUID proposal = operator.post(
+                            "/api/v1/reconciliation/differences/" + difference + "/adjustments",
+                            Map.of("note", "Adjust the line the file left out"),
+                            Keys.fresh())
+                    .expect(201)
+                    .id();
             SettlementDay.of(participant).publish();
             api.post("/api/v1/reconciliation/mailbox/read", null).expect(200);
             TestEvents.publish();
             TestApplication.CLOCK.advance(Duration.ofSeconds(6));
-            List<Api.Reply> raced = Concurrency.round("an approval racing the late line of its difference", 2, 2,
-                    number -> {
+            List<Api.Reply> raced =
+                    Concurrency.round("an approval racing the late line of its difference", 2, 2, number -> {
                         if (number == 0) {
                             Jobs.reconcile();
                             return null;
                         }
-                        return Concurrency.noServerError(organization.owner().post(
-                                "/api/v1/reconciliation/adjustments/" + proposal + "/approve",
-                                Map.of("note", "Approved"), Keys.fresh()), "the approval");
+                        return Concurrency.noServerError(
+                                organization
+                                        .owner()
+                                        .post(
+                                                "/api/v1/reconciliation/adjustments/" + proposal + "/approve",
+                                                Map.of("note", "Approved"),
+                                                Keys.fresh()),
+                                "the approval");
                     });
             TestEvents.publish();
             TestApplication.CLOCK.advance(Duration.ofSeconds(6));
@@ -957,17 +1154,28 @@ class MoreRacesConcurrencyTest {
             Api.Reply approval = raced.get(1);
             if (approval.status() == 200) {
                 assertThat(closedHow(difference)).isEqualTo("adjusted");
-                assertThat(adjustments(difference)).as("adjusting entries of the difference").isEqualTo(1);
-                assertThat(undoing(difference)).as("late differences that undo the adjustment").isEqualTo(1);
+                assertThat(adjustments(difference))
+                        .as("adjusting entries of the difference")
+                        .isEqualTo(1);
+                assertThat(undoing(difference))
+                        .as("late differences that undo the adjustment")
+                        .isEqualTo(1);
             } else {
-                assertThat(approval.status()).as("the approval after the late line → " + approval.text())
+                assertThat(approval.status())
+                        .as("the approval after the late line → " + approval.text())
                         .isEqualTo(409);
                 assertThat(approval.problem()).isIn("adjustment-not-pending", "difference-not-open");
                 assertThat(closedHow(difference)).isEqualTo("late");
-                assertThat(adjustments(difference)).as("no entry for a line that was only late").isZero();
-                assertThat(undoing(difference)).as("late differences that undo nothing").isZero();
+                assertThat(adjustments(difference))
+                        .as("no entry for a line that was only late")
+                        .isZero();
+                assertThat(undoing(difference))
+                        .as("late differences that undo nothing")
+                        .isZero();
             }
-            assertThat(pendingProposals(difference)).as("proposals left pending on the closed difference").isZero();
+            assertThat(pendingProposals(difference))
+                    .as("proposals left pending on the closed difference")
+                    .isZero();
             Invariants.hold(organization.id);
         }
     }
@@ -983,16 +1191,22 @@ class MoreRacesConcurrencyTest {
         int operations = TestRun.scaled(400, 1_600);
         for (int round = 1; round <= Concurrency.rounds(); round++) {
             TestOrg.Person member = organization.memberPerson(Role.ADMIN);
-            Api.Reply created = member.session().in(organization.id).post("/api/v1/organization/tokens",
-                    Map.of("name", "a member's token " + round, "scopes", List.of("entries.view"))).expect(201);
+            Api.Reply created = member.session()
+                    .in(organization.id)
+                    .post(
+                            "/api/v1/organization/tokens",
+                            Map.of("name", "a member's token " + round, "scopes", List.of("entries.view")))
+                    .expect(201);
             Api token = Api.token(created.string("/secret"), organization.id);
             token.get("/api/v1/entries?limit=1").expect(200);
             AtomicBoolean removed = new AtomicBoolean();
             List<String> passedAfter = Collections.synchronizedList(new ArrayList<>());
             Concurrency.round("a member removed while their token works", 16, operations, number -> {
                 if (number == operations / 2) {
-                    Concurrency.noServerError(organization.owner().delete("/api/v1/organization/members/"
-                            + member.userId()), "the removal").expect(204);
+                    Concurrency.noServerError(
+                                    organization.owner().delete("/api/v1/organization/members/" + member.userId()),
+                                    "the removal")
+                            .expect(204);
                     removed.set(true);
                     return null;
                 }
@@ -1003,9 +1217,12 @@ class MoreRacesConcurrencyTest {
                 }
                 return null;
             });
-            assertThat(passedAfter).as("requests that started after the removal was answered and got through")
+            assertThat(passedAfter)
+                    .as("requests that started after the removal was answered and got through")
                     .isEmpty();
-            assertThat(token.get("/api/v1/entries?limit=1").status()).as("the removed member's token").isEqualTo(401);
+            assertThat(token.get("/api/v1/entries?limit=1").status())
+                    .as("the removed member's token")
+                    .isEqualTo(401);
             Invariants.hold(organization.id);
         }
     }
@@ -1029,8 +1246,8 @@ class MoreRacesConcurrencyTest {
             organization.fund(wallet, 10_000L + round);
             TestEvents.publish();
             AtomicBoolean evaluated = new AtomicBoolean();
-            List<List<Api.Reply>> raced = Concurrency.round("evaluations through the API while the worker's job runs",
-                    3, 3, number -> {
+            List<List<Api.Reply>> raced =
+                    Concurrency.round("evaluations through the API while the worker's job runs", 3, 3, number -> {
                         if (number == 0) {
                             try {
                                 job.evaluate();
@@ -1041,27 +1258,32 @@ class MoreRacesConcurrencyTest {
                         }
                         List<Api.Reply> replies = new ArrayList<>();
                         do {
-                            replies.add(Concurrency.noServerError(owner.post("/api/v1/invariants/evaluations", null),
-                                    "an evaluation"));
+                            replies.add(Concurrency.noServerError(
+                                    owner.post("/api/v1/invariants/evaluations", null), "an evaluation"));
                         } while (!evaluated.get() && replies.size() < 20);
                         return replies;
                     });
             List<Api.Reply> replies = raced.stream().flatMap(List::stream).toList();
             assertThat(replies).as("evaluations asked").isNotEmpty();
             for (Api.Reply reply : replies) {
-                assertThat(reply.status()).as("an evaluation asked → " + reply.text()).isIn(200, 202);
+                assertThat(reply.status())
+                        .as("an evaluation asked → " + reply.text())
+                        .isIn(200, 202);
                 if (reply.status() == 200) {
-                    assertThat(reply.number("/failing")).as("rules failing in an evaluation that ran → " + reply.text())
+                    assertThat(reply.number("/failing"))
+                            .as("rules failing in an evaluation that ran → " + reply.text())
                             .isZero();
                 }
             }
-            Api.Reply settled = Await.value("no evaluation of the organization left running", Duration.ofSeconds(60),
-                    () -> {
+            Api.Reply settled =
+                    Await.value("no evaluation of the organization left running", Duration.ofSeconds(60), () -> {
                         Api.Reply read = owner.get("/api/v1/invariants").expect(200);
                         JsonNode running = read.at("/evaluation/runningSince");
                         return running.isNull() || running.isMissingNode() ? read : null;
                     });
-            assertThat(settled.number("/failing")).as("rules failing in the last evaluation → " + settled.text()).isZero();
+            assertThat(settled.number("/failing"))
+                    .as("rules failing in the last evaluation → " + settled.text())
+                    .isZero();
             Invariants.hold(organization.id);
         }
     }
@@ -1077,18 +1299,44 @@ class MoreRacesConcurrencyTest {
 
     /** A new posting account in COP under the group, with no balance constraint: it may go negative. */
     private static UUID customAccount(Api api, UUID group) {
-        String segment = UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase(Locale.ROOT);
-        return api.post("/api/v1/accounts", Map.of("parentId", group, "code", "5000.C" + segment, "name",
-                "Shared costs (synthetic)", "kind", "posting", "currency", "COP"), Keys.fresh()).expect(201).id();
+        String segment =
+                UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase(Locale.ROOT);
+        return api.post(
+                        "/api/v1/accounts",
+                        Map.of(
+                                "parentId",
+                                group,
+                                "code",
+                                "5000.C" + segment,
+                                "name",
+                                "Shared costs (synthetic)",
+                                "kind",
+                                "posting",
+                                "currency",
+                                "COP"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
     }
 
     private static Map<String, Object> holdBody(TestOrg.Wallet wallet, long amount, int seconds) {
-        return Map.of("accountId", wallet.accountId(), "amount", amount, "currency", "COP", "description",
-                "A hold of the races", "expiresIn", seconds);
+        return Map.of(
+                "accountId",
+                wallet.accountId(),
+                "amount",
+                amount,
+                "currency",
+                "COP",
+                "description",
+                "A hold of the races",
+                "expiresIn",
+                seconds);
     }
 
     private static UUID place(Api api, TestOrg.Wallet wallet, long amount, int seconds) {
-        return api.post("/api/v1/holds", holdBody(wallet, amount, seconds), Keys.fresh()).expect(201).id();
+        return api.post("/api/v1/holds", holdBody(wallet, amount, seconds), Keys.fresh())
+                .expect(201)
+                .id();
     }
 
     private static String holdStatus(Api api, UUID hold) {
@@ -1109,27 +1357,40 @@ class MoreRacesConcurrencyTest {
 
     /** A number one query with one parameter answers. */
     private static long longOf(String sql, String name, Object value) {
-        return TestApplication.jdbc().sql(sql).param(name, value).query(Long.class).single();
+        return TestApplication.jdbc()
+                .sql(sql)
+                .param(name, value)
+                .query(Long.class)
+                .single();
     }
 
     /** The entries of that kind that come from that operation. */
     private static long entries(String kind, UUID origin) {
         return TestApplication.jdbc()
                 .sql("SELECT count(*) FROM ledger.entries WHERE kind = :kind AND origin_id = :origin")
-                .param("kind", kind).param("origin", origin).query(Long.class).single();
+                .param("kind", kind)
+                .param("origin", origin)
+                .query(Long.class)
+                .single();
     }
 
     /** The account that the one credit line of the entry of that kind, from that operation, credits. */
     private static UUID credited(String kind, UUID origin) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT l.account_id FROM ledger.entry_lines l JOIN ledger.entries e ON e.id = l.entry_id
                         WHERE e.kind = :kind AND e.origin_id = :origin AND l.side = 'credit'""")
-                .param("kind", kind).param("origin", origin).query(UUID.class).single();
+                .param("kind", kind)
+                .param("origin", origin)
+                .query(UUID.class)
+                .single();
     }
 
     private static long activeHolds(UUID accountId) {
-        return longOf("SELECT count(*) FROM ledger.holds WHERE account_id = :account AND status = 'active'",
-                "account", accountId);
+        return longOf(
+                "SELECT count(*) FROM ledger.holds WHERE account_id = :account AND status = 'active'",
+                "account",
+                accountId);
     }
 
     private static long pendingDeltas(UUID accountId) {
@@ -1138,7 +1399,8 @@ class MoreRacesConcurrencyTest {
 
     /** The debits and credits folded into the account's balance row. */
     private static long[] foldedTotals(UUID accountId) {
-        return TestApplication.jdbc().sql("SELECT debits, credits FROM ledger.balances WHERE account_id = :account")
+        return TestApplication.jdbc()
+                .sql("SELECT debits, credits FROM ledger.balances WHERE account_id = :account")
                 .param("account", accountId)
                 .query((row, number) -> new long[] {row.getLong("debits"), row.getLong("credits")})
                 .single();
@@ -1151,46 +1413,62 @@ class MoreRacesConcurrencyTest {
                 LEFT JOIN (SELECT o.message::jsonb #>> '{data,holdId}' AS hold_id, count(*) AS events
                            FROM common.outbox o WHERE o.organization_id = :org AND o.event_type = 'hold.expired'
                            GROUP BY 1) e ON e.hold_id = h.id::text
-                WHERE h.organization_id = :org AND (h.status <> 'expired' OR coalesce(e.events, 0) <> 1)""",
-                "org", organizationId);
+                WHERE h.organization_id = :org AND (h.status <> 'expired' OR coalesce(e.events, 0) <> 1)""", "org", organizationId);
     }
 
     /** The events that ended the hold: captured, released or expired. */
     private static long resolutionEvents(UUID organizationId, UUID hold) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT count(*) FROM common.outbox WHERE organization_id = :org
                         AND event_type IN ('hold.captured', 'hold.released', 'hold.expired')
                         AND message::jsonb #>> '{data,holdId}' = :hold""")
-                .param("org", organizationId).param("hold", hold.toString()).query(Long.class).single();
+                .param("org", organizationId)
+                .param("hold", hold.toString())
+                .query(Long.class)
+                .single();
     }
 
     private static String paymentStatus(UUID payment) {
-        return TestApplication.jdbc().sql("SELECT status FROM payments.incoming_payments WHERE id = :id")
-                .param("id", payment).query(String.class).single();
+        return TestApplication.jdbc()
+                .sql("SELECT status FROM payments.incoming_payments WHERE id = :id")
+                .param("id", payment)
+                .query(String.class)
+                .single();
     }
 
     /** The ledger's payment of a transfer the rail delivered. */
     private static UUID paymentOf(UUID organizationId, TestRailDesk.Transfer transfer) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT id FROM payments.incoming_payments
                         WHERE organization_id = :org AND rail_transaction_id = :transaction""")
-                .param("org", organizationId).param("transaction", transfer.transactionId()).query(UUID.class)
+                .param("org", organizationId)
+                .param("transaction", transfer.transactionId())
+                .query(UUID.class)
                 .single();
     }
 
     /** The hold with which the payment's release schedule keeps its net apart. */
     private static UUID releaseHold(UUID payment) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT release_hold_id FROM payments.incoming_payments
                         WHERE id = :id AND release_hold_id IS NOT NULL""")
-                .param("id", payment).query(UUID.class).single();
+                .param("id", payment)
+                .query(UUID.class)
+                .single();
     }
 
     private static long returns(UUID payment, String status) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT count(*) FROM payments.payment_returns
                         WHERE payment_id = :payment AND status = :status""")
-                .param("payment", payment).param("status", status).query(Long.class).single();
+                .param("payment", payment)
+                .param("status", status)
+                .query(Long.class)
+                .single();
     }
 
     /** The captures of the holds with which the payment's returns set its net apart. */
@@ -1202,22 +1480,30 @@ class MoreRacesConcurrencyTest {
 
     /** What the payment was charged: its amount minus the net its wallet kept. */
     private static long charged(UUID payment) {
-        return longOf("SELECT amount - net_amount FROM pricing.payment_charges WHERE payment_id = :payment",
-                "payment", payment);
+        return longOf(
+                "SELECT amount - net_amount FROM pricing.payment_charges WHERE payment_id = :payment",
+                "payment",
+                payment);
     }
 
     /** The fee version the payment was charged with. */
     private static UUID feeTariff(UUID payment) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT fee_tariff_id FROM pricing.payment_charge_lines
                         WHERE payment_id = :payment AND concept = 'fee'""")
-                .param("payment", payment).query(UUID.class).single();
+                .param("payment", payment)
+                .query(UUID.class)
+                .single();
     }
 
     private static boolean chargesUndone(UUID payment) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT undone_at IS NOT NULL FROM pricing.payment_charges WHERE payment_id = :payment""")
-                .param("payment", payment).query(Boolean.class).single();
+                .param("payment", payment)
+                .query(Boolean.class)
+                .single();
     }
 
     /** What the return's own entry took out of the charges' accounts: what it gave back of the charges. */
@@ -1225,13 +1511,13 @@ class MoreRacesConcurrencyTest {
         return longOf("""
                 SELECT coalesce(sum(l.amount), 0) FROM ledger.entry_lines l JOIN ledger.entries e ON e.id = l.entry_id
                 JOIN payments.payment_returns r ON r.id = e.origin_id
-                WHERE r.payment_id = :payment AND e.kind = 'payment_return' AND l.side = 'debit'""",
-                "payment", payment);
+                WHERE r.payment_id = :payment AND e.kind = 'payment_return' AND l.side = 'debit'""", "payment", payment);
     }
 
     /** The organization's payments charged a default fee that was not the one in force when they were credited. */
     private static List<String> wrongFeeVersions(UUID organizationId) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT c.payment_id::text FROM pricing.payment_charges c
                         JOIN pricing.payment_charge_lines l ON l.payment_id = c.payment_id AND l.concept = 'fee'
                         JOIN pricing.fee_tariffs t ON t.id = l.fee_tariff_id
@@ -1239,7 +1525,9 @@ class MoreRacesConcurrencyTest {
                             SELECT 1 FROM pricing.fee_tariffs later WHERE later.organization_id = c.organization_id
                             AND later.wallet_id IS NULL AND later.effective_from > t.effective_from
                             AND later.effective_from <= c.credited_at))""")
-                .param("org", organizationId).query(String.class).list();
+                .param("org", organizationId)
+                .query(String.class)
+                .list();
     }
 
     private static Map<String, Object> fee(int rate) {
@@ -1255,21 +1543,38 @@ class MoreRacesConcurrencyTest {
         TestOrg.Wallet wallet = organization.wallet("customer");
         api.put("/api/v1/wallets/" + wallet.id() + "/holder/document", Map.of("type", "cc", "number", document()))
                 .expect(200);
-        UUID destination = api.post("/api/v1/wallets/" + wallet.id() + "/payout-destinations", Map.of("bankCode",
-                "9001", "accountType", "savings", "accountNumber", "1234567890"), Keys.fresh()).expect(201).id();
+        UUID destination = api.post(
+                        "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
+                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
         return new Payable(wallet, destination);
     }
 
     private static UUID payout(Api api, Payable payable, long amount) {
-        return api.post("/api/v1/payouts", Map.of("walletId", payable.wallet().id(), "destinationId",
-                payable.destination(), "amount", amount), Keys.fresh()).expect(201).id();
+        return api.post(
+                        "/api/v1/payouts",
+                        Map.of(
+                                "walletId",
+                                payable.wallet().id(),
+                                "destinationId",
+                                payable.destination(),
+                                "amount",
+                                amount),
+                        Keys.fresh())
+                .expect(201)
+                .id();
     }
 
     /** The batch file the participant uploaded with the payout in it. */
     private static TestBank.Uploaded uploadOf(TestBank bank, String participant, UUID payout) {
         String endToEnd = endToEnd(payout);
-        return bank.uploadsOf(participant).stream().filter(uploaded -> uploaded.batch().transactions().stream()
-                .anyMatch(transaction -> transaction.endToEndId().equals(endToEnd))).findFirst().orElseThrow();
+        return bank.uploadsOf(participant).stream()
+                .filter(uploaded -> uploaded.batch().transactions().stream()
+                        .anyMatch(transaction -> transaction.endToEndId().equals(endToEnd)))
+                .findFirst()
+                .orElseThrow();
     }
 
     /** A payout's end-to-end identifier in the bank's files: its identifier without hyphens. */
@@ -1278,20 +1583,29 @@ class MoreRacesConcurrencyTest {
     }
 
     private static String payoutStatus(UUID payout) {
-        return TestApplication.jdbc().sql("SELECT status FROM payouts.payouts WHERE id = :id").param("id", payout)
-                .query(String.class).single();
+        return TestApplication.jdbc()
+                .sql("SELECT status FROM payouts.payouts WHERE id = :id")
+                .param("id", payout)
+                .query(String.class)
+                .single();
     }
 
     private static String creditedTo(UUID payout) {
-        return TestApplication.jdbc().sql("SELECT coalesce(credited_to, 'none') FROM payouts.payouts WHERE id = :id")
-                .param("id", payout).query(String.class).single();
+        return TestApplication.jdbc()
+                .sql("SELECT coalesce(credited_to, 'none') FROM payouts.payouts WHERE id = :id")
+                .param("id", payout)
+                .query(String.class)
+                .single();
     }
 
     private static String batchStatus(UUID payout) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT b.status FROM payouts.batches b JOIN payouts.payouts p ON p.batch_id = b.id
                         WHERE p.id = :id""")
-                .param("id", payout).query(String.class).single();
+                .param("id", payout)
+                .query(String.class)
+                .single();
     }
 
     /** A citizen's identity number of ten digits, a fresh one each time: a document belongs to one holder. */
@@ -1302,34 +1616,52 @@ class MoreRacesConcurrencyTest {
 
     /** A Colombian mobile number nobody registered yet: ten digits starting with 3. */
     private static String mobileValue() {
-        return "3" + String.format(Locale.ROOT, "%09d",
-                Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L));
+        return "3"
+                + String.format(
+                        Locale.ROOT,
+                        "%09d",
+                        Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L));
     }
 
     private static UUID pendingKey(UUID organizationId, String value) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT id FROM payments.wallet_keys
                         WHERE organization_id = :org AND key_value = :value AND status = 'pending'""")
-                .param("org", organizationId).param("value", value).query(UUID.class).single();
+                .param("org", organizationId)
+                .param("value", value)
+                .query(UUID.class)
+                .single();
     }
 
     private static String keyStatus(UUID key) {
-        return TestApplication.jdbc().sql("SELECT status FROM payments.wallet_keys WHERE id = :id").param("id", key)
-                .query(String.class).single();
+        return TestApplication.jdbc()
+                .sql("SELECT status FROM payments.wallet_keys WHERE id = :id")
+                .param("id", key)
+                .query(String.class)
+                .single();
     }
 
     private static List<String> keyStatuses(UUID organizationId, String value) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT status FROM payments.wallet_keys
                         WHERE organization_id = :org AND key_value = :value""")
-                .param("org", organizationId).param("value", value).query(String.class).list();
+                .param("org", organizationId)
+                .param("value", value)
+                .query(String.class)
+                .list();
     }
 
     private static List<UUID> activeKeys(UUID organizationId, String value) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT id FROM payments.wallet_keys
                         WHERE organization_id = :org AND key_value = :value AND status = 'active'""")
-                .param("org", organizationId).param("value", value).query(UUID.class).list();
+                .param("org", organizationId)
+                .param("value", value)
+                .query(UUID.class)
+                .list();
     }
 
     /** Reads the mailbox and reconciles what it read, once the ledger's copy has caught up. */
@@ -1342,17 +1674,23 @@ class MoreRacesConcurrencyTest {
     }
 
     private static UUID openDifference(UUID organizationId, String type) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT id FROM reconciliation.differences
                         WHERE organization_id = :org AND status = 'open' AND type = :type""")
-                .param("org", organizationId).param("type", type).query(UUID.class).single();
+                .param("org", organizationId)
+                .param("type", type)
+                .query(UUID.class)
+                .single();
     }
 
     /** How the difference closed, or open while it is not. */
     private static String closedHow(UUID difference) {
         return TestApplication.jdbc()
                 .sql("SELECT coalesce(closed_how, status) FROM reconciliation.differences WHERE id = :id")
-                .param("id", difference).query(String.class).single();
+                .param("id", difference)
+                .query(String.class)
+                .single();
     }
 
     private static long adjustments(UUID difference) {
@@ -1363,8 +1701,10 @@ class MoreRacesConcurrencyTest {
 
     /** The late differences that undo the difference's adjustment. */
     private static long undoing(UUID difference) {
-        return longOf("SELECT count(*) FROM reconciliation.differences WHERE undoes_id = :id AND type = 'late'",
-                "id", difference);
+        return longOf(
+                "SELECT count(*) FROM reconciliation.differences WHERE undoes_id = :id AND type = 'late'",
+                "id",
+                difference);
     }
 
     private static long pendingProposals(UUID difference) {

@@ -33,33 +33,62 @@ public class PriceRepository {
     private static final String FEE_COLUMNS = """
             id, organization_id, rail, wallet_id, enabled, rate, fixed_amount, minimum_amount, maximum_amount, created_by,
             effective_from""";
-    private static final String RELEASE_COLUMNS = "id, organization_id, wallet_id, enabled, delay_seconds, created_by, effective_from";
-    private static final String VERSION_COLUMNS = "id, organization_id, rule_id, name, rate, enabled, created_by, effective_from";
-    private static final String AGENT_COLUMNS = "id, organization_id, legal_name, nit, address, city, created_by, effective_from";
+    private static final String RELEASE_COLUMNS =
+            "id, organization_id, wallet_id, enabled, delay_seconds, created_by, effective_from";
+    private static final String VERSION_COLUMNS =
+            "id, organization_id, rule_id, name, rate, enabled, created_by, effective_from";
+    private static final String AGENT_COLUMNS =
+            "id, organization_id, legal_name, nit, address, city, created_by, effective_from";
 
-    private static final RowMapper<FeeTariff> FEE = (rs, row) -> new FeeTariff(rs.getObject("id", UUID.class),
-            rs.getObject("organization_id", UUID.class), Rail.fromCode(rs.getString("rail")),
-            rs.getObject("wallet_id", UUID.class), rs.getBoolean("enabled"), PricingSql.integer(rs, "rate"),
-            PricingSql.longValue(rs, "fixed_amount"), PricingSql.longValue(rs, "minimum_amount"),
-            PricingSql.longValue(rs, "maximum_amount"), rs.getObject("created_by", UUID.class),
+    private static final RowMapper<FeeTariff> FEE = (rs, row) -> new FeeTariff(
+            rs.getObject("id", UUID.class),
+            rs.getObject("organization_id", UUID.class),
+            Rail.fromCode(rs.getString("rail")),
+            rs.getObject("wallet_id", UUID.class),
+            rs.getBoolean("enabled"),
+            PricingSql.integer(rs, "rate"),
+            PricingSql.longValue(rs, "fixed_amount"),
+            PricingSql.longValue(rs, "minimum_amount"),
+            PricingSql.longValue(rs, "maximum_amount"),
+            rs.getObject("created_by", UUID.class),
             PricingSql.instant(rs, "effective_from"));
-    private static final RowMapper<VatRate> VAT = (rs, row) -> new VatRate(rs.getObject("id", UUID.class),
-            rs.getObject("organization_id", UUID.class), rs.getInt("rate"), rs.getObject("created_by", UUID.class),
+    private static final RowMapper<VatRate> VAT = (rs, row) -> new VatRate(
+            rs.getObject("id", UUID.class),
+            rs.getObject("organization_id", UUID.class),
+            rs.getInt("rate"),
+            rs.getObject("created_by", UUID.class),
             PricingSql.instant(rs, "effective_from"));
-    private static final RowMapper<ReleaseDelay> RELEASE = (rs, row) -> new ReleaseDelay(rs.getObject("id", UUID.class),
-            rs.getObject("organization_id", UUID.class), rs.getObject("wallet_id", UUID.class), rs.getBoolean("enabled"),
-            PricingSql.integer(rs, "delay_seconds"), rs.getObject("created_by", UUID.class),
+    private static final RowMapper<ReleaseDelay> RELEASE = (rs, row) -> new ReleaseDelay(
+            rs.getObject("id", UUID.class),
+            rs.getObject("organization_id", UUID.class),
+            rs.getObject("wallet_id", UUID.class),
+            rs.getBoolean("enabled"),
+            PricingSql.integer(rs, "delay_seconds"),
+            rs.getObject("created_by", UUID.class),
             PricingSql.instant(rs, "effective_from"));
-    private static final RowMapper<WithholdingRule> RULE = (rs, row) -> new WithholdingRule(rs.getObject("id", UUID.class),
-            rs.getObject("organization_id", UUID.class), WithholdingTax.fromCode(rs.getString("tax")),
-            rs.getObject("created_by", UUID.class), PricingSql.instant(rs, "created_at"));
+    private static final RowMapper<WithholdingRule> RULE = (rs, row) -> new WithholdingRule(
+            rs.getObject("id", UUID.class),
+            rs.getObject("organization_id", UUID.class),
+            WithholdingTax.fromCode(rs.getString("tax")),
+            rs.getObject("created_by", UUID.class),
+            PricingSql.instant(rs, "created_at"));
     private static final RowMapper<WithholdingVersion> VERSION = (rs, row) -> new WithholdingVersion(
-            rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class), rs.getObject("rule_id", UUID.class),
-            rs.getString("name"), rs.getInt("rate"), rs.getBoolean("enabled"), rs.getObject("created_by", UUID.class),
+            rs.getObject("id", UUID.class),
+            rs.getObject("organization_id", UUID.class),
+            rs.getObject("rule_id", UUID.class),
+            rs.getString("name"),
+            rs.getInt("rate"),
+            rs.getBoolean("enabled"),
+            rs.getObject("created_by", UUID.class),
             PricingSql.instant(rs, "effective_from"));
-    private static final RowMapper<WithholdingAgent> AGENT = (rs, row) -> new WithholdingAgent(rs.getObject("id", UUID.class),
-            rs.getObject("organization_id", UUID.class), rs.getString("legal_name"), rs.getString("nit"),
-            rs.getString("address"), rs.getString("city"), rs.getObject("created_by", UUID.class),
+    private static final RowMapper<WithholdingAgent> AGENT = (rs, row) -> new WithholdingAgent(
+            rs.getObject("id", UUID.class),
+            rs.getObject("organization_id", UUID.class),
+            rs.getString("legal_name"),
+            rs.getString("nit"),
+            rs.getString("address"),
+            rs.getString("city"),
+            rs.getObject("created_by", UUID.class),
             PricingSql.instant(rs, "effective_from"));
 
     private final JdbcClient jdbc;
@@ -162,10 +191,7 @@ public class PriceRepository {
     List<VatRate> vats(UUID organizationId) {
         return jdbc.sql("""
                         SELECT id, organization_id, rate, created_by, effective_from FROM pricing.vat_rates
-                        WHERE organization_id = :organizationId ORDER BY effective_from DESC""")
-                .param("organizationId", organizationId)
-                .query(VAT)
-                .list();
+                        WHERE organization_id = :organizationId ORDER BY effective_from DESC""").param("organizationId", organizationId).query(VAT).list();
     }
 
     void insertVat(VatRate vat) {
@@ -229,10 +255,7 @@ public class PriceRepository {
     List<WithholdingRule> rules(UUID organizationId) {
         return jdbc.sql("""
                         SELECT id, organization_id, tax, created_by, created_at FROM pricing.withholding_rules
-                        WHERE organization_id = :organizationId ORDER BY id""")
-                .param("organizationId", organizationId)
-                .query(RULE)
-                .list();
+                        WHERE organization_id = :organizationId ORDER BY id""").param("organizationId", organizationId).query(RULE).list();
     }
 
     Optional<WithholdingRule> rule(UUID organizationId, UUID ruleId) {

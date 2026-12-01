@@ -8,8 +8,7 @@ import java.util.UUID;
  */
 public interface WebhookAttention {
 
-    record Attention(long disabledDestinations, long failedDeliveries) {
-    }
+    record Attention(long disabledDestinations, long failedDeliveries) {}
 
     Attention attention(UUID organizationId);
 }

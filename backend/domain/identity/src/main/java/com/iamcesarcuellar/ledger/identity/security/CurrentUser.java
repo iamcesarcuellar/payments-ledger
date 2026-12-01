@@ -12,12 +12,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 /** Access to the authenticated caller of the current request: a person, or an API token. */
 public final class CurrentUser {
 
-    private CurrentUser() {
-    }
+    private CurrentUser() {}
 
     /** Whoever sends the request, person or token. */
     public static Optional<Caller> caller() {
-        Authentication authentication = SecurityContextHolder.getContextHolderStrategy().getContext().getAuthentication();
+        Authentication authentication =
+                SecurityContextHolder.getContextHolderStrategy().getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof Caller caller) {
             return Optional.of(caller);
         }

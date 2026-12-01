@@ -19,8 +19,11 @@ public class OrganizationService {
     private final OrganizationFounder founder;
     private final Clock clock;
 
-    public OrganizationService(OrganizationRepository organizations, MembershipRepository memberships,
-            OrganizationFounder founder, Clock clock) {
+    public OrganizationService(
+            OrganizationRepository organizations,
+            MembershipRepository memberships,
+            OrganizationFounder founder,
+            Clock clock) {
         this.organizations = organizations;
         this.memberships = memberships;
         this.founder = founder;
@@ -37,10 +40,10 @@ public class OrganizationService {
     @Transactional(readOnly = true)
     public OrganizationMembershipView describe(ActiveOrganization active) {
         active.require(Permission.ORGANIZATION_VIEW);
-        OrganizationEntity organization = organizations.findById(active.organizationId())
-                .orElseThrow(IdentityProblems::organizationNotFound);
-        return new OrganizationMembershipView(organization.getId(), organization.getName(), active.role(),
-                organization.getCreatedAt());
+        OrganizationEntity organization =
+                organizations.findById(active.organizationId()).orElseThrow(IdentityProblems::organizationNotFound);
+        return new OrganizationMembershipView(
+                organization.getId(), organization.getName(), active.role(), organization.getCreatedAt());
     }
 
     /** Any user may create an organization; they become its owner. */
@@ -54,7 +57,8 @@ public class OrganizationService {
     @Transactional
     public OrganizationMembershipView rename(ActiveOrganization active, String name) {
         active.require(Permission.ORGANIZATION_RENAME);
-        OrganizationEntity organization = organizations.findByIdForUpdate(active.organizationId())
+        OrganizationEntity organization = organizations
+                .findByIdForUpdate(active.organizationId())
                 .orElseThrow(IdentityProblems::organizationNotFound);
         organization.rename(name.strip(), clock.instant());
         return new OrganizationMembershipView(

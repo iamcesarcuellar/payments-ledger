@@ -24,13 +24,21 @@ import org.springframework.stereotype.Repository;
 public class MovementRepository {
 
     /** One movement of an account, as the projection keeps it. */
-    public record Movement(UUID entryId, int lineNumber, String side, long amount, String currency, String entryKind,
-            String originType, UUID originId, UUID reverses, Instant recordedAt) {
-    }
+    public record Movement(
+            UUID entryId,
+            int lineNumber,
+            String side,
+            long amount,
+            String currency,
+            String entryKind,
+            String originType,
+            UUID originId,
+            UUID reverses,
+            Instant recordedAt) {}
 
     /** Where the projection stands. */
-    public record State(String status, int generation, Instant rebuildStartedAt, Instant rebuildFinishedAt,
-            String rebuildTargets) {
+    public record State(
+            String status, int generation, Instant rebuildStartedAt, Instant rebuildFinishedAt, String rebuildTargets) {
 
         public boolean rebuilding() {
             return "rebuilding".equals(status);
@@ -38,16 +46,13 @@ public class MovementRepository {
     }
 
     /** The debits, the credits and the number of the projected movements of an account. */
-    public record Totals(long debits, long credits, long count) {
-    }
+    public record Totals(long debits, long credits, long count) {}
 
     /** What the projection still lacks of the ledger: how many lines, and the instant of the oldest. */
-    public record Missing(long lines, Instant oldest) {
-    }
+    public record Missing(long lines, Instant oldest) {}
 
     /** The projection's fingerprint: how many movements it dumps, and the SHA-256 of the dump. */
-    public record Fingerprint(long movements, String sha256) {
-    }
+    public record Fingerprint(long movements, String sha256) {}
 
     private final JdbcClient jdbc;
 
@@ -63,27 +68,44 @@ public class MovementRepository {
                         VALUES (:entryId, :lineNo, :organizationId, :accountId, :side, :amount, :currency, :kind, :originType,
                             :originId, :reverses, :recordedAt, :eventId)
                         ON CONFLICT (entry_id, line_no) DO NOTHING""")
-                .param("entryId", movement.entryId())
-                .param("lineNo", movement.lineNumber())
-                .param("organizationId", organizationId)
-                .param("accountId", movement.accountId())
-                .param("side", movement.side())
-                .param("amount", movement.amount())
-                .param("currency", movement.currency())
-                .param("kind", movement.entryKind())
-                .param("originType", movement.origin() == null ? null : movement.origin().type(), Types.VARCHAR)
-                .param("originId", movement.origin() == null ? null : movement.origin().id(), Types.OTHER)
-                .param("reverses", movement.reverses(), Types.OTHER)
-                .param("recordedAt", timestamp(movement.recordedAt()))
-                .param("eventId", eventId)
-                .update() == 1;
+                        .param("entryId", movement.entryId())
+                        .param("lineNo", movement.lineNumber())
+                        .param("organizationId", organizationId)
+                        .param("accountId", movement.accountId())
+                        .param("side", movement.side())
+                        .param("amount", movement.amount())
+                        .param("currency", movement.currency())
+                        .param("kind", movement.entryKind())
+                        .param(
+                                "originType",
+                                movement.origin() == null
+                                        ? null
+                                        : movement.origin().type(),
+                                Types.VARCHAR)
+                        .param(
+                                "originId",
+                                movement.origin() == null
+                                        ? null
+                                        : movement.origin().id(),
+                                Types.OTHER)
+                        .param("reverses", movement.reverses(), Types.OTHER)
+                        .param("recordedAt", timestamp(movement.recordedAt()))
+                        .param("eventId", eventId)
+                        .update()
+                == 1;
     }
 
     /**
      * One page of the account's movements, newest first, after the movement (afterEntry, afterLine) when given, within
      * [fromId, toId) when given: entry identifiers carry their instant.
      */
-    List<Movement> page(UUID organizationId, UUID accountId, UUID fromId, UUID toId, UUID afterEntry, Integer afterLine,
+    List<Movement> page(
+            UUID organizationId,
+            UUID accountId,
+            UUID fromId,
+            UUID toId,
+            UUID afterEntry,
+            Integer afterLine,
             int limit) {
         StringBuilder sql = new StringBuilder("""
                 SELECT entry_id, line_no, side, amount, currency, entry_kind, origin_type, origin_id, reverses_entry_id,
@@ -108,7 +130,10 @@ public class MovementRepository {
         }
         sql.append(" ORDER BY entry_id DESC, line_no DESC LIMIT :limit");
         params.put("limit", limit);
-        return jdbc.sql(sql.toString()).params(params).query((rs, row) -> movement(rs)).list();
+        return jdbc.sql(sql.toString())
+                .params(params)
+                .query((rs, row) -> movement(rs))
+                .list();
     }
 
     /**
@@ -157,7 +182,8 @@ public class MovementRepository {
             sql.append(" AND entry_id < :toId");
             params.put("toId", toId);
         }
-        return jdbc.sql(sql.toString()).params(params)
+        return jdbc.sql(sql.toString())
+                .params(params)
                 .query((rs, row) -> new Totals(rs.getLong("debits"), rs.getLong("credits"), rs.getLong("movements")))
                 .single();
     }
@@ -210,8 +236,12 @@ public class MovementRepository {
         return jdbc.sql("""
                         SELECT status, generation, rebuild_started_at, rebuild_finished_at, rebuild_targets
                         FROM ledger.movements_projection WHERE name = 'movements'""")
-                .query((rs, row) -> new State(rs.getString("status"), rs.getInt("generation"),
-                        instant(rs, "rebuild_started_at"), instant(rs, "rebuild_finished_at"), rs.getString("rebuild_targets")))
+                .query((rs, row) -> new State(
+                        rs.getString("status"),
+                        rs.getInt("generation"),
+                        instant(rs, "rebuild_started_at"),
+                        instant(rs, "rebuild_finished_at"),
+                        rs.getString("rebuild_targets")))
                 .single();
     }
 
@@ -220,8 +250,12 @@ public class MovementRepository {
         return jdbc.sql("""
                         SELECT status, generation, rebuild_started_at, rebuild_finished_at, rebuild_targets
                         FROM ledger.movements_projection WHERE name = 'movements' FOR UPDATE""")
-                .query((rs, row) -> new State(rs.getString("status"), rs.getInt("generation"),
-                        instant(rs, "rebuild_started_at"), instant(rs, "rebuild_finished_at"), rs.getString("rebuild_targets")))
+                .query((rs, row) -> new State(
+                        rs.getString("status"),
+                        rs.getInt("generation"),
+                        instant(rs, "rebuild_started_at"),
+                        instant(rs, "rebuild_finished_at"),
+                        rs.getString("rebuild_targets")))
                 .single();
     }
 
@@ -232,25 +266,27 @@ public class MovementRepository {
                         UPDATE ledger.movements_projection
                         SET status = 'rebuilding', generation = generation + 1, rebuild_started_at = :now,
                             rebuild_finished_at = NULL, rebuild_targets = :targets
-                        WHERE name = 'movements'""")
-                .param("now", timestamp(now))
-                .param("targets", targets)
-                .update();
+                        WHERE name = 'movements'""").param("now", timestamp(now)).param("targets", targets).update();
         return deleted;
     }
 
     void finishRebuild(Instant now) {
         jdbc.sql("""
                         UPDATE ledger.movements_projection SET status = 'ready', rebuild_finished_at = :now, rebuild_targets = NULL
-                        WHERE name = 'movements' AND status = 'rebuilding'""")
-                .param("now", timestamp(now))
-                .update();
+                        WHERE name = 'movements' AND status = 'rebuilding'""").param("now", timestamp(now)).update();
     }
 
     private static Movement movement(ResultSet rs) throws SQLException {
-        return new Movement(rs.getObject("entry_id", UUID.class), rs.getInt("line_no"), rs.getString("side"),
-                rs.getLong("amount"), rs.getString("currency"), rs.getString("entry_kind"), rs.getString("origin_type"),
-                rs.getObject("origin_id", UUID.class), rs.getObject("reverses_entry_id", UUID.class),
+        return new Movement(
+                rs.getObject("entry_id", UUID.class),
+                rs.getInt("line_no"),
+                rs.getString("side"),
+                rs.getLong("amount"),
+                rs.getString("currency"),
+                rs.getString("entry_kind"),
+                rs.getString("origin_type"),
+                rs.getObject("origin_id", UUID.class),
+                rs.getObject("reverses_entry_id", UUID.class),
                 instant(rs, "recorded_at"));
     }
 

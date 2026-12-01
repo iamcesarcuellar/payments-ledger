@@ -10,7 +10,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * shown as a warning. The worker's job has its own switch and interval ({@code ledger.seals.sealing.*}).
  */
 @ConfigurationProperties("ledger.seals")
-public record SealSettings(@DefaultValue("1000") int maxEntries, @DefaultValue("PT1M") Duration lateEntryMargin) {
+public record SealSettings(
+        @DefaultValue("1000") int maxEntries,
+        @DefaultValue("PT1M") Duration lateEntryMargin) {
 
     public SealSettings {
         if (maxEntries < 1 || maxEntries > 5000) {

@@ -13,8 +13,7 @@ import java.util.List;
 /** Conversions between instants, dates and arrays and PostgreSQL's types. */
 final class BankSql {
 
-    private BankSql() {
-    }
+    private BankSql() {}
 
     static OffsetDateTime timestamp(Instant instant) {
         return instant == null ? null : instant.atOffset(ZoneOffset.UTC);

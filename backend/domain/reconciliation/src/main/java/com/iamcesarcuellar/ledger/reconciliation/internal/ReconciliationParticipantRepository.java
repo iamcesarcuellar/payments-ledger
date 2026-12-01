@@ -16,9 +16,8 @@ import org.springframework.stereotype.Repository;
 public class ReconciliationParticipantRepository {
 
     /** An organization's place in the rail's mailbox, with its participant and its rail clearing account. */
-    public record Participant(UUID organizationId, String participantId, UUID clearingAccount, long lastSequence,
-            Instant polledAt) {
-    }
+    public record Participant(
+            UUID organizationId, String participantId, UUID clearingAccount, long lastSequence, Instant polledAt) {}
 
     private static final String SELECT = """
             SELECT organization_id, participant_id, clearing_account, last_sequence, polled_at
@@ -26,8 +25,10 @@ public class ReconciliationParticipantRepository {
             """;
 
     private static final RowMapper<Participant> MAPPER = (rs, row) -> new Participant(
-            rs.getObject("organization_id", UUID.class), rs.getString("participant_id"),
-            rs.getObject("clearing_account", UUID.class), rs.getLong("last_sequence"),
+            rs.getObject("organization_id", UUID.class),
+            rs.getString("participant_id"),
+            rs.getObject("clearing_account", UUID.class),
+            rs.getLong("last_sequence"),
             ReconciliationSql.instant(rs, "polled_at"));
 
     private final JdbcClient jdbc;
@@ -81,7 +82,8 @@ public class ReconciliationParticipantRepository {
     }
 
     void polled(UUID organizationId, Instant now) {
-        jdbc.sql("UPDATE reconciliation.participants SET polled_at = :now, updated_at = :now WHERE organization_id = :organizationId")
+        jdbc.sql(
+                        "UPDATE reconciliation.participants SET polled_at = :now, updated_at = :now WHERE organization_id = :organizationId")
                 .param("organizationId", organizationId)
                 .param("now", ReconciliationSql.timestamp(now))
                 .update();

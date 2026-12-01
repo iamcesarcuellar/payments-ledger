@@ -43,27 +43,61 @@ class RefusedRecordTest {
         organization.fund(organization.wallet("customer"), 10_000);
         Stack.awaitQuiet(StackScenario.WAIT);
         UUID refused = Ids.newId(Instant.now());
-        String message = Api.JSON.writeValueAsString(Map.of("id", refused.toString(), "type", "seal.created",
-                "schemaVersion", 1, "occurredAt", Instant.now().toString(), "organizationId", organization.id.toString(),
-                "key", organization.id.toString(), "data", Map.of("padding", "x".repeat(300_000))));
-        Stack.jdbc().sql("""
+        String message = Api.JSON.writeValueAsString(Map.of(
+                "id",
+                refused.toString(),
+                "type",
+                "seal.created",
+                "schemaVersion",
+                1,
+                "occurredAt",
+                Instant.now().toString(),
+                "organizationId",
+                organization.id.toString(),
+                "key",
+                organization.id.toString(),
+                "data",
+                Map.of("padding", "x".repeat(300_000))));
+        Stack.jdbc()
+                .sql("""
                         INSERT INTO common.outbox (event_id, topic, event_type, schema_version, organization_id, event_key,
                                                    occurred_at, message)
                         VALUES (:id, 'ledger.seals.v1', 'seal.created', 1, :org, :org, now(), :message)""")
-                .param("id", refused).param("org", organization.id).param("message", message).update();
-        int lane = Stack.jdbc().sql("SELECT lane FROM common.outbox WHERE event_id = :id").param("id", refused)
-                .query(Integer.class).single();
+                .param("id", refused)
+                .param("org", organization.id)
+                .param("message", message)
+                .update();
+        int lane = Stack.jdbc()
+                .sql("SELECT lane FROM common.outbox WHERE event_id = :id")
+                .param("id", refused)
+                .query(Integer.class)
+                .single();
         owner.post("/api/v1/seals", null).expect(200);
-        String later = Stack.jdbc().sql("""
+        String later = Stack.jdbc()
+                .sql("""
                         SELECT event_id::text FROM common.outbox WHERE organization_id = :org AND event_type = 'seal.created'
-                        AND event_id <> :id""").param("org", organization.id).param("id", refused).query(String.class).single();
+                        AND event_id <> :id""")
+                .param("org", organization.id)
+                .param("id", refused)
+                .query(String.class)
+                .single();
 
-        Await.until("the lane stopped at the refused event", StackScenario.WAIT, () -> refused.equals(Stack.jdbc().sql(
-                        "SELECT stopped_by_event FROM common.outbox_lanes WHERE lane = :lane").param("lane", lane)
-                .query(UUID.class).optional().orElse(null)));
-        assertThat(Stack.jdbc().sql("SELECT published_at IS NULL FROM common.outbox WHERE event_id = :id")
-                .param("id", UUID.fromString(later)).query(Boolean.class).single())
-                .as("the event after the refused one is not marked published before it").isTrue();
+        Await.until(
+                "the lane stopped at the refused event",
+                StackScenario.WAIT,
+                () -> refused.equals(Stack.jdbc()
+                        .sql("SELECT stopped_by_event FROM common.outbox_lanes WHERE lane = :lane")
+                        .param("lane", lane)
+                        .query(UUID.class)
+                        .optional()
+                        .orElse(null)));
+        assertThat(Stack.jdbc()
+                        .sql("SELECT published_at IS NULL FROM common.outbox WHERE event_id = :id")
+                        .param("id", UUID.fromString(later))
+                        .query(Boolean.class)
+                        .single())
+                .as("the event after the refused one is not marked published before it")
+                .isTrue();
         boolean aheadWhileStopped = idsOfKey(organization.id).contains(later);
         System.out.println("refused record: while its lane was stopped, the later event of its key "
                 + (aheadWhileStopped ? "was" : "was not") + " in the topic already");
@@ -71,15 +105,21 @@ class RefusedRecordTest {
         Map<String, Object> config = Map.of(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, "kafka:9092");
         try (Admin admin = Admin.create(config)) {
             ConfigResource topic = new ConfigResource(ConfigResource.Type.TOPIC, "ledger.seals.v1");
-            Collection<AlterConfigOp> larger = List.of(new AlterConfigOp(new ConfigEntry("max.message.bytes", "1048588"),
-                    AlterConfigOp.OpType.SET));
+            Collection<AlterConfigOp> larger = List.of(
+                    new AlterConfigOp(new ConfigEntry("max.message.bytes", "1048588"), AlterConfigOp.OpType.SET));
             admin.incrementalAlterConfigs(Map.of(topic, larger)).all().get(30, TimeUnit.SECONDS);
         }
         Stack.jdbc().sql("""
                         UPDATE common.outbox_lanes SET stopped_at = NULL, stopped_by_event = NULL, stopped_reason = NULL
                         WHERE lane = :lane""").param("lane", lane).update();
-        Await.until("the lane gone on: nothing left to publish", StackScenario.WAIT, () -> Stack.jdbc()
-                .sql("SELECT count(*) FROM common.outbox WHERE published_at IS NULL").query(Long.class).single() == 0);
+        Await.until(
+                "the lane gone on: nothing left to publish",
+                StackScenario.WAIT,
+                () -> Stack.jdbc()
+                                .sql("SELECT count(*) FROM common.outbox WHERE published_at IS NULL")
+                                .query(Long.class)
+                                .single()
+                        == 0);
         List<String> order = new ArrayList<>(idsOfKey(organization.id));
         assertThat(order).as("both events in the topic").contains(refused.toString(), later);
         System.out.println("refused record: the first appearances of its key in the topic, in order: " + order

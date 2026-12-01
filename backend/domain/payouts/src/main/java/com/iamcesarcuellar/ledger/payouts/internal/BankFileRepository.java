@@ -22,24 +22,35 @@ public class BankFileRepository {
             FROM payouts.bank_files
             """;
 
-    private static final RowMapper<BankFile> MAPPER = (rs, row) -> new BankFile(rs.getObject("id", UUID.class),
-            rs.getObject("organization_id", UUID.class), rs.getString("bank_file_id"), rs.getLong("sequence"),
-            rs.getString("file_type"), rs.getString("message_id"), rs.getBytes("sha256"), PayoutsSql.instant(rs, "received_at"),
-            rs.getString("status"), PayoutsSql.instant(rs, "applied_at"));
+    private static final RowMapper<BankFile> MAPPER = (rs, row) -> new BankFile(
+            rs.getObject("id", UUID.class),
+            rs.getObject("organization_id", UUID.class),
+            rs.getString("bank_file_id"),
+            rs.getLong("sequence"),
+            rs.getString("file_type"),
+            rs.getString("message_id"),
+            rs.getBytes("sha256"),
+            PayoutsSql.instant(rs, "received_at"),
+            rs.getString("status"),
+            PayoutsSql.instant(rs, "applied_at"));
 
     /** An organization's place in the bank's outbox. */
-    public record Cursor(UUID organizationId, String participantId, long lastSequence) {
-    }
+    public record Cursor(UUID organizationId, String participantId, long lastSequence) {}
 
     /** What a transaction of a file did: its outcome, and what the bank said of which payout. */
-    public record Answer(UUID fileId, int position, String endToEndId, UUID payoutId, String answer, String reason,
-            String outcome, Instant recordedAt) {
-    }
+    public record Answer(
+            UUID fileId,
+            int position,
+            String endToEndId,
+            UUID payoutId,
+            String answer,
+            String reason,
+            String outcome,
+            Instant recordedAt) {}
 
     /** A return that waits for its payout to be paid. */
-    public record WaitingReturn(UUID payoutId, UUID organizationId, UUID fileId, String messageId, BankReason reason,
-            Instant receivedAt) {
-    }
+    public record WaitingReturn(
+            UUID payoutId, UUID organizationId, UUID fileId, String messageId, BankReason reason, Instant receivedAt) {}
 
     private final JdbcClient jdbc;
 
@@ -59,8 +70,11 @@ public class BankFileRepository {
     }
 
     public List<Cursor> cursors() {
-        return jdbc.sql("SELECT organization_id, participant_id, last_sequence FROM payouts.bank_cursors ORDER BY organization_id")
-                .query((rs, row) -> new Cursor(rs.getObject("organization_id", UUID.class), rs.getString("participant_id"),
+        return jdbc.sql(
+                        "SELECT organization_id, participant_id, last_sequence FROM payouts.bank_cursors ORDER BY organization_id")
+                .query((rs, row) -> new Cursor(
+                        rs.getObject("organization_id", UUID.class),
+                        rs.getString("participant_id"),
                         rs.getLong("last_sequence")))
                 .list();
     }
@@ -70,7 +84,9 @@ public class BankFileRepository {
                         SELECT organization_id, participant_id, last_sequence FROM payouts.bank_cursors
                         WHERE organization_id = :organizationId FOR UPDATE""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new Cursor(rs.getObject("organization_id", UUID.class), rs.getString("participant_id"),
+                .query((rs, row) -> new Cursor(
+                        rs.getObject("organization_id", UUID.class),
+                        rs.getString("participant_id"),
                         rs.getLong("last_sequence")))
                 .optional();
     }
@@ -101,16 +117,17 @@ public class BankFileRepository {
                         VALUES (:id, :organizationId, :bankFileId, :sequence, :fileType, :messageId, :sha256, :content,
                             :receivedAt, 'received')
                         ON CONFLICT (organization_id, bank_file_id) DO NOTHING""")
-                .param("id", file.id())
-                .param("organizationId", file.organizationId())
-                .param("bankFileId", file.bankFileId())
-                .param("sequence", file.sequence())
-                .param("fileType", file.fileType())
-                .param("messageId", file.messageId())
-                .param("sha256", file.sha256())
-                .param("content", content)
-                .param("receivedAt", PayoutsSql.timestamp(file.receivedAt()))
-                .update() == 1;
+                        .param("id", file.id())
+                        .param("organizationId", file.organizationId())
+                        .param("bankFileId", file.bankFileId())
+                        .param("sequence", file.sequence())
+                        .param("fileType", file.fileType())
+                        .param("messageId", file.messageId())
+                        .param("sha256", file.sha256())
+                        .param("content", content)
+                        .param("receivedAt", PayoutsSql.timestamp(file.receivedAt()))
+                        .update()
+                == 1;
     }
 
     /** Files taken and not applied yet, in the order the bank published them. */
@@ -140,15 +157,17 @@ public class BankFileRepository {
         return jdbc.sql("""
                         SELECT count(*) FROM payouts.bank_files
                         WHERE organization_id = :organizationId AND message_id = :messageId AND status = 'applied'""")
-                .param("organizationId", organizationId)
-                .param("messageId", messageId)
-                .query(Long.class)
-                .single() > 0;
+                        .param("organizationId", organizationId)
+                        .param("messageId", messageId)
+                        .query(Long.class)
+                        .single()
+                > 0;
     }
 
     /** Marks the file applied, repeated or unreadable. */
     public void finish(UUID fileId, String status, Instant now) {
-        jdbc.sql("UPDATE payouts.bank_files SET status = :status, applied_at = :now WHERE id = :id AND status = 'received'")
+        jdbc.sql(
+                        "UPDATE payouts.bank_files SET status = :status, applied_at = :now WHERE id = :id AND status = 'received'")
                 .param("id", fileId)
                 .param("status", status)
                 .param("now", PayoutsSql.timestamp(now))
@@ -185,9 +204,15 @@ public class BankFileRepository {
                         SELECT a.file_id, a.position, a.end_to_end_id, a.payout_id, a.answer, a.reason, a.outcome, a.recorded_at
                         FROM payouts.bank_answers a WHERE a.payout_id = :payoutId ORDER BY a.recorded_at, a.file_id, a.position""")
                 .param("payoutId", payoutId)
-                .query((rs, row) -> new Answer(rs.getObject("file_id", UUID.class), rs.getInt("position"),
-                        rs.getString("end_to_end_id"), rs.getObject("payout_id", UUID.class), rs.getString("answer"),
-                        rs.getString("reason"), rs.getString("outcome"), PayoutsSql.instant(rs, "recorded_at")))
+                .query((rs, row) -> new Answer(
+                        rs.getObject("file_id", UUID.class),
+                        rs.getInt("position"),
+                        rs.getString("end_to_end_id"),
+                        rs.getObject("payout_id", UUID.class),
+                        rs.getString("answer"),
+                        rs.getString("reason"),
+                        rs.getString("outcome"),
+                        PayoutsSql.instant(rs, "recorded_at")))
                 .list();
     }
 
@@ -196,10 +221,7 @@ public class BankFileRepository {
         return jdbc.sql(SELECT + """
                         WHERE id IN (SELECT a.file_id FROM payouts.bank_answers a
                                      JOIN payouts.payouts p ON p.id = a.payout_id WHERE p.batch_id = :batchId)
-                        ORDER BY sequence""")
-                .param("batchId", batchId)
-                .query(MAPPER)
-                .list();
+                        ORDER BY sequence""").param("batchId", batchId).query(MAPPER).list();
     }
 
     public void keepWaiting(WaitingReturn waiting) {
@@ -222,15 +244,19 @@ public class BankFileRepository {
                         SELECT payout_id, organization_id, file_id, message_id, reason, received_at FROM payouts.waiting_returns
                         WHERE payout_id = :payoutId AND applied_at IS NULL""")
                 .param("payoutId", payoutId)
-                .query((rs, row) -> new WaitingReturn(rs.getObject("payout_id", UUID.class),
-                        rs.getObject("organization_id", UUID.class), rs.getObject("file_id", UUID.class),
-                        rs.getString("message_id"), BankReason.fromCode(rs.getString("reason")),
+                .query((rs, row) -> new WaitingReturn(
+                        rs.getObject("payout_id", UUID.class),
+                        rs.getObject("organization_id", UUID.class),
+                        rs.getObject("file_id", UUID.class),
+                        rs.getString("message_id"),
+                        BankReason.fromCode(rs.getString("reason")),
                         PayoutsSql.instant(rs, "received_at")))
                 .optional();
     }
 
     public void waitingApplied(UUID payoutId, Instant now) {
-        jdbc.sql("UPDATE payouts.waiting_returns SET applied_at = :now WHERE payout_id = :payoutId AND applied_at IS NULL")
+        jdbc.sql(
+                        "UPDATE payouts.waiting_returns SET applied_at = :now WHERE payout_id = :payoutId AND applied_at IS NULL")
                 .param("payoutId", payoutId)
                 .param("now", PayoutsSql.timestamp(now))
                 .update();
@@ -238,6 +264,8 @@ public class BankFileRepository {
 
     /** How many returns wait for their payout to be paid, over every organization. */
     public long waitingCount() {
-        return jdbc.sql("SELECT count(*) FROM payouts.waiting_returns WHERE applied_at IS NULL").query(Long.class).single();
+        return jdbc.sql("SELECT count(*) FROM payouts.waiting_returns WHERE applied_at IS NULL")
+                .query(Long.class)
+                .single();
     }
 }

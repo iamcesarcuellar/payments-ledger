@@ -31,11 +31,9 @@ public class SimulatorBank implements PayoutBank {
 
     private static final Logger log = LoggerFactory.getLogger(SimulatorBank.class);
 
-    private record Answer(int status, byte[] body) {
-    }
+    private record Answer(int status, byte[] body) {}
 
-    private record Directory(List<DestinationBank> banks, Instant until) {
-    }
+    private record Directory(List<DestinationBank> banks, Instant until) {}
 
     private final RestClient client;
     private final RailSignatures signatures;
@@ -44,7 +42,11 @@ public class SimulatorBank implements PayoutBank {
     private final Clock clock;
     private final Map<String, Directory> directories = new ConcurrentHashMap<>();
 
-    public SimulatorBank(BankProperties properties, RailSignatures signatures, JsonMapper json, ObservationRegistry observations,
+    public SimulatorBank(
+            BankProperties properties,
+            RailSignatures signatures,
+            JsonMapper json,
+            ObservationRegistry observations,
             Clock clock) {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(properties.connectTimeout())
@@ -74,7 +76,9 @@ public class SimulatorBank implements PayoutBank {
         try {
             List<DestinationBank> banks = new ArrayList<>();
             for (Object item : items(json.readValue(answer.body(), Map.class))) {
-                if (item instanceof Map<?, ?> bank && bank.get("code") instanceof String code && bank.get("name") instanceof String name) {
+                if (item instanceof Map<?, ?> bank
+                        && bank.get("code") instanceof String code
+                        && bank.get("name") instanceof String name) {
                     banks.add(new DestinationBank(code, name));
                 }
             }
@@ -101,15 +105,24 @@ public class SimulatorBank implements PayoutBank {
         try {
             if (answer.status() == 200 || answer.status() == 201) {
                 Object fileId = json.readValue(answer.body(), Map.class).get("fileId");
-                return fileId == null ? new Upload(Upload.Result.NO_ANSWER, null, "an acknowledgement without a file")
+                return fileId == null
+                        ? new Upload(Upload.Result.NO_ANSWER, null, "an acknowledgement without a file")
                         : new Upload(Upload.Result.ACKNOWLEDGED, fileId.toString(), null);
             }
             if (answer.status() == 400 || answer.status() == 409) {
-                Object detail = answer.body().length == 0 ? null : json.readValue(answer.body(), Map.class).get("detail");
-                return new Upload(Upload.Result.REFUSED, null, detail == null ? "refused with " + answer.status() : detail.toString());
+                Object detail = answer.body().length == 0
+                        ? null
+                        : json.readValue(answer.body(), Map.class).get("detail");
+                return new Upload(
+                        Upload.Result.REFUSED,
+                        null,
+                        detail == null ? "refused with " + answer.status() : detail.toString());
             }
         } catch (RuntimeException unreadable) {
-            log.warn("The bank's answer to the file {} could not be read: {}", file.messageId(), unreadable.getMessage());
+            log.warn(
+                    "The bank's answer to the file {} could not be read: {}",
+                    file.messageId(),
+                    unreadable.getMessage());
         }
         return new Upload(Upload.Result.NO_ANSWER, null, "answered " + answer.status());
     }
@@ -119,7 +132,11 @@ public class SimulatorBank implements PayoutBank {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("after", after);
         body.put("limit", limit);
-        Answer answer = signed(participantId, HttpMethod.POST, "/bank/v1/outbox", MediaType.APPLICATION_JSON_VALUE,
+        Answer answer = signed(
+                participantId,
+                HttpMethod.POST,
+                "/bank/v1/outbox",
+                MediaType.APPLICATION_JSON_VALUE,
                 json.writeValueAsBytes(body));
         if (answer == null || answer.status() != 200) {
             return null;
@@ -128,9 +145,13 @@ public class SimulatorBank implements PayoutBank {
             List<PublishedFile> files = new ArrayList<>();
             for (Object item : items(json.readValue(answer.body(), Map.class))) {
                 if (item instanceof Map<?, ?> file) {
-                    files.add(new PublishedFile(String.valueOf(file.get("fileId")), ((Number) file.get("sequence")).longValue(),
-                            String.valueOf(file.get("type")), String.valueOf(file.get("messageId")),
-                            String.valueOf(file.get("sha256")), Instant.parse(String.valueOf(file.get("createdAt")))));
+                    files.add(new PublishedFile(
+                            String.valueOf(file.get("fileId")),
+                            ((Number) file.get("sequence")).longValue(),
+                            String.valueOf(file.get("type")),
+                            String.valueOf(file.get("messageId")),
+                            String.valueOf(file.get("sha256")),
+                            Instant.parse(String.valueOf(file.get("createdAt")))));
                 }
             }
             return files;
@@ -158,7 +179,11 @@ public class SimulatorBank implements PayoutBank {
     public BatchState batchState(String participantId, String messageId) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("messageId", messageId);
-        Answer answer = signed(participantId, HttpMethod.POST, "/bank/v1/batch-status", MediaType.APPLICATION_JSON_VALUE,
+        Answer answer = signed(
+                participantId,
+                HttpMethod.POST,
+                "/bank/v1/batch-status",
+                MediaType.APPLICATION_JSON_VALUE,
                 json.writeValueAsBytes(body));
         if (answer == null) {
             return new BatchState(BatchState.State.NO_ANSWER, false);
@@ -172,7 +197,8 @@ public class SimulatorBank implements PayoutBank {
         try {
             Map<?, ?> state = json.readValue(answer.body(), Map.class);
             boolean answered = Boolean.TRUE.equals(state.get("reportPublished"));
-            return new BatchState(answered ? BatchState.State.ANSWERED : BatchState.State.PENDING,
+            return new BatchState(
+                    answered ? BatchState.State.ANSWERED : BatchState.State.PENDING,
                     Boolean.TRUE.equals(state.get("recovered")));
         } catch (RuntimeException unreadable) {
             return new BatchState(BatchState.State.NO_ANSWER, false);

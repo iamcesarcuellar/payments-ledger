@@ -34,8 +34,7 @@ class BalanceFolder {
     private static final Logger log = LoggerFactory.getLogger(BalanceFolder.class);
 
     /** What one batch took and what it folded of it. */
-    private record Batch(int taken, int folded) {
-    }
+    private record Batch(int taken, int folded) {}
 
     private final FoldingRepository folding;
     private final TransactionTemplate transactions;
@@ -47,8 +46,13 @@ class BalanceFolder {
     private final AtomicLong stoppedCount = new AtomicLong();
     private final AtomicReference<Instant> oldestPending = new AtomicReference<>();
 
-    BalanceFolder(FoldingRepository folding, PlatformTransactionManager transactionManager, ObservationRegistry observations,
-            MeterRegistry meters, Clock clock, int batchSize) {
+    BalanceFolder(
+            FoldingRepository folding,
+            PlatformTransactionManager transactionManager,
+            ObservationRegistry observations,
+            MeterRegistry meters,
+            Clock clock,
+            int batchSize) {
         this.folding = folding;
         this.transactions = new TransactionTemplate(transactionManager);
         this.observations = observations;
@@ -65,11 +69,13 @@ class BalanceFolder {
                 .baseUnit("seconds")
                 .register(meters);
         Gauge.builder("ledger.balances.folding.stopped", stoppedCount, AtomicLong::get)
-                .description("Accounts whose folding stopped because their pending deltas would pass the turnover limit")
+                .description(
+                        "Accounts whose folding stopped because their pending deltas would pass the turnover limit")
                 .register(meters);
     }
 
-    @Scheduled(initialDelayString = "${ledger.balances.folding.initial-delay:PT5S}",
+    @Scheduled(
+            initialDelayString = "${ledger.balances.folding.initial-delay:PT5S}",
             fixedDelayString = "${ledger.balances.folding.interval:PT1S}")
     void foldPending() {
         Observation.createNotStarted("ledger.balances.fold", observations)
@@ -103,8 +109,10 @@ class BalanceFolder {
                     folding.add(total, now);
                     done += total.deltas();
                 } else if (folding.stop(total.accountId(), now)) {
-                    log.warn("The pending deltas of account {} would take it past the turnover limit: they stay pending,"
-                            + " its folding is stopped and it takes no more entries", total.accountId());
+                    log.warn(
+                            "The pending deltas of account {} would take it past the turnover limit: they stay pending,"
+                                    + " its folding is stopped and it takes no more entries",
+                            total.accountId());
                 }
             }
             return new Batch(taken, done);
@@ -114,6 +122,8 @@ class BalanceFolder {
 
     private double oldestAgeSeconds() {
         Instant oldest = oldestPending.get();
-        return oldest == null ? 0 : Math.max(0, Duration.between(oldest, clock.instant()).toMillis() / 1000.0);
+        return oldest == null
+                ? 0
+                : Math.max(0, Duration.between(oldest, clock.instant()).toMillis() / 1000.0);
     }
 }

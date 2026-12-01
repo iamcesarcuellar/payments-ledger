@@ -53,7 +53,8 @@ public class InvariantJob {
         return Map.copyOf(pending);
     }
 
-    @Scheduled(initialDelayString = "${ledger.invariants.job.initial-delay:PT30S}",
+    @Scheduled(
+            initialDelayString = "${ledger.invariants.job.initial-delay:PT30S}",
             fixedDelayString = "${ledger.invariants.job.interval:PT30S}")
     public synchronized void evaluate() {
         try {
@@ -76,22 +77,27 @@ public class InvariantJob {
                     }
                 } catch (RuntimeException failed) {
                     covered = false;
-                    log.warn("The invariants of organization {} could not be evaluated; they are tried again at the next "
-                            + "run: {}", organization.getKey(), failed.toString());
+                    log.warn(
+                            "The invariants of organization {} could not be evaluated; they are tried again at the next "
+                                    + "run: {}",
+                            organization.getKey(),
+                            failed.toString());
                 }
             }
             pending.keySet().retainAll(found.keySet());
             if (covered) {
                 watermark = Math.max(0, newest - SLACK);
             }
-            store.failingByInvariant().forEach((invariant, organizations) -> failing.computeIfAbsent(invariant, name -> {
-                AtomicLong value = new AtomicLong();
-                Gauge.builder("ledger.invariants.failing", value, AtomicLong::get)
-                        .description("Organizations in which the rule fails, by its last result")
-                        .tag("invariant", name)
-                        .register(meters);
-                return value;
-            }).set(organizations));
+            store.failingByInvariant()
+                    .forEach((invariant, organizations) -> failing.computeIfAbsent(invariant, name -> {
+                                AtomicLong value = new AtomicLong();
+                                Gauge.builder("ledger.invariants.failing", value, AtomicLong::get)
+                                        .description("Organizations in which the rule fails, by its last result")
+                                        .tag("invariant", name)
+                                        .register(meters);
+                                return value;
+                            })
+                            .set(organizations));
             runs.succeeded(NAME);
         } catch (RuntimeException failed) {
             runs.failed(NAME, failed);

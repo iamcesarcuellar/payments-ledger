@@ -19,8 +19,7 @@ public final class TestApplication {
 
     private static ConfigurableApplicationContext context;
 
-    private TestApplication() {
-    }
+    private TestApplication() {}
 
     public static synchronized ConfigurableApplicationContext context() {
         if (context == null) {

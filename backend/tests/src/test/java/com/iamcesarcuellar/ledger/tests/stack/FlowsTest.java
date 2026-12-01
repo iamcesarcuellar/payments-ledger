@@ -48,22 +48,40 @@ class FlowsTest {
 
         JsonNode payment = StackScenario.pay(api, key, 1_500_000);
         long net = payment.at("/charges/net").asLong();
-        assertThat(payment.at("/charges/charged").asLong()).as("the fee and its VAT").isPositive();
+        assertThat(payment.at("/charges/charged").asLong())
+                .as("the fee and its VAT")
+                .isPositive();
         assertThat(net).isEqualTo(1_500_000 - payment.at("/charges/charged").asLong());
-        assertThat(payment.path("releaseHoldId").asString(null)).as("the release schedule keeps the net apart").isNotNull();
+        assertThat(payment.path("releaseHoldId").asString(null))
+                .as("the release schedule keeps the net apart")
+                .isNotNull();
         String release = payment.path("releaseHoldId").asString();
-        Await.until("the worker releasing the net", StackScenario.WAIT,
-                () -> "expired".equals(api.get("/api/v1/holds/" + release).expect(200).string("/status")));
+        Await.until(
+                "the worker releasing the net",
+                StackScenario.WAIT,
+                () -> "expired"
+                        .equals(api.get("/api/v1/holds/" + release).expect(200).string("/status")));
         assertThat(api.get("/api/v1/wallets/" + merchant.id()).expect(200).number("/account/balance/available"))
-                .as("the net is available").isEqualTo(net);
+                .as("the net is available")
+                .isEqualTo(net);
 
         StackScenario.deposit(participant, 50_000_000);
-        UUID destination = api.post("/api/v1/wallets/" + merchant.id() + "/payout-destinations", Map.of("bankCode", "9001",
-                "accountType", "savings", "accountNumber", accountNumber()), Keys.fresh()).expect(201).id();
-        UUID payout = api.post("/api/v1/payouts", Map.of("walletId", merchant.id(), "destinationId", destination,
-                "amount", 500_000), Keys.fresh()).expect(201).id();
+        UUID destination = api.post(
+                        "/api/v1/wallets/" + merchant.id() + "/payout-destinations",
+                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", accountNumber()),
+                        Keys.fresh())
+                .expect(201)
+                .id();
+        UUID payout = api.post(
+                        "/api/v1/payouts",
+                        Map.of("walletId", merchant.id(), "destinationId", destination, "amount", 500_000),
+                        Keys.fresh())
+                .expect(201)
+                .id();
         api.post("/api/v1/payouts/batches", null).expect(201);
-        Await.until("the worker sending the batch to the bank", StackScenario.WAIT,
+        Await.until(
+                "the worker sending the batch to the bank",
+                StackScenario.WAIT,
                 () -> "sent".equals(payoutStatus(api, payout)));
         StackScenario.closeBankDay();
         Await.until("the bank's answer applied", StackScenario.WAIT, () -> "paid".equals(payoutStatus(api, payout)));
@@ -73,22 +91,38 @@ class FlowsTest {
         JsonNode file = StackScenario.reconciled(api, 1);
         assertThat(file.path("status").asString(null)).isEqualTo("reconciled");
         List<JsonNode> open = new ArrayList<>();
-        api.get("/api/v1/reconciliation/differences?status=open").expect(200).at("/items").forEach(open::add);
-        assertThat(open).as("the line the simulator put on purpose").singleElement()
-                .satisfies(difference -> assertThat(difference.path("type").asString(null)).isEqualTo("missing_in_ledger"));
+        api.get("/api/v1/reconciliation/differences?status=open")
+                .expect(200)
+                .at("/items")
+                .forEach(open::add);
+        assertThat(open)
+                .as("the line the simulator put on purpose")
+                .singleElement()
+                .satisfies(difference ->
+                        assertThat(difference.path("type").asString(null)).isEqualTo("missing_in_ledger"));
         String difference = open.getFirst().path("id").asString();
-        UUID adjustment = owner.post("/api/v1/reconciliation/differences/" + difference + "/adjustments",
-                Map.of("note", "A synthetic note"), Keys.fresh()).expect(201).id();
-        admin.post("/api/v1/reconciliation/adjustments/" + adjustment + "/approve", Map.of("note", "A synthetic note"),
-                Keys.fresh()).expect(200);
-        assertThat(api.get("/api/v1/reconciliation/differences/" + difference).expect(200).string("/difference/status"))
+        UUID adjustment = owner.post(
+                        "/api/v1/reconciliation/differences/" + difference + "/adjustments",
+                        Map.of("note", "A synthetic note"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
+        admin.post(
+                        "/api/v1/reconciliation/adjustments/" + adjustment + "/approve",
+                        Map.of("note", "A synthetic note"),
+                        Keys.fresh())
+                .expect(200);
+        assertThat(api.get("/api/v1/reconciliation/differences/" + difference)
+                        .expect(200)
+                        .string("/difference/status"))
                 .isEqualTo("closed");
 
         Stack.awaitQuiet(StackScenario.WAIT);
         owner.post("/api/v1/seals", null).expect(200);
         Api.Reply verified = owner.get("/api/v1/seals/verification").expect(200);
         assertThat(verified.at("/intact").asBoolean()).as(verified.text()).isTrue();
-        assertThat(owner.get("/api/v1/seals/status").expect(200).number("/waitingEntries")).isZero();
+        assertThat(owner.get("/api/v1/seals/status").expect(200).number("/waitingEntries"))
+                .isZero();
 
         everyFactOnceInTheProjection(organization.id);
         everyEventOnceAsAVerifiedWebhook(organization.id, receiver);
@@ -108,12 +142,18 @@ class FlowsTest {
         JsonNode refunded = StackScenario.pay(api, key, 900_000);
 
         String returnPath = "/api/v1/payments/" + returned.path("id").asString();
-        api.post(returnPath + "/return", Map.of("reason", "requested_by_holder"), Keys.fresh()).expect(200);
-        Await.until("the rail settling the return", StackScenario.WAIT,
+        api.post(returnPath + "/return", Map.of("reason", "requested_by_holder"), Keys.fresh())
+                .expect(200);
+        Await.until(
+                "the rail settling the return",
+                StackScenario.WAIT,
                 () -> "returned".equals(api.get(returnPath).expect(200).string("/status")));
         String refundPath = "/api/v1/payments/" + refunded.path("id").asString();
-        api.post(refundPath + "/refunds", Map.of("amount", 200_000, "reason", "goods_returned"), Keys.fresh()).expect(201);
-        Await.until("the rail settling the refund", StackScenario.WAIT,
+        api.post(refundPath + "/refunds", Map.of("amount", 200_000, "reason", "goods_returned"), Keys.fresh())
+                .expect(201);
+        Await.until(
+                "the rail settling the refund",
+                StackScenario.WAIT,
                 () -> api.get(refundPath).expect(200).number("/refundedAmount") == 200_000);
 
         Stack.awaitQuiet(StackScenario.WAIT);
@@ -124,17 +164,21 @@ class FlowsTest {
 
     /** Every line of every entry of the organization is in the movements projection, once, with its amount and side. */
     static void everyFactOnceInTheProjection(UUID organizationId) {
-        Map<String, Object> mismatch = Stack.jdbc().sql("""
+        Map<String, Object> mismatch =
+                Stack.jdbc().sql("""
                         SELECT
                           (SELECT count(*) FROM ledger.entry_lines l WHERE l.organization_id = :org) AS lines,
                           (SELECT count(*) FROM ledger.movements m WHERE m.organization_id = :org) AS movements,
                           (SELECT count(*) FROM ledger.entry_lines l
                            LEFT JOIN ledger.movements m ON m.entry_id = l.entry_id AND m.line_no = l.line_no
                              AND m.account_id = l.account_id AND m.amount = l.amount AND m.side = l.side
-                           WHERE l.organization_id = :org AND m.entry_id IS NULL) AS missing""")
-                .param("org", organizationId).query().singleRow();
-        assertThat(mismatch.get("missing")).as("lines without their movement: " + mismatch).isEqualTo(0L);
-        assertThat(mismatch.get("movements")).as("a movement per line: " + mismatch).isEqualTo(mismatch.get("lines"));
+                           WHERE l.organization_id = :org AND m.entry_id IS NULL) AS missing""").param("org", organizationId).query().singleRow();
+        assertThat(mismatch.get("missing"))
+                .as("lines without their movement: " + mismatch)
+                .isEqualTo(0L);
+        assertThat(mismatch.get("movements"))
+                .as("a movement per line: " + mismatch)
+                .isEqualTo(mismatch.get("lines"));
     }
 
     /**
@@ -142,40 +186,68 @@ class FlowsTest {
      * receiver got it with a signature it verified against the destination's secret.
      */
     static void everyEventOnceAsAVerifiedWebhook(UUID organizationId, String receiver) {
-        List<String> events = Stack.jdbc().sql("""
+        List<String> events = Stack.jdbc()
+                .sql("""
                         SELECT o.event_id::text FROM common.outbox o
                         WHERE o.organization_id = :org AND o.topic IN ('ledger.payments.v1', 'ledger.payouts.v1',
                               'ledger.reconciliation.v1')""")
-                .param("org", organizationId).query(String.class).list();
+                .param("org", organizationId)
+                .query(String.class)
+                .list();
         assertThat(events).as("the organization's events that webhooks take").isNotEmpty();
         // A delivery whose attempt failed while a worker was down waits for its next attempt: up to a few minutes.
-        Await.until("every delivery of the organization delivered", java.time.Duration.ofMinutes(4), () -> Stack.jdbc()
-                .sql("SELECT count(*) FROM webhooks.deliveries WHERE organization_id = :org AND status <> 'delivered'")
-                .param("org", organizationId).query(Long.class).single() == 0);
+        Await.until(
+                "every delivery of the organization delivered",
+                java.time.Duration.ofMinutes(4),
+                () -> Stack.jdbc()
+                                .sql(
+                                        "SELECT count(*) FROM webhooks.deliveries WHERE organization_id = :org AND status <> 'delivered'")
+                                .param("org", organizationId)
+                                .query(Long.class)
+                                .single()
+                        == 0);
         Map<String, Long> deliveries = new HashMap<>();
-        Stack.jdbc().sql("""
+        Stack.jdbc()
+                .sql("""
                         SELECT d.event_id::text AS event, count(*) AS deliveries
                         FROM webhooks.deliveries d WHERE d.organization_id = :org GROUP BY d.event_id""")
                 .param("org", organizationId)
-                .query((row, number) -> deliveries.put(row.getString("event"), row.getLong("deliveries"))).list();
+                .query((row, number) -> deliveries.put(row.getString("event"), row.getLong("deliveries")))
+                .list();
         assertThat(deliveries.keySet()).containsExactlyInAnyOrderElementsOf(events);
         assertThat(deliveries.values()).as("one delivery per event").containsOnly(1L);
         // What the simulator's receiver kept of each event: at least one copy whose signature it verified.
         Map<String, Boolean> received = new HashMap<>();
-        Stack.jdbc().sql("SELECT event_id, signature_valid FROM receiver.received WHERE receiver = :receiver")
+        Stack.jdbc()
+                .sql("SELECT event_id, signature_valid FROM receiver.received WHERE receiver = :receiver")
                 .param("receiver", receiver)
-                .query((row, number) -> received.merge(row.getString("event_id"), row.getBoolean("signature_valid"),
-                        Boolean::logicalOr)).list();
-        events.forEach(event -> assertThat(received.get(event)).as("the signature of " + event + " verified").isTrue());
+                .query((row, number) -> received.merge(
+                        row.getString("event_id"), row.getBoolean("signature_valid"), Boolean::logicalOr))
+                .list();
+        events.forEach(event -> assertThat(received.get(event))
+                .as("the signature of " + event + " verified")
+                .isTrue());
     }
 
     /** A destination at a new test receiver of the simulator, taking every type offered; answers the receiver's name. */
     static String receiverFor(Api api) {
         String name = "flow-" + UUID.randomUUID().toString().substring(0, 8);
         List<String> types = new ArrayList<>();
-        api.get("/api/v1/webhooks/event-types").expect(200).at("/items").forEach(item -> types.add(item.get("type").asString()));
-        Api.Reply destination = api.post("/api/v1/webhooks", Map.of("url", "http://simulator:8080/webhooks/" + name,
-                "description", "The simulator's test receiver", "eventTypes", types), Keys.fresh()).expect(201);
+        api.get("/api/v1/webhooks/event-types")
+                .expect(200)
+                .at("/items")
+                .forEach(item -> types.add(item.get("type").asString()));
+        Api.Reply destination = api.post(
+                        "/api/v1/webhooks",
+                        Map.of(
+                                "url",
+                                "http://simulator:8080/webhooks/" + name,
+                                "description",
+                                "The simulator's test receiver",
+                                "eventTypes",
+                                types),
+                        Keys.fresh())
+                .expect(201);
         Stack.simulator("PUT", "/api/v1/webhook-receivers/" + name, Map.of("secret", destination.string("/secret")))
                 .expect(200);
         return name;
@@ -183,18 +255,35 @@ class FlowsTest {
 
     /** The organization's prices: an agent, a fee with its VAT, and a release delay of that many seconds. */
     static void pricing(Api api, int releaseSeconds) {
-        api.post("/api/v1/pricing/agent", Map.of("legalName", "Synthetic agent SAS", "nit", "999000111-4",
-                "address", "Calle 10 # 00-00 (synthetic)", "city", "Medellín"), Keys.fresh()).expect(201);
-        api.post("/api/v1/pricing/fee", Map.of("rate", 1200, "fixedAmount", 30_000), Keys.fresh()).expect(201);
+        api.post(
+                        "/api/v1/pricing/agent",
+                        Map.of(
+                                "legalName",
+                                "Synthetic agent SAS",
+                                "nit",
+                                "999000111-4",
+                                "address",
+                                "Calle 10 # 00-00 (synthetic)",
+                                "city",
+                                "Medellín"),
+                        Keys.fresh())
+                .expect(201);
+        api.post("/api/v1/pricing/fee", Map.of("rate", 1200, "fixedAmount", 30_000), Keys.fresh())
+                .expect(201);
         api.post("/api/v1/pricing/vat", Map.of("rate", 19_000), Keys.fresh()).expect(201);
-        api.post("/api/v1/pricing/release", Map.of("delaySeconds", releaseSeconds), Keys.fresh()).expect(201);
+        api.post("/api/v1/pricing/release", Map.of("delaySeconds", releaseSeconds), Keys.fresh())
+                .expect(201);
     }
 
     /** A merchant's wallet in COP, with the holder's NIT. */
     static TestOrg.Wallet merchant(TestOrg organization) {
         TestOrg.Wallet merchant = organization.wallet("merchant");
-        organization.api().put("/api/v1/wallets/" + merchant.id() + "/holder/document",
-                Map.of("type", "nit", "number", "999000222-3")).expect(200);
+        organization
+                .api()
+                .put(
+                        "/api/v1/wallets/" + merchant.id() + "/holder/document",
+                        Map.of("type", "nit", "number", "999000222-3"))
+                .expect(200);
         return merchant;
     }
 

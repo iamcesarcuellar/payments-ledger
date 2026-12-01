@@ -17,7 +17,11 @@ import tools.jackson.databind.json.JsonMapper;
 public class PayoutsConfiguration {
 
     @Bean
-    PayoutBank payoutBank(BankProperties properties, RailSignatures signatures, JsonMapper json, ObservationRegistry observations,
+    PayoutBank payoutBank(
+            BankProperties properties,
+            RailSignatures signatures,
+            JsonMapper json,
+            ObservationRegistry observations,
             Clock clock) {
         return new SimulatorBank(properties, signatures, json, observations, clock);
     }

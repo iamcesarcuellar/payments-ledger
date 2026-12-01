@@ -1,11 +1,11 @@
 package com.iamcesarcuellar.ledger.payouts.web;
 
-import com.iamcesarcuellar.ledger.identity.Permission;
-import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.payouts.internal.DestinationService;
 import com.iamcesarcuellar.ledger.payouts.internal.DestinationService.NewDestination;
 import com.iamcesarcuellar.ledger.payouts.web.PayoutsRequests.DestinationRequest;
@@ -43,7 +43,9 @@ public class DestinationController {
     @GetMapping
     @RequiresPermission(Permission.PAYOUTS_VIEW)
     public DestinationListResponse list(ActiveOrganization active, @PathVariable UUID walletId) {
-        return new DestinationListResponse(destinations.list(active, walletId).stream().map(DestinationResponse::of).toList());
+        return new DestinationListResponse(destinations.list(active, walletId).stream()
+                .map(DestinationResponse::of)
+                .toList());
     }
 
     /**
@@ -54,18 +56,24 @@ public class DestinationController {
      */
     @PostMapping
     @RequiresPermission(Permission.PAYOUTS_REQUEST)
-    public ResponseEntity<DestinationResponse> add(ActiveOrganization active, @PathVariable UUID walletId,
-            IdempotencyKey idempotencyKey, @Valid @RequestBody DestinationRequest body) {
+    public ResponseEntity<DestinationResponse> add(
+            ActiveOrganization active,
+            @PathVariable UUID walletId,
+            IdempotencyKey idempotencyKey,
+            @Valid @RequestBody DestinationRequest body) {
         IdempotencyScope scope = IdempotencyScope.organization(active.organizationId());
-        Optional<ResponseEntity<DestinationResponse>> replayed = idempotency.replay(idempotencyKey, scope, active.actorId());
+        Optional<ResponseEntity<DestinationResponse>> replayed =
+                idempotency.replay(idempotencyKey, scope, active.actorId());
         if (replayed.isPresent()) {
             return replayed.get();
         }
-        String bankName = destinations.bankName(active, walletId, body.bankCode()).orElse(null);
+        String bankName =
+                destinations.bankName(active, walletId, body.bankCode()).orElse(null);
         NewDestination request = new NewDestination(body.bankCode(), body.accountType(), body.accountNumber());
         return idempotency.execute(idempotencyKey, scope, active.actorId(), () -> {
             DestinationResponse added = DestinationResponse.of(destinations.add(active, walletId, request, bankName));
-            return ResponseEntity.created(URI.create("/api/v1/wallets/" + walletId + "/payout-destinations/" + added.id()))
+            return ResponseEntity.created(
+                            URI.create("/api/v1/wallets/" + walletId + "/payout-destinations/" + added.id()))
                     .body(added);
         });
     }
@@ -73,8 +81,8 @@ public class DestinationController {
     /** Deactivates a destination: it takes no more payouts. Deactivating it again answers it as it is. */
     @PostMapping("/{destinationId}/deactivate")
     @RequiresPermission(Permission.PAYOUTS_REQUEST)
-    public DestinationResponse deactivate(ActiveOrganization active, @PathVariable UUID walletId,
-            @PathVariable UUID destinationId) {
+    public DestinationResponse deactivate(
+            ActiveOrganization active, @PathVariable UUID walletId, @PathVariable UUID destinationId) {
         return DestinationResponse.of(destinations.deactivate(active, walletId, destinationId));
     }
 }

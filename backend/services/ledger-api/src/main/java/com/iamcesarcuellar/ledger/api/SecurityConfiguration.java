@@ -38,31 +38,40 @@ public class SecurityConfiguration {
     @Bean
     @Order(1)
     SecurityFilterChain railSecurity(HttpSecurity http, ProblemSecurityHandlers problems) throws Exception {
-        http
-                .securityMatcher("/rail/**")
+        http.securityMatcher("/rail/**")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
-                .exceptionHandling(errors -> errors.authenticationEntryPoint(problems).accessDeniedHandler(problems))
-                .authorizeHttpRequests(requests -> requests
-                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/rail/v1/transfers", "/rail/v1/status-reports").permitAll()
-                        .anyRequest().denyAll());
+                .exceptionHandling(
+                        errors -> errors.authenticationEntryPoint(problems).accessDeniedHandler(problems))
+                .authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ERROR)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/rail/v1/transfers", "/rail/v1/status-reports")
+                        .permitAll()
+                        .anyRequest()
+                        .denyAll());
         return http.build();
     }
 
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http, List<CredentialResolver> credentialResolvers,
-            CsrfTokenRepository csrfTokenRepository, ProblemSecurityHandlers problems, MeterRegistry meters) throws Exception {
+    SecurityFilterChain apiSecurity(
+            HttpSecurity http,
+            List<CredentialResolver> credentialResolvers,
+            CsrfTokenRepository csrfTokenRepository,
+            ProblemSecurityHandlers problems,
+            MeterRegistry meters)
+            throws Exception {
         http
                 // The CSRF token changes when a session begins or ends, where signing in and out set it (ADR 139). Each
-                // request authenticates again, since no HTTP session exists, and Spring's own strategy took every request
+                // request authenticates again, since no HTTP session exists, and Spring's own strategy took every
+                // request
                 // for a new sign-in and replaced the token in every answer: a write of the session built while another
                 // answer was on its way went out with a token its cookie no longer had.
-                .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository)
+                .csrf(csrf -> csrf.spa()
+                        .csrfTokenRepository(csrfTokenRepository)
                         .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                         .ignoringRequestMatchers(BearerRequests::matches))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -70,15 +79,22 @@ public class SecurityConfiguration {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
-                .exceptionHandling(errors -> errors.authenticationEntryPoint(problems).accessDeniedHandler(problems))
-                .addFilterBefore(new CredentialAuthenticationFilter(credentialResolvers, problems, meters),
+                .exceptionHandling(
+                        errors -> errors.authenticationEntryPoint(problems).accessDeniedHandler(problems))
+                .addFilterBefore(
+                        new CredentialAuthenticationFilter(credentialResolvers, problems, meters),
                         AnonymousAuthenticationFilter.class)
-                .authorizeHttpRequests(requests -> requests
-                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf", "/api/v1/openapi", "/api/v1/openapi.yaml").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/logout").permitAll()
-                        .anyRequest().authenticated());
+                .authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ERROR)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf", "/api/v1/openapi", "/api/v1/openapi.yaml")
+                        .permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/logout")
+                        .permitAll()
+                        .anyRequest()
+                        .authenticated());
         return http.build();
     }
 }

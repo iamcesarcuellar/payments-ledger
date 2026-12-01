@@ -50,8 +50,12 @@ public class PositionRepository {
         return jdbc.sql("""
                         SELECT p.participant_id, r.name, p.currency, p.received, p.sent FROM rail.positions p
                         JOIN rail.participants r ON r.id = p.participant_id ORDER BY p.participant_id, p.currency""")
-                .query((rs, row) -> new Position(rs.getString("participant_id"), rs.getString("name"), rs.getString("currency"),
-                        rs.getLong("received"), rs.getLong("sent")))
+                .query((rs, row) -> new Position(
+                        rs.getString("participant_id"),
+                        rs.getString("name"),
+                        rs.getString("currency"),
+                        rs.getLong("received"),
+                        rs.getLong("sent")))
                 .list();
     }
 }

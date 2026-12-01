@@ -116,10 +116,7 @@ public class EndpointRepository {
     int failedOnce(UUID endpointId) {
         return jdbc.sql("""
                         UPDATE webhooks.endpoints SET consecutive_failures = consecutive_failures + 1 WHERE id = :id
-                        RETURNING consecutive_failures""")
-                .param("id", endpointId)
-                .query(Integer.class)
-                .single();
+                        RETURNING consecutive_failures""").param("id", endpointId).query(Integer.class).single();
     }
 
     /** A delivery of a locked destination was delivered: its failures in a row start again from zero. */
@@ -132,11 +129,21 @@ public class EndpointRepository {
     private static Endpoint read(ResultSet rs) throws SQLException {
         Array types = rs.getArray("event_types");
         List<String> eventTypes = types == null ? List.of() : Arrays.asList((String[]) types.getArray());
-        return new Endpoint(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class), rs.getString("url"),
-                rs.getString("description"), List.copyOf(eventTypes), EndpointStatus.fromCode(rs.getString("status")),
-                rs.getString("disabled_reason"), instant(rs, "status_changed_at"), rs.getObject("status_changed_by", UUID.class),
-                rs.getString("secret"), instant(rs, "secret_rotated_at"), rs.getInt("consecutive_failures"),
-                instant(rs, "created_at"), rs.getObject("created_by", UUID.class));
+        return new Endpoint(
+                rs.getObject("id", UUID.class),
+                rs.getObject("organization_id", UUID.class),
+                rs.getString("url"),
+                rs.getString("description"),
+                List.copyOf(eventTypes),
+                EndpointStatus.fromCode(rs.getString("status")),
+                rs.getString("disabled_reason"),
+                instant(rs, "status_changed_at"),
+                rs.getObject("status_changed_by", UUID.class),
+                rs.getString("secret"),
+                instant(rs, "secret_rotated_at"),
+                rs.getInt("consecutive_failures"),
+                instant(rs, "created_at"),
+                rs.getObject("created_by", UUID.class));
     }
 
     /** A text[] literal of PostgreSQL, quoting every element: types are lowercase words, dots and underscores. */
@@ -146,7 +153,9 @@ public class EndpointRepository {
             if (index > 0) {
                 literal.append(',');
             }
-            literal.append('"').append(values.get(index).replace("\\", "\\\\").replace("\"", "\\\"")).append('"');
+            literal.append('"')
+                    .append(values.get(index).replace("\\", "\\\\").replace("\"", "\\\""))
+                    .append('"');
         }
         return literal.append('}').toString();
     }

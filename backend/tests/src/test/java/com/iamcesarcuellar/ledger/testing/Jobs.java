@@ -10,8 +10,7 @@ import com.iamcesarcuellar.ledger.webhooks.jobs.WebhookJobs;
 /** The worker's jobs, each run once when a test asks: in the tests nothing runs on its own (ADR 130). */
 public final class Jobs {
 
-    private Jobs() {
-    }
+    private Jobs() {}
 
     public static void foldBalances() {
         LedgerJobs.foldBalances(TestApplication.context());
@@ -62,7 +61,8 @@ public final class Jobs {
     }
 
     public static void purgeSessions() {
-        TestApplication.bean(com.iamcesarcuellar.ledger.identity.jobs.SessionPurge.class).purge();
+        TestApplication.bean(com.iamcesarcuellar.ledger.identity.jobs.SessionPurge.class)
+                .purge();
     }
 
     public static void purgeIdempotencyKeys() {

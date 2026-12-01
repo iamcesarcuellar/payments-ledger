@@ -34,7 +34,8 @@ final class CaseRunner implements AutoCloseable {
         this.connection = TestDatabase.connect();
         connection.setAutoCommit(true);
         try (Statement statement = connection.createStatement()) {
-            // An identifier like another, with its instant (and its version) kept: rows whose instant is their identifier's
+            // An identifier like another, with its instant (and its version) kept: rows whose instant is their
+            // identifier's
             // can be copied with a new identifier and still meet that rule.
             statement.execute("""
                     CREATE FUNCTION pg_temp.id_like(source uuid) RETURNS uuid LANGUAGE sql VOLATILE AS $$
@@ -78,7 +79,8 @@ final class CaseRunner implements AutoCloseable {
             return tried.violation ? "the database accepted it: " + String.join("; ", statements) : null;
         } catch (PSQLException refused) {
             if (!tried.violation) {
-                return "the database refused an edge it should accept: " + refused.getMessage() + " (" + statements + ")";
+                return "the database refused an edge it should accept: " + refused.getMessage() + " (" + statements
+                        + ")";
             }
             return mismatch(guarantee, tried, refused, statements);
         } finally {
@@ -93,20 +95,24 @@ final class CaseRunner implements AutoCloseable {
         String where = error == null || error.getWhere() == null ? "" : error.getWhere();
         boolean matches = switch (guarantee.kind()) {
             case "check" -> "23514".equals(state) && guarantee.name().equals(constraint);
-            case "unique", "partial-unique-index", "unique-index" -> "23505".equals(state)
-                    && guarantee.name().equals(constraint);
+            case "unique", "partial-unique-index", "unique-index" ->
+                "23505".equals(state) && guarantee.name().equals(constraint);
             case "foreign-key" -> "23503".equals(state) && guarantee.name().equals(constraint);
             case "exclusion" -> "23P01".equals(state) && guarantee.name().equals(constraint);
-            case "trigger" -> (tried.state == null ? List.of("23001", "23514", "P0001").contains(state)
-                    : tried.state.equals(state))
-                    && where.contains(guarantee.function().substring(guarantee.function().indexOf('.') + 1) + "(");
+            case "trigger" ->
+                (tried.state == null ? List.of("23001", "23514", "P0001").contains(state) : tried.state.equals(state))
+                        && where.contains(guarantee
+                                        .function()
+                                        .substring(guarantee.function().indexOf('.') + 1) + "(");
             default -> false;
         };
         if (matches && tried.saying != null && !refused.getMessage().contains(tried.saying)) {
             matches = false;
         }
-        return matches ? null : "refused by something else: " + state + " " + (constraint == null ? "" : constraint + " ")
-                + refused.getMessage().replace('\n', ' ') + " (" + statements + ")";
+        return matches
+                ? null
+                : "refused by something else: " + state + " " + (constraint == null ? "" : constraint + " ")
+                        + refused.getMessage().replace('\n', ' ') + " (" + statements + ")";
     }
 
     private String sql(Case.Step step) throws SQLException {
@@ -124,8 +130,8 @@ final class CaseRunner implements AutoCloseable {
         for (String name : names) {
             select.append(select.isEmpty() ? "" : ", ").append(copy.sets().getOrDefault(name, "\"" + name + "\""));
         }
-        return fill("INSERT INTO " + copy.table() + " (\"" + String.join("\", \"", names) + "\") SELECT " + select + " FROM "
-                + copy.table() + " WHERE " + copy.where() + " LIMIT 1");
+        return fill("INSERT INTO " + copy.table() + " (\"" + String.join("\", \"", names) + "\") SELECT " + select
+                + " FROM " + copy.table() + " WHERE " + copy.where() + " LIMIT 1");
     }
 
     /** The columns of the table an insert may write: every column but generated and identity ones. */
@@ -135,7 +141,8 @@ final class CaseRunner implements AutoCloseable {
             return known;
         }
         List<String> names = new ArrayList<>();
-        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery("""
+        try (Statement statement = connection.createStatement();
+                ResultSet rows = statement.executeQuery("""
                 SELECT a.attname FROM pg_attribute a WHERE a.attrelid = '%s'::regclass AND a.attnum > 0
                 AND NOT a.attisdropped AND a.attgenerated = '' AND a.attidentity = '' ORDER BY a.attnum""".formatted(table))) {
             while (rows.next()) {

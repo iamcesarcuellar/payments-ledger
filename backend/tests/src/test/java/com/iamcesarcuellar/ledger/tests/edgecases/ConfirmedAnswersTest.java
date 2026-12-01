@@ -27,10 +27,34 @@ class ConfirmedAnswersTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         String reference = "CUS-" + UUID.randomUUID().toString().substring(0, 12);
-        Api.Reply first = api.post("/api/v1/wallets", Map.of("holder", Map.of("kind", "customer",
-                "externalReference", reference, "name", "Synthetic first name"), "currency", "COP")).expect(201);
-        Api.Reply second = api.post("/api/v1/wallets", Map.of("holder", Map.of("kind", "customer",
-                "externalReference", reference, "name", "Synthetic other name"), "currency", "USD")).expect(201);
+        Api.Reply first = api.post(
+                        "/api/v1/wallets",
+                        Map.of(
+                                "holder",
+                                Map.of(
+                                        "kind",
+                                        "customer",
+                                        "externalReference",
+                                        reference,
+                                        "name",
+                                        "Synthetic first name"),
+                                "currency",
+                                "COP"))
+                .expect(201);
+        Api.Reply second = api.post(
+                        "/api/v1/wallets",
+                        Map.of(
+                                "holder",
+                                Map.of(
+                                        "kind",
+                                        "customer",
+                                        "externalReference",
+                                        reference,
+                                        "name",
+                                        "Synthetic other name"),
+                                "currency",
+                                "USD"))
+                .expect(201);
         assertThat(second.string("/holder/id")).isEqualTo(first.string("/holder/id"));
         assertThat(second.string("/holder/name")).isEqualTo("Synthetic first name");
         Api.Reply read = api.get("/api/v1/wallets/" + second.id()).expect(200);
@@ -51,7 +75,8 @@ class ConfirmedAnswersTest {
             assertThat(reply.status()).as(reply.text()).isEqualTo(400);
             assertThat(reply.problem()).isEqualTo("invalid-parameter");
         }
-        assertThat(replies).extracting(reply -> reply.string("/parameter"))
+        assertThat(replies)
+                .extracting(reply -> reply.string("/parameter"))
                 .containsExactly("userId", "userId", "tokenId", "tokenId");
     }
 
@@ -66,8 +91,17 @@ class ConfirmedAnswersTest {
         Api second = organization.member(Role.ADMIN);
         TestOrg.Wallet wallet = organization.wallet("customer");
         organization.fund(wallet, 50_000);
-        Map<String, Object> hold = Map.of("accountId", wallet.accountId(), "amount", 1_000, "currency", "COP",
-                "description", "A synthetic hold", "expiresIn", 3600);
+        Map<String, Object> hold = Map.of(
+                "accountId",
+                wallet.accountId(),
+                "amount",
+                1_000,
+                "currency",
+                "COP",
+                "description",
+                "A synthetic hold",
+                "expiresIn",
+                3600);
         String key = Keys.fresh();
         first.post("/api/v1/holds", hold, key).expect(201);
         Footprint before = Footprint.of(organization.id);
@@ -88,11 +122,22 @@ class ConfirmedAnswersTest {
         Api operator = person.session().in(organization.id);
         TestOrg.Wallet wallet = organization.wallet("customer");
         organization.fund(wallet, 50_000);
-        Map<String, Object> hold = Map.of("accountId", wallet.accountId(), "amount", 1_000, "currency", "COP",
-                "description", "A synthetic hold", "expiresIn", 3600);
+        Map<String, Object> hold = Map.of(
+                "accountId",
+                wallet.accountId(),
+                "amount",
+                1_000,
+                "currency",
+                "COP",
+                "description",
+                "A synthetic hold",
+                "expiresIn",
+                3600);
         String key = Keys.fresh();
         operator.post("/api/v1/holds", hold, key).expect(201);
-        organization.owner().patch("/api/v1/organization/members/" + person.userId(), Map.of("role", "viewer"))
+        organization
+                .owner()
+                .patch("/api/v1/organization/members/" + person.userId(), Map.of("role", "viewer"))
                 .expect(200);
         Api.Reply replay = operator.post("/api/v1/holds", hold, key);
         assertThat(replay.status()).as(replay.text()).isEqualTo(403);
@@ -107,8 +152,17 @@ class ConfirmedAnswersTest {
         Api api = organization.api();
         TestOrg.Wallet wallet = organization.wallet("customer");
         organization.fund(wallet, 50_000);
-        Map<String, Object> hold = Map.of("accountId", wallet.accountId(), "amount", 1_000, "currency", "COP",
-                "description", "A synthetic hold", "expiresIn", 3600);
+        Map<String, Object> hold = Map.of(
+                "accountId",
+                wallet.accountId(),
+                "amount",
+                1_000,
+                "currency",
+                "COP",
+                "description",
+                "A synthetic hold",
+                "expiresIn",
+                3600);
         String key = Keys.fresh();
         Api.Reply created = api.post("/api/v1/holds", hold, key).expect(201);
         Api.Reply replay = api.post("/api/v1/holds", hold, key).expect(201);

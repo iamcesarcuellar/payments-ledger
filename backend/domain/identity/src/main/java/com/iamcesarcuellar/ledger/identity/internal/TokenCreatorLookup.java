@@ -21,6 +21,7 @@ public class TokenCreatorLookup implements TokenCreators {
         if (tokenId == null || tokenId.version() != 8) {
             return Optional.empty();
         }
-        return tokens.findByIdAndOrganizationId(tokenId, organizationId).map(token -> token.view().createdBy());
+        return tokens.findByIdAndOrganizationId(tokenId, organizationId)
+                .map(token -> token.view().createdBy());
     }
 }

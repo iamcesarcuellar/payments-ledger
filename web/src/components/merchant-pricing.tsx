@@ -45,7 +45,12 @@ export function MerchantPricingCard({ organization, wallet }: { organization: Or
         {pricing.isSuccess && (
           <>
             <MerchantFee organization={organization} wallet={wallet} fee={pricing.data.fee} canManage={canManage} />
-            <MerchantRelease organization={organization} wallet={wallet} release={pricing.data.release} canManage={canManage} />
+            <MerchantRelease
+              organization={organization}
+              wallet={wallet}
+              release={pricing.data.release}
+              canManage={canManage}
+            />
           </>
         )}
       </CardBody>
@@ -77,7 +82,12 @@ function MerchantFee({
   const remove = useMutation({
     mutationFn: () => {
       const body = { enabled: false }
-      return api<FeeTariff>(path, { method: 'POST', organizationId: organization.id, idempotencyKey: keyFor(body), body })
+      return api<FeeTariff>(path, {
+        method: 'POST',
+        organizationId: organization.id,
+        idempotencyKey: keyFor(body),
+        body,
+      })
     },
     onSuccess: async () => {
       renew()
@@ -87,12 +97,16 @@ function MerchantFee({
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <h3 id={headingId} className="text-sm font-semibold text-neutral-900">{t('merchantPricing.fee.title')}</h3>
+      <h3 id={headingId} className="text-sm font-semibold text-neutral-900">
+        {t('merchantPricing.fee.title')}
+      </h3>
       <DetailList
         items={[
           {
             label: t('merchantPricing.appliesNow'),
-            value: <TariffValue organizationId={organization.id} tariff={fee.effective.tariff} none={t('tariffs.none')} />,
+            value: (
+              <TariffValue organizationId={organization.id} tariff={fee.effective.tariff} none={t('tariffs.none')} />
+            ),
           },
           { label: t('merchantPricing.setBy'), value: t(`pricingSources.${fee.effective.source}`) },
         ]}
@@ -169,7 +183,12 @@ function MerchantRelease({
   const remove = useMutation({
     mutationFn: () => {
       const body = { enabled: false }
-      return api<ReleaseDelay>(path, { method: 'POST', organizationId: organization.id, idempotencyKey: keyFor(body), body })
+      return api<ReleaseDelay>(path, {
+        method: 'POST',
+        organizationId: organization.id,
+        idempotencyKey: keyFor(body),
+        body,
+      })
     },
     onSuccess: async () => {
       renew()
@@ -179,7 +198,9 @@ function MerchantRelease({
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <h3 id={headingId} className="text-sm font-semibold text-neutral-900">{t('merchantPricing.release.title')}</h3>
+      <h3 id={headingId} className="text-sm font-semibold text-neutral-900">
+        {t('merchantPricing.release.title')}
+      </h3>
       <DetailList
         items={[
           { label: t('merchantPricing.appliesNow'), value: delayText(release.effective.delay) },
@@ -270,7 +291,9 @@ export function WithholdingSummaryCard({ organization, wallet }: { organization:
           )}
         </div>
         {summary.isPending && <LoadingState />}
-        {summary.isError && <Alert tone={isMissingData(summary.error) ? 'info' : 'error'}>{problemMessage(t, summary.error)}</Alert>}
+        {summary.isError && (
+          <Alert tone={isMissingData(summary.error) ? 'info' : 'error'}>{problemMessage(t, summary.error)}</Alert>
+        )}
         {summary.isSuccess && <WithholdingLines organizationId={organization.id} summary={summary.data} />}
       </CardBody>
     </Card>
@@ -291,12 +314,24 @@ export function WithholdingLines({ organizationId, summary }: { organizationId: 
         <DataTable label={t('withholdingSummary.title')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('withholdingSummary.columns.tax')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('withholdingSummary.columns.concept')}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">{t('withholdingSummary.columns.rate')}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">{t('withholdingSummary.columns.payments')}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">{t('withholdingSummary.columns.base')}</th>
-              <th scope="col" className="py-2 text-right font-medium">{t('withholdingSummary.columns.withheld')}</th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('withholdingSummary.columns.tax')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('withholdingSummary.columns.concept')}
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                {t('withholdingSummary.columns.rate')}
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                {t('withholdingSummary.columns.payments')}
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                {t('withholdingSummary.columns.base')}
+              </th>
+              <th scope="col" className="py-2 text-right font-medium">
+                {t('withholdingSummary.columns.withheld')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
@@ -304,7 +339,9 @@ export function WithholdingLines({ organizationId, summary }: { organizationId: 
               <tr key={`${line.ruleId}/${index}`}>
                 <td className="py-2.5 pr-4 whitespace-nowrap">{t(`withholdingTaxes.${line.tax}`)}</td>
                 <td className="py-2.5 pr-4">{t(`paymentConcepts.${line.concept}`)}</td>
-                <td className="py-2.5 pr-4 text-right whitespace-nowrap tabular-nums">{formatRate(t, i18n.language, line.rate)}</td>
+                <td className="py-2.5 pr-4 text-right whitespace-nowrap tabular-nums">
+                  {formatRate(t, i18n.language, line.rate)}
+                </td>
                 <td className="py-2.5 pr-4 text-right tabular-nums">{count(line.payments)}</td>
                 <td className="py-2.5 pr-4 text-right">
                   <Money organizationId={organizationId} amount={line.base} currency={summary.currency} />

@@ -49,13 +49,15 @@ public class ReconciliationInvariants {
             Set<String> receivedMaybe = new HashSet<>();
             Map<String, Instant> rejected = new HashMap<>();
             Map<String, Instant> reconciled = new HashMap<>();
-            jdbc.sql("SELECT id, status, received_at, reconciled_at FROM reconciliation.files WHERE organization_id = :organizationId")
+            jdbc.sql(
+                            "SELECT id, status, received_at, reconciled_at FROM reconciliation.files WHERE organization_id = :organizationId")
                     .param("organizationId", organizationId)
                     .query((rs, row) -> {
                         String id = rs.getObject("id", UUID.class).toString();
                         String status = rs.getString("status");
                         if ("rejected".equals(status)) {
-                            // Rejected on arrival, or kept waiting for the one before it and rejected then: received or not.
+                            // Rejected on arrival, or kept waiting for the one before it and rejected then: received or
+                            // not.
                             rejected.put(id, instant(rs, "received_at"));
                             receivedMaybe.add(id);
                         } else {
@@ -69,7 +71,8 @@ public class ReconciliationInvariants {
                     .list();
             Map<String, Instant> opened = new HashMap<>();
             Map<String, Instant> closed = new HashMap<>();
-            jdbc.sql("SELECT id, status, opened_at, closed_at FROM reconciliation.differences WHERE organization_id = :organizationId")
+            jdbc.sql(
+                            "SELECT id, status, opened_at, closed_at FROM reconciliation.differences WHERE organization_id = :organizationId")
                     .param("organizationId", organizationId)
                     .query((rs, row) -> {
                         String id = rs.getObject("id", UUID.class).toString();
@@ -91,25 +94,38 @@ public class ReconciliationInvariants {
                         proposed.put(id, instant(rs, "proposed_at"));
                         String status = rs.getString("status");
                         if (Set.of("approved", "rejected", "withdrawn").contains(status)) {
-                            decided.computeIfAbsent(status, name -> new HashMap<>()).put(id, instant(rs, "decided_at"));
+                            decided.computeIfAbsent(status, name -> new HashMap<>())
+                                    .put(id, instant(rs, "decided_at"));
                         }
                         return null;
                     })
                     .list();
             List<Expectation> expectations = List.of(
-                    new Expectation(EventCatalog.SETTLEMENT_FILE_RECEIVED.name(), List.of("fileId"), received, receivedMaybe),
-                    new Expectation(EventCatalog.SETTLEMENT_FILE_REJECTED.name(), List.of("fileId"), rejected, Set.of()),
-                    new Expectation(EventCatalog.SETTLEMENT_FILE_RECONCILED.name(), List.of("fileId"), reconciled, Set.of()),
+                    new Expectation(
+                            EventCatalog.SETTLEMENT_FILE_RECEIVED.name(), List.of("fileId"), received, receivedMaybe),
+                    new Expectation(
+                            EventCatalog.SETTLEMENT_FILE_REJECTED.name(), List.of("fileId"), rejected, Set.of()),
+                    new Expectation(
+                            EventCatalog.SETTLEMENT_FILE_RECONCILED.name(), List.of("fileId"), reconciled, Set.of()),
                     new Expectation(EventCatalog.DIFFERENCE_OPENED.name(), List.of("differenceId"), opened, Set.of()),
                     new Expectation(EventCatalog.DIFFERENCE_CLOSED.name(), List.of("differenceId"), closed, Set.of()),
                     // Events written before the field was renamed call the adjustment resolutionId (ADR 140).
                     new Expectation(EventCatalog.ADJUSTMENT_PROPOSED.name(), List.of(ADJUSTMENT), proposed, Set.of()),
-                    new Expectation(EventCatalog.ADJUSTMENT_APPROVED.name(), List.of(ADJUSTMENT),
-                            decided.getOrDefault("approved", Map.of()), Set.of()),
-                    new Expectation(EventCatalog.ADJUSTMENT_REJECTED.name(), List.of(ADJUSTMENT),
-                            decided.getOrDefault("rejected", Map.of()), Set.of()),
-                    new Expectation(EventCatalog.ADJUSTMENT_WITHDRAWN.name(), List.of(ADJUSTMENT),
-                            decided.getOrDefault("withdrawn", Map.of()), Set.of()));
+                    new Expectation(
+                            EventCatalog.ADJUSTMENT_APPROVED.name(),
+                            List.of(ADJUSTMENT),
+                            decided.getOrDefault("approved", Map.of()),
+                            Set.of()),
+                    new Expectation(
+                            EventCatalog.ADJUSTMENT_REJECTED.name(),
+                            List.of(ADJUSTMENT),
+                            decided.getOrDefault("rejected", Map.of()),
+                            Set.of()),
+                    new Expectation(
+                            EventCatalog.ADJUSTMENT_WITHDRAWN.name(),
+                            List.of(ADJUSTMENT),
+                            decided.getOrDefault("withdrawn", Map.of()),
+                            Set.of()));
             return FactEvents.check(outbox, organizationId, context, expectations);
         });
     }
@@ -177,8 +193,12 @@ public class ReconciliationInvariants {
             figures.put("openDifferences", proof.openCount());
             figures.put("openAmount", proof.openAmount());
             figures.put("unexplained", proof.unexplained());
-            Outcome outcome = Outcome.of(proof.unexplained() == 0, figures,
-                    proof.unexplained() == 0 ? List.of() : List.of(participant.get().clearingAccount().toString()));
+            Outcome outcome = Outcome.of(
+                    proof.unexplained() == 0,
+                    figures,
+                    proof.unexplained() == 0
+                            ? List.of()
+                            : List.of(participant.get().clearingAccount().toString()));
             return proof.hasFile() ? outcome : outcome.withNote("no_file_yet");
         });
     }

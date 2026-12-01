@@ -44,7 +44,11 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
   const members = useMembers(organization.id)
   const tokens = useTokens(organization.id, organization.permissions.includes('tokens.view'))
   const cancel = useMutation({
-    mutationFn: () => api<Payout>(`/payouts/${encodeURIComponent(payoutId)}/cancel`, { method: 'POST', organizationId: organization.id }),
+    mutationFn: () =>
+      api<Payout>(`/payouts/${encodeURIComponent(payoutId)}/cancel`, {
+        method: 'POST',
+        organizationId: organization.id,
+      }),
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.payouts(organization.id) }),
@@ -135,7 +139,14 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
               items={[
                 {
                   label: t('payout.amount'),
-                  value: <Money organizationId={organization.id} amount={data.amount} currency={data.currency} className="font-semibold" />,
+                  value: (
+                    <Money
+                      organizationId={organization.id}
+                      amount={data.amount}
+                      currency={data.currency}
+                      className="font-semibold"
+                    />
+                  ),
                 },
                 { label: t('payout.status'), value: <PayoutStatusBadge status={data.status} /> },
                 {
@@ -152,16 +163,29 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
                       {
                         label: t('payout.batch'),
                         value: (
-                          <Link to={`/payouts/batches/${data.batchId}`} className="font-medium text-accent-700 hover:underline">
+                          <Link
+                            to={`/payouts/batches/${data.batchId}`}
+                            className="font-medium text-accent-700 hover:underline"
+                          >
                             {t('payout.batchPosition', { number: data.batchNumber, position: data.batchPosition ?? 0 })}
                           </Link>
                         ),
                       },
                     ]),
-                ...(data.reason === null ? [] : [{ label: t('payout.reason'), value: t(`bankReasons.${data.reason}`) }]),
-                ...(data.creditedTo === null ? [] : [{ label: t('payout.creditedTo'), value: t(`creditedTo.${data.creditedTo}`) }]),
-                { label: t('payout.requestedBy'), value: actorName(t, members.data?.items, data.requestedBy, tokens.data?.items) },
-                { label: t('payout.identifier'), value: <span className="font-mono text-xs">{data.id.replaceAll('-', '')}</span> },
+                ...(data.reason === null
+                  ? []
+                  : [{ label: t('payout.reason'), value: t(`bankReasons.${data.reason}`) }]),
+                ...(data.creditedTo === null
+                  ? []
+                  : [{ label: t('payout.creditedTo'), value: t(`creditedTo.${data.creditedTo}`) }]),
+                {
+                  label: t('payout.requestedBy'),
+                  value: actorName(t, members.data?.items, data.requestedBy, tokens.data?.items),
+                },
+                {
+                  label: t('payout.identifier'),
+                  value: <span className="font-mono text-xs">{data.id.replaceAll('-', '')}</span>,
+                },
               ]}
             />
           </CardBody>
@@ -176,7 +200,10 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
                 items={[
                   { label: t('destinations.bank'), value: `${bankName(t, destination)} · ${destination.bankCode}` },
                   { label: t('destinations.accountType'), value: t(`bankAccountTypes.${destination.accountType}`) },
-                  { label: t('destinations.accountNumber'), value: <span className="font-mono text-xs">{destination.accountNumber}</span> },
+                  {
+                    label: t('destinations.accountNumber'),
+                    value: <span className="font-mono text-xs">{destination.accountNumber}</span>,
+                  },
                   { label: t('destinations.holder'), value: destination.holder.name },
                   {
                     label: t('destinations.document'),
@@ -193,7 +220,10 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
         <CardBody>
           <ol className="flex flex-col gap-4">
             {data.steps.map((step) => (
-              <li key={`${step.step}/${step.at}`} className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-3 last:border-b-0 last:pb-0">
+              <li
+                key={`${step.step}/${step.at}`}
+                className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-3 last:border-b-0 last:pb-0"
+              >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <PayoutStatusBadge status={step.step} />
@@ -207,7 +237,9 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
                     {step.creditedTo !== null && ` ${t(`payoutCredits.${step.creditedTo}`)}`}
                   </p>
                   {step.by !== null && step.step !== 'paid' && step.step !== 'rejected' && step.step !== 'returned' && (
-                    <p className="text-xs text-neutral-500">{t('payout.stepBy', { name: actorName(t, members.data?.items, step.by, tokens.data?.items) })}</p>
+                    <p className="text-xs text-neutral-500">
+                      {t('payout.stepBy', { name: actorName(t, members.data?.items, step.by, tokens.data?.items) })}
+                    </p>
                   )}
                 </div>
                 {step.entryId !== null && (
@@ -226,9 +258,15 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
           <DataTable label={t('payout.bankAnswers')}>
             <thead className="border-b border-neutral-200 text-xs text-neutral-500">
               <tr>
-                <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('payout.answerColumns.recordedAt')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('payout.answerColumns.answer')}</th>
-                <th scope="col" className="py-2 pr-6 font-medium">{t('payout.answerColumns.outcome')}</th>
+                <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                  {t('payout.answerColumns.recordedAt')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('payout.answerColumns.answer')}
+                </th>
+                <th scope="col" className="py-2 pr-6 font-medium">
+                  {t('payout.answerColumns.outcome')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
@@ -237,7 +275,9 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
                   <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600">{when(answer.recordedAt)}</td>
                   <td className="py-2.5 pr-4">
                     {t(`bankAnswers.${answer.answer}`)}
-                    {answer.reason !== null && <span className="text-xs text-neutral-500"> · {t(`bankReasons.${answer.reason}`)}</span>}
+                    {answer.reason !== null && (
+                      <span className="text-xs text-neutral-500"> · {t(`bankReasons.${answer.reason}`)}</span>
+                    )}
                   </td>
                   <td className="py-2.5 pr-6">{t(`bankAnswerOutcomes.${answer.outcome}`)}</td>
                 </tr>

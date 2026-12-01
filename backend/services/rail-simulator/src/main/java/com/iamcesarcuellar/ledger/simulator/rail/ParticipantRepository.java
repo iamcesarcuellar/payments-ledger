@@ -9,10 +9,16 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ParticipantRepository {
 
-    private static final String SELECT = "SELECT id, kind, name, reference, delivery_url, created_at FROM rail.participants ";
+    private static final String SELECT =
+            "SELECT id, kind, name, reference, delivery_url, created_at FROM rail.participants ";
 
-    private static final RowMapper<Participant> MAPPER = (rs, row) -> new Participant(rs.getString("id"), rs.getString("kind"),
-            rs.getString("name"), rs.getString("reference"), rs.getString("delivery_url"), Sql.instant(rs, "created_at"));
+    private static final RowMapper<Participant> MAPPER = (rs, row) -> new Participant(
+            rs.getString("id"),
+            rs.getString("kind"),
+            rs.getString("name"),
+            rs.getString("reference"),
+            rs.getString("delivery_url"),
+            Sql.instant(rs, "created_at"));
 
     private final JdbcClient jdbc;
 
@@ -41,6 +47,9 @@ public class ParticipantRepository {
                 .param("reference", reference)
                 .param("url", deliveryUrl)
                 .update();
-        return jdbc.sql(SELECT + "WHERE reference = :reference").param("reference", reference).query(MAPPER).single();
+        return jdbc.sql(SELECT + "WHERE reference = :reference")
+                .param("reference", reference)
+                .query(MAPPER)
+                .single();
     }
 }

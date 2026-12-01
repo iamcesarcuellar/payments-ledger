@@ -16,13 +16,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  */
 public final class TestEvents {
 
-    private record Pending(long position, UUID eventId, String topic, String key, String message) {
-    }
+    private record Pending(long position, UUID eventId, String topic, String key, String message) {}
 
     private static TestConsumers consumers;
 
-    private TestEvents() {
-    }
+    private TestEvents() {}
 
     /** Publishes everything the outbox holds, until it holds nothing unpublished; answers how many events went out. */
     public static synchronized int publish() {
@@ -36,8 +34,12 @@ public final class TestEvents {
             List<Pending> pending = jdbc.sql("""
                             SELECT position, event_id, topic, event_key::text AS event_key, message FROM common.outbox
                             WHERE published_at IS NULL ORDER BY position LIMIT 500""")
-                    .query((row, number) -> new Pending(row.getLong("position"), row.getObject("event_id", UUID.class),
-                            row.getString("topic"), row.getString("event_key"), row.getString("message")))
+                    .query((row, number) -> new Pending(
+                            row.getLong("position"),
+                            row.getObject("event_id", UUID.class),
+                            row.getString("topic"),
+                            row.getString("event_key"),
+                            row.getString("message")))
                     .list();
             if (pending.isEmpty()) {
                 return published;
@@ -59,12 +61,17 @@ public final class TestEvents {
         if (consumers == null) {
             consumers = new TestConsumers(TestApplication.context());
         }
-        Pending event = TestApplication.jdbc().sql("""
+        Pending event = TestApplication.jdbc()
+                .sql("""
                         SELECT position, event_id, topic, event_key::text AS event_key, message FROM common.outbox
                         WHERE event_id = :eventId""")
                 .param("eventId", eventId)
-                .query((row, number) -> new Pending(row.getLong("position"), row.getObject("event_id", UUID.class),
-                        row.getString("topic"), row.getString("event_key"), row.getString("message")))
+                .query((row, number) -> new Pending(
+                        row.getLong("position"),
+                        row.getObject("event_id", UUID.class),
+                        row.getString("topic"),
+                        row.getString("event_key"),
+                        row.getString("message")))
                 .single();
         return consumers.deliver(event.topic(), event.key(), event.message());
     }
@@ -80,8 +87,9 @@ public final class TestEvents {
     private static void deliver(String topic, String key, String message) {
         for (TestConsumers.Outcome outcome : consumers.deliver(topic, key, message)) {
             if (outcome.outcome().equals("FAILED")) {
-                throw new AssertionError("The consumer " + outcome.consumer() + " could not apply an event of " + topic
-                        + ": " + message, outcome.failure());
+                throw new AssertionError(
+                        "The consumer " + outcome.consumer() + " could not apply an event of " + topic + ": " + message,
+                        outcome.failure());
             }
         }
     }

@@ -64,7 +64,10 @@ function WebhookDetail({ organization, webhookId }: { organization: Organization
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.webhooks(organization.id) })
   const changeStatus = useMutation({
     mutationFn: (action: StatusAction) =>
-      api<Webhook>(`/webhooks/${encodeURIComponent(webhookId)}/${action}`, { method: 'POST', organizationId: organization.id }),
+      api<Webhook>(`/webhooks/${encodeURIComponent(webhookId)}/${action}`, {
+        method: 'POST',
+        organizationId: organization.id,
+      }),
     onSettled: refresh,
   })
   const rotate = useMutation({
@@ -172,7 +175,9 @@ function WebhookDetail({ organization, webhookId }: { organization: Organization
         </div>
       )}
       <div className="mt-4">
-        <Alert tone={data.status === 'active' ? 'info' : 'warning'}>{t(`webhookStatusNotes.${data.status}`, { context: reason })}</Alert>
+        <Alert tone={data.status === 'active' ? 'info' : 'warning'}>
+          {t(`webhookStatusNotes.${data.status}`, { context: reason })}
+        </Alert>
       </div>
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         <Card>
@@ -181,20 +186,34 @@ function WebhookDetail({ organization, webhookId }: { organization: Organization
             <DetailList
               items={[
                 { label: t('webhook.url'), value: <Identifier value={data.url} /> },
-                { label: t('webhook.description'), value: data.description.trim() === '' ? t('webhook.noDescription') : data.description },
+                {
+                  label: t('webhook.description'),
+                  value: data.description.trim() === '' ? t('webhook.noDescription') : data.description,
+                },
                 {
                   label: t('webhook.status'),
                   value: (
                     <span className="flex flex-wrap items-center gap-1.5">
                       <WebhookStatusBadge status={data.status} />
-                      {reason !== undefined && <span className="text-xs text-neutral-500">{t(`webhookDisabledReasons.${reason}`)}</span>}
+                      {reason !== undefined && (
+                        <span className="text-xs text-neutral-500">{t(`webhookDisabledReasons.${reason}`)}</span>
+                      )}
                     </span>
                   ),
                 },
-                { label: t('webhook.statusChanged'), value: t('webhook.byWhom', { date: when(data.statusChangedAt), name: who(data.statusChangedBy) }) },
-                { label: t('webhook.failures'), value: <span className="tabular-nums">{data.consecutiveFailures}</span> },
+                {
+                  label: t('webhook.statusChanged'),
+                  value: t('webhook.byWhom', { date: when(data.statusChangedAt), name: who(data.statusChangedBy) }),
+                },
+                {
+                  label: t('webhook.failures'),
+                  value: <span className="tabular-nums">{data.consecutiveFailures}</span>,
+                },
                 { label: t('webhook.secretRotatedAt'), value: when(data.secretRotatedAt) },
-                { label: t('webhook.created'), value: t('webhook.byWhom', { date: when(data.createdAt), name: who(data.createdBy) }) },
+                {
+                  label: t('webhook.created'),
+                  value: t('webhook.byWhom', { date: when(data.createdAt), name: who(data.createdBy) }),
+                },
                 { label: t('webhook.identifier'), value: <Identifier value={data.id} /> },
               ]}
             />
@@ -233,7 +252,11 @@ function Deliveries({ organization, webhook }: { organization: Organization; web
         <p className="text-sm text-neutral-600">{t('webhooks.deliveryNote')}</p>
         <div className="w-44">
           <Field label={t('webhook.deliveries.status')} htmlFor="deliveryStatus">
-            <Select id="deliveryStatus" value={status} onChange={(event) => setStatus(event.target.value as WebhookDeliveryStatus | '')}>
+            <Select
+              id="deliveryStatus"
+              value={status}
+              onChange={(event) => setStatus(event.target.value as WebhookDeliveryStatus | '')}
+            >
               <option value="">{t('webhook.deliveries.all')}</option>
               {WEBHOOK_DELIVERY_STATUSES.map((option) => (
                 <option key={option} value={option}>
@@ -246,7 +269,9 @@ function Deliveries({ organization, webhook }: { organization: Organization; web
         {deliveries.isPending && <LoadingState />}
         {deliveries.isError && <ErrorState of={deliveries} />}
         {deliveries.isSuccess && items.length === 0 && (
-          <p className="text-sm text-neutral-600">{status === '' ? t('webhook.deliveries.emptyAll') : t('webhook.deliveries.empty')}</p>
+          <p className="text-sm text-neutral-600">
+            {status === '' ? t('webhook.deliveries.emptyAll') : t('webhook.deliveries.empty')}
+          </p>
         )}
       </CardBody>
       {items.length > 0 && (
@@ -257,11 +282,21 @@ function Deliveries({ organization, webhook }: { organization: Organization; web
                 <th scope="col" className="w-10 py-2 pl-6">
                   <span className="sr-only">{t('webhook.deliveries.columns.details')}</span>
                 </th>
-                <th scope="col" className="py-2 pr-4 pl-2 font-medium">{t('webhook.deliveries.columns.event')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('webhook.deliveries.columns.occurredAt')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('webhook.deliveries.columns.status')}</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">{t('webhook.deliveries.columns.attempts')}</th>
-                <th scope="col" className="py-2 pr-6 font-medium">{t('webhook.deliveries.columns.progress')}</th>
+                <th scope="col" className="py-2 pr-4 pl-2 font-medium">
+                  {t('webhook.deliveries.columns.event')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('webhook.deliveries.columns.occurredAt')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('webhook.deliveries.columns.status')}
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  {t('webhook.deliveries.columns.attempts')}
+                </th>
+                <th scope="col" className="py-2 pr-6 font-medium">
+                  {t('webhook.deliveries.columns.progress')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
@@ -271,7 +306,12 @@ function Deliveries({ organization, webhook }: { organization: Organization; web
             </tbody>
           </DataTable>
           <div className="flex items-center gap-4 border-t border-neutral-200 px-6 py-3">
-            <LoadMore hasNextPage={deliveries.hasNextPage} isFetchingNextPage={deliveries.isFetchingNextPage} fetchNextPage={deliveries.fetchNextPage} shown={items.length} />
+            <LoadMore
+              hasNextPage={deliveries.hasNextPage}
+              isFetchingNextPage={deliveries.isFetchingNextPage}
+              fetchNextPage={deliveries.fetchNextPage}
+              shown={items.length}
+            />
           </div>
         </>
       )}
@@ -293,7 +333,15 @@ function progressText(t: ReturnType<typeof useTranslation>['t'], language: strin
   return delivery.status === 'pending' ? t('webhook.deliveries.waiting') : ''
 }
 
-function DeliveryRows({ organization, webhook, delivery }: { organization: Organization; webhook: Webhook; delivery: WebhookDelivery }) {
+function DeliveryRows({
+  organization,
+  webhook,
+  delivery,
+}: {
+  organization: Organization
+  webhook: Webhook
+  delivery: WebhookDelivery
+}) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const name = eventTypeName(t, delivery.eventType)
@@ -315,7 +363,9 @@ function DeliveryRows({ organization, webhook, delivery }: { organization: Organ
           <div className="text-neutral-900">{name}</div>
           <code className="block text-xs text-neutral-500">{delivery.eventType}</code>
         </td>
-        <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600"><DateTime value={delivery.eventOccurredAt} /></td>
+        <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600">
+          <DateTime value={delivery.eventOccurredAt} />
+        </td>
         <td className="py-2.5 pr-4">
           <WebhookDeliveryStatusBadge status={delivery.status} />
         </td>
@@ -337,7 +387,15 @@ function DeliveryRows({ organization, webhook, delivery }: { organization: Organ
  * A delivery's attempts and the event it carries, and a resend for those who manage webhooks while the webhook is active.
  * The idempotency key covers every retry of one resend.
  */
-function DeliveryDetail({ organization, webhook, deliveryId }: { organization: Organization; webhook: Webhook; deliveryId: string }) {
+function DeliveryDetail({
+  organization,
+  webhook,
+  deliveryId,
+}: {
+  organization: Organization
+  webhook: Webhook
+  deliveryId: string
+}) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const detail = useWebhookDelivery(organization.id, webhook.id, deliveryId)
@@ -346,11 +404,14 @@ function DeliveryDetail({ organization, webhook, deliveryId }: { organization: O
   const [resent, setResent] = useState(false)
   const resend = useMutation({
     mutationFn: () =>
-      api<WebhookDeliveryDetail>(`/webhooks/${encodeURIComponent(webhook.id)}/deliveries/${encodeURIComponent(deliveryId)}/resend`, {
-        method: 'POST',
-        organizationId: organization.id,
-        idempotencyKey: keyFor({ resend: deliveryId }),
-      }),
+      api<WebhookDeliveryDetail>(
+        `/webhooks/${encodeURIComponent(webhook.id)}/deliveries/${encodeURIComponent(deliveryId)}/resend`,
+        {
+          method: 'POST',
+          organizationId: organization.id,
+          idempotencyKey: keyFor({ resend: deliveryId }),
+        },
+      ),
     onSuccess: (answer) => {
       renew()
       setResent(true)
@@ -412,12 +473,24 @@ function DeliveryDetail({ organization, webhook, deliveryId }: { organization: O
             <DataTable label={t('webhook.deliveries.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('webhook.delivery.attemptColumns.number')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('webhook.delivery.attemptColumns.startedAt')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('webhook.delivery.attemptColumns.duration')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('webhook.delivery.attemptColumns.statusCode')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('webhook.delivery.attemptColumns.outcome')}</th>
-                  <th scope="col" className="py-2 font-medium">{t('webhook.delivery.attemptColumns.trigger')}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('webhook.delivery.attemptColumns.number')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('webhook.delivery.attemptColumns.startedAt')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('webhook.delivery.attemptColumns.duration')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('webhook.delivery.attemptColumns.statusCode')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('webhook.delivery.attemptColumns.outcome')}
+                  </th>
+                  <th scope="col" className="py-2 font-medium">
+                    {t('webhook.delivery.attemptColumns.trigger')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200">
@@ -435,9 +508,13 @@ function DeliveryDetail({ organization, webhook, deliveryId }: { organization: O
                       <div className={attempt.outcome === 'delivered' ? 'text-emerald-800' : 'text-red-800'}>
                         {t(`webhookAttemptOutcomes.${attempt.outcome}`)}
                       </div>
-                      {attempt.error !== null && <div className="font-mono text-xs break-all text-neutral-500">{attempt.error}</div>}
+                      {attempt.error !== null && (
+                        <div className="font-mono text-xs break-all text-neutral-500">{attempt.error}</div>
+                      )}
                     </td>
-                    <td className="py-2 text-neutral-600">{attempt.manual ? t('webhook.delivery.manual') : t('webhook.delivery.automatic')}</td>
+                    <td className="py-2 text-neutral-600">
+                      {attempt.manual ? t('webhook.delivery.manual') : t('webhook.delivery.automatic')}
+                    </td>
                   </tr>
                 ))}
               </tbody>

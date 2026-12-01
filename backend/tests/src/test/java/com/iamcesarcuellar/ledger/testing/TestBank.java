@@ -29,15 +29,17 @@ public final class TestBank implements PayoutBank {
 
     /** How the bank answers the next call of a kind. */
     public enum Script {
-        ANSWER, REFUSE, NO_ANSWER, LOST_ANSWER, FAIL
+        ANSWER,
+        REFUSE,
+        NO_ANSWER,
+        LOST_ANSWER,
+        FAIL
     }
 
     /** A file the bank received from a participant, as the bank read it. */
-    public record Uploaded(String participantId, String fileId, BatchFile file, BankMessages.Batch batch) {
-    }
+    public record Uploaded(String participantId, String fileId, BatchFile file, BankMessages.Batch batch) {}
 
-    private record Published(PublishedFile file, byte[] content) {
-    }
+    private record Published(PublishedFile file, byte[] content) {}
 
     private static final ZoneId COLOMBIA = ZoneId.of("America/Bogota");
 
@@ -56,7 +58,9 @@ public final class TestBank implements PayoutBank {
 
     @Override
     public List<DestinationBank> directory(String participantId) {
-        return List.of(new DestinationBank("9001", "Banco Simulado Uno"), new DestinationBank("9002", "Banco Simulado Dos"),
+        return List.of(
+                new DestinationBank("9001", "Banco Simulado Uno"),
+                new DestinationBank("9002", "Banco Simulado Dos"),
                 new DestinationBank("9003", "Cooperativa Simulada Tres"));
     }
 
@@ -84,10 +88,12 @@ public final class TestBank implements PayoutBank {
             }
         } else {
             BankMessages.Batch read = BankMessages.readBatch(file.content());
-            existing = new Uploaded(participantId, "BF" + UUID.randomUUID().toString().replace("-", ""), file, read);
+            existing = new Uploaded(
+                    participantId, "BF" + UUID.randomUUID().toString().replace("-", ""), file, read);
             uploads.put(file.messageId(), existing);
         }
-        return script == Script.LOST_ANSWER ? new Upload(Upload.Result.NO_ANSWER, null, "answer lost (test)")
+        return script == Script.LOST_ANSWER
+                ? new Upload(Upload.Result.NO_ANSWER, null, "answer lost (test)")
                 : new Upload(Upload.Result.ACKNOWLEDGED, existing.fileId(), null);
     }
 
@@ -102,7 +108,11 @@ public final class TestBank implements PayoutBank {
         }
         List<Published> files = outboxes.getOrDefault(participantId, List.of());
         synchronized (files) {
-            return files.stream().map(Published::file).filter(file -> file.sequence() > after).limit(limit).toList();
+            return files.stream()
+                    .map(Published::file)
+                    .filter(file -> file.sequence() > after)
+                    .limit(limit)
+                    .toList();
         }
     }
 
@@ -110,7 +120,10 @@ public final class TestBank implements PayoutBank {
     public byte[] download(String participantId, String fileId) {
         List<Published> files = outboxes.getOrDefault(participantId, List.of());
         synchronized (files) {
-            return files.stream().filter(file -> file.file().fileId().equals(fileId)).map(Published::content).findFirst()
+            return files.stream()
+                    .filter(file -> file.file().fileId().equals(fileId))
+                    .map(Published::content)
+                    .findFirst()
                     .orElse(null);
         }
     }
@@ -126,13 +139,17 @@ public final class TestBank implements PayoutBank {
         if (uploaded == null || !uploaded.participantId().equals(participantId)) {
             return new BatchState(BatchState.State.UNKNOWN, false);
         }
-        return new BatchState(answered.containsKey(messageId) ? BatchState.State.ANSWERED : BatchState.State.PENDING, false);
+        return new BatchState(
+                answered.containsKey(messageId) ? BatchState.State.ANSWERED : BatchState.State.PENDING, false);
     }
 
     /** What the participant uploaded, oldest first. */
     public List<Uploaded> uploadsOf(String participantId) {
-        return uploads.values().stream().filter(uploaded -> uploaded.participantId().equals(participantId))
-                .sorted(java.util.Comparator.comparing(uploaded -> uploaded.file().messageId())).toList();
+        return uploads.values().stream()
+                .filter(uploaded -> uploaded.participantId().equals(participantId))
+                .sorted(java.util.Comparator.comparing(
+                        uploaded -> uploaded.file().messageId()))
+                .toList();
     }
 
     /** The uploaded batch of that message. */
@@ -142,7 +159,8 @@ public final class TestBank implements PayoutBank {
 
     /** What the participant uploaded that the bank has not answered yet, oldest first. */
     public List<Uploaded> unanswered(String participantId) {
-        return uploadsOf(participantId).stream().filter(uploaded -> !answered.containsKey(uploaded.file().messageId()))
+        return uploadsOf(participantId).stream()
+                .filter(uploaded -> !answered.containsKey(uploaded.file().messageId()))
                 .toList();
     }
 
@@ -154,7 +172,8 @@ public final class TestBank implements PayoutBank {
         int closed = 0;
         for (Uploaded uploaded : unanswered(participantId)) {
             Map<String, String> byEndToEnd = new java.util.HashMap<>();
-            rejected.forEach((payout, reason) -> byEndToEnd.put(payout.toString().replace("-", ""), reason));
+            rejected.forEach(
+                    (payout, reason) -> byEndToEnd.put(payout.toString().replace("-", ""), reason));
             report(uploaded.file().messageId(), byEndToEnd);
             closed++;
         }
@@ -164,8 +183,10 @@ public final class TestBank implements PayoutBank {
     /** The transaction of a payout in the batches the participant uploaded, if any. */
     public java.util.Optional<BankMessages.Transaction> transactionOf(String participantId, UUID payoutId) {
         String endToEnd = payoutId.toString().replace("-", "");
-        return uploadsOf(participantId).stream().flatMap(uploaded -> uploaded.batch().transactions().stream())
-                .filter(transaction -> transaction.endToEndId().equals(endToEnd)).findFirst();
+        return uploadsOf(participantId).stream()
+                .flatMap(uploaded -> uploaded.batch().transactions().stream())
+                .filter(transaction -> transaction.endToEndId().equals(endToEnd))
+                .findFirst();
     }
 
     /**
@@ -180,12 +201,22 @@ public final class TestBank implements PayoutBank {
         List<BankMessages.Decision> decisions = new ArrayList<>();
         for (BankMessages.Transaction transaction : uploaded.batch().transactions()) {
             String reason = rejected.get(transaction.endToEndId());
-            decisions.add(new BankMessages.Decision(transaction.instructionId(), transaction.endToEndId(), reason == null,
-                    reason, transaction.amount()));
+            decisions.add(new BankMessages.Decision(
+                    transaction.instructionId(),
+                    transaction.endToEndId(),
+                    reason == null,
+                    reason,
+                    transaction.amount()));
         }
         String reportId = "RPT" + UUID.randomUUID().toString().replace("-", "").substring(0, 28);
-        byte[] content = BankMessages.statusReport(reportId, clock.instant(), messageId, uploaded.batch().paymentInfoId(),
-                uploaded.batch().declaredCount(), uploaded.batch().declaredSum(), decisions);
+        byte[] content = BankMessages.statusReport(
+                reportId,
+                clock.instant(),
+                messageId,
+                uploaded.batch().paymentInfoId(),
+                uploaded.batch().declaredCount(),
+                uploaded.batch().declaredSum(),
+                decisions);
         answered.put(messageId, reportId);
         return publish(uploaded.participantId(), BankMessages.PAIN_002, reportId, content);
     }
@@ -197,22 +228,28 @@ public final class TestBank implements PayoutBank {
         long sum = 0;
         for (BankMessages.Transaction transaction : uploaded.batch().transactions()) {
             if (endToEndIds.contains(transaction.endToEndId())) {
-                decisions.add(new BankMessages.Decision(transaction.instructionId(), transaction.endToEndId(), true, null,
-                        transaction.amount()));
+                decisions.add(new BankMessages.Decision(
+                        transaction.instructionId(), transaction.endToEndId(), true, null, transaction.amount()));
                 sum += transaction.amount();
             }
         }
         String reportId = "RPT" + UUID.randomUUID().toString().replace("-", "").substring(0, 28);
-        byte[] content = BankMessages.statusReport(reportId, clock.instant(), messageId, uploaded.batch().paymentInfoId(),
-                decisions.size(), sum, decisions);
+        byte[] content = BankMessages.statusReport(
+                reportId,
+                clock.instant(),
+                messageId,
+                uploaded.batch().paymentInfoId(),
+                decisions.size(),
+                sum,
+                decisions);
         return publish(uploaded.participantId(), BankMessages.PAIN_002, reportId, content);
     }
 
     /** Publishes the bank's notice that paid transactions of the participant came back, with their reason. */
     public String returnPaid(String participantId, List<BankMessages.Returned> returned) {
         String noticeId = "RTN" + UUID.randomUUID().toString().replace("-", "").substring(0, 28);
-        byte[] content = BankMessages.returnNotice(noticeId, clock.instant(), "0000000001",
-                LocalDate.ofInstant(clock.instant(), COLOMBIA), returned);
+        byte[] content = BankMessages.returnNotice(
+                noticeId, clock.instant(), "0000000001", LocalDate.ofInstant(clock.instant(), COLOMBIA), returned);
         return publish(participantId, BankMessages.CAMT_054, noticeId, content);
     }
 
@@ -231,8 +268,8 @@ public final class TestBank implements PayoutBank {
         synchronized (files) {
             String fileId = "BO" + UUID.randomUUID().toString().replace("-", "");
             Instant now = clock.instant();
-            files.add(new Published(new PublishedFile(fileId, files.size() + 1L, type, messageId, sha256(content), now),
-                    content));
+            files.add(new Published(
+                    new PublishedFile(fileId, files.size() + 1L, type, messageId, sha256(content), now), content));
             return fileId;
         }
     }

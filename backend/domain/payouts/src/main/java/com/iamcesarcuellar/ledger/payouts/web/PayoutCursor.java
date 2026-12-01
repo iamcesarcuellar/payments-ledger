@@ -8,8 +8,7 @@ import java.util.UUID;
 /** The opaque cursor of the payout and batch lists: the identifier of the last item of a page, in URL-safe Base64. */
 final class PayoutCursor {
 
-    private PayoutCursor() {
-    }
+    private PayoutCursor() {}
 
     static String encode(UUID id) {
         if (id == null) {
@@ -31,7 +30,8 @@ final class PayoutCursor {
             bytes = new byte[0];
         }
         if (bytes.length != 16) {
-            throw CommonProblems.invalidParameter("cursor", "The cursor is not valid: pass the nextCursor of a previous page.");
+            throw CommonProblems.invalidParameter(
+                    "cursor", "The cursor is not valid: pass the nextCursor of a previous page.");
         }
         ByteBuffer buffer = ByteBuffer.wrap(bytes);
         return new UUID(buffer.getLong(), buffer.getLong());

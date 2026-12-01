@@ -62,24 +62,31 @@ class WebhookAndReconciliationAnswersTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         TestOrg other = TestOrg.create();
-        UUID foreign = other.api().post("/api/v1/webhooks", destination(UNREACHABLE), Keys.fresh()).expect(201).id();
+        UUID foreign = other.api()
+                .post("/api/v1/webhooks", destination(UNREACHABLE), Keys.fresh())
+                .expect(201)
+                .id();
         for (UUID webhook : List.of(UUID.randomUUID(), foreign)) {
             String path = "/api/v1/webhooks/" + webhook;
             refused(api.get(path), 404, "webhook-not-found");
             refused(api.get(path + "/deliveries"), 404, "webhook-not-found");
             refused(api.get(path + "/deliveries/" + UUID.randomUUID()), 404, "webhook-not-found");
             for (String action : List.of("/pause", "/resume", "/disable")) {
-                refused(leavesNothing(organization.id, () -> api.post(path + action, null)), 404,
-                        "webhook-not-found");
+                refused(leavesNothing(organization.id, () -> api.post(path + action, null)), 404, "webhook-not-found");
             }
-            refused(leavesNothing(organization.id, () -> api.post(path + "/secret", null, Keys.fresh())), 404,
+            refused(
+                    leavesNothing(organization.id, () -> api.post(path + "/secret", null, Keys.fresh())),
+                    404,
                     "webhook-not-found");
             String resend = path + "/deliveries/" + UUID.randomUUID() + "/resend";
-            refused(leavesNothing(organization.id, () -> api.post(resend, null, Keys.fresh())), 404,
+            refused(
+                    leavesNothing(organization.id, () -> api.post(resend, null, Keys.fresh())),
+                    404,
                     "webhook-not-found");
         }
         assertThat(other.api().get("/api/v1/webhooks/" + foreign).expect(200).string("/status"))
-                .as("the other organization's destination is as it was").isEqualTo("active");
+                .as("the other organization's destination is as it was")
+                .isEqualTo("active");
     }
 
     /** A delivery is found only under its own destination: another destination's, or none at all, is not found. */
@@ -88,21 +95,31 @@ class WebhookAndReconciliationAnswersTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         String key = Scenario.mobileKey(api, organization.wallet("customer"));
-        UUID first = api.post("/api/v1/webhooks", destination(UNREACHABLE), Keys.fresh()).expect(201).id();
-        UUID second = api.post("/api/v1/webhooks", destination(UNREACHABLE), Keys.fresh()).expect(201).id();
+        UUID first = api.post("/api/v1/webhooks", destination(UNREACHABLE), Keys.fresh())
+                .expect(201)
+                .id();
+        UUID second = api.post("/api/v1/webhooks", destination(UNREACHABLE), Keys.fresh())
+                .expect(201)
+                .id();
         try {
             Scenario.pay(api, key, 36_000);
             TestEvents.publish();
             UUID ofFirst = onlyDelivery(api, first);
-            assertThat(onlyDelivery(api, second)).as("each destination has its own delivery").isNotEqualTo(ofFirst);
+            assertThat(onlyDelivery(api, second))
+                    .as("each destination has its own delivery")
+                    .isNotEqualTo(ofFirst);
             for (UUID delivery : List.of(ofFirst, UUID.randomUUID())) {
                 String path = "/api/v1/webhooks/" + second + "/deliveries/" + delivery;
                 refused(api.get(path), 404, "webhook-delivery-not-found");
-                refused(leavesNothing(organization.id, () -> api.post(path + "/resend", null, Keys.fresh())), 404,
+                refused(
+                        leavesNothing(organization.id, () -> api.post(path + "/resend", null, Keys.fresh())),
+                        404,
                         "webhook-delivery-not-found");
             }
-            assertThat(api.get("/api/v1/webhooks/" + first + "/deliveries/" + ofFirst).expect(200)
-                    .string("/delivery/id")).isEqualTo(ofFirst.toString());
+            assertThat(api.get("/api/v1/webhooks/" + first + "/deliveries/" + ofFirst)
+                            .expect(200)
+                            .string("/delivery/id"))
+                    .isEqualTo(ofFirst.toString());
         } finally {
             // Nothing is left for the sender: both destinations end disabled, and their deliveries failed.
             api.post("/api/v1/webhooks/" + first + "/disable", null);
@@ -133,14 +150,18 @@ class WebhookAndReconciliationAnswersTest {
                 "http:///hook",
                 "");
         for (String address : addresses) {
-            Api.Reply reply = leavesNothing(organization.id, () -> api.post("/api/v1/webhooks", destination(address),
-                    Keys.fresh()));
+            Api.Reply reply = leavesNothing(
+                    organization.id, () -> api.post("/api/v1/webhooks", destination(address), Keys.fresh()));
             assertThat(reply.status()).as("%s → %s", address, reply.text()).isEqualTo(422);
             assertThat(reply.problem()).as(address).isEqualTo("webhook-url-invalid");
         }
-        assertThat(api.get("/api/v1/webhooks").expect(200).at("/items").size()).as("nothing was created").isZero();
+        assertThat(api.get("/api/v1/webhooks").expect(200).at("/items").size())
+                .as("nothing was created")
+                .isZero();
         String longest = base + "a".repeat(2000 - base.length());
-        assertThat(api.post("/api/v1/webhooks", destination(longest), Keys.fresh()).expect(201).string("/url"))
+        assertThat(api.post("/api/v1/webhooks", destination(longest), Keys.fresh())
+                        .expect(201)
+                        .string("/url"))
                 .hasSize(2000);
     }
 
@@ -149,18 +170,41 @@ class WebhookAndReconciliationAnswersTest {
     void aDestinationThatAsksForTypesNotOfferedIsRefusedAndTheAnswerNamesThem() {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
-        Api.Reply movements = refused(leavesNothing(organization.id, () -> api.post("/api/v1/webhooks",
-                destination(UNREACHABLE, List.of("movement.recorded")), Keys.fresh())), 422,
+        Api.Reply movements = refused(
+                leavesNothing(
+                        organization.id,
+                        () -> api.post(
+                                "/api/v1/webhooks",
+                                destination(UNREACHABLE, List.of("movement.recorded")),
+                                Keys.fresh())),
+                422,
                 "webhook-event-type-not-offered");
         assertThat(strings(movements.at("/eventTypes"))).containsExactly("movement.recorded");
-        Api.Reply mixed = refused(leavesNothing(organization.id, () -> api.post("/api/v1/webhooks",
-                destination(UNREACHABLE, List.of("payment.completed", "hold.placed", "seal.created",
-                        "payment.imaginary")), Keys.fresh())), 422, "webhook-event-type-not-offered");
-        assertThat(strings(mixed.at("/eventTypes"))).as("only the types refused")
+        Api.Reply mixed = refused(
+                leavesNothing(
+                        organization.id,
+                        () -> api.post(
+                                "/api/v1/webhooks",
+                                destination(
+                                        UNREACHABLE,
+                                        List.of(
+                                                "payment.completed",
+                                                "hold.placed",
+                                                "seal.created",
+                                                "payment.imaginary")),
+                                Keys.fresh())),
+                422,
+                "webhook-event-type-not-offered");
+        assertThat(strings(mixed.at("/eventTypes")))
+                .as("only the types refused")
                 .containsExactly("hold.placed", "seal.created", "payment.imaginary");
-        assertThat(api.get("/api/v1/webhooks").expect(200).at("/items").size()).as("nothing was created").isZero();
-        List<String> offered = field(api.get("/api/v1/webhooks/event-types").expect(200).at("/items"), "type");
-        assertThat(offered).contains("payment.completed", "settlement_file.rejected")
+        assertThat(api.get("/api/v1/webhooks").expect(200).at("/items").size())
+                .as("nothing was created")
+                .isZero();
+        List<String> offered =
+                field(api.get("/api/v1/webhooks/event-types").expect(200).at("/items"), "type");
+        assertThat(offered)
+                .contains("payment.completed", "settlement_file.rejected")
                 .doesNotContain("movement.recorded", "hold.placed", "seal.created");
     }
 
@@ -175,24 +219,30 @@ class WebhookAndReconciliationAnswersTest {
         String key = Scenario.mobileKey(api, organization.wallet("customer"));
         WebhookReceiver receiver = WebhookReceiver.start();
         try {
-            UUID webhook = api.post("/api/v1/webhooks", destination(receiver.url()), Keys.fresh()).expect(201).id();
+            UUID webhook = api.post("/api/v1/webhooks", destination(receiver.url()), Keys.fresh())
+                    .expect(201)
+                    .id();
             Scenario.pay(api, key, 39_000);
             TestEvents.publish();
             UUID delivery = onlyDelivery(api, webhook);
             String path = "/api/v1/webhooks/" + webhook;
             String resend = path + "/deliveries/" + delivery + "/resend";
-            assertThat(api.post(path + "/pause", null).expect(200).string("/status")).isEqualTo("paused");
-            assertThat(api.post(path + "/pause", null).expect(200).string("/status")).as("paused again, as it is")
+            assertThat(api.post(path + "/pause", null).expect(200).string("/status"))
+                    .isEqualTo("paused");
+            assertThat(api.post(path + "/pause", null).expect(200).string("/status"))
+                    .as("paused again, as it is")
                     .isEqualTo("paused");
             notActive(leavesNothing(organization.id, () -> api.post(resend, null, Keys.fresh())), webhook, "paused");
-            assertThat(api.post(path + "/disable", null).expect(200).string("/status")).isEqualTo("disabled");
-            notActive(leavesNothing(organization.id, () -> api.post(resend, null, Keys.fresh())), webhook,
-                    "disabled");
+            assertThat(api.post(path + "/disable", null).expect(200).string("/status"))
+                    .isEqualTo("disabled");
+            notActive(leavesNothing(organization.id, () -> api.post(resend, null, Keys.fresh())), webhook, "disabled");
             notActive(leavesNothing(organization.id, () -> api.post(path + "/pause", null)), webhook, "disabled");
             assertThat(api.get(path + "/deliveries/" + delivery).expect(200).string("/delivery/status"))
-                    .as("disabling ended the waiting delivery").isEqualTo("failed");
+                    .as("disabling ended the waiting delivery")
+                    .isEqualTo("failed");
             assertThat(receiver.received()).as("nothing was sent meanwhile").isEmpty();
-            assertThat(api.post(path + "/resume", null).expect(200).string("/status")).isEqualTo("active");
+            assertThat(api.post(path + "/resume", null).expect(200).string("/status"))
+                    .isEqualTo("active");
             assertThat(api.post(resend, null, Keys.fresh()).expect(202).string("/delivery/status"))
                     .isEqualTo("pending");
             Jobs.sendWebhooks();
@@ -221,9 +271,14 @@ class WebhookAndReconciliationAnswersTest {
         Api.Reply createdAgain = api.post("/api/v1/webhooks", body, creationKey).expect(201);
         assertThat(createdAgain.replayed()).isTrue();
         assertThat(createdAgain.id()).isEqualTo(created.id());
-        assertThat(createdAgain.at("/secret").isMissingNode()).as("a replay never shows the secret").isTrue();
-        assertThat(createdAgain.headers().firstValue("Location")).isEqualTo(created.headers().firstValue("Location"));
-        assertThat(api.get("/api/v1/webhooks").expect(200).at("/items").size()).as("one destination").isEqualTo(1);
+        assertThat(createdAgain.at("/secret").isMissingNode())
+                .as("a replay never shows the secret")
+                .isTrue();
+        assertThat(createdAgain.headers().firstValue("Location"))
+                .isEqualTo(created.headers().firstValue("Location"));
+        assertThat(api.get("/api/v1/webhooks").expect(200).at("/items").size())
+                .as("one destination")
+                .isEqualTo(1);
         String rotation = "/api/v1/webhooks/" + created.id() + "/secret";
         String rotationKey = Keys.fresh();
         Api.Reply rotated = api.post(rotation, null, rotationKey).expect(200);
@@ -232,12 +287,16 @@ class WebhookAndReconciliationAnswersTest {
         TestApplication.CLOCK.advance(Duration.ofSeconds(2));
         Api.Reply rotatedAgain = api.post(rotation, null, rotationKey).expect(200);
         assertThat(rotatedAgain.replayed()).isTrue();
-        assertThat(rotatedAgain.at("/secret").isMissingNode()).as("a replay never shows the secret").isTrue();
+        assertThat(rotatedAgain.at("/secret").isMissingNode())
+                .as("a replay never shows the secret")
+                .isTrue();
         assertThat(rotatedAgain.string("/secretRotatedAt")).isEqualTo(rotated.string("/secretRotatedAt"));
         assertThat(api.get("/api/v1/webhooks/" + created.id()).expect(200).string("/secretRotatedAt"))
-                .as("the replay rotated nothing").isEqualTo(rotated.string("/secretRotatedAt"));
+                .as("the replay rotated nothing")
+                .isEqualTo(rotated.string("/secretRotatedAt"));
         Api.Reply rotatedOnceMore = api.post(rotation, null, Keys.fresh()).expect(200);
-        assertThat(rotatedOnceMore.string("/secretRotatedAt")).as("another key rotates it, later")
+        assertThat(rotatedOnceMore.string("/secretRotatedAt"))
+                .as("another key rotates it, later")
                 .isNotEqualTo(rotated.string("/secretRotatedAt"));
     }
 
@@ -259,7 +318,11 @@ class WebhookAndReconciliationAnswersTest {
         assertThat(page.at("/items").size()).isEqualTo(1);
         String cursor = page.string("/nextCursor");
         assertThat(cursor).isNotNull();
-        assertThat(api.get(movements + "?limit=1&cursor=" + cursor).expect(200).at("/items").size()).isEqualTo(1);
+        assertThat(api.get(movements + "?limit=1&cursor=" + cursor)
+                        .expect(200)
+                        .at("/items")
+                        .size())
+                .isEqualTo(1);
         String now = TestApplication.CLOCK.instant().toString();
         invalidParameter(api.get(movements + "?from=yesterday"), "from");
         invalidParameter(api.get(movements + "?from=2026-11-28"), "from");
@@ -295,15 +358,23 @@ class WebhookAndReconciliationAnswersTest {
         refused(api.get(FILES + "/" + unknown), 404, "settlement-file-not-found");
         refused(api.get(FILES + "/" + unknown + "/content"), 404, "settlement-file-not-found");
         refused(api.get(DIFFERENCES + "/" + unknown), 404, "difference-not-found");
-        refused(leavesNothing(organization.id, () -> api.post(adjustments(unknown), note, Keys.fresh())), 404,
+        refused(
+                leavesNothing(organization.id, () -> api.post(adjustments(unknown), note, Keys.fresh())),
+                404,
                 "difference-not-found");
         refused(api.get("/api/v1/reconciliation/adjustments/" + unknown), 404, "adjustment-not-found");
-        refused(leavesNothing(organization.id, () -> owner.post(adjustment(unknown, "approve"), note, Keys.fresh())),
-                404, "adjustment-not-found");
-        refused(leavesNothing(organization.id, () -> owner.post(adjustment(unknown, "reject"), note, Keys.fresh())),
-                404, "adjustment-not-found");
-        refused(leavesNothing(organization.id, () -> owner.post(adjustment(unknown, "withdraw"), null, Keys.fresh())),
-                404, "adjustment-not-found");
+        refused(
+                leavesNothing(organization.id, () -> owner.post(adjustment(unknown, "approve"), note, Keys.fresh())),
+                404,
+                "adjustment-not-found");
+        refused(
+                leavesNothing(organization.id, () -> owner.post(adjustment(unknown, "reject"), note, Keys.fresh())),
+                404,
+                "adjustment-not-found");
+        refused(
+                leavesNothing(organization.id, () -> owner.post(adjustment(unknown, "withdraw"), null, Keys.fresh())),
+                404,
+                "adjustment-not-found");
     }
 
     /** An organization that never had a payment key is no participant of the rail, and its mailbox is not read. */
@@ -312,10 +383,16 @@ class WebhookAndReconciliationAnswersTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         refused(leavesNothing(organization.id, () -> api.post(MAILBOX, null)), 409, "not-a-rail-participant");
-        assertThat(api.get("/api/v1/reconciliation/proof").expect(200).at("/reconciled").asBoolean()).isFalse();
+        assertThat(api.get("/api/v1/reconciliation/proof")
+                        .expect(200)
+                        .at("/reconciled")
+                        .asBoolean())
+                .isFalse();
         Scenario.mobileKey(api, organization.wallet("customer"));
         Api.Reply read = api.post(MAILBOX, null).expect(200);
-        assertThat(read.at("/answered").asBoolean()).as("a participant from its first key").isTrue();
+        assertThat(read.at("/answered").asBoolean())
+                .as("a participant from its first key")
+                .isTrue();
         assertThat(read.number("/entries")).isZero();
     }
 
@@ -331,7 +408,9 @@ class WebhookAndReconciliationAnswersTest {
         SettlementDay.of(participant).publish();
         TestApplication.bean(TestSettlementFiles.class).silenceNextRead(participant);
         refused(leavesNothing(organization.id, () -> api.post(MAILBOX, null)), 503, "rail-unavailable");
-        assertThat(files(api, "").size()).as("nothing was taken while the rail was silent").isZero();
+        assertThat(files(api, "").size())
+                .as("nothing was taken while the rail was silent")
+                .isZero();
         assertThat(api.post(MAILBOX, null).expect(200).number("/stored")).isEqualTo(1);
         TestEvents.publish();
         TestApplication.CLOCK.advance(Duration.ofSeconds(6));
@@ -366,9 +445,12 @@ class WebhookAndReconciliationAnswersTest {
         reconcile(api);
         Map<String, UUID> found = new HashMap<>();
         for (JsonNode difference : differences(api, "")) {
-            String name = "missing_in_rail".equals(difference.path("type").asString(null)) ? "omitted"
+            String name = "missing_in_rail".equals(difference.path("type").asString(null))
+                    ? "omitted"
                     : "phantom " + difference.path("amount").asLong();
-            assertThat(found.put(name, id(difference))).as("one difference each").isNull();
+            assertThat(found.put(name, id(difference)))
+                    .as("one difference each")
+                    .isNull();
         }
         assertThat(found).containsOnlyKeys("omitted", "phantom 11111", "phantom 22222");
         UUID omitted = found.get("omitted");
@@ -393,9 +475,11 @@ class WebhookAndReconciliationAnswersTest {
         assertThat(ids(differences(api, "?fileId=" + UUID.randomUUID()))).isEmpty();
         assertThat(ids(differences(api, "?type=missing_in_ledger&status=open&fileId=" + secondFile)))
                 .containsExactly(secondPhantom);
-        assertThat(pagedIds(api, DIFFERENCES, 1)).as("one by one, each once")
+        assertThat(pagedIds(api, DIFFERENCES, 1))
+                .as("one by one, each once")
                 .containsExactlyInAnyOrder(omitted, firstPhantom, secondPhantom);
-        assertThat(pagedIds(api, DIFFERENCES, 2)).as("two by two, each once")
+        assertThat(pagedIds(api, DIFFERENCES, 2))
+                .as("two by two, each once")
                 .containsExactlyInAnyOrder(omitted, firstPhantom, secondPhantom);
         assertThat(ids(files(api, "?status=reconciled"))).containsExactlyInAnyOrder(firstFile, secondFile);
         assertThat(ids(files(api, "?status=rejected"))).isEmpty();
@@ -434,20 +518,42 @@ class WebhookAndReconciliationAnswersTest {
         reconcile(api);
         UUID difference = id(onlyOpen(api));
         Map<String, String> note = Map.of("note", "A synthetic note");
-        UUID own = owner.post(adjustments(difference), note, Keys.fresh()).expect(201).id();
-        refused(leavesNothing(organization.id, () -> owner.post(adjustment(own, "approve"), note, Keys.fresh())), 403,
+        UUID own = owner.post(adjustments(difference), note, Keys.fresh())
+                .expect(201)
+                .id();
+        refused(
+                leavesNothing(organization.id, () -> owner.post(adjustment(own, "approve"), note, Keys.fresh())),
+                403,
                 "own-proposal");
-        refused(leavesNothing(organization.id, () -> owner.post(adjustment(own, "reject"), note, Keys.fresh())), 403,
+        refused(
+                leavesNothing(organization.id, () -> owner.post(adjustment(own, "reject"), note, Keys.fresh())),
+                403,
                 "own-proposal");
-        refused(leavesNothing(organization.id, () -> api.post(adjustment(own, "approve"), note, Keys.fresh())), 403,
+        refused(
+                leavesNothing(organization.id, () -> api.post(adjustment(own, "approve"), note, Keys.fresh())),
+                403,
                 "permission-denied");
-        refused(owner.post("/api/v1/organization/tokens", Map.of("name", "approver " + UUID.randomUUID().toString()
-                .substring(0, 8), "scopes", List.of("reconciliation.approve"))), 422, "token-scope-people-only");
+        refused(
+                owner.post(
+                        "/api/v1/organization/tokens",
+                        Map.of(
+                                "name",
+                                "approver " + UUID.randomUUID().toString().substring(0, 8),
+                                "scopes",
+                                List.of("reconciliation.approve"))),
+                422,
+                "token-scope-people-only");
         owner.post(adjustment(own, "withdraw"), null, Keys.fresh()).expect(200);
-        UUID byToken = api.post(adjustments(difference), note, Keys.fresh()).expect(201).id();
-        refused(leavesNothing(organization.id, () -> owner.post(adjustment(byToken, "approve"), note, Keys.fresh())),
-                403, "own-proposal");
-        assertThat(api.get("/api/v1/reconciliation/adjustments/" + byToken).expect(200).string("/status"))
+        UUID byToken = api.post(adjustments(difference), note, Keys.fresh())
+                .expect(201)
+                .id();
+        refused(
+                leavesNothing(organization.id, () -> owner.post(adjustment(byToken, "approve"), note, Keys.fresh())),
+                403,
+                "own-proposal");
+        assertThat(api.get("/api/v1/reconciliation/adjustments/" + byToken)
+                        .expect(200)
+                        .string("/status"))
                 .isEqualTo("pending");
         assertThat(api.get(DIFFERENCES + "/" + difference).expect(200).string("/difference/status"))
                 .isEqualTo("open");
@@ -471,15 +577,21 @@ class WebhookAndReconciliationAnswersTest {
         UUID difference = id(onlyOpen(api));
         UUID approved = decide(owner, admin, difference).id();
         Map<String, String> note = Map.of("note", "A synthetic note");
-        Api.Reply again = refused(leavesNothing(organization.id, () -> owner.post(adjustments(difference), note,
-                Keys.fresh())), 409, "difference-not-open");
+        Api.Reply again = refused(
+                leavesNothing(organization.id, () -> owner.post(adjustments(difference), note, Keys.fresh())),
+                409,
+                "difference-not-open");
         assertThat(again.string("/differenceId")).isEqualTo(difference.toString());
         assertThat(again.string("/closedHow")).isEqualTo("adjusted");
-        Api.Reply twice = refused(leavesNothing(organization.id, () -> admin.post(adjustment(approved, "approve"),
-                note, Keys.fresh())), 409, "adjustment-not-pending");
+        Api.Reply twice = refused(
+                leavesNothing(organization.id, () -> admin.post(adjustment(approved, "approve"), note, Keys.fresh())),
+                409,
+                "adjustment-not-pending");
         assertThat(twice.string("/adjustmentStatus")).isEqualTo("approved");
-        refused(leavesNothing(organization.id, () -> owner.post(adjustment(approved, "withdraw"), null,
-                Keys.fresh())), 409, "adjustment-not-pending");
+        refused(
+                leavesNothing(organization.id, () -> owner.post(adjustment(approved, "withdraw"), null, Keys.fresh())),
+                409,
+                "adjustment-not-pending");
         assertThat(adjustingEntries(organization.id)).isEqualTo(1);
         Invariants.hold(organization.id);
     }
@@ -509,29 +621,40 @@ class WebhookAndReconciliationAnswersTest {
         assertThat(open.path("type").asString(null)).isEqualTo("missing_in_rail");
         UUID difference = id(open);
         Map<String, String> note = Map.of("note", "A synthetic note");
-        UUID proposal = owner.post(adjustments(difference), note, Keys.fresh()).expect(201).id();
+        UUID proposal = owner.post(adjustments(difference), note, Keys.fresh())
+                .expect(201)
+                .id();
         SettlementDay.of(participant).publish();
         reconcile(api);
 
-        Api.Reply cancelled = api.get("/api/v1/reconciliation/adjustments/" + proposal).expect(200);
+        Api.Reply cancelled =
+                api.get("/api/v1/reconciliation/adjustments/" + proposal).expect(200);
         assertThat(cancelled.string("/status")).isEqualTo("cancelled");
         assertThat(cancelled.string("/cancelReason")).isEqualTo("late");
         assertThat(cancelled.string("/entryId")).isNull();
         Api.Reply closed = api.get(DIFFERENCES + "/" + difference).expect(200);
         assertThat(closed.string("/difference/status")).isEqualTo("closed");
         assertThat(closed.string("/difference/closedHow")).isEqualTo("late");
-        assertThat(closed.number("/difference/lateByMs")).as("how long the line took").isPositive();
+        assertThat(closed.number("/difference/lateByMs"))
+                .as("how long the line took")
+                .isPositive();
         JsonNode step = historyStep(closed, "cancelled");
         assertThat(step.path("detail").asString(null)).isEqualTo("late");
         assertThat(step.path("adjustmentId").asString(null)).isEqualTo(proposal.toString());
 
-        Api.Reply approval = refused(leavesNothing(organization.id, () -> admin.post(adjustment(proposal, "approve"),
-                note, Keys.fresh())), 409, "adjustment-not-pending");
+        Api.Reply approval = refused(
+                leavesNothing(organization.id, () -> admin.post(adjustment(proposal, "approve"), note, Keys.fresh())),
+                409,
+                "adjustment-not-pending");
         assertThat(approval.string("/adjustmentStatus")).isEqualTo("cancelled");
-        refused(leavesNothing(organization.id, () -> owner.post(adjustment(proposal, "withdraw"), null,
-                Keys.fresh())), 409, "adjustment-not-pending");
-        Api.Reply again = refused(leavesNothing(organization.id, () -> owner.post(adjustments(difference), note,
-                Keys.fresh())), 409, "difference-not-open");
+        refused(
+                leavesNothing(organization.id, () -> owner.post(adjustment(proposal, "withdraw"), null, Keys.fresh())),
+                409,
+                "adjustment-not-pending");
+        Api.Reply again = refused(
+                leavesNothing(organization.id, () -> owner.post(adjustments(difference), note, Keys.fresh())),
+                409,
+                "difference-not-open");
         assertThat(again.string("/closedHow")).isEqualTo("late");
 
         List<JsonNode> closings = outboxEvents(organization.id, "reconciliation_difference.closed");
@@ -562,31 +685,46 @@ class WebhookAndReconciliationAnswersTest {
         reconcile(api);
         UUID difference = id(onlyOpen(api));
         UUID proposal = owner.post(adjustments(difference), Map.of("note", "A synthetic note"), Keys.fresh())
-                .expect(201).id();
+                .expect(201)
+                .id();
         TestEvents.publish();
 
         // The proposal's event, published, is written again as an event of before the rename: its envelope as it was,
         // its body with the field's earlier name.
         String type = "reconciliation_adjustment.proposed";
-        Map<String, Object> row = TestApplication.jdbc().sql("""
+        Map<String, Object> row = TestApplication.jdbc()
+                .sql("""
                         SELECT event_id, topic, schema_version, event_key, occurred_at, traceparent, message, published_at
                         FROM common.outbox WHERE organization_id = :org AND event_type = :type""")
-                .param("org", organization.id).param("type", type).query().singleRow();
+                .param("org", organization.id)
+                .param("type", type)
+                .query()
+                .singleRow();
         String renamed = ((String) row.get("message")).replace("\"adjustmentId\":", "\"resolutionId\":");
         assertThat(renamed).contains("\"resolutionId\":\"" + proposal + "\"").doesNotContain("adjustmentId");
-        TestApplication.jdbc().sql("DELETE FROM common.outbox WHERE event_id = :id")
-                .param("id", row.get("event_id")).update();
-        TestApplication.jdbc().sql("""
+        TestApplication.jdbc()
+                .sql("DELETE FROM common.outbox WHERE event_id = :id")
+                .param("id", row.get("event_id"))
+                .update();
+        TestApplication.jdbc()
+                .sql("""
                         INSERT INTO common.outbox (event_id, topic, event_type, schema_version, organization_id, event_key,
                                                    occurred_at, traceparent, message, published_at)
                         VALUES (:id, :topic, :type, :version, :org, :key, :occurredAt, :traceparent, :message, :publishedAt)""")
-                .param("id", row.get("event_id")).param("topic", row.get("topic")).param("type", type)
-                .param("version", row.get("schema_version")).param("org", organization.id)
-                .param("key", row.get("event_key")).param("occurredAt", row.get("occurred_at"))
-                .param("traceparent", row.get("traceparent")).param("message", renamed)
-                .param("publishedAt", row.get("published_at")).update();
+                .param("id", row.get("event_id"))
+                .param("topic", row.get("topic"))
+                .param("type", type)
+                .param("version", row.get("schema_version"))
+                .param("org", organization.id)
+                .param("key", row.get("event_key"))
+                .param("occurredAt", row.get("occurred_at"))
+                .param("traceparent", row.get("traceparent"))
+                .param("message", renamed)
+                .param("publishedAt", row.get("published_at"))
+                .update();
 
-        assertThat(outboxEvents(organization.id, type)).singleElement()
+        assertThat(outboxEvents(organization.id, type))
+                .singleElement()
                 .satisfies(event -> assertThat(event.at("/data/resolutionId").asString(null))
                         .isEqualTo(proposal.toString()));
         Invariants.hold(organization.id);
@@ -606,7 +744,8 @@ class WebhookAndReconciliationAnswersTest {
         String key = Scenario.mobileKey(api, organization.wallet("customer"));
         String participant = participant(organization);
         TestRailDesk.Transfer transfer = TestRailDesk.order(KeyType.MOBILE, key, 58_000);
-        assertThat(TestRailDesk.decision(TestRailDesk.deliver(transfer).expect(200))).isEqualTo("ACCP");
+        assertThat(TestRailDesk.decision(TestRailDesk.deliver(transfer).expect(200)))
+                .isEqualTo("ACCP");
         TestRailDesk.settleSilently(transfer);
         TestEvents.publish();
         SettlementDay.of(participant).publish();
@@ -621,7 +760,8 @@ class WebhookAndReconciliationAnswersTest {
         TestApplication.CLOCK.advance(Duration.ofMinutes(1));
         Jobs.resolveAwaitingPayments();
         UUID payment = Scenario.paymentOf(api, transfer);
-        assertThat(api.get("/api/v1/payments/" + payment).expect(200).string("/status")).isEqualTo("completed");
+        assertThat(api.get("/api/v1/payments/" + payment).expect(200).string("/status"))
+                .isEqualTo("completed");
         TestEvents.publish();
         TestApplication.CLOCK.advance(Duration.ofSeconds(6));
         Jobs.reconcile();
@@ -632,7 +772,8 @@ class WebhookAndReconciliationAnswersTest {
         assertThat(late.path("cause").asString(null)).isEqualTo("ledger");
         assertThat(late.path("amount").asLong()).isEqualTo(-58_000);
         assertThat(late.path("reference").asString(null)).isEqualTo(transfer.transactionId());
-        assertThat(late.path("undoesDifferenceId").asString(null)).isEqualTo(id(missing).toString());
+        assertThat(late.path("undoesDifferenceId").asString(null))
+                .isEqualTo(id(missing).toString());
         approveTheUndoing(owner, admin, id(late), adjusted);
         Invariants.hold(organization.id);
     }
@@ -651,19 +792,24 @@ class WebhookAndReconciliationAnswersTest {
         String key = Scenario.mobileKey(api, organization.wallet("customer"));
         String participant = participant(organization);
         Scenario.pay(api, key, 44_000);
-        UUID manual = organization.entry(organization.account("rail_clearing"), organization.account("capital"),
-                25_000);
+        UUID manual =
+                organization.entry(organization.account("rail_clearing"), organization.account("capital"), 25_000);
         TestEvents.publish();
         SettlementDay.of(participant).publish();
         reconcile(api);
         JsonNode missing = onlyOpen(api);
         assertThat(missing.path("type").asString(null)).isEqualTo("missing_in_rail");
         assertThat(missing.path("amount").asLong()).isEqualTo(-25_000);
-        assertThat(missing.path("reference").asString(null)).as("a manual line has no rail reference").isNull();
+        assertThat(missing.path("reference").asString(null))
+                .as("a manual line has no rail reference")
+                .isNull();
         Api.Reply adjusted = decide(owner, admin, id(missing));
 
-        api.post("/api/v1/entries/" + manual + "/reverse", Map.of("description", "Reversal of a synthetic entry"),
-                Keys.fresh()).expect(201);
+        api.post(
+                        "/api/v1/entries/" + manual + "/reverse",
+                        Map.of("description", "Reversal of a synthetic entry"),
+                        Keys.fresh())
+                .expect(201);
         TestEvents.publish();
         TestApplication.CLOCK.advance(Duration.ofSeconds(6));
         Jobs.reconcile();
@@ -673,7 +819,8 @@ class WebhookAndReconciliationAnswersTest {
         assertThat(late.path("type").asString(null)).isEqualTo("late");
         assertThat(late.path("cause").asString(null)).isEqualTo("reversal");
         assertThat(late.path("amount").asLong()).isEqualTo(25_000);
-        assertThat(late.path("undoesDifferenceId").asString(null)).isEqualTo(id(missing).toString());
+        assertThat(late.path("undoesDifferenceId").asString(null))
+                .isEqualTo(id(missing).toString());
         approveTheUndoing(owner, admin, id(late), adjusted);
         Invariants.hold(organization.id);
     }
@@ -697,12 +844,12 @@ class WebhookAndReconciliationAnswersTest {
         LocalDate date = LocalDate.ofInstant(cut, COLOMBIA);
         List<StatementMessages.Line> lines = settledLines(participant, null, cut, date);
         StatementMessages.Header right = header(participant, 1, date, startOf(lines, cut), cut, 0, lines);
-        StatementMessages.Header counts = withTotals(right, right.creditCount() + 1, right.creditSum(),
-                right.closingBalance());
-        StatementMessages.Header sums = withTotals(right, right.creditCount(), right.creditSum() + 100,
-                right.closingBalance());
-        StatementMessages.Header closing = withTotals(right, right.creditCount(), right.creditSum(),
-                right.closingBalance() + 100);
+        StatementMessages.Header counts =
+                withTotals(right, right.creditCount() + 1, right.creditSum(), right.closingBalance());
+        StatementMessages.Header sums =
+                withTotals(right, right.creditCount(), right.creditSum() + 100, right.closingBalance());
+        StatementMessages.Header closing =
+                withTotals(right, right.creditCount(), right.creditSum(), right.closingBalance() + 100);
         StatementMessages.Header unsafe = renamed(right, messageId());
         mailbox.publish(counts, lines);
         mailbox.publish(sums, lines);
@@ -713,11 +860,24 @@ class WebhookAndReconciliationAnswersTest {
         Api.Reply read = api.post(MAILBOX, null).expect(200);
         assertThat(read.number("/entries")).isEqualTo(4);
         assertThat(read.number("/rejected")).isEqualTo(4);
-        assertThat(Footprint.of(organization.id)).as("four rejections leave four events and nothing else")
-                .isEqualTo(new Footprint(before.entries(), before.lines(), before.holds(), before.events() + 4,
-                        before.keys(), before.totals(), before.held()));
-        Map<String, String> reasons = Map.of(counts.messageId(), "says it has", sums.messageId(),
-                "are not those of its lines", closing.messageId(), "closes at", unsafe.messageId(),
+        assertThat(Footprint.of(organization.id))
+                .as("four rejections leave four events and nothing else")
+                .isEqualTo(new Footprint(
+                        before.entries(),
+                        before.lines(),
+                        before.holds(),
+                        before.events() + 4,
+                        before.keys(),
+                        before.totals(),
+                        before.held()));
+        Map<String, String> reasons = Map.of(
+                counts.messageId(),
+                "says it has",
+                sums.messageId(),
+                "are not those of its lines",
+                closing.messageId(),
+                "closes at",
+                unsafe.messageId(),
                 "not a camt.053.001.08");
         List<JsonNode> rejected = new ArrayList<>();
         for (Map.Entry<String, String> reason : reasons.entrySet()) {
@@ -725,13 +885,18 @@ class WebhookAndReconciliationAnswersTest {
             assertThat(file.path("status").asString(null)).as(file.toString()).isEqualTo("rejected");
             assertThat(file.path("rejectionReason").asString(null)).contains(reason.getValue());
             JsonNode detail = api.get(FILES + "/" + id(file)).expect(200).json();
-            assertThat(detail.at("/file/reconciledAt").asString(null)).as("never applied").isNull();
-            detail.at("/lines").forEach(line -> assertThat(line.path("role").asString(null))
-                    .as("a line of a rejected file belongs to nothing").isNull());
+            assertThat(detail.at("/file/reconciledAt").asString(null))
+                    .as("never applied")
+                    .isNull();
+            detail.at("/lines")
+                    .forEach(line -> assertThat(line.path("role").asString(null))
+                            .as("a line of a rejected file belongs to nothing")
+                            .isNull());
             assertThat(detail.at("/differences").size()).isZero();
             rejected.add(file);
         }
-        assertThat(fileOf(api, unsafe.messageId()).path("sequence").asString(null)).as("unread, it has no number")
+        assertThat(fileOf(api, unsafe.messageId()).path("sequence").asString(null))
+                .as("unread, it has no number")
                 .isNull();
         rejectionsLeftTheirEvents(organization.id, rejected);
 
@@ -757,15 +922,15 @@ class WebhookAndReconciliationAnswersTest {
         Instant firstCut = cut();
         LocalDate firstDate = LocalDate.ofInstant(firstCut, COLOMBIA);
         List<StatementMessages.Line> firstLines = settledLines(participant, null, firstCut, firstDate);
-        StatementMessages.Header first = header(participant, 1, firstDate, startOf(firstLines, firstCut), firstCut, 0,
-                firstLines);
+        StatementMessages.Header first =
+                header(participant, 1, firstDate, startOf(firstLines, firstCut), firstCut, 0, firstLines);
         TestApplication.CLOCK.advance(Duration.ofMinutes(1));
         Scenario.pay(api, key, 63_000);
         Instant secondCut = cut();
         LocalDate secondDate = firstDate.plusDays(1);
         List<StatementMessages.Line> secondLines = settledLines(participant, firstCut, secondCut, secondDate);
-        StatementMessages.Header wrong = header(participant, 2, secondDate, firstCut, secondCut,
-                first.closingBalance() + 5_000, secondLines);
+        StatementMessages.Header wrong =
+                header(participant, 2, secondDate, firstCut, secondCut, first.closingBalance() + 5_000, secondLines);
         mailbox.publish(first, firstLines);
         mailbox.publish(wrong, secondLines);
         Api.Reply read = api.post(MAILBOX, null).expect(200);
@@ -773,16 +938,18 @@ class WebhookAndReconciliationAnswersTest {
         assertThat(read.number("/rejected")).isEqualTo(1);
         JsonNode rejected = fileOf(api, wrong.messageId());
         assertThat(rejected.path("status").asString(null)).isEqualTo("rejected");
-        assertThat(rejected.path("rejectionReason").asString(null)).contains("opens at " + wrong.openingBalance())
+        assertThat(rejected.path("rejectionReason").asString(null))
+                .contains("opens at " + wrong.openingBalance())
                 .contains("file 1 closed at " + first.closingBalance());
         rejectionsLeftTheirEvents(organization.id, List.of(rejected));
 
-        StatementMessages.Header corrected = header(participant, 2, secondDate, firstCut, secondCut,
-                first.closingBalance(), secondLines);
+        StatementMessages.Header corrected =
+                header(participant, 2, secondDate, firstCut, secondCut, first.closingBalance(), secondLines);
         mailbox.publish(corrected, secondLines);
         reconcile(api);
         assertThat(fileOf(api, first.messageId()).path("status").asString(null)).isEqualTo("reconciled");
-        assertThat(fileOf(api, corrected.messageId()).path("status").asString(null)).isEqualTo("reconciled");
+        assertThat(fileOf(api, corrected.messageId()).path("status").asString(null))
+                .isEqualTo("reconciled");
         assertThat(fileOf(api, wrong.messageId()).path("status").asString(null)).isEqualTo("rejected");
         assertThat(differences(api, "").size()).isZero();
         Invariants.hold(organization.id);
@@ -804,19 +971,19 @@ class WebhookAndReconciliationAnswersTest {
         Instant firstCut = cut();
         LocalDate firstDate = LocalDate.ofInstant(firstCut, COLOMBIA);
         List<StatementMessages.Line> firstLines = settledLines(participant, null, firstCut, firstDate);
-        StatementMessages.Header first = header(participant, 1, firstDate, startOf(firstLines, firstCut), firstCut, 0,
-                firstLines);
+        StatementMessages.Header first =
+                header(participant, 1, firstDate, startOf(firstLines, firstCut), firstCut, 0, firstLines);
         TestApplication.CLOCK.advance(Duration.ofMinutes(1));
         Scenario.pay(api, key, 64_002);
         Instant secondCut = cut();
-        List<StatementMessages.Line> secondLines = settledLines(participant, firstCut, secondCut,
-                firstDate.plusDays(1));
-        StatementMessages.Header second = header(participant, 2, firstDate.plusDays(1), firstCut, secondCut,
-                first.closingBalance(), secondLines);
+        List<StatementMessages.Line> secondLines =
+                settledLines(participant, firstCut, secondCut, firstDate.plusDays(1));
+        StatementMessages.Header second =
+                header(participant, 2, firstDate.plusDays(1), firstCut, secondCut, first.closingBalance(), secondLines);
         TestApplication.CLOCK.advance(Duration.ofMinutes(1));
         Instant thirdCut = cut();
-        StatementMessages.Header third = header(participant, 3, firstDate.plusDays(2), secondCut, thirdCut,
-                second.closingBalance() + 7_000, List.of());
+        StatementMessages.Header third = header(
+                participant, 3, firstDate.plusDays(2), secondCut, thirdCut, second.closingBalance() + 7_000, List.of());
 
         mailbox.publish(second, secondLines);
         mailbox.publish(third, List.of());
@@ -827,24 +994,31 @@ class WebhookAndReconciliationAnswersTest {
         TestEvents.publish();
         TestApplication.CLOCK.advance(Duration.ofSeconds(6));
         Jobs.reconcile();
-        assertThat(files(api, "?status=reconciled").size()).as("nothing is reconciled before file 1").isZero();
+        assertThat(files(api, "?status=reconciled").size())
+                .as("nothing is reconciled before file 1")
+                .isZero();
 
         mailbox.publish(first, firstLines);
         api.post(MAILBOX, null).expect(200);
         assertThat(fileOf(api, first.messageId()).path("status").asString(null)).isEqualTo("validated");
-        assertThat(fileOf(api, second.messageId()).path("status").asString(null)).as("it no longer waits")
+        assertThat(fileOf(api, second.messageId()).path("status").asString(null))
+                .as("it no longer waits")
                 .isEqualTo("validated");
         JsonNode rejected = fileOf(api, third.messageId());
         assertThat(rejected.path("status").asString(null)).isEqualTo("rejected");
-        assertThat(rejected.path("rejectionReason").asString(null)).contains("opens at " + third.openingBalance())
+        assertThat(rejected.path("rejectionReason").asString(null))
+                .contains("opens at " + third.openingBalance())
                 .contains("file 2 closed at " + second.closingBalance());
         rejectionsLeftTheirEvents(organization.id, List.of(rejected));
 
         reconcile(api);
         assertThat(fileOf(api, first.messageId()).path("status").asString(null)).isEqualTo("reconciled");
-        assertThat(fileOf(api, second.messageId()).path("status").asString(null)).isEqualTo("reconciled");
+        assertThat(fileOf(api, second.messageId()).path("status").asString(null))
+                .isEqualTo("reconciled");
         assertThat(fileOf(api, third.messageId()).path("status").asString(null)).isEqualTo("rejected");
-        assertThat(differences(api, "").size()).as("both days say what the ledger says").isZero();
+        assertThat(differences(api, "").size())
+                .as("both days say what the ledger says")
+                .isZero();
         Invariants.hold(organization.id);
     }
 
@@ -876,14 +1050,17 @@ class WebhookAndReconciliationAnswersTest {
         mailbox.publish(renamed(file, messageId()), lines);
         Footprint before = Footprint.of(organization.id);
         Api.Reply again = api.post(MAILBOX, null).expect(200);
-        assertThat(Footprint.of(organization.id)).as("a repetition and two conflicts").isEqualTo(before);
+        assertThat(Footprint.of(organization.id))
+                .as("a repetition and two conflicts")
+                .isEqualTo(before);
         assertThat(again.number("/entries")).isEqualTo(3);
         assertThat(again.number("/stored")).isZero();
         assertThat(again.number("/repeated")).isEqualTo(1);
         assertThat(again.number("/conflicts")).isEqualTo(2);
         assertThat(again.number("/rejected")).isZero();
         assertThat(ids(files(api, ""))).containsExactly(kept);
-        assertThat(api.get(FILES + "/" + kept + "/content").expect(200).bytes()).as("the file kept, byte for byte")
+        assertThat(api.get(FILES + "/" + kept + "/content").expect(200).bytes())
+                .as("the file kept, byte for byte")
                 .isEqualTo(original);
         assertThat(field(api.get(FILES + "/" + kept).expect(200).at("/receipts"), "outcome"))
                 .containsExactlyInAnyOrder("stored", "repeated");
@@ -912,7 +1089,8 @@ class WebhookAndReconciliationAnswersTest {
     private static Api.Reply leavesNothing(UUID organizationId, Supplier<Api.Reply> write) {
         Footprint before = Footprint.of(organizationId);
         Api.Reply reply = write.get();
-        assertThat(Footprint.of(organizationId)).as("a refused write leaves nothing written: " + reply.text())
+        assertThat(Footprint.of(organizationId))
+                .as("a refused write leaves nothing written: " + reply.text())
                 .isEqualTo(before);
         return reply;
     }
@@ -928,7 +1106,9 @@ class WebhookAndReconciliationAnswersTest {
     }
 
     private static UUID onlyDelivery(Api api, UUID webhook) {
-        JsonNode items = api.get("/api/v1/webhooks/" + webhook + "/deliveries").expect(200).at("/items");
+        JsonNode items = api.get("/api/v1/webhooks/" + webhook + "/deliveries")
+                .expect(200)
+                .at("/items");
         assertThat(items.size()).as(items.toString()).isEqualTo(1);
         return id(items.get(0));
     }
@@ -1006,12 +1186,16 @@ class WebhookAndReconciliationAnswersTest {
 
     /** One member proposes the difference's adjusting entry and another approves it; answers the approval. */
     private static Api.Reply decide(Api proposer, Api approver, UUID difference) {
-        UUID proposal = proposer.post(adjustments(difference), Map.of("note", "Adjust the synthetic difference"),
-                Keys.fresh()).expect(201).id();
+        UUID proposal = proposer.post(
+                        adjustments(difference), Map.of("note", "Adjust the synthetic difference"), Keys.fresh())
+                .expect(201)
+                .id();
         Api.Reply approved = approver.post(adjustment(proposal, "approve"), Map.of("note", "Approved"), Keys.fresh())
                 .expect(200);
         assertThat(approved.string("/status")).isEqualTo("approved");
-        assertThat(approved.string("/entryId")).as("its entry is recorded at once").isNotNull();
+        assertThat(approved.string("/entryId"))
+                .as("its entry is recorded at once")
+                .isNotNull();
         TestEvents.publish();
         return approved;
     }
@@ -1034,18 +1218,25 @@ class WebhookAndReconciliationAnswersTest {
     }
 
     private static long adjustingEntries(UUID organizationId) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT count(*) FROM ledger.entries
                         WHERE organization_id = :org AND kind = 'reconciliation_adjustment'""")
-                .param("org", organizationId).query(Long.class).single();
+                .param("org", organizationId)
+                .query(Long.class)
+                .single();
     }
 
     /** The events of that type that the organization's facts wrote into the outbox, oldest first, as published. */
     private static List<JsonNode> outboxEvents(UUID organizationId, String type) {
-        List<String> messages = TestApplication.jdbc().sql("""
+        List<String> messages = TestApplication.jdbc()
+                .sql("""
                         SELECT message::text FROM common.outbox WHERE organization_id = :org AND event_type = :type
                         ORDER BY position""")
-                .param("org", organizationId).param("type", type).query(String.class).list();
+                .param("org", organizationId)
+                .param("type", type)
+                .query(String.class)
+                .list();
         List<JsonNode> events = new ArrayList<>();
         messages.forEach(message -> events.add(Api.JSON.readTree(message)));
         return events;
@@ -1055,12 +1246,15 @@ class WebhookAndReconciliationAnswersTest {
     private static void rejectionsLeftTheirEvents(UUID organizationId, List<JsonNode> rejected) {
         Map<String, String> told = new HashMap<>();
         for (JsonNode event : outboxEvents(organizationId, "settlement_file.rejected")) {
-            assertThat(told.put(event.at("/data/fileId").asString(null), event.at("/data/reason").asString(null)))
-                    .as("one event per rejected file").isNull();
+            assertThat(told.put(
+                            event.at("/data/fileId").asString(null),
+                            event.at("/data/reason").asString(null)))
+                    .as("one event per rejected file")
+                    .isNull();
         }
         Map<String, String> expected = new HashMap<>();
-        rejected.forEach(file -> expected.put(file.path("id").asString(null),
-                file.path("rejectionReason").asString(null)));
+        rejected.forEach(file -> expected.put(
+                file.path("id").asString(null), file.path("rejectionReason").asString(null)));
         assertThat(told).isEqualTo(expected);
     }
 
@@ -1073,13 +1267,22 @@ class WebhookAndReconciliationAnswersTest {
     }
 
     /** What the rail settled for the participant after {@code after} (from the start when null) and up to the cut. */
-    private static List<StatementMessages.Line> settledLines(String participant, Instant after, Instant cut,
-            LocalDate date) {
+    private static List<StatementMessages.Line> settledLines(
+            String participant, Instant after, Instant cut, LocalDate date) {
         List<StatementMessages.Line> lines = new ArrayList<>();
         for (SettlementDay.Line line : SettlementDay.of(participant).settled()) {
-            if ((after == null || line.settledAt().isAfter(after)) && !line.settledAt().isAfter(cut)) {
-                lines.add(new StatementMessages.Line(lines.size() + 1, line.kind(), line.direction(), line.amount(),
-                        date, line.settledAt(), line.reference(), line.endToEndId(), line.originalTransactionId()));
+            if ((after == null || line.settledAt().isAfter(after))
+                    && !line.settledAt().isAfter(cut)) {
+                lines.add(new StatementMessages.Line(
+                        lines.size() + 1,
+                        line.kind(),
+                        line.direction(),
+                        line.amount(),
+                        date,
+                        line.settledAt(),
+                        line.reference(),
+                        line.endToEndId(),
+                        line.originalTransactionId()));
             }
         }
         return lines;
@@ -1091,8 +1294,14 @@ class WebhookAndReconciliationAnswersTest {
     }
 
     /** The header of a new file that says exactly what its lines add up to, opening at {@code opening}. */
-    private static StatementMessages.Header header(String participant, int sequence, LocalDate date, Instant from,
-            Instant to, long opening, List<StatementMessages.Line> lines) {
+    private static StatementMessages.Header header(
+            String participant,
+            int sequence,
+            LocalDate date,
+            Instant from,
+            Instant to,
+            long opening,
+            List<StatementMessages.Line> lines) {
         int credits = 0;
         long creditSum = 0;
         int debits = 0;
@@ -1106,30 +1315,71 @@ class WebhookAndReconciliationAnswersTest {
                 debitSum += line.amount();
             }
         }
-        return new StatementMessages.Header(messageId(), participant, sequence, date, from, to, opening,
-                opening + creditSum - debitSum, credits, creditSum, debits, debitSum);
+        return new StatementMessages.Header(
+                messageId(),
+                participant,
+                sequence,
+                date,
+                from,
+                to,
+                opening,
+                opening + creditSum - debitSum,
+                credits,
+                creditSum,
+                debits,
+                debitSum);
     }
 
     /** The same file under a new message, stating other totals. */
-    private static StatementMessages.Header withTotals(StatementMessages.Header file, int creditCount, long creditSum,
-            long closingBalance) {
-        return new StatementMessages.Header(messageId(), file.participantId(), file.sequence(), file.settlementDate(),
-                file.periodFrom(), file.periodTo(), file.openingBalance(), closingBalance, creditCount, creditSum,
-                file.debitCount(), file.debitSum());
+    private static StatementMessages.Header withTotals(
+            StatementMessages.Header file, int creditCount, long creditSum, long closingBalance) {
+        return new StatementMessages.Header(
+                messageId(),
+                file.participantId(),
+                file.sequence(),
+                file.settlementDate(),
+                file.periodFrom(),
+                file.periodTo(),
+                file.openingBalance(),
+                closingBalance,
+                creditCount,
+                creditSum,
+                file.debitCount(),
+                file.debitSum());
     }
 
     /** The same file under another message. */
     private static StatementMessages.Header renamed(StatementMessages.Header file, String messageId) {
-        return new StatementMessages.Header(messageId, file.participantId(), file.sequence(), file.settlementDate(),
-                file.periodFrom(), file.periodTo(), file.openingBalance(), file.closingBalance(), file.creditCount(),
-                file.creditSum(), file.debitCount(), file.debitSum());
+        return new StatementMessages.Header(
+                messageId,
+                file.participantId(),
+                file.sequence(),
+                file.settlementDate(),
+                file.periodFrom(),
+                file.periodTo(),
+                file.openingBalance(),
+                file.closingBalance(),
+                file.creditCount(),
+                file.creditSum(),
+                file.debitCount(),
+                file.debitSum());
     }
 
     /** The same message cut at another instant: other content under the same identifier. */
     private static StatementMessages.Header endingAt(StatementMessages.Header file, Instant periodTo) {
-        return new StatementMessages.Header(file.messageId(), file.participantId(), file.sequence(),
-                file.settlementDate(), file.periodFrom(), periodTo, file.openingBalance(), file.closingBalance(),
-                file.creditCount(), file.creditSum(), file.debitCount(), file.debitSum());
+        return new StatementMessages.Header(
+                file.messageId(),
+                file.participantId(),
+                file.sequence(),
+                file.settlementDate(),
+                file.periodFrom(),
+                periodTo,
+                file.openingBalance(),
+                file.closingBalance(),
+                file.creditCount(),
+                file.creditSum(),
+                file.debitCount(),
+                file.debitSum());
     }
 
     private static String messageId() {
@@ -1141,7 +1391,8 @@ class WebhookAndReconciliationAnswersTest {
         String text = new String(statement, StandardCharsets.UTF_8);
         String doctype = "<!DOCTYPE Document [<!ENTITY outside SYSTEM \"file:///nonexistent/synthetic-entity\">]>";
         int declaration = text.indexOf("?>");
-        String unsafe = declaration < 0 ? doctype + text
+        String unsafe = declaration < 0
+                ? doctype + text
                 : text.substring(0, declaration + 2) + doctype + text.substring(declaration + 2);
         return unsafe.getBytes(StandardCharsets.UTF_8);
     }

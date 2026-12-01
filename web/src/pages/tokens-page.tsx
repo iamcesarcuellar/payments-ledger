@@ -94,17 +94,29 @@ function Tokens({ organization }: { organization: Organization }) {
         )}
         {tokens.isPending && <LoadingState />}
         {tokens.isError && <ErrorState of={tokens} />}
-        {tokens.isSuccess && items.length === 0 && <EmptyState>{canManage ? t('tokens.emptyManage') : t('tokens.empty')}</EmptyState>}
+        {tokens.isSuccess && items.length === 0 && (
+          <EmptyState>{canManage ? t('tokens.emptyManage') : t('tokens.empty')}</EmptyState>
+        )}
         {items.length > 0 && (
           <Card>
             <DataTable label={t('tokens.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('tokens.columns.name')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('tokens.columns.scopes')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('tokens.columns.status')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('tokens.columns.lastUsed')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('tokens.columns.created')}</th>
+                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                    {t('tokens.columns.name')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('tokens.columns.scopes')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('tokens.columns.status')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('tokens.columns.lastUsed')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('tokens.columns.created')}
+                  </th>
                   <th scope="col" className="py-2 pr-6 font-medium">
                     <span className="sr-only">{t('tokens.columns.actions')}</span>
                   </th>
@@ -112,7 +124,13 @@ function Tokens({ organization }: { organization: Organization }) {
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {items.map((token) => (
-                  <TokenRow key={token.id} organization={organization} token={token} members={members.data?.items} canManage={canManage} />
+                  <TokenRow
+                    key={token.id}
+                    organization={organization}
+                    token={token}
+                    members={members.data?.items}
+                    canManage={canManage}
+                  />
                 ))}
               </tbody>
             </DataTable>
@@ -138,7 +156,11 @@ function TokenRow({
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState(false)
   const revoke = useMutation({
-    mutationFn: () => api<ApiToken>(`/organization/tokens/${encodeURIComponent(token.id)}/revoke`, { method: 'POST', organizationId: organization.id }),
+    mutationFn: () =>
+      api<ApiToken>(`/organization/tokens/${encodeURIComponent(token.id)}/revoke`, {
+        method: 'POST',
+        organizationId: organization.id,
+      }),
     onSuccess: async () => {
       setConfirming(false)
       await queryClient.invalidateQueries({ queryKey: queryKeys.tokens(organization.id) })
@@ -162,17 +184,23 @@ function TokenRow({
       <td className="py-2.5 pr-4">
         <TokenStatusBadge status={token.status} />
         {token.expiresAt !== null && token.status !== 'revoked' && (
-          <div className="mt-1 text-xs text-neutral-500">{t('tokens.expires', { date: formatDateTime(token.expiresAt, i18n.language) })}</div>
+          <div className="mt-1 text-xs text-neutral-500">
+            {t('tokens.expires', { date: formatDateTime(token.expiresAt, i18n.language) })}
+          </div>
         )}
         {token.revokedAt !== null && (
-          <div className="mt-1 text-xs text-neutral-500">{t('tokens.revokedOn', { date: formatDateTime(token.revokedAt, i18n.language) })}</div>
+          <div className="mt-1 text-xs text-neutral-500">
+            {t('tokens.revokedOn', { date: formatDateTime(token.revokedAt, i18n.language) })}
+          </div>
         )}
       </td>
       <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600">
         {token.lastUsedAt === null ? t('tokens.neverUsed') : formatDateTime(token.lastUsedAt, i18n.language)}
       </td>
       <td className="py-2.5 pr-4 text-neutral-600">
-        <div className="whitespace-nowrap"><DateTime value={token.createdAt} date /></div>
+        <div className="whitespace-nowrap">
+          <DateTime value={token.createdAt} date />
+        </div>
         <div className="text-xs text-neutral-500">{actorName(t, members, token.createdBy)}</div>
       </td>
       <td className="py-2.5 pr-6 text-right">
@@ -222,7 +250,9 @@ function SecretAlert({ token, secret }: { token: ApiToken; secret: string }) {
     <Alert tone="success">
       <p className="font-medium">{t('tokens.secret.created', { name: token.name })}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <code className="rounded border border-emerald-200 bg-white px-2 py-1 font-mono text-xs break-all text-neutral-900">{secret}</code>
+        <code className="rounded border border-emerald-200 bg-white px-2 py-1 font-mono text-xs break-all text-neutral-900">
+          {secret}
+        </code>
         <CopyButton text={secret} label={t('tokens.secret.copy')} />
       </div>
       <p className="mt-2">{t('tokens.secret.once')}</p>
@@ -243,7 +273,15 @@ type Lifetime = (typeof LIFETIMES)[number]
  * A new token: a name, the scopes it may use (among those the creator holds; what only a person does is never offered)
  * and when it expires. The idempotency key covers every retry of the same submission.
  */
-function NewTokenForm({ organization, onCancel, onCreated }: { organization: Organization; onCancel: () => void; onCreated: (token: ApiToken) => void }) {
+function NewTokenForm({
+  organization,
+  onCancel,
+  onCreated,
+}: {
+  organization: Organization
+  onCancel: () => void
+  onCreated: (token: ApiToken) => void
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const scopes = useTokenScopes(organization.id)
@@ -258,7 +296,12 @@ function NewTokenForm({ organization, onCancel, onCreated }: { organization: Org
   const expiry = useRef<{ lifetime: Lifetime; at: string } | null>(null)
   const create = useMutation({
     mutationFn: (body: CreateTokenBody) =>
-      api<ApiToken>('/organization/tokens', { method: 'POST', body, organizationId: organization.id, idempotencyKey: keyFor(body) }),
+      api<ApiToken>('/organization/tokens', {
+        method: 'POST',
+        body,
+        organizationId: organization.id,
+        idempotencyKey: keyFor(body),
+      }),
     onSuccess: async (token) => {
       renew()
       expiry.current = null
@@ -308,10 +351,20 @@ function NewTokenForm({ organization, onCancel, onCreated }: { organization: Org
         >
           <div className="grid gap-4 md:grid-cols-2">
             <Field label={t('tokens.form.name')} htmlFor="tokenName" hint={t('tokens.form.nameHint')}>
-              <Input id="tokenName" maxLength={80} autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
+              <Input
+                id="tokenName"
+                maxLength={80}
+                autoComplete="off"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
             </Field>
             <Field label={t('tokens.form.expiry')} htmlFor="tokenExpiry">
-              <Select id="tokenExpiry" value={lifetime} onChange={(event) => setLifetime(event.target.value as Lifetime)}>
+              <Select
+                id="tokenExpiry"
+                value={lifetime}
+                onChange={(event) => setLifetime(event.target.value as Lifetime)}
+              >
                 {LIFETIMES.map((option) => (
                   <option key={option} value={option}>
                     {t(`tokens.form.lifetimes.${option}`)}
@@ -327,7 +380,11 @@ function NewTokenForm({ organization, onCancel, onCreated }: { organization: Org
             {scopes.isError && <ErrorState of={scopes} />}
             <div className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
               {offered.map((scope) => (
-                <label key={scope} htmlFor={`scope-${scope}`} className="flex items-start gap-2 text-sm text-neutral-800">
+                <label
+                  key={scope}
+                  htmlFor={`scope-${scope}`}
+                  className="flex items-start gap-2 text-sm text-neutral-800"
+                >
                   <input
                     id={`scope-${scope}`}
                     type="checkbox"
@@ -344,7 +401,9 @@ function NewTokenForm({ organization, onCancel, onCreated }: { organization: Org
             </div>
             {scopes.data !== undefined && (
               <p className="mt-3 text-xs text-neutral-500">
-                {t('tokens.form.peopleOnly', { scopes: scopes.data.peopleOnly.map((scope) => t(`permissionNames.${scope}`)).join(', ') })}
+                {t('tokens.form.peopleOnly', {
+                  scopes: scopes.data.peopleOnly.map((scope) => t(`permissionNames.${scope}`)).join(', '),
+                })}
               </p>
             )}
           </fieldset>

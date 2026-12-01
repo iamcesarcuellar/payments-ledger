@@ -6,8 +6,7 @@ import java.util.List;
 /** Every case of the guarantees, schema by schema (ADR 128). A new schema's cases are added here. */
 final class AllCases {
 
-    private AllCases() {
-    }
+    private AllCases() {}
 
     static List<Case> all() {
         List<Case> cases = new ArrayList<>();

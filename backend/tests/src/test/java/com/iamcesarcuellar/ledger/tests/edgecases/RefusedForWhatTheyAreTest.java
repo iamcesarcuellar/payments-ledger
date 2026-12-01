@@ -29,19 +29,33 @@ class RefusedForWhatTheyAreTest {
         TestRail rail = TestApplication.bean(TestRail.class);
         rail.silenceNextEnrollment(organization.id);
         Footprint before = Footprint.of(organization.id);
-        Api.Reply invalid = api.post("/api/v1/wallets/" + wallet.id() + "/payment-keys", Map.of("type", "mobile",
-                "value", "12345"), Keys.fresh());
+        Api.Reply invalid = api.post(
+                "/api/v1/wallets/" + wallet.id() + "/payment-keys",
+                Map.of("type", "mobile", "value", "12345"),
+                Keys.fresh());
         assertThat(invalid.status()).as(invalid.text()).isEqualTo(422);
         assertThat(invalid.problem()).isEqualTo("key-value-invalid");
-        Api.Reply document = api.post("/api/v1/wallets/" + wallet.id() + "/payment-keys", Map.of("type", "document"),
-                Keys.fresh());
+        Api.Reply document =
+                api.post("/api/v1/wallets/" + wallet.id() + "/payment-keys", Map.of("type", "document"), Keys.fresh());
         assertThat(document.problem()).as(document.text()).isEqualTo("key-type-not-allowed");
-        assertThat(rail.askedToEnroll(organization.id)).as("the rail was not asked").isFalse();
+        assertThat(rail.askedToEnroll(organization.id))
+                .as("the rail was not asked")
+                .isFalse();
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        Api.Reply unanswered = api.post("/api/v1/wallets/" + wallet.id() + "/payment-keys", Map.of("type", "mobile",
-                "value", "3" + String.format("%09d", Math.floorMod(UUID.randomUUID().getLeastSignificantBits(),
-                        1_000_000_000L))), Keys.fresh());
-        assertThat(unanswered.status()).as("a valid key while the rail is silent → " + unanswered.text()).isEqualTo(503);
+        Api.Reply unanswered = api.post(
+                "/api/v1/wallets/" + wallet.id() + "/payment-keys",
+                Map.of(
+                        "type",
+                        "mobile",
+                        "value",
+                        "3"
+                                + String.format(
+                                        "%09d",
+                                        Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L))),
+                Keys.fresh());
+        assertThat(unanswered.status())
+                .as("a valid key while the rail is silent → " + unanswered.text())
+                .isEqualTo(503);
         assertThat(unanswered.problem()).isEqualTo("rail-unavailable");
     }
 
@@ -55,26 +69,47 @@ class RefusedForWhatTheyAreTest {
         TestOrg organization = TestOrg.create();
         TestOrg.Wallet wallet = organization.wallet("customer");
         organization.fund(wallet, 10_000);
-        UUID hold = organization.api().post("/api/v1/holds", Map.of("accountId", wallet.accountId(), "amount", 1_000,
-                "currency", "COP", "description", "Ends meanwhile", "expiresIn", 60), Keys.fresh()).expect(201).id();
+        UUID hold = organization
+                .api()
+                .post(
+                        "/api/v1/holds",
+                        Map.of(
+                                "accountId",
+                                wallet.accountId(),
+                                "amount",
+                                1_000,
+                                "currency",
+                                "COP",
+                                "description",
+                                "Ends meanwhile",
+                                "expiresIn",
+                                60),
+                        Keys.fresh())
+                .expect(201)
+                .id();
         TestApplication.CLOCK.advance(java.time.Duration.ofSeconds(61));
         com.iamcesarcuellar.ledger.testing.Jobs.expireHolds();
-        com.iamcesarcuellar.ledger.ledger.Holds holds = TestApplication.bean(com.iamcesarcuellar.ledger.ledger.Holds.class);
+        com.iamcesarcuellar.ledger.ledger.Holds holds =
+                TestApplication.bean(com.iamcesarcuellar.ledger.ledger.Holds.class);
         org.springframework.transaction.support.TransactionTemplate transactions =
                 new org.springframework.transaction.support.TransactionTemplate(
                         TestApplication.bean(org.springframework.transaction.PlatformTransactionManager.class));
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> transactions.executeWithoutResult(status -> {
-            try {
-                holds.release(organization.id, hold, organization.ownerId);
-            } catch (com.iamcesarcuellar.ledger.common.problem.ApiProblem refused) {
-                assertThat(refused.slug()).isEqualTo("hold-not-active");
-            }
-        })).as("a refusal caught inside the transaction still rolls it back")
+                    try {
+                        holds.release(organization.id, hold, organization.ownerId);
+                    } catch (com.iamcesarcuellar.ledger.common.problem.ApiProblem refused) {
+                        assertThat(refused.slug()).isEqualTo("hold-not-active");
+                    }
+                }))
+                .as("a refusal caught inside the transaction still rolls it back")
                 .isInstanceOf(org.springframework.transaction.UnexpectedRollbackException.class);
-        Boolean released = transactions.execute(status -> holds.releaseIfActive(organization.id, hold,
-                organization.ownerId));
-        assertThat(released).as("the hold had ended: nothing released, nothing refused").isFalse();
-        assertThat(organization.api().get("/api/v1/holds/" + hold).expect(200).string("/status")).isEqualTo("expired");
+        Boolean released =
+                transactions.execute(status -> holds.releaseIfActive(organization.id, hold, organization.ownerId));
+        assertThat(released)
+                .as("the hold had ended: nothing released, nothing refused")
+                .isFalse();
+        assertThat(organization.api().get("/api/v1/holds/" + hold).expect(200).string("/status"))
+                .isEqualTo("expired");
     }
 
     @Test
@@ -84,8 +119,10 @@ class RefusedForWhatTheyAreTest {
         UUID unknown = UUID.randomUUID();
         Map<String, Object> note = Map.of("note", "Synthetic note");
         for (String action : new String[] {"approve", "reject", "withdraw"}) {
-            Api.Reply reply = owner.post("/api/v1/reconciliation/adjustments/" + unknown + "/" + action,
-                    "withdraw".equals(action) ? null : note, Keys.fresh());
+            Api.Reply reply = owner.post(
+                    "/api/v1/reconciliation/adjustments/" + unknown + "/" + action,
+                    "withdraw".equals(action) ? null : note,
+                    Keys.fresh());
             assertThat(reply.status()).as(action + " → " + reply.text()).isEqualTo(404);
             assertThat(reply.problem()).as(action).isEqualTo("adjustment-not-found");
         }

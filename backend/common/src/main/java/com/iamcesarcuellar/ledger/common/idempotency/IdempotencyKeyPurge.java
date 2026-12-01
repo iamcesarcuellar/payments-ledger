@@ -23,7 +23,8 @@ public class IdempotencyKeyPurge {
     private final Clock clock;
     private final Counter purged;
 
-    public IdempotencyKeyPurge(IdempotencyStore store, ObservationRegistry observations, MeterRegistry meters, Clock clock) {
+    public IdempotencyKeyPurge(
+            IdempotencyStore store, ObservationRegistry observations, MeterRegistry meters, Clock clock) {
         this.store = store;
         this.observations = observations;
         this.clock = clock;
@@ -32,7 +33,8 @@ public class IdempotencyKeyPurge {
                 .register(meters);
     }
 
-    @Scheduled(initialDelayString = "${ledger.idempotency.purge.initial-delay:PT1M}",
+    @Scheduled(
+            initialDelayString = "${ledger.idempotency.purge.initial-delay:PT1M}",
             fixedDelayString = "${ledger.idempotency.purge.interval:PT5M}")
     public void purge() {
         Observation.createNotStarted("ledger.idempotency.purge", observations)

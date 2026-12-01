@@ -42,12 +42,26 @@ class ContestedHoldConcurrencyTest {
         for (int round = 1; round <= Concurrency.rounds(); round++) {
             long balanceBefore = balance(api, wallet);
             UUID hold = place(api, wallet, 10_000, 3600);
-            List<Api.Reply> replies = Concurrency.round("a contested hold, before its expiry", threads, threads,
-                    number -> Concurrency.noServerError(number % 2 == 0
-                            ? api.post("/api/v1/holds/" + hold + "/capture", Map.of("amount", 1 + number * 100L,
-                                    "destinations", List.of(Map.of("accountId", merchant.accountId(), "amount",
-                                            1 + number * 100L))), Keys.fresh())
-                            : api.post("/api/v1/holds/" + hold + "/release", null), "a contender"));
+            List<Api.Reply> replies = Concurrency.round(
+                    "a contested hold, before its expiry",
+                    threads,
+                    threads,
+                    number -> Concurrency.noServerError(
+                            number % 2 == 0
+                                    ? api.post(
+                                            "/api/v1/holds/" + hold + "/capture",
+                                            Map.of(
+                                                    "amount",
+                                                    1 + number * 100L,
+                                                    "destinations",
+                                                    List.of(Map.of(
+                                                            "accountId",
+                                                            merchant.accountId(),
+                                                            "amount",
+                                                            1 + number * 100L))),
+                                            Keys.fresh())
+                                    : api.post("/api/v1/holds/" + hold + "/release", null),
+                            "a contender"));
             String status = api.get("/api/v1/holds/" + hold).expect(200).string("/status");
             long captures = 0;
             for (int number = 0; number < replies.size(); number++) {
@@ -55,31 +69,45 @@ class ContestedHoldConcurrencyTest {
                 boolean capture = number % 2 == 0;
                 if (capture && reply.status() == 200) {
                     captures++;
-                    assertThat(balance(api, wallet)).as("one capture took its amount")
+                    assertThat(balance(api, wallet))
+                            .as("one capture took its amount")
                             .isEqualTo(balanceBefore - (1 + number * 100L));
                 } else if (capture || !status.equals("released")) {
-                    assertThat(reply.status()).as("a contender that lost → " + reply.text()).isEqualTo(409);
+                    assertThat(reply.status())
+                            .as("a contender that lost → " + reply.text())
+                            .isEqualTo(409);
                 }
             }
             assertThat(status).isIn("captured", "released");
             assertThat(captures).as("captures that won").isEqualTo(status.equals("captured") ? 1 : 0);
             assertThat(captureEntries(hold)).isEqualTo(captures);
-            assertThat(held(api, wallet)).as("nothing of the hold is still held").isZero();
+            assertThat(held(api, wallet))
+                    .as("nothing of the hold is still held")
+                    .isZero();
 
             UUID expiring = place(api, wallet, 20_000, 60);
-            Instant expiry = Instant.parse(api.get("/api/v1/holds/" + expiring).expect(200).string("/expiresAt"));
+            Instant expiry = Instant.parse(
+                    api.get("/api/v1/holds/" + expiring).expect(200).string("/expiresAt"));
             TestApplication.CLOCK.freezeAt(expiry);
             long before = balance(api, wallet);
-            List<Api.Reply> atExpiry = Concurrency.round("a contested hold, at the instant of its expiry", threads,
-                    threads, number -> {
+            List<Api.Reply> atExpiry =
+                    Concurrency.round("a contested hold, at the instant of its expiry", threads, threads, number -> {
                         if (number % 4 == 0) {
                             Jobs.expireHolds();
                             return null;
                         }
-                        return Concurrency.noServerError(number % 2 == 1
-                                ? api.post("/api/v1/holds/" + expiring + "/release", null)
-                                : api.post("/api/v1/holds/" + expiring + "/capture", Map.of("amount", 5, "destinations",
-                                        List.of(Map.of("accountId", merchant.accountId(), "amount", 5))), Keys.fresh()),
+                        return Concurrency.noServerError(
+                                number % 2 == 1
+                                        ? api.post("/api/v1/holds/" + expiring + "/release", null)
+                                        : api.post(
+                                                "/api/v1/holds/" + expiring + "/capture",
+                                                Map.of(
+                                                        "amount",
+                                                        5,
+                                                        "destinations",
+                                                        List.of(Map.of(
+                                                                "accountId", merchant.accountId(), "amount", 5))),
+                                                Keys.fresh()),
                                 "a contender at the expiry");
                     });
             TestApplication.CLOCK.resume();
@@ -87,7 +115,9 @@ class ContestedHoldConcurrencyTest {
             assertThat(ended).as("one resolution at the expiry").isIn("released", "expired");
             for (int number = 0; number < atExpiry.size(); number++) {
                 if (number % 4 == 2) {
-                    assertThat(atExpiry.get(number).status()).as("a capture at its expiry is refused").isEqualTo(409);
+                    assertThat(atExpiry.get(number).status())
+                            .as("a capture at its expiry is refused")
+                            .isEqualTo(409);
                 }
             }
             assertThat(balance(api, wallet)).as("an ended hold moved no money").isEqualTo(before);
@@ -97,8 +127,22 @@ class ContestedHoldConcurrencyTest {
     }
 
     private static UUID place(Api api, TestOrg.Wallet wallet, long amount, int seconds) {
-        return api.post("/api/v1/holds", Map.of("accountId", wallet.accountId(), "amount", amount, "currency", "COP",
-                "description", "Contested hold", "expiresIn", seconds), Keys.fresh()).expect(201).id();
+        return api.post(
+                        "/api/v1/holds",
+                        Map.of(
+                                "accountId",
+                                wallet.accountId(),
+                                "amount",
+                                amount,
+                                "currency",
+                                "COP",
+                                "description",
+                                "Contested hold",
+                                "expiresIn",
+                                seconds),
+                        Keys.fresh())
+                .expect(201)
+                .id();
     }
 
     private static long balance(Api api, TestOrg.Wallet wallet) {
@@ -110,7 +154,10 @@ class ContestedHoldConcurrencyTest {
     }
 
     private static long captureEntries(UUID hold) {
-        return TestApplication.jdbc().sql("SELECT count(*) FROM ledger.entries WHERE kind = 'hold_capture' AND origin_id = :hold")
-                .param("hold", hold).query(Long.class).single();
+        return TestApplication.jdbc()
+                .sql("SELECT count(*) FROM ledger.entries WHERE kind = 'hold_capture' AND origin_id = :hold")
+                .param("hold", hold)
+                .query(Long.class)
+                .single();
     }
 }

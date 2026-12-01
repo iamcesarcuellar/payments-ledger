@@ -82,18 +82,32 @@ function Webhooks({ organization }: { organization: Organization }) {
         )}
         {webhooks.isPending && <LoadingState />}
         {webhooks.isError && <ErrorState of={webhooks} />}
-        {webhooks.isSuccess && items.length === 0 && <EmptyState>{canManage ? t('webhooks.emptyManage') : t('webhooks.empty')}</EmptyState>}
+        {webhooks.isSuccess && items.length === 0 && (
+          <EmptyState>{canManage ? t('webhooks.emptyManage') : t('webhooks.empty')}</EmptyState>
+        )}
         {items.length > 0 && (
           <Card>
             <DataTable label={t('webhooks.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('webhooks.columns.description')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('webhooks.columns.url')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('webhooks.columns.types')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('webhooks.columns.status')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('webhooks.columns.failures')}</th>
-                  <th scope="col" className="py-2 pr-6 font-medium">{t('webhooks.columns.createdAt')}</th>
+                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                    {t('webhooks.columns.description')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('webhooks.columns.url')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('webhooks.columns.types')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('webhooks.columns.status')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('webhooks.columns.failures')}
+                  </th>
+                  <th scope="col" className="py-2 pr-6 font-medium">
+                    {t('webhooks.columns.createdAt')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -107,17 +121,23 @@ function Webhooks({ organization }: { organization: Organization }) {
                     <td className="py-2.5 pr-4">
                       <span className="font-mono text-xs break-all text-neutral-700">{webhook.url}</span>
                     </td>
-                    <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600">{t('webhooks.typeCount', { count: webhook.eventTypes.length })}</td>
+                    <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600">
+                      {t('webhooks.typeCount', { count: webhook.eventTypes.length })}
+                    </td>
                     <td className="py-2.5 pr-4">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <WebhookStatusBadge status={webhook.status} />
                         {webhook.status === 'disabled' && webhook.disabledReason !== null && (
-                          <span className="text-xs text-neutral-500">{t(`webhookDisabledReasons.${webhook.disabledReason}`)}</span>
+                          <span className="text-xs text-neutral-500">
+                            {t(`webhookDisabledReasons.${webhook.disabledReason}`)}
+                          </span>
                         )}
                       </div>
                     </td>
                     <td className="py-2.5 pr-4 text-right tabular-nums">{webhook.consecutiveFailures}</td>
-                    <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600"><DateTime value={webhook.createdAt} date /></td>
+                    <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600">
+                      <DateTime value={webhook.createdAt} date />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -180,7 +200,12 @@ function NewWebhookForm({
 
   const create = useMutation({
     mutationFn: (body: CreateWebhookBody) =>
-      api<Webhook>('/webhooks', { method: 'POST', body, organizationId: organization.id, idempotencyKey: keyFor(body) }),
+      api<Webhook>('/webhooks', {
+        method: 'POST',
+        body,
+        organizationId: organization.id,
+        idempotencyKey: keyFor(body),
+      }),
     onSuccess: async (webhook) => {
       renew()
       await queryClient.invalidateQueries({ queryKey: queryKeys.webhookList(organization.id) })
@@ -237,8 +262,17 @@ function NewWebhookForm({
                 onChange={(event) => setUrl(event.target.value)}
               />
             </Field>
-            <Field label={t('webhooks.form.description')} htmlFor="webhookDescription" hint={t('webhooks.form.descriptionHint')}>
-              <Input id="webhookDescription" maxLength={200} value={description} onChange={(event) => setDescription(event.target.value)} />
+            <Field
+              label={t('webhooks.form.description')}
+              htmlFor="webhookDescription"
+              hint={t('webhooks.form.descriptionHint')}
+            >
+              <Input
+                id="webhookDescription"
+                maxLength={200}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+              />
             </Field>
           </div>
           <div className="flex flex-col gap-3">
@@ -248,7 +282,9 @@ function NewWebhookForm({
             </div>
             {eventTypes.isPending && <LoadingState />}
             {eventTypes.isError && <ErrorState of={eventTypes} />}
-            {eventTypes.isSuccess && groups.length === 0 && <p className="text-sm text-neutral-600">{t('webhooks.form.noEventTypes')}</p>}
+            {eventTypes.isSuccess && groups.length === 0 && (
+              <p className="text-sm text-neutral-600">{t('webhooks.form.noEventTypes')}</p>
+            )}
             {groups.map((group) => (
               <fieldset key={group.topic} className="rounded-md border border-neutral-200 px-4 pt-2 pb-4">
                 <legend className="px-1 text-sm font-medium text-neutral-900">
@@ -265,7 +301,11 @@ function NewWebhookForm({
                 </div>
                 <div className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
                   {group.types.map((item) => (
-                    <label key={item.type} htmlFor={`eventType-${item.type}`} className="flex items-start gap-2 text-sm text-neutral-800">
+                    <label
+                      key={item.type}
+                      htmlFor={`eventType-${item.type}`}
+                      className="flex items-start gap-2 text-sm text-neutral-800"
+                    >
                       <input
                         id={`eventType-${item.type}`}
                         type="checkbox"

@@ -36,7 +36,11 @@ public class ProjectionInvariant implements InvariantCheck {
     private final OutboxStore outbox;
     private final Duration staleAfter;
 
-    public ProjectionInvariant(JdbcClient jdbc, MovementRepository movements, ConsumerLagStore lags, OutboxStore outbox,
+    public ProjectionInvariant(
+            JdbcClient jdbc,
+            MovementRepository movements,
+            ConsumerLagStore lags,
+            OutboxStore outbox,
             @Value("${ledger.health.stale-after:PT1M}") Duration staleAfter) {
         this.jdbc = jdbc;
         this.movements = movements;
@@ -79,8 +83,13 @@ public class ProjectionInvariant implements InvariantCheck {
                                            IS DISTINCT FROM (l.organization_id, l.account_id, l.side, l.amount, l.currency))
                                    AS different""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new long[] {rs.getLong("lines"), rs.getLong("movements"), rs.getLong("missing"),
-                        rs.getLong("extra"), rs.getLong("different")})
+                .query((rs, row) -> new long[] {
+                    rs.getLong("lines"),
+                    rs.getLong("movements"),
+                    rs.getLong("missing"),
+                    rs.getLong("extra"),
+                    rs.getLong("different")
+                })
                 .single();
         List<String> accounts = jdbc.sql("""
                         WITH l AS (
@@ -133,8 +142,8 @@ public class ProjectionInvariant implements InvariantCheck {
         figures.put("consumerRetrying", retrying);
         figures.put("consumerFailed", failed);
         boolean fresh = measuredAt != null && !measuredAt.isBefore(context.now().minus(staleAfter));
-        OutboxStore.Flow flow = outbox.flow(organizationId, EventCatalog.MOVEMENTS.name(),
-                measuredAt == null ? Instant.EPOCH : measuredAt);
+        OutboxStore.Flow flow = outbox.flow(
+                organizationId, EventCatalog.MOVEMENTS.name(), measuredAt == null ? Instant.EPOCH : measuredAt);
         figures.put("outboxUnpublished", flow.unpublished());
         figures.put("publishedSinceMeasured", flow.publishedAfter());
         boolean onItsWay = !fresh || lag > 0 || retrying > 0 || flow.unpublished() > 0 || flow.publishedAfter() > 0;

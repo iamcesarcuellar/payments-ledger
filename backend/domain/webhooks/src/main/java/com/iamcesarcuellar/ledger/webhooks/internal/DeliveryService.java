@@ -33,12 +33,10 @@ public class DeliveryService {
     private static final Logger log = LoggerFactory.getLogger(DeliveryService.class);
 
     /** A delivery with every attempt it had. */
-    public record DeliveryDetail(Delivery delivery, List<Attempt> attempts) {
-    }
+    public record DeliveryDetail(Delivery delivery, List<Attempt> attempts) {}
 
     /** A page of deliveries and, when more remain, the identifier the next page starts after. */
-    public record DeliveryPage(List<Delivery> items, UUID nextAfter) {
-    }
+    public record DeliveryPage(List<Delivery> items, UUID nextAfter) {}
 
     /** How an attempt ended. {@code statusCode} is empty when no answer came. */
     public record AttemptResult(Instant startedAt, Duration took, Integer statusCode, String outcome, String error) {
@@ -54,8 +52,12 @@ public class DeliveryService {
     private final WebhooksProperties properties;
     private final Clock clock;
 
-    public DeliveryService(EndpointRepository endpoints, DeliveryRepository deliveries, WebhooksMetrics metrics,
-            WebhooksProperties properties, Clock clock) {
+    public DeliveryService(
+            EndpointRepository endpoints,
+            DeliveryRepository deliveries,
+            WebhooksMetrics metrics,
+            WebhooksProperties properties,
+            Clock clock) {
         this.endpoints = endpoints;
         this.deliveries = deliveries;
         this.metrics = metrics;
@@ -69,14 +71,16 @@ public class DeliveryService {
         endpoints.find(active.organizationId(), endpointId).orElseThrow(WebhooksProblems::webhookNotFound);
         List<Delivery> rows = deliveries.page(active.organizationId(), endpointId, status, after, limit + 1);
         List<Delivery> items = rows.size() <= limit ? rows : List.copyOf(rows.subList(0, limit));
-        return new DeliveryPage(items, rows.size() <= limit ? null : items.getLast().id());
+        return new DeliveryPage(
+                items, rows.size() <= limit ? null : items.getLast().id());
     }
 
     @Transactional(readOnly = true)
     public DeliveryDetail get(ActiveOrganization active, UUID endpointId, UUID deliveryId) {
         active.require(Permission.WEBHOOKS_VIEW);
         endpoints.find(active.organizationId(), endpointId).orElseThrow(WebhooksProblems::webhookNotFound);
-        Delivery delivery = deliveries.find(active.organizationId(), endpointId, deliveryId)
+        Delivery delivery = deliveries
+                .find(active.organizationId(), endpointId, deliveryId)
                 .orElseThrow(WebhooksProblems::deliveryNotFound);
         return new DeliveryDetail(delivery, deliveries.attempts(deliveryId));
     }
@@ -85,14 +89,18 @@ public class DeliveryService {
     @Transactional
     public DeliveryDetail resend(ActiveOrganization active, UUID endpointId, UUID deliveryId) {
         active.require(Permission.WEBHOOKS_MANAGE);
-        Endpoint endpoint = endpoints.lock(active.organizationId(), endpointId).orElseThrow(WebhooksProblems::webhookNotFound);
+        Endpoint endpoint =
+                endpoints.lock(active.organizationId(), endpointId).orElseThrow(WebhooksProblems::webhookNotFound);
         if (endpoint.status() != EndpointStatus.ACTIVE) {
             throw WebhooksProblems.webhookNotActive(endpointId, endpoint.status());
         }
-        deliveries.find(active.organizationId(), endpointId, deliveryId).orElseThrow(WebhooksProblems::deliveryNotFound);
+        deliveries
+                .find(active.organizationId(), endpointId, deliveryId)
+                .orElseThrow(WebhooksProblems::deliveryNotFound);
         deliveries.lock(deliveryId).orElseThrow();
         deliveries.requestResend(deliveryId, active.actorId(), clock.instant().truncatedTo(ChronoUnit.MILLIS));
-        Delivery resent = deliveries.find(active.organizationId(), endpointId, deliveryId).orElseThrow();
+        Delivery resent =
+                deliveries.find(active.organizationId(), endpointId, deliveryId).orElseThrow();
         return new DeliveryDetail(resent, deliveries.attempts(deliveryId));
     }
 
@@ -107,18 +115,28 @@ public class DeliveryService {
     @Transactional
     public void recordAttempt(Due due, AttemptResult result) {
         Delivery taken = due.delivery();
-        Endpoint endpoint = endpoints.lock(taken.organizationId(), taken.endpointId()).orElseThrow();
+        Endpoint endpoint =
+                endpoints.lock(taken.organizationId(), taken.endpointId()).orElseThrow();
         Delivery delivery = deliveries.lock(taken.id()).orElseThrow();
         boolean manual = taken.resendRequestedAt() != null;
         int number = delivery.attempts() + 1;
-        deliveries.recordAttempt(delivery.id(), new Attempt(number, result.startedAt(),
-                (int) Math.min(Integer.MAX_VALUE, result.took().toMillis()), result.statusCode(), result.outcome(),
-                shorten(result.error()), manual));
+        deliveries.recordAttempt(
+                delivery.id(),
+                new Attempt(
+                        number,
+                        result.startedAt(),
+                        (int) Math.min(Integer.MAX_VALUE, result.took().toMillis()),
+                        result.statusCode(),
+                        result.outcome(),
+                        shorten(result.error()),
+                        manual));
         metrics.attempt(result.outcome(), manual);
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-        if (delivery.status() == DeliveryStatus.PENDING && delivery.resendRequestedAt() != null
+        if (delivery.status() == DeliveryStatus.PENDING
+                && delivery.resendRequestedAt() != null
                 && !delivery.resendRequestedAt().equals(taken.resendRequestedAt())) {
-            // Someone asked for a resend while this attempt was out: the attempt is recorded as it ended, and the one asked
+            // Someone asked for a resend while this attempt was out: the attempt is recorded as it ended, and the one
+            // asked
             // for by hand follows it at once, whatever this one said and whether or not it was the last.
             deliveries.afterAttemptWithResendWaiting(delivery.id(), number, now, result.delivered());
             if (result.delivered()) {
@@ -139,7 +157,8 @@ public class DeliveryService {
             return;
         }
         if (!manual && number < properties.maxAttempts()) {
-            deliveries.afterAttempt(delivery.id(), DeliveryStatus.PENDING, number, now, now.plus(properties.retryWait(number)));
+            deliveries.afterAttempt(
+                    delivery.id(), DeliveryStatus.PENDING, number, now, now.plus(properties.retryWait(number)));
             return;
         }
         deliveries.afterAttempt(delivery.id(), DeliveryStatus.FAILED, number, now, null);
@@ -149,8 +168,11 @@ public class DeliveryService {
             endpoints.status(endpoint.id(), EndpointStatus.DISABLED, "consecutive_failures", now, Actors.SYSTEM);
             deliveries.failPending(endpoint.id(), now);
             metrics.disabled("consecutive_failures");
-            log.warn("Webhook destination {} of organization {} disabled after {} failed deliveries in a row", endpoint.id(),
-                    endpoint.organizationId(), failures);
+            log.warn(
+                    "Webhook destination {} of organization {} disabled after {} failed deliveries in a row",
+                    endpoint.id(),
+                    endpoint.organizationId(),
+                    failures);
         }
     }
 

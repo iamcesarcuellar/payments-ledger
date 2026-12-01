@@ -20,8 +20,7 @@ public final class TestOrg {
     private static final AtomicLong NAMES = new AtomicLong();
 
     /** A wallet of the organization: its identifier and its ledger account's. */
-    public record Wallet(UUID id, UUID accountId, String kind, String reference) {
-    }
+    public record Wallet(UUID id, UUID accountId, String kind, String reference) {}
 
     public final UUID id;
     public final UUID ownerId;
@@ -38,8 +37,10 @@ public final class TestOrg {
     /** A new organization, with its owner signed in. */
     public static TestOrg create() {
         long number = NAMES.incrementAndGet();
-        Person person = Person.register("Test organization " + number + " " + UUID.randomUUID().toString().substring(0, 8));
-        return new TestOrg(person.organizationId(), person.userId(), person.session().in(person.organizationId()));
+        Person person = Person.register("Test organization " + number + " "
+                + UUID.randomUUID().toString().substring(0, 8));
+        return new TestOrg(
+                person.organizationId(), person.userId(), person.session().in(person.organizationId()));
     }
 
     /** The owner's session, in this organization. */
@@ -57,14 +58,21 @@ public final class TestOrg {
 
     /** A new API token with these scopes, created by the owner in person. */
     public Api token(List<String> scopes) {
-        Api.Reply created = owner.post("/api/v1/organization/tokens",
-                Map.of("name", "test token " + UUID.randomUUID().toString().substring(0, 8), "scopes", scopes)).expect(201);
+        Api.Reply created = owner.post(
+                        "/api/v1/organization/tokens",
+                        Map.of(
+                                "name",
+                                "test token " + UUID.randomUUID().toString().substring(0, 8),
+                                "scopes",
+                                scopes))
+                .expect(201);
         return Api.token(created.string("/secret"), id);
     }
 
     /** Every scope an API token may hold. */
     public List<String> grantableScopes() {
-        JsonNode grantable = owner.get("/api/v1/organization/tokens/scopes").expect(200).at("/grantable");
+        JsonNode grantable =
+                owner.get("/api/v1/organization/tokens/scopes").expect(200).at("/grantable");
         List<String> scopes = new ArrayList<>();
         grantable.forEach(scope -> scopes.add(scope.asString()));
         return scopes;
@@ -77,8 +85,10 @@ public final class TestOrg {
 
     /** As {@link #member}, with the person's identifiers. */
     public Person memberPerson(Role role) {
-        Person person = Person.register("Own organization of a member " + UUID.randomUUID().toString().substring(0, 8));
-        owner.post("/api/v1/organization/members", Map.of("email", person.email(), "role", role.code())).expect(201);
+        Person person = Person.register(
+                "Own organization of a member " + UUID.randomUUID().toString().substring(0, 8));
+        owner.post("/api/v1/organization/members", Map.of("email", person.email(), "role", role.code()))
+                .expect(201);
         return person;
     }
 
@@ -87,7 +97,8 @@ public final class TestOrg {
         return systemAccounts.computeIfAbsent(purpose, wanted -> {
             JsonNode items = api().get("/api/v1/accounts").expect(200).at("/items");
             for (JsonNode account : items) {
-                if (wanted.equals(account.path("purpose").asString(null)) && "COP".equals(account.path("currency").asString(null))) {
+                if (wanted.equals(account.path("purpose").asString(null))
+                        && "COP".equals(account.path("currency").asString(null))) {
                     return UUID.fromString(account.get("id").asString());
                 }
             }
@@ -97,16 +108,30 @@ public final class TestOrg {
 
     /** A new wallet in COP for a holder of that kind (customer or merchant). */
     public Wallet wallet(String kind) {
-        String reference = (kind.equals("merchant") ? "MER-" : "CUS-") + UUID.randomUUID().toString().substring(0, 12);
-        Api.Reply created = api().post("/api/v1/wallets", Map.of("holder",
-                Map.of("kind", kind, "externalReference", reference, "name", "Synthetic holder " + reference),
-                "currency", "COP")).expect(201);
+        String reference = (kind.equals("merchant") ? "MER-" : "CUS-")
+                + UUID.randomUUID().toString().substring(0, 12);
+        Api.Reply created = api().post(
+                        "/api/v1/wallets",
+                        Map.of(
+                                "holder",
+                                Map.of(
+                                        "kind",
+                                        kind,
+                                        "externalReference",
+                                        reference,
+                                        "name",
+                                        "Synthetic holder " + reference),
+                                "currency",
+                                "COP"))
+                .expect(201);
         return new Wallet(created.id(), UUID.fromString(created.string("/account/id")), kind, reference);
     }
 
     /** Records a two-line entry in COP: debit one account, credit another. */
     public UUID entry(UUID debit, UUID credit, long amount) {
-        return api().post("/api/v1/entries", entryBody("Test entry", debit, credit, amount), Keys.fresh()).expect(201).id();
+        return api().post("/api/v1/entries", entryBody("Test entry", debit, credit, amount), Keys.fresh())
+                .expect(201)
+                .id();
     }
 
     /** Puts money in a wallet: an entry from the payout bank (1200) to the wallet's account. */
@@ -115,9 +140,13 @@ public final class TestOrg {
     }
 
     public static Map<String, Object> entryBody(String description, UUID debit, UUID credit, long amount) {
-        return Map.of("description", description, "lines", List.of(
-                Map.of("accountId", debit, "side", "debit", "amount", amount, "currency", "COP"),
-                Map.of("accountId", credit, "side", "credit", "amount", amount, "currency", "COP")));
+        return Map.of(
+                "description",
+                description,
+                "lines",
+                List.of(
+                        Map.of("accountId", debit, "side", "debit", "amount", amount, "currency", "COP"),
+                        Map.of("accountId", credit, "side", "credit", "amount", amount, "currency", "COP")));
     }
 
     /** A registered person: their own organization, their identifier, their email and their session. */
@@ -127,10 +156,23 @@ public final class TestOrg {
             Api browser = Api.anonymous();
             browser.get("/api/v1/auth/csrf").expect(204);
             String email = "person-" + UUID.randomUUID() + "@example.test";
-            Api.Reply registered = browser.post("/api/v1/auth/register", Map.of("email", email,
-                    "displayName", "Synthetic person", "password", PASSWORD, "organizationName", organizationName)).expect(201);
-            return new Person(UUID.fromString(registered.string("/user/id")),
-                    UUID.fromString(registered.string("/organizations/0/id")), email, browser);
+            Api.Reply registered = browser.post(
+                            "/api/v1/auth/register",
+                            Map.of(
+                                    "email",
+                                    email,
+                                    "displayName",
+                                    "Synthetic person",
+                                    "password",
+                                    PASSWORD,
+                                    "organizationName",
+                                    organizationName))
+                    .expect(201);
+            return new Person(
+                    UUID.fromString(registered.string("/user/id")),
+                    UUID.fromString(registered.string("/organizations/0/id")),
+                    email,
+                    browser);
         }
     }
 }

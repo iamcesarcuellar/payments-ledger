@@ -42,29 +42,55 @@ public class InvariantController {
      * why it cannot be evaluated now; a note that qualifies a result; since when it checks strictly; and when it was
      * evaluated and on whose request.
      */
-    public record RuleResponse(String invariant, String requirement, String status, Map<String, Long> figures,
-            List<String> examples, String reason, String note, Instant checkedSince, Instant evaluatedAt, String trigger) {
-    }
+    public record RuleResponse(
+            String invariant,
+            String requirement,
+            String status,
+            Map<String, Long> figures,
+            List<String> examples,
+            String reason,
+            String note,
+            Instant checkedSince,
+            Instant evaluatedAt,
+            String trigger) {}
 
     /** A period during which a rule failed: from when, the numbers of its first and last failing evaluation, until when. */
-    public record FailureResponse(UUID id, String invariant, Instant failingSince, Instant lastSeenAt, Instant recoveredAt,
-            Map<String, Long> firstFigures, Map<String, Long> lastFigures, List<String> examples, int evaluations) {
+    public record FailureResponse(
+            UUID id,
+            String invariant,
+            Instant failingSince,
+            Instant lastSeenAt,
+            Instant recoveredAt,
+            Map<String, Long> firstFigures,
+            Map<String, Long> lastFigures,
+            List<String> examples,
+            int evaluations) {
 
         static FailureResponse of(InvariantFailure failure) {
-            return new FailureResponse(failure.id(), failure.invariant().code(), failure.failingSince(), failure.lastSeenAt(),
-                    failure.recoveredAt(), failure.firstFigures(), failure.lastFigures(), failure.examples(),
+            return new FailureResponse(
+                    failure.id(),
+                    failure.invariant().code(),
+                    failure.failingSince(),
+                    failure.lastSeenAt(),
+                    failure.recoveredAt(),
+                    failure.firstFigures(),
+                    failure.lastFigures(),
+                    failure.examples(),
                     failure.evaluations());
         }
     }
 
     /** The last evaluation that finished, and the one running now, if any. */
-    public record EvaluationResponse(Instant startedAt, Instant finishedAt, String trigger, Instant runningSince,
-            String runningTrigger) {
-    }
+    public record EvaluationResponse(
+            Instant startedAt, Instant finishedAt, String trigger, Instant runningSince, String runningTrigger) {}
 
-    public record InvariantsResponse(UUID organizationId, EvaluationResponse evaluation, List<RuleResponse> rules,
-            long failing, long notEvaluable, List<FailureResponse> failures) {
-    }
+    public record InvariantsResponse(
+            UUID organizationId,
+            EvaluationResponse evaluation,
+            List<RuleResponse> rules,
+            long failing,
+            long notEvaluable,
+            List<FailureResponse> failures) {}
 
     private static final int FAILURES = 50;
 
@@ -93,14 +119,19 @@ public class InvariantController {
     @RequiresPermission(Permission.INVARIANTS_EVALUATE)
     public ResponseEntity<InvariantsResponse> evaluate(ActiveOrganization active) {
         active.require(Permission.INVARIANTS_EVALUATE);
-        Attempt attempt = evaluator.evaluateWithin(active.organizationId(), InvariantEvaluator.Trigger.REQUEST,
-                settings.requestWait());
+        Attempt attempt = evaluator.evaluateWithin(
+                active.organizationId(), InvariantEvaluator.Trigger.REQUEST, settings.requestWait());
         return switch (attempt) {
             case Done done -> ResponseEntity.ok(response(active.organizationId(), null));
-            case Busy busy -> ResponseEntity.status(HttpStatus.ACCEPTED)
-                    .body(response(active.organizationId(), new InvariantStore.Running(busy.runningSince(), busy.trigger())));
-            case StillRunning running -> ResponseEntity.status(HttpStatus.ACCEPTED)
-                    .body(response(active.organizationId(), new InvariantStore.Running(running.startedAt(), "request")));
+            case Busy busy ->
+                ResponseEntity.status(HttpStatus.ACCEPTED)
+                        .body(response(
+                                active.organizationId(),
+                                new InvariantStore.Running(busy.runningSince(), busy.trigger())));
+            case StillRunning running ->
+                ResponseEntity.status(HttpStatus.ACCEPTED)
+                        .body(response(
+                                active.organizationId(), new InvariantStore.Running(running.startedAt(), "request")));
         };
     }
 
@@ -112,21 +143,51 @@ public class InvariantController {
         long failing = 0;
         long notEvaluable = 0;
         for (Invariant invariant : Invariant.values()) {
-            InvariantResult result = results.stream().filter(candidate -> candidate.invariant() == invariant).findFirst()
+            InvariantResult result = results.stream()
+                    .filter(candidate -> candidate.invariant() == invariant)
+                    .findFirst()
                     .orElse(null);
             if (result == null) {
-                rules.add(new RuleResponse(invariant.code(), invariant.requirement(), "not_evaluated", Map.of(), List.of(),
-                        null, null, null, null, null));
+                rules.add(new RuleResponse(
+                        invariant.code(),
+                        invariant.requirement(),
+                        "not_evaluated",
+                        Map.of(),
+                        List.of(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null));
                 continue;
             }
             failing += result.status() == InvariantStatus.FAILS ? 1 : 0;
             notEvaluable += result.status() == InvariantStatus.NOT_EVALUABLE ? 1 : 0;
-            rules.add(new RuleResponse(invariant.code(), invariant.requirement(), result.status().code(), result.figures(),
-                    result.examples(), result.reason(), result.note(), result.checkedSince(), result.evaluatedAt(),
+            rules.add(new RuleResponse(
+                    invariant.code(),
+                    invariant.requirement(),
+                    result.status().code(),
+                    result.figures(),
+                    result.examples(),
+                    result.reason(),
+                    result.note(),
+                    result.checkedSince(),
+                    result.evaluatedAt(),
                     result.trigger()));
         }
-        return new InvariantsResponse(organizationId, new EvaluationResponse(last.startedAt(), last.finishedAt(),
-                last.trigger(), now == null ? null : now.since(), now == null ? null : now.trigger()), rules, failing,
-                notEvaluable, store.failures(organizationId, FAILURES).stream().map(FailureResponse::of).toList());
+        return new InvariantsResponse(
+                organizationId,
+                new EvaluationResponse(
+                        last.startedAt(),
+                        last.finishedAt(),
+                        last.trigger(),
+                        now == null ? null : now.since(),
+                        now == null ? null : now.trigger()),
+                rules,
+                failing,
+                notEvaluable,
+                store.failures(organizationId, FAILURES).stream()
+                        .map(FailureResponse::of)
+                        .toList());
     }
 }

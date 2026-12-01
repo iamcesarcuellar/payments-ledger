@@ -46,12 +46,10 @@ public class BatchService {
     private static final ZoneId COLOMBIA = ZoneId.of("America/Bogota");
 
     /** A batch with its payouts and the files of the bank that answered them. */
-    public record BatchDetail(Batch batch, List<PayoutService.PayoutDetail> payouts, List<BankFile> answers) {
-    }
+    public record BatchDetail(Batch batch, List<PayoutService.PayoutDetail> payouts, List<BankFile> answers) {}
 
     /** A page of batches and, when more remain, the identifier the next page starts after. */
-    public record BatchPage(List<Batch> items, UUID nextAfter) {
-    }
+    public record BatchPage(List<Batch> items, UUID nextAfter) {}
 
     private final BatchRepository batches;
     private final PayoutRepository payouts;
@@ -67,10 +65,20 @@ public class BatchService {
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public BatchService(BatchRepository batches, PayoutRepository payouts, DestinationRepository destinations,
-            BankFileRepository files, PayoutService payoutService, RailParticipants participants, PayoutBank bank,
-            PayoutsMetrics metrics, PayoutEvents events, PayoutsProperties properties, ObservationRegistry observations,
-            PlatformTransactionManager transactionManager, Clock clock) {
+    public BatchService(
+            BatchRepository batches,
+            PayoutRepository payouts,
+            DestinationRepository destinations,
+            BankFileRepository files,
+            PayoutService payoutService,
+            RailParticipants participants,
+            PayoutBank bank,
+            PayoutsMetrics metrics,
+            PayoutEvents events,
+            PayoutsProperties properties,
+            ObservationRegistry observations,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.batches = batches;
         this.payouts = payouts;
         this.destinations = destinations;
@@ -108,7 +116,8 @@ public class BatchService {
                     List<Batch> made = new ArrayList<>();
                     for (int from = 0; from < seen.size(); from += properties.batchSize()) {
                         List<UUID> chunk = seen.subList(from, Math.min(seen.size(), from + properties.batchSize()));
-                        Batch batch = transactions.execute(status -> one(organizationId, cutoff, closedBy, participantId, chunk));
+                        Batch batch = transactions.execute(
+                                status -> one(organizationId, cutoff, closedBy, participantId, chunk));
                         if (batch != null) {
                             made.add(batch);
                         }
@@ -130,23 +139,53 @@ public class BatchService {
         }
         int number = last + 1;
         UUID batchId = Ids.newId(now);
-        Map<UUID, Destination> named = destinations.find(organizationId,
+        Map<UUID, Destination> named = destinations.find(
+                organizationId,
                 taken.stream().map(Payout::destinationId).distinct().toList());
         List<PayoutToPay> toPay = new ArrayList<>(taken.size());
         long sum = 0;
         for (Payout payout : taken) {
             Destination destination = named.get(payout.destinationId());
-            toPay.add(new PayoutToPay(payout.id(), toPay.size() + 1, payout.amount(), destination.bankCode(),
-                    destination.accountType(), destination.accountNumber(), destination.holderName(),
-                    destination.documentType(), destination.documentNumber()));
+            toPay.add(new PayoutToPay(
+                    payout.id(),
+                    toPay.size() + 1,
+                    payout.amount(),
+                    destination.bankCode(),
+                    destination.accountType(),
+                    destination.accountNumber(),
+                    destination.holderName(),
+                    destination.documentType(),
+                    destination.documentNumber()));
             sum = Math.addExact(sum, payout.amount());
         }
         String messageId = batchId.toString().replace("-", "");
-        BatchFile file = bank.batchFile(new BatchToPay(messageId, number, participantId, now,
-                LocalDate.ofInstant(now, COLOMBIA), "COP", sum, toPay));
-        Batch batch = new Batch(batchId, organizationId, number, BatchStatus.CLOSED, cutoff, closedBy, now, participantId, "COP",
-                taken.size(), sum, messageId, file.name(), file.type(), sha256(file.content()), file.content().length, 0, null,
-                null, null, null, null, 0, null);
+        BatchFile file = bank.batchFile(new BatchToPay(
+                messageId, number, participantId, now, LocalDate.ofInstant(now, COLOMBIA), "COP", sum, toPay));
+        Batch batch = new Batch(
+                batchId,
+                organizationId,
+                number,
+                BatchStatus.CLOSED,
+                cutoff,
+                closedBy,
+                now,
+                participantId,
+                "COP",
+                taken.size(),
+                sum,
+                messageId,
+                file.name(),
+                file.type(),
+                sha256(file.content()),
+                file.content().length,
+                0,
+                null,
+                null,
+                null,
+                null,
+                null,
+                0,
+                null);
         batches.insert(batch, file.content());
         batches.advanceCounter(organizationId, number, now);
         for (int index = 0; index < toPay.size(); index++) {
@@ -165,7 +204,8 @@ public class BatchService {
         active.require(Permission.PAYOUTS_VIEW);
         List<Batch> rows = batches.page(active.organizationId(), status, after, limit + 1);
         List<Batch> items = rows.size() <= limit ? rows : List.copyOf(rows.subList(0, limit));
-        return new BatchPage(items, rows.size() <= limit ? null : items.getLast().id());
+        return new BatchPage(
+                items, rows.size() <= limit ? null : items.getLast().id());
     }
 
     @Transactional(readOnly = true)
@@ -173,7 +213,9 @@ public class BatchService {
         active.require(Permission.PAYOUTS_VIEW);
         UUID organizationId = active.organizationId();
         Batch batch = batches.find(organizationId, batchId).orElseThrow(PayoutsProblems::batchNotFound);
-        return new BatchDetail(batch, payoutService.describe(organizationId, payouts.ofBatch(batchId, false)),
+        return new BatchDetail(
+                batch,
+                payoutService.describe(organizationId, payouts.ofBatch(batchId, false)),
                 files.filesAbout(batchId));
     }
 
@@ -190,8 +232,7 @@ public class BatchService {
     }
 
     /** A batch's file and its batch. */
-    public record Download(Batch batch, byte[] content) {
-    }
+    public record Download(Batch batch, byte[] content) {}
 
     static byte[] sha256(byte[] content) {
         try {

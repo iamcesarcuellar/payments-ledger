@@ -24,8 +24,12 @@ public class BalanceFoldingConfiguration {
     }
 
     @Bean
-    BalanceFolder balanceFolder(FoldingRepository folding, PlatformTransactionManager transactionManager,
-            ObservationRegistry observations, MeterRegistry meters, Clock clock,
+    BalanceFolder balanceFolder(
+            FoldingRepository folding,
+            PlatformTransactionManager transactionManager,
+            ObservationRegistry observations,
+            MeterRegistry meters,
+            Clock clock,
             @Value("${ledger.balances.folding.batch-size:500}") int batchSize) {
         return new BalanceFolder(folding, transactionManager, observations, meters, clock, batchSize);
     }

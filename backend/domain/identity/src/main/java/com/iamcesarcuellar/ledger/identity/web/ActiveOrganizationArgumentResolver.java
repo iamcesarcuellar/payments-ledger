@@ -41,8 +41,11 @@ public class ActiveOrganizationArgumentResolver implements HandlerMethodArgument
     }
 
     @Override
-    public ActiveOrganization resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
-            NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
+    public ActiveOrganization resolveArgument(
+            MethodParameter parameter,
+            ModelAndViewContainer mavContainer,
+            NativeWebRequest webRequest,
+            WebDataBinderFactory binderFactory) {
         HttpServletRequest request = webRequest.getNativeRequest(HttpServletRequest.class);
         return request == null ? resolve(webRequest.getHeader(HEADER)) : resolve(request);
     }
@@ -60,10 +63,13 @@ public class ActiveOrganizationArgumentResolver implements HandlerMethodArgument
     private ActiveOrganization resolve(String header) {
         Caller caller = CurrentUser.requireCaller();
         if (caller instanceof AuthenticatedToken token) {
-            if (header != null && !header.isBlank() && !token.organizationId().toString().equalsIgnoreCase(header.strip())) {
+            if (header != null
+                    && !header.isBlank()
+                    && !token.organizationId().toString().equalsIgnoreCase(header.strip())) {
                 throw IdentityProblems.organizationNotFound();
             }
-            return ActiveOrganization.token(token.organizationId(), token.tokenId(), token.creatorRole(), token.scopes());
+            return ActiveOrganization.token(
+                    token.organizationId(), token.tokenId(), token.creatorRole(), token.scopes());
         }
         if (header == null || header.isBlank()) {
             throw IdentityProblems.organizationRequired();
@@ -74,7 +80,8 @@ public class ActiveOrganizationArgumentResolver implements HandlerMethodArgument
         } catch (IllegalArgumentException malformed) {
             throw IdentityProblems.organizationNotFound();
         }
-        Role role = memberships.roleOf(organizationId, caller.actorId())
+        Role role = memberships
+                .roleOf(organizationId, caller.actorId())
                 .orElseThrow(IdentityProblems::organizationNotFound);
         return ActiveOrganization.person(organizationId, caller.actorId(), role);
     }

@@ -24,14 +24,15 @@ import org.junit.jupiter.api.Test;
 @Tag("properties")
 class SettlementFilePropertyTest {
 
-    record Day(StatementMessages.Header header, List<StatementMessages.Line> lines) {
-    }
+    record Day(StatementMessages.Header header, List<StatementMessages.Line> lines) {}
 
     @Test
     void aSettlementFileIsReadAsTheRailWroteIt() {
-        Property.of("camt.053 written by the rail, read by the ledger", SettlementFilePropertyTest::day).cases(300, 3000)
+        Property.of("camt.053 written by the rail, read by the ledger", SettlementFilePropertyTest::day)
+                .cases(300, 3000)
                 .check(day -> {
-                    SettlementFiles.Statement read = Camt053.read(StatementMessages.statement(day.header(), day.lines()));
+                    SettlementFiles.Statement read =
+                            Camt053.read(StatementMessages.statement(day.header(), day.lines()));
                     assertThat(read).isNotNull();
                     StatementMessages.Header header = day.header();
                     assertThat(read.messageId()).isEqualTo(header.messageId());
@@ -68,22 +69,27 @@ class SettlementFilePropertyTest {
     @Test
     void aMalformedSettlementFileIsReadAsNothingNeverAsAnException() {
         Property.of("malformed settlement files", random -> {
-            Day day = day(random);
-            byte[] valid = StatementMessages.statement(day.header(), day.lines());
-            String text = new String(valid, StandardCharsets.UTF_8);
-            return switch (random.nextInt(5)) {
-                case 0 -> java.util.Arrays.copyOf(valid, random.nextInt(valid.length));
-                case 1 -> text.replace("ElctrncSeqNb>", "ElctrncSeqNb>x").getBytes(StandardCharsets.UTF_8);
-                case 2 -> ("<?xml version=\"1.0\"?><!DOCTYPE d [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"
-                        + text.substring(text.indexOf("<Document"))).getBytes(StandardCharsets.UTF_8);
-                case 3 -> text.replace("Ccy=\"COP\"", "Ccy=\"\"").getBytes(StandardCharsets.UTF_8);
-                default -> {
-                    byte[] garbage = new byte[1 + random.nextInt(300)];
-                    random.nextBytes(garbage);
-                    yield garbage;
-                }
-            };
-        }).cases(300, 3000).invalidWhen(bytes -> true)
+                    Day day = day(random);
+                    byte[] valid = StatementMessages.statement(day.header(), day.lines());
+                    String text = new String(valid, StandardCharsets.UTF_8);
+                    return switch (random.nextInt(5)) {
+                        case 0 -> java.util.Arrays.copyOf(valid, random.nextInt(valid.length));
+                        case 1 ->
+                            text.replace("ElctrncSeqNb>", "ElctrncSeqNb>x").getBytes(StandardCharsets.UTF_8);
+                        case 2 ->
+                            ("<?xml version=\"1.0\"?><!DOCTYPE d [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"
+                                            + text.substring(text.indexOf("<Document")))
+                                    .getBytes(StandardCharsets.UTF_8);
+                        case 3 -> text.replace("Ccy=\"COP\"", "Ccy=\"\"").getBytes(StandardCharsets.UTF_8);
+                        default -> {
+                            byte[] garbage = new byte[1 + random.nextInt(300)];
+                            random.nextBytes(garbage);
+                            yield garbage;
+                        }
+                    };
+                })
+                .cases(300, 3000)
+                .invalidWhen(bytes -> true)
                 .check(bytes -> assertThatCode(() -> Camt053.read(bytes)).doesNotThrowAnyException());
     }
 
@@ -99,7 +105,8 @@ class SettlementFilePropertyTest {
         for (int number = 1; number <= random.nextInt(30); number++) {
             boolean transfer = random.nextInt(3) > 0;
             long amount = Property.between(random, 1L, 999_999_999_999L);
-            String reference = "TX" + UUID.randomUUID().toString().replace("-", "").substring(0, 30);
+            String reference =
+                    "TX" + UUID.randomUUID().toString().replace("-", "").substring(0, 30);
             if (transfer) {
                 credits += amount;
                 creditCount++;
@@ -107,14 +114,38 @@ class SettlementFilePropertyTest {
                 debits += amount;
                 debitCount++;
             }
-            lines.add(new StatementMessages.Line(number, transfer ? "transfer" : "return", transfer ? "credit" : "debit",
-                    amount, date, from.plusMillis(random.nextLong(Math.max(1, to.toEpochMilli() - from.toEpochMilli()))),
-                    reference, transfer ? "E2E" + reference.substring(2, 31) : null,
-                    transfer ? null : "TX" + UUID.randomUUID().toString().replace("-", "").substring(0, 30)));
+            lines.add(new StatementMessages.Line(
+                    number,
+                    transfer ? "transfer" : "return",
+                    transfer ? "credit" : "debit",
+                    amount,
+                    date,
+                    from.plusMillis(random.nextLong(Math.max(1, to.toEpochMilli() - from.toEpochMilli()))),
+                    reference,
+                    transfer ? "E2E" + reference.substring(2, 31) : null,
+                    transfer
+                            ? null
+                            : "TX"
+                                    + UUID.randomUUID()
+                                            .toString()
+                                            .replace("-", "")
+                                            .substring(0, 30)));
         }
         long opening = Property.between(random, -999_999_999L, 999_999_999L);
-        return new Day(new StatementMessages.Header("STMT" + UUID.randomUUID().toString().replace("-", "").substring(0, 28),
-                Long.toString(100_000 + random.nextInt(800_000)), 1 + random.nextInt(9999), date, from, to, opening,
-                opening + credits - debits, creditCount, credits, debitCount, debits), lines);
+        return new Day(
+                new StatementMessages.Header(
+                        "STMT" + UUID.randomUUID().toString().replace("-", "").substring(0, 28),
+                        Long.toString(100_000 + random.nextInt(800_000)),
+                        1 + random.nextInt(9999),
+                        date,
+                        from,
+                        to,
+                        opening,
+                        opening + credits - debits,
+                        creditCount,
+                        credits,
+                        debitCount,
+                        debits),
+                lines);
     }
 }

@@ -52,22 +52,27 @@ class ChartAndEntryAnswersTest {
         UUID expenses = group(api, "expenses");
         Api.Reply costs = createAccount(api, expenses, "5000.synth", "Synthetic costs", "group", null, null)
                 .expect(201);
-        assertThat(costs.headers().firstValue("Location").orElse(""))
-                .endsWith("/api/v1/accounts/" + costs.id());
+        assertThat(costs.headers().firstValue("Location").orElse("")).endsWith("/api/v1/accounts/" + costs.id());
         assertThat(costs.string("/code")).as("a code is kept in capitals").isEqualTo("5000.SYNTH");
         assertThat(costs.string("/kind")).isEqualTo("group");
         assertThat(costs.string("/type")).as("a child has its parent's type").isEqualTo("expense");
         assertThat(costs.string("/normalSide")).isEqualTo("debit");
         assertThat(costs.string("/origin")).isEqualTo("custom");
-        assertThat(costs.string("/purpose")).as("only system accounts have a purpose").isNull();
+        assertThat(costs.string("/purpose"))
+                .as("only system accounts have a purpose")
+                .isNull();
         assertThat(costs.string("/currency")).as("a group has no currency").isNull();
         assertThat(costs.string("/balanceConstraint")).isEqualTo("none");
         assertThat(costs.string("/parentId")).isEqualTo(expenses.toString());
         assertThat(costs.string("/status")).isEqualTo("active");
-        assertThat(costs.at("/totals")).as("a group with nothing inside it holds nothing").isEmpty();
-        Api.Reply travel = createAccount(api, costs.id(), "5000.SYNTH.TRAVEL", "  Synthetic travel  ",
-                "posting", "cop", "non_negative").expect(201);
-        assertThat(travel.string("/name")).as("the name without its outer spaces")
+        assertThat(costs.at("/totals"))
+                .as("a group with nothing inside it holds nothing")
+                .isEmpty();
+        Api.Reply travel = createAccount(
+                        api, costs.id(), "5000.SYNTH.TRAVEL", "  Synthetic travel  ", "posting", "cop", "non_negative")
+                .expect(201);
+        assertThat(travel.string("/name"))
+                .as("the name without its outer spaces")
                 .isEqualTo("Synthetic travel");
         assertThat(travel.string("/kind")).isEqualTo("posting");
         assertThat(travel.string("/type")).isEqualTo("expense");
@@ -78,7 +83,8 @@ class ChartAndEntryAnswersTest {
         assertThat(travel.number("/balance/available")).isZero();
         JsonNode chart = chart(api);
         assertThat(text(item(chart, costs.id()), "code")).isEqualTo("5000.SYNTH");
-        assertThat(text(item(chart, travel.id()), "parentId")).isEqualTo(costs.id().toString());
+        assertThat(text(item(chart, travel.id()), "parentId"))
+                .isEqualTo(costs.id().toString());
         assertThat(api.get("/api/v1/accounts/" + travel.id()).expect(200).string("/code"))
                 .isEqualTo("5000.SYNTH.TRAVEL");
     }
@@ -89,10 +95,13 @@ class ChartAndEntryAnswersTest {
         Api api = organization.api();
         UUID expenses = group(api, "expenses");
         UUID travel = createAccount(api, expenses, "5000.TRAVEL", "Synthetic travel", "posting", "COP", null)
-                .expect(201).id();
+                .expect(201)
+                .id();
         String path = "/api/v1/accounts/" + travel;
-        Api.Reply renamed = api.patch(path, Map.of("name", "  Synthetic trips  ")).expect(200);
-        assertThat(renamed.string("/name")).as("the name without its outer spaces")
+        Api.Reply renamed =
+                api.patch(path, Map.of("name", "  Synthetic trips  ")).expect(200);
+        assertThat(renamed.string("/name"))
+                .as("the name without its outer spaces")
                 .isEqualTo("Synthetic trips");
         assertThat(renamed.string("/code")).as("the code stays as it was").isEqualTo("5000.TRAVEL");
         Api.Reply closed = api.post(path + "/close", null).expect(200);
@@ -100,13 +109,15 @@ class ChartAndEntryAnswersTest {
         assertThat(closed.string("/closedAt")).isNotNull();
         Api.Reply closedAgain = api.post(path + "/close", null).expect(200);
         assertThat(closedAgain.string("/status")).isEqualTo("closed");
-        assertThat(closedAgain.string("/closedAt")).as("closing it again changes nothing")
+        assertThat(closedAgain.string("/closedAt"))
+                .as("closing it again changes nothing")
                 .isEqualTo(closed.string("/closedAt"));
         Api.Reply reopened = api.post(path + "/reopen", null).expect(200);
         assertThat(reopened.string("/status")).isEqualTo("active");
         assertThat(reopened.string("/closedAt")).isNull();
         Api.Reply reopenedAgain = api.post(path + "/reopen", null).expect(200);
-        assertThat(reopenedAgain.string("/status")).as("reopening it again changes nothing")
+        assertThat(reopenedAgain.string("/status"))
+                .as("reopening it again changes nothing")
                 .isEqualTo("active");
         assertThat(api.get(path).expect(200).string("/name")).isEqualTo("Synthetic trips");
     }
@@ -121,25 +132,35 @@ class ChartAndEntryAnswersTest {
         Api api = organization.api();
         UUID expenses = group(api, "expenses");
         UUID costs = createAccount(api, expenses, "5000.SYNTH", "Synthetic costs", "group", null, null)
-                .expect(201).id();
+                .expect(201)
+                .id();
         UUID child = createAccount(api, costs, "5000.SYNTH.A1", "Synthetic child", "posting", "COP", null)
-                .expect(201).id();
+                .expect(201)
+                .id();
         Footprint before = Footprint.of(organization.id);
         refusal(api.post("/api/v1/accounts/" + costs + "/close", null), 409, "account-has-active-children");
         assertThat(status(api, costs)).isEqualTo("active");
         api.post("/api/v1/accounts/" + child + "/close", null).expect(200);
-        assertThat(api.post("/api/v1/accounts/" + costs + "/close", null).expect(200).string("/status"))
-                .as("once the account inside it is closed").isEqualTo("closed");
+        assertThat(api.post("/api/v1/accounts/" + costs + "/close", null)
+                        .expect(200)
+                        .string("/status"))
+                .as("once the account inside it is closed")
+                .isEqualTo("closed");
         long chart = accounts(organization.id);
-        refusal(createAccount(api, costs, "5000.SYNTH.A2", "Synthetic second child", "posting", "COP", null),
-                409, "parent-account-closed");
+        refusal(
+                createAccount(api, costs, "5000.SYNTH.A2", "Synthetic second child", "posting", "COP", null),
+                409,
+                "parent-account-closed");
         assertThat(accounts(organization.id)).as("nothing was created").isEqualTo(chart);
         refusal(api.post("/api/v1/accounts/" + child + "/reopen", null), 409, "parent-account-closed");
         assertThat(status(api, child)).isEqualTo("closed");
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
         api.post("/api/v1/accounts/" + costs + "/reopen", null).expect(200);
-        assertThat(api.post("/api/v1/accounts/" + child + "/reopen", null).expect(200).string("/status"))
-                .as("once its group is open again").isEqualTo("active");
+        assertThat(api.post("/api/v1/accounts/" + child + "/reopen", null)
+                        .expect(200)
+                        .string("/status"))
+                .as("once its group is open again")
+                .isEqualTo("active");
     }
 
     @Test
@@ -153,18 +174,30 @@ class ChartAndEntryAnswersTest {
         UUID foreign = group(other.api(), "expenses");
         Footprint before = Footprint.of(organization.id);
         long chart = accounts(organization.id);
-        refusal(createAccount(api, UUID.randomUUID(), "5000.NOWHERE", "Synthetic", "posting", "COP", null),
-                422, "parent-account-not-found");
-        refusal(createAccount(api, foreign, "5000.ELSEWHERE", "Synthetic", "posting", "COP", null),
-                422, "parent-account-not-found");
-        refusal(createAccount(api, capital, "3100.INSIDE", "Synthetic", "posting", "COP", null),
-                422, "parent-not-a-group");
-        refusal(createAccount(api, customerWallets, "2100.EXTRA", "Synthetic", "posting", "COP", null),
-                422, "parent-reserved-for-wallets");
-        refusal(createAccount(api, merchantWallets, "2200.EXTRA", "Synthetic", "group", null, null),
-                422, "parent-reserved-for-wallets");
+        refusal(
+                createAccount(api, UUID.randomUUID(), "5000.NOWHERE", "Synthetic", "posting", "COP", null),
+                422,
+                "parent-account-not-found");
+        refusal(
+                createAccount(api, foreign, "5000.ELSEWHERE", "Synthetic", "posting", "COP", null),
+                422,
+                "parent-account-not-found");
+        refusal(
+                createAccount(api, capital, "3100.INSIDE", "Synthetic", "posting", "COP", null),
+                422,
+                "parent-not-a-group");
+        refusal(
+                createAccount(api, customerWallets, "2100.EXTRA", "Synthetic", "posting", "COP", null),
+                422,
+                "parent-reserved-for-wallets");
+        refusal(
+                createAccount(api, merchantWallets, "2200.EXTRA", "Synthetic", "group", null, null),
+                422,
+                "parent-reserved-for-wallets");
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        assertThat(accounts(organization.id)).as("nothing was added to the chart").isEqualTo(chart);
+        assertThat(accounts(organization.id))
+                .as("nothing was added to the chart")
+                .isEqualTo(chart);
     }
 
     /**
@@ -178,19 +211,25 @@ class ChartAndEntryAnswersTest {
         Api api = organization.api();
         UUID expenses = group(api, "expenses");
         long chart = accounts(organization.id);
-        List<String> malformed = List.of("4000.TRAVEL", "5000TRAVEL", "5000.", "5000.TRAVEL-1",
-                "5000.ABCDEFGHIJKLM");
+        List<String> malformed = List.of("4000.TRAVEL", "5000TRAVEL", "5000.", "5000.TRAVEL-1", "5000.ABCDEFGHIJKLM");
         for (String code : malformed) {
-            fieldError(createAccount(api, expenses, code, "Synthetic travel", "posting", "COP", null),
-                    "#/code", "ParentPrefix");
+            fieldError(
+                    createAccount(api, expenses, code, "Synthetic travel", "posting", "COP", null),
+                    "#/code",
+                    "ParentPrefix");
         }
-        assertThat(accounts(organization.id)).as("nothing was added to the chart").isEqualTo(chart);
-        createAccount(api, expenses, "5000.ABCDEFGHIJKL", "Synthetic longest segment", "posting", "COP",
-                null).expect(201);
-        createAccount(api, expenses, "5000.TRAVEL", "Synthetic travel", "posting", "COP", null).expect(201);
+        assertThat(accounts(organization.id))
+                .as("nothing was added to the chart")
+                .isEqualTo(chart);
+        createAccount(api, expenses, "5000.ABCDEFGHIJKL", "Synthetic longest segment", "posting", "COP", null)
+                .expect(201);
+        createAccount(api, expenses, "5000.TRAVEL", "Synthetic travel", "posting", "COP", null)
+                .expect(201);
         long created = accounts(organization.id);
-        refusal(createAccount(api, expenses, "5000.travel", "Synthetic trips", "posting", "COP", null),
-                409, "account-code-taken");
+        refusal(
+                createAccount(api, expenses, "5000.travel", "Synthetic trips", "posting", "COP", null),
+                409,
+                "account-code-taken");
         assertThat(accounts(organization.id)).isEqualTo(created);
     }
 
@@ -203,20 +242,30 @@ class ChartAndEntryAnswersTest {
         for (JsonNode currency : api.get("/api/v1/currencies").expect(200).at("/items")) {
             currencies.add(text(currency, "code"));
         }
-        assertThat(currencies).as("the currency this test asks for is none of them")
-                .contains("COP", "USD").doesNotContain("XTS");
+        assertThat(currencies)
+                .as("the currency this test asks for is none of them")
+                .contains("COP", "USD")
+                .doesNotContain("XTS");
         Footprint before = Footprint.of(organization.id);
         long chart = accounts(organization.id);
-        fieldError(createAccount(api, expenses, "5000.NOCUR", "Synthetic", "posting", null, null),
-                "#/currency", "NotNull");
-        fieldError(createAccount(api, expenses, "5000.GRPCUR", "Synthetic", "group", "COP", null),
-                "#/currency", "Null");
-        fieldError(createAccount(api, expenses, "5000.GRPNN", "Synthetic", "group", null, "non_negative"),
-                "#/balanceConstraint", "Null");
-        refusal(createAccount(api, expenses, "5000.TESTCUR", "Synthetic", "posting", "XTS", null),
-                422, "currency-not-supported");
+        fieldError(
+                createAccount(api, expenses, "5000.NOCUR", "Synthetic", "posting", null, null),
+                "#/currency",
+                "NotNull");
+        fieldError(
+                createAccount(api, expenses, "5000.GRPCUR", "Synthetic", "group", "COP", null), "#/currency", "Null");
+        fieldError(
+                createAccount(api, expenses, "5000.GRPNN", "Synthetic", "group", null, "non_negative"),
+                "#/balanceConstraint",
+                "Null");
+        refusal(
+                createAccount(api, expenses, "5000.TESTCUR", "Synthetic", "posting", "XTS", null),
+                422,
+                "currency-not-supported");
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        assertThat(accounts(organization.id)).as("nothing was added to the chart").isEqualTo(chart);
+        assertThat(accounts(organization.id))
+                .as("nothing was added to the chart")
+                .isEqualTo(chart);
     }
 
     @Test
@@ -234,16 +283,19 @@ class ChartAndEntryAnswersTest {
         }
         for (Api.Reply reply : changes(api, wallet.accountId())) {
             refusal(reply, 409, "wallet-account-locked");
-            assertThat(reply.string("/walletId")).as("the wallet it changes through")
+            assertThat(reply.string("/walletId"))
+                    .as("the wallet it changes through")
                     .isEqualTo(wallet.id().toString());
         }
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
         Api.Reply capitalNow = api.get("/api/v1/accounts/" + capital).expect(200);
         assertThat(capitalNow.string("/name")).isEqualTo("Capital");
         assertThat(capitalNow.string("/status")).isEqualTo("active");
-        Api.Reply walletAccount = api.get("/api/v1/accounts/" + wallet.accountId()).expect(200);
+        Api.Reply walletAccount =
+                api.get("/api/v1/accounts/" + wallet.accountId()).expect(200);
         assertThat(walletAccount.string("/origin")).isEqualTo("wallet");
-        assertThat(walletAccount.string("/name")).as("its holder's name")
+        assertThat(walletAccount.string("/name"))
+                .as("its holder's name")
                 .isEqualTo("Synthetic holder " + wallet.reference());
         assertThat(walletAccount.string("/status")).isEqualTo("active");
     }
@@ -260,11 +312,16 @@ class ChartAndEntryAnswersTest {
         UUID expenses = group(api, "expenses");
         UUID capital = organization.account("capital");
         UUID unused = createAccount(api, expenses, "5000.UNUSED", "Synthetic unused", "posting", "COP", null)
-                .expect(201).id();
-        assertThat(api.post("/api/v1/accounts/" + unused + "/close", null).expect(200).string("/status"))
-                .as("an account that never moved closes at once").isEqualTo("closed");
+                .expect(201)
+                .id();
+        assertThat(api.post("/api/v1/accounts/" + unused + "/close", null)
+                        .expect(200)
+                        .string("/status"))
+                .as("an account that never moved closes at once")
+                .isEqualTo("closed");
         UUID travel = createAccount(api, expenses, "5000.TRAVEL", "Synthetic travel", "posting", "COP", null)
-                .expect(201).id();
+                .expect(201)
+                .id();
         String close = "/api/v1/accounts/" + travel + "/close";
         organization.entry(travel, capital, 2_500);
         Footprint before = Footprint.of(organization.id);
@@ -276,13 +333,14 @@ class ChartAndEntryAnswersTest {
         assertThat(status(api, travel)).isEqualTo("active");
         organization.entry(capital, travel, 2_500);
         Api.Reply closed = api.post(close, null).expect(200);
-        assertThat(closed.string("/status")).as("at a zero balance, whatever it moved before")
+        assertThat(closed.string("/status"))
+                .as("at a zero balance, whatever it moved before")
                 .isEqualTo("closed");
         assertThat(closed.number("/balance/debits")).isEqualTo(2_500);
         assertThat(closed.number("/balance/credits")).isEqualTo(2_500);
         Footprint whileClosed = Footprint.of(organization.id);
-        Api.Reply posted = refusal(record(api, TestOrg.entryBody("To a closed account", travel, capital, 100)),
-                422, "account-closed");
+        Api.Reply posted = refusal(
+                record(api, TestOrg.entryBody("To a closed account", travel, capital, 100)), 422, "account-closed");
         assertThat(posted.string("/accountId")).isEqualTo(travel.toString());
         assertThat(Footprint.of(organization.id)).isEqualTo(whileClosed);
         Invariants.hold(organization.id);
@@ -300,19 +358,40 @@ class ChartAndEntryAnswersTest {
         Api api = organization.api();
         UUID expenses = group(api, "expenses");
         UUID costs = createAccount(api, expenses, "5000.SYNTH", "Synthetic costs", "group", null, null)
-                .expect(201).id();
-        UUID travel = createAccount(api, costs, "5000.SYNTH.TRAVEL", "Synthetic travel", "posting", "COP",
-                null).expect(201).id();
+                .expect(201)
+                .id();
+        UUID travel = createAccount(api, costs, "5000.SYNTH.TRAVEL", "Synthetic travel", "posting", "COP", null)
+                .expect(201)
+                .id();
         UUID capital = organization.account("capital");
         UUID bankInDollars = systemAccount(api, "payout_bank", "USD");
         UUID costsInDollars = systemAccount(api, "bank_costs", "USD");
         TestOrg.Wallet wallet = organization.wallet("customer");
         organization.entry(travel, capital, 2_500);
-        record(api, entry("Synthetic costs in dollars", List.of(line(costsInDollars, "debit", 700, "USD"),
-                line(bankInDollars, "credit", 700, "USD")))).expect(201);
+        record(
+                        api,
+                        entry(
+                                "Synthetic costs in dollars",
+                                List.of(
+                                        line(costsInDollars, "debit", 700, "USD"),
+                                        line(bankInDollars, "credit", 700, "USD"))))
+                .expect(201);
         organization.fund(wallet, 10_000);
-        api.post("/api/v1/holds", Map.of("accountId", wallet.accountId(), "amount", 3_000, "currency", "COP",
-                "description", "Synthetic hold", "expiresIn", 3600), Keys.fresh()).expect(201);
+        api.post(
+                        "/api/v1/holds",
+                        Map.of(
+                                "accountId",
+                                wallet.accountId(),
+                                "amount",
+                                3_000,
+                                "currency",
+                                "COP",
+                                "description",
+                                "Synthetic hold",
+                                "expiresIn",
+                                3600),
+                        Keys.fresh())
+                .expect(201);
         JsonNode chart = chart(api);
         JsonNode balance = item(chart, travel).path("balance");
         assertThat(balance.path("debits").asLong()).isEqualTo(2_500);
@@ -321,27 +400,35 @@ class ChartAndEntryAnswersTest {
         assertThat(balance.path("held").asLong()).isZero();
         assertThat(balance.path("available").asLong()).isEqualTo(2_500);
         assertThat(totals(item(chart, costs))).containsExactly("COP 2500 held 0 available 2500");
-        assertThat(totals(item(chart, expenses))).as("its own accounts and the group inside it")
+        assertThat(totals(item(chart, expenses)))
+                .as("its own accounts and the group inside it")
                 .containsExactly("COP 2500 held 0 available 2500", "USD 700 held 0 available 700");
         assertThat(totals(item(chart, groupIn(chart, "customer_wallets"))))
-                .as("wallets, with what is held").containsExactly("COP 10000 held 3000 available 7000");
+                .as("wallets, with what is held")
+                .containsExactly("COP 10000 held 3000 available 7000");
         assertThat(totals(item(chart, groupIn(chart, "merchant_wallets"))))
-                .as("a group with no account").isEmpty();
+                .as("a group with no account")
+                .isEmpty();
         assertThat(totals(item(chart, groupIn(chart, "liabilities"))))
                 .as("its accounts and its two wallet groups")
                 .containsExactly("COP 10000 held 3000 available 7000", "USD 0 held 0 available 0");
         assertThat(totals(item(chart, groupIn(chart, "assets"))))
                 .as("on its normal side: a credit lowers it")
                 .containsExactly("COP 10000 held 0 available 10000", "USD -700 held 0 available -700");
-        assertThat(totals(item(chart, groupIn(chart, "equity"))))
-                .containsExactly("COP 2500 held 0 available 2500");
-        assertThat(chart).as("wallet accounts are listed under /wallets, not in the chart")
+        assertThat(totals(item(chart, groupIn(chart, "equity")))).containsExactly("COP 2500 held 0 available 2500");
+        assertThat(chart)
+                .as("wallet accounts are listed under /wallets, not in the chart")
                 .noneMatch(account -> wallet.accountId().toString().equals(text(account, "id")));
-        JsonNode blind = organization.token(List.of("accounts.view")).get("/api/v1/accounts").expect(200)
+        JsonNode blind = organization
+                .token(List.of("accounts.view"))
+                .get("/api/v1/accounts")
+                .expect(200)
                 .at("/items");
-        assertThat(absent(item(blind, travel).path("balance"))).as("no balance without entries.view")
+        assertThat(absent(item(blind, travel).path("balance")))
+                .as("no balance without entries.view")
                 .isTrue();
-        assertThat(absent(item(blind, expenses).path("totals"))).as("no totals without entries.view")
+        assertThat(absent(item(blind, expenses).path("totals")))
+                .as("no totals without entries.view")
                 .isTrue();
         Invariants.hold(organization.id);
     }
@@ -366,21 +453,26 @@ class ChartAndEntryAnswersTest {
         organization.entry(wallet.accountId(), bank, 3_000);
         Api.Reply closed = api.post(path + "/close", null).expect(200);
         assertThat(closed.string("/status")).isEqualTo("closed");
-        assertThat(closed.string("/account/status")).as("the wallet's status is its account's")
+        assertThat(closed.string("/account/status"))
+                .as("the wallet's status is its account's")
                 .isEqualTo("closed");
         assertThat(closed.string("/closedAt")).isNotNull();
         Api.Reply closedAgain = api.post(path + "/close", null).expect(200);
-        assertThat(closedAgain.string("/closedAt")).as("closing it again changes nothing")
+        assertThat(closedAgain.string("/closedAt"))
+                .as("closing it again changes nothing")
                 .isEqualTo(closed.string("/closedAt"));
         Footprint whileClosed = Footprint.of(organization.id);
-        refusal(record(api, TestOrg.entryBody("To a closed wallet", bank, wallet.accountId(), 500)),
-                422, "account-closed");
+        refusal(
+                record(api, TestOrg.entryBody("To a closed wallet", bank, wallet.accountId(), 500)),
+                422,
+                "account-closed");
         assertThat(Footprint.of(organization.id)).isEqualTo(whileClosed);
         Api.Reply reopened = api.post(path + "/reopen", null).expect(200);
         assertThat(reopened.string("/status")).isEqualTo("active");
         assertThat(reopened.string("/account/status")).isEqualTo("active");
         assertThat(reopened.string("/closedAt")).isNull();
-        assertThat(api.post(path + "/reopen", null).expect(200).string("/status")).as("reopening it again")
+        assertThat(api.post(path + "/reopen", null).expect(200).string("/status"))
+                .as("reopening it again")
                 .isEqualTo("active");
         organization.fund(wallet, 500);
         assertThat(api.get(path).expect(200).number("/account/balance/balance")).isEqualTo(500);
@@ -397,7 +489,8 @@ class ChartAndEntryAnswersTest {
         long chart = accounts(organization.id);
         Map<String, Object> otherKind = walletBody("merchant", customer.reference(), "Synthetic merchant", "COP");
         Api.Reply mismatch = refusal(api.post("/api/v1/wallets", otherKind), 409, "holder-kind-mismatch");
-        assertThat(mismatch.string("/holderKind")).as("the kind the reference belongs to")
+        assertThat(mismatch.string("/holderKind"))
+                .as("the kind the reference belongs to")
                 .isEqualTo("customer");
         Map<String, Object> unsupported = walletBody("customer", reference(), "Synthetic holder", "XTS");
         refusal(api.post("/api/v1/wallets", unsupported), 422, "currency-not-supported");
@@ -427,7 +520,8 @@ class ChartAndEntryAnswersTest {
         refusal(api.get("/api/v1/wallets/" + UUID.randomUUID()), 404, "wallet-not-found");
         refusal(api.post("/api/v1/wallets/" + UUID.randomUUID() + "/close", null), 404, "wallet-not-found");
         String matchingNothing = "/api/v1/wallets?limit=200&holderKind=merchant&status=closed&currency=cop";
-        assertThat(api.get(matchingNothing).expect(200).at("/items")).as("valid filters that match nothing")
+        assertThat(api.get(matchingNothing).expect(200).at("/items"))
+                .as("valid filters that match nothing")
                 .isEmpty();
     }
 
@@ -464,11 +558,12 @@ class ChartAndEntryAnswersTest {
         List<Map<String, Object>> single = List.of(line(bank, "debit", 1_000, "COP"));
         Api.Reply one = refusal(record(api, entry("One line", single)), 422, "too-few-lines");
         assertThat(one.number("/minimum")).isEqualTo(2);
-        Api.Reply many = refusal(record(api, entry("A hundred and one lines", ones(bank, capital, 100))),
-                422, "too-many-lines");
+        Api.Reply many =
+                refusal(record(api, entry("A hundred and one lines", ones(bank, capital, 100))), 422, "too-many-lines");
         assertThat(many.number("/maximum")).isEqualTo(100);
         assertThat(Footprint.of(organization.id)).as("nothing was written").isEqualTo(before);
-        Api.Reply hundred = record(api, entry("A hundred lines", ones(bank, capital, 99))).expect(201);
+        Api.Reply hundred =
+                record(api, entry("A hundred lines", ones(bank, capital, 99))).expect(201);
         assertThat(hundred.at("/lines")).hasSize(100);
         Invariants.hold(organization.id);
     }
@@ -484,23 +579,22 @@ class ChartAndEntryAnswersTest {
         UUID unknown = UUID.randomUUID();
         UUID foreign = other.account("capital");
         Footprint before = Footprint.of(organization.id);
-        Api.Reply missing = refusal(record(api, TestOrg.entryBody("An unknown account", bank, unknown, 1_000)),
-                422, "unknown-account");
+        Api.Reply missing = refusal(
+                record(api, TestOrg.entryBody("An unknown account", bank, unknown, 1_000)), 422, "unknown-account");
         assertThat(missing.string("/pointer")).isEqualTo("#/lines/1/accountId");
         assertThat(missing.string("/accountId")).isEqualTo(unknown.toString());
-        Map<String, Object> elsewhereBody = TestOrg.entryBody("Another organization's account", bank, foreign,
-                1_000);
+        Map<String, Object> elsewhereBody = TestOrg.entryBody("Another organization's account", bank, foreign, 1_000);
         Api.Reply elsewhere = refusal(record(api, elsewhereBody), 422, "unknown-account");
         assertThat(elsewhere.string("/pointer")).isEqualTo("#/lines/1/accountId");
         assertThat(elsewhere.string("/accountId")).isEqualTo(foreign.toString());
-        Api.Reply onGroup = refusal(record(api, TestOrg.entryBody("A group", expenses, capital, 1_000)),
-                422, "not-a-posting-account");
+        Api.Reply onGroup = refusal(
+                record(api, TestOrg.entryBody("A group", expenses, capital, 1_000)), 422, "not-a-posting-account");
         assertThat(onGroup.string("/pointer")).isEqualTo("#/lines/0/accountId");
         assertThat(onGroup.string("/accountId")).isEqualTo(expenses.toString());
-        List<Map<String, Object>> dollars = List.of(line(bank, "debit", 1_000, "USD"),
-                line(capital, "credit", 1_000, "USD"));
-        Api.Reply mismatch = refusal(record(api, entry("Dollars on accounts in pesos", dollars)),
-                422, "currency-mismatch");
+        List<Map<String, Object>> dollars =
+                List.of(line(bank, "debit", 1_000, "USD"), line(capital, "credit", 1_000, "USD"));
+        Api.Reply mismatch =
+                refusal(record(api, entry("Dollars on accounts in pesos", dollars)), 422, "currency-mismatch");
         assertThat(mismatch.string("/pointer")).isEqualTo("#/lines/0/currency");
         assertThat(mismatch.string("/accountId")).isEqualTo(bank.toString());
         assertThat(mismatch.string("/accountCurrency")).isEqualTo("COP");
@@ -522,25 +616,27 @@ class ChartAndEntryAnswersTest {
         UUID feeIncome = organization.account("fee_income");
         Footprint before = Footprint.of(organization.id);
         for (long amount : new long[] {0, -1_000}) {
-            List<Map<String, Object>> lines = List.of(line(bank, "debit", amount, "COP"),
-                    line(capital, "credit", amount, "COP"));
-            Api.Reply onLine = refusal(record(api, entry("An amount out of range", lines)),
-                    422, "amount-out-of-range");
+            List<Map<String, Object>> lines =
+                    List.of(line(bank, "debit", amount, "COP"), line(capital, "credit", amount, "COP"));
+            Api.Reply onLine = refusal(record(api, entry("An amount out of range", lines)), 422, "amount-out-of-range");
             assertThat(onLine.string("/pointer")).isEqualTo("#/lines/0/amount");
             assertThat(onLine.number("/minimum")).isEqualTo(1);
             assertThat(onLine.number("/maximum")).isEqualTo(LARGEST);
         }
-        List<Map<String, Object>> past = List.of(line(bank, "debit", LARGEST, "COP"),
-                line(railCosts, "debit", LARGEST, "COP"), line(capital, "credit", LARGEST, "COP"),
+        List<Map<String, Object>> past = List.of(
+                line(bank, "debit", LARGEST, "COP"),
+                line(railCosts, "debit", LARGEST, "COP"),
+                line(capital, "credit", LARGEST, "COP"),
                 line(feeIncome, "credit", LARGEST, "COP"));
-        Api.Reply total = refusal(record(api, entry("A total past the limit", past)),
-                422, "amount-out-of-range");
+        Api.Reply total = refusal(record(api, entry("A total past the limit", past)), 422, "amount-out-of-range");
         assertThat(total.string("/pointer")).as("the lines as a whole").isEqualTo("#/lines");
         assertThat(Footprint.of(organization.id)).as("nothing was written").isEqualTo(before);
         UUID bankInDollars = systemAccount(api, "payout_bank", "USD");
         UUID costsInDollars = systemAccount(api, "bank_costs", "USD");
-        List<Map<String, Object>> both = List.of(line(bank, "debit", LARGEST, "COP"),
-                line(capital, "credit", LARGEST, "COP"), line(costsInDollars, "debit", LARGEST, "USD"),
+        List<Map<String, Object>> both = List.of(
+                line(bank, "debit", LARGEST, "COP"),
+                line(capital, "credit", LARGEST, "COP"),
+                line(costsInDollars, "debit", LARGEST, "USD"),
                 line(bankInDollars, "credit", LARGEST, "USD"));
         record(api, entry("The limit in each of two currencies", both)).expect(201);
         Invariants.hold(organization.id);
@@ -560,8 +656,10 @@ class ChartAndEntryAnswersTest {
             refusal(record(api, json(template, bank, amount, capital, amount)), 400, "malformed-request");
         }
         assertThat(Footprint.of(organization.id)).as("nothing was written").isEqualTo(before);
-        Api.Reply whole = record(api, json(template, bank, "1500", capital, "1500")).expect(201);
-        assertThat(whole.number("/lines/0/amount")).as("the same entry with a whole number")
+        Api.Reply whole =
+                record(api, json(template, bank, "1500", capital, "1500")).expect(201);
+        assertThat(whole.number("/lines/0/amount"))
+                .as("the same entry with a whole number")
                 .isEqualTo(1_500);
     }
 
@@ -581,8 +679,8 @@ class ChartAndEntryAnswersTest {
         Object body = TestOrg.entryBody("A keyed entry", bank, capital, 2_000);
         Footprint before = Footprint.of(organization.id);
         refusal(api.post(reverse, Map.of("description", "Without a key")), 400, "idempotency-key-required");
-        List<String> malformed = List.of("seven77", "k".repeat(129), "has space", "slash/not/allowed",
-                "\"unclosed-quote");
+        List<String> malformed =
+                List.of("seven77", "k".repeat(129), "has space", "slash/not/allowed", "\"unclosed-quote");
         for (String key : malformed) {
             refusal(bare(api, "/api/v1/entries", body, key), 400, "idempotency-key-invalid");
         }
@@ -596,9 +694,12 @@ class ChartAndEntryAnswersTest {
         String key = "bare-" + UUID.randomUUID();
         Api.Reply sentBare = bare(api, "/api/v1/entries", body, key).expect(201);
         Api.Reply sentQuoted = api.post("/api/v1/entries", body, key).expect(201);
-        assertThat(sentQuoted.replayed()).as("the same key in its two spellings").isTrue();
+        assertThat(sentQuoted.replayed())
+                .as("the same key in its two spellings")
+                .isTrue();
         assertThat(sentQuoted.id()).isEqualTo(sentBare.id());
-        assertThat(api.get("/api/v1/entries/" + recorded).expect(200).string("/reversedBy")).isNull();
+        assertThat(api.get("/api/v1/entries/" + recorded).expect(200).string("/reversedBy"))
+                .isNull();
         Invariants.hold(organization.id);
     }
 
@@ -612,13 +713,16 @@ class ChartAndEntryAnswersTest {
         Footprint theirs = Footprint.of(other.id);
         for (UUID entry : List.of(UUID.randomUUID(), foreign)) {
             refusal(api.get("/api/v1/entries/" + entry), 404, "entry-not-found");
-            Api.Reply reversal = api.post("/api/v1/entries/" + entry + "/reverse",
-                    Map.of("description", "Synthetic reversal of what is not there"), Keys.fresh());
+            Api.Reply reversal = api.post(
+                    "/api/v1/entries/" + entry + "/reverse",
+                    Map.of("description", "Synthetic reversal of what is not there"),
+                    Keys.fresh());
             refusal(reversal, 404, "entry-not-found");
         }
         invalidParameter(api, "/api/v1/entries/not-an-identifier", "entryId");
         assertThat(Footprint.of(organization.id)).isEqualTo(before);
-        assertThat(Footprint.of(other.id)).as("the other organization's entry was not reversed")
+        assertThat(Footprint.of(other.id))
+                .as("the other organization's entry was not reversed")
                 .isEqualTo(theirs);
     }
 
@@ -640,8 +744,12 @@ class ChartAndEntryAnswersTest {
         Instant second = TestApplication.CLOCK.freezeAt(first.plusSeconds(1));
         UUID funding = organization.fund(wallet, 2_000);
         Instant third = TestApplication.CLOCK.freezeAt(first.plusSeconds(2));
-        UUID reversal = api.post("/api/v1/entries/" + manual + "/reverse",
-                Map.of("description", "Synthetic reversal"), Keys.fresh()).expect(201).id();
+        UUID reversal = api.post(
+                        "/api/v1/entries/" + manual + "/reverse",
+                        Map.of("description", "Synthetic reversal"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
         TestApplication.CLOCK.resume();
         assertThat(entryIds(api, "limit=50")).as("newest first").containsExactly(reversal, funding, manual);
         assertThat(entryIds(api, "accountId=" + wallet.accountId())).containsExactly(funding);
@@ -658,18 +766,24 @@ class ChartAndEntryAnswersTest {
         String cursor = null;
         do {
             String next = cursor == null ? "" : "&cursor=" + encode(cursor);
-            JsonNode page = api.get("/api/v1/entries?limit=1" + next).expect(200).json();
+            JsonNode page =
+                    api.get("/api/v1/entries?limit=1" + next).expect(200).json();
             walked.addAll(ids(page));
             cursor = nextCursor(page);
             pages++;
             assertThat(pages).as("the pages end").isLessThanOrEqualTo(3);
         } while (cursor != null);
         assertThat(walked).as("one entry per page, each once").containsExactly(reversal, funding, manual);
-        JsonNode filtered = api.get("/api/v1/entries?kind=manual&limit=1").expect(200).json();
+        JsonNode filtered =
+                api.get("/api/v1/entries?kind=manual&limit=1").expect(200).json();
         assertThat(ids(filtered)).containsExactly(funding);
-        assertThat(nextCursor(filtered)).as("a filtered page with more after it has a cursor").isNotNull();
+        assertThat(nextCursor(filtered))
+                .as("a filtered page with more after it has a cursor")
+                .isNotNull();
         String after = encode(nextCursor(filtered));
-        JsonNode last = api.get("/api/v1/entries?kind=manual&limit=1&cursor=" + after).expect(200).json();
+        JsonNode last = api.get("/api/v1/entries?kind=manual&limit=1&cursor=" + after)
+                .expect(200)
+                .json();
         assertThat(ids(last)).as("the cursor keeps the filter").containsExactly(manual);
         assertThat(nextCursor(last)).as("the last page has no cursor").isNull();
         Invariants.hold(organization.id);
@@ -694,7 +808,8 @@ class ChartAndEntryAnswersTest {
         refusals.put("/api/v1/entries?accountId=not-an-identifier", "accountId");
         refusals.forEach((path, parameter) -> invalidParameter(api, path, parameter));
         String atTheLimits = "/api/v1/entries?limit=200&kind=manual&from=" + start + "&to=" + end;
-        assertThat(api.get(atTheLimits).expect(200).at("/items")).as("the limits themselves are taken")
+        assertThat(api.get(atTheLimits).expect(200).at("/items"))
+                .as("the limits themselves are taken")
                 .isEmpty();
     }
 
@@ -711,19 +826,25 @@ class ChartAndEntryAnswersTest {
         Api person = organization.owner().in(null);
         String name = "Synthetic organization " + UUID.randomUUID();
         String key = Keys.fresh();
-        Api.Reply first = person.post("/api/v1/organizations", Map.of("name", name), key).expect(201);
-        Api.Reply second = person.post("/api/v1/organizations", Map.of("name", name), key).expect(201);
+        Api.Reply first =
+                person.post("/api/v1/organizations", Map.of("name", name), key).expect(201);
+        Api.Reply second =
+                person.post("/api/v1/organizations", Map.of("name", name), key).expect(201);
         assertThat(first.replayed()).isFalse();
         assertThat(second.replayed()).isTrue();
         assertThat(second.bytes()).isEqualTo(first.bytes());
         JsonNode mine = person.get("/api/v1/organizations").expect(200).at("/items");
-        assertThat(count(mine, "name", name)).as("one organization of that name").isEqualTo(1);
+        assertThat(count(mine, "name", name))
+                .as("one organization of that name")
+                .isEqualTo(1);
         Api owner = organization.owner();
         String email = registeredEmail();
         Map<String, Object> member = Map.of("email", email, "role", "viewer");
         String memberKey = Keys.fresh();
-        Api.Reply added = owner.post("/api/v1/organization/members", member, memberKey).expect(201);
-        Api.Reply repeated = owner.post("/api/v1/organization/members", member, memberKey).expect(201);
+        Api.Reply added =
+                owner.post("/api/v1/organization/members", member, memberKey).expect(201);
+        Api.Reply repeated =
+                owner.post("/api/v1/organization/members", member, memberKey).expect(201);
         assertThat(added.replayed()).isFalse();
         assertThat(repeated.replayed()).isTrue();
         assertThat(repeated.bytes()).isEqualTo(added.bytes());
@@ -741,14 +862,15 @@ class ChartAndEntryAnswersTest {
     void anAccountAndAWalletAskedForTwiceWithOneKeyAreCreatedOnce() {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
-        Map<String, Object> account = accountBody(group(api, "expenses"), "5000.KEYED",
-                "Synthetic keyed costs", "posting", "COP", null);
+        Map<String, Object> account =
+                accountBody(group(api, "expenses"), "5000.KEYED", "Synthetic keyed costs", "posting", "COP", null);
         Map<String, Object> wallet = walletBody("merchant", reference(), "Synthetic keyed merchant", "COP");
         String accountKey = Keys.fresh();
         String walletKey = Keys.fresh();
         Footprint before = Footprint.of(organization.id);
         Api.Reply created = api.post("/api/v1/accounts", account, accountKey).expect(201);
-        Api.Reply createdAgain = api.post("/api/v1/accounts", account, accountKey).expect(201);
+        Api.Reply createdAgain =
+                api.post("/api/v1/accounts", account, accountKey).expect(201);
         assertThat(created.replayed()).isFalse();
         assertThat(createdAgain.replayed()).isTrue();
         assertThat(createdAgain.bytes()).isEqualTo(created.bytes());
@@ -762,7 +884,8 @@ class ChartAndEntryAnswersTest {
         assertThat(openedAgain.bytes()).isEqualTo(opened.bytes());
         Api.Reply unkeyed = refusal(api.post("/api/v1/wallets", wallet), 409, "wallet-already-exists");
         assertThat(unkeyed.string("/walletId")).isEqualTo(opened.id().toString());
-        assertThat(Footprint.of(organization.id).keys() - before.keys()).as("one key kept per write")
+        assertThat(Footprint.of(organization.id).keys() - before.keys())
+                .as("one key kept per write")
                 .isEqualTo(2);
     }
 
@@ -778,9 +901,11 @@ class ChartAndEntryAnswersTest {
         Api api = organization.api();
         UUID bank = organization.account("payout_bank");
         UUID capital = organization.account("capital");
-        String compact = json("{'description':'Canonical form','lines':["
-                + "{'accountId':'%s','side':'debit','amount':1500,'currency':'COP'},"
-                + "{'accountId':'%s','side':'credit','amount':1500,'currency':'COP'}]}", bank, capital);
+        String compact = json(
+                "{'description':'Canonical form','lines':["
+                        + "{'accountId':'%s','side':'debit','amount':1500,'currency':'COP'},"
+                        + "{'accountId':'%s','side':'credit','amount':1500,'currency':'COP'}]}",
+                bank, capital);
         String spread = """
                 {
                   "lines" : [
@@ -790,14 +915,18 @@ class ChartAndEntryAnswersTest {
                   "description" : "Canonical form"
                 }
                 """.formatted(bank, capital);
-        String swapped = json("{'description':'Canonical form','lines':["
-                + "{'accountId':'%s','side':'credit','amount':1500,'currency':'COP'},"
-                + "{'accountId':'%s','side':'debit','amount':1500,'currency':'COP'}]}", capital, bank);
+        String swapped = json(
+                "{'description':'Canonical form','lines':["
+                        + "{'accountId':'%s','side':'credit','amount':1500,'currency':'COP'},"
+                        + "{'accountId':'%s','side':'debit','amount':1500,'currency':'COP'}]}",
+                capital, bank);
         String key = Keys.fresh();
         Footprint before = Footprint.of(organization.id);
         Api.Reply first = api.post("/api/v1/entries", compact, key).expect(201);
         Api.Reply respelled = api.post("/api/v1/entries", spread, key).expect(201);
-        assertThat(respelled.replayed()).as("the same request, spelled otherwise").isTrue();
+        assertThat(respelled.replayed())
+                .as("the same request, spelled otherwise")
+                .isTrue();
         assertThat(respelled.bytes()).isEqualTo(first.bytes());
         refusal(api.post("/api/v1/entries", swapped, key), 422, "idempotency-key-reused");
         Footprint after = Footprint.of(organization.id);
@@ -816,21 +945,26 @@ class ChartAndEntryAnswersTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         String key = Keys.fresh();
-        Object body = TestOrg.entryBody("A key's day", organization.account("payout_bank"),
-                organization.account("capital"), 4_400);
+        Object body = TestOrg.entryBody(
+                "A key's day", organization.account("payout_bank"), organization.account("capital"), 4_400);
         Api.Reply first = api.post("/api/v1/entries", body, key).expect(201);
         assertThat(keyRows(organization.id, key)).isEqualTo(1);
-        assertThat(keyLifetimeSeconds(organization.id, key)).as("kept for 24 hours").isEqualTo(86_400);
+        assertThat(keyLifetimeSeconds(organization.id, key))
+                .as("kept for 24 hours")
+                .isEqualTo(86_400);
         TestApplication.CLOCK.advance(Duration.ofHours(23));
         Jobs.purgeIdempotencyKeys();
-        assertThat(keyRows(organization.id, key)).as("the purge leaves a key within its lifetime")
+        assertThat(keyRows(organization.id, key))
+                .as("the purge leaves a key within its lifetime")
                 .isEqualTo(1);
         Api.Reply within = api.post("/api/v1/entries", body, key).expect(201);
         assertThat(within.replayed()).isTrue();
         assertThat(within.id()).isEqualTo(first.id());
         TestApplication.CLOCK.advance(Duration.ofHours(1).plusMinutes(1));
         Jobs.purgeIdempotencyKeys();
-        assertThat(keyRows(organization.id, key)).as("the purge deletes it past its lifetime").isZero();
+        assertThat(keyRows(organization.id, key))
+                .as("the purge deletes it past its lifetime")
+                .isZero();
         Footprint before = Footprint.of(organization.id);
         Api.Reply after = api.post("/api/v1/entries", body, key).expect(201);
         assertThat(after.replayed()).isFalse();
@@ -904,7 +1038,8 @@ class ChartAndEntryAnswersTest {
         List<String> totals = new ArrayList<>();
         for (JsonNode total : group.path("totals")) {
             totals.add(text(total, "currency") + " " + total.path("balance").asLong() + " held "
-                    + total.path("held").asLong() + " available " + total.path("available").asLong());
+                    + total.path("held").asLong() + " available "
+                    + total.path("available").asLong());
         }
         return totals;
     }
@@ -919,8 +1054,8 @@ class ChartAndEntryAnswersTest {
         return node.isMissingNode() || node.isNull();
     }
 
-    private static Map<String, Object> accountBody(UUID parentId, String code, String name, String kind,
-            String currency, String constraint) {
+    private static Map<String, Object> accountBody(
+            UUID parentId, String code, String name, String kind, String currency, String constraint) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("parentId", parentId);
         body.put("code", code);
@@ -935,8 +1070,8 @@ class ChartAndEntryAnswersTest {
         return body;
     }
 
-    private static Api.Reply createAccount(Api api, UUID parentId, String code, String name, String kind,
-            String currency, String constraint) {
+    private static Api.Reply createAccount(
+            Api api, UUID parentId, String code, String name, String kind, String currency, String constraint) {
         return api.post("/api/v1/accounts", accountBody(parentId, code, name, kind, currency, constraint));
     }
 
@@ -954,8 +1089,8 @@ class ChartAndEntryAnswersTest {
     }
 
     private static Map<String, Object> walletBody(String kind, String reference, String name, String currency) {
-        return Map.of("holder", Map.of("kind", kind, "externalReference", reference, "name", name),
-                "currency", currency);
+        return Map.of(
+                "holder", Map.of("kind", kind, "externalReference", reference, "name", name), "currency", currency);
     }
 
     /** A fresh external reference, with nothing in it that a search of these tests looks for. */
@@ -965,7 +1100,9 @@ class ChartAndEntryAnswersTest {
 
     /** A new customer wallet in COP, for a new holder of that name. */
     private static UUID customerWallet(Api api, String name) {
-        return api.post("/api/v1/wallets", walletBody("customer", reference(), name, "COP")).expect(201).id();
+        return api.post("/api/v1/wallets", walletBody("customer", reference(), name, "COP"))
+                .expect(201)
+                .id();
     }
 
     private static List<UUID> walletIds(Api api, String search) {
@@ -1002,7 +1139,10 @@ class ChartAndEntryAnswersTest {
 
     /** Sends the write with its key bare, not as a Structured Field string. */
     private static Api.Reply bare(Api api, String path, Object body, String key) {
-        return api.request("POST", path).body(body).header("Idempotency-Key", key).send();
+        return api.request("POST", path)
+                .body(body)
+                .header("Idempotency-Key", key)
+                .send();
     }
 
     private static List<UUID> entryIds(Api api, String query) {
@@ -1027,28 +1167,42 @@ class ChartAndEntryAnswersTest {
     }
 
     private static long accounts(UUID organizationId) {
-        return TestApplication.jdbc().sql("SELECT count(*) FROM accounts.accounts WHERE organization_id = :org")
-                .param("org", organizationId).query(Long.class).single();
+        return TestApplication.jdbc()
+                .sql("SELECT count(*) FROM accounts.accounts WHERE organization_id = :org")
+                .param("org", organizationId)
+                .query(Long.class)
+                .single();
     }
 
     private static long wallets(UUID organizationId) {
-        return TestApplication.jdbc().sql("SELECT count(*) FROM accounts.wallets WHERE organization_id = :org")
-                .param("org", organizationId).query(Long.class).single();
+        return TestApplication.jdbc()
+                .sql("SELECT count(*) FROM accounts.wallets WHERE organization_id = :org")
+                .param("org", organizationId)
+                .query(Long.class)
+                .single();
     }
 
     private static long keyRows(UUID organizationId, String key) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT count(*) FROM common.idempotency_keys
                         WHERE scope_kind = 'organization' AND scope_id = :org AND idempotency_key = :key""")
-                .param("org", organizationId).param("key", key).query(Long.class).single();
+                .param("org", organizationId)
+                .param("key", key)
+                .query(Long.class)
+                .single();
     }
 
     private static long keyLifetimeSeconds(UUID organizationId, String key) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT extract(epoch FROM expires_at - created_at)::bigint
                         FROM common.idempotency_keys
                         WHERE scope_kind = 'organization' AND scope_id = :org AND idempotency_key = :key""")
-                .param("org", organizationId).param("key", key).query(Long.class).single();
+                .param("org", organizationId)
+                .param("key", key)
+                .query(Long.class)
+                .single();
     }
 
     /** Registers a person through the API, as anybody does, and answers their email. */
@@ -1056,8 +1210,18 @@ class ChartAndEntryAnswersTest {
         Api browser = Api.anonymous();
         browser.get("/api/v1/auth/csrf").expect(204);
         String email = "person-" + UUID.randomUUID() + "@example.test";
-        browser.post("/api/v1/auth/register", Map.of("email", email, "displayName", "Synthetic person",
-                "password", TestOrg.PASSWORD, "organizationName", "Synthetic own organization")).expect(201);
+        browser.post(
+                        "/api/v1/auth/register",
+                        Map.of(
+                                "email",
+                                email,
+                                "displayName",
+                                "Synthetic person",
+                                "password",
+                                TestOrg.PASSWORD,
+                                "organizationName",
+                                "Synthetic own organization"))
+                .expect(201);
         return email;
     }
 

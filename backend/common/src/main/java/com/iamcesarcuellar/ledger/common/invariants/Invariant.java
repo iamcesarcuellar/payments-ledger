@@ -13,34 +13,40 @@ import java.util.Optional;
  * says.
  */
 public enum Invariant {
-
-    ENTRIES_BALANCE("entries-balance",
+    ENTRIES_BALANCE(
+            "entries-balance",
             "Every entry balances in each of its currencies, and the ledger's debits equal its credits in each currency.",
             List.of("ledger")),
-    BALANCES_MATCH_LINES("balances-match-lines",
+    BALANCES_MATCH_LINES(
+            "balances-match-lines",
             "In every account, the materialized balance plus what waits to be folded into it is the sum of its lines.",
             List.of("ledger")),
-    HELD_MATCHES_HOLDS("held-matches-holds",
-            "In every account, what is held is the sum of its active holds.",
-            List.of("ledger")),
-    AVAILABLE_NOT_NEGATIVE("available-not-negative",
+    HELD_MATCHES_HOLDS(
+            "held-matches-holds", "In every account, what is held is the sum of its active holds.", List.of("ledger")),
+    AVAILABLE_NOT_NEGATIVE(
+            "available-not-negative",
             "No account that may not go negative has a negative available balance.",
             List.of("ledger")),
-    ONE_EVENT_PER_FACT("one-event-per-fact",
+    ONE_EVENT_PER_FACT(
+            "one-event-per-fact",
             "Every fact has exactly one event written: each line of an entry, each step of a hold, a payment, a return, "
                     + "a refund and a payout, each fact of the reconciliation, and each seal.",
             List.of("ledger", "payments", "payouts", "reconciliation")),
-    PROJECTION_MATCHES_LEDGER("projection-matches-ledger",
+    PROJECTION_MATCHES_LEDGER(
+            "projection-matches-ledger",
             "Once the projection has caught up, its movements are the ledger's lines, account by account.",
             List.of("ledger")),
-    OPERATIONS_HAVE_ENTRIES("operations-have-entries",
+    OPERATIONS_HAVE_ENTRIES(
+            "operations-have-entries",
             "Every operation that moves money has its entry, and every entry of an operation has its operation: payments, "
                     + "returns, refunds, payouts and reconciliation adjustments.",
             List.of("payments", "payouts", "reconciliation")),
-    RECONCILIATION_EXPLAINED("reconciliation-explained",
+    RECONCILIATION_EXPLAINED(
+            "reconciliation-explained",
             "In an organization enrolled in the reconciliation, what the proof of balance leaves unexplained is zero.",
             List.of("reconciliation")),
-    SEAL_CHAIN_VERIFIES("seal-chain-verifies",
+    SEAL_CHAIN_VERIFIES(
+            "seal-chain-verifies",
             "The organization's chain of seals verifies: every sealed entry is as it was sealed, and every seal follows "
                     + "the one before.",
             List.of("ledger"));

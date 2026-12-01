@@ -22,8 +22,12 @@ public class PaymentsConfiguration {
     }
 
     @Bean
-    InstantPaymentRail instantPaymentRail(RailProperties properties, RailSignatures signatures, JsonMapper json,
-            ObservationRegistry observations, Clock clock) {
+    InstantPaymentRail instantPaymentRail(
+            RailProperties properties,
+            RailSignatures signatures,
+            JsonMapper json,
+            ObservationRegistry observations,
+            Clock clock) {
         return new SimulatorRail(properties, signatures, json, observations, clock);
     }
 }

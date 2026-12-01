@@ -11,12 +11,10 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class RunCounters {
 
     /** A property: how many runs of it and how many cases they generated, valid and invalid. */
-    public record PropertyCount(long runs, long cases, long invalid) {
-    }
+    public record PropertyCount(long runs, long cases, long invalid) {}
 
     /** A concurrency scenario: the most threads it released at once, its operations and its rounds. */
-    public record ScenarioCount(int threads, long operations, int rounds) {
-    }
+    public record ScenarioCount(int threads, long operations, int rounds) {}
 
     private static final Map<String, long[]> PROPERTIES = new ConcurrentHashMap<>();
     private static final Map<String, long[]> SCENARIOS = new ConcurrentHashMap<>();
@@ -24,8 +22,7 @@ public final class RunCounters {
     private static final AtomicLong TABLE_CASES = new AtomicLong();
     private static final AtomicLong DEADLOCKS = new AtomicLong();
 
-    private RunCounters() {
-    }
+    private RunCounters() {}
 
     public static void property(String name, long cases, long invalid) {
         long[] counts = PROPERTIES.computeIfAbsent(name, key -> new long[3]);

@@ -42,7 +42,9 @@ public class InvariantEvaluator {
 
     /** What asked for an evaluation. */
     public enum Trigger {
-        JOB, REQUEST, COMMAND;
+        JOB,
+        REQUEST,
+        COMMAND;
 
         public String code() {
             return name().toLowerCase(Locale.ROOT);
@@ -50,12 +52,12 @@ public class InvariantEvaluator {
     }
 
     /** What an attempt to evaluate came to. */
-    public sealed interface Attempt permits Done, Busy, StillRunning {
-    }
+    public sealed interface Attempt permits Done, Busy, StillRunning {}
 
     /** The evaluation ran: every rule's result. */
-    public record Done(UUID organizationId, Instant startedAt, Instant finishedAt, String trigger,
-            List<InvariantResult> results) implements Attempt {
+    public record Done(
+            UUID organizationId, Instant startedAt, Instant finishedAt, String trigger, List<InvariantResult> results)
+            implements Attempt {
 
         public boolean failing() {
             return results.stream().anyMatch(result -> result.status() == InvariantStatus.FAILS);
@@ -63,12 +65,10 @@ public class InvariantEvaluator {
     }
 
     /** Another evaluation of the organization was running; none was started. */
-    public record Busy(UUID organizationId, Instant runningSince, String trigger) implements Attempt {
-    }
+    public record Busy(UUID organizationId, Instant runningSince, String trigger) implements Attempt {}
 
     /** The evaluation started and did not finish within the wait; it goes on and keeps its results when it ends. */
-    public record StillRunning(UUID organizationId, Instant startedAt) implements Attempt {
-    }
+    public record StillRunning(UUID organizationId, Instant startedAt) implements Attempt {}
 
     private final Map<Invariant, Map<String, InvariantCheck>> checks = new EnumMap<>(Invariant.class);
     private final InvariantStore store;
@@ -81,14 +81,21 @@ public class InvariantEvaluator {
     private final Clock clock;
     private final ExecutorService background = Executors.newVirtualThreadPerTaskExecutor();
 
-    public InvariantEvaluator(List<InvariantCheck> parts, InvariantStore store, JdbcClient jdbc,
-            PlatformTransactionManager transactions, InvariantSettings settings, MeterRegistry meters,
-            ObservationRegistry observations, Clock clock) {
+    public InvariantEvaluator(
+            List<InvariantCheck> parts,
+            InvariantStore store,
+            JdbcClient jdbc,
+            PlatformTransactionManager transactions,
+            InvariantSettings settings,
+            MeterRegistry meters,
+            ObservationRegistry observations,
+            Clock clock) {
         for (InvariantCheck part : parts) {
             if (!part.invariant().parts().contains(part.part())) {
                 throw new IllegalStateException(part.invariant().code() + " has no part " + part.part());
             }
-            Map<String, InvariantCheck> byPart = checks.computeIfAbsent(part.invariant(), invariant -> new LinkedHashMap<>());
+            Map<String, InvariantCheck> byPart =
+                    checks.computeIfAbsent(part.invariant(), invariant -> new LinkedHashMap<>());
             if (byPart.putIfAbsent(part.part(), part) != null) {
                 throw new IllegalStateException(part.invariant().code() + " has two checks of " + part.part());
             }
@@ -110,8 +117,8 @@ public class InvariantEvaluator {
     /** Evaluates the organization now, unless an evaluation of it is running: then it says since when. */
     public Attempt evaluate(UUID organizationId, Trigger trigger) {
         Instant started = clock.instant();
-        Optional<InvariantStore.Running> running = writes.execute(status -> store.claim(organizationId, trigger.code(),
-                started, started.minus(settings.lease())));
+        Optional<InvariantStore.Running> running = writes.execute(
+                status -> store.claim(organizationId, trigger.code(), started, started.minus(settings.lease())));
         if (running != null && running.isPresent()) {
             count(trigger, "busy");
             return new Busy(organizationId, running.get().since(), running.get().trigger());
@@ -125,7 +132,8 @@ public class InvariantEvaluator {
                     .observe(() -> run(organizationId, trigger, started));
             Instant finished = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
             InvariantStore.Changes changes = writes.execute(status -> {
-                InvariantStore.Changes recorded = store.record(organizationId, results, finished, () -> Ids.newId(finished));
+                InvariantStore.Changes recorded =
+                        store.record(organizationId, results, finished, () -> Ids.newId(finished));
                 store.release(organizationId, started, finished, trigger.code(), position);
                 return recorded;
             });
@@ -148,7 +156,8 @@ public class InvariantEvaluator {
      */
     public Attempt evaluateWithin(UUID organizationId, Trigger trigger, Duration wait) {
         Instant started = clock.instant();
-        CompletableFuture<Attempt> attempt = CompletableFuture.supplyAsync(() -> evaluate(organizationId, trigger), background);
+        CompletableFuture<Attempt> attempt =
+                CompletableFuture.supplyAsync(() -> evaluate(organizationId, trigger), background);
         try {
             return attempt.get(wait.toMillis(), TimeUnit.MILLISECONDS);
         } catch (TimeoutException late) {
@@ -170,7 +179,9 @@ public class InvariantEvaluator {
     }
 
     private List<InvariantResult> run(UUID organizationId, Trigger trigger, Instant started) {
-        CheckContext context = new CheckContext(started, settings.exampleLimit(),
+        CheckContext context = new CheckContext(
+                started,
+                settings.exampleLimit(),
                 started.minus(settings.outboxRetention()).plus(settings.horizonMargin()));
         List<InvariantResult> results = new ArrayList<>();
         for (Invariant invariant : Invariant.values()) {
@@ -179,17 +190,26 @@ public class InvariantEvaluator {
                 outcome = snapshot.execute(status -> {
                     jdbc.sql("SELECT set_config('statement_timeout', :timeout, true)")
                             .param("timeout", settings.statementTimeout().toMillis() + "ms")
-                            .query(String.class).single();
+                            .query(String.class)
+                            .single();
                     Map<String, Outcome> parts = new LinkedHashMap<>();
                     for (String part : invariant.parts()) {
-                        InvariantCheck check = checks.getOrDefault(invariant, Map.of()).get(part);
-                        parts.put(part, check == null ? Outcome.notEvaluable("part_missing", Map.of())
-                                : check.check(organizationId, context));
+                        InvariantCheck check =
+                                checks.getOrDefault(invariant, Map.of()).get(part);
+                        parts.put(
+                                part,
+                                check == null
+                                        ? Outcome.notEvaluable("part_missing", Map.of())
+                                        : check.check(organizationId, context));
                     }
                     return Outcome.join(parts, settings.exampleLimit());
                 });
             } catch (RuntimeException failed) {
-                log.error("The invariant {} could not be checked in organization {}", invariant.code(), organizationId, failed);
+                log.error(
+                        "The invariant {} could not be checked in organization {}",
+                        invariant.code(),
+                        organizationId,
+                        failed);
                 outcome = Outcome.notEvaluable("check_error", Map.of());
             }
             results.add(InvariantResult.of(invariant, outcome, clock.instant(), trigger.code()));
@@ -206,14 +226,24 @@ public class InvariantEvaluator {
                     .register(meters)
                     .increment();
             if (changes.opened().contains(result.invariant())) {
-                log.warn("The invariant {} fails in organization {}: {} (examples: {})", result.invariant().code(),
-                        organizationId, result.figures(), result.examples());
+                log.warn(
+                        "The invariant {} fails in organization {}: {} (examples: {})",
+                        result.invariant().code(),
+                        organizationId,
+                        result.figures(),
+                        result.examples());
             } else if (result.status() == InvariantStatus.FAILS) {
-                log.warn("The invariant {} still fails in organization {}: {}", result.invariant().code(), organizationId,
+                log.warn(
+                        "The invariant {} still fails in organization {}: {}",
+                        result.invariant().code(),
+                        organizationId,
                         result.figures());
             }
             if (changes.recovered().contains(result.invariant())) {
-                log.info("The invariant {} holds again in organization {}: {}", result.invariant().code(), organizationId,
+                log.info(
+                        "The invariant {} holds again in organization {}: {}",
+                        result.invariant().code(),
+                        organizationId,
                         result.figures());
             }
         }
@@ -221,8 +251,9 @@ public class InvariantEvaluator {
 
     private void count(Trigger trigger, String outcome) {
         Counter.builder("ledger.invariants.evaluations")
-                .description("Evaluations of an organization's invariants, by trigger and outcome: holds (every rule holds "
-                        + "or cannot be evaluated now), fails (at least one fails), busy (another was running) or error")
+                .description(
+                        "Evaluations of an organization's invariants, by trigger and outcome: holds (every rule holds "
+                                + "or cannot be evaluated now), fails (at least one fails), busy (another was running) or error")
                 .tag("trigger", trigger.code())
                 .tag("outcome", outcome)
                 .register(meters)

@@ -23,24 +23,26 @@ public final class FactEvents {
      * One type of event: the fields of its body that name the fact, joined by colons; the facts that must have exactly
      * one event, each with the instant it happened; and those that may have one, with no instant needed.
      */
-    public record Expectation(String eventType, List<String> fields, Map<String, Instant> required, Set<String> optional) {
+    public record Expectation(
+            String eventType, List<String> fields, Map<String, Instant> required, Set<String> optional) {
 
         public Expectation {
             fields = List.copyOf(fields);
-            // In the order of the facts, so that which facts are named as examples does not change from one start to the next.
+            // In the order of the facts, so that which facts are named as examples does not change from one start to
+            // the next.
             required = java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(required));
             optional = optional == null ? Set.of() : Set.copyOf(optional);
         }
     }
 
-    private FactEvents() {
-    }
+    private FactEvents() {}
 
     /**
      * Compares every expectation and gives the totals as figures: facts, events, missing, duplicated, unexplained, and the
      * facts older than their topic's events (which may have none).
      */
-    public static Outcome check(OutboxStore outbox, UUID organizationId, CheckContext context, List<Expectation> expectations) {
+    public static Outcome check(
+            OutboxStore outbox, UUID organizationId, CheckContext context, List<Expectation> expectations) {
         long facts = 0;
         long events = 0;
         long missing = 0;
@@ -51,7 +53,8 @@ public final class FactEvents {
         Map<String, Instant> coverage = outbox.coverage();
         for (Expectation expectation : expectations) {
             Map<String, Long> counts = outbox.factCounts(organizationId, expectation.eventType(), expectation.fields());
-            Instant since = EventCatalog.find(expectation.eventType()).map(type -> coverage.get(type.topic().name()))
+            Instant since = EventCatalog.find(expectation.eventType())
+                    .map(type -> coverage.get(type.topic().name()))
                     .orElse(null);
             for (Map.Entry<String, Instant> fact : expectation.required().entrySet()) {
                 facts++;

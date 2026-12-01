@@ -30,13 +30,25 @@ export function InForce({ since, children }: { since: string | null; children: R
     <div>
       <div className="text-xs text-neutral-500">{t('pricing.inForce')}</div>
       <div className="mt-0.5 text-lg font-semibold text-neutral-900">{children}</div>
-      {since !== null && <div className="text-xs text-neutral-500">{t('pricing.since', { date: formatDateTime(since, i18n.language) })}</div>}
+      {since !== null && (
+        <div className="text-xs text-neutral-500">
+          {t('pricing.since', { date: formatDateTime(since, i18n.language) })}
+        </div>
+      )}
     </div>
   )
 }
 
 /** A tariff's terms and its bounds, or the given text when it charges no fee. */
-export function TariffValue({ organizationId, tariff, none }: { organizationId: string; tariff: FeeTariff | null; none: string }) {
+export function TariffValue({
+  organizationId,
+  tariff,
+  none,
+}: {
+  organizationId: string
+  tariff: FeeTariff | null
+  none: string
+}) {
   const { t, i18n } = useTranslation()
   const currencies = useCurrencies(organizationId)
   const terms = tariffTerms(tariff)
@@ -87,9 +99,15 @@ export function VersionHistory<T extends Version>({
         <DataTable label={title ?? t('pricing.history.title')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('pricing.history.effectiveFrom')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('pricing.history.value')}</th>
-              <th scope="col" className="py-2 font-medium">{t('pricing.history.by')}</th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('pricing.history.effectiveFrom')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('pricing.history.value')}
+              </th>
+              <th scope="col" className="py-2 font-medium">
+                {t('pricing.history.by')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
@@ -98,7 +116,9 @@ export function VersionHistory<T extends Version>({
                 <td className="py-2 pr-4 whitespace-nowrap text-neutral-600">
                   <DateTime value={version.effectiveFrom} />
                   {version.id === currentId && (
-                    <Badge className="ml-2 border-emerald-200 bg-emerald-50 text-emerald-800">{t('pricing.inForce')}</Badge>
+                    <Badge className="ml-2 border-emerald-200 bg-emerald-50 text-emerald-800">
+                      {t('pricing.inForce')}
+                    </Badge>
                   )}
                 </td>
                 <td className="py-2 pr-4">{value(version)}</td>
@@ -190,7 +210,10 @@ export function Checkbox({
   onChange: (checked: boolean) => void
 }) {
   return (
-    <label htmlFor={id} className={cn('flex h-9 items-center gap-2 text-sm text-neutral-800', disabled && 'text-neutral-500')}>
+    <label
+      htmlFor={id}
+      className={cn('flex h-9 items-center gap-2 text-sm text-neutral-800', disabled && 'text-neutral-500')}
+    >
       <input
         id={id}
         type="checkbox"

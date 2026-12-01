@@ -13,8 +13,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class FaultRepository {
 
-    private static final RowMapper<Fault> MAPPER = (rs, row) -> new Fault(rs.getString("kind"), rs.getString("mode"),
-            rs.getInt("seconds"), rs.getInt("copies"), Sql.instant(rs, "updated_at"));
+    private static final RowMapper<Fault> MAPPER = (rs, row) -> new Fault(
+            rs.getString("kind"),
+            rs.getString("mode"),
+            rs.getInt("seconds"),
+            rs.getInt("copies"),
+            Sql.instant(rs, "updated_at"));
 
     private final JdbcClient jdbc;
 
@@ -23,14 +27,20 @@ public class FaultRepository {
     }
 
     public List<Fault> all() {
-        List<Fault> faults = jdbc.sql("SELECT kind, mode, seconds, copies, updated_at FROM rail.faults").query(MAPPER).list();
+        List<Fault> faults = jdbc.sql("SELECT kind, mode, seconds, copies, updated_at FROM rail.faults")
+                .query(MAPPER)
+                .list();
         return Fault.KINDS.stream()
-                .map(kind -> faults.stream().filter(fault -> fault.kind().equals(kind)).findFirst().orElseThrow())
+                .map(kind -> faults.stream()
+                        .filter(fault -> fault.kind().equals(kind))
+                        .findFirst()
+                        .orElseThrow())
                 .toList();
     }
 
     public void set(String kind, String mode, int seconds, int copies, Instant now) {
-        jdbc.sql("UPDATE rail.faults SET mode = :mode, seconds = :seconds, copies = :copies, updated_at = :now WHERE kind = :kind")
+        jdbc.sql(
+                        "UPDATE rail.faults SET mode = :mode, seconds = :seconds, copies = :copies, updated_at = :now WHERE kind = :kind")
                 .param("kind", kind)
                 .param("mode", mode)
                 .param("seconds", seconds)
@@ -47,10 +57,7 @@ public class FaultRepository {
     public AppliedFaults take(List<String> kinds, Instant now) {
         List<Fault> on = jdbc.sql("""
                         SELECT kind, mode, seconds, copies, updated_at FROM rail.faults
-                        WHERE kind IN (:kinds) AND mode <> 'off' ORDER BY kind FOR UPDATE""")
-                .param("kinds", kinds)
-                .query(MAPPER)
-                .list();
+                        WHERE kind IN (:kinds) AND mode <> 'off' ORDER BY kind FOR UPDATE""").param("kinds", kinds).query(MAPPER).list();
         Map<String, Fault> taken = new LinkedHashMap<>();
         for (Fault fault : on) {
             taken.put(fault.kind(), fault);

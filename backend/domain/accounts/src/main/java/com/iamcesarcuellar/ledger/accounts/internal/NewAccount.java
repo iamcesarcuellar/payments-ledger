@@ -8,6 +8,15 @@ import com.iamcesarcuellar.ledger.accounts.BalanceConstraint;
 import java.util.UUID;
 
 /** An account about to be written. Every account starts active. */
-record NewAccount(UUID id, UUID organizationId, String code, String name, AccountType type, AccountKind kind,
-        String currency, UUID parentId, BalanceConstraint balanceConstraint, AccountOrigin origin, AccountPurpose purpose) {
-}
+record NewAccount(
+        UUID id,
+        UUID organizationId,
+        String code,
+        String name,
+        AccountType type,
+        AccountKind kind,
+        String currency,
+        UUID parentId,
+        BalanceConstraint balanceConstraint,
+        AccountOrigin origin,
+        AccountPurpose purpose) {}

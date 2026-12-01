@@ -85,7 +85,9 @@ function Seals({ organization }: { organization: Organization }) {
         {sealNow.isError && <ErrorState of={sealNow} />}
         {sealed !== null && (
           <Alert tone="success">
-            {sealed.created.length === 0 ? t('seals.nothingToSeal') : t('seals.sealedNow', { count: sealed.created.length })}
+            {sealed.created.length === 0
+              ? t('seals.nothingToSeal')
+              : t('seals.sealedNow', { count: sealed.created.length })}
           </Alert>
         )}
         {verify.isError && <ErrorState of={verify} />}
@@ -116,7 +118,10 @@ function Seals({ organization }: { organization: Organization }) {
                       ? t('seals.status.noSeal')
                       : t('seals.status.lastNumber', {
                           number: status.data.lastNumber,
-                          date: status.data.lastSealedAt === null ? '' : formatDateTime(status.data.lastSealedAt, i18n.language),
+                          date:
+                            status.data.lastSealedAt === null
+                              ? ''
+                              : formatDateTime(status.data.lastSealedAt, i18n.language),
                         })}
                   </dd>
                 </div>
@@ -138,12 +143,24 @@ function Seals({ organization }: { organization: Organization }) {
             <DataTable label={t('seals.status.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('seals.columns.number')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('seals.columns.sealedAt')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('seals.columns.entries')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('seals.columns.lines')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('seals.columns.totals')}</th>
-                  <th scope="col" className="py-2 pr-6 font-medium">{t('seals.columns.fingerprint')}</th>
+                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                    {t('seals.columns.number')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('seals.columns.sealedAt')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('seals.columns.entries')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('seals.columns.lines')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('seals.columns.totals')}
+                  </th>
+                  <th scope="col" className="py-2 pr-6 font-medium">
+                    {t('seals.columns.fingerprint')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -151,11 +168,19 @@ function Seals({ organization }: { organization: Organization }) {
                   <tr key={seal.number} className="align-top">
                     <td className="py-2.5 pr-4 pl-6 font-medium tabular-nums">{seal.number}</td>
                     <td className="py-2.5 pr-4 text-neutral-600">
-                      <div className="whitespace-nowrap"><DateTime value={seal.sealedAt} /></div>
-                      <div className="text-xs text-neutral-500">{actorName(t, members.data?.items, seal.sealedBy, tokens.data?.items)}</div>
+                      <div className="whitespace-nowrap">
+                        <DateTime value={seal.sealedAt} />
+                      </div>
+                      <div className="text-xs text-neutral-500">
+                        {actorName(t, members.data?.items, seal.sealedBy, tokens.data?.items)}
+                      </div>
                     </td>
                     <td className="py-2.5 pr-4 text-right tabular-nums">
-                      <Link to={`/entries/${seal.firstEntryId}`} className="text-accent-700 hover:underline" title={t('seals.firstEntry')}>
+                      <Link
+                        to={`/entries/${seal.firstEntryId}`}
+                        className="text-accent-700 hover:underline"
+                        title={t('seals.firstEntry')}
+                      >
                         {seal.entryCount}
                       </Link>
                     </td>
@@ -175,7 +200,12 @@ function Seals({ organization }: { organization: Organization }) {
               </tbody>
             </DataTable>
             <div className="border-t border-neutral-200 px-6 py-3">
-              <LoadMore hasNextPage={seals.hasNextPage} isFetchingNextPage={seals.isFetchingNextPage} fetchNextPage={seals.fetchNextPage} shown={items.length} />
+              <LoadMore
+                hasNextPage={seals.hasNextPage}
+                isFetchingNextPage={seals.isFetchingNextPage}
+                fetchNextPage={seals.fetchNextPage}
+                shown={items.length}
+              />
             </div>
           </Card>
         )}
@@ -194,7 +224,9 @@ function VerificationResult({ verification }: { verification: SealVerification }
           ? t('seals.verification.intact', { seals: verification.seals, entries: verification.entries })
           : t('seals.verification.broken', { number: verification.firstMismatch?.sealNumber ?? 0 })}
       </p>
-      <p className="mt-1 text-xs">{t('seals.verification.at', { date: formatDateTime(verification.verifiedAt, i18n.language) })}</p>
+      <p className="mt-1 text-xs">
+        {t('seals.verification.at', { date: formatDateTime(verification.verifiedAt, i18n.language) })}
+      </p>
       {verification.mismatches.length > 0 && (
         <ul className="mt-2 list-disc pl-5">
           {verification.mismatches.map((mismatch, index) => (

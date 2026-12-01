@@ -67,8 +67,18 @@ function DetailsCard({ organization }: { organization: Organization }) {
           >
             <Field label={t('organization.name')} htmlFor="organizationName">
               <div className="flex gap-3">
-                <Input id="organizationName" required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
-                <Button type="submit" variant="secondary" disabled={rename.isPending || name.trim() === organization.name}>
+                <Input
+                  id="organizationName"
+                  required
+                  maxLength={120}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  disabled={rename.isPending || name.trim() === organization.name}
+                >
                   {rename.isPending ? t('organization.saving') : t('organization.save')}
                 </Button>
               </div>
@@ -104,7 +114,11 @@ function MembersCard({ organization }: { organization: Organization }) {
 
   const changeRole = useMutation({
     mutationFn: ({ userId, role }: { userId: string; role: Role }) =>
-      api<Member>(`/organization/members/${userId}`, { method: 'PATCH', body: { role }, organizationId: organization.id }),
+      api<Member>(`/organization/members/${userId}`, {
+        method: 'PATCH',
+        body: { role },
+        organizationId: organization.id,
+      }),
     onSettled: refresh,
   })
   const remove = useMutation({
@@ -151,7 +165,9 @@ function MembersCard({ organization }: { organization: Organization }) {
                       <td className="py-3 pr-4">
                         <div className="font-medium text-neutral-900">
                           {member.displayName}
-                          {isMe && <span className="ml-2 text-xs font-normal text-neutral-500">({t('organization.you')})</span>}
+                          {isMe && (
+                            <span className="ml-2 text-xs font-normal text-neutral-500">({t('organization.you')})</span>
+                          )}
                         </div>
                         <div className="text-xs text-neutral-500">{member.email}</div>
                       </td>
@@ -162,7 +178,9 @@ function MembersCard({ organization }: { organization: Organization }) {
                             className="w-36"
                             value={member.role}
                             disabled={changeRole.isPending}
-                            onChange={(event) => changeRole.mutate({ userId: member.userId, role: event.target.value as Role })}
+                            onChange={(event) =>
+                              changeRole.mutate({ userId: member.userId, role: event.target.value as Role })
+                            }
                           >
                             {assignableRoles.map((role) => (
                               <option key={role} value={role}>
@@ -174,7 +192,9 @@ function MembersCard({ organization }: { organization: Organization }) {
                           <RoleBadge role={member.role} />
                         )}
                       </td>
-                      <td className="py-3 pr-4 text-neutral-600"><DateTime value={member.joinedAt} date /></td>
+                      <td className="py-3 pr-4 text-neutral-600">
+                        <DateTime value={member.joinedAt} date />
+                      </td>
                       {canManage && (
                         <td className="py-3 text-right">
                           {editable && (
@@ -183,10 +203,14 @@ function MembersCard({ organization }: { organization: Organization }) {
                               size="sm"
                               disabled={remove.isPending}
                               onClick={async () => {
-                                if (await confirm(t('organization.removeConfirm', {
-                                  name: member.displayName,
-                                  organization: organization.name,
-                                }))) {
+                                if (
+                                  await confirm(
+                                    t('organization.removeConfirm', {
+                                      name: member.displayName,
+                                      organization: organization.name,
+                                    }),
+                                  )
+                                ) {
                                   remove.mutate(member.userId)
                                 }
                               }}
@@ -253,7 +277,14 @@ function AddMemberForm({
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-1">
           <Field label={t('auth.fields.email')} htmlFor="memberEmail">
-            <Input id="memberEmail" type="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
+            <Input
+              id="memberEmail"
+              type="email"
+              required
+              maxLength={254}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
           </Field>
         </div>
         <div className="w-40">

@@ -32,7 +32,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const ask = useCallback<Ask>(
     (confirmation) => {
       returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-      setCurrent(typeof confirmation === 'string' ? { title: confirmation, confirmLabel: t('confirm.ok') } : confirmation)
+      setCurrent(
+        typeof confirmation === 'string' ? { title: confirmation, confirmLabel: t('confirm.ok') } : confirmation,
+      )
       return new Promise<boolean>((resolve) => {
         resolver.current = resolve
       })
@@ -73,7 +75,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         {current !== null && (
           <div className="flex flex-col gap-4 p-6">
             <div className="flex items-start gap-3">
-              {current.tone === 'danger' && <AlertTriangle className="mt-0.5 size-5 shrink-0 text-red-700" aria-hidden />}
+              {current.tone === 'danger' && (
+                <AlertTriangle className="mt-0.5 size-5 shrink-0 text-red-700" aria-hidden />
+              )}
               <div className="min-w-0">
                 <h2 id="confirm-title" className="text-base font-semibold">
                   {current.title}

@@ -22,9 +22,19 @@ public class PayoutEvents {
      * The body of the seven events of a payout, version 1. {@code entryId} is the entry of this step, when the step moves
      * money; {@code reason} the bank's, on a rejection or a return; {@code creditedTo} where the money went back.
      */
-    public record PayoutChanged(UUID payoutId, UUID walletId, UUID accountId, UUID destinationId, String status, long amount,
-            String currency, UUID batchId, Integer batchPosition, String reason, String creditedTo, UUID entryId) {
-    }
+    public record PayoutChanged(
+            UUID payoutId,
+            UUID walletId,
+            UUID accountId,
+            UUID destinationId,
+            String status,
+            long amount,
+            String currency,
+            UUID batchId,
+            Integer batchPosition,
+            String reason,
+            String creditedTo,
+            UUID entryId) {}
 
     private final Outbox outbox;
 
@@ -33,8 +43,14 @@ public class PayoutEvents {
     }
 
     /** The payout as it is after this step. */
-    void changed(Payout payout, PayoutStatus status, UUID batchId, Integer batchPosition, BankReason reason,
-            CreditedTo creditedTo, UUID entryId) {
+    void changed(
+            Payout payout,
+            PayoutStatus status,
+            UUID batchId,
+            Integer batchPosition,
+            BankReason reason,
+            CreditedTo creditedTo,
+            UUID entryId) {
         EventType type = switch (status) {
             case REQUESTED -> EventCatalog.PAYOUT_REQUESTED;
             case CANCELLED -> EventCatalog.PAYOUT_CANCELLED;
@@ -44,8 +60,22 @@ public class PayoutEvents {
             case REJECTED -> EventCatalog.PAYOUT_REJECTED;
             case RETURNED -> EventCatalog.PAYOUT_RETURNED;
         };
-        outbox.append(type, payout.organizationId(), payout.accountId(), new PayoutChanged(payout.id(), payout.walletId(),
-                payout.accountId(), payout.destinationId(), status.code(), payout.amount(), payout.currency(), batchId,
-                batchPosition, reason == null ? null : reason.code(), creditedTo == null ? null : creditedTo.code(), entryId));
+        outbox.append(
+                type,
+                payout.organizationId(),
+                payout.accountId(),
+                new PayoutChanged(
+                        payout.id(),
+                        payout.walletId(),
+                        payout.accountId(),
+                        payout.destinationId(),
+                        status.code(),
+                        payout.amount(),
+                        payout.currency(),
+                        batchId,
+                        batchPosition,
+                        reason == null ? null : reason.code(),
+                        creditedTo == null ? null : creditedTo.code(),
+                        entryId));
     }
 }

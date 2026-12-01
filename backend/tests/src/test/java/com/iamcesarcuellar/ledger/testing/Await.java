@@ -14,8 +14,7 @@ public final class Await {
 
     private static final long PAUSE_NANOS = Duration.ofMillis(10).toNanos();
 
-    private Await() {
-    }
+    private Await() {}
 
     public static void until(String what, Duration limit, BooleanSupplier condition) {
         until(what, limit, pause(), condition);

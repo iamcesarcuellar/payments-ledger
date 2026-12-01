@@ -4,7 +4,13 @@ import { Link } from 'react-router'
 import { DateTime } from '@/components/date-time'
 import { EntryKindBadge } from '@/components/entry-kind-badge'
 import { Money } from '@/components/money'
-import { CsvDownloadButton, isValidPeriod, PeriodPicker, ReportChecks, thisMonthPeriod } from '@/components/report-parts'
+import {
+  CsvDownloadButton,
+  isValidPeriod,
+  PeriodPicker,
+  ReportChecks,
+  thisMonthPeriod,
+} from '@/components/report-parts'
 import { StatementT } from '@/components/t-account'
 import { Alert } from '@/components/ui/alert'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -43,7 +49,9 @@ export function AccountStatementCard({
   const money = (amount: number, className?: string) => (
     <Money organizationId={organization.id} amount={amount} currency={currency} className={className} />
   )
-  const query = valid ? reportQuery(period, 'walletId' in subject ? { walletId: subject.walletId } : { accountId: subject.accountId }) : ''
+  const query = valid
+    ? reportQuery(period, 'walletId' in subject ? { walletId: subject.walletId } : { accountId: subject.accountId })
+    : ''
 
   return (
     <Card>
@@ -97,10 +105,19 @@ export function AccountStatementCard({
                   key={option}
                   className={cn(
                     'cursor-pointer rounded-md border px-3 py-1.5 text-sm focus-within:outline-2 focus-within:outline-accent-600',
-                    option === view ? 'border-accent-600 bg-accent-50 font-medium text-accent-700' : 'border-neutral-300 bg-white',
+                    option === view
+                      ? 'border-accent-600 bg-accent-50 font-medium text-accent-700'
+                      : 'border-neutral-300 bg-white',
                   )}
                 >
-                  <input type="radio" name="statement-view" value={option} checked={option === view} onChange={() => setView(option)} className="sr-only" />
+                  <input
+                    type="radio"
+                    name="statement-view"
+                    value={option}
+                    checked={option === view}
+                    onChange={() => setView(option)}
+                    className="sr-only"
+                  />
                   {t(`statement.views.${option}`)}
                 </label>
               ))}
@@ -125,11 +142,21 @@ export function AccountStatementCard({
         <DataTable label={t('statement.title')}>
           <thead className="border-y border-neutral-200 text-xs text-neutral-600">
             <tr>
-              <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('statement.columns.recordedAt')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('statement.columns.entry')}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">{t('statement.columns.debit')}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">{t('statement.columns.credit')}</th>
-              <th scope="col" className="py-2 pr-6 text-right font-medium">{t('statement.columns.balanceAfter')}</th>
+              <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                {t('statement.columns.recordedAt')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('statement.columns.entry')}
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                {t('statement.columns.debit')}
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                {t('statement.columns.credit')}
+              </th>
+              <th scope="col" className="py-2 pr-6 text-right font-medium">
+                {t('statement.columns.balanceAfter')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
@@ -179,7 +206,9 @@ function Coverage({ coverage }: { coverage: StatementCoverage }) {
   }
   return (
     <Alert tone="warning">
-      {t(`statement.coverage.${coverage.reason ?? 'projection_behind'}`, { date: formatDateTime(coverage.upToDate, i18n.language) })}
+      {t(`statement.coverage.${coverage.reason ?? 'projection_behind'}`, {
+        date: formatDateTime(coverage.upToDate, i18n.language),
+      })}
     </Alert>
   )
 }

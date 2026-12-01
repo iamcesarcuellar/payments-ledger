@@ -10,19 +10,24 @@ public final class ReportProblems {
     public static final String PERIOD_TOO_LONG = "report-period-too-long";
     public static final String TOO_MANY_ROWS = "report-too-many-rows";
 
-    private ReportProblems() {
-    }
+    private ReportProblems() {}
 
     public static ApiProblem periodTooLong(Duration maxPeriod) {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, PERIOD_TOO_LONG, "Period too long",
-                "A report covers at most " + maxPeriod.toDays() + " days; ask for a shorter period.")
+        return new ApiProblem(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        PERIOD_TOO_LONG,
+                        "Period too long",
+                        "A report covers at most " + maxPeriod.toDays() + " days; ask for a shorter period.")
                 .with("maxDays", maxPeriod.toDays());
     }
 
     public static ApiProblem tooManyRows(String report, long rows, int maxRows) {
-        return new ApiProblem(HttpStatus.UNPROCESSABLE_CONTENT, TOO_MANY_ROWS, "Too many rows",
-                "This " + report + " would carry " + rows + " rows and one answer carries at most " + maxRows
-                        + "; ask for a shorter period.")
+        return new ApiProblem(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        TOO_MANY_ROWS,
+                        "Too many rows",
+                        "This " + report + " would carry " + rows + " rows and one answer carries at most " + maxRows
+                                + "; ask for a shorter period.")
                 .with("rows", rows)
                 .with("maxRows", maxRows);
     }

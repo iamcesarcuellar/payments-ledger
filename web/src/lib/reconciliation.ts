@@ -56,7 +56,9 @@ export function durationText(t: TFunction, millis: number): string {
 
 /** A file's name as the panel lists it: its number and its settlement date. */
 export function fileName(t: TFunction, sequence: number | null): string {
-  return sequence === null ? t('reconciliation.files.unnumbered') : t('reconciliation.files.number', { number: sequence })
+  return sequence === null
+    ? t('reconciliation.files.unnumbered')
+    : t('reconciliation.files.number', { number: sequence })
 }
 
 /** A day of the rail (YYYY-MM-DD) as a date the formatter reads in any time zone: noon of that day in UTC. */

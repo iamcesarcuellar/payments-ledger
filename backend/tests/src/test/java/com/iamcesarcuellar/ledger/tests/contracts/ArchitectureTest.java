@@ -35,8 +35,8 @@ import org.junit.jupiter.api.Test;
 class ArchitectureTest {
 
     private static final String ROOT = "com.iamcesarcuellar.ledger.";
-    private static final List<String> MODULES = List.of("identity", "accounts", "ledger", "payments", "payouts", "pricing",
-            "reconciliation", "webhooks");
+    private static final List<String> MODULES =
+            List.of("identity", "accounts", "ledger", "payments", "payouts", "pricing", "reconciliation", "webhooks");
     private static final List<String> SERVICES = List.of("api", "worker", "simulator");
 
     /**
@@ -46,8 +46,11 @@ class ArchitectureTest {
      */
     private static final Map<String, Set<String>> SEAMS = Map.of(
             "payouts", Set.of(ROOT + "payments.rail.simulator.RailSignatures", ROOT + "payments.rail.simulator.Xml"),
-            "reconciliation", Set.of(ROOT + "payments.rail.simulator.RailSignatures", ROOT + "payments.rail.simulator.Xml",
-                    ROOT + "payments.rail.simulator.RailProperties"));
+            "reconciliation",
+                    Set.of(
+                            ROOT + "payments.rail.simulator.RailSignatures",
+                            ROOT + "payments.rail.simulator.Xml",
+                            ROOT + "payments.rail.simulator.RailProperties"));
 
     private static final JavaClasses CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -70,7 +73,8 @@ class ArchitectureTest {
                 }
                 String published = ROOT + other;
                 String topLevel = target.getName().contains("$")
-                        ? target.getName().substring(0, target.getName().indexOf('$')) : target.getName();
+                        ? target.getName().substring(0, target.getName().indexOf('$'))
+                        : target.getName();
                 boolean allowed = target.getPackageName().equals(published)
                         || target.getPackageName().equals(published + ".events")
                         || SEAMS.getOrDefault(module, Set.of()).contains(topLevel);
@@ -79,7 +83,9 @@ class ArchitectureTest {
                 }
             }
         }
-        assertThat(new TreeSet<>(crossings)).as("uses of what another module keeps for itself").isEmpty();
+        assertThat(new TreeSet<>(crossings))
+                .as("uses of what another module keeps for itself")
+                .isEmpty();
     }
 
     @Test
@@ -91,11 +97,13 @@ class ArchitectureTest {
                 continue;
             }
             for (Dependency dependency : type.getDirectDependenciesFromSelf()) {
-                String target = dependency.getTargetClass().getBaseComponentType().getPackageName();
-                boolean service = SERVICES.stream().anyMatch(name -> target.equals(ROOT + name)
-                        || target.startsWith(ROOT + name + "."));
+                String target =
+                        dependency.getTargetClass().getBaseComponentType().getPackageName();
+                boolean service = SERVICES.stream()
+                        .anyMatch(name -> target.equals(ROOT + name) || target.startsWith(ROOT + name + "."));
                 if (service || common && moduleOf(target) != null) {
-                    wrong.add(type.getName() + " → " + dependency.getTargetClass().getName());
+                    wrong.add(
+                            type.getName() + " → " + dependency.getTargetClass().getName());
                 }
             }
         }
@@ -112,15 +120,19 @@ class ArchitectureTest {
             for (JavaMethod method : type.getMethods()) {
                 for (JavaParameter parameter : method.getParameters()) {
                     boolean body = parameter.isAnnotatedWith("org.springframework.web.bind.annotation.RequestBody");
-                    boolean constraint = parameter.getAnnotations().stream().anyMatch(annotation -> annotation.getRawType()
-                            .getPackageName().equals("jakarta.validation.constraints"));
+                    boolean constraint = parameter.getAnnotations().stream()
+                            .anyMatch(annotation ->
+                                    annotation.getRawType().getPackageName().equals("jakarta.validation.constraints"));
                     if (constraint && !body) {
-                        constrained.add(type.getSimpleName() + "." + method.getName() + " parameter " + parameter.getIndex());
+                        constrained.add(
+                                type.getSimpleName() + "." + method.getName() + " parameter " + parameter.getIndex());
                     }
                 }
             }
         }
-        assertThat(constrained).as("parameters whose constraints would raise an unmapped method-validation error").isEmpty();
+        assertThat(constrained)
+                .as("parameters whose constraints would raise an unmapped method-validation error")
+                .isEmpty();
     }
 
     /**
@@ -132,21 +144,28 @@ class ArchitectureTest {
     void eachModulesSqlNamesItsOwnSchema() throws IOException {
         Path sources = Path.of(System.getProperty("ledger.tests.sources", "/workspace"));
         Map<String, Set<String>> owned = Map.ofEntries(
-                Map.entry("common", Set.of("common")), Map.entry("domain/identity", Set.of("identity")),
-                Map.entry("domain/accounts", Set.of("accounts")), Map.entry("domain/ledger", Set.of("ledger")),
-                Map.entry("domain/payments", Set.of("payments")), Map.entry("domain/payouts", Set.of("payouts")),
-                Map.entry("domain/pricing", Set.of("pricing")), Map.entry("domain/reconciliation", Set.of("reconciliation")),
+                Map.entry("common", Set.of("common")),
+                Map.entry("domain/identity", Set.of("identity")),
+                Map.entry("domain/accounts", Set.of("accounts")),
+                Map.entry("domain/ledger", Set.of("ledger")),
+                Map.entry("domain/payments", Set.of("payments")),
+                Map.entry("domain/payouts", Set.of("payouts")),
+                Map.entry("domain/pricing", Set.of("pricing")),
+                Map.entry("domain/reconciliation", Set.of("reconciliation")),
                 Map.entry("domain/webhooks", Set.of("webhooks")),
                 Map.entry("services/rail-simulator", Set.of("rail", "bank", "receiver")));
-        Set<String> backfills = Set.of("V002__accounts.sql:SELECT id, 0, created_at, now() FROM identity.organizations;",
+        Set<String> backfills = Set.of(
+                "V002__accounts.sql:SELECT id, 0, created_at, now() FROM identity.organizations;",
                 "V003__ledger.sql:FROM accounts.accounts WHERE kind = 'posting';");
-        Pattern named = Pattern.compile("\\b(FROM|JOIN|INTO|UPDATE|TABLE|ON)\\s+(identity|accounts|ledger|payments|payouts"
-                + "|pricing|reconciliation|webhooks|common|rail|bank|receiver)\\.[a-z_]+");
+        Pattern named =
+                Pattern.compile("\\b(FROM|JOIN|INTO|UPDATE|TABLE|ON)\\s+(identity|accounts|ledger|payments|payouts"
+                        + "|pricing|reconciliation|webhooks|common|rail|bank|receiver)\\.[a-z_]+");
         List<String> foreign = new ArrayList<>();
         for (Map.Entry<String, Set<String>> module : owned.entrySet()) {
             Path main = sources.resolve(module.getKey()).resolve("src/main");
             try (Stream<Path> files = Files.walk(main)) {
-                for (Path file : files.filter(path -> path.toString().endsWith(".java") || path.toString().endsWith(".sql"))
+                for (Path file : files.filter(path -> path.toString().endsWith(".java")
+                                || path.toString().endsWith(".sql"))
                         .toList()) {
                     List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
                     for (String line : lines) {

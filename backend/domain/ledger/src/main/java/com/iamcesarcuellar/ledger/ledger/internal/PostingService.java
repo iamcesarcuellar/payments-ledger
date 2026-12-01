@@ -71,8 +71,7 @@ public class PostingService implements Ledger {
     }
 
     /** What a capture releases, in the same move of the held account's balance as the line that takes the capture out of it. */
-    record HeldRelease(UUID accountId, long amount) {
-    }
+    record HeldRelease(UUID accountId, long amount) {}
 
     /** The lines of a manual entry or a reversal: #/lines/1/amount. */
     private static final LinePointers ENTRY_LINES = new LinePointers() {
@@ -95,8 +94,14 @@ public class PostingService implements Ledger {
     private final ObservationRegistry observations;
     private final Clock clock;
 
-    public PostingService(EntryRepository entries, BalanceRepository balances, AccountDirectory directory,
-            LedgerMetrics metrics, LedgerEvents events, ObservationRegistry observations, Clock clock) {
+    public PostingService(
+            EntryRepository entries,
+            BalanceRepository balances,
+            AccountDirectory directory,
+            LedgerMetrics metrics,
+            LedgerEvents events,
+            ObservationRegistry observations,
+            Clock clock) {
         this.entries = entries;
         this.balances = balances;
         this.directory = directory;
@@ -116,7 +121,9 @@ public class PostingService implements Ledger {
         String originType = entry.origin() == null ? null : entry.origin().type();
         if (!java.util.Objects.equals(entry.kind().originType(), originType)) {
             throw new IllegalArgumentException("Entries of kind " + entry.kind().code() + " come from "
-                    + (entry.kind().originType() == null ? "no operation" : "an origin of type " + entry.kind().originType()));
+                    + (entry.kind().originType() == null
+                            ? "no operation"
+                            : "an origin of type " + entry.kind().originType()));
         }
         return observed(entry.kind(), () -> post(entry, null, null, ENTRY_LINES, null));
     }
@@ -137,8 +144,12 @@ public class PostingService implements Ledger {
                     .toList();
             String text = description == null || description.isBlank() ? original.description() : description;
             try {
-                return post(new NewEntry(organizationId, EntryKind.REVERSAL, text, recordedBy, null, mirrored), original.id(),
-                        null, ENTRY_LINES, null);
+                return post(
+                        new NewEntry(organizationId, EntryKind.REVERSAL, text, recordedBy, null, mirrored),
+                        original.id(),
+                        null,
+                        ENTRY_LINES,
+                        null);
             } catch (DuplicateKeyException reversedAtTheSameTime) {
                 throw LedgerProblems.entryAlreadyReversed(null);
             }
@@ -161,11 +172,12 @@ public class PostingService implements Ledger {
     private Entry observed(EntryKind kind, Supplier<Entry> recording) {
         try {
             return Observation.createNotStarted("ledger.entries.record", observations)
-                    .contextualName(switch (kind) {
-                        case REVERSAL -> "reverse entry";
-                        case HOLD_CAPTURE -> "record capture entry";
-                        default -> "record entry";
-                    })
+                    .contextualName(
+                            switch (kind) {
+                                case REVERSAL -> "reverse entry";
+                                case HOLD_CAPTURE -> "record capture entry";
+                                default -> "record entry";
+                            })
                     .lowCardinalityKeyValue("entry.kind", kind.code())
                     .observe(recording);
         } catch (ApiProblem refused) {
@@ -220,8 +232,16 @@ public class PostingService implements Ledger {
         inPlace.forEach((accountId, move) -> moveInPlace(accounts.get(accountId), move, recordedAt));
 
         UUID entryId = Ids.newId(recordedAt);
-        entries.insertEntry(entryId, organizationId, request.kind(), description, lines.size(), recordedAt,
-                request.recordedBy(), request.origin(), reverses);
+        entries.insertEntry(
+                entryId,
+                organizationId,
+                request.kind(),
+                description,
+                lines.size(),
+                recordedAt,
+                request.recordedBy(),
+                request.origin(),
+                reverses);
         entries.insertLines(entryId, organizationId, lines.size(), numbered);
         try {
             entries.insertDeltas(entryId, deltas, recordedAt);
@@ -234,10 +254,25 @@ public class PostingService implements Ledger {
         }
         metrics.recorded(request.kind(), lines.size());
 
-        List<Line> recorded = numbered.stream().map(item -> new Line(item.number(), item.line().accountId(),
-                item.line().side(), item.line().amount(), item.line().currency())).toList();
-        Entry entry = new Entry(entryId, organizationId, request.kind(), description, recordedAt, request.recordedBy(),
-                request.origin(), reverses, null, recorded);
+        List<Line> recorded = numbered.stream()
+                .map(item -> new Line(
+                        item.number(),
+                        item.line().accountId(),
+                        item.line().side(),
+                        item.line().amount(),
+                        item.line().currency()))
+                .toList();
+        Entry entry = new Entry(
+                entryId,
+                organizationId,
+                request.kind(),
+                description,
+                recordedAt,
+                request.recordedBy(),
+                request.origin(),
+                reverses,
+                null,
+                recorded);
         // One event per line, in this transaction and after the locks of the balances (ADR 71, 74).
         events.movements(entry);
         return entry;
@@ -265,7 +300,9 @@ public class PostingService implements Ledger {
     private static String description(String description) {
         String text = description == null ? "" : description.strip();
         if (text.isEmpty() || text.length() > Money.MAX_DESCRIPTION_LENGTH) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#/description", "Size",
+            throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                    "#/description",
+                    "Size",
                     "A description has 1 to " + Money.MAX_DESCRIPTION_LENGTH + " characters.")));
         }
         return text;
@@ -283,14 +320,18 @@ public class PostingService implements Ledger {
         for (int index = 0; index < lines.size(); index++) {
             NewLine line = lines.get(index);
             if (line == null || line.accountId() == null || line.side() == null || line.currency() == null) {
-                throw CommonProblems.invalidRequest(List.of(new InvalidField(pointers.field(index, null), "NotNull",
+                throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                        pointers.field(index, null),
+                        "NotNull",
                         "A line names its account, side, amount and currency.")));
             }
             if (line.amount() < 1 || line.amount() > Money.MAX_AMOUNT) {
                 throw LedgerProblems.amountOutOfRange(pointers.field(index, "amount"));
             }
             if (!CURRENCY.matcher(line.currency()).matches()) {
-                throw CommonProblems.invalidRequest(List.of(new InvalidField(pointers.field(index, "currency"), "Pattern",
+                throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                        pointers.field(index, "currency"),
+                        "Pattern",
                         "A currency is a three-letter ISO 4217 code, such as COP.")));
             }
             long[] sides = totals.computeIfAbsent(line.currency(), currency -> new long[2]);
@@ -325,8 +366,8 @@ public class PostingService implements Ledger {
                 throw LedgerProblems.accountClosed(pointer, account.id(), account.code());
             }
             if (!account.currency().equals(line.currency())) {
-                throw LedgerProblems.currencyMismatch(pointers.field(index, "currency"), account.id(), line.currency(),
-                        account.currency());
+                throw LedgerProblems.currencyMismatch(
+                        pointers.field(index, "currency"), account.id(), line.currency(), account.currency());
             }
         }
     }

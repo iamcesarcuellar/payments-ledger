@@ -12,6 +12,8 @@ public record CheckContext(Instant now, int exampleLimit, Instant eventHorizon) 
 
     /** At most {@link #exampleLimit()} of these identifiers. */
     public List<String> examples(List<String> identifiers) {
-        return identifiers.size() <= exampleLimit ? List.copyOf(identifiers) : List.copyOf(identifiers.subList(0, exampleLimit));
+        return identifiers.size() <= exampleLimit
+                ? List.copyOf(identifiers)
+                : List.copyOf(identifiers.subList(0, exampleLimit));
     }
 }

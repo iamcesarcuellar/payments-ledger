@@ -30,16 +30,23 @@ export function ReconciliationProof({ organization }: { organization: Organizati
         {proof.data !== undefined && proof.data.reconciled && proof.data.file !== null && (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              <Figure label={t('reconciliation.proof.ledgerBalance')}>{money(proof.data.ledgerBalance, 'text-lg font-semibold')}</Figure>
+              <Figure label={t('reconciliation.proof.ledgerBalance')}>
+                {money(proof.data.ledgerBalance, 'text-lg font-semibold')}
+              </Figure>
               <Figure label={t('reconciliation.proof.closingBalance', { number: proof.data.file.sequence })}>
                 {money(proof.data.closingBalance, 'text-lg font-semibold')}
               </Figure>
-              <Figure label={t('reconciliation.proof.inTransit')}>{money(proof.data.inTransit, 'text-lg font-semibold')}</Figure>
+              <Figure label={t('reconciliation.proof.inTransit')}>
+                {money(proof.data.inTransit, 'text-lg font-semibold')}
+              </Figure>
               <Figure label={t('reconciliation.proof.openDifferences', { count: proof.data.openDifferences })}>
                 {money(proof.data.openAmount, 'text-lg font-semibold')}
               </Figure>
               <Figure label={t('reconciliation.proof.unexplained')}>
-                {money(proof.data.unexplained, proof.data.holds ? 'text-lg font-semibold' : 'text-lg font-semibold text-red-700')}
+                {money(
+                  proof.data.unexplained,
+                  proof.data.holds ? 'text-lg font-semibold' : 'text-lg font-semibold text-red-700',
+                )}
               </Figure>
             </div>
             <p className="text-sm text-neutral-600">{t('reconciliation.proof.equation')}</p>

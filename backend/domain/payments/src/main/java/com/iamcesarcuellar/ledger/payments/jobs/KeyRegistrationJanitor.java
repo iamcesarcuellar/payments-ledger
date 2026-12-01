@@ -34,8 +34,14 @@ class KeyRegistrationJanitor {
     private final Clock clock;
     private final int batchSize;
 
-    KeyRegistrationJanitor(KeyRepository keys, WalletKeyService service, ParticipantService participants,
-            InstantPaymentRail rail, PaymentsProperties properties, ObservationRegistry observations, Clock clock,
+    KeyRegistrationJanitor(
+            KeyRepository keys,
+            WalletKeyService service,
+            ParticipantService participants,
+            InstantPaymentRail rail,
+            PaymentsProperties properties,
+            ObservationRegistry observations,
+            Clock clock,
             @Value("${ledger.payments.jobs.batch-size:100}") int batchSize) {
         this.keys = keys;
         this.service = service;
@@ -47,7 +53,8 @@ class KeyRegistrationJanitor {
         this.batchSize = batchSize;
     }
 
-    @Scheduled(initialDelayString = "${ledger.payments.jobs.initial-delay:PT10S}",
+    @Scheduled(
+            initialDelayString = "${ledger.payments.jobs.initial-delay:PT10S}",
             fixedDelayString = "${ledger.payments.jobs.key-interval:PT30S}")
     void settleUnfinished() {
         Observation.createNotStarted("ledger.payments.keys.settle", observations)
@@ -58,8 +65,11 @@ class KeyRegistrationJanitor {
                             settle(key);
                         } catch (RuntimeException failed) {
                             // One key at a time (ADR 138): the next run tries it again, and the keys after it go on.
-                            log.error("Key {} of organization {} could not be settled this time: {}", key.id(),
-                                    key.organizationId(), failed.toString());
+                            log.error(
+                                    "Key {} of organization {} could not be settled this time: {}",
+                                    key.id(),
+                                    key.organizationId(),
+                                    failed.toString());
                         }
                     }
                 });

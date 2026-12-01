@@ -33,34 +33,38 @@ public class RailReferenceLookup implements RailReferences {
             return Optional.empty();
         }
         return switch (originType) {
-            case INCOMING_PAYMENT -> jdbc.sql("""
+            case INCOMING_PAYMENT ->
+                jdbc.sql("""
                             SELECT rail_transaction_id FROM payments.incoming_payments
                             WHERE organization_id = :organizationId AND id = :id""")
-                    .param("organizationId", organizationId)
-                    .param("id", originId)
-                    .query(String.class)
-                    .optional();
-            case PAYMENT_RETURN -> identifier(jdbc.sql("""
+                        .param("organizationId", organizationId)
+                        .param("id", originId)
+                        .query(String.class)
+                        .optional();
+            case PAYMENT_RETURN ->
+                identifier(jdbc.sql("""
                             SELECT id FROM payments.payment_returns WHERE organization_id = :organizationId AND id = :id""")
-                    .param("organizationId", organizationId)
-                    .param("id", originId)
-                    .query(UUID.class)
-                    .optional());
-            case PAYMENT_REFUND -> identifier(jdbc.sql("""
+                        .param("organizationId", organizationId)
+                        .param("id", originId)
+                        .query(UUID.class)
+                        .optional());
+            case PAYMENT_REFUND ->
+                identifier(jdbc.sql("""
                             SELECT id FROM payments.payment_refunds WHERE organization_id = :organizationId AND id = :id""")
-                    .param("organizationId", organizationId)
-                    .param("id", originId)
-                    .query(UUID.class)
-                    .optional());
-            case HOLD -> identifier(jdbc.sql("""
+                        .param("organizationId", organizationId)
+                        .param("id", originId)
+                        .query(UUID.class)
+                        .optional());
+            case HOLD ->
+                identifier(jdbc.sql("""
                             SELECT id FROM payments.payment_returns WHERE organization_id = :organizationId AND hold_id = :id
                             UNION ALL
                             SELECT id FROM payments.payment_refunds WHERE organization_id = :organizationId AND hold_id = :id
                             LIMIT 1""")
-                    .param("organizationId", organizationId)
-                    .param("id", originId)
-                    .query(UUID.class)
-                    .optional());
+                        .param("organizationId", organizationId)
+                        .param("id", originId)
+                        .query(UUID.class)
+                        .optional());
             default -> Optional.empty();
         };
     }

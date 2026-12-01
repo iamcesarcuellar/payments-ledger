@@ -18,13 +18,19 @@ class HoldExpiryRepository {
      * An active hold whose expiry has come, locked by this job, with what its event tells: its organization, account,
      * amount and currency, when it was placed and was due, and the operation it comes from (or none).
      */
-    record DueHold(UUID id, UUID organizationId, UUID accountId, long amount, String currency, Instant createdAt,
-            Instant expiresAt, String originType, UUID originId) {
-    }
+    record DueHold(
+            UUID id,
+            UUID organizationId,
+            UUID accountId,
+            long amount,
+            String currency,
+            Instant createdAt,
+            Instant expiresAt,
+            String originType,
+            UUID originId) {}
 
     /** How many holds wait past their expiry (counted up to a cap), and the expiry of the oldest. */
-    record Waiting(long count, Instant oldest) {
-    }
+    record Waiting(long count, Instant oldest) {}
 
     static final int COUNT_CAP = 1_000_000;
 
@@ -49,10 +55,15 @@ class HoldExpiryRepository {
                         FOR UPDATE SKIP LOCKED""")
                 .param("now", timestamp(now))
                 .param("limit", limit)
-                .query((rs, row) -> new DueHold(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
-                        rs.getObject("account_id", UUID.class), rs.getLong("amount"), rs.getString("currency"),
+                .query((rs, row) -> new DueHold(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("organization_id", UUID.class),
+                        rs.getObject("account_id", UUID.class),
+                        rs.getLong("amount"),
+                        rs.getString("currency"),
                         rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-                        rs.getObject("expires_at", OffsetDateTime.class).toInstant(), rs.getString("origin_type"),
+                        rs.getObject("expires_at", OffsetDateTime.class).toInstant(),
+                        rs.getString("origin_type"),
                         rs.getObject("origin_id", UUID.class)))
                 .list();
     }
@@ -61,10 +72,7 @@ class HoldExpiryRepository {
     void lockBalances(Collection<UUID> accountIds) {
         jdbc.sql("""
                         SELECT account_id FROM ledger.balances WHERE account_id IN (:ids)
-                        ORDER BY account_id FOR NO KEY UPDATE""")
-                .param("ids", List.copyOf(accountIds))
-                .query(UUID.class)
-                .list();
+                        ORDER BY account_id FOR NO KEY UPDATE""").param("ids", List.copyOf(accountIds)).query(UUID.class).list();
     }
 
     /** Returns what expiring holds set aside on an account, which is locked. */
@@ -77,7 +85,8 @@ class HoldExpiryRepository {
     }
 
     void markExpired(List<UUID> holdIds, Instant now) {
-        jdbc.sql("UPDATE ledger.holds SET status = 'expired', resolved_at = :now WHERE id IN (:ids) AND status = 'active'")
+        jdbc.sql(
+                        "UPDATE ledger.holds SET status = 'expired', resolved_at = :now WHERE id IN (:ids) AND status = 'active'")
                 .param("ids", holdIds)
                 .param("now", timestamp(now))
                 .update();

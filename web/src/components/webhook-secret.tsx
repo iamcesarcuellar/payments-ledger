@@ -12,7 +12,9 @@ export function WebhookSecretAlert({ secret, rotated }: { secret: string; rotate
     <Alert tone="success">
       <p className="font-medium">{rotated ? t('webhooks.secret.rotated') : t('webhooks.secret.created')}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <code className="rounded border border-emerald-200 bg-white px-2 py-1 font-mono text-xs break-all text-neutral-900">{secret}</code>
+        <code className="rounded border border-emerald-200 bg-white px-2 py-1 font-mono text-xs break-all text-neutral-900">
+          {secret}
+        </code>
         <CopyButton text={secret} label={t('webhooks.secret.copy')} />
       </div>
       {rotated && <p className="mt-2">{t('webhooks.secret.rotatedNote')}</p>}

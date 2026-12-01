@@ -11,7 +11,11 @@ import type { BalanceCheck, NormalSide, Organization, TAccount, TLine } from '@/
  * normal side and whether the lines raise or lower it. Every figure comes from the API as an integer of the currency's
  * minor unit; the panel only formats them, it adds nothing.
  */
-export function TAccountGrid({ organization, accounts, linkEntries = false }: {
+export function TAccountGrid({
+  organization,
+  accounts,
+  linkEntries = false,
+}: {
   organization: Organization
   accounts: TAccount[]
   linkEntries?: boolean
@@ -27,31 +31,55 @@ export function TAccountGrid({ organization, accounts, linkEntries = false }: {
   )
 }
 
-export function TAccountCard({ organization, account, linkEntries }: {
+export function TAccountCard({
+  organization,
+  account,
+  linkEntries,
+}: {
   organization: Organization
   account: TAccount
   linkEntries: boolean
 }) {
   const { t } = useTranslation()
-  const name = account.account.code === null ? account.account.id : `${account.account.code} ${lineAccountName(t, account.account)}`
+  const name =
+    account.account.code === null
+      ? account.account.id
+      : `${account.account.code} ${lineAccountName(t, account.account)}`
   return (
     <TFrame
       title={
-        <Link to={`/accounts/${account.account.id}`} className="font-medium break-words text-accent-700 hover:underline">
+        <Link
+          to={`/accounts/${account.account.id}`}
+          className="font-medium break-words text-accent-700 hover:underline"
+        >
           {name}
         </Link>
       }
       subtitle={
         <>
-          {account.normalSide !== null && <span>{t('tAccount.normalSide', { side: t(`tAccount.sides.${account.normalSide}`) })}</span>}
+          {account.normalSide !== null && (
+            <span>{t('tAccount.normalSide', { side: t(`tAccount.sides.${account.normalSide}`) })}</span>
+          )}
           {account.effect !== null && <Effect effect={account.effect} />}
         </>
       }
       left={account.debits.map((line) => (
-        <TRow key={`${line.entryId}/${String(line.number)}`} organization={organization} line={line} currency={account.currency} link={linkEntries} />
+        <TRow
+          key={`${line.entryId}/${String(line.number)}`}
+          organization={organization}
+          line={line}
+          currency={account.currency}
+          link={linkEntries}
+        />
       ))}
       right={account.credits.map((line) => (
-        <TRow key={`${line.entryId}/${String(line.number)}`} organization={organization} line={line} currency={account.currency} link={linkEntries} />
+        <TRow
+          key={`${line.entryId}/${String(line.number)}`}
+          organization={organization}
+          line={line}
+          currency={account.currency}
+          link={linkEntries}
+        />
       ))}
       leftTotal={<Money organizationId={organization.id} amount={account.totalDebits} currency={account.currency} />}
       rightTotal={<Money organizationId={organization.id} amount={account.totalCredits} currency={account.currency} />}
@@ -133,7 +161,8 @@ export function BalanceChecks({ organization, checks }: { organization: Organiza
           <span className="font-medium">{check.balanced ? t('tAccount.balanced') : t('tAccount.unbalanced')}</span>
           <span className="text-neutral-700">
             {t('tAccount.checkIn', { currency: check.currency })}{' '}
-            <Money organizationId={organization.id} amount={check.debits} currency={check.currency} /> {check.balanced ? '=' : '≠'}{' '}
+            <Money organizationId={organization.id} amount={check.debits} currency={check.currency} />{' '}
+            {check.balanced ? '=' : '≠'}{' '}
             <Money organizationId={organization.id} amount={check.credits} currency={check.currency} />
           </span>
         </li>
@@ -153,7 +182,17 @@ function Effect({ effect }: { effect: 'increase' | 'decrease' | 'none' }) {
   )
 }
 
-function TRow({ organization, line, currency, link }: { organization: Organization; line: TLine; currency: string; link: boolean }) {
+function TRow({
+  organization,
+  line,
+  currency,
+  link,
+}: {
+  organization: Organization
+  line: TLine
+  currency: string
+  link: boolean
+}) {
   const { t } = useTranslation()
   return (
     // In a narrow column the amount goes under its label, still on the right, instead of out of the column.

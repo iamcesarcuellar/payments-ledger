@@ -27,8 +27,7 @@ public class Signatures {
     public static final String SIGNATURE = "Rail-Signature";
 
     /** The three headers of a signed message. */
-    public record Signed(String participant, String timestamp, String signature) {
-    }
+    public record Signed(String participant, String timestamp, String signature) {}
 
     private final byte[] root;
     private final long windowSeconds;
@@ -42,29 +41,63 @@ public class Signatures {
 
     public Signed request(String participant, String method, String path, byte[] body) {
         String second = Long.toString(clock.instant().getEpochSecond());
-        return new Signed(participant, second, sign(participant,
-                lines("rail-v1", participant, second, method, path, sha256(body))));
+        return new Signed(
+                participant,
+                second,
+                sign(participant, lines("rail-v1", participant, second, method, path, sha256(body))));
     }
 
     public Signed answer(String participant, int status, String requestSignature, byte[] body) {
         String second = Long.toString(clock.instant().getEpochSecond());
-        return new Signed(participant, second, sign(participant,
-                lines("rail-v1-response", participant, second, Integer.toString(status), requestSignature, sha256(body))));
+        return new Signed(
+                participant,
+                second,
+                sign(
+                        participant,
+                        lines(
+                                "rail-v1-response",
+                                participant,
+                                second,
+                                Integer.toString(status),
+                                requestSignature,
+                                sha256(body))));
     }
 
     public boolean validRequest(Signed signed, String method, String path, byte[] body) {
-        return recent(signed) && equal(signed.signature(), sign(signed.participant(),
-                lines("rail-v1", signed.participant(), signed.timestamp(), method, path, sha256(body))));
+        return recent(signed)
+                && equal(
+                        signed.signature(),
+                        sign(
+                                signed.participant(),
+                                lines(
+                                        "rail-v1",
+                                        signed.participant(),
+                                        signed.timestamp(),
+                                        method,
+                                        path,
+                                        sha256(body))));
     }
 
     public boolean validAnswer(Signed signed, int status, String requestSignature, byte[] body) {
-        return recent(signed) && equal(signed.signature(), sign(signed.participant(),
-                lines("rail-v1-response", signed.participant(), signed.timestamp(), Integer.toString(status),
-                        requestSignature, sha256(body))));
+        return recent(signed)
+                && equal(
+                        signed.signature(),
+                        sign(
+                                signed.participant(),
+                                lines(
+                                        "rail-v1-response",
+                                        signed.participant(),
+                                        signed.timestamp(),
+                                        Integer.toString(status),
+                                        requestSignature,
+                                        sha256(body))));
     }
 
     private boolean recent(Signed signed) {
-        if (signed == null || signed.participant() == null || signed.timestamp() == null || signed.signature() == null) {
+        if (signed == null
+                || signed.participant() == null
+                || signed.timestamp() == null
+                || signed.signature() == null) {
             return false;
         }
         try {
@@ -80,7 +113,8 @@ public class Signatures {
     }
 
     private static boolean equal(String given, String expected) {
-        return MessageDigest.isEqual(given.getBytes(StandardCharsets.US_ASCII), expected.getBytes(StandardCharsets.US_ASCII));
+        return MessageDigest.isEqual(
+                given.getBytes(StandardCharsets.US_ASCII), expected.getBytes(StandardCharsets.US_ASCII));
     }
 
     private static String lines(String... parts) {
@@ -96,7 +130,8 @@ public class Signatures {
 
     private static String sha256(byte[] body) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(body == null ? new byte[0] : body));
+            return HexFormat.of()
+                    .formatHex(MessageDigest.getInstance("SHA-256").digest(body == null ? new byte[0] : body));
         } catch (GeneralSecurityException impossible) {
             throw new IllegalStateException(impossible);
         }

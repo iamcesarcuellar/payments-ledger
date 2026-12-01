@@ -51,24 +51,34 @@ public class ReportController {
     private static final int MAX_LIMIT = 200;
 
     /** One movement of a statement, with the account's balance on its normal side after it. */
-    public record StatementLineResponse(UUID entryId, int lineNumber, String entryKind, MovementController.OriginResponse origin,
-            UUID reverses, String side, long amount, Instant recordedAt, long balanceAfter) {
-    }
+    public record StatementLineResponse(
+            UUID entryId,
+            int lineNumber,
+            String entryKind,
+            MovementController.OriginResponse origin,
+            UUID reverses,
+            String side,
+            long amount,
+            Instant recordedAt,
+            long balanceAfter) {}
 
     /** One of a report's equalities, with both of its sides: {@code holds} says whether they are equal. */
-    public record CheckResponse(String name, long left, long right, boolean holds) {
-    }
+    public record CheckResponse(String name, long left, long right, boolean holds) {}
 
     /**
      * How far the statement can be trusted. {@code complete} only when the period has ended and the projection holds every
      * line of the account recorded before its end; otherwise {@code reason} (period_not_ended or projection_behind) and
      * {@code upToDate}, until when it holds every line.
      */
-    public record CoverageResponse(boolean complete, String reason, Instant upToDate, Instant checkedAt,
-            String projectionStatus) {
+    public record CoverageResponse(
+            boolean complete, String reason, Instant upToDate, Instant checkedAt, String projectionStatus) {
 
         static CoverageResponse of(Coverage coverage) {
-            return new CoverageResponse(coverage.complete(), coverage.reason(), coverage.upToDate(), coverage.checkedAt(),
+            return new CoverageResponse(
+                    coverage.complete(),
+                    coverage.reason(),
+                    coverage.upToDate(),
+                    coverage.checkedAt(),
                     coverage.projectionStatus());
         }
     }
@@ -77,24 +87,60 @@ public class ReportController {
      * A page of an account's statement: the period's balances and totals, its equality (opening, plus what grows the
      * balance, minus what lowers it, gives the closing), its coverage, and its movements oldest first.
      */
-    public record StatementResponse(UUID accountId, String accountCode, String accountName, UUID walletId, String currency,
-            String normalSide, Instant from, Instant to, long openingBalance, long debits, long credits, long closingBalance,
-            long movements, CheckResponse check, CoverageResponse coverage, List<StatementLineResponse> items,
-            String nextCursor) {
-    }
+    public record StatementResponse(
+            UUID accountId,
+            String accountCode,
+            String accountName,
+            UUID walletId,
+            String currency,
+            String normalSide,
+            Instant from,
+            Instant to,
+            long openingBalance,
+            long debits,
+            long credits,
+            long closingBalance,
+            long movements,
+            CheckResponse check,
+            CoverageResponse coverage,
+            List<StatementLineResponse> items,
+            String nextCursor) {}
 
     /** One row of the trial balance: a posting account, or the subtotal of a group (the five classes at level 0). */
-    public record TrialBalanceRowResponse(UUID accountId, String code, String name, AccountPurpose purpose, AccountType type,
+    public record TrialBalanceRowResponse(
+            UUID accountId,
+            String code,
+            String name,
+            AccountPurpose purpose,
+            AccountType type,
             AccountKind kind,
-            int level, UUID parentId, UUID walletId, String normalSide, long openingBalance, long debits, long credits,
-            long closingBalance, Long ledgerBalance) {
+            int level,
+            UUID parentId,
+            UUID walletId,
+            String normalSide,
+            long openingBalance,
+            long debits,
+            long credits,
+            long closingBalance,
+            Long ledgerBalance) {
 
         static TrialBalanceRowResponse of(Row row) {
-            return new TrialBalanceRowResponse(row.account().id(), row.account().code(), row.account().name(),
+            return new TrialBalanceRowResponse(
+                    row.account().id(),
+                    row.account().code(),
+                    row.account().name(),
                     row.account().purpose(),
-                    row.account().type(), row.account().kind(), row.level(), row.account().parentId(),
-                    row.account().walletId(), row.normalSide().code(), row.openingBalance(), row.debits(), row.credits(),
-                    row.closingBalance(), row.ledgerBalance());
+                    row.account().type(),
+                    row.account().kind(),
+                    row.level(),
+                    row.account().parentId(),
+                    row.account().walletId(),
+                    row.normalSide().code(),
+                    row.openingBalance(),
+                    row.debits(),
+                    row.credits(),
+                    row.closingBalance(),
+                    row.ledgerBalance());
         }
     }
 
@@ -103,18 +149,30 @@ public class ReportController {
      * posting account then carries its {@code ledgerBalance} too. {@code checks} are its equalities with their numbers;
      * {@code balanced} is false when any does not hold, which would be a defect of the product.
      */
-    public record TrialBalanceResponse(String currency, Instant from, Instant to, Instant asOf,
-            List<TrialBalanceRowResponse> rows, long totalDebits, long totalCredits, long openingDebitBalances,
-            long openingCreditBalances, long closingDebitBalances, long closingCreditBalances, List<CheckResponse> checks,
-            boolean balanced) {
-    }
+    public record TrialBalanceResponse(
+            String currency,
+            Instant from,
+            Instant to,
+            Instant asOf,
+            List<TrialBalanceRowResponse> rows,
+            long totalDebits,
+            long totalCredits,
+            long openingDebitBalances,
+            long openingCreditBalances,
+            long closingDebitBalances,
+            long closingCreditBalances,
+            List<CheckResponse> checks,
+            boolean balanced) {}
 
     private final StatementQueries statements;
     private final TrialBalanceService trialBalances;
     private final ReportMetrics metrics;
     private final ObservationRegistry observations;
 
-    public ReportController(StatementQueries statements, TrialBalanceService trialBalances, ReportMetrics metrics,
+    public ReportController(
+            StatementQueries statements,
+            TrialBalanceService trialBalances,
+            ReportMetrics metrics,
             ObservationRegistry observations) {
         this.statements = statements;
         this.trialBalances = trialBalances;
@@ -125,9 +183,13 @@ public class ReportController {
     /** A statement page: {@code accountId} or {@code walletId}, {@code from}, and {@code to} (now when absent). */
     @GetMapping("/statement")
     @RequiresPermission(Permission.REPORTS_VIEW)
-    public StatementResponse statement(ActiveOrganization active, @RequestParam(required = false) UUID accountId,
-            @RequestParam(required = false) UUID walletId, @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to, @RequestParam(required = false) String cursor,
+    public StatementResponse statement(
+            ActiveOrganization active,
+            @RequestParam(required = false) UUID accountId,
+            @RequestParam(required = false) UUID walletId,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "100") int limit) {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw CommonProblems.invalidParameter("limit", "The limit must be between 1 and " + MAX_LIMIT + ".");
@@ -136,33 +198,69 @@ public class ReportController {
         Movement after = cursor == null || cursor.isBlank() ? null : decode(cursor);
         StatementPage page;
         try {
-            page = observe("statement", "json", () -> statements.page(active, accountId, walletId, instant("from", from),
-                    instant("to", to), after == null ? null : after.entryId(), after == null ? null : after.lineNumber(),
-                    limit));
+            page = observe(
+                    "statement",
+                    "json",
+                    () -> statements.page(
+                            active,
+                            accountId,
+                            walletId,
+                            instant("from", from),
+                            instant("to", to),
+                            after == null ? null : after.entryId(),
+                            after == null ? null : after.lineNumber(),
+                            limit));
         } catch (ApiProblem refused) {
             metrics.refused("statement", "json", refused.slug());
             throw refused;
         }
         StatementAccount account = page.account();
         String normal = account.account().type().normalSide().code();
-        long grows = "debit".equals(normal) ? page.summary().debits() : page.summary().credits();
-        long lowers = "debit".equals(normal) ? page.summary().credits() : page.summary().debits();
+        long grows = "debit".equals(normal)
+                ? page.summary().debits()
+                : page.summary().credits();
+        long lowers = "debit".equals(normal)
+                ? page.summary().credits()
+                : page.summary().debits();
         long expected = page.summary().openingBalance() + grows - lowers;
-        StatementResponse response = new StatementResponse(account.account().id(), account.account().code(),
-                account.account().name(), account.walletId(), account.account().currency(), normal, page.from(), page.to(),
-                page.summary().openingBalance(), page.summary().debits(), page.summary().credits(),
-                page.summary().closingBalance(), page.summary().movements(),
-                new CheckResponse("opening_plus_movements_equals_closing", expected, page.summary().closingBalance(),
+        StatementResponse response = new StatementResponse(
+                account.account().id(),
+                account.account().code(),
+                account.account().name(),
+                account.walletId(),
+                account.account().currency(),
+                normal,
+                page.from(),
+                page.to(),
+                page.summary().openingBalance(),
+                page.summary().debits(),
+                page.summary().credits(),
+                page.summary().closingBalance(),
+                page.summary().movements(),
+                new CheckResponse(
+                        "opening_plus_movements_equals_closing",
+                        expected,
+                        page.summary().closingBalance(),
                         expected == page.summary().closingBalance()),
                 CoverageResponse.of(page.coverage()),
-                page.items().stream().map(line -> {
-                    Movement movement = line.movement();
-                    return new StatementLineResponse(movement.entryId(), movement.lineNumber(), movement.entryKind(),
-                            movement.originType() == null ? null
-                                    : new MovementController.OriginResponse(movement.originType(), movement.originId()),
-                            movement.reverses(), movement.side(), movement.amount(), movement.recordedAt(),
-                            line.balanceAfter());
-                }).toList(),
+                page.items().stream()
+                        .map(line -> {
+                            Movement movement = line.movement();
+                            return new StatementLineResponse(
+                                    movement.entryId(),
+                                    movement.lineNumber(),
+                                    movement.entryKind(),
+                                    movement.originType() == null
+                                            ? null
+                                            : new MovementController.OriginResponse(
+                                                    movement.originType(), movement.originId()),
+                                    movement.reverses(),
+                                    movement.side(),
+                                    movement.amount(),
+                                    movement.recordedAt(),
+                                    line.balanceAfter());
+                        })
+                        .toList(),
                 page.more() ? encode(page.last()) : null);
         metrics.served("statement", "json", response.items().size(), -1, Duration.ofNanos(System.nanoTime() - started));
         return response;
@@ -171,20 +269,28 @@ public class ReportController {
     /** The whole statement as CSV, streamed. A complete period always gives the same bytes. */
     @GetMapping("/statement.csv")
     @RequiresPermission(Permission.REPORTS_VIEW)
-    public void statementCsv(ActiveOrganization active, @RequestParam(required = false) UUID accountId,
-            @RequestParam(required = false) UUID walletId, @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to, HttpServletResponse response) {
+    public void statementCsv(
+            ActiveOrganization active,
+            @RequestParam(required = false) UUID accountId,
+            @RequestParam(required = false) UUID walletId,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            HttpServletResponse response) {
         long started = System.nanoTime();
         Instant start = instant("from", from);
         Instant end = instant("to", to);
         try {
             StatementAccount account = statements.describe(active, accountId, walletId);
-            Written written = observe("statement", "csv", () -> statements.csv(active, accountId, walletId, start, end, () -> {
-                String name = "statement-" + account.account().code() + "-" + day(start) + "-" + (end == null ? "now" : day(end))
-                        + ".csv";
-                return csvStream(response, name);
-            }));
-            metrics.served("statement", "csv", written.rows(), written.bytes(), Duration.ofNanos(System.nanoTime() - started));
+            Written written = observe(
+                    "statement",
+                    "csv",
+                    () -> statements.csv(active, accountId, walletId, start, end, () -> {
+                        String name = "statement-" + account.account().code() + "-" + day(start) + "-"
+                                + (end == null ? "now" : day(end)) + ".csv";
+                        return csvStream(response, name);
+                    }));
+            metrics.served(
+                    "statement", "csv", written.rows(), written.bytes(), Duration.ofNanos(System.nanoTime() - started));
         } catch (ApiProblem refused) {
             metrics.refused("statement", "csv", refused.slug());
             throw refused;
@@ -194,54 +300,127 @@ public class ReportController {
     /** The trial balance of {@code currency} for [from, to): until now when {@code to} is absent. */
     @GetMapping("/trial-balance")
     @RequiresPermission(Permission.REPORTS_VIEW)
-    public TrialBalanceResponse trialBalance(ActiveOrganization active, @RequestParam(required = false) String currency,
-            @RequestParam(required = false) String from, @RequestParam(required = false) String to) {
+    public TrialBalanceResponse trialBalance(
+            ActiveOrganization active,
+            @RequestParam(required = false) String currency,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
         long started = System.nanoTime();
         TrialBalance report;
         try {
-            report = observe("trial_balance", "json", () -> trialBalances.read(active, currency, instant("from", from),
-                    instant("to", to)));
+            report = observe(
+                    "trial_balance",
+                    "json",
+                    () -> trialBalances.read(active, currency, instant("from", from), instant("to", to)));
         } catch (ApiProblem refused) {
             metrics.refused("trial_balance", "json", refused.slug());
             throw refused;
         }
-        TrialBalanceResponse response = new TrialBalanceResponse(report.currency(), report.from(), report.to(),
-                report.asOf(), report.rows().stream().map(TrialBalanceRowResponse::of).toList(), report.totalDebits(),
-                report.totalCredits(), report.openingDebitBalances(), report.openingCreditBalances(),
-                report.closingDebitBalances(), report.closingCreditBalances(),
-                report.checks().stream().map(ReportController::check).toList(), report.balanced());
-        metrics.served("trial_balance", "json", response.rows().size(), -1, Duration.ofNanos(System.nanoTime() - started));
+        TrialBalanceResponse response = new TrialBalanceResponse(
+                report.currency(),
+                report.from(),
+                report.to(),
+                report.asOf(),
+                report.rows().stream().map(TrialBalanceRowResponse::of).toList(),
+                report.totalDebits(),
+                report.totalCredits(),
+                report.openingDebitBalances(),
+                report.openingCreditBalances(),
+                report.closingDebitBalances(),
+                report.closingCreditBalances(),
+                report.checks().stream().map(ReportController::check).toList(),
+                report.balanced());
+        metrics.served(
+                "trial_balance", "json", response.rows().size(), -1, Duration.ofNanos(System.nanoTime() - started));
         return response;
     }
 
     @GetMapping("/trial-balance.csv")
     @RequiresPermission(Permission.REPORTS_VIEW)
-    public void trialBalanceCsv(ActiveOrganization active, @RequestParam(required = false) String currency,
-            @RequestParam(required = false) String from, @RequestParam(required = false) String to,
+    public void trialBalanceCsv(
+            ActiveOrganization active,
+            @RequestParam(required = false) String currency,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
             HttpServletResponse response) {
         long started = System.nanoTime();
         TrialBalance report;
         try {
-            report = observe("trial_balance", "csv", () -> trialBalances.read(active, currency, instant("from", from),
-                    instant("to", to)));
+            report = observe(
+                    "trial_balance",
+                    "csv",
+                    () -> trialBalances.read(active, currency, instant("from", from), instant("to", to)));
         } catch (ApiProblem refused) {
             metrics.refused("trial_balance", "csv", refused.slug());
             throw refused;
         }
-        Csv csv = new Csv(csvStream(response, "trial-balance-" + report.currency() + "-" + day(report.from()) + "-"
-                + (report.to() == null ? "now" : day(report.to())) + ".csv"));
-        csv.row("record", "currency", "code", "name", "type", "kind", "level", "normal_side", "opening_balance", "debits",
-                "credits", "closing_balance", "ledger_balance", "holds");
+        Csv csv = new Csv(csvStream(
+                response,
+                "trial-balance-" + report.currency() + "-" + day(report.from()) + "-"
+                        + (report.to() == null ? "now" : day(report.to())) + ".csv"));
+        csv.row(
+                "record",
+                "currency",
+                "code",
+                "name",
+                "type",
+                "kind",
+                "level",
+                "normal_side",
+                "opening_balance",
+                "debits",
+                "credits",
+                "closing_balance",
+                "ledger_balance",
+                "holds");
         for (Row row : report.rows()) {
-            csv.row("account", report.currency(), row.account().code(), row.account().name(), row.account().type().code(),
-                    row.account().kind().code(), row.level(), row.normalSide().code(), row.openingBalance(), row.debits(),
-                    row.credits(), row.closingBalance(), row.ledgerBalance(), null);
+            csv.row(
+                    "account",
+                    report.currency(),
+                    row.account().code(),
+                    row.account().name(),
+                    row.account().type().code(),
+                    row.account().kind().code(),
+                    row.level(),
+                    row.normalSide().code(),
+                    row.openingBalance(),
+                    row.debits(),
+                    row.credits(),
+                    row.closingBalance(),
+                    row.ledgerBalance(),
+                    null);
         }
-        csv.row("totals", report.currency(), null, null, null, null, null, null, null, report.totalDebits(),
-                report.totalCredits(), null, null, null);
+        csv.row(
+                "totals",
+                report.currency(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                report.totalDebits(),
+                report.totalCredits(),
+                null,
+                null,
+                null);
         for (Check check : report.checks()) {
-            csv.row("check", report.currency(), check.name(), null, null, null, null, null, check.left(), null, null,
-                    check.right(), null, check.holds());
+            csv.row(
+                    "check",
+                    report.currency(),
+                    check.name(),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    check.left(),
+                    null,
+                    null,
+                    check.right(),
+                    null,
+                    check.holds());
         }
         csv.flush();
         metrics.served("trial_balance", "csv", csv.rows(), csv.bytes(), Duration.ofNanos(System.nanoTime() - started));
@@ -281,14 +460,16 @@ public class ReportController {
         try {
             return Instant.parse(value.strip());
         } catch (DateTimeParseException malformed) {
-            throw CommonProblems.invalidParameter(parameter, "The value of " + parameter + " is not an ISO 8601 instant.");
+            throw CommonProblems.invalidParameter(
+                    parameter, "The value of " + parameter + " is not an ISO 8601 instant.");
         }
     }
 
     /** The cursor: the entry and line of the last movement of a page, in URL-safe Base64. */
     private static String encode(Movement movement) {
         ByteBuffer bytes = ByteBuffer.allocate(18);
-        bytes.putLong(movement.entryId().getMostSignificantBits()).putLong(movement.entryId().getLeastSignificantBits())
+        bytes.putLong(movement.entryId().getMostSignificantBits())
+                .putLong(movement.entryId().getLeastSignificantBits())
                 .putShort((short) movement.lineNumber());
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes.array());
     }
@@ -301,7 +482,8 @@ public class ReportController {
             bytes = new byte[0];
         }
         if (bytes.length != 18) {
-            throw CommonProblems.invalidParameter("cursor", "The cursor is not valid: pass the nextCursor of a previous page.");
+            throw CommonProblems.invalidParameter(
+                    "cursor", "The cursor is not valid: pass the nextCursor of a previous page.");
         }
         ByteBuffer buffer = ByteBuffer.wrap(bytes);
         UUID entryId = new UUID(buffer.getLong(), buffer.getLong());

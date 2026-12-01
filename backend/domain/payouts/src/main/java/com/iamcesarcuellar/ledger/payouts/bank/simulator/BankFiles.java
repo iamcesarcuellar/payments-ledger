@@ -36,10 +36,10 @@ final class BankFiles {
     static final String MEDIA_TYPE = "application/xml";
     /** The scheme of the simulator's own identifiers for its clients and for itself. */
     static final String CLIENT_SCHEME = "SIMULATED-BANK-CLIENT";
+
     static final String BANK_ID = "SIMULATED-BANK";
 
-    private BankFiles() {
-    }
+    private BankFiles() {}
 
     static String namespace(String message) {
         return "urn:iso:std:iso:20022:tech:xsd:" + message;
@@ -69,30 +69,73 @@ final class BankFiles {
                 .leaf("PmtMtd", "TRF")
                 .leaf("NbOfTxs", count)
                 .leaf("CtrlSum", sum)
-                .open("ReqdExctnDt").leaf("Dt", batch.requestedDate().toString()).close()
+                .open("ReqdExctnDt")
+                .leaf("Dt", batch.requestedDate().toString())
+                .close()
                 .open("Dbtr");
         client(xml, batch.participantId());
         xml.close()
-                .open("DbtrAcct").open("Id").open("Othr").leaf("Id", batch.participantId())
-                .open("SchmeNm").leaf("Prtry", CLIENT_SCHEME).close().close().close().close()
-                .open("DbtrAgt").open("FinInstnId").open("Othr").leaf("Id", BANK_ID).close().close().close();
+                .open("DbtrAcct")
+                .open("Id")
+                .open("Othr")
+                .leaf("Id", batch.participantId())
+                .open("SchmeNm")
+                .leaf("Prtry", CLIENT_SCHEME)
+                .close()
+                .close()
+                .close()
+                .close()
+                .open("DbtrAgt")
+                .open("FinInstnId")
+                .open("Othr")
+                .leaf("Id", BANK_ID)
+                .close()
+                .close()
+                .close();
         for (PayoutToPay payout : batch.payouts()) {
             String endToEnd = endToEndId(payout);
             xml.open("CdtTrfTxInf")
-                    .open("PmtId").leaf("InstrId", batch.number() + "-" + payout.position()).leaf("EndToEndId", endToEnd).close()
-                    .open("Amt").leaf("InstdAmt", "Ccy", batch.currency(), amount(payout.amount())).close()
-                    .open("CdtrAgt").open("FinInstnId").open("ClrSysMmbId").leaf("MmbId", payout.bankCode())
-                    .close().close().close()
-                    .open("Cdtr").leaf("Nm", payout.holderName()).open("Id");
-            boolean organization = payout.documentType() == DocumentType.NIT;
-            xml.open(organization ? "OrgId" : "PrvtId").open("Othr").leaf("Id", payout.documentNumber())
-                    .open("SchmeNm").leaf("Prtry", payout.documentType().name()).close().close().close();
-            xml.close().close()
-                    .open("CdtrAcct")
-                    .open("Id").open("Othr").leaf("Id", payout.accountNumber()).close().close()
-                    .open("Tp").leaf("Cd", payout.accountType() == BankAccountType.SAVINGS ? "SVGS" : "CACC").close()
+                    .open("PmtId")
+                    .leaf("InstrId", batch.number() + "-" + payout.position())
+                    .leaf("EndToEndId", endToEnd)
                     .close()
-                    .open("RmtInf").leaf("Ustrd", "Payout " + endToEnd).close()
+                    .open("Amt")
+                    .leaf("InstdAmt", "Ccy", batch.currency(), amount(payout.amount()))
+                    .close()
+                    .open("CdtrAgt")
+                    .open("FinInstnId")
+                    .open("ClrSysMmbId")
+                    .leaf("MmbId", payout.bankCode())
+                    .close()
+                    .close()
+                    .close()
+                    .open("Cdtr")
+                    .leaf("Nm", payout.holderName())
+                    .open("Id");
+            boolean organization = payout.documentType() == DocumentType.NIT;
+            xml.open(organization ? "OrgId" : "PrvtId")
+                    .open("Othr")
+                    .leaf("Id", payout.documentNumber())
+                    .open("SchmeNm")
+                    .leaf("Prtry", payout.documentType().name())
+                    .close()
+                    .close()
+                    .close();
+            xml.close()
+                    .close()
+                    .open("CdtrAcct")
+                    .open("Id")
+                    .open("Othr")
+                    .leaf("Id", payout.accountNumber())
+                    .close()
+                    .close()
+                    .open("Tp")
+                    .leaf("Cd", payout.accountType() == BankAccountType.SAVINGS ? "SVGS" : "CACC")
+                    .close()
+                    .close()
+                    .open("RmtInf")
+                    .leaf("Ustrd", "Payout " + endToEnd)
+                    .close()
                     .close();
         }
         return new BatchFile(batch.messageId(), fileName(batch), PAIN_001, xml.bytes());
@@ -130,9 +173,12 @@ final class BankFiles {
                 }
                 boolean paid = "ACSC".equals(status);
                 String reason = Xml.text(transaction, "StsRsnInf", "Rsn", "Cd");
-                answers.add(new TransactionAnswer(answers.size() + 1, endToEnd,
+                answers.add(new TransactionAnswer(
+                        answers.size() + 1,
+                        endToEnd,
                         paid ? TransactionAnswer.Answer.PAID : TransactionAnswer.Answer.REJECTED,
-                        paid ? null : BankReason.fromCodeOrOther(reason), null));
+                        paid ? null : BankReason.fromCodeOrOther(reason),
+                        null));
             }
         }
         return new BankAnswers(BankAnswers.Kind.STATUS_REPORT, messageId, original, answers);
@@ -154,8 +200,12 @@ final class BankFiles {
                             return null;
                         }
                         String reason = Xml.text(transaction, "RtrInf", "Rsn", "Cd");
-                        answers.add(new TransactionAnswer(answers.size() + 1, endToEnd, TransactionAnswer.Answer.RETURNED,
-                                BankReason.fromCodeOrOther(reason), minorUnits(Xml.text(transaction, "Amt"))));
+                        answers.add(new TransactionAnswer(
+                                answers.size() + 1,
+                                endToEnd,
+                                TransactionAnswer.Answer.RETURNED,
+                                BankReason.fromCodeOrOther(reason),
+                                minorUnits(Xml.text(transaction, "Amt"))));
                     }
                 }
             }
@@ -173,14 +223,25 @@ final class BankFiles {
     }
 
     static String fileName(BatchToPay batch) {
-        return String.format(Locale.ROOT, "payouts-%06d-%s.xml", batch.number(),
+        return String.format(
+                Locale.ROOT,
+                "payouts-%06d-%s.xml",
+                batch.number(),
                 batch.requestedDate().toString().replace("-", ""));
     }
 
     /** The bank's client, identified by its participant of the simulator. */
     private static void client(Xml.Writer xml, String participantId) {
-        xml.open("Id").open("OrgId").open("Othr").leaf("Id", participantId)
-                .open("SchmeNm").leaf("Prtry", CLIENT_SCHEME).close().close().close().close();
+        xml.open("Id")
+                .open("OrgId")
+                .open("Othr")
+                .leaf("Id", participantId)
+                .open("SchmeNm")
+                .leaf("Prtry", CLIENT_SCHEME)
+                .close()
+                .close()
+                .close()
+                .close();
     }
 
     private static List<Element> children(Element parent, String name) {

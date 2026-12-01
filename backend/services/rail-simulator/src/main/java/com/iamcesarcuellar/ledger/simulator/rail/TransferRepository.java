@@ -28,15 +28,34 @@ public class TransferRepository {
 
     private static final RowMapper<Transfer> MAPPER = (rs, row) -> {
         Array faults = rs.getArray("faults");
-        return new Transfer(rs.getObject("id", UUID.class), rs.getString("debtor_participant"),
-                rs.getString("creditor_participant"), rs.getString("end_to_end_id"), rs.getString("order_message_id"),
-                rs.getString("delivery_message_id"), rs.getBytes("fingerprint"), rs.getLong("amount"), rs.getString("currency"),
-                rs.getString("key_type"), rs.getString("key_value"), rs.getString("creditor_account"),
-                rs.getString("creditor_name"), rs.getString("debtor_name"), rs.getString("debtor_account"),
-                rs.getString("reference"), rs.getString("channel"), rs.getString("status"), rs.getString("reason"),
-                faults == null ? List.of() : Arrays.asList((String[]) faults.getArray()), rs.getString("creditor_answer"),
-                Sql.instant(rs, "accepted_at"), Sql.instant(rs, "deadline_at"), Sql.instant(rs, "delivered_at"),
-                Sql.instant(rs, "answered_at"), Sql.instant(rs, "resolved_at"), Sql.instant(rs, "notified_at"));
+        return new Transfer(
+                rs.getObject("id", UUID.class),
+                rs.getString("debtor_participant"),
+                rs.getString("creditor_participant"),
+                rs.getString("end_to_end_id"),
+                rs.getString("order_message_id"),
+                rs.getString("delivery_message_id"),
+                rs.getBytes("fingerprint"),
+                rs.getLong("amount"),
+                rs.getString("currency"),
+                rs.getString("key_type"),
+                rs.getString("key_value"),
+                rs.getString("creditor_account"),
+                rs.getString("creditor_name"),
+                rs.getString("debtor_name"),
+                rs.getString("debtor_account"),
+                rs.getString("reference"),
+                rs.getString("channel"),
+                rs.getString("status"),
+                rs.getString("reason"),
+                faults == null ? List.of() : Arrays.asList((String[]) faults.getArray()),
+                rs.getString("creditor_answer"),
+                Sql.instant(rs, "accepted_at"),
+                Sql.instant(rs, "deadline_at"),
+                Sql.instant(rs, "delivered_at"),
+                Sql.instant(rs, "answered_at"),
+                Sql.instant(rs, "resolved_at"),
+                Sql.instant(rs, "notified_at"));
     };
 
     private final JdbcClient jdbc;
@@ -50,7 +69,10 @@ public class TransferRepository {
     }
 
     public Optional<Transfer> lock(UUID id) {
-        return jdbc.sql(SELECT + "WHERE id = :id FOR UPDATE").param("id", id).query(MAPPER).optional();
+        return jdbc.sql(SELECT + "WHERE id = :id FOR UPDATE")
+                .param("id", id)
+                .query(MAPPER)
+                .optional();
     }
 
     public Optional<Transfer> byEndToEnd(String debtorParticipant, String endToEndId) {
@@ -96,28 +118,29 @@ public class TransferRepository {
                             CASE WHEN :status = 'rejected' THEN now END
                         FROM (SELECT clock_timestamp() AS now) clock
                         ON CONFLICT (debtor_participant, end_to_end_id) DO NOTHING""")
-                .param("id", transfer.id())
-                .param("debtor", transfer.debtorParticipant())
-                .param("creditor", transfer.creditorParticipant(), Types.VARCHAR)
-                .param("endToEnd", transfer.endToEndId())
-                .param("orderMessage", transfer.orderMessageId())
-                .param("deliveryMessage", transfer.deliveryMessageId())
-                .param("fingerprint", transfer.fingerprint())
-                .param("amount", transfer.amount())
-                .param("currency", transfer.currency())
-                .param("keyType", transfer.keyType())
-                .param("keyValue", transfer.keyValue())
-                .param("creditorAccount", transfer.creditorAccount(), Types.VARCHAR)
-                .param("creditorName", transfer.creditorName(), Types.VARCHAR)
-                .param("debtorName", transfer.debtorName())
-                .param("debtorAccount", transfer.debtorAccount())
-                .param("reference", transfer.reference(), Types.VARCHAR)
-                .param("channel", transfer.channel())
-                .param("status", transfer.status())
-                .param("reason", transfer.reason(), Types.VARCHAR)
-                .param("faults", "{" + String.join(",", transfer.faults()) + "}")
-                .param("timeout", timeoutMillis)
-                .update() == 1;
+                        .param("id", transfer.id())
+                        .param("debtor", transfer.debtorParticipant())
+                        .param("creditor", transfer.creditorParticipant(), Types.VARCHAR)
+                        .param("endToEnd", transfer.endToEndId())
+                        .param("orderMessage", transfer.orderMessageId())
+                        .param("deliveryMessage", transfer.deliveryMessageId())
+                        .param("fingerprint", transfer.fingerprint())
+                        .param("amount", transfer.amount())
+                        .param("currency", transfer.currency())
+                        .param("keyType", transfer.keyType())
+                        .param("keyValue", transfer.keyValue())
+                        .param("creditorAccount", transfer.creditorAccount(), Types.VARCHAR)
+                        .param("creditorName", transfer.creditorName(), Types.VARCHAR)
+                        .param("debtorName", transfer.debtorName())
+                        .param("debtorAccount", transfer.debtorAccount())
+                        .param("reference", transfer.reference(), Types.VARCHAR)
+                        .param("channel", transfer.channel())
+                        .param("status", transfer.status())
+                        .param("reason", transfer.reason(), Types.VARCHAR)
+                        .param("faults", "{" + String.join(",", transfer.faults()) + "}")
+                        .param("timeout", timeoutMillis)
+                        .update()
+                == 1;
     }
 
     public void delivered(UUID id) {
@@ -130,10 +153,7 @@ public class TransferRepository {
     public void answered(UUID id, String answer) {
         jdbc.sql("""
                         UPDATE rail.transfers SET creditor_answer = :answer, answered_at = clock_timestamp()
-                        WHERE id = :id AND creditor_answer IS NULL""")
-                .param("id", id)
-                .param("answer", answer)
-                .update();
+                        WHERE id = :id AND creditor_answer IS NULL""").param("id", id).param("answer", answer).update();
     }
 
     /** Settles a pending transfer, only before its deadline by the database's clock; false otherwise. */
@@ -141,9 +161,7 @@ public class TransferRepository {
         return jdbc.sql("""
                         UPDATE rail.transfers t SET status = 'settled', resolved_at = c.now
                         FROM (SELECT clock_timestamp() AS now) c
-                        WHERE t.id = :id AND t.status = 'pending' AND c.now < t.deadline_at""")
-                .param("id", id)
-                .update() == 1;
+                        WHERE t.id = :id AND t.status = 'pending' AND c.now < t.deadline_at""").param("id", id).update() == 1;
     }
 
     /** Rejects a pending transfer with its reason; a rejection for time only once the deadline has passed. */
@@ -152,10 +170,7 @@ public class TransferRepository {
                         UPDATE rail.transfers t SET status = 'rejected', reason = :reason, resolved_at = c.now
                         FROM (SELECT clock_timestamp() AS now) c
                         WHERE t.id = :id AND t.status = 'pending'
-                            AND (:reason NOT IN ('AB05', 'AB06') OR c.now >= t.deadline_at)""")
-                .param("id", id)
-                .param("reason", reason)
-                .update() == 1;
+                            AND (:reason NOT IN ('AB05', 'AB06') OR c.now >= t.deadline_at)""").param("id", id).param("reason", reason).update() == 1;
     }
 
     public void notified(UUID id) {
@@ -177,7 +192,8 @@ public class TransferRepository {
 
     /** Milliseconds until the transfer's deadline by the database's clock; negative once it has passed. */
     public long millisToDeadline(UUID id) {
-        return jdbc.sql("SELECT (extract(epoch FROM deadline_at - clock_timestamp()) * 1000)::bigint FROM rail.transfers WHERE id = :id")
+        return jdbc.sql(
+                        "SELECT (extract(epoch FROM deadline_at - clock_timestamp()) * 1000)::bigint FROM rail.transfers WHERE id = :id")
                 .param("id", id)
                 .query(Long.class)
                 .single();

@@ -12,12 +12,10 @@ import java.util.UUID;
 public interface EntryOrigins {
 
     /** An entry and the operation it says it comes from. */
-    record OriginEntry(UUID entryId, String kind, String originType, UUID originId) {
-    }
+    record OriginEntry(UUID entryId, String kind, String originType, UUID originId) {}
 
     /** The capture of a hold, with the operation the hold says it comes from. */
-    record CaptureEntry(UUID entryId, UUID holdId, String holdOriginType, UUID holdOriginId) {
-    }
+    record CaptureEntry(UUID entryId, UUID holdId, String holdOriginType, UUID holdOriginId) {}
 
     /** The organization's entries whose origin is of one of these types. */
     List<OriginEntry> entriesFrom(UUID organizationId, Collection<String> originTypes);

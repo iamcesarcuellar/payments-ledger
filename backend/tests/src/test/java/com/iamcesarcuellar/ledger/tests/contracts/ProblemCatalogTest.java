@@ -39,7 +39,8 @@ class ProblemCatalogTest {
         Path sources = Path.of(System.getProperty("ledger.tests.sources", "/workspace"));
         Set<String> inCode = new TreeSet<>();
         try (Stream<Path> files = Files.walk(sources)) {
-            for (Path file : files.filter(path -> path.toString().endsWith(".java") && path.toString().contains("/src/main/"))
+            for (Path file : files.filter(path ->
+                            path.toString().endsWith(".java") && path.toString().contains("/src/main/"))
                     .toList()) {
                 String name = file.getFileName().toString();
                 String text = Files.readString(file, StandardCharsets.UTF_8);
@@ -60,17 +61,25 @@ class ProblemCatalogTest {
         undocumented.removeAll(documented);
         Set<String> notInCode = new TreeSet<>(documented);
         notInCode.removeAll(inCode);
-        assertThat(undocumented).as("problem types the code answers that docs/api/problems.md does not list").isEmpty();
-        assertThat(notInCode).as("problem types docs/api/problems.md lists that the code never answers").isEmpty();
-        assertThat(ProblemsSeen.ONLY_IN_THE_STACK).as("the types left to the stack's runs are documented").isSubsetOf(documented);
-        assertThat(ProblemsSeen.NO_REQUEST_REACHES.keySet()).as("the types no request reaches are documented")
+        assertThat(undocumented)
+                .as("problem types the code answers that docs/api/problems.md does not list")
+                .isEmpty();
+        assertThat(notInCode)
+                .as("problem types docs/api/problems.md lists that the code never answers")
+                .isEmpty();
+        assertThat(ProblemsSeen.ONLY_IN_THE_STACK)
+                .as("the types left to the stack's runs are documented")
+                .isSubsetOf(documented);
+        assertThat(ProblemsSeen.NO_REQUEST_REACHES.keySet())
+                .as("the types no request reaches are documented")
                 .isSubsetOf(documented);
     }
 
     /** The type no request reaches today is still answered as the catalogue says, should a request ever reach it. */
     @Test
     void anAccessRefusalOfTheSecurityFiltersIsAnsweredAsDocumented() {
-        ResponseEntity<ProblemDetail> answer = new SecurityProblemHandler().denied(new AccessDeniedException("refused"));
+        ResponseEntity<ProblemDetail> answer =
+                new SecurityProblemHandler().denied(new AccessDeniedException("refused"));
         assertThat(answer.getStatusCode().value()).isEqualTo(403);
         assertThat(answer.getBody()).isNotNull();
         assertThat(String.valueOf(answer.getBody().getType())).endsWith("#access-denied");

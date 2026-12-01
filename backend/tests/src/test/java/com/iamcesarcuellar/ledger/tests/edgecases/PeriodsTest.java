@@ -27,9 +27,10 @@ class PeriodsTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         TestOrg.Wallet merchant = organization.wallet("merchant");
-        Instant start = TestApplication.CLOCK.instant().minus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
-        List<String> periods = List.of("from=" + start + "&to=" + start,
-                "from=" + start + "&to=" + start.minus(1, ChronoUnit.HOURS));
+        Instant start =
+                TestApplication.CLOCK.instant().minus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
+        List<String> periods =
+                List.of("from=" + start + "&to=" + start, "from=" + start + "&to=" + start.minus(1, ChronoUnit.HOURS));
         List<String> paths = List.of(
                 "/api/v1/entries?",
                 "/api/v1/payments?",
@@ -58,9 +59,12 @@ class PeriodsTest {
     void aSummaryOfMovementsWithoutAnEndRefusesAStartThatIsNotBeforeNow() {
         TestOrg organization = TestOrg.create();
         TestOrg.Wallet customer = organization.wallet("customer");
-        Instant later = TestApplication.CLOCK.instant().plus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS);
-        Api.Reply reply = organization.api()
-                .get("/api/v1/accounts/" + customer.accountId() + "/movements/summary?from=" + later).expect(400);
+        Instant later =
+                TestApplication.CLOCK.instant().plus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS);
+        Api.Reply reply = organization
+                .api()
+                .get("/api/v1/accounts/" + customer.accountId() + "/movements/summary?from=" + later)
+                .expect(400);
         assertThat(reply.problem()).isEqualTo("invalid-parameter");
         assertThat(reply.string("/parameter")).isEqualTo("to");
         assertThat(reply.string("/detail")).isEqualTo(DETAIL);

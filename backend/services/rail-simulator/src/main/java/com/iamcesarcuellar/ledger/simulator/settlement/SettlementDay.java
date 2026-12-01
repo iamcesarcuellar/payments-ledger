@@ -58,8 +58,13 @@ public class SettlementDay {
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public SettlementDay(SettlementRepository settlements, ParticipantRepository participants, SettlementMetrics metrics,
-            ObservationRegistry observations, PlatformTransactionManager transactionManager, Clock clock) {
+    public SettlementDay(
+            SettlementRepository settlements,
+            ParticipantRepository participants,
+            SettlementMetrics metrics,
+            ObservationRegistry observations,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.settlements = settlements;
         this.participants = participants;
         this.metrics = metrics;
@@ -74,8 +79,13 @@ public class SettlementDay {
                 .contextualName("close settlement day")
                 .observe(() -> transactions.execute(status -> closeDay()));
         metrics.dayClosed(close);
-        log.info("Settlement day {} closed: {} files, {} lines, {} differences put{}; next day {}", close.settlementDate(),
-                close.files(), close.lines(), close.differences(), close.repeated() ? ", files published twice" : "",
+        log.info(
+                "Settlement day {} closed: {} files, {} lines, {} differences put{}; next day {}",
+                close.settlementDate(),
+                close.files(),
+                close.lines(),
+                close.differences(),
+                close.repeated() ? ", files published twice" : "",
                 close.nextDate());
         return close;
     }
@@ -110,8 +120,7 @@ public class SettlementDay {
     }
 
     /** What writing one file did: its lines, and the differences put in it. */
-    private record Written(int lines, int differences) {
-    }
+    private record Written(int lines, int differences) {}
 
     private Written writeFile(Participant participant, LocalDate date, Instant cut, boolean repeated) {
         Optional<Statement> previous = settlements.lastStatement(participant.id());
@@ -120,7 +129,8 @@ public class SettlementDay {
             from = cut.minusMillis(1);
         }
         List<Settlement> ofTheDay = settlements.settledOn(participant.id(), date);
-        List<Settlement> carried = previous.map(file -> settlements.lateFrom(file.id())).orElse(List.of());
+        List<Settlement> carried =
+                previous.map(file -> settlements.lateFrom(file.id())).orElse(List.of());
         Request request = settlements.takeRequest(participant.id());
         StatementPlan plan = StatementPlan.of(participant.id(), date, cut, ofTheDay, carried, request);
 
@@ -140,24 +150,70 @@ public class SettlementDay {
         long opening = previous.map(Statement::closingBalance).orElse(0L);
         int sequence = previous.map(file -> file.sequence() + 1).orElse(1);
         String messageId = Ids.newId(cut).toString().replace("-", "");
-        StatementMessages.Header header = new StatementMessages.Header(messageId, participant.id(), sequence, date, from, cut,
-                opening, opening + creditSum - debitSum, creditCount, creditSum, debitCount, debitSum);
-        byte[] content = StatementMessages.statement(header, plan.lines().stream()
-                .map(line -> new StatementMessages.Line(line.lineNo(), line.kind(), line.direction(), line.amount(),
-                        line.settlementDate(), line.settledAt(), line.reference(), line.endToEndId(),
-                        line.originalTransactionId()))
-                .toList());
-        Statement statement = new Statement(Ids.newId(cut), participant.id(), sequence, date, messageId, from, cut, opening,
-                header.closingBalance(), creditCount, creditSum, debitCount, debitSum, sha256(content), content.length, cut);
+        StatementMessages.Header header = new StatementMessages.Header(
+                messageId,
+                participant.id(),
+                sequence,
+                date,
+                from,
+                cut,
+                opening,
+                opening + creditSum - debitSum,
+                creditCount,
+                creditSum,
+                debitCount,
+                debitSum);
+        byte[] content = StatementMessages.statement(
+                header,
+                plan.lines().stream()
+                        .map(line -> new StatementMessages.Line(
+                                line.lineNo(),
+                                line.kind(),
+                                line.direction(),
+                                line.amount(),
+                                line.settlementDate(),
+                                line.settledAt(),
+                                line.reference(),
+                                line.endToEndId(),
+                                line.originalTransactionId()))
+                        .toList());
+        Statement statement = new Statement(
+                Ids.newId(cut),
+                participant.id(),
+                sequence,
+                date,
+                messageId,
+                from,
+                cut,
+                opening,
+                header.closingBalance(),
+                creditCount,
+                creditSum,
+                debitCount,
+                debitSum,
+                sha256(content),
+                content.length,
+                cut);
         settlements.insertStatement(statement, content);
         for (StatementLine line : plan.lines()) {
             settlements.insertLine(statement.id(), line);
         }
         int applied = 0;
         for (StatementPlan.PlannedDifference planned : plan.differences()) {
-            settlements.insertDifference(new Difference(Ids.newId(cut), statement.id(), participant.id(), planned.kind(),
-                    planned.applied(), planned.reference(), planned.settlementId(), planned.direction(),
-                    planned.settledAmount(), planned.fileAmount(), planned.lineNo(), planned.note(), cut));
+            settlements.insertDifference(new Difference(
+                    Ids.newId(cut),
+                    statement.id(),
+                    participant.id(),
+                    planned.kind(),
+                    planned.applied(),
+                    planned.reference(),
+                    planned.settlementId(),
+                    planned.direction(),
+                    planned.settledAmount(),
+                    planned.fileAmount(),
+                    planned.lineNo(),
+                    planned.note(),
+                    cut));
             metrics.differencePut(planned.kind(), planned.applied());
             applied += planned.applied() ? 1 : 0;
         }

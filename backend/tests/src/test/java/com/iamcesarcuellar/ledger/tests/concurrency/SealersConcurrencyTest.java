@@ -36,8 +36,15 @@ class SealersConcurrencyTest {
                 switch (number % 5) {
                     case 0 -> Concurrency.noServerError(api.post("/api/v1/seals", null), "a seal");
                     case 1 -> Jobs.seal();
-                    default -> Concurrency.noServerError(api.post("/api/v1/entries", TestOrg.entryBody("Sealed later", bank,
-                            wallet.accountId(), 100 + number), Keys.fresh()), "an entry").expect(201);
+                    default ->
+                        Concurrency.noServerError(
+                                        api.post(
+                                                "/api/v1/entries",
+                                                TestOrg.entryBody(
+                                                        "Sealed later", bank, wallet.accountId(), 100 + number),
+                                                Keys.fresh()),
+                                        "an entry")
+                                .expect(201);
                 }
                 return null;
             });
@@ -46,16 +53,33 @@ class SealersConcurrencyTest {
             assertThat(jdbc.sql("""
                             SELECT count(*) FROM ledger.entries e WHERE e.organization_id = :org
                             AND NOT EXISTS (SELECT 1 FROM ledger.sealed_entries s WHERE s.entry_id = e.id)""")
-                    .param("org", organization.id).query(Long.class).single()).as("entries in no seal").isZero();
-            List<Long> numbers = jdbc.sql("SELECT number FROM ledger.seals WHERE organization_id = :org ORDER BY number")
-                    .param("org", organization.id).query(Long.class).list();
+                            .param("org", organization.id)
+                            .query(Long.class)
+                            .single())
+                    .as("entries in no seal")
+                    .isZero();
+            List<Long> numbers = jdbc.sql(
+                            "SELECT number FROM ledger.seals WHERE organization_id = :org ORDER BY number")
+                    .param("org", organization.id)
+                    .query(Long.class)
+                    .list();
             for (int index = 0; index < numbers.size(); index++) {
-                assertThat(numbers.get(index)).as("the seals' numbers follow one another").isEqualTo(index + 1L);
+                assertThat(numbers.get(index))
+                        .as("the seals' numbers follow one another")
+                        .isEqualTo(index + 1L);
             }
             assertThat(jdbc.sql("""
                             SELECT count(*) - count(DISTINCT entry_id) FROM ledger.sealed_entries WHERE organization_id = :org""")
-                    .param("org", organization.id).query(Long.class).single()).as("entries in two seals").isZero();
-            assertThat(api.get("/api/v1/seals/verification").expect(200).at("/intact").asBoolean()).as("the chain verifies")
+                            .param("org", organization.id)
+                            .query(Long.class)
+                            .single())
+                    .as("entries in two seals")
+                    .isZero();
+            assertThat(api.get("/api/v1/seals/verification")
+                            .expect(200)
+                            .at("/intact")
+                            .asBoolean())
+                    .as("the chain verifies")
                     .isTrue();
             Invariants.hold(organization.id);
         }

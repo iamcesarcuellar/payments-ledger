@@ -31,8 +31,7 @@ public final class EventSchemas {
     private static final Map<String, Schema> SCHEMAS = new ConcurrentHashMap<>();
     private static volatile SchemaRegistry registry;
 
-    private EventSchemas() {
-    }
+    private EventSchemas() {}
 
     /** The directory of the schemas in this run: the repository's docs, mounted read-only into the tests' runner. */
     public static Path directory() {
@@ -52,8 +51,10 @@ public final class EventSchemas {
         }
         List<Error> errors = schema(name).validate(event);
         if (!errors.isEmpty()) {
-            throw new AssertionError("An event does not follow its schema " + name + ": " + errors.stream()
-                    .map(error -> error.getInstanceLocation() + " " + error.getMessage()).toList() + " in " + message);
+            throw new AssertionError("An event does not follow its schema " + name + ": "
+                    + errors.stream()
+                            .map(error -> error.getInstanceLocation() + " " + error.getMessage())
+                            .toList() + " in " + message);
         }
         CHECKED.computeIfAbsent(type + " v" + version, key -> new AtomicLong()).incrementAndGet();
     }
@@ -86,10 +87,12 @@ public final class EventSchemas {
                         Path file = directory().resolve(address.substring(PUBLISHED.length()));
                         return Files.isRegularFile(file) ? () -> Files.newInputStream(file) : null;
                     };
-                    registry = SchemaRegistry.withDefaultDialect(Dialects.getDraft202012(), builder -> builder
-                            .schemaLoader(loader -> loader
-                                    .resourceLoaders(loaders -> loaders.values(list -> list.addFirst(repository)))
-                                    .block(iri -> iri.toString().startsWith("http") && !iri.toString().startsWith(PUBLISHED)
+                    registry = SchemaRegistry.withDefaultDialect(
+                            Dialects.getDraft202012(),
+                            builder -> builder.schemaLoader(loader -> loader.resourceLoaders(
+                                            loaders -> loaders.values(list -> list.addFirst(repository)))
+                                    .block(iri -> iri.toString().startsWith("http")
+                                            && !iri.toString().startsWith(PUBLISHED)
                                             && !iri.toString().startsWith("https://json-schema.org/"))));
                 }
             }

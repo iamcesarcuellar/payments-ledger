@@ -46,15 +46,14 @@ import org.xml.sax.SAXParseException;
 @Tag("iso20022")
 class OfficialSchemasTest {
 
-    private static final Path SCHEMAS = Path.of(System.getProperty("ledger.tests.iso20022.schemas",
-            "target/iso20022/schemas"));
+    private static final Path SCHEMAS =
+            Path.of(System.getProperty("ledger.tests.iso20022.schemas", "target/iso20022/schemas"));
     private static final Path OUT = Path.of("target/iso20022");
     private static final Instant NOW = Instant.parse("2026-11-27T15:04:05.123Z");
     private static final LocalDate DAY = LocalDate.of(2026, 11, 27);
 
     /** One example: the message's exact version, who writes it, and its bytes. */
-    record Example(String message, String writer, byte[] bytes) {
-    }
+    record Example(String message, String writer, byte[] bytes) {}
 
     @Test
     void everyMessageTheLedgerTheRailAndTheBankWriteIsValidAgainstItsOfficialSchema() throws IOException {
@@ -80,66 +79,214 @@ class OfficialSchemasTest {
                 + " messages validated against their official schemas, from " + SCHEMAS);
         Files.write(OUT.resolve("summary.txt"), summary);
         summary.forEach(System.out::println);
-        assertThat(failures).as("what the official schemas refuse in the examples (target/iso20022/examples)").isEmpty();
+        assertThat(failures)
+                .as("what the official schemas refuse in the examples (target/iso20022/examples)")
+                .isEmpty();
     }
 
     /** One example of each message, by the services' own writers, with synthetic values. */
     private static Map<String, Example> examples() {
         Map<String, Example> examples = new LinkedHashMap<>();
-        Messages.Delivery delivery = new Messages.Delivery("MSG20261127A1B2C3D4E5F6", "TX20261127A1B2C3D4E5F6",
-                "E2E20261127A1B2C3D4E5F6", 1_234_567, "COP", NOW, "Synthetic payer", "0000000001", "900001", "100042",
-                "Synthetic merchant", "0000000002", "mobile", "3005550201", "Order 42");
+        Messages.Delivery delivery = new Messages.Delivery(
+                "MSG20261127A1B2C3D4E5F6",
+                "TX20261127A1B2C3D4E5F6",
+                "E2E20261127A1B2C3D4E5F6",
+                1_234_567,
+                "COP",
+                NOW,
+                "Synthetic payer",
+                "0000000001",
+                "900001",
+                "100042",
+                "Synthetic merchant",
+                "0000000002",
+                "mobile",
+                "3005550201",
+                "Order 42");
         byte[] transfer = Messages.transfer(delivery, NOW);
         examples.put("transfer", new Example(Messages.PACS_008, "the rail", transfer));
         RailMessages.Transfer read = RailMessages.readTransfer(transfer);
-        assertThat(read).as("the ledger reads the transfer it validates the answer of").isNotNull();
-        examples.put("transfer-accepted", new Example(Messages.PACS_002, "the ledger",
-                RailMessages.transferAnswer("ANS20261127A1B2C3D4E5F6", NOW, read, true, null)));
-        examples.put("transfer-rejected", new Example(Messages.PACS_002, "the ledger",
-                RailMessages.transferAnswer("ANS20261127A1B2C3D4E5F7", NOW, read, false, "AC04")));
-        examples.put("transfer-settled", new Example(Messages.PACS_002, "the rail", Messages.status(
-                "STS20261127A1B2C3D4E5F6", NOW, delivery.messageId(), Messages.PACS_008, delivery.endToEndId(),
-                delivery.transactionId(), "ACSC", null, NOW)));
-        examples.put("transfer-refused", new Example(Messages.PACS_002, "the rail", Messages.status(
-                "STS20261127A1B2C3D4E5F7", NOW, delivery.messageId(), Messages.PACS_008, delivery.endToEndId(),
-                delivery.transactionId(), "RJCT", "AM05", null)));
-        ReturnOrder order = new ReturnOrder("RTR20261127A1B2C3D4E5F6", "RID20261127A1B2C3D4E5F6",
-                delivery.transactionId(), delivery.messageId(), delivery.endToEndId(), 1_234_567, "COP",
+        assertThat(read)
+                .as("the ledger reads the transfer it validates the answer of")
+                .isNotNull();
+        examples.put(
+                "transfer-accepted",
+                new Example(
+                        Messages.PACS_002,
+                        "the ledger",
+                        RailMessages.transferAnswer("ANS20261127A1B2C3D4E5F6", NOW, read, true, null)));
+        examples.put(
+                "transfer-rejected",
+                new Example(
+                        Messages.PACS_002,
+                        "the ledger",
+                        RailMessages.transferAnswer("ANS20261127A1B2C3D4E5F7", NOW, read, false, "AC04")));
+        examples.put(
+                "transfer-settled",
+                new Example(
+                        Messages.PACS_002,
+                        "the rail",
+                        Messages.status(
+                                "STS20261127A1B2C3D4E5F6",
+                                NOW,
+                                delivery.messageId(),
+                                Messages.PACS_008,
+                                delivery.endToEndId(),
+                                delivery.transactionId(),
+                                "ACSC",
+                                null,
+                                NOW)));
+        examples.put(
+                "transfer-refused",
+                new Example(
+                        Messages.PACS_002,
+                        "the rail",
+                        Messages.status(
+                                "STS20261127A1B2C3D4E5F7",
+                                NOW,
+                                delivery.messageId(),
+                                Messages.PACS_008,
+                                delivery.endToEndId(),
+                                delivery.transactionId(),
+                                "RJCT",
+                                "AM05",
+                                null)));
+        ReturnOrder order = new ReturnOrder(
+                "RTR20261127A1B2C3D4E5F6",
+                "RID20261127A1B2C3D4E5F6",
+                delivery.transactionId(),
+                delivery.messageId(),
+                delivery.endToEndId(),
+                1_234_567,
+                "COP",
                 ReturnReason.REQUESTED_BY_HOLDER.code());
         examples.put("return", new Example(Messages.PACS_004, "the ledger", RailMessages.paymentReturn(NOW, order)));
-        examples.put("status-request", new Example(Messages.PACS_028, "the ledger", RailMessages.statusRequest(
-                "REQ20261127A1B2C3D4E5F6", NOW, delivery.messageId(), Messages.PACS_008, delivery.transactionId())));
+        examples.put(
+                "status-request",
+                new Example(
+                        Messages.PACS_028,
+                        "the ledger",
+                        RailMessages.statusRequest(
+                                "REQ20261127A1B2C3D4E5F6",
+                                NOW,
+                                delivery.messageId(),
+                                Messages.PACS_008,
+                                delivery.transactionId())));
 
-        PayoutBank.BatchToPay batch = new PayoutBank.BatchToPay("BAT20261127A1B2C3D4E5F6", 7, "100042", NOW, DAY, "COP",
-                350_000, List.of(
-                        new PayoutBank.PayoutToPay(UUID.fromString("01a23348-8cc1-75e4-8051-ebbe461052f1"), 1, 150_000,
-                                "9001", BankAccountType.SAVINGS, "123456789", "Synthetic holder one", DocumentType.CC,
+        PayoutBank.BatchToPay batch = new PayoutBank.BatchToPay(
+                "BAT20261127A1B2C3D4E5F6",
+                7,
+                "100042",
+                NOW,
+                DAY,
+                "COP",
+                350_000,
+                List.of(
+                        new PayoutBank.PayoutToPay(
+                                UUID.fromString("01a23348-8cc1-75e4-8051-ebbe461052f1"),
+                                1,
+                                150_000,
+                                "9001",
+                                BankAccountType.SAVINGS,
+                                "123456789",
+                                "Synthetic holder one",
+                                DocumentType.CC,
                                 "1000001001"),
-                        new PayoutBank.PayoutToPay(UUID.fromString("01a23348-8cc3-7150-bbe2-bf477b55d522"), 2, 200_000,
-                                "9002", BankAccountType.CHECKING, "987654321", "Synthetic holder two", DocumentType.CC,
+                        new PayoutBank.PayoutToPay(
+                                UUID.fromString("01a23348-8cc3-7150-bbe2-bf477b55d522"),
+                                2,
+                                200_000,
+                                "9002",
+                                BankAccountType.CHECKING,
+                                "987654321",
+                                "Synthetic holder two",
+                                DocumentType.CC,
                                 "1000001002")));
         byte[] batchFile = BatchFileExample.write(batch);
         examples.put("batch", new Example(BankMessages.PAIN_001, "the ledger", batchFile));
         BankMessages.Batch received = BankMessages.readBatch(batchFile);
         assertThat(received).as("the bank reads the batch it answers").isNotNull();
-        examples.put("batch-status", new Example(BankMessages.PAIN_002, "the bank", BankMessages.statusReport(
-                "PSR20261127A1B2C3D4E5F6", NOW, received.messageId(), received.paymentInfoId(), 2, 350_000, List.of(
-                        new BankMessages.Decision(received.transactions().get(0).instructionId(),
-                                received.transactions().get(0).endToEndId(), true, null, 150_000),
-                        new BankMessages.Decision(received.transactions().get(1).instructionId(),
-                                received.transactions().get(1).endToEndId(), false, "AC01", 200_000)))));
-        examples.put("batch-returns", new Example(BankMessages.CAMT_054, "the bank", BankMessages.returnNotice(
-                "NTF20261127A1B2C3D4E5F6", NOW, "0000000100042", DAY, List.of(new BankMessages.Returned(
-                        received.transactions().get(0).instructionId(), received.transactions().get(0).endToEndId(),
-                        150_000, "AC04")))));
+        examples.put(
+                "batch-status",
+                new Example(
+                        BankMessages.PAIN_002,
+                        "the bank",
+                        BankMessages.statusReport(
+                                "PSR20261127A1B2C3D4E5F6",
+                                NOW,
+                                received.messageId(),
+                                received.paymentInfoId(),
+                                2,
+                                350_000,
+                                List.of(
+                                        new BankMessages.Decision(
+                                                received.transactions().get(0).instructionId(),
+                                                received.transactions().get(0).endToEndId(),
+                                                true,
+                                                null,
+                                                150_000),
+                                        new BankMessages.Decision(
+                                                received.transactions().get(1).instructionId(),
+                                                received.transactions().get(1).endToEndId(),
+                                                false,
+                                                "AC01",
+                                                200_000)))));
+        examples.put(
+                "batch-returns",
+                new Example(
+                        BankMessages.CAMT_054,
+                        "the bank",
+                        BankMessages.returnNotice(
+                                "NTF20261127A1B2C3D4E5F6",
+                                NOW,
+                                "0000000100042",
+                                DAY,
+                                List.of(new BankMessages.Returned(
+                                        received.transactions().get(0).instructionId(),
+                                        received.transactions().get(0).endToEndId(),
+                                        150_000,
+                                        "AC04")))));
 
-        examples.put("settlement", new Example(StatementMessages.CAMT_053, "the rail", StatementMessages.statement(
-                new StatementMessages.Header("STM20261127A1B2C3D4E5F6", "100042", 3, DAY, NOW.minusSeconds(86_400), NOW,
-                        5_000_000, 6_234_567 - 300_000, 1, 1_234_567, 1, 300_000),
-                List.of(new StatementMessages.Line(1, "transfer", "credit", 1_234_567, DAY, NOW, "TX20261127A1B2C3D4E5F6",
-                                delivery.endToEndId(), null),
-                        new StatementMessages.Line(2, "return", "debit", 300_000, DAY, NOW, "RID20261127A1B2C3D4E5F8",
-                                "E2E20261127A1B2C3D4E5F8", "TX20261127A1B2C3D4E5F8")))));
+        examples.put(
+                "settlement",
+                new Example(
+                        StatementMessages.CAMT_053,
+                        "the rail",
+                        StatementMessages.statement(
+                                new StatementMessages.Header(
+                                        "STM20261127A1B2C3D4E5F6",
+                                        "100042",
+                                        3,
+                                        DAY,
+                                        NOW.minusSeconds(86_400),
+                                        NOW,
+                                        5_000_000,
+                                        6_234_567 - 300_000,
+                                        1,
+                                        1_234_567,
+                                        1,
+                                        300_000),
+                                List.of(
+                                        new StatementMessages.Line(
+                                                1,
+                                                "transfer",
+                                                "credit",
+                                                1_234_567,
+                                                DAY,
+                                                NOW,
+                                                "TX20261127A1B2C3D4E5F6",
+                                                delivery.endToEndId(),
+                                                null),
+                                        new StatementMessages.Line(
+                                                2,
+                                                "return",
+                                                "debit",
+                                                300_000,
+                                                DAY,
+                                                NOW,
+                                                "RID20261127A1B2C3D4E5F8",
+                                                "E2E20261127A1B2C3D4E5F8",
+                                                "TX20261127A1B2C3D4E5F8")))));
         return examples;
     }
 
@@ -147,13 +294,19 @@ class OfficialSchemasTest {
     private static Schema schema(String message) {
         Path file;
         try (Stream<Path> files = Files.exists(SCHEMAS) ? Files.walk(SCHEMAS) : Stream.empty()) {
-            file = files.filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).equals(message + ".xsd"))
-                    .findFirst().orElse(null);
+            file = files.filter(path -> path.getFileName()
+                            .toString()
+                            .toLowerCase(Locale.ROOT)
+                            .equals(message + ".xsd"))
+                    .findFirst()
+                    .orElse(null);
         } catch (IOException unreadable) {
             throw new IllegalStateException("The folder of schemas " + SCHEMAS + " could not be read", unreadable);
         }
-        assertThat(file).as("the official schema " + message + ".xsd in " + SCHEMAS
-                + " (make test-iso20022 downloads it, or takes it from ISO20022_SCHEMAS: docs/testing.md)").isNotNull();
+        assertThat(file)
+                .as("the official schema " + message + ".xsd in " + SCHEMAS
+                        + " (make test-iso20022 downloads it, or takes it from ISO20022_SCHEMAS: docs/testing.md)")
+                .isNotNull();
         try {
             SchemaFactory factory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);

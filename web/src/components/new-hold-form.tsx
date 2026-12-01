@@ -64,7 +64,12 @@ export function NewHoldForm({
 
   const create = useMutation({
     mutationFn: (body: CreateHoldBody) =>
-      api<Hold>('/holds', { method: 'POST', body, organizationId: organization.id, idempotencyKey: idempotency.keyFor(body) }),
+      api<Hold>('/holds', {
+        method: 'POST',
+        body,
+        organizationId: organization.id,
+        idempotencyKey: idempotency.keyFor(body),
+      }),
     onSuccess: async (hold) => {
       idempotency.renew()
       await Promise.all([
@@ -109,7 +114,10 @@ export function NewHoldForm({
                 holdable
               />
             ) : (
-              <div id="newHoldAccount" className="flex h-9 items-center rounded-md border border-neutral-300 bg-neutral-50 px-3 text-sm">
+              <div
+                id="newHoldAccount"
+                className="flex h-9 items-center rounded-md border border-neutral-300 bg-neutral-50 px-3 text-sm"
+              >
                 <span className="min-w-0 truncate">
                   <span className="mr-1.5 font-mono text-xs">{fixed.code}</span>
                   {fixed.name}
@@ -119,7 +127,11 @@ export function NewHoldForm({
             )}
           </Field>
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label={t('holds.form.amount', { currency: account?.currency ?? '' })} htmlFor="newHoldAmount" hint={t('holds.form.amountHint')}>
+            <Field
+              label={t('holds.form.amount', { currency: account?.currency ?? '' })}
+              htmlFor="newHoldAmount"
+              hint={t('holds.form.amountHint')}
+            >
               <Input
                 id="newHoldAmount"
                 inputMode="decimal"
@@ -133,7 +145,11 @@ export function NewHoldForm({
               />
             </Field>
             <Field label={t('holds.form.expiresIn')} htmlFor="newHoldExpiry" hint={t('holds.form.expiresInHint')}>
-              <Select id="newHoldExpiry" value={expiresIn} onChange={(event) => setExpiresIn(Number(event.target.value))}>
+              <Select
+                id="newHoldExpiry"
+                value={expiresIn}
+                onChange={(event) => setExpiresIn(Number(event.target.value))}
+              >
                 {EXPIRIES.map((expiry) => (
                   <option key={expiry.seconds} value={expiry.seconds}>
                     {t(`holds.form.expiries.${expiry.key}`)}
@@ -142,7 +158,11 @@ export function NewHoldForm({
               </Select>
             </Field>
           </div>
-          <Field label={t('holds.form.description')} htmlFor="newHoldDescription" hint={t('holds.form.descriptionHint')}>
+          <Field
+            label={t('holds.form.description')}
+            htmlFor="newHoldDescription"
+            hint={t('holds.form.descriptionHint')}
+          >
             <Input
               id="newHoldDescription"
               required

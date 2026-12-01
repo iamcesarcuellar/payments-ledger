@@ -20,9 +20,16 @@ import tools.jackson.databind.json.JsonMapper;
 public class JobStatusStore {
 
     /** One job as measured. */
-    public record JobStatus(String job, boolean enabled, Instant lastSucceededAt, Instant lastFailedAt, String lastFailure,
-            long pending, Instant oldestPendingAt, Map<String, Long> details, Instant measuredAt) {
-    }
+    public record JobStatus(
+            String job,
+            boolean enabled,
+            Instant lastSucceededAt,
+            Instant lastFailedAt,
+            String lastFailure,
+            long pending,
+            Instant oldestPendingAt,
+            Map<String, Long> details,
+            Instant measuredAt) {}
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -63,9 +70,15 @@ public class JobStatusStore {
                         SELECT job, enabled, last_succeeded_at, last_failed_at, last_failure, pending, oldest_pending_at, details,
                                measured_at
                         FROM common.job_status ORDER BY job""")
-                .query((rs, row) -> new JobStatus(rs.getString("job"), rs.getBoolean("enabled"),
-                        instant(rs, "last_succeeded_at"), instant(rs, "last_failed_at"), rs.getString("last_failure"),
-                        rs.getLong("pending"), instant(rs, "oldest_pending_at"), details(rs.getString("details")),
+                .query((rs, row) -> new JobStatus(
+                        rs.getString("job"),
+                        rs.getBoolean("enabled"),
+                        instant(rs, "last_succeeded_at"),
+                        instant(rs, "last_failed_at"),
+                        rs.getString("last_failure"),
+                        rs.getLong("pending"),
+                        instant(rs, "oldest_pending_at"),
+                        details(rs.getString("details")),
                         instant(rs, "measured_at")))
                 .list();
     }

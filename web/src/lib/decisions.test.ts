@@ -37,7 +37,11 @@ describe('idempotency keys of a form', () => {
 
 describe('problems read by their type', () => {
   it('says each problem in the reader’s language, by the identifier after the type’s #', () => {
-    const problem = new ApiError(422, { type: `${BASE}insufficient-funds`, title: 'Insufficient funds', currency: 'COP' })
+    const problem = new ApiError(422, {
+      type: `${BASE}insufficient-funds`,
+      title: 'Insufficient funds',
+      currency: 'COP',
+    })
     expect(problem.code).toBe('insufficient-funds')
     expect(problemMessage(t, problem)).toBe(
       'An account that may not go negative does not have enough COP available for this entry: part of its balance may be held.',
@@ -59,7 +63,13 @@ describe('problems read by their type', () => {
 
 describe('permissions of the menu', () => {
   const groups: MenuGroup<{ to: string; permission?: Permission }>[] = [
-    { id: 'ledger', items: [{ to: '/accounts', permission: 'accounts.view' }, { to: '/tokens', permission: 'tokens.view' }] },
+    {
+      id: 'ledger',
+      items: [
+        { to: '/accounts', permission: 'accounts.view' },
+        { to: '/tokens', permission: 'tokens.view' },
+      ],
+    },
     { id: 'integrations', items: [{ to: '/webhooks', permission: 'webhooks.view' }] },
     { id: 'organization', items: [{ to: '/organization' }] },
   ]

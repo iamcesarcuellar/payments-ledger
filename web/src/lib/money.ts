@@ -20,7 +20,13 @@ export function toMinor(value: number | bigint): bigint {
 }
 
 /** An amount in the reader's language with its currency's decimals and code, such as "COP 150,000.50". */
-export function formatMoney(t: TFunction, language: string, amount: number | bigint, currency: string, minorUnits: number): string {
+export function formatMoney(
+  t: TFunction,
+  language: string,
+  amount: number | bigint,
+  currency: string,
+  minorUnits: number,
+): string {
   const minor = toMinor(amount)
   const negative = minor < 0n
   const absolute = negative ? -minor : minor
@@ -48,7 +54,8 @@ export function parseAmount(text: string, minorUnits: number): bigint | null {
   if (decimals.length > minorUnits) {
     return null
   }
-  const minor = BigInt(whole) * 10n ** BigInt(minorUnits) + (decimals === '' ? 0n : BigInt(decimals.padEnd(minorUnits, '0')))
+  const minor =
+    BigInt(whole) * 10n ** BigInt(minorUnits) + (decimals === '' ? 0n : BigInt(decimals.padEnd(minorUnits, '0')))
   return minor > 0n && minor <= MAX_AMOUNT ? minor : null
 }
 

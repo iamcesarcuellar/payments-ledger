@@ -11,8 +11,7 @@ public final class Rates {
     /** 100 %, in thousandths of a percent. */
     public static final int SCALE = 100_000;
 
-    private Rates() {
-    }
+    private Rates() {}
 
     /** {@code rate} of {@code base}, rounded half up: both are at least zero, the rate at most {@link #SCALE}. */
     public static long of(long base, int rate) {

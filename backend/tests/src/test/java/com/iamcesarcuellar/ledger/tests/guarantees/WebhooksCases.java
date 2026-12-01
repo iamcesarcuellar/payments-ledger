@@ -11,8 +11,7 @@ final class WebhooksCases {
     // An identifier of version 4 carries no instant, so no instant is its own.
     private static final String VERSION_4 = "'6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b'";
 
-    private WebhooksCases() {
-    }
+    private WebhooksCases() {}
 
     static List<Case> cases() {
         return List.of(
@@ -35,17 +34,23 @@ final class WebhooksCases {
                 Case.violates("webhooks.endpoints.endpoints_disabled_reason", "a reason that does not exist")
                         .update("webhooks.endpoints", ENDPOINT, "status = 'disabled', disabled_reason = 'bogus'"),
                 Case.accepts("webhooks.endpoints.endpoints_disabled_reason", "a destination disabled by its failures")
-                        .update("webhooks.endpoints", ENDPOINT,
+                        .update(
+                                "webhooks.endpoints",
+                                ENDPOINT,
                                 "status = 'disabled', disabled_reason = 'consecutive_failures'"),
                 Case.violates("webhooks.endpoints.endpoints_event_types_count", "a destination that takes no type")
                         .update("webhooks.endpoints", ENDPOINT, "event_types = '{}'"),
                 Case.violates("webhooks.endpoints.endpoints_event_types_count", "a destination that takes 51 types")
-                        .update("webhooks.endpoints", ENDPOINT,
+                        .update(
+                                "webhooks.endpoints",
+                                ENDPOINT,
                                 "event_types = array_fill('payment.completed'::text, ARRAY[51])"),
                 Case.accepts("webhooks.endpoints.endpoints_event_types_count", "a destination that takes one type")
                         .update("webhooks.endpoints", ENDPOINT, "event_types = '{payment.completed}'"),
                 Case.accepts("webhooks.endpoints.endpoints_event_types_count", "a destination that takes 50 types")
-                        .update("webhooks.endpoints", ENDPOINT,
+                        .update(
+                                "webhooks.endpoints",
+                                ENDPOINT,
                                 "event_types = array_fill('payment.completed'::text, ARRAY[50])"),
                 Case.violates("webhooks.endpoints.endpoints_failures_range", "failures below zero")
                         .update("webhooks.endpoints", ENDPOINT, "consecutive_failures = -1"),
@@ -66,7 +71,6 @@ final class WebhooksCases {
                         .update("webhooks.endpoints", ENDPOINT, "url = 'http://' || repeat('a', 1994)"),
                 Case.accepts("webhooks.endpoints.endpoints_url_format", "an address of 2000 characters")
                         .update("webhooks.endpoints", ENDPOINT, "url = 'http://' || repeat('a', 1993)"),
-
                 Case.violates("webhooks.deliveries.deliveries_attempts_range", "attempts below zero")
                         .update("webhooks.deliveries", DELIVERED, "attempts = -1"),
                 Case.violates("webhooks.deliveries.deliveries_created_at_is_id_time", "a creation after its identifier")
@@ -92,9 +96,11 @@ final class WebhooksCases {
                 Case.violates("webhooks.deliveries.deliveries_endpoint_fk", "a destination that does not exist")
                         .update("webhooks.deliveries", DELIVERED, "endpoint_id = uuidv7()"),
                 Case.violates("webhooks.deliveries.deliveries_endpoint_fk", "a destination of another organization")
-                        .update("webhooks.deliveries", DELIVERED, "organization_id = "
-                                + "(SELECT id FROM identity.organizations WHERE id <> ${org} LIMIT 1)"),
-
+                        .update(
+                                "webhooks.deliveries",
+                                DELIVERED,
+                                "organization_id = "
+                                        + "(SELECT id FROM identity.organizations WHERE id <> ${org} LIMIT 1)"),
                 Case.violates("webhooks.attempts.attempts_duration_range", "a duration below zero")
                         .copy("webhooks.attempts", ATTEMPT, "number", "number + 100", "duration_ms", "-1"),
                 Case.accepts("webhooks.attempts.attempts_duration_range", "an attempt that took no time")
@@ -113,14 +119,32 @@ final class WebhooksCases {
                 Case.violates("webhooks.attempts.attempts_status_where_answered", "a timeout with an HTTP status")
                         .copy("webhooks.attempts", ATTEMPT, "number", "number + 100", "outcome", "'timeout'"),
                 Case.violates("webhooks.attempts.attempts_status_where_answered", "an HTTP error with no status")
-                        .copy("webhooks.attempts", ATTEMPT, "number", "number + 100", "outcome", "'http_error'",
-                                "status_code", "NULL"),
+                        .copy(
+                                "webhooks.attempts",
+                                ATTEMPT,
+                                "number",
+                                "number + 100",
+                                "outcome",
+                                "'http_error'",
+                                "status_code",
+                                "NULL"),
                 Case.accepts("webhooks.attempts.attempts_status_where_answered", "a failed connection with no status")
-                        .copy("webhooks.attempts", ATTEMPT, "number", "103", "outcome", "'connection_error'",
-                                "status_code", "NULL", "error", "'connection refused'"),
+                        .copy(
+                                "webhooks.attempts",
+                                ATTEMPT,
+                                "number",
+                                "103",
+                                "outcome",
+                                "'connection_error'",
+                                "status_code",
+                                "NULL",
+                                "error",
+                                "'connection refused'"),
                 Case.violates("webhooks.attempts.attempts_append_only", "an attempt's duration changed")
-                        .update("webhooks.attempts", ATTEMPT, "duration_ms = duration_ms + 1").state("23001"),
+                        .update("webhooks.attempts", ATTEMPT, "duration_ms = duration_ms + 1")
+                        .state("23001"),
                 Case.violates("webhooks.attempts.attempts_append_only", "an attempt deleted")
-                        .delete("webhooks.attempts", ATTEMPT).state("23001"));
+                        .delete("webhooks.attempts", ATTEMPT)
+                        .state("23001"));
     }
 }

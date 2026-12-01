@@ -30,8 +30,21 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AccountRepository {
 
-    private static final List<String> COLUMNS = List.of("id", "code", "name", "type", "normal_side", "kind", "currency",
-            "parent_id", "balance_constraint", "origin", "purpose", "status", "created_at", "closed_at");
+    private static final List<String> COLUMNS = List.of(
+            "id",
+            "code",
+            "name",
+            "type",
+            "normal_side",
+            "kind",
+            "currency",
+            "parent_id",
+            "balance_constraint",
+            "origin",
+            "purpose",
+            "status",
+            "created_at",
+            "closed_at");
     private static final String SELECT = "SELECT " + columns("a", "") + " FROM accounts.accounts a";
     private static final RowMapper<AccountView> MAPPER = (rs, row) -> read(rs, "");
 
@@ -43,7 +56,8 @@ public class AccountRepository {
 
     /** The account columns of {@code table}, each aliased with {@code prefix}, for queries that join accounts. */
     static String columns(String table, String prefix) {
-        return COLUMNS.stream().map(column -> table + "." + column + " AS " + prefix + column)
+        return COLUMNS.stream()
+                .map(column -> table + "." + column + " AS " + prefix + column)
                 .collect(Collectors.joining(", "));
     }
 
@@ -89,8 +103,7 @@ public class AccountRepository {
     }
 
     /** An account and, when it is a wallet's account, the wallet's identifier. */
-    public record AccountWithWallet(AccountView account, UUID walletId) {
-    }
+    public record AccountWithWallet(AccountView account, UUID walletId) {}
 
     /** The organization's accounts with these identifiers, each with its wallet if it has one, in no particular order. */
     public List<AccountWithWallet> findAll(UUID organizationId, Collection<UUID> accountIds) {
@@ -127,7 +140,8 @@ public class AccountRepository {
     }
 
     public Optional<AccountView> findGroup(UUID organizationId, AccountPurpose purpose) {
-        return jdbc.sql(SELECT + " WHERE a.organization_id = :organizationId AND a.purpose = :purpose AND a.currency IS NULL")
+        return jdbc.sql(SELECT
+                        + " WHERE a.organization_id = :organizationId AND a.purpose = :purpose AND a.currency IS NULL")
                 .param("organizationId", organizationId)
                 .param("purpose", purpose.code())
                 .query(MAPPER)
@@ -135,7 +149,9 @@ public class AccountRepository {
     }
 
     public Optional<AccountView> findPosting(UUID organizationId, AccountPurpose purpose, String currency) {
-        return jdbc.sql(SELECT + " WHERE a.organization_id = :organizationId AND a.purpose = :purpose AND a.currency = :currency")
+        return jdbc.sql(
+                        SELECT
+                                + " WHERE a.organization_id = :organizationId AND a.purpose = :purpose AND a.currency = :currency")
                 .param("organizationId", organizationId)
                 .param("purpose", purpose.code())
                 .param("currency", currency)
@@ -146,7 +162,8 @@ public class AccountRepository {
     /** The organization's system accounts, keyed by {@link StarterChart#key(AccountPurpose, String)}. */
     public Map<String, UUID> systemAccountIds(UUID organizationId) {
         Map<String, UUID> ids = new HashMap<>();
-        jdbc.sql("SELECT id, purpose, currency FROM accounts.accounts WHERE organization_id = :organizationId AND origin = 'system'")
+        jdbc.sql(
+                        "SELECT id, purpose, currency FROM accounts.accounts WHERE organization_id = :organizationId AND origin = 'system'")
                 .param("organizationId", organizationId)
                 .query((RowCallbackHandler) rs -> ids.put(
                         StarterChart.key(AccountPurpose.fromCode(rs.getString("purpose")), rs.getString("currency")),
@@ -155,7 +172,8 @@ public class AccountRepository {
     }
 
     public boolean codeExists(UUID organizationId, String code) {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM accounts.accounts WHERE organization_id = :organizationId AND code = :code)")
+        return jdbc.sql(
+                        "SELECT EXISTS (SELECT 1 FROM accounts.accounts WHERE organization_id = :organizationId AND code = :code)")
                 .param("organizationId", organizationId)
                 .param("code", code)
                 .query(Boolean.class)
@@ -185,7 +203,10 @@ public class AccountRepository {
                 .param("parentId", account.parentId(), Types.OTHER)
                 .param("balanceConstraint", account.balanceConstraint().code())
                 .param("origin", account.origin().code())
-                .param("purpose", account.purpose() == null ? null : account.purpose().code(), Types.VARCHAR)
+                .param(
+                        "purpose",
+                        account.purpose() == null ? null : account.purpose().code(),
+                        Types.VARCHAR)
                 .param("now", Sql.timestamp(now))
                 .update();
     }
@@ -199,10 +220,14 @@ public class AccountRepository {
     }
 
     public void changeStatus(UUID accountId, AccountStatus status, Instant now) {
-        jdbc.sql("UPDATE accounts.accounts SET status = :status, closed_at = :closedAt, updated_at = :now WHERE id = :id")
+        jdbc.sql(
+                        "UPDATE accounts.accounts SET status = :status, closed_at = :closedAt, updated_at = :now WHERE id = :id")
                 .param("id", accountId)
                 .param("status", status.code())
-                .param("closedAt", status == AccountStatus.CLOSED ? Sql.timestamp(now) : null, Types.TIMESTAMP_WITH_TIMEZONE)
+                .param(
+                        "closedAt",
+                        status == AccountStatus.CLOSED ? Sql.timestamp(now) : null,
+                        Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("now", Sql.timestamp(now))
                 .update();
     }

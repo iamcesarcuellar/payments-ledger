@@ -28,9 +28,14 @@ public class TransferService {
     private static final Set<String> KEY_TYPES = Set.of("document", "mobile", "email", "alphanumeric", "merchant_code");
 
     /** A payment to send: to a key, or to a QR code's content; {@code amount} in minor units of COP. */
-    public record Order(String keyType, String keyValue, String qr, Long amount, String payerName, String payerAccount,
-            String endToEndId) {
-    }
+    public record Order(
+            String keyType,
+            String keyValue,
+            String qr,
+            Long amount,
+            String payerName,
+            String payerAccount,
+            String endToEndId) {}
 
     private final TransferRepository transfers;
     private final DirectoryRepository directory;
@@ -40,8 +45,14 @@ public class TransferService {
     private final SimulatorProperties properties;
     private final Clock clock;
 
-    public TransferService(TransferRepository transfers, DirectoryRepository directory, FaultRepository faults,
-            TransferProcessor processor, SimulatorMetrics metrics, SimulatorProperties properties, Clock clock) {
+    public TransferService(
+            TransferRepository transfers,
+            DirectoryRepository directory,
+            FaultRepository faults,
+            TransferProcessor processor,
+            SimulatorMetrics metrics,
+            SimulatorProperties properties,
+            Clock clock) {
         this.transfers = transfers;
         this.directory = directory;
         this.faults = faults;
@@ -80,23 +91,28 @@ public class TransferService {
             keyType = order.keyType() == null ? "" : order.keyType().strip();
             keyValue = order.keyValue() == null ? "" : order.keyValue().strip();
             if (!KEY_TYPES.contains(keyType) || keyValue.isEmpty()) {
-                throw CommonProblems.invalidRequest(List.of(new InvalidField("#/key", "NotNull",
-                        "A payment names a key (its type and value) or a QR code.")));
+                throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                        "#/key", "NotNull", "A payment names a key (its type and value) or a QR code.")));
             }
             channel = "key";
         }
         if (amount == null) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#/amount", "NotNull",
+            throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                    "#/amount",
+                    "NotNull",
                     "A payment to a key or to a static QR code says how much, in minor units of COP.")));
         }
         String payerName = blankOr(order.payerName(), "Synthetic payer");
         String payerAccount = blankOr(order.payerAccount(), "SIM-EXT-0001");
-        String endToEndId = blankOr(order.endToEndId(), "E2E" + Ids.newId().toString().replace("-", "").substring(0, 29));
+        String endToEndId = blankOr(
+                order.endToEndId(),
+                "E2E" + Ids.newId().toString().replace("-", "").substring(0, 29));
         if (endToEndId.length() > 35) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#/endToEndId", "Size",
-                    "An end-to-end identifier has at most 35 characters.")));
+            throw CommonProblems.invalidRequest(List.of(
+                    new InvalidField("#/endToEndId", "Size", "An end-to-end identifier has at most 35 characters.")));
         }
-        byte[] fingerprint = fingerprint(keyType, keyValue, amount, currency, reference, payerName, payerAccount, channel);
+        byte[] fingerprint =
+                fingerprint(keyType, keyValue, amount, currency, reference, payerName, payerAccount, channel);
         String external = properties.externalParticipant();
         Optional<Transfer> existing = transfers.byEndToEnd(external, endToEndId);
         if (existing.isPresent()) {
@@ -104,15 +120,38 @@ public class TransferService {
         }
 
         Optional<DirectoryKey> key = directory.active(keyType, keyValue);
-        String rejection = amount < 1 || amount > properties.maxAmount() ? "AM02"
-                : !"COP".equals(currency) ? "AM03"
-                : key.isEmpty() ? "AC03" : null;
+        String rejection = amount < 1 || amount > properties.maxAmount()
+                ? "AM02"
+                : !"COP".equals(currency) ? "AM03" : key.isEmpty() ? "AC03" : null;
         AppliedFaults applied = rejection == null ? faults.take(Fault.KINDS, clock.instant()) : AppliedFaults.NONE;
-        Transfer transfer = new Transfer(Ids.newId(), external, key.map(DirectoryKey::participantId).orElse(null), endToEndId,
-                TransferProcessor.messageId(), TransferProcessor.messageId(), fingerprint, amount, currency, keyType, keyValue,
-                key.map(DirectoryKey::accountReference).orElse(null), key.map(DirectoryKey::holderName).orElse(null),
-                payerName, payerAccount, reference, channel, rejection == null ? "pending" : "rejected", rejection,
-                applied.kinds(), null, null, null, null, null, null, null);
+        Transfer transfer = new Transfer(
+                Ids.newId(),
+                external,
+                key.map(DirectoryKey::participantId).orElse(null),
+                endToEndId,
+                TransferProcessor.messageId(),
+                TransferProcessor.messageId(),
+                fingerprint,
+                amount,
+                currency,
+                keyType,
+                keyValue,
+                key.map(DirectoryKey::accountReference).orElse(null),
+                key.map(DirectoryKey::holderName).orElse(null),
+                payerName,
+                payerAccount,
+                reference,
+                channel,
+                rejection == null ? "pending" : "rejected",
+                rejection,
+                applied.kinds(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
         if (!transfers.insert(transfer, properties.transferTimeout().toMillis())) {
             return same(transfers.byEndToEnd(external, endToEndId).orElseThrow(), fingerprint);
         }
@@ -134,16 +173,31 @@ public class TransferService {
 
     private static byte[] fingerprint(String... parts) {
         try {
-            return MessageDigest.getInstance("SHA-256").digest(String.join("\u001f", parts).getBytes(StandardCharsets.UTF_8));
+            return MessageDigest.getInstance("SHA-256")
+                    .digest(String.join("\u001f", parts).getBytes(StandardCharsets.UTF_8));
         } catch (GeneralSecurityException impossible) {
             throw new IllegalStateException(impossible);
         }
     }
 
-    private static byte[] fingerprint(String keyType, String keyValue, long amount, String currency, String reference,
-            String payerName, String payerAccount, String channel) {
-        return fingerprint(keyType, keyValue, Long.toString(amount), currency, reference == null ? "" : reference, payerName,
-                payerAccount, channel);
+    private static byte[] fingerprint(
+            String keyType,
+            String keyValue,
+            long amount,
+            String currency,
+            String reference,
+            String payerName,
+            String payerAccount,
+            String channel) {
+        return fingerprint(
+                keyType,
+                keyValue,
+                Long.toString(amount),
+                currency,
+                reference == null ? "" : reference,
+                payerName,
+                payerAccount,
+                channel);
     }
 
     private static String blankOr(String value, String fallback) {

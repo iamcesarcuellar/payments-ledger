@@ -87,8 +87,11 @@ public class ReconciliationEngine {
         }
 
         Arrival and(Arrival other) {
-            Instant latest = latestLedger == null ? other.latestLedger
-                    : other.latestLedger == null || latestLedger.isAfter(other.latestLedger) ? latestLedger : other.latestLedger;
+            Instant latest = latestLedger == null
+                    ? other.latestLedger
+                    : other.latestLedger == null || latestLedger.isAfter(other.latestLedger)
+                            ? latestLedger
+                            : other.latestLedger;
             return new Arrival(file || other.file, latest, reversal || other.reversal);
         }
     }
@@ -109,11 +112,22 @@ public class ReconciliationEngine {
     private final TransactionTemplate transactions;
     private final Clock clock;
 
-    public ReconciliationEngine(ReconciliationParticipantRepository participants, SettlementFileRepository files,
-            LedgerLineRepository ledgerLines, ElementRepository elements, DifferenceRepository differences,
-            ResolutionRepository resolutions, LedgerTurnover turnover, ProofService proofs, ReconciliationEvents events,
-            ReconciliationMetrics metrics, ReconciliationProperties properties, ObservationRegistry observations,
-            JsonMapper json, PlatformTransactionManager transactionManager, Clock clock) {
+    public ReconciliationEngine(
+            ReconciliationParticipantRepository participants,
+            SettlementFileRepository files,
+            LedgerLineRepository ledgerLines,
+            ElementRepository elements,
+            DifferenceRepository differences,
+            ResolutionRepository resolutions,
+            LedgerTurnover turnover,
+            ProofService proofs,
+            ReconciliationEvents events,
+            ReconciliationMetrics metrics,
+            ReconciliationProperties properties,
+            ObservationRegistry observations,
+            JsonMapper json,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.participants = participants;
         this.files = files;
         this.ledgerLines = ledgerLines;
@@ -137,7 +151,9 @@ public class ReconciliationEngine {
             try {
                 run(participant.organizationId());
             } catch (RuntimeException failed) {
-                log.warn("Reconciliation of organization {} could not run this time: {}", participant.organizationId(),
+                log.warn(
+                        "Reconciliation of organization {} could not run this time: {}",
+                        participant.organizationId(),
                         failed.getMessage());
             }
         }
@@ -207,18 +223,30 @@ public class ReconciliationEngine {
         // 5. The photo, read with the organization's row locked, and the file applied once.
         int matched = elements.matchedLines(organizationId, file.id());
         ProofService.Proof proof = proofs.compute(participant, file);
-        Photo photo = new Photo(proof.ledgerBalance(), proof.inTransit(), proof.openAmount(), proof.unexplained(), matched,
+        Photo photo = new Photo(
+                proof.ledgerBalance(),
+                proof.inTransit(),
+                proof.openAmount(),
+                proof.unexplained(),
+                matched,
                 json.writeValueAsString(opened));
         files.reconciled(file.id(), now, photo);
         events.reconciled(participant.clearingAccount(), file, photo, opened);
         metrics.matched(matched);
         metrics.reconciledAfter(Duration.between(file.receivedAt(), now));
         if (proof.unexplained() != 0) {
-            log.error("Settlement file {} of organization {} reconciled with {} that nothing explains: a defect", file.sequence(),
-                    organizationId, proof.unexplained());
+            log.error(
+                    "Settlement file {} of organization {} reconciled with {} that nothing explains: a defect",
+                    file.sequence(),
+                    organizationId,
+                    proof.unexplained());
         }
-        log.info("Settlement file {} of organization {} reconciled: {} lines matched, differences opened {}", file.sequence(),
-                organizationId, matched, opened);
+        log.info(
+                "Settlement file {} of organization {} reconciled: {} lines matched, differences opened {}",
+                file.sequence(),
+                organizationId,
+                matched,
+                opened);
         return Outcome.RECONCILED;
     }
 
@@ -240,8 +268,8 @@ public class ReconciliationEngine {
      * Joins to their elements the lines recorded before the mark that belong to none yet: those recorded before the cut
      * (they committed late) always, those after it when their element is due; the rest stay in transit.
      */
-    private void attachArrivals(Participant participant, SettlementFile file, Instant cut, Instant mark,
-            Map<String, Integer> opened) {
+    private void attachArrivals(
+            Participant participant, SettlementFile file, Instant cut, Instant mark, Map<String, Integer> opened) {
         UUID organizationId = participant.organizationId();
         Instant now = now();
         Map<String, Arrival> touched = new LinkedHashMap<>();
@@ -267,8 +295,14 @@ public class ReconciliationEngine {
      * amount and one without has none. {@code cut} is the instant a file line arrives as of; {@code dueAt} the instant a
      * difference opened now is found as of.
      */
-    private void evaluate(Participant participant, SettlementFile file, String element, Arrival arrival, Instant cut,
-            Instant dueAt, Map<String, Integer> opened) {
+    private void evaluate(
+            Participant participant,
+            SettlementFile file,
+            String element,
+            Arrival arrival,
+            Instant cut,
+            Instant dueAt,
+            Map<String, Integer> opened) {
         UUID organizationId = participant.organizationId();
         State state = elements.state(organizationId, element);
         long residual = state.residual();
@@ -280,7 +314,8 @@ public class ReconciliationEngine {
                 return;
             }
             String how = arrival.reversal() && !arrival.file() ? "reversed" : "late";
-            long lateBy = Math.max(0, Duration.between(open.get().dueAt(), appearedAt).toMillis());
+            long lateBy =
+                    Math.max(0, Duration.between(open.get().dueAt(), appearedAt).toMillis());
             closeOnItsOwn(participant, open.get(), how, lateBy);
             foundAt = appearedAt;
         }
@@ -288,7 +323,8 @@ public class ReconciliationEngine {
             return;
         }
         Optional<Difference> undone = state.adjusted() != 0 && residual == -state.adjusted()
-                ? differences.lastAdjusted(organizationId, element) : Optional.empty();
+                ? differences.lastAdjusted(organizationId, element)
+                : Optional.empty();
         DifferenceType type;
         if (undone.isPresent()) {
             type = DifferenceType.LATE;
@@ -301,7 +337,8 @@ public class ReconciliationEngine {
         } else {
             type = DifferenceType.MISSING_IN_RAIL;
         }
-        String cause = type == DifferenceType.LATE ? (arrival.file() ? "rail" : arrival.reversal() ? "reversal" : "ledger")
+        String cause = type == DifferenceType.LATE
+                ? (arrival.file() ? "rail" : arrival.reversal() ? "reversal" : "ledger")
                 : null;
         Instant now = now();
         Optional<FileLine> line = elements.fileLineOf(organizationId, element);
@@ -310,16 +347,30 @@ public class ReconciliationEngine {
         if (reference == null) {
             reference = line.map(FileLine::reference).orElse(null);
         }
-        Difference difference = new Difference(Ids.newId(now), organizationId, element, type.code(), residual,
-                reference, file.id(), line.map(FileLine::fileId).orElse(null),
-                line.map(FileLine::lineNo).orElse(null), cause, undone.map(Difference::id).orElse(null),
-                foundAt == null ? cut : foundAt, now, "open", null, null, null);
+        Difference difference = new Difference(
+                Ids.newId(now),
+                organizationId,
+                element,
+                type.code(),
+                residual,
+                reference,
+                file.id(),
+                line.map(FileLine::fileId).orElse(null),
+                line.map(FileLine::lineNo).orElse(null),
+                cause,
+                undone.map(Difference::id).orElse(null),
+                foundAt == null ? cut : foundAt,
+                now,
+                "open",
+                null,
+                null,
+                null);
         differences.insert(difference);
         for (LedgerLine ledgerLine : elements.ledgerLinesOf(organizationId, element)) {
             differences.insertLedgerLine(difference.id(), ledgerLine.entryId(), ledgerLine.lineNo());
         }
-        differences.insertEvent(new HistoryEvent(Ids.newId(now), difference.id(), "opened", Actors.SYSTEM, null,
-                type.code(), now));
+        differences.insertEvent(
+                new HistoryEvent(Ids.newId(now), difference.id(), "opened", Actors.SYSTEM, null, type.code(), now));
         events.opened(participant.clearingAccount(), difference);
         metrics.differenceOpened(type.code());
         opened.merge(type.code(), 1, Integer::sum);
@@ -328,26 +379,41 @@ public class ReconciliationEngine {
     /** Closes a difference whose missing part arrived (late) or whose line was reversed, cancelling its pending proposal. */
     private void closeOnItsOwn(Participant participant, Difference difference, String how, long lateByMs) {
         Instant now = clock.instant();
-        // The history is read in the order of its instants: each change of one action a millisecond after the one before.
+        // The history is read in the order of its instants: each change of one action a millisecond after the one
+        // before.
         Instant stamp = now();
         Optional<Resolution> pending = resolutions.pendingOf(difference.id());
         if (pending.isPresent()) {
             resolutions.decided(pending.get().id(), ResolutionRepository.CANCELLED, Actors.SYSTEM, null, how, now);
-            differences.insertEvent(new HistoryEvent(Ids.newId(stamp), difference.id(), "cancelled", Actors.SYSTEM,
-                    pending.get().id(), how, stamp));
+            differences.insertEvent(new HistoryEvent(
+                    Ids.newId(stamp),
+                    difference.id(),
+                    "cancelled",
+                    Actors.SYSTEM,
+                    pending.get().id(),
+                    how,
+                    stamp));
             metrics.resolution(ResolutionRepository.CANCELLED);
             stamp = stamp.plusMillis(1);
         }
         differences.close(difference.id(), how, lateByMs, now);
-        differences.insertEvent(new HistoryEvent(Ids.newId(stamp), difference.id(), "closed", Actors.SYSTEM, null, how, stamp));
-        events.closed(participant.clearingAccount(), difference, how, lateByMs, null, null,
+        differences.insertEvent(
+                new HistoryEvent(Ids.newId(stamp), difference.id(), "closed", Actors.SYSTEM, null, how, stamp));
+        events.closed(
+                participant.clearingAccount(),
+                difference,
+                how,
+                lateByMs,
+                null,
+                null,
                 pending.map(Resolution::id).orElse(null));
         metrics.differenceClosed(difference.type(), how);
     }
 
     /** Whether the ledger's copy has every line of the clearing account recorded before the instant (ADR 92). */
     boolean completeBefore(Participant participant, Instant instant) {
-        LedgerTurnover.Split split = turnover.split(participant.organizationId(), participant.clearingAccount(), instant);
+        LedgerTurnover.Split split =
+                turnover.split(participant.organizationId(), participant.clearingAccount(), instant);
         Sums sums = ledgerLines.sumsBefore(participant.organizationId(), participant.clearingAccount(), instant);
         return split.debitsBefore() == sums.debits() && split.creditsBefore() == sums.credits();
     }

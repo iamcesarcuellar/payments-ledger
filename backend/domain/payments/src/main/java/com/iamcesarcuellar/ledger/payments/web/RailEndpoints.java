@@ -43,8 +43,7 @@ public class RailEndpoints {
     private static final MediaType XML = MediaType.parseMediaType(RailMessages.MEDIA_TYPE);
     private static final MediaType PROBLEM = MediaType.APPLICATION_PROBLEM_JSON;
 
-    private record Verified(UUID organizationId, String participantId, String signature) {
-    }
+    private record Verified(UUID organizationId, String participantId, String signature) {}
 
     private final IncomingPaymentService incoming;
     private final ParticipantService participants;
@@ -53,8 +52,13 @@ public class RailEndpoints {
     private final JsonMapper json;
     private final Clock clock;
 
-    public RailEndpoints(IncomingPaymentService incoming, ParticipantService participants, RailSignatures signatures,
-            PaymentsMetrics metrics, JsonMapper json, Clock clock) {
+    public RailEndpoints(
+            IncomingPaymentService incoming,
+            ParticipantService participants,
+            RailSignatures signatures,
+            PaymentsMetrics metrics,
+            JsonMapper json,
+            Clock clock) {
         this.incoming = incoming;
         this.participants = participants;
         this.signatures = signatures;
@@ -75,13 +79,29 @@ public class RailEndpoints {
             if (!verified.participantId().equals(transfer.creditorAgent())) {
                 throw PaymentsProblems.railMessageInvalid("The transfer is addressed to another participant.");
             }
-            Decision decision = incoming.receive(new IncomingOrder(verified.organizationId(), verified.participantId(),
-                    transfer.transactionId(), transfer.messageId(), transfer.endToEndId(), transfer.acceptedAt(),
-                    RailMessages.minorUnits(transfer.amount()), transfer.currency(), transfer.keyType(), transfer.keyValue(),
-                    transfer.creditorAccount(), transfer.debtorName(), transfer.debtorAccount(), transfer.debtorAgent(),
-                    transfer.reference(), transfer.fingerprint()));
-            byte[] answer = RailMessages.transferAnswer(Ids.newId().toString().replace("-", ""), clock.instant(), transfer,
-                    decision.accepted(), decision.reason() == null ? null : decision.reason().code());
+            Decision decision = incoming.receive(new IncomingOrder(
+                    verified.organizationId(),
+                    verified.participantId(),
+                    transfer.transactionId(),
+                    transfer.messageId(),
+                    transfer.endToEndId(),
+                    transfer.acceptedAt(),
+                    RailMessages.minorUnits(transfer.amount()),
+                    transfer.currency(),
+                    transfer.keyType(),
+                    transfer.keyValue(),
+                    transfer.creditorAccount(),
+                    transfer.debtorName(),
+                    transfer.debtorAccount(),
+                    transfer.debtorAgent(),
+                    transfer.reference(),
+                    transfer.fingerprint()));
+            byte[] answer = RailMessages.transferAnswer(
+                    Ids.newId().toString().replace("-", ""),
+                    clock.instant(),
+                    transfer,
+                    decision.accepted(),
+                    decision.reason() == null ? null : decision.reason().code());
             return signed(verified, HttpStatus.OK, XML, answer);
         } catch (ApiProblem refused) {
             return signed(verified, HttpStatus.valueOf(refused.getStatusCode().value()), PROBLEM, problem(refused));
@@ -114,12 +134,16 @@ public class RailEndpoints {
 
     /** The organization of a participant whose signature is valid and recent; 401 for anything else. */
     private Verified verify(HttpServletRequest request, byte[] body) {
-        Signature signature = new Signature(request.getHeader(RailSignatures.PARTICIPANT_HEADER),
-                request.getHeader(RailSignatures.TIMESTAMP_HEADER), request.getHeader(RailSignatures.SIGNATURE_HEADER));
-        UUID organizationId = signature.participant() == null ? null
+        Signature signature = new Signature(
+                request.getHeader(RailSignatures.PARTICIPANT_HEADER),
+                request.getHeader(RailSignatures.TIMESTAMP_HEADER),
+                request.getHeader(RailSignatures.SIGNATURE_HEADER));
+        UUID organizationId = signature.participant() == null
+                ? null
                 : participants.organizationOf(signature.participant()).orElse(null);
         if (organizationId == null
-                || !signatures.verifyRequest(signature, request.getMethod(), request.getRequestURI(), body == null ? new byte[0] : body)) {
+                || !signatures.verifyRequest(
+                        signature, request.getMethod(), request.getRequestURI(), body == null ? new byte[0] : body)) {
             metrics.messageRejected("signature");
             throw PaymentsProblems.railSignatureInvalid();
         }
@@ -127,7 +151,8 @@ public class RailEndpoints {
     }
 
     private ResponseEntity<byte[]> signed(Verified verified, HttpStatus status, MediaType type, byte[] body) {
-        Signature signature = signatures.signResponse(verified.participantId(), status.value(), verified.signature(), body);
+        Signature signature =
+                signatures.signResponse(verified.participantId(), status.value(), verified.signature(), body);
         ResponseEntity.BodyBuilder builder = ResponseEntity.status(status)
                 .header(RailSignatures.PARTICIPANT_HEADER, signature.participant())
                 .header(RailSignatures.TIMESTAMP_HEADER, signature.timestamp())

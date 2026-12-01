@@ -17,22 +17,19 @@ import java.util.UUID;
 final class ChargeCalculator {
 
     /** A withholding rule as it is in force: its version and rate. */
-    record Withholding(UUID ruleId, UUID versionId, int rate) {
-    }
+    record Withholding(UUID ruleId, UUID versionId, int rate) {}
 
     /** A charge computed for the payment, before it is numbered and written. */
-    record Computed(ChargeConcept concept, long base, int rate, long calculated, long amount, UUID versionId, UUID ruleId) {
-    }
+    record Computed(
+            ChargeConcept concept, long base, int rate, long calculated, long amount, UUID versionId, UUID ruleId) {}
 
     /**
      * The charges in the order they are written (fee, VAT, withholdings), the net, and whether the fee or a
      * withholding had to be cut to fit.
      */
-    record Result(List<Computed> charges, long net, boolean feeReduced, boolean withholdingsCut) {
-    }
+    record Result(List<Computed> charges, long net, boolean feeReduced, boolean withholdingsCut) {}
 
-    private ChargeCalculator() {
-    }
+    private ChargeCalculator() {}
 
     /**
      * @param fee the tariff in force (enabled), or null when there is none
@@ -48,8 +45,14 @@ final class ChargeCalculator {
             long charged = Math.min(calculated, left);
             cut |= charged < calculated;
             left -= charged;
-            taken.add(new Computed(ChargeConcept.WITHHOLDING, amount, withholding.rate(), calculated, charged,
-                    withholding.versionId(), withholding.ruleId()));
+            taken.add(new Computed(
+                    ChargeConcept.WITHHOLDING,
+                    amount,
+                    withholding.rate(),
+                    calculated,
+                    charged,
+                    withholding.versionId(),
+                    withholding.ruleId()));
         }
 
         List<Computed> charges = new ArrayList<>(taken.size() + 2);

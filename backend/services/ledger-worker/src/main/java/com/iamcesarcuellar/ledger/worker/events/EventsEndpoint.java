@@ -43,17 +43,24 @@ class EventsEndpoint {
     @ReadOperation
     public Map<String, Object> status() {
         Map<String, Object> answer = new LinkedHashMap<>();
-        List<Map<String, Object>> consumers = runtime.definitions().stream().map(definition -> {
-            Map<String, Object> consumer = new LinkedHashMap<>();
-            consumer.put("name", definition.name());
-            consumer.put("group", definition.groupId());
-            consumer.put("topics", definition.sourceTopics());
-            consumer.put("failedTopic", definition.failedTopic());
-            consumer.put("rebuildRequested", runtime.rebuildPending(definition.name()));
-            consumer.put("drill", drills.of(definition.name())
-                    .map(drill -> drill.organizationId() == null ? "all" : drill.organizationId().toString()).orElse("off"));
-            return consumer;
-        }).toList();
+        List<Map<String, Object>> consumers = runtime.definitions().stream()
+                .map(definition -> {
+                    Map<String, Object> consumer = new LinkedHashMap<>();
+                    consumer.put("name", definition.name());
+                    consumer.put("group", definition.groupId());
+                    consumer.put("topics", definition.sourceTopics());
+                    consumer.put("failedTopic", definition.failedTopic());
+                    consumer.put("rebuildRequested", runtime.rebuildPending(definition.name()));
+                    consumer.put(
+                            "drill",
+                            drills.of(definition.name())
+                                    .map(drill -> drill.organizationId() == null
+                                            ? "all"
+                                            : drill.organizationId().toString())
+                                    .orElse("off"));
+                    return consumer;
+                })
+                .toList();
         answer.put("consumers", consumers);
         State state = projection.state();
         Map<String, Object> movements = new LinkedHashMap<>();
@@ -93,20 +100,27 @@ class EventsEndpoint {
                     throw new IllegalArgumentException("Only " + MovementProjection.CONSUMER + " is rebuilt");
                 }
                 runtime.rebuild(target);
-                answer.put("result", "requested: the consumer rebuilds on its own thread; GET /actuator/events shows it");
+                answer.put(
+                        "result", "requested: the consumer rebuilds on its own thread; GET /actuator/events shows it");
             }
             case "reprocess" -> answer.put("result", runtime.reprocess(target));
             case "drill" -> {
-                runtime.definitions().stream().filter(definition -> definition.name().equals(target)).findFirst()
+                runtime.definitions().stream()
+                        .filter(definition -> definition.name().equals(target))
+                        .findFirst()
                         .orElseThrow(() -> new IllegalArgumentException("No consumer is called " + target));
                 switch (argument) {
                     case "off" -> drills.off(target);
                     case "on" -> drills.on(target, null);
                     default -> drills.on(target, UUID.fromString(argument));
                 }
-                answer.put("result", drills.of(target)
-                        .map(drill -> drill.organizationId() == null ? "on for every event" : "on for " + drill.organizationId())
-                        .orElse("off"));
+                answer.put(
+                        "result",
+                        drills.of(target)
+                                .map(drill -> drill.organizationId() == null
+                                        ? "on for every event"
+                                        : "on for " + drill.organizationId())
+                                .orElse("off"));
             }
             default -> throw new IllegalArgumentException("Actions: rebuild, reprocess, drill");
         }

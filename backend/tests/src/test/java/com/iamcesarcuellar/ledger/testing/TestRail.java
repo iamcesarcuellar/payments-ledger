@@ -30,17 +30,27 @@ public final class TestRail implements InstantPaymentRail {
      * call fails with an error of its own, as a defect of the adapter would (keys and returns).
      */
     public enum Script {
-        SETTLE, REJECT, NO_ANSWER, LOST_ANSWER, PENDING, FAIL
+        SETTLE,
+        REJECT,
+        NO_ANSWER,
+        LOST_ANSWER,
+        PENDING,
+        FAIL
     }
 
     /** A transfer the rail delivered to a participant, and how the rail stands on it. */
-    public record Delivered(String participantId, String transactionId, String messageId, String endToEndId, long amount,
-            RailAnswer.Outcome outcome, StatusReason reason, java.time.Instant settledAt) {
-    }
+    public record Delivered(
+            String participantId,
+            String transactionId,
+            String messageId,
+            String endToEndId,
+            long amount,
+            RailAnswer.Outcome outcome,
+            StatusReason reason,
+            java.time.Instant settledAt) {}
 
     /** A return the rail received (a whole return or a refund), and how it ended there. */
-    public record Received(String participantId, ReturnOrder order, RailAnswer answer) {
-    }
+    public record Received(String participantId, ReturnOrder order, RailAnswer answer) {}
 
     private final Clock clock;
     private final AtomicInteger participants = new AtomicInteger(100_000);
@@ -65,8 +75,8 @@ public final class TestRail implements InstantPaymentRail {
         if (silentEnrollments.remove(organizationId)) {
             return new Enrollment(null);
         }
-        return new Enrollment(enrolled.computeIfAbsent(organizationId,
-                organization -> Integer.toString(participants.incrementAndGet())));
+        return new Enrollment(enrolled.computeIfAbsent(
+                organizationId, organization -> Integer.toString(participants.incrementAndGet())));
     }
 
     /** The rail will not answer the organization's next enrollment. */
@@ -80,8 +90,13 @@ public final class TestRail implements InstantPaymentRail {
     }
 
     @Override
-    public KeyRegistration registerKey(String participantId, KeyType type, String value, String accountReference,
-            String holderName, boolean merchant) {
+    public KeyRegistration registerKey(
+            String participantId,
+            KeyType type,
+            String value,
+            String accountReference,
+            String holderName,
+            boolean merchant) {
         calls.add("register-key " + participantId + " " + type + " " + value);
         Script script = next(keyScripts, participantId);
         if (script == Script.FAIL) {
@@ -96,12 +111,12 @@ public final class TestRail implements InstantPaymentRail {
             return new KeyRegistration(KeyRegistration.Result.TAKEN);
         }
         holders.put(key, holderName);
-        return new KeyRegistration(script == Script.LOST_ANSWER ? KeyRegistration.Result.NO_ANSWER : KeyRegistration.Result.DONE);
+        return new KeyRegistration(
+                script == Script.LOST_ANSWER ? KeyRegistration.Result.NO_ANSWER : KeyRegistration.Result.DONE);
     }
 
     /** A key of the rail's directory: whose participant and account it names, and its holder's name. */
-    public record DirectoryEntry(String participantId, String accountReference, String holderName) {
-    }
+    public record DirectoryEntry(String participantId, String accountReference, String holderName) {}
 
     /** Resolves a key as the rail's directory does; empty when no participant has it. */
     public java.util.Optional<DirectoryEntry> resolve(KeyType type, String value) {
@@ -111,8 +126,8 @@ public final class TestRail implements InstantPaymentRail {
             return java.util.Optional.empty();
         }
         int slash = owner.indexOf('/');
-        return java.util.Optional.of(new DirectoryEntry(owner.substring(0, slash), owner.substring(slash + 1),
-                holders.get(key)));
+        return java.util.Optional.of(
+                new DirectoryEntry(owner.substring(0, slash), owner.substring(slash + 1), holders.get(key)));
     }
 
     @Override
@@ -125,8 +140,10 @@ public final class TestRail implements InstantPaymentRail {
         if (script == Script.NO_ANSWER) {
             return new KeyRegistration(KeyRegistration.Result.NO_ANSWER);
         }
-        directory.computeIfPresent(type + ":" + value, (key, owner) -> owner.startsWith(participantId + "/") ? null : owner);
-        return new KeyRegistration(script == Script.LOST_ANSWER ? KeyRegistration.Result.NO_ANSWER : KeyRegistration.Result.DONE);
+        directory.computeIfPresent(
+                type + ":" + value, (key, owner) -> owner.startsWith(participantId + "/") ? null : owner);
+        return new KeyRegistration(
+                script == Script.LOST_ANSWER ? KeyRegistration.Result.NO_ANSWER : KeyRegistration.Result.DONE);
     }
 
     @Override
@@ -211,21 +228,34 @@ public final class TestRail implements InstantPaymentRail {
 
     /** Settles, at the rail, a transfer it delivered (its notice may or may not reach the ledger). */
     void decideTransfer(String transactionId, RailAnswer.Outcome outcome, StatusReason reason, java.time.Instant at) {
-        transfers.computeIfPresent(transactionId, (id, transfer) -> new Delivered(transfer.participantId(),
-                transfer.transactionId(), transfer.messageId(), transfer.endToEndId(), transfer.amount(), outcome, reason, at));
+        transfers.computeIfPresent(
+                transactionId,
+                (id, transfer) -> new Delivered(
+                        transfer.participantId(),
+                        transfer.transactionId(),
+                        transfer.messageId(),
+                        transfer.endToEndId(),
+                        transfer.amount(),
+                        outcome,
+                        reason,
+                        at));
     }
 
     /** What the rail delivered to the participant, in the order it settled (pending ones last). */
     public List<Delivered> transfersOf(String participantId) {
-        return transfers.values().stream().filter(transfer -> transfer.participantId().equals(participantId))
-                .sorted(java.util.Comparator.comparing((Delivered transfer) -> transfer.settledAt() == null
-                        ? java.time.Instant.MAX : transfer.settledAt()).thenComparing(Delivered::transactionId))
+        return transfers.values().stream()
+                .filter(transfer -> transfer.participantId().equals(participantId))
+                .sorted(java.util.Comparator.comparing((Delivered transfer) ->
+                                transfer.settledAt() == null ? java.time.Instant.MAX : transfer.settledAt())
+                        .thenComparing(Delivered::transactionId))
                 .toList();
     }
 
     /** The returns the rail received from the participant, as it decided them. */
     public List<Received> returnsOf(String participantId) {
-        return returns.values().stream().filter(received -> received.participantId().equals(participantId)).toList();
+        return returns.values().stream()
+                .filter(received -> received.participantId().equals(participantId))
+                .toList();
     }
 
     /** Every call the ledger made, in order, for the tests that count them. */

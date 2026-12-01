@@ -11,7 +11,19 @@ import java.util.UUID;
  * {@code holdId} on the wallet, which comes from the refund, until the rail answers; {@code entryId} is the capture of
  * that hold into 1100 once the rail settled it.
  */
-public record PaymentRefund(UUID id, UUID organizationId, UUID paymentId, long amount, String currency, RefundReason reason,
-        RefundStatus status, StatusReason rejectionReason, String railMessageId, String requestKey, UUID requestedBy,
-        Instant requestedAt, Instant resolvedAt, UUID holdId, UUID entryId) {
-}
+public record PaymentRefund(
+        UUID id,
+        UUID organizationId,
+        UUID paymentId,
+        long amount,
+        String currency,
+        RefundReason reason,
+        RefundStatus status,
+        StatusReason rejectionReason,
+        String railMessageId,
+        String requestKey,
+        UUID requestedBy,
+        Instant requestedAt,
+        Instant resolvedAt,
+        UUID holdId,
+        UUID entryId) {}

@@ -27,12 +27,22 @@ public class RefundRepository {
 
     private static final RowMapper<PaymentRefund> MAPPER = (rs, row) -> {
         String rejection = rs.getString("rejection_reason");
-        return new PaymentRefund(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
-                rs.getObject("payment_id", UUID.class), rs.getLong("amount"), rs.getString("currency"),
-                RefundReason.fromCode(rs.getString("reason")), RefundStatus.fromCode(rs.getString("status")),
-                rejection == null ? null : StatusReason.fromCode(rejection), rs.getString("rail_message_id"),
-                rs.getString("request_key"), rs.getObject("requested_by", UUID.class), PaymentsSql.instant(rs, "requested_at"),
-                PaymentsSql.instant(rs, "resolved_at"), rs.getObject("hold_id", UUID.class), rs.getObject("entry_id", UUID.class));
+        return new PaymentRefund(
+                rs.getObject("id", UUID.class),
+                rs.getObject("organization_id", UUID.class),
+                rs.getObject("payment_id", UUID.class),
+                rs.getLong("amount"),
+                rs.getString("currency"),
+                RefundReason.fromCode(rs.getString("reason")),
+                RefundStatus.fromCode(rs.getString("status")),
+                rejection == null ? null : StatusReason.fromCode(rejection),
+                rs.getString("rail_message_id"),
+                rs.getString("request_key"),
+                rs.getObject("requested_by", UUID.class),
+                PaymentsSql.instant(rs, "requested_at"),
+                PaymentsSql.instant(rs, "resolved_at"),
+                rs.getObject("hold_id", UUID.class),
+                rs.getObject("entry_id", UUID.class));
     };
 
     /** What a payment has refunded (completed) and what is being refunded (pending), in minor units. */
@@ -52,11 +62,17 @@ public class RefundRepository {
     }
 
     public Optional<PaymentRefund> find(UUID refundId) {
-        return jdbc.sql(SELECT + "WHERE id = :id").param("id", refundId).query(MAPPER).optional();
+        return jdbc.sql(SELECT + "WHERE id = :id")
+                .param("id", refundId)
+                .query(MAPPER)
+                .optional();
     }
 
     public Optional<PaymentRefund> lock(UUID refundId) {
-        return jdbc.sql(SELECT + "WHERE id = :id FOR UPDATE").param("id", refundId).query(MAPPER).optional();
+        return jdbc.sql(SELECT + "WHERE id = :id FOR UPDATE")
+                .param("id", refundId)
+                .query(MAPPER)
+                .optional();
     }
 
     /** The refund a request with that Idempotency-Key wrote for the payment, if any. */
@@ -70,7 +86,10 @@ public class RefundRepository {
 
     /** The payment's refunds, oldest first. */
     public List<PaymentRefund> ofPayment(UUID paymentId) {
-        return jdbc.sql(SELECT + "WHERE payment_id = :paymentId ORDER BY id").param("paymentId", paymentId).query(MAPPER).list();
+        return jdbc.sql(SELECT + "WHERE payment_id = :paymentId ORDER BY id")
+                .param("paymentId", paymentId)
+                .query(MAPPER)
+                .list();
     }
 
     /** What each of these payments refunded and is refunding. */
@@ -85,7 +104,8 @@ public class RefundRepository {
                                coalesce(sum(amount) FILTER (WHERE status = 'pending'), 0) AS pending
                         FROM payments.payment_refunds WHERE payment_id IN (:ids) GROUP BY payment_id""")
                 .param("ids", List.copyOf(paymentIds))
-                .query((rs, row) -> found.put(rs.getObject("payment_id", UUID.class),
+                .query((rs, row) -> found.put(
+                        rs.getObject("payment_id", UUID.class),
                         new Totals(rs.getLong("completed"), rs.getLong("pending"))))
                 .list();
         return found;
@@ -133,7 +153,8 @@ public class RefundRepository {
 
     /** Refunds asked for before {@code before} and still waiting for the rail, oldest first. */
     public List<PaymentRefund> pending(Instant before, int limit) {
-        return jdbc.sql(SELECT + "WHERE status = 'pending' AND requested_at < :before ORDER BY requested_at LIMIT :limit")
+        return jdbc.sql(SELECT
+                        + "WHERE status = 'pending' AND requested_at < :before ORDER BY requested_at LIMIT :limit")
                 .param("before", PaymentsSql.timestamp(before))
                 .param("limit", limit)
                 .query(MAPPER)

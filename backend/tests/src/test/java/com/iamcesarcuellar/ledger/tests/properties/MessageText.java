@@ -10,11 +10,24 @@ import java.util.SplittableRandom;
 final class MessageText {
 
     private static final String ID_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    private static final List<String> NAME_PARTS = List.of("Camila", "Muñoz", "Ñandú", "O'Neill", "Café & Pan", "<Tienda>",
-            "\"Comillas\"", "Peña Ü", "Ölçer", "Medellín", "Bogotá D.C.", "a > b", "50 % off", "日本", "🙂");
+    private static final List<String> NAME_PARTS = List.of(
+            "Camila",
+            "Muñoz",
+            "Ñandú",
+            "O'Neill",
+            "Café & Pan",
+            "<Tienda>",
+            "\"Comillas\"",
+            "Peña Ü",
+            "Ölçer",
+            "Medellín",
+            "Bogotá D.C.",
+            "a > b",
+            "50 % off",
+            "日本",
+            "🙂");
 
-    private MessageText() {
-    }
+    private MessageText() {}
 
     /** An identifier of the rail: letters and digits, up to 35, as ISO 20022's Max35Text takes them. */
     static String id(SplittableRandom random) {
@@ -59,10 +72,14 @@ final class MessageText {
                 }
                 yield changed;
             }
-            case 2 -> text.replace("urn:iso:std:iso:20022:tech:xsd:", "urn:example:other:").getBytes(StandardCharsets.UTF_8);
-            case 3 -> ("<?xml version=\"1.0\"?><!DOCTYPE d [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"
-                    + text.substring(text.indexOf("<Document"))).replace("</Document>", "&x;</Document>")
-                    .getBytes(StandardCharsets.UTF_8);
+            case 2 ->
+                text.replace("urn:iso:std:iso:20022:tech:xsd:", "urn:example:other:")
+                        .getBytes(StandardCharsets.UTF_8);
+            case 3 ->
+                ("<?xml version=\"1.0\"?><!DOCTYPE d [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"
+                                + text.substring(text.indexOf("<Document")))
+                        .replace("</Document>", "&x;</Document>")
+                        .getBytes(StandardCharsets.UTF_8);
             case 4 -> new byte[0];
             case 5 -> {
                 byte[] garbage = new byte[1 + random.nextInt(400)];

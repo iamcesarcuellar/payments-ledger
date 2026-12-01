@@ -50,8 +50,13 @@ public class AuthController {
     private final Counter signInFailed;
     private final Counter registered;
 
-    public AuthController(AuthenticationManager authenticationManager, RegistrationService registration,
-            SessionService sessions, MeService me, SessionCookie sessionCookie, CsrfTokenRepository csrfTokens,
+    public AuthController(
+            AuthenticationManager authenticationManager,
+            RegistrationService registration,
+            SessionService sessions,
+            MeService me,
+            SessionCookie sessionCookie,
+            CsrfTokenRepository csrfTokens,
             MeterRegistry meters) {
         this.authenticationManager = authenticationManager;
         this.registration = registration;
@@ -59,12 +64,17 @@ public class AuthController {
         this.me = me;
         this.sessionCookie = sessionCookie;
         this.csrfTokens = csrfTokens;
-        this.signInSucceeded = Counter.builder("ledger.identity.sign.ins").tag("outcome", "succeeded")
-                .description("Panel sign-in attempts").register(meters);
-        this.signInFailed = Counter.builder("ledger.identity.sign.ins").tag("outcome", "failed")
-                .description("Panel sign-in attempts").register(meters);
+        this.signInSucceeded = Counter.builder("ledger.identity.sign.ins")
+                .tag("outcome", "succeeded")
+                .description("Panel sign-in attempts")
+                .register(meters);
+        this.signInFailed = Counter.builder("ledger.identity.sign.ins")
+                .tag("outcome", "failed")
+                .description("Panel sign-in attempts")
+                .register(meters);
         this.registered = Counter.builder("ledger.identity.registrations")
-                .description("Users registered through the panel").register(meters);
+                .description("Users registered through the panel")
+                .register(meters);
     }
 
     /** Makes sure the XSRF-TOKEN cookie is set. The panel sends its value back in X-XSRF-TOKEN. */
@@ -75,8 +85,8 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<MeResponse> register(@Valid @RequestBody RegisterRequest body,
-            HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<MeResponse> register(
+            @Valid @RequestBody RegisterRequest body, HttpServletRequest request, HttpServletResponse response) {
         if (body.password().getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_BYTES) {
             throw IdentityProblems.passwordTooLong();
         }
@@ -87,8 +97,8 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public MeResponse login(@Valid @RequestBody LoginRequest body,
-            HttpServletRequest request, HttpServletResponse response) {
+    public MeResponse login(
+            @Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
         UUID userId;
         try {
             Authentication result = authenticationManager.authenticate(

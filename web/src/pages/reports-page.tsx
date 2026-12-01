@@ -7,7 +7,13 @@ import { useActiveOrganization } from '@/app/active-organization'
 import { Money } from '@/components/money'
 import { NoOrganization } from '@/components/no-organization'
 import { PageHeader } from '@/components/page-header'
-import { CsvDownloadButton, isValidPeriod, PeriodPicker, ReportChecks, thisMonthPeriod } from '@/components/report-parts'
+import {
+  CsvDownloadButton,
+  isValidPeriod,
+  PeriodPicker,
+  ReportChecks,
+  thisMonthPeriod,
+} from '@/components/report-parts'
 import { Alert } from '@/components/ui/alert'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
@@ -52,7 +58,11 @@ function Reports({ organization }: { organization: Organization }) {
               <div className="flex flex-wrap items-end gap-3">
                 <div className="w-32">
                   <Field label={t('trialBalance.currency')} htmlFor="trialBalanceCurrency">
-                    <Select id="trialBalanceCurrency" value={currency} onChange={(event) => setCurrency(event.target.value)}>
+                    <Select
+                      id="trialBalanceCurrency"
+                      value={currency}
+                      onChange={(event) => setCurrency(event.target.value)}
+                    >
                       {(currencies.data?.items ?? [{ code: 'COP', minorUnits: 2 }]).map((item) => (
                         <option key={item.code} value={item.code}>
                           {item.code}
@@ -102,17 +112,31 @@ function Reports({ organization }: { organization: Organization }) {
 
 function Rows({ organization, report }: { organization: Organization; report: TrialBalance }) {
   const { t } = useTranslation()
-  const money = (amount: number) => <Money organizationId={organization.id} amount={amount} currency={report.currency} />
+  const money = (amount: number) => (
+    <Money organizationId={organization.id} amount={amount} currency={report.currency} />
+  )
   return (
     <DataTable label={t('trialBalance.title')}>
       <thead className="border-y border-neutral-200 text-xs text-neutral-500">
         <tr>
-          <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('trialBalance.columns.account')}</th>
-          <th scope="col" className="py-2 pr-4 font-medium">{t('trialBalance.columns.side')}</th>
-          <th scope="col" className="py-2 pr-4 text-right font-medium">{t('trialBalance.columns.opening')}</th>
-          <th scope="col" className="py-2 pr-4 text-right font-medium">{t('trialBalance.columns.debits')}</th>
-          <th scope="col" className="py-2 pr-4 text-right font-medium">{t('trialBalance.columns.credits')}</th>
-          <th scope="col" className="py-2 pr-6 text-right font-medium">{t('trialBalance.columns.closing')}</th>
+          <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+            {t('trialBalance.columns.account')}
+          </th>
+          <th scope="col" className="py-2 pr-4 font-medium">
+            {t('trialBalance.columns.side')}
+          </th>
+          <th scope="col" className="py-2 pr-4 text-right font-medium">
+            {t('trialBalance.columns.opening')}
+          </th>
+          <th scope="col" className="py-2 pr-4 text-right font-medium">
+            {t('trialBalance.columns.debits')}
+          </th>
+          <th scope="col" className="py-2 pr-4 text-right font-medium">
+            {t('trialBalance.columns.credits')}
+          </th>
+          <th scope="col" className="py-2 pr-6 text-right font-medium">
+            {t('trialBalance.columns.closing')}
+          </th>
         </tr>
       </thead>
       <tbody className="divide-y divide-neutral-100">
@@ -123,7 +147,10 @@ function Rows({ organization, report }: { organization: Organization; report: Tr
             <tr key={row.accountId} className={cn(group && 'bg-neutral-50 font-medium')}>
               <td className="py-2 pr-4 pl-6" style={{ paddingLeft: `${String(1.5 + row.level * 1.25)}rem` }}>
                 <Link to={target} className="hover:underline">
-                  {t('common.codeAndName', { code: row.code, name: row.purpose === null ? row.name : t(`accountPurposes.${row.purpose}`) })}
+                  {t('common.codeAndName', {
+                    code: row.code,
+                    name: row.purpose === null ? row.name : t(`accountPurposes.${row.purpose}`),
+                  })}
                 </Link>
               </td>
               <td className="py-2 pr-4 text-neutral-600">{t(`normalSides.${row.normalSide}`)}</td>

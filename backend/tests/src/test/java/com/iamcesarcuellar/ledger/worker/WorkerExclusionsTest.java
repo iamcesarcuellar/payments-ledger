@@ -18,7 +18,9 @@ class WorkerExclusionsTest {
 
     @Test
     void everyAutoConfigurationTheWorkerLeavesOutStillExists() {
-        String[] excluded = LedgerWorkerApplication.class.getAnnotation(SpringBootApplication.class).excludeName();
+        String[] excluded = LedgerWorkerApplication.class
+                .getAnnotation(SpringBootApplication.class)
+                .excludeName();
         assertThat(excluded).isNotEmpty();
         List<String> missing = new ArrayList<>();
         for (String name : excluded) {
@@ -28,6 +30,8 @@ class WorkerExclusionsTest {
                 missing.add(name);
             }
         }
-        assertThat(missing).as("auto-configurations the worker names but that no longer exist").isEmpty();
+        assertThat(missing)
+                .as("auto-configurations the worker names but that no longer exist")
+                .isEmpty();
     }
 }

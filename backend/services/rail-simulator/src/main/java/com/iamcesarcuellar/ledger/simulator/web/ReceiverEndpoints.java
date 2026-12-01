@@ -25,13 +25,16 @@ public class ReceiverEndpoints {
     }
 
     @PostMapping("/webhooks/{name}")
-    public ResponseEntity<String> receive(@PathVariable String name,
+    public ResponseEntity<String> receive(
+            @PathVariable String name,
             @RequestHeader(name = "Ledger-Event-Id", required = false) String eventId,
             @RequestHeader(name = "Ledger-Event-Type", required = false) String eventType,
             @RequestHeader(name = "Ledger-Timestamp", required = false) String timestamp,
             @RequestHeader(name = "Ledger-Signature", required = false) String signature,
             @RequestBody(required = false) byte[] body) {
         Answer answer = receiver.receive(name, eventId, eventType, timestamp, signature, body);
-        return ResponseEntity.status(answer.status()).contentType(MediaType.TEXT_PLAIN).body(answer.text());
+        return ResponseEntity.status(answer.status())
+                .contentType(MediaType.TEXT_PLAIN)
+                .body(answer.text());
     }
 }

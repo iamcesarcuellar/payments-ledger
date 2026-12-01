@@ -26,8 +26,13 @@ public class HoldExpiryConfiguration {
     }
 
     @Bean
-    HoldExpirer holdExpirer(HoldExpiryRepository repository, LedgerEvents events,
-            PlatformTransactionManager transactionManager, ObservationRegistry observations, MeterRegistry meters, Clock clock,
+    HoldExpirer holdExpirer(
+            HoldExpiryRepository repository,
+            LedgerEvents events,
+            PlatformTransactionManager transactionManager,
+            ObservationRegistry observations,
+            MeterRegistry meters,
+            Clock clock,
             @Value("${ledger.holds.expiry.batch-size:500}") int batchSize) {
         return new HoldExpirer(repository, events, transactionManager, observations, meters, clock, batchSize);
     }

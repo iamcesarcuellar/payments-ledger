@@ -11,8 +11,7 @@ public final class BearerRequests {
 
     private static final String SCHEME = "Bearer ";
 
-    private BearerRequests() {
-    }
+    private BearerRequests() {}
 
     public static boolean matches(HttpServletRequest request) {
         return credential(request) != null;
@@ -21,7 +20,9 @@ public final class BearerRequests {
     /** What follows the Bearer scheme, or null when the request carries no such header. */
     static String credential(HttpServletRequest request) {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (header == null || header.length() < SCHEME.length() || !header.regionMatches(true, 0, SCHEME, 0, SCHEME.length())) {
+        if (header == null
+                || header.length() < SCHEME.length()
+                || !header.regionMatches(true, 0, SCHEME, 0, SCHEME.length())) {
             return null;
         }
         return header.substring(SCHEME.length()).strip();

@@ -45,27 +45,21 @@ public class AdminController {
     private static final int MAX_LIMIT = 200;
 
     /** An enrollment of a ledger organization: its own reference, its name and where the rail delivers its messages. */
-    public record EnrollmentRequest(String reference, String name, String deliveryUrl) {
-    }
+    public record EnrollmentRequest(String reference, String name, String deliveryUrl) {}
 
     /** A key to pay to: its type and value. */
-    public record KeyRequest(String type, String value) {
-    }
+    public record KeyRequest(String type, String value) {}
 
     /** A payment from the external participant, to a key or to a QR code's content; {@code amount} in minor units of COP. */
-    public record PaymentRequest(KeyRequest key, String qr, Long amount, String payerName, String payerAccount,
-            String endToEndId) {
-    }
+    public record PaymentRequest(
+            KeyRequest key, String qr, Long amount, String payerName, String payerAccount, String endToEndId) {}
 
-    public record QrRequest(String content) {
-    }
+    public record QrRequest(String content) {}
 
     /** How a fault acts: off, for the next operation (next) or until switched off (on). */
-    public record FaultRequest(String mode, Integer seconds, Integer copies) {
-    }
+    public record FaultRequest(String mode, Integer seconds, Integer copies) {}
 
-    public record Items<T>(List<T> items) {
-    }
+    public record Items<T>(List<T> items) {}
 
     private final ParticipantRepository participants;
     private final DirectoryRepository directory;
@@ -77,9 +71,16 @@ public class AdminController {
     private final SimulatorViews views;
     private final Clock clock;
 
-    public AdminController(ParticipantRepository participants, DirectoryRepository directory, TransferRepository transfers,
-            TransferService payments, ReturnRepository returns, PositionRepository positions, FaultRepository faults,
-            SimulatorViews views, Clock clock) {
+    public AdminController(
+            ParticipantRepository participants,
+            DirectoryRepository directory,
+            TransferRepository transfers,
+            TransferService payments,
+            ReturnRepository returns,
+            PositionRepository positions,
+            FaultRepository faults,
+            SimulatorViews views,
+            Clock clock) {
         this.participants = participants;
         this.directory = directory;
         this.transfers = transfers;
@@ -99,22 +100,34 @@ public class AdminController {
     /** Enrolls a ledger organization, once: the same reference answers 200 with the participant it has. */
     @PostMapping("/participants")
     public ResponseEntity<Participant> enroll(@RequestBody EnrollmentRequest body) {
-        if (blank(body.reference()) || blank(body.name()) || blank(body.deliveryUrl()) || body.reference().length() > 64
+        if (blank(body.reference())
+                || blank(body.name())
+                || blank(body.deliveryUrl())
+                || body.reference().length() > 64
                 || !body.deliveryUrl().matches("https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9._~/-]*)?")) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#", "Enrollment",
-                    "An enrollment carries a reference (up to 64 characters), a name and an http(s) delivery address.")));
+            throw CommonProblems.invalidRequest(
+                    List.of(
+                            new InvalidField(
+                                    "#",
+                                    "Enrollment",
+                                    "An enrollment carries a reference (up to 64 characters), a name and an http(s) delivery address.")));
         }
-        boolean known = participants.all().stream().anyMatch(participant -> body.reference().equals(participant.reference()));
-        Participant enrolled = participants.enroll(body.reference().strip(), shorten(body.name(), 140), body.deliveryUrl().strip());
+        boolean known = participants.all().stream()
+                .anyMatch(participant -> body.reference().equals(participant.reference()));
+        Participant enrolled = participants.enroll(
+                body.reference().strip(),
+                shorten(body.name(), 140),
+                body.deliveryUrl().strip());
         return ResponseEntity.status(known ? HttpStatus.OK : HttpStatus.CREATED).body(enrolled);
     }
 
     /** The directory, newest first, with each holder's name masked as a payer sees it. */
     @GetMapping("/directory")
-    public Items<SimulatorViews.KeyView> directory(@RequestParam(required = false) String participantId,
-            @RequestParam(defaultValue = "100") int limit) {
+    public Items<SimulatorViews.KeyView> directory(
+            @RequestParam(required = false) String participantId, @RequestParam(defaultValue = "100") int limit) {
         return new Items<>(directory.list(blank(participantId) ? null : participantId.strip(), limit(limit)).stream()
-                .map(views::key).toList());
+                .map(views::key)
+                .toList());
     }
 
     /** What a payer sees before confirming: the participant, the account and the holder's masked name. */
@@ -136,16 +149,23 @@ public class AdminController {
      */
     @PostMapping("/transfers")
     public ResponseEntity<SimulatorViews.TransferView> send(@RequestBody PaymentRequest body) {
-        Transfer transfer = payments.send(new TransferService.Order(body.key() == null ? null : body.key().type(),
-                body.key() == null ? null : body.key().value(), body.qr(), body.amount(), body.payerName(), body.payerAccount(),
+        Transfer transfer = payments.send(new TransferService.Order(
+                body.key() == null ? null : body.key().type(),
+                body.key() == null ? null : body.key().value(),
+                body.qr(),
+                body.amount(),
+                body.payerName(),
+                body.payerAccount(),
                 body.endToEndId()));
         return ResponseEntity.status(HttpStatus.CREATED).body(views.transfer(transfer));
     }
 
     /** Newest first; {@code before} is the acceptedAt of the last transfer of the previous page. */
     @GetMapping("/transfers")
-    public Items<SimulatorViews.TransferView> transfers(@RequestParam(required = false) String participantId,
-            @RequestParam(required = false) String before, @RequestParam(defaultValue = "50") int limit) {
+    public Items<SimulatorViews.TransferView> transfers(
+            @RequestParam(required = false) String participantId,
+            @RequestParam(required = false) String before,
+            @RequestParam(defaultValue = "50") int limit) {
         Instant until = null;
         if (!blank(before)) {
             try {
@@ -154,8 +174,10 @@ public class AdminController {
                 throw CommonProblems.invalidParameter("before", "The value of before is not an ISO 8601 instant.");
             }
         }
-        return new Items<>(transfers.page(blank(participantId) ? null : participantId.strip(), until, limit(limit)).stream()
-                .map(views::transfer).toList());
+        return new Items<>(
+                transfers.page(blank(participantId) ? null : participantId.strip(), until, limit(limit)).stream()
+                        .map(views::transfer)
+                        .toList());
     }
 
     @GetMapping("/transfers/{transferId}")
@@ -166,22 +188,39 @@ public class AdminController {
     @GetMapping("/returns")
     public Items<RailReturn> returns(@RequestParam(defaultValue = "50") int limit) {
         return new Items<>(returns.latest(limit(limit)).stream()
-                .map(found -> new RailReturn(found.id(), found.transferId(), found.participantId(), found.messageId(),
-                        found.returnId(), found.originalTransactionId(), null, found.amount(), found.currency(), found.reason(),
-                        found.status(), found.rejectionReason(), found.faults(), found.receivedAt()))
+                .map(found -> new RailReturn(
+                        found.id(),
+                        found.transferId(),
+                        found.participantId(),
+                        found.messageId(),
+                        found.returnId(),
+                        found.originalTransactionId(),
+                        null,
+                        found.amount(),
+                        found.currency(),
+                        found.reason(),
+                        found.status(),
+                        found.rejectionReason(),
+                        found.faults(),
+                        found.receivedAt()))
                 .toList());
     }
 
     /** A participant's settled totals in one currency; {@code net} is received minus sent. */
-    public record PositionView(String participantId, String participantName, String currency, long received, long sent,
-            long net) {
-    }
+    public record PositionView(
+            String participantId, String participantName, String currency, long received, long sent, long net) {}
 
     /** Each participant's settled totals; its net position is received minus sent. */
     @GetMapping("/positions")
     public Items<PositionView> positions() {
-        return new Items<>(positions.all().stream().map(position -> new PositionView(position.participantId(),
-                position.participantName(), position.currency(), position.received(), position.sent(), position.net()))
+        return new Items<>(positions.all().stream()
+                .map(position -> new PositionView(
+                        position.participantId(),
+                        position.participantName(),
+                        position.currency(),
+                        position.received(),
+                        position.sent(),
+                        position.net()))
                 .toList());
     }
 
@@ -196,16 +235,24 @@ public class AdminController {
         if (!Fault.KINDS.contains(kind)) {
             throw RailProblems.faultNotFound();
         }
-        Fault current = faults.all().stream().filter(fault -> fault.kind().equals(kind)).findFirst().orElseThrow();
+        Fault current = faults.all().stream()
+                .filter(fault -> fault.kind().equals(kind))
+                .findFirst()
+                .orElseThrow();
         String mode = body.mode() == null ? current.mode() : body.mode();
         int seconds = body.seconds() == null ? current.seconds() : body.seconds();
         int copies = body.copies() == null ? current.copies() : body.copies();
         if (!Fault.MODES.contains(mode) || seconds < 0 || seconds > 120 || copies < 2 || copies > 20) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#", "Fault",
+            throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                    "#",
+                    "Fault",
                     "A fault's mode is off, next or on; its seconds go from 0 to 120 and its copies from 2 to 20.")));
         }
         faults.set(kind, mode, seconds, copies, clock.instant());
-        return faults.all().stream().filter(fault -> fault.kind().equals(kind)).findFirst().orElseThrow();
+        return faults.all().stream()
+                .filter(fault -> fault.kind().equals(kind))
+                .findFirst()
+                .orElseThrow();
     }
 
     private static int limit(int limit) {

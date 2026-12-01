@@ -24,13 +24,18 @@ public interface PaymentFigures {
     /** Of each refund: its payment and its amount. */
     Map<UUID, Refunded> refunds(UUID organizationId, Collection<UUID> refundIds);
 
-    record Credited(UUID paymentId, String railTransactionId, long amount, long fee, long vat, long withholdings, long net,
-            String currency, Instant creditedAt) {
-    }
+    record Credited(
+            UUID paymentId,
+            String railTransactionId,
+            long amount,
+            long fee,
+            long vat,
+            long withholdings,
+            long net,
+            String currency,
+            Instant creditedAt) {}
 
-    record Returned(UUID returnId, UUID paymentId, long amount, long chargesAmount, String status) {
-    }
+    record Returned(UUID returnId, UUID paymentId, long amount, long chargesAmount, String status) {}
 
-    record Refunded(UUID refundId, UUID paymentId, long amount, String status) {
-    }
+    record Refunded(UUID refundId, UUID paymentId, long amount, String status) {}
 }

@@ -42,8 +42,7 @@ public class ParticipantEndpoints {
     private static final Logger log = LoggerFactory.getLogger(ParticipantEndpoints.class);
     private static final MediaType XML = MediaType.parseMediaType(Messages.MEDIA_TYPE);
 
-    private record Caller(Participant participant, String signature) {
-    }
+    private record Caller(Participant participant, String signature) {}
 
     private final ParticipantRepository participants;
     private final ParticipantDesk desk;
@@ -53,8 +52,14 @@ public class ParticipantEndpoints {
     private final JsonMapper json;
     private final Clock clock;
 
-    public ParticipantEndpoints(ParticipantRepository participants, ParticipantDesk desk, FaultRepository faults,
-            Signatures signatures, SimulatorMetrics metrics, JsonMapper json, Clock clock) {
+    public ParticipantEndpoints(
+            ParticipantRepository participants,
+            ParticipantDesk desk,
+            FaultRepository faults,
+            Signatures signatures,
+            SimulatorMetrics metrics,
+            JsonMapper json,
+            Clock clock) {
         this.participants = participants;
         this.desk = desk;
         this.faults = faults;
@@ -75,16 +80,24 @@ public class ParticipantEndpoints {
             String account = text(fields.get("accountReference"));
             String holder = text(fields.get("holderName"));
             boolean merchant = Boolean.TRUE.equals(fields.get("merchant"));
-            if (!desk.knownKeyType(type) || value == null || account == null || holder == null
+            if (!desk.knownKeyType(type)
+                    || value == null
+                    || account == null
+                    || holder == null
                     || ("merchant_code".equals(type) && !merchant)) {
-                throw RailProblems.messageInvalid("A key registration names a known type, a value, the account and its holder.");
+                throw RailProblems.messageInvalid(
+                        "A key registration names a known type, a value, the account and its holder.");
             }
-            ParticipantDesk.Registration registration = desk.register(caller.participant(), type, value, account, holder, merchant);
+            ParticipantDesk.Registration registration =
+                    desk.register(caller.participant(), type, value, account, holder, merchant);
             if (registration == ParticipantDesk.Registration.TAKEN) {
                 throw RailProblems.keyTaken();
             }
-            return signed(caller, registration == ParticipantDesk.Registration.CREATED ? HttpStatus.CREATED : HttpStatus.OK,
-                    MediaType.APPLICATION_JSON, json.writeValueAsBytes(Map.of("status", "active")));
+            return signed(
+                    caller,
+                    registration == ParticipantDesk.Registration.CREATED ? HttpStatus.CREATED : HttpStatus.OK,
+                    MediaType.APPLICATION_JSON,
+                    json.writeValueAsBytes(Map.of("status", "active")));
         } catch (ApiProblem refused) {
             return problem(caller, refused);
         } catch (RuntimeException unreadable) {
@@ -99,7 +112,10 @@ public class ParticipantEndpoints {
         try {
             Map<?, ?> fields = json.readValue(body, Map.class);
             boolean cancelled = desk.cancel(caller.participant(), text(fields.get("type")), text(fields.get("value")));
-            return signed(caller, HttpStatus.OK, MediaType.APPLICATION_JSON,
+            return signed(
+                    caller,
+                    HttpStatus.OK,
+                    MediaType.APPLICATION_JSON,
                     json.writeValueAsBytes(Map.of("status", cancelled ? "cancelled" : "absent")));
         } catch (RuntimeException unreadable) {
             return problem(caller, RailProblems.messageInvalid("The body is not a JSON key cancellation."));
@@ -112,11 +128,13 @@ public class ParticipantEndpoints {
      * answered never (504 without a message, as a lost answer looks).
      */
     @PostMapping(path = "/returns", consumes = Messages.MEDIA_TYPE)
-    public ResponseEntity<byte[]> returnTransfer(HttpServletRequest request, @RequestBody(required = false) byte[] body) {
+    public ResponseEntity<byte[]> returnTransfer(
+            HttpServletRequest request, @RequestBody(required = false) byte[] body) {
         Caller caller = verify(request, body);
         Messages.Return message = Messages.readReturn(body);
         if (message == null) {
-            return problem(caller, RailProblems.messageInvalid("The body is not a pacs.004.001.09 of one transaction."));
+            return problem(
+                    caller, RailProblems.messageInvalid("The body is not a pacs.004.001.09 of one transaction."));
         }
         AppliedFaults applied = faults.take(Fault.FOR_RETURNS, clock.instant());
         RailReturn decided = desk.returnTransfer(caller.participant(), message, applied);
@@ -128,9 +146,16 @@ public class ParticipantEndpoints {
             return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT).build();
         }
         boolean settled = "settled".equals(decided.status());
-        byte[] answer = Messages.status(messageId(), clock.instant(), message.messageId(), Messages.PACS_004,
-                message.endToEndId(), message.originalTransactionId(), settled ? "ACSC" : "RJCT",
-                settled ? null : decided.rejectionReason(), settled ? decided.receivedAt() : null);
+        byte[] answer = Messages.status(
+                messageId(),
+                clock.instant(),
+                message.messageId(),
+                Messages.PACS_004,
+                message.endToEndId(),
+                message.originalTransactionId(),
+                settled ? "ACSC" : "RJCT",
+                settled ? null : decided.rejectionReason(),
+                settled ? decided.receivedAt() : null);
         return signed(caller, HttpStatus.OK, XML, answer);
     }
 
@@ -147,18 +172,36 @@ public class ParticipantEndpoints {
             return signed(caller, HttpStatus.NOT_FOUND, null, new byte[0]);
         }
         ParticipantDesk.Answer found = answer.get();
-        return signed(caller, HttpStatus.OK, XML, Messages.status(messageId(), clock.instant(), found.originalMessageId(),
-                found.originalMessageName(), found.endToEndId(), found.transactionId(), found.status(),
-                "RJCT".equals(found.status()) ? found.reason() : null, found.settledAt()));
+        return signed(
+                caller,
+                HttpStatus.OK,
+                XML,
+                Messages.status(
+                        messageId(),
+                        clock.instant(),
+                        found.originalMessageId(),
+                        found.originalMessageName(),
+                        found.endToEndId(),
+                        found.transactionId(),
+                        found.status(),
+                        "RJCT".equals(found.status()) ? found.reason() : null,
+                        found.settledAt()));
     }
 
     private Caller verify(HttpServletRequest request, byte[] body) {
-        Signatures.Signed signed = new Signatures.Signed(request.getHeader(Signatures.PARTICIPANT),
-                request.getHeader(Signatures.TIMESTAMP), request.getHeader(Signatures.SIGNATURE));
-        Participant participant = signed.participant() == null ? null : participants.find(signed.participant())
-                .filter(found -> !found.isExternal()).orElse(null);
-        if (participant == null || !signatures.validRequest(signed, request.getMethod(), request.getRequestURI(),
-                body == null ? new byte[0] : body)) {
+        Signatures.Signed signed = new Signatures.Signed(
+                request.getHeader(Signatures.PARTICIPANT),
+                request.getHeader(Signatures.TIMESTAMP),
+                request.getHeader(Signatures.SIGNATURE));
+        Participant participant = signed.participant() == null
+                ? null
+                : participants
+                        .find(signed.participant())
+                        .filter(found -> !found.isExternal())
+                        .orElse(null);
+        if (participant == null
+                || !signatures.validRequest(
+                        signed, request.getMethod(), request.getRequestURI(), body == null ? new byte[0] : body)) {
             metrics.messageRefused("signature");
             throw RailProblems.signatureInvalid();
         }
@@ -166,7 +209,8 @@ public class ParticipantEndpoints {
     }
 
     private ResponseEntity<byte[]> signed(Caller caller, HttpStatus status, MediaType type, byte[] body) {
-        Signatures.Signed signed = signatures.answer(caller.participant().id(), status.value(), caller.signature(), body);
+        Signatures.Signed signed =
+                signatures.answer(caller.participant().id(), status.value(), caller.signature(), body);
         ResponseEntity.BodyBuilder builder = ResponseEntity.status(status)
                 .header(Signatures.PARTICIPANT, signed.participant())
                 .header(Signatures.TIMESTAMP, signed.timestamp())
@@ -188,7 +232,10 @@ public class ParticipantEndpoints {
         if (detail.getProperties() != null) {
             members.putAll(detail.getProperties());
         }
-        return signed(caller, HttpStatus.valueOf(detail.getStatus()), MediaType.APPLICATION_PROBLEM_JSON,
+        return signed(
+                caller,
+                HttpStatus.valueOf(detail.getStatus()),
+                MediaType.APPLICATION_PROBLEM_JSON,
                 json.writeValueAsBytes(members));
     }
 

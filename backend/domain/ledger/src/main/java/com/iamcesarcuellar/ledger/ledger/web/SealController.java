@@ -38,39 +38,78 @@ public class SealController {
     private static final int MAX_LIMIT = 200;
 
     /** A seal: its number, what it covers, its totals by currency and its fingerprints in hexadecimal SHA-256. */
-    public record SealResponse(long number, int formatVersion, Instant sealedAt, UUID sealedBy, ActorKind sealedByKind,
-            int entryCount, int lineCount, UUID firstEntryId, UUID lastEntryId, List<Seals.Total> totals,
-            String entriesSha256, String previousSha256, String sha256, List<UUID> entryIds) {
+    public record SealResponse(
+            long number,
+            int formatVersion,
+            Instant sealedAt,
+            UUID sealedBy,
+            ActorKind sealedByKind,
+            int entryCount,
+            int lineCount,
+            UUID firstEntryId,
+            UUID lastEntryId,
+            List<Seals.Total> totals,
+            String entriesSha256,
+            String previousSha256,
+            String sha256,
+            List<UUID> entryIds) {
 
         static SealResponse of(StoredSeal seal, List<Seals.Total> totals, boolean withEntries) {
-            return new SealResponse(seal.number(), seal.formatVersion(), seal.sealedAt(), seal.sealedBy(),
-                    Actors.kindOf(seal.sealedBy()), seal.entryCount(), seal.lineCount(), seal.firstEntryId(),
-                    seal.lastEntryId(), totals, hex(seal.entriesSha256()), hex(seal.previousSha256()),
-                    hex(seal.chainSha256()), withEntries ? seal.entryIds() : null);
+            return new SealResponse(
+                    seal.number(),
+                    seal.formatVersion(),
+                    seal.sealedAt(),
+                    seal.sealedBy(),
+                    Actors.kindOf(seal.sealedBy()),
+                    seal.entryCount(),
+                    seal.lineCount(),
+                    seal.firstEntryId(),
+                    seal.lastEntryId(),
+                    totals,
+                    hex(seal.entriesSha256()),
+                    hex(seal.previousSha256()),
+                    hex(seal.chainSha256()),
+                    withEntries ? seal.entryIds() : null);
         }
 
         static SealResponse of(Seals.Seal seal) {
-            return new SealResponse(seal.number(), seal.formatVersion(), seal.sealedAt(), seal.sealedBy(),
-                    Actors.kindOf(seal.sealedBy()), seal.entryCount(), seal.lineCount(), seal.firstEntryId(),
-                    seal.lastEntryId(), seal.totals(), seal.entriesSha256(), seal.previousSha256(), seal.sha256(), null);
+            return new SealResponse(
+                    seal.number(),
+                    seal.formatVersion(),
+                    seal.sealedAt(),
+                    seal.sealedBy(),
+                    Actors.kindOf(seal.sealedBy()),
+                    seal.entryCount(),
+                    seal.lineCount(),
+                    seal.firstEntryId(),
+                    seal.lastEntryId(),
+                    seal.totals(),
+                    seal.entriesSha256(),
+                    seal.previousSha256(),
+                    seal.sha256(),
+                    null);
         }
     }
 
     /** {@code nextBefore} is absent on the last page; pass it as {@code before} to get the next one. */
-    public record SealPageResponse(List<SealResponse> items, Long nextBefore) {
-    }
+    public record SealPageResponse(List<SealResponse> items, Long nextBefore) {}
 
     /**
      * What waits for a seal (entries, their lines, the oldest's instant and age) and the head of the chain: its last
      * number (0 before the first seal), when it was made and its fingerprint.
      */
-    public record SealStatusResponse(long waitingEntries, long waitingLines, Instant oldestWaitingAt,
-            Long oldestWaitingSeconds, long lastNumber, Instant lastSealedAt, String lastSha256, Instant checkedAt) {
-    }
+    public record SealStatusResponse(
+            long waitingEntries,
+            long waitingLines,
+            Instant oldestWaitingAt,
+            Long oldestWaitingSeconds,
+            long lastNumber,
+            Instant lastSealedAt,
+            String lastSha256,
+            Instant checkedAt) {}
 
     /** The seals made now (none when nothing waited) and what waits after them. */
-    public record SealNowResponse(List<SealResponse> created, long waitingEntries) {
-    }
+    public record SealNowResponse(List<SealResponse> created, long waitingEntries) {}
 
     private final SealQueries seals;
     private final Clock clock;
@@ -83,14 +122,18 @@ public class SealController {
     /** The organization's seals, newest first; {@code before} a number to page further back. */
     @GetMapping
     @RequiresPermission(Permission.SEALS_VIEW)
-    public SealPageResponse list(ActiveOrganization active, @RequestParam(required = false) Long before,
+    public SealPageResponse list(
+            ActiveOrganization active,
+            @RequestParam(required = false) Long before,
             @RequestParam(defaultValue = "50") int limit) {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw CommonProblems.invalidParameter("limit", "The limit must be between 1 and " + MAX_LIMIT + ".");
         }
         SealPage page = seals.page(active, before, limit);
-        return new SealPageResponse(page.seals().stream()
-                .map(seal -> SealResponse.of(seal, page.totals().getOrDefault(seal.number(), List.of()), false)).toList(),
+        return new SealPageResponse(
+                page.seals().stream()
+                        .map(seal -> SealResponse.of(seal, page.totals().getOrDefault(seal.number(), List.of()), false))
+                        .toList(),
                 page.nextBefore());
     }
 
@@ -100,9 +143,17 @@ public class SealController {
         Status status = seals.status(active);
         Instant now = clock.instant();
         Instant oldest = status.waiting().oldestRecordedAt();
-        return new SealStatusResponse(status.waiting().entries(), status.waiting().lines(), oldest,
-                oldest == null ? null : Math.max(0, Duration.between(oldest, now).toSeconds()), status.head().lastNumber(),
-                status.head().lastSealedAt(), hex(status.head().lastSha256()), now);
+        return new SealStatusResponse(
+                status.waiting().entries(),
+                status.waiting().lines(),
+                oldest,
+                oldest == null
+                        ? null
+                        : Math.max(0, Duration.between(oldest, now).toSeconds()),
+                status.head().lastNumber(),
+                status.head().lastSealedAt(),
+                hex(status.head().lastSha256()),
+                now);
     }
 
     /** One seal with the identifiers of its entries, in order. */
@@ -117,7 +168,8 @@ public class SealController {
     @RequiresPermission(Permission.SEALS_MANAGE)
     public SealNowResponse sealNow(ActiveOrganization active) {
         SealQueries.SealedNow sealed = seals.sealNow(active);
-        return new SealNowResponse(sealed.created().stream().map(SealResponse::of).toList(), sealed.waitingEntries());
+        return new SealNowResponse(
+                sealed.created().stream().map(SealResponse::of).toList(), sealed.waitingEntries());
     }
 
     /**

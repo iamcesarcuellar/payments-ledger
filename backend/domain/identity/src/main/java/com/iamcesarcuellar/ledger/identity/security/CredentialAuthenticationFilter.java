@@ -29,8 +29,8 @@ public class CredentialAuthenticationFilter extends OncePerRequestFilter {
     private final MeterRegistry meters;
     private final SecurityContextHolderStrategy contexts = SecurityContextHolder.getContextHolderStrategy();
 
-    public CredentialAuthenticationFilter(List<CredentialResolver> resolvers, AuthenticationEntryPoint entryPoint,
-            MeterRegistry meters) {
+    public CredentialAuthenticationFilter(
+            List<CredentialResolver> resolvers, AuthenticationEntryPoint entryPoint, MeterRegistry meters) {
         this.resolvers = List.copyOf(resolvers);
         this.entryPoint = entryPoint;
         this.meters = meters;
@@ -63,8 +63,9 @@ public class CredentialAuthenticationFilter extends OncePerRequestFilter {
 
     private void count(String credential) {
         Counter.builder("ledger.identity.requests")
-                .description("Requests to the API, by the kind of credential they carried: session, token, token_invalid "
-                        + "or none")
+                .description(
+                        "Requests to the API, by the kind of credential they carried: session, token, token_invalid "
+                                + "or none")
                 .tag("credential", credential)
                 .register(meters)
                 .increment();

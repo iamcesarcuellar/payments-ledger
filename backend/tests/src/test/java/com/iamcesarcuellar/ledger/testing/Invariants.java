@@ -15,30 +15,35 @@ import java.util.stream.Collectors;
  */
 public final class Invariants {
 
-    private Invariants() {
-    }
+    private Invariants() {}
 
     public static void hold(UUID... organizations) {
         TestEvents.publish();
         InvariantEvaluator evaluator = TestApplication.bean(InvariantEvaluator.class);
         for (UUID organizationId : organizations) {
-            InvariantEvaluator.Attempt attempt = Await.value("an evaluation of " + organizationId + " that is not busy",
-                    java.time.Duration.ofSeconds(60), () -> {
-                        InvariantEvaluator.Attempt tried = evaluator.evaluate(organizationId,
-                                InvariantEvaluator.Trigger.COMMAND);
+            InvariantEvaluator.Attempt attempt = Await.value(
+                    "an evaluation of " + organizationId + " that is not busy",
+                    java.time.Duration.ofSeconds(60),
+                    () -> {
+                        InvariantEvaluator.Attempt tried =
+                                evaluator.evaluate(organizationId, InvariantEvaluator.Trigger.COMMAND);
                         return tried instanceof InvariantEvaluator.Busy ? null : tried;
                     });
             if (!(attempt instanceof InvariantEvaluator.Done done)) {
                 throw new AssertionError("The invariants of " + organizationId + " could not be evaluated: " + attempt);
             }
             List<InvariantResult> broken = done.results().stream()
-                    .filter(result -> result.status() != InvariantStatus.HOLDS).toList();
+                    .filter(result -> result.status() != InvariantStatus.HOLDS)
+                    .toList();
             if (!broken.isEmpty()) {
-                throw new AssertionError("Invariants of organization " + organizationId + " do not hold: " + broken.stream()
-                        .map(result -> result.invariant().code() + " " + result.status().code() + " " + result.figures()
-                                + (result.reason() == null ? "" : " (" + result.reason() + ")")
-                                + (result.examples().isEmpty() ? "" : " examples " + result.examples()))
-                        .collect(Collectors.joining("; ")) + "; " + TestRun.repeat());
+                throw new AssertionError("Invariants of organization " + organizationId + " do not hold: "
+                        + broken.stream()
+                                .map(result -> result.invariant().code() + " "
+                                        + result.status().code() + " " + result.figures()
+                                        + (result.reason() == null ? "" : " (" + result.reason() + ")")
+                                        + (result.examples().isEmpty() ? "" : " examples " + result.examples()))
+                                .collect(Collectors.joining("; "))
+                        + "; " + TestRun.repeat());
             }
         }
     }

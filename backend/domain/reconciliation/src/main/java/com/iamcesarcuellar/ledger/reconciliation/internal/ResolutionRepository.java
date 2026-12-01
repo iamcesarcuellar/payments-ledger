@@ -25,9 +25,24 @@ public class ResolutionRepository {
      * A proposed adjusting entry of a difference: its two accounts and amount, its effect on the clearing account (the
      * difference's amount), who proposed it and why, and its decision.
      */
-    public record Resolution(UUID id, UUID organizationId, UUID differenceId, String status, long effect, long amount,
-            UUID debitAccount, UUID creditAccount, UUID proposedBy, Instant proposedAt, String proposalNote, UUID decidedBy,
-            Instant decidedAt, String decisionNote, String cancelReason, UUID entryId, Instant entryRecordedAt) {
+    public record Resolution(
+            UUID id,
+            UUID organizationId,
+            UUID differenceId,
+            String status,
+            long effect,
+            long amount,
+            UUID debitAccount,
+            UUID creditAccount,
+            UUID proposedBy,
+            Instant proposedAt,
+            String proposalNote,
+            UUID decidedBy,
+            Instant decidedAt,
+            String decisionNote,
+            String cancelReason,
+            UUID entryId,
+            Instant entryRecordedAt) {
 
         public boolean isPending() {
             return PENDING.equals(status);
@@ -146,12 +161,23 @@ public class ResolutionRepository {
     }
 
     private static Resolution resolution(ResultSet rs) throws SQLException {
-        return new Resolution(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
-                rs.getObject("difference_id", UUID.class), rs.getString("status"), rs.getLong("effect"), rs.getLong("amount"),
-                rs.getObject("debit_account", UUID.class), rs.getObject("credit_account", UUID.class),
-                rs.getObject("proposed_by", UUID.class), ReconciliationSql.instant(rs, "proposed_at"),
-                rs.getString("proposal_note"), rs.getObject("decided_by", UUID.class),
-                ReconciliationSql.instant(rs, "decided_at"), rs.getString("decision_note"), rs.getString("cancel_reason"),
-                rs.getObject("entry_id", UUID.class), ReconciliationSql.instant(rs, "entry_recorded_at"));
+        return new Resolution(
+                rs.getObject("id", UUID.class),
+                rs.getObject("organization_id", UUID.class),
+                rs.getObject("difference_id", UUID.class),
+                rs.getString("status"),
+                rs.getLong("effect"),
+                rs.getLong("amount"),
+                rs.getObject("debit_account", UUID.class),
+                rs.getObject("credit_account", UUID.class),
+                rs.getObject("proposed_by", UUID.class),
+                ReconciliationSql.instant(rs, "proposed_at"),
+                rs.getString("proposal_note"),
+                rs.getObject("decided_by", UUID.class),
+                ReconciliationSql.instant(rs, "decided_at"),
+                rs.getString("decision_note"),
+                rs.getString("cancel_reason"),
+                rs.getObject("entry_id", UUID.class),
+                ReconciliationSql.instant(rs, "entry_recorded_at"));
     }
 }

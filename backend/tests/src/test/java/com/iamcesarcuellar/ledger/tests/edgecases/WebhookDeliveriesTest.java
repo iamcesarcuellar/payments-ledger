@@ -57,7 +57,8 @@ class WebhookDeliveriesTest {
             TestEvents.publish();
             Jobs.sendWebhooks();
             assertThat(deliveries(api, webhook)).hasSize(1);
-            assertThat(receiver.received()).singleElement()
+            assertThat(receiver.received())
+                    .singleElement()
                     .satisfies(received -> assertThat(received.body()).contains(afterwards.toString()));
         } finally {
             receiver.stop();
@@ -92,22 +93,30 @@ class WebhookDeliveriesTest {
             receiver.holdNext(1);
             receiver.failNext(1);
             CompletableFuture<Void> last = CompletableFuture.runAsync(Jobs::sendWebhooks);
-            Await.until("the fifth attempt reaching the destination", Duration.ofSeconds(30),
+            Await.until(
+                    "the fifth attempt reaching the destination",
+                    Duration.ofSeconds(30),
                     () -> receiver.received().size() == 5);
             api.post(path + "/resend", null, Keys.fresh()).expect(202);
             receiver.release();
             last.get(1, TimeUnit.MINUTES);
 
             Api.Reply afterLast = api.get(path).expect(200);
-            assertThat(afterLast.string("/delivery/status")).as("the resend still waits").isEqualTo("pending");
+            assertThat(afterLast.string("/delivery/status"))
+                    .as("the resend still waits")
+                    .isEqualTo("pending");
             assertThat(afterLast.at("/attempts").size()).isEqualTo(5);
             Jobs.sendWebhooks();
             Api.Reply resent = api.get(path).expect(200);
             assertThat(resent.string("/delivery/status")).isEqualTo("delivered");
             JsonNode attempts = resent.at("/attempts");
             assertThat(attempts.size()).isEqualTo(6);
-            assertThat(attempts.get(4).path("manual").asBoolean()).as("the last automatic attempt").isFalse();
-            assertThat(attempts.get(5).path("manual").asBoolean()).as("the resend").isTrue();
+            assertThat(attempts.get(4).path("manual").asBoolean())
+                    .as("the last automatic attempt")
+                    .isFalse();
+            assertThat(attempts.get(5).path("manual").asBoolean())
+                    .as("the resend")
+                    .isTrue();
             assertThat(attempts.get(5).path("outcome").asString(null)).isEqualTo("delivered");
             assertThat(receiver.received()).hasSize(6);
         } finally {
@@ -129,7 +138,8 @@ class WebhookDeliveriesTest {
             Jobs.sendWebhooks();
             JsonNode delivered = deliveries(api, webhook).getFirst();
             assertThat(delivered.path("status").asString(null)).isEqualTo("delivered");
-            String path = "/api/v1/webhooks/" + webhook + "/deliveries/" + delivered.path("id").asString();
+            String path = "/api/v1/webhooks/" + webhook + "/deliveries/"
+                    + delivered.path("id").asString();
             receiver.failNext(1);
             api.post(path + "/resend", null, Keys.fresh()).expect(202);
             Jobs.sendWebhooks();
@@ -169,15 +179,20 @@ class WebhookDeliveriesTest {
                 receiver.failNext(1);
             }
             CompletableFuture<Void> out = CompletableFuture.runAsync(Jobs::sendWebhooks);
-            Await.until("the attempt reaching the destination", Duration.ofSeconds(30),
+            Await.until(
+                    "the attempt reaching the destination",
+                    Duration.ofSeconds(30),
                     () -> receiver.received().size() == 1);
             api.post("/api/v1/webhooks/" + webhook + "/disable", null).expect(200);
             receiver.release();
             out.get(1, TimeUnit.MINUTES);
             JsonNode delivery = deliveries(api, webhook).getFirst();
-            Api.Reply detail = api.get("/api/v1/webhooks/" + webhook + "/deliveries/" + delivery.path("id").asString())
+            Api.Reply detail = api.get("/api/v1/webhooks/" + webhook + "/deliveries/"
+                            + delivery.path("id").asString())
                     .expect(200);
-            assertThat(detail.at("/attempts").size()).as("the attempt is in the record").isEqualTo(1);
+            assertThat(detail.at("/attempts").size())
+                    .as("the attempt is in the record")
+                    .isEqualTo(1);
             assertThat(detail.at("/attempts").get(0).path("outcome").asString(null))
                     .isEqualTo(failing ? "http_error" : "delivered");
             return delivery.path("status").asString(null);
@@ -187,12 +202,24 @@ class WebhookDeliveriesTest {
     }
 
     private static UUID destination(Api api, WebhookReceiver receiver) {
-        return api.post("/api/v1/webhooks", Map.of("url", receiver.url(), "description", "A synthetic destination",
-                "eventTypes", List.of("payment.completed")), Keys.fresh()).expect(201).id();
+        return api.post(
+                        "/api/v1/webhooks",
+                        Map.of(
+                                "url",
+                                receiver.url(),
+                                "description",
+                                "A synthetic destination",
+                                "eventTypes",
+                                List.of("payment.completed")),
+                        Keys.fresh())
+                .expect(201)
+                .id();
     }
 
     private static List<JsonNode> deliveries(Api api, UUID webhook) {
-        JsonNode items = api.get("/api/v1/webhooks/" + webhook + "/deliveries").expect(200).at("/items");
+        JsonNode items = api.get("/api/v1/webhooks/" + webhook + "/deliveries")
+                .expect(200)
+                .at("/items");
         return java.util.stream.StreamSupport.stream(items.spliterator(), false).toList();
     }
 }

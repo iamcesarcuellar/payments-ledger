@@ -17,18 +17,32 @@ import org.springframework.stereotype.Repository;
 public class ReceiverRepository {
 
     /** A receiver as it is kept, its secret included: only the receiver itself reads that. */
-    public record Receiver(String name, String secret, Instant secretUpdatedAt, int failNext, int slowNext, int slowSeconds,
-            long received, Instant createdAt) {
-    }
+    public record Receiver(
+            String name,
+            String secret,
+            Instant secretUpdatedAt,
+            int failNext,
+            int slowNext,
+            int slowSeconds,
+            long received,
+            Instant createdAt) {}
 
     /** One delivery a receiver got. */
-    public record Received(UUID id, String receiver, String eventId, String eventType, String timestamp, String signature,
-            Boolean signatureValid, int answeredStatus, int delayedMs, Instant receivedAt, String body) {
-    }
+    public record Received(
+            UUID id,
+            String receiver,
+            String eventId,
+            String eventType,
+            String timestamp,
+            String signature,
+            Boolean signatureValid,
+            int answeredStatus,
+            int delayedMs,
+            Instant receivedAt,
+            String body) {}
 
     /** The faults a delivery takes: whether to answer 500 and how long to wait first. */
-    public record Taken(boolean fail, int delaySeconds) {
-    }
+    public record Taken(boolean fail, int delaySeconds) {}
 
     private static final String SELECT = """
             SELECT r.name, r.secret, r.secret_updated_at, r.fail_next, r.slow_next, r.slow_seconds, r.created_at,
@@ -43,11 +57,16 @@ public class ReceiverRepository {
     }
 
     public List<Receiver> all() {
-        return jdbc.sql(SELECT + "ORDER BY r.name").query((rs, row) -> receiver(rs)).list();
+        return jdbc.sql(SELECT + "ORDER BY r.name")
+                .query((rs, row) -> receiver(rs))
+                .list();
     }
 
     public Optional<Receiver> find(String name) {
-        return jdbc.sql(SELECT + "WHERE r.name = :name").param("name", name).query((rs, row) -> receiver(rs)).optional();
+        return jdbc.sql(SELECT + "WHERE r.name = :name")
+                .param("name", name)
+                .query((rs, row) -> receiver(rs))
+                .optional();
     }
 
     /** Creates the receiver with this secret, or gives it this secret. */
@@ -125,15 +144,31 @@ public class ReceiverRepository {
         if (receiver != null) {
             statement = statement.param("receiver", receiver);
         }
-        return statement.query((rs, row) -> new Received(rs.getObject("id", UUID.class), rs.getString("receiver"),
-                rs.getString("event_id"), rs.getString("event_type"), rs.getString("timestamp_value"), rs.getString("signature"),
-                (Boolean) rs.getObject("signature_valid"), rs.getInt("answered_status"), rs.getInt("delayed_ms"),
-                instant(rs, "received_at"), rs.getString("body"))).list();
+        return statement
+                .query((rs, row) -> new Received(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("receiver"),
+                        rs.getString("event_id"),
+                        rs.getString("event_type"),
+                        rs.getString("timestamp_value"),
+                        rs.getString("signature"),
+                        (Boolean) rs.getObject("signature_valid"),
+                        rs.getInt("answered_status"),
+                        rs.getInt("delayed_ms"),
+                        instant(rs, "received_at"),
+                        rs.getString("body")))
+                .list();
     }
 
     private static Receiver receiver(ResultSet rs) throws SQLException {
-        return new Receiver(rs.getString("name"), rs.getString("secret"), instant(rs, "secret_updated_at"),
-                rs.getInt("fail_next"), rs.getInt("slow_next"), rs.getInt("slow_seconds"), rs.getLong("received"),
+        return new Receiver(
+                rs.getString("name"),
+                rs.getString("secret"),
+                instant(rs, "secret_updated_at"),
+                rs.getInt("fail_next"),
+                rs.getInt("slow_next"),
+                rs.getInt("slow_seconds"),
+                rs.getLong("received"),
                 instant(rs, "created_at"));
     }
 

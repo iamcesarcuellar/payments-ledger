@@ -34,8 +34,7 @@ final class RailCases {
     private static final String APPLIED_DIFFERENCE = "id = '019b0000-0000-7000-8000-000000000051'";
     private static final String UNAPPLIED_DIFFERENCE = "id = '019b0000-0000-7000-8000-000000000052'";
 
-    private RailCases() {
-    }
+    private RailCases() {}
 
     static List<Case> cases() {
         return List.of(
@@ -52,18 +51,21 @@ final class RailCases {
                 Case.violates("rail.participants.participants_delivery", "a ledger participant with no address")
                         .update("rail.participants", EXTERNAL_PARTICIPANT, "kind = 'ledger'"),
                 Case.violates("rail.participants.participants_delivery", "an external participant with an address")
-                        .update("rail.participants", EXTERNAL_PARTICIPANT,
+                        .update(
+                                "rail.participants",
+                                EXTERNAL_PARTICIPANT,
                                 "delivery_url = 'http://127.0.0.1:9/rail/v1', reference = 'other-organization'"),
                 Case.violates("rail.participants.participants_delivery", "an external one with a reference only")
                         .update("rail.participants", EXTERNAL_PARTICIPANT, "reference = 'other-organization'"),
                 Case.violates("rail.participants.participants_delivery", "an external one with an address only")
-                        .update("rail.participants", EXTERNAL_PARTICIPANT,
+                        .update(
+                                "rail.participants",
+                                EXTERNAL_PARTICIPANT,
                                 "delivery_url = 'http://127.0.0.1:9/rail/v1'"),
                 Case.violates("rail.participants.participants_delivery", "a ledger participant with no reference")
                         .update("rail.participants", LEDGER_PARTICIPANT, "reference = NULL"),
                 Case.violates("rail.participants.participants_reference_unique", "two participants with one reference")
                         .copy("rail.participants", LEDGER_PARTICIPANT, "id", "'800002'"),
-
                 Case.violates("rail.directory_keys.directory_keys_type_known", "an unknown key type")
                         .update("rail.directory_keys", ACTIVE_KEY, "key_type = 'iban'"),
                 Case.violates("rail.directory_keys.directory_keys_status_known", "an unknown status")
@@ -75,12 +77,23 @@ final class RailCases {
                 Case.violates("rail.directory_keys.directory_keys_merchant_code", "a merchant code of no merchant")
                         .update("rail.directory_keys", CANCELLED_KEY, "merchant = false"),
                 Case.violates("rail.directory_keys.directory_keys_one_owner", "one active key for two accounts")
-                        .copy("rail.directory_keys", ACTIVE_KEY, "id", "uuidv7()",
-                                "account_reference", "'ACC-FIXTURE-9'"),
+                        .copy(
+                                "rail.directory_keys",
+                                ACTIVE_KEY,
+                                "id",
+                                "uuidv7()",
+                                "account_reference",
+                                "'ACC-FIXTURE-9'"),
                 Case.accepts("rail.directory_keys.directory_keys_one_owner", "a cancelled key registered again")
-                        .copy("rail.directory_keys", CANCELLED_KEY, "id", "uuidv7()", "status", "'active'",
-                                "cancelled_at", "NULL"),
-
+                        .copy(
+                                "rail.directory_keys",
+                                CANCELLED_KEY,
+                                "id",
+                                "uuidv7()",
+                                "status",
+                                "'active'",
+                                "cancelled_at",
+                                "NULL"),
                 Case.violates("rail.transfers.transfers_answer_known", "an unknown answer of the creditor")
                         .update("rail.transfers", SETTLED_TRANSFER, "creditor_answer = 'ACTC'"),
                 Case.violates("rail.transfers.transfers_channel_known", "an unknown channel")
@@ -88,12 +101,22 @@ final class RailCases {
                 Case.violates("rail.transfers.transfers_deadline", "a deadline at the instant of acceptance")
                         .update("rail.transfers", SETTLED_TRANSFER, "deadline_at = accepted_at"),
                 Case.violates("rail.transfers.transfers_deadline", "a deadline 21 seconds after acceptance")
-                        .update("rail.transfers", SETTLED_TRANSFER,
+                        .update(
+                                "rail.transfers",
+                                SETTLED_TRANSFER,
                                 "deadline_at = accepted_at + interval '21 seconds'"),
                 Case.accepts("rail.transfers.transfers_deadline", "a deadline of 20 seconds, as a new transfer")
-                        .copy("rail.transfers", SETTLED_TRANSFER, "id", "uuidv7()",
-                                "end_to_end_id", "'E2EFIXTURE0091'", "delivery_message_id", "'DLVFIXTURE0091'",
-                                "deadline_at", "accepted_at + interval '20 seconds'"),
+                        .copy(
+                                "rail.transfers",
+                                SETTLED_TRANSFER,
+                                "id",
+                                "uuidv7()",
+                                "end_to_end_id",
+                                "'E2EFIXTURE0091'",
+                                "delivery_message_id",
+                                "'DLVFIXTURE0091'",
+                                "deadline_at",
+                                "accepted_at + interval '20 seconds'"),
                 Case.violates("rail.transfers.transfers_reason_known", "an unknown reason")
                         .update("rail.transfers", REJECTED_TRANSFER, "reason = 'XX99'"),
                 Case.violates("rail.transfers.transfers_reason_where_rejected", "a rejection with no reason")
@@ -109,52 +132,107 @@ final class RailCases {
                 Case.violates("rail.transfers.transfers_settled_in_time", "settled for zero pesos")
                         .update("rail.transfers", SETTLED_TRANSFER, "amount = 0"),
                 Case.accepts("rail.transfers.transfers_settled_in_time", "settled 1 ms before its deadline")
-                        .copy("rail.transfers", SETTLED_TRANSFER, "id", "uuidv7()",
-                                "end_to_end_id", "'E2EFIXTURE0092'", "delivery_message_id", "'DLVFIXTURE0092'",
-                                "resolved_at", "deadline_at - interval '1 millisecond'"),
+                        .copy(
+                                "rail.transfers",
+                                SETTLED_TRANSFER,
+                                "id",
+                                "uuidv7()",
+                                "end_to_end_id",
+                                "'E2EFIXTURE0092'",
+                                "delivery_message_id",
+                                "'DLVFIXTURE0092'",
+                                "resolved_at",
+                                "deadline_at - interval '1 millisecond'"),
                 Case.violates("rail.transfers.transfers_status_known", "an unknown status")
                         .update("rail.transfers", SETTLED_TRANSFER, "status = 'reversed'"),
                 Case.violates("rail.transfers.transfers_timeout_after_deadline", "a timeout before the deadline")
                         .update("rail.transfers", REJECTED_TRANSFER, "reason = 'AB05'"),
                 Case.accepts("rail.transfers.transfers_timeout_after_deadline", "a timeout at the deadline")
-                        .copy("rail.transfers", REJECTED_TRANSFER, "id", "uuidv7()",
-                                "end_to_end_id", "'E2EFIXTURE0093'", "delivery_message_id", "'DLVFIXTURE0093'",
-                                "reason", "'AB05'", "resolved_at", "deadline_at"),
+                        .copy(
+                                "rail.transfers",
+                                REJECTED_TRANSFER,
+                                "id",
+                                "uuidv7()",
+                                "end_to_end_id",
+                                "'E2EFIXTURE0093'",
+                                "delivery_message_id",
+                                "'DLVFIXTURE0093'",
+                                "reason",
+                                "'AB05'",
+                                "resolved_at",
+                                "deadline_at"),
                 Case.violates("rail.transfers.transfers_end_to_end_unique", "one end-to-end id twice from one payer")
-                        .copy("rail.transfers", SETTLED_TRANSFER, "id", "uuidv7()",
-                                "delivery_message_id", "'DLVFIXTURE0094'"),
+                        .copy(
+                                "rail.transfers",
+                                SETTLED_TRANSFER,
+                                "id",
+                                "uuidv7()",
+                                "delivery_message_id",
+                                "'DLVFIXTURE0094'"),
                 Case.accepts("rail.transfers.transfers_end_to_end_unique", "one end-to-end id from two payers")
-                        .copy("rail.transfers", SETTLED_TRANSFER, "id", "uuidv7()",
-                                "delivery_message_id", "'DLVFIXTURE0095'", "debtor_participant", "'800001'"),
+                        .copy(
+                                "rail.transfers",
+                                SETTLED_TRANSFER,
+                                "id",
+                                "uuidv7()",
+                                "delivery_message_id",
+                                "'DLVFIXTURE0095'",
+                                "debtor_participant",
+                                "'800001'"),
                 Case.violates("rail.transfers.transfers_delivery_message_unique", "one delivery message twice")
-                        .copy("rail.transfers", SETTLED_TRANSFER, "id", "uuidv7()",
-                                "end_to_end_id", "'E2EFIXTURE0096'"),
+                        .copy(
+                                "rail.transfers",
+                                SETTLED_TRANSFER,
+                                "id",
+                                "uuidv7()",
+                                "end_to_end_id",
+                                "'E2EFIXTURE0096'"),
                 Case.violates("rail.transfers.transfers_resolve_once", "a transfer deleted")
-                        .delete("rail.transfers", REJECTED_TRANSFER).state("23001").saying("never deleted"),
+                        .delete("rail.transfers", REJECTED_TRANSFER)
+                        .state("23001")
+                        .saying("never deleted"),
                 Case.violates("rail.transfers.transfers_resolve_once", "a rejected transfer settled")
                         .update("rail.transfers", REJECTED_TRANSFER, "status = 'settled', reason = NULL")
-                        .state("23001").saying("cannot become"),
+                        .state("23001")
+                        .saying("cannot become"),
                 Case.violates("rail.transfers.transfers_resolve_once", "a settled transfer made pending again")
                         .update("rail.transfers", SETTLED_TRANSFER, "status = 'pending', resolved_at = NULL")
-                        .state("23001").saying("cannot become"),
+                        .state("23001")
+                        .saying("cannot become"),
                 Case.violates("rail.transfers.transfers_resolve_once", "a resolution moved")
                         .update("rail.transfers", SETTLED_TRANSFER, "resolved_at = resolved_at - interval '1 second'")
-                        .state("23001").saying("resolved already"),
+                        .state("23001")
+                        .saying("resolved already"),
                 Case.violates("rail.transfers.transfers_resolve_once", "a rejection's reason changed")
                         .update("rail.transfers", REJECTED_TRANSFER, "reason = 'AC03'")
-                        .state("23001").saying("resolved already"),
+                        .state("23001")
+                        .saying("resolved already"),
                 Case.violates("rail.transfers.transfers_resolve_once", "an amount changed")
                         .update("rail.transfers", SETTLED_TRANSFER, "amount = amount + 1")
-                        .state("23001").saying("only the processing"),
+                        .state("23001")
+                        .saying("only the processing"),
                 Case.accepts("rail.transfers.transfers_resolve_once", "a rejection notified")
                         .update("rail.transfers", REJECTED_TRANSFER, "notified_at = now()"),
                 Case.accepts("rail.transfers.transfers_resolve_once", "a pending transfer settled")
-                        .copy("rail.transfers", SETTLED_TRANSFER, "id", PENDING_TRANSFER_ID,
-                                "end_to_end_id", "'E2EFIXTURE0097'", "delivery_message_id", "'DLVFIXTURE0097'",
-                                "status", "'pending'", "resolved_at", "NULL", "notified_at", "NULL")
-                        .update("rail.transfers", PENDING_TRANSFER,
+                        .copy(
+                                "rail.transfers",
+                                SETTLED_TRANSFER,
+                                "id",
+                                PENDING_TRANSFER_ID,
+                                "end_to_end_id",
+                                "'E2EFIXTURE0097'",
+                                "delivery_message_id",
+                                "'DLVFIXTURE0097'",
+                                "status",
+                                "'pending'",
+                                "resolved_at",
+                                "NULL",
+                                "notified_at",
+                                "NULL")
+                        .update(
+                                "rail.transfers",
+                                PENDING_TRANSFER,
                                 "status = 'settled', resolved_at = accepted_at + interval '1 second'"),
-
                 Case.violates("rail.returns.returns_status_known", "an unknown status")
                         .update("rail.returns", SETTLED_RETURN, "status = 'pending'"),
                 Case.violates("rail.returns.returns_rejection", "a rejection with no reason")
@@ -170,36 +248,75 @@ final class RailCases {
                 Case.violates("rail.returns.returns_settled_shape", "a settled return of zero pesos")
                         .update("rail.returns", SETTLED_RETURN, "amount = 0"),
                 Case.accepts("rail.returns.returns_settled_shape", "a rejected return in dollars")
-                        .copy("rail.returns", REJECTED_RETURN, "id", "uuidv7()", "message_id", "'RTNMSGFIXTURE3'",
-                                "currency", "'USD'"),
+                        .copy(
+                                "rail.returns",
+                                REJECTED_RETURN,
+                                "id",
+                                "uuidv7()",
+                                "message_id",
+                                "'RTNMSGFIXTURE3'",
+                                "currency",
+                                "'USD'"),
                 Case.violates("rail.returns.returns_message_unique", "one message twice")
                         .copy("rail.returns", REJECTED_RETURN, "id", "uuidv7()"),
                 Case.violates("rail.returns.returns_checked", "a return changed")
                         .update("rail.returns", REJECTED_RETURN, "reason = 'AC03'")
-                        .state("23001").saying("never change"),
+                        .state("23001")
+                        .saying("never change"),
                 Case.violates("rail.returns.returns_checked", "a return deleted")
-                        .delete("rail.returns", REJECTED_RETURN).state("23001").saying("never change"),
+                        .delete("rail.returns", REJECTED_RETURN)
+                        .state("23001")
+                        .saying("never change"),
                 Case.violates("rail.returns.returns_checked", "a return of a transfer that was rejected")
-                        .copy("rail.returns", SETTLED_RETURN, "id", "uuidv7()", "message_id", "'RTNMSGFIXTURE3'",
-                                "transfer_id", REJECTED_TRANSFER_ID)
-                        .state("23514").saying("did not receive settled"),
+                        .copy(
+                                "rail.returns",
+                                SETTLED_RETURN,
+                                "id",
+                                "uuidv7()",
+                                "message_id",
+                                "'RTNMSGFIXTURE3'",
+                                "transfer_id",
+                                REJECTED_TRANSFER_ID)
+                        .state("23514")
+                        .saying("did not receive settled"),
                 Case.violates("rail.returns.returns_checked", "a return by a participant that did not receive it")
-                        .copy("rail.returns", SETTLED_RETURN, "id", "uuidv7()", "message_id", "'RTNMSGFIXTURE3'",
-                                "participant_id", "'900001'")
-                        .state("23514").saying("did not receive settled"),
+                        .copy(
+                                "rail.returns",
+                                SETTLED_RETURN,
+                                "id",
+                                "uuidv7()",
+                                "message_id",
+                                "'RTNMSGFIXTURE3'",
+                                "participant_id",
+                                "'900001'")
+                        .state("23514")
+                        .saying("did not receive settled"),
                 Case.violates("rail.returns.returns_checked", "returns beyond what the transfer settled")
-                        .copy("rail.returns", SETTLED_RETURN, "id", "uuidv7()", "message_id", "'RTNMSGFIXTURE3'",
-                                "amount", "100001")
-                        .state("23514").saying("add up to"),
+                        .copy(
+                                "rail.returns",
+                                SETTLED_RETURN,
+                                "id",
+                                "uuidv7()",
+                                "message_id",
+                                "'RTNMSGFIXTURE3'",
+                                "amount",
+                                "100001")
+                        .state("23514")
+                        .saying("add up to"),
                 Case.accepts("rail.returns.returns_checked", "returns up to what the transfer settled")
-                        .copy("rail.returns", SETTLED_RETURN, "id", "uuidv7()", "message_id", "'RTNMSGFIXTURE3'",
-                                "amount", "100000"),
-
+                        .copy(
+                                "rail.returns",
+                                SETTLED_RETURN,
+                                "id",
+                                "uuidv7()",
+                                "message_id",
+                                "'RTNMSGFIXTURE3'",
+                                "amount",
+                                "100000"),
                 Case.violates("rail.positions.positions_totals", "a total received below zero")
                         .update("rail.positions", OF_THE_PARTICIPANT, "received = -1"),
                 Case.violates("rail.positions.positions_totals", "a total sent below zero")
                         .update("rail.positions", OF_THE_PARTICIPANT, "sent = -1"),
-
                 Case.violates("rail.faults.faults_kind_known", "an unknown fault")
                         .copy("rail.faults", "kind = 'reject'", "kind", "'explode'"),
                 Case.violates("rail.faults.faults_mode_known", "an unknown mode")
@@ -218,25 +335,34 @@ final class RailCases {
                 Case.accepts("rail.faults.faults_copies_range", "20 copies and 2 copies")
                         .update("rail.faults", "kind = 'duplicate'", "copies = 20")
                         .update("rail.faults", "kind = 'duplicate'", "copies = 2"),
-
                 Case.violates("rail.settlement_day.settlement_day_one_row", "a second row")
                         .copy("rail.settlement_day", "true", "id", "false"),
                 Case.violates("rail.settlement_day.settlement_day_closes", "a negative count of closes")
                         .update("rail.settlement_day", "true", "closes = -1"),
                 Case.violates("rail.settlement_day.settlement_day_keep", "the day deleted")
-                        .delete("rail.settlement_day", "true").state("23001"),
+                        .delete("rail.settlement_day", "true")
+                        .state("23001"),
                 Case.accepts("rail.settlement_day.settlement_day_keep", "the day closed")
-                        .update("rail.settlement_day", "true",
+                        .update(
+                                "rail.settlement_day",
+                                "true",
                                 "settlement_date = settlement_date + 1, closes = closes + 1, updated_at = now()"),
-
                 Case.violates("rail.settlements.settlements_amount_range", "a settlement of zero pesos")
                         .update("rail.settlements", TRANSFER_SETTLEMENT, "amount = 0"),
                 Case.violates("rail.settlements.settlements_amount_range", "a settlement over the limit")
                         .update("rail.settlements", TRANSFER_SETTLEMENT, "amount = 1000000000000000"),
                 Case.accepts("rail.settlements.settlements_amount_range", "the largest amount, as a new settlement")
-                        .copy("rail.settlements", TRANSFER_SETTLEMENT, "id", "uuidv7()",
-                                "transfer_id", REJECTED_TRANSFER_ID, "reference", REJECTED_TRANSFER_ID,
-                                "amount", "999999999999999"),
+                        .copy(
+                                "rail.settlements",
+                                TRANSFER_SETTLEMENT,
+                                "id",
+                                "uuidv7()",
+                                "transfer_id",
+                                REJECTED_TRANSFER_ID,
+                                "reference",
+                                REJECTED_TRANSFER_ID,
+                                "amount",
+                                "999999999999999"),
                 Case.violates("rail.settlements.settlements_currency", "a settlement in dollars")
                         .update("rail.settlements", TRANSFER_SETTLEMENT, "currency = 'USD'"),
                 Case.violates("rail.settlements.settlements_kind_known", "an unknown kind")
@@ -259,10 +385,17 @@ final class RailCases {
                         .update("rail.settlements", TRANSFER_SETTLEMENT, "settlement_date = settlement_date + 1")
                         .state("23001"),
                 Case.violates("rail.settlements.settlements_keep", "a settlement no line names deleted")
-                        .copy("rail.settlements", TRANSFER_SETTLEMENT, "id", SPARE_SETTLEMENT_ID,
-                                "transfer_id", REJECTED_TRANSFER_ID, "reference", REJECTED_TRANSFER_ID)
-                        .delete("rail.settlements", SPARE_SETTLEMENT).state("23001"),
-
+                        .copy(
+                                "rail.settlements",
+                                TRANSFER_SETTLEMENT,
+                                "id",
+                                SPARE_SETTLEMENT_ID,
+                                "transfer_id",
+                                REJECTED_TRANSFER_ID,
+                                "reference",
+                                REJECTED_TRANSFER_ID)
+                        .delete("rail.settlements", SPARE_SETTLEMENT)
+                        .state("23001"),
                 Case.violates("rail.statements.statements_closing", "a closing balance that does not add up")
                         .update("rail.statements", STATEMENT, "closing_balance = closing_balance + 1"),
                 Case.violates("rail.statements.statements_counts", "a negative count of credits")
@@ -274,53 +407,148 @@ final class RailCases {
                 Case.violates("rail.statements.statements_sequence_positive", "a file numbered zero")
                         .update("rail.statements", STATEMENT, "sequence = 0"),
                 Case.violates("rail.statements.statements_sequence_unique", "two files numbered one")
-                        .copy("rail.statements", STATEMENT, "id", "uuidv7()",
-                                "settlement_date", "settlement_date + 1", "message_id", "'STMTFIXTURE0002'"),
+                        .copy(
+                                "rail.statements",
+                                STATEMENT,
+                                "id",
+                                "uuidv7()",
+                                "settlement_date",
+                                "settlement_date + 1",
+                                "message_id",
+                                "'STMTFIXTURE0002'"),
                 Case.violates("rail.statements.statements_date_unique", "two files of one date")
-                        .copy("rail.statements", STATEMENT, "id", "uuidv7()", "sequence", "2",
-                                "message_id", "'STMTFIXTURE0002'"),
+                        .copy(
+                                "rail.statements",
+                                STATEMENT,
+                                "id",
+                                "uuidv7()",
+                                "sequence",
+                                "2",
+                                "message_id",
+                                "'STMTFIXTURE0002'"),
                 Case.violates("rail.statements.statements_message_unique", "two files with one message")
-                        .copy("rail.statements", STATEMENT, "id", "uuidv7()", "sequence", "2",
-                                "settlement_date", "settlement_date + 1"),
+                        .copy(
+                                "rail.statements",
+                                STATEMENT,
+                                "id",
+                                "uuidv7()",
+                                "sequence",
+                                "2",
+                                "settlement_date",
+                                "settlement_date + 1"),
                 Case.violates("rail.statements.statements_follow", "a first file that does not open at zero")
-                        .copy("rail.statements", STATEMENT, "id", "uuidv7()", "participant_id", "'900001'",
-                                "message_id", "'STMTFIXTURE0002'", "opening_balance", "1",
-                                "closing_balance", "closing_balance + 1")
-                        .state("23514").saying("not at zero"),
+                        .copy(
+                                "rail.statements",
+                                STATEMENT,
+                                "id",
+                                "uuidv7()",
+                                "participant_id",
+                                "'900001'",
+                                "message_id",
+                                "'STMTFIXTURE0002'",
+                                "opening_balance",
+                                "1",
+                                "closing_balance",
+                                "closing_balance + 1")
+                        .state("23514")
+                        .saying("not at zero"),
                 Case.violates("rail.statements.statements_follow", "a file that does not open at the last closing")
-                        .copy("rail.statements", STATEMENT, "id", "uuidv7()", "sequence", "2",
-                                "settlement_date", "settlement_date + 1", "message_id", "'STMTFIXTURE0002'",
-                                "period_from", "period_to", "period_to", "period_to + interval '1 day'")
-                        .state("23514").saying("does not follow"),
+                        .copy(
+                                "rail.statements",
+                                STATEMENT,
+                                "id",
+                                "uuidv7()",
+                                "sequence",
+                                "2",
+                                "settlement_date",
+                                "settlement_date + 1",
+                                "message_id",
+                                "'STMTFIXTURE0002'",
+                                "period_from",
+                                "period_to",
+                                "period_to",
+                                "period_to + interval '1 day'")
+                        .state("23514")
+                        .saying("does not follow"),
                 Case.violates("rail.statements.statements_follow", "a file that skips a number")
-                        .copy("rail.statements", STATEMENT, "id", "uuidv7()", "sequence", "3",
-                                "settlement_date", "settlement_date + 1", "message_id", "'STMTFIXTURE0002'",
-                                "period_from", "period_to", "period_to", "period_to + interval '1 day'",
-                                "opening_balance", "closing_balance",
-                                "closing_balance", "closing_balance + credit_sum - debit_sum")
-                        .state("23514").saying("does not follow"),
+                        .copy(
+                                "rail.statements",
+                                STATEMENT,
+                                "id",
+                                "uuidv7()",
+                                "sequence",
+                                "3",
+                                "settlement_date",
+                                "settlement_date + 1",
+                                "message_id",
+                                "'STMTFIXTURE0002'",
+                                "period_from",
+                                "period_to",
+                                "period_to",
+                                "period_to + interval '1 day'",
+                                "opening_balance",
+                                "closing_balance",
+                                "closing_balance",
+                                "closing_balance + credit_sum - debit_sum")
+                        .state("23514")
+                        .saying("does not follow"),
                 Case.accepts("rail.statements.statements_follow", "the file that follows")
-                        .copy("rail.statements", STATEMENT, "id", "uuidv7()", "sequence", "2",
-                                "settlement_date", "settlement_date + 1", "message_id", "'STMTFIXTURE0002'",
-                                "period_from", "period_to", "period_to", "period_to + interval '1 day'",
-                                "opening_balance", "closing_balance",
-                                "closing_balance", "closing_balance + credit_sum - debit_sum"),
+                        .copy(
+                                "rail.statements",
+                                STATEMENT,
+                                "id",
+                                "uuidv7()",
+                                "sequence",
+                                "2",
+                                "settlement_date",
+                                "settlement_date + 1",
+                                "message_id",
+                                "'STMTFIXTURE0002'",
+                                "period_from",
+                                "period_to",
+                                "period_to",
+                                "period_to + interval '1 day'",
+                                "opening_balance",
+                                "closing_balance",
+                                "closing_balance",
+                                "closing_balance + credit_sum - debit_sum"),
                 Case.violates("rail.statements.statements_keep", "a file's creation changed")
                         .update("rail.statements", STATEMENT, "created_at = created_at - interval '1 day'")
                         .state("23001"),
                 Case.violates("rail.statements.statements_keep", "a file nothing names deleted")
-                        .copy("rail.statements", STATEMENT, "id", NEXT_STATEMENT_ID, "sequence", "2",
-                                "settlement_date", "settlement_date + 1", "message_id", "'STMTFIXTURE0002'",
-                                "period_from", "period_to", "period_to", "period_to + interval '1 day'",
-                                "opening_balance", "closing_balance",
-                                "closing_balance", "closing_balance + credit_sum - debit_sum")
-                        .delete("rail.statements", NEXT_STATEMENT).state("23001"),
-
+                        .copy(
+                                "rail.statements",
+                                STATEMENT,
+                                "id",
+                                NEXT_STATEMENT_ID,
+                                "sequence",
+                                "2",
+                                "settlement_date",
+                                "settlement_date + 1",
+                                "message_id",
+                                "'STMTFIXTURE0002'",
+                                "period_from",
+                                "period_to",
+                                "period_to",
+                                "period_to + interval '1 day'",
+                                "opening_balance",
+                                "closing_balance",
+                                "closing_balance",
+                                "closing_balance + credit_sum - debit_sum")
+                        .delete("rail.statements", NEXT_STATEMENT)
+                        .state("23001"),
                 Case.violates("rail.statement_lines.statement_lines_amount_range", "a line of zero pesos")
                         .update("rail.statement_lines", TRANSFER_LINE, "amount = 0"),
                 Case.accepts("rail.statement_lines.statement_lines_amount_range", "the largest amount, as a new line")
-                        .copy("rail.statement_lines", TRANSFER_LINE, "line_no", "4", "settlement_id", "NULL",
-                                "amount", "999999999999999"),
+                        .copy(
+                                "rail.statement_lines",
+                                TRANSFER_LINE,
+                                "line_no",
+                                "4",
+                                "settlement_id",
+                                "NULL",
+                                "amount",
+                                "999999999999999"),
                 Case.violates("rail.statement_lines.statement_lines_copy", "a copy of no settlement")
                         .update("rail.statement_lines", COPY_LINE, "settlement_id = NULL"),
                 Case.violates("rail.statement_lines.statement_lines_direction", "a transfer's line as a debit")
@@ -336,18 +564,20 @@ final class RailCases {
                 Case.accepts("rail.statement_lines.statement_lines_settlement_once", "a second copy of one settlement")
                         .copy("rail.statement_lines", COPY_LINE, "line_no", "4"),
                 Case.violates("rail.statement_lines.statement_lines_keep", "a line changed")
-                        .update("rail.statement_lines", TRANSFER_LINE, "reference = 'OTHER'").state("23001"),
+                        .update("rail.statement_lines", TRANSFER_LINE, "reference = 'OTHER'")
+                        .state("23001"),
                 Case.violates("rail.statement_lines.statement_lines_keep", "a line deleted")
-                        .delete("rail.statement_lines", RETURN_LINE).state("23001"),
-
+                        .delete("rail.statement_lines", RETURN_LINE)
+                        .state("23001"),
                 Case.violates("rail.statement_requests.statement_requests_range", "a negative count")
                         .update("rail.statement_requests", OF_THE_PARTICIPANT, "omitted = -1"),
                 Case.violates("rail.statement_requests.statement_requests_range", "51 late lines")
                         .update("rail.statement_requests", OF_THE_PARTICIPANT, "late = 51"),
                 Case.accepts("rail.statement_requests.statement_requests_range", "counts of 0 and 50")
-                        .update("rail.statement_requests", OF_THE_PARTICIPANT,
+                        .update(
+                                "rail.statement_requests",
+                                OF_THE_PARTICIPANT,
                                 "omitted = 50, phantom = 0, altered = 50, duplicate = 0, late = 50"),
-
                 Case.violates("rail.statement_differences.statement_differences_applied", "applied with no reference")
                         .update("rail.statement_differences", UNAPPLIED_DIFFERENCE, "applied = true"),
                 Case.violates("rail.statement_differences.statement_differences_kind_known", "an unknown kind")
@@ -359,33 +589,37 @@ final class RailCases {
                 Case.violates("rail.statement_differences.statement_differences_settlement_once", "a settlement twice")
                         .copy("rail.statement_differences", APPLIED_DIFFERENCE, "id", "uuidv7()"),
                 Case.violates("rail.statement_differences.statement_differences_keep", "a difference changed")
-                        .update("rail.statement_differences", UNAPPLIED_DIFFERENCE, "note = 'changed'").state("23001"),
+                        .update("rail.statement_differences", UNAPPLIED_DIFFERENCE, "note = 'changed'")
+                        .state("23001"),
                 Case.violates("rail.statement_differences.statement_differences_keep", "a difference deleted")
-                        .delete("rail.statement_differences", UNAPPLIED_DIFFERENCE).state("23001"),
-
+                        .delete("rail.statement_differences", UNAPPLIED_DIFFERENCE)
+                        .state("23001"),
                 Case.violates("rail.mailbox.mailbox_sequence_positive", "an entry numbered zero")
                         .copy("rail.mailbox", OF_THE_PARTICIPANT, "sequence", "0"),
                 Case.violates("rail.mailbox.mailbox_keep", "an entry marked repeated")
-                        .update("rail.mailbox", OF_THE_PARTICIPANT, "repeated = true").state("23001"),
+                        .update("rail.mailbox", OF_THE_PARTICIPANT, "repeated = true")
+                        .state("23001"),
                 Case.violates("rail.mailbox.mailbox_keep", "an entry deleted")
-                        .delete("rail.mailbox", OF_THE_PARTICIPANT).state("23001"),
-
+                        .delete("rail.mailbox", OF_THE_PARTICIPANT)
+                        .state("23001"),
                 Case.violates("rail.mailbox_faults.mailbox_faults_kind_known", "an unknown fault")
                         .copy("rail.mailbox_faults", "true", "kind", "'lost_file'"),
                 Case.violates("rail.mailbox_faults.mailbox_faults_mode_known", "an unknown mode")
                         .update("rail.mailbox_faults", "true", "mode = 'always'"),
                 Case.violates("rail.mailbox_faults.mailbox_faults_keep", "the fault deleted")
-                        .delete("rail.mailbox_faults", "true").state("23001"),
+                        .delete("rail.mailbox_faults", "true")
+                        .state("23001"),
                 Case.accepts("rail.mailbox_faults.mailbox_faults_keep", "the fault switched on")
                         .update("rail.mailbox_faults", "true", "mode = 'on', updated_at = now()"),
-
                 Case.violates("rail.settlement_closes.settlement_closes_counts", "a negative count of files")
                         .update("rail.settlement_closes", "true", "files = -1"),
                 Case.violates("rail.settlement_closes.settlement_closes_in_order", "a close that skips a day")
                         .update("rail.settlement_closes", "true", "next_date = settlement_date + 2"),
                 Case.violates("rail.settlement_closes.settlement_closes_keep", "a close changed")
-                        .update("rail.settlement_closes", "true", "repeated = true").state("23001"),
+                        .update("rail.settlement_closes", "true", "repeated = true")
+                        .state("23001"),
                 Case.violates("rail.settlement_closes.settlement_closes_keep", "a close deleted")
-                        .delete("rail.settlement_closes", "true").state("23001"));
+                        .delete("rail.settlement_closes", "true")
+                        .state("23001"));
     }
 }

@@ -1,12 +1,12 @@
 package com.iamcesarcuellar.ledger.ledger.web;
 
-import com.iamcesarcuellar.ledger.identity.Permission;
-import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.ledger.HoldDestination;
 import com.iamcesarcuellar.ledger.ledger.HoldStatus;
 import com.iamcesarcuellar.ledger.ledger.internal.HoldFilter;
@@ -56,14 +56,22 @@ public class HoldController {
     /** Places a hold: the account's balance stays, its available balance goes down by the amount. */
     @PostMapping
     @RequiresPermission(Permission.HOLDS_MANAGE)
-    public ResponseEntity<HoldResponse> create(ActiveOrganization active,
-            @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody CreateHoldRequest body) {
-        PlaceHold request = new PlaceHold(body.accountId(), body.amount(), body.currency().strip().toUpperCase(Locale.ROOT),
-                body.expiresIn() == null ? null : Duration.ofSeconds(body.expiresIn()), body.description());
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
-                () -> {
+    public ResponseEntity<HoldResponse> create(
+            ActiveOrganization active,
+            @IdempotencyKey.Required IdempotencyKey idempotencyKey,
+            @Valid @RequestBody CreateHoldRequest body) {
+        PlaceHold request = new PlaceHold(
+                body.accountId(),
+                body.amount(),
+                body.currency().strip().toUpperCase(Locale.ROOT),
+                body.expiresIn() == null ? null : Duration.ofSeconds(body.expiresIn()),
+                body.description());
+        return idempotency.execute(
+                idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(), () -> {
                     HoldDetail hold = holds.place(active, request);
-                    return ResponseEntity.created(URI.create("/api/v1/holds/" + hold.hold().id())).body(HoldResponse.of(hold));
+                    return ResponseEntity.created(
+                                    URI.create("/api/v1/holds/" + hold.hold().id()))
+                            .body(HoldResponse.of(hold));
                 });
     }
 
@@ -73,7 +81,8 @@ public class HoldController {
      */
     @GetMapping
     @RequiresPermission(Permission.HOLDS_VIEW)
-    public HoldPageResponse list(ActiveOrganization active,
+    public HoldPageResponse list(
+            ActiveOrganization active,
             @RequestParam(required = false) UUID accountId,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String cursor,
@@ -83,7 +92,8 @@ public class HoldController {
         }
         UUID after = cursor == null || cursor.isBlank() ? null : PageCursor.decode(cursor);
         HoldPage page = holds.list(active, new HoldFilter(accountId, status(status)), after, limit);
-        return new HoldPageResponse(page.items().stream().map(HoldResponse::of).toList(),
+        return new HoldPageResponse(
+                page.items().stream().map(HoldResponse::of).toList(),
                 page.nextAfter() == null ? null : PageCursor.encode(page.nextAfter()));
     }
 
@@ -100,13 +110,19 @@ public class HoldController {
      */
     @PostMapping("/{holdId}/capture")
     @RequiresPermission(Permission.HOLDS_MANAGE)
-    public ResponseEntity<HoldResponse> capture(ActiveOrganization active, @PathVariable UUID holdId,
-            @IdempotencyKey.Required IdempotencyKey idempotencyKey, @Valid @RequestBody CaptureHoldRequest body) {
+    public ResponseEntity<HoldResponse> capture(
+            ActiveOrganization active,
+            @PathVariable UUID holdId,
+            @IdempotencyKey.Required IdempotencyKey idempotencyKey,
+            @Valid @RequestBody CaptureHoldRequest body) {
         List<HoldDestination> destinations = body.destinations().stream()
                 .map(destination -> new HoldDestination(destination.accountId(), destination.amount()))
                 .toList();
         CaptureHold request = new CaptureHold(body.amount(), destinations, body.description());
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(),
+        return idempotency.execute(
+                idempotencyKey,
+                IdempotencyScope.organization(active.organizationId()),
+                active.actorId(),
                 () -> ResponseEntity.ok(HoldResponse.of(holds.capture(active, holdId, request))));
     }
 

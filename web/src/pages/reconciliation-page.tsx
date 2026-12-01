@@ -66,7 +66,8 @@ function ReadMailboxNow({ organization }: { organization: Organization }) {
   const queryClient = useQueryClient()
   const [read, setRead] = useState<MailboxRead | null>(null)
   const mutation = useMutation({
-    mutationFn: () => api<MailboxRead>('/reconciliation/mailbox/read', { method: 'POST', organizationId: organization.id }),
+    mutationFn: () =>
+      api<MailboxRead>('/reconciliation/mailbox/read', { method: 'POST', organizationId: organization.id }),
     onSuccess: (answer) => setRead(answer),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.reconciliation(organization.id) }),
   })
@@ -84,7 +85,11 @@ function ReadMailboxNow({ organization }: { organization: Organization }) {
         <p className="text-right text-xs text-neutral-600">
           {read.entries === 0
             ? t('reconciliation.mailbox.nothing')
-            : t('reconciliation.mailbox.done', { stored: read.stored, repeated: read.repeated, conflicts: read.conflicts })}
+            : t('reconciliation.mailbox.done', {
+                stored: read.stored,
+                repeated: read.repeated,
+                conflicts: read.conflicts,
+              })}
         </p>
       )}
     </div>
@@ -102,7 +107,11 @@ function Files({ organization }: { organization: Organization }) {
       <CardBody className="flex flex-col gap-4">
         <div className="w-52">
           <Field label={t('reconciliation.files.status')} htmlFor="fileStatus">
-            <Select id="fileStatus" value={status} onChange={(event) => setStatus(event.target.value as SettlementFileStatus | '')}>
+            <Select
+              id="fileStatus"
+              value={status}
+              onChange={(event) => setStatus(event.target.value as SettlementFileStatus | '')}
+            >
               <option value="">{t('reconciliation.files.all')}</option>
               {SETTLEMENT_FILE_STATUSES.map((code) => (
                 <option key={code} value={code}>
@@ -120,24 +129,44 @@ function Files({ organization }: { organization: Organization }) {
         <DataTable label={t('reconciliation.files.title')}>
           <thead className="border-y border-neutral-200 text-xs text-neutral-500">
             <tr>
-              <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('reconciliation.files.columns.file')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('reconciliation.files.columns.date')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('reconciliation.files.columns.status')}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">{t('reconciliation.files.columns.lines')}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">{t('reconciliation.files.columns.closing')}</th>
-              <th scope="col" className="py-2 pr-6 text-right font-medium">{t('reconciliation.files.columns.differences')}</th>
+              <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                {t('reconciliation.files.columns.file')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('reconciliation.files.columns.date')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('reconciliation.files.columns.status')}
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                {t('reconciliation.files.columns.lines')}
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                {t('reconciliation.files.columns.closing')}
+              </th>
+              <th scope="col" className="py-2 pr-6 text-right font-medium">
+                {t('reconciliation.files.columns.differences')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
             {items.map((file) => {
-              const opened = Object.values(file.photo?.differencesOpened ?? {}).reduce((sum, count) => sum + (count ?? 0), 0)
+              const opened = Object.values(file.photo?.differencesOpened ?? {}).reduce(
+                (sum, count) => sum + (count ?? 0),
+                0,
+              )
               return (
                 <tr key={file.id}>
                   <td className="py-2.5 pr-4 pl-6">
-                    <Link to={`/reconciliation/settlement-files/${file.id}`} className="font-medium text-accent-700 hover:underline">
+                    <Link
+                      to={`/reconciliation/settlement-files/${file.id}`}
+                      className="font-medium text-accent-700 hover:underline"
+                    >
                       {fileName(t, file.sequence)}
                     </Link>
-                    <div className="text-xs text-neutral-500"><DateTime value={file.receivedAt} /></div>
+                    <div className="text-xs text-neutral-500">
+                      <DateTime value={file.receivedAt} />
+                    </div>
                   </td>
                   <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-700">
                     {file.settlementDate === null ? '' : formatDate(railDay(file.settlementDate), i18n.language)}
@@ -160,7 +189,12 @@ function Files({ organization }: { organization: Organization }) {
       )}
       {items.length > 0 && (
         <CardBody>
-          <LoadMore hasNextPage={files.hasNextPage} isFetchingNextPage={files.isFetchingNextPage} fetchNextPage={files.fetchNextPage} shown={items.length} />
+          <LoadMore
+            hasNextPage={files.hasNextPage}
+            isFetchingNextPage={files.isFetchingNextPage}
+            fetchNextPage={files.fetchNextPage}
+            shown={items.length}
+          />
         </CardBody>
       )}
     </Card>
@@ -201,7 +235,11 @@ export function Differences({ organization, fileId }: { organization: Organizati
         </div>
         <div className="w-44">
           <Field label={t('reconciliation.differences.status')} htmlFor="differenceStatus">
-            <Select id="differenceStatus" value={filters.status} onChange={(event) => set('status', event.target.value)}>
+            <Select
+              id="differenceStatus"
+              value={filters.status}
+              onChange={(event) => set('status', event.target.value)}
+            >
               <option value="">{t('reconciliation.differences.allStatuses')}</option>
               <option value="open">{t('reconciliation.differenceStatuses.open')}</option>
               <option value="closed">{t('reconciliation.differenceStatuses.closed')}</option>
@@ -235,11 +273,21 @@ export function Differences({ organization, fileId }: { organization: Organizati
         <DataTable label={t('reconciliation.differences.title')}>
           <thead className="border-y border-neutral-200 text-xs text-neutral-500">
             <tr>
-              <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('reconciliation.differences.columns.type')}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">{t('reconciliation.differences.columns.amount')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('reconciliation.differences.columns.reference')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('reconciliation.differences.columns.opened')}</th>
-              <th scope="col" className="py-2 pr-6 font-medium">{t('reconciliation.differences.columns.state')}</th>
+              <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                {t('reconciliation.differences.columns.type')}
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                {t('reconciliation.differences.columns.amount')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('reconciliation.differences.columns.reference')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('reconciliation.differences.columns.opened')}
+              </th>
+              <th scope="col" className="py-2 pr-6 font-medium">
+                {t('reconciliation.differences.columns.state')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
@@ -247,16 +295,23 @@ export function Differences({ organization, fileId }: { organization: Organizati
               <tr key={difference.id}>
                 <td className="py-2.5 pr-4 pl-6">
                   <Link to={`/reconciliation/differences/${difference.id}`} className="hover:underline">
-                    <Badge className={differenceTone(difference.type)}>{t(`reconciliation.differenceTypes.${difference.type}`)}</Badge>
+                    <Badge className={differenceTone(difference.type)}>
+                      {t(`reconciliation.differenceTypes.${difference.type}`)}
+                    </Badge>
                   </Link>
                 </td>
                 <td className="py-2.5 pr-4 text-right">
                   <Money organizationId={organization.id} amount={difference.amount} currency={difference.currency} />
                 </td>
-                <td className="max-w-56 truncate py-2.5 pr-4 font-mono text-xs text-neutral-600" title={difference.reference ?? ''}>
+                <td
+                  className="max-w-56 truncate py-2.5 pr-4 font-mono text-xs text-neutral-600"
+                  title={difference.reference ?? ''}
+                >
                   {difference.reference ?? t('reconciliation.differences.noReference')}
                 </td>
-                <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600"><DateTime value={difference.openedAt} /></td>
+                <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600">
+                  <DateTime value={difference.openedAt} />
+                </td>
                 <td className="py-2.5 pr-6 text-neutral-700">{differenceState(t, difference)}</td>
               </tr>
             ))}

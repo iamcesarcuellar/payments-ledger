@@ -136,7 +136,13 @@ function NewEntryForm({ organization }: { organization: Organization }) {
         <Card>
           <CardBody>
             <Field label={t('newEntry.description')} htmlFor="entryDescription" hint={t('newEntry.descriptionHint')}>
-              <Input id="entryDescription" required maxLength={200} value={description} onChange={(event) => setDescription(event.target.value)} />
+              <Input
+                id="entryDescription"
+                required
+                maxLength={200}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+              />
             </Field>
           </CardBody>
         </Card>
@@ -166,7 +172,11 @@ function NewEntryForm({ organization }: { organization: Organization }) {
                     </Field>
                   </div>
                   <Field label={t('newEntry.side')} htmlFor={`lineSide${line.key}`}>
-                    <Select id={`lineSide${line.key}`} value={line.side} onChange={(event) => change(line.key, { side: event.target.value as Side })}>
+                    <Select
+                      id={`lineSide${line.key}`}
+                      value={line.side}
+                      onChange={(event) => change(line.key, { side: event.target.value as Side })}
+                    >
                       {SIDES.map((side) => (
                         <option key={side} value={side}>
                           {t(`sides.${side}`)}
@@ -174,7 +184,10 @@ function NewEntryForm({ organization }: { organization: Organization }) {
                       ))}
                     </Select>
                   </Field>
-                  <Field label={t('newEntry.amount', { currency: line.account?.currency ?? '' })} htmlFor={`lineAmount${line.key}`}>
+                  <Field
+                    label={t('newEntry.amount', { currency: line.account?.currency ?? '' })}
+                    htmlFor={`lineAmount${line.key}`}
+                  >
                     <Input
                       id={`lineAmount${line.key}`}
                       inputMode="decimal"
@@ -218,28 +231,40 @@ function NewEntryForm({ organization }: { organization: Organization }) {
           <CardHeader title={t('newEntry.totals')} />
           <CardBody className="flex flex-col gap-3">
             {totals.size === 0 && <p className="text-sm text-neutral-500">{t('newEntry.noTotals')}</p>}
-            {[...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([currency, total]) => {
-              const difference = total.debits - total.credits
-              return (
-                <div key={currency} className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm" aria-live="polite">
-                  <span className="w-12 font-medium">{currency}</span>
-                  <span>
-                    {t('newEntry.debits')} <Money organizationId={organization.id} amount={total.debits} currency={currency} />
-                  </span>
-                  <span>
-                    {t('newEntry.credits')} <Money organizationId={organization.id} amount={total.credits} currency={currency} />
-                  </span>
-                  {difference === 0n ? (
-                    <span className="font-medium text-emerald-700">{t('newEntry.balanced')}</span>
-                  ) : (
-                    <span className="font-medium text-red-700">
-                      {t('newEntry.unbalanced')}{' '}
-                      <Money organizationId={organization.id} amount={difference < 0n ? -difference : difference} currency={currency} />
+            {[...totals.entries()]
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([currency, total]) => {
+                const difference = total.debits - total.credits
+                return (
+                  <div
+                    key={currency}
+                    className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm"
+                    aria-live="polite"
+                  >
+                    <span className="w-12 font-medium">{currency}</span>
+                    <span>
+                      {t('newEntry.debits')}{' '}
+                      <Money organizationId={organization.id} amount={total.debits} currency={currency} />
                     </span>
-                  )}
-                </div>
-              )
-            })}
+                    <span>
+                      {t('newEntry.credits')}{' '}
+                      <Money organizationId={organization.id} amount={total.credits} currency={currency} />
+                    </span>
+                    {difference === 0n ? (
+                      <span className="font-medium text-emerald-700">{t('newEntry.balanced')}</span>
+                    ) : (
+                      <span className="font-medium text-red-700">
+                        {t('newEntry.unbalanced')}{' '}
+                        <Money
+                          organizationId={organization.id}
+                          amount={difference < 0n ? -difference : difference}
+                          currency={currency}
+                        />
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
           </CardBody>
         </Card>
         {create.isError && <ErrorState of={create} />}

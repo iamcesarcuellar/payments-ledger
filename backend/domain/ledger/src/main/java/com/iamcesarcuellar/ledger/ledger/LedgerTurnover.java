@@ -18,7 +18,12 @@ public interface LedgerTurnover {
     Split split(UUID organizationId, UUID accountId, Instant cut);
 
     /** Debits and credits before the cut and from it, and the balance's debits and credits now. */
-    record Split(long debitsBefore, long creditsBefore, long debitsFrom, long creditsFrom, long balanceDebits,
+    record Split(
+            long debitsBefore,
+            long creditsBefore,
+            long debitsFrom,
+            long creditsFrom,
+            long balanceDebits,
             long balanceCredits) {
 
         /** The balance on the debit side: debits minus credits. */

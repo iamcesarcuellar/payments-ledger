@@ -1,7 +1,5 @@
 package com.iamcesarcuellar.ledger.accounts.web;
 
-import com.iamcesarcuellar.ledger.identity.Permission;
-import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.accounts.internal.AccountService;
 import com.iamcesarcuellar.ledger.accounts.internal.AccountService.CustomAccount;
 import com.iamcesarcuellar.ledger.accounts.internal.AccountWithBalance;
@@ -13,6 +11,8 @@ import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -48,7 +48,8 @@ public class AccountController {
     @GetMapping
     @RequiresPermission(Permission.ACCOUNTS_VIEW)
     public ItemsResponse<AccountResponse> chart(ActiveOrganization active) {
-        return new ItemsResponse<>(accounts.chart(active).stream().map(AccountResponse::of).toList());
+        return new ItemsResponse<>(
+                accounts.chart(active).stream().map(AccountResponse::of).toList());
     }
 
     @GetMapping("/{accountId}")
@@ -60,20 +61,29 @@ public class AccountController {
     /** Accepts an Idempotency-Key: a retry with the same key answers the first response again. */
     @PostMapping
     @RequiresPermission(Permission.ACCOUNTS_MANAGE)
-    public ResponseEntity<AccountResponse> create(ActiveOrganization active, IdempotencyKey idempotencyKey,
-            @Valid @RequestBody CreateAccountRequest body) {
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(), () -> {
-            AccountWithBalance account = accounts.create(active, new CustomAccount(body.parentId(), body.code(), body.name(),
-                    body.kind(), body.currency(), body.balanceConstraint()));
-            return ResponseEntity.created(URI.create("/api/v1/accounts/" + account.account().id()))
-                    .body(AccountResponse.of(account));
-        });
+    public ResponseEntity<AccountResponse> create(
+            ActiveOrganization active, IdempotencyKey idempotencyKey, @Valid @RequestBody CreateAccountRequest body) {
+        return idempotency.execute(
+                idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(), () -> {
+                    AccountWithBalance account = accounts.create(
+                            active,
+                            new CustomAccount(
+                                    body.parentId(),
+                                    body.code(),
+                                    body.name(),
+                                    body.kind(),
+                                    body.currency(),
+                                    body.balanceConstraint()));
+                    return ResponseEntity.created(URI.create(
+                                    "/api/v1/accounts/" + account.account().id()))
+                            .body(AccountResponse.of(account));
+                });
     }
 
     @PatchMapping("/{accountId}")
     @RequiresPermission(Permission.ACCOUNTS_MANAGE)
-    public AccountResponse rename(ActiveOrganization active, @PathVariable UUID accountId,
-            @Valid @RequestBody RenameAccountRequest body) {
+    public AccountResponse rename(
+            ActiveOrganization active, @PathVariable UUID accountId, @Valid @RequestBody RenameAccountRequest body) {
         return AccountResponse.of(accounts.rename(active, accountId, body.name()));
     }
 

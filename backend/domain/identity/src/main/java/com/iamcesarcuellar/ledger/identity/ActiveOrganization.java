@@ -26,7 +26,8 @@ public record ActiveOrganization(UUID organizationId, UUID actorId, Role role, S
     }
 
     /** An API token of the organization, bounded by its scopes and by its creator's role now. */
-    public static ActiveOrganization token(UUID organizationId, UUID tokenId, Role creatorRole, Set<Permission> scopes) {
+    public static ActiveOrganization token(
+            UUID organizationId, UUID tokenId, Role creatorRole, Set<Permission> scopes) {
         return new ActiveOrganization(organizationId, tokenId, creatorRole, scopes);
     }
 

@@ -9,7 +9,8 @@ import java.util.UUID;
 public record Footprint(long entries, long lines, long holds, long events, long keys, long totals, long held) {
 
     public static Footprint of(UUID organizationId) {
-        return TestApplication.jdbc().sql("""
+        return TestApplication.jdbc()
+                .sql("""
                         SELECT (SELECT count(*) FROM ledger.entries WHERE organization_id = :org) AS entries,
                                (SELECT count(*) FROM ledger.entry_lines WHERE organization_id = :org) AS lines,
                                (SELECT count(*) FROM ledger.holds WHERE organization_id = :org) AS holds,
@@ -20,8 +21,14 @@ public record Footprint(long entries, long lines, long holds, long events, long 
                                    AS totals,
                                (SELECT coalesce(sum(held), 0) FROM ledger.balances WHERE organization_id = :org) AS held""")
                 .param("org", organizationId)
-                .query((row, number) -> new Footprint(row.getLong("entries"), row.getLong("lines"), row.getLong("holds"),
-                        row.getLong("events"), row.getLong("keys"), row.getLong("totals"), row.getLong("held")))
+                .query((row, number) -> new Footprint(
+                        row.getLong("entries"),
+                        row.getLong("lines"),
+                        row.getLong("holds"),
+                        row.getLong("events"),
+                        row.getLong("keys"),
+                        row.getLong("totals"),
+                        row.getLong("held")))
                 .single();
     }
 }

@@ -11,8 +11,7 @@ import java.util.List;
 /** Request bodies of the identity endpoints. Passwords are capped at 72 characters, the bcrypt input limit. */
 public final class IdentityRequests {
 
-    private IdentityRequests() {
-    }
+    private IdentityRequests() {}
 
     public record RegisterRequest(
             @NotBlank @Email @Size(max = 254) String email,
@@ -26,7 +25,9 @@ public final class IdentityRequests {
         }
     }
 
-    public record LoginRequest(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 72) String password) {
+    public record LoginRequest(
+            @NotBlank @Size(max = 254) String email,
+            @NotBlank @Size(max = 72) String password) {
 
         @Override
         public String toString() {
@@ -34,19 +35,19 @@ public final class IdentityRequests {
         }
     }
 
-    public record OrganizationNameRequest(@NotBlank @Size(max = 120) String name) {
-    }
+    public record OrganizationNameRequest(
+            @NotBlank @Size(max = 120) String name) {}
 
-    public record AddMemberRequest(@NotBlank @Email @Size(max = 254) String email, @NotNull Role role) {
-    }
+    public record AddMemberRequest(
+            @NotBlank @Email @Size(max = 254) String email,
+            @NotNull Role role) {}
 
-    public record ChangeRoleRequest(@NotNull Role role) {
-    }
+    public record ChangeRoleRequest(@NotNull Role role) {}
 
     /**
      * A new API token: its name, its scopes (permission codes such as payments.view) and, optionally, when it expires;
      * without one it never does.
      */
-    public record CreateTokenRequest(@NotBlank @Size(max = 80) String name, List<String> scopes, Instant expiresAt) {
-    }
+    public record CreateTokenRequest(
+            @NotBlank @Size(max = 80) String name, List<String> scopes, Instant expiresAt) {}
 }

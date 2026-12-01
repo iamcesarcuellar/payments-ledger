@@ -45,8 +45,33 @@ class DeadlineSweeperTest {
     }
 
     private static Transfer transfer(Instant deadline) {
-        return new Transfer(UUID.randomUUID(), "900001", "900002", "E2E" + UUID.randomUUID().toString().substring(0, 8),
-                null, null, null, 1_000, "COP", "mobile", "3000000000", null, null, null, null, null, "key", "pending",
-                null, List.of(), null, deadline.minusSeconds(20), deadline, null, null, null, null);
+        return new Transfer(
+                UUID.randomUUID(),
+                "900001",
+                "900002",
+                "E2E" + UUID.randomUUID().toString().substring(0, 8),
+                null,
+                null,
+                null,
+                1_000,
+                "COP",
+                "mobile",
+                "3000000000",
+                null,
+                null,
+                null,
+                null,
+                null,
+                "key",
+                "pending",
+                null,
+                List.of(),
+                null,
+                deadline.minusSeconds(20),
+                deadline,
+                null,
+                null,
+                null,
+                null);
     }
 }

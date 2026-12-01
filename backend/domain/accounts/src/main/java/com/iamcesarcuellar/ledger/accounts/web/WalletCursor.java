@@ -8,8 +8,7 @@ import java.util.UUID;
 /** The opaque cursor of the wallet list: the last wallet of a page, in URL-safe Base64. */
 final class WalletCursor {
 
-    private WalletCursor() {
-    }
+    private WalletCursor() {}
 
     static String encode(UUID walletId) {
         ByteBuffer bytes = ByteBuffer.allocate(16);
@@ -25,7 +24,8 @@ final class WalletCursor {
             bytes = new byte[0];
         }
         if (bytes.length != 16) {
-            throw CommonProblems.invalidParameter("cursor", "The cursor is not valid: pass the nextCursor of a previous page.");
+            throw CommonProblems.invalidParameter(
+                    "cursor", "The cursor is not valid: pass the nextCursor of a previous page.");
         }
         ByteBuffer buffer = ByteBuffer.wrap(bytes);
         return new UUID(buffer.getLong(), buffer.getLong());

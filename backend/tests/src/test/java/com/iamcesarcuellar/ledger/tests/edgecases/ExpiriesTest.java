@@ -3,7 +3,6 @@ package com.iamcesarcuellar.ledger.tests.edgecases;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.iamcesarcuellar.ledger.identity.Role;
-import com.iamcesarcuellar.ledger.testing.Api;
 import com.iamcesarcuellar.ledger.testing.Jobs;
 import com.iamcesarcuellar.ledger.testing.TestApplication;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
@@ -27,15 +26,21 @@ class ExpiriesTest {
         signedOut.session().post("/api/v1/auth/logout", null).expect(204);
         TestApplication.CLOCK.advance(Duration.ofDays(6));
         Jobs.purgeSessions();
-        assertThat(sessions(signedOut.userId())).as("revoked less than a week ago").isEqualTo(1);
+        assertThat(sessions(signedOut.userId()))
+                .as("revoked less than a week ago")
+                .isEqualTo(1);
         assertThat(sessions(unused.userId())).as("expired less than a week ago").isEqualTo(1);
         TestApplication.CLOCK.advance(Duration.ofDays(1).plusMinutes(1));
         Jobs.purgeSessions();
         assertThat(sessions(signedOut.userId())).as("revoked a week ago").isZero();
-        assertThat(sessions(unused.userId())).as("its absolute limit passed less than a week ago").isEqualTo(1);
+        assertThat(sessions(unused.userId()))
+                .as("its absolute limit passed less than a week ago")
+                .isEqualTo(1);
         TestApplication.CLOCK.advance(Duration.ofHours(12));
         Jobs.purgeSessions();
-        assertThat(sessions(unused.userId())).as("its absolute limit passed a week ago").isZero();
+        assertThat(sessions(unused.userId()))
+                .as("its absolute limit passed a week ago")
+                .isZero();
         TestOrg fresh = TestOrg.create();
         fresh.owner().get("/api/v1/me").expect(200);
         Jobs.purgeSessions();
@@ -43,7 +48,10 @@ class ExpiriesTest {
     }
 
     private static long sessions(UUID userId) {
-        return TestApplication.jdbc().sql("SELECT count(*) FROM identity.sessions WHERE user_id = :user")
-                .param("user", userId).query(Long.class).single();
+        return TestApplication.jdbc()
+                .sql("SELECT count(*) FROM identity.sessions WHERE user_id = :user")
+                .param("user", userId)
+                .query(Long.class)
+                .single();
     }
 }

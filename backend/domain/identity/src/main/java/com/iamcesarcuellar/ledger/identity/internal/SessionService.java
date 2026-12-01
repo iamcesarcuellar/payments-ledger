@@ -45,7 +45,8 @@ public class SessionService {
         random.nextBytes(raw);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
         Instant now = clock.instant();
-        SessionEntity session = new SessionEntity(Ids.newId(), hash(token), userId, now, now.plus(settings.absoluteTimeout()));
+        SessionEntity session =
+                new SessionEntity(Ids.newId(), hash(token), userId, now, now.plus(settings.absoluteTimeout()));
         sessions.save(session);
         return new IssuedSession(session.getId(), token, session.getExpiresAt());
     }
@@ -64,7 +65,8 @@ public class SessionService {
                     if (session.lastSeenAt().plus(TOUCH_INTERVAL).isBefore(now)) {
                         sessions.touch(session.sessionId(), now);
                     }
-                    return new AuthenticatedUser(session.userId(), session.email(), session.displayName(), session.sessionId());
+                    return new AuthenticatedUser(
+                            session.userId(), session.email(), session.displayName(), session.sessionId());
                 });
     }
 

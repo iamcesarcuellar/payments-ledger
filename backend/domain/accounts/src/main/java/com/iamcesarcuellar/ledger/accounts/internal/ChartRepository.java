@@ -54,7 +54,8 @@ public class ChartRepository {
     }
 
     public void markUpgraded(UUID organizationId, int version, Instant now) {
-        jdbc.sql("UPDATE accounts.charts SET catalogue_version = :version, updated_at = :now WHERE organization_id = :organizationId")
+        jdbc.sql(
+                        "UPDATE accounts.charts SET catalogue_version = :version, updated_at = :now WHERE organization_id = :organizationId")
                 .param("organizationId", organizationId)
                 .param("version", version)
                 .param("now", Sql.timestamp(now))

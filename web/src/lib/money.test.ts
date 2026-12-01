@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import i18n from '@/i18n'
-import { formatMoney, MAX_AMOUNT, minorUnitsOf, parseAmount, parseAmountOrZero, toAmountInput, toJsonAmount } from './money'
+import {
+  formatMoney,
+  MAX_AMOUNT,
+  minorUnitsOf,
+  parseAmount,
+  parseAmountOrZero,
+  toAmountInput,
+  toJsonAmount,
+} from './money'
 
 const t = i18n.t.bind(i18n)
 

@@ -22,8 +22,8 @@ public class RegistrationService {
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
-    public RegistrationService(UserRepository users, OrganizationFounder founder, PasswordEncoder passwordEncoder,
-            Clock clock) {
+    public RegistrationService(
+            UserRepository users, OrganizationFounder founder, PasswordEncoder passwordEncoder, Clock clock) {
         this.users = users;
         this.founder = founder;
         this.passwordEncoder = passwordEncoder;
@@ -37,7 +37,8 @@ public class RegistrationService {
             throw IdentityProblems.emailAlreadyRegistered();
         }
         Instant now = clock.instant();
-        UserEntity user = new UserEntity(Ids.newId(), normalizedEmail, displayName.strip(), passwordEncoder.encode(password), now);
+        UserEntity user = new UserEntity(
+                Ids.newId(), normalizedEmail, displayName.strip(), passwordEncoder.encode(password), now);
         try {
             users.saveAndFlush(user);
         } catch (DataIntegrityViolationException raceWithAnotherRegistration) {

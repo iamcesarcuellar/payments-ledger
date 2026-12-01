@@ -20,12 +20,10 @@ import org.springframework.stereotype.Service;
 public class SealQueries {
 
     /** A page of seals, newest first, each with its totals. */
-    public record SealPage(List<StoredSeal> seals, Map<Long, List<Seals.Total>> totals, Long nextBefore) {
-    }
+    public record SealPage(List<StoredSeal> seals, Map<Long, List<Seals.Total>> totals, Long nextBefore) {}
 
     /** What waits for a seal, and the head of the chain (number 0 when it has no seal yet). */
-    public record Status(Seals.Waiting waiting, Head head) {
-    }
+    public record Status(Seals.Waiting waiting, Head head) {}
 
     private final SealService seals;
 
@@ -38,7 +36,11 @@ public class SealQueries {
         List<StoredSeal> page = seals.page(active.organizationId(), before, limit + 1);
         boolean more = page.size() > limit;
         List<StoredSeal> items = more ? page.subList(0, limit) : page;
-        return new SealPage(items, seals.totals(active.organizationId(), items.stream().map(StoredSeal::number).toList()),
+        return new SealPage(
+                items,
+                seals.totals(
+                        active.organizationId(),
+                        items.stream().map(StoredSeal::number).toList()),
                 more ? items.getLast().number() : null);
     }
 
@@ -59,8 +61,7 @@ public class SealQueries {
     }
 
     /** The seals one call made and how many entries still wait after it. */
-    public record SealedNow(List<Seals.Seal> created, long waitingEntries) {
-    }
+    public record SealedNow(List<Seals.Seal> created, long waitingEntries) {}
 
     /**
      * Seals now what waits, as the caller (a person or a token): no seal when nothing waits. What still waits is part of

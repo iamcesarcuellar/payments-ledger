@@ -41,11 +41,9 @@ public class AttentionController {
      * One item: what it is about ({@code kind}), how many, the oldest or soonest instant when it has one, and, for
      * adjustments, how many whoever reads may approve.
      */
-    public record ItemResponse(String kind, long count, Instant since, Long canApprove) {
-    }
+    public record ItemResponse(String kind, long count, Instant since, Long canApprove) {}
 
-    public record AttentionResponse(UUID organizationId, Instant asOf, List<ItemResponse> items) {
-    }
+    public record AttentionResponse(UUID organizationId, Instant asOf, List<ItemResponse> items) {}
 
     private final ReconciliationAttention reconciliation;
     private final PayoutAttention payouts;
@@ -58,8 +56,15 @@ public class AttentionController {
     private final Duration sealMargin;
     private final Duration tokensWithin;
 
-    public AttentionController(ReconciliationAttention reconciliation, PayoutAttention payouts, WebhookAttention webhooks,
-            InvariantStore invariants, Seals seals, TokenExpiries tokens, TokenCreators tokenCreators, Clock clock,
+    public AttentionController(
+            ReconciliationAttention reconciliation,
+            PayoutAttention payouts,
+            WebhookAttention webhooks,
+            InvariantStore invariants,
+            Seals seals,
+            TokenExpiries tokens,
+            TokenCreators tokenCreators,
+            Clock clock,
             @Value("${ledger.seals.late-entry-margin:PT1M}") Duration sealMargin,
             @Value("${ledger.dashboard.tokens-expiring-within:P7D}") Duration tokensWithin) {
         this.reconciliation = reconciliation;
@@ -89,12 +94,16 @@ public class AttentionController {
                 if (active.can(Permission.RECONCILIATION_APPROVE)) {
                     for (UUID proposer : found.pendingProposers()) {
                         boolean own = proposer.equals(active.actorId());
-                        boolean ownToken = Actors.kindOf(proposer) == ActorKind.TOKEN && tokenCreators
-                                .creatorOf(organizationId, proposer).map(active.actorId()::equals).orElse(false);
+                        boolean ownToken = Actors.kindOf(proposer) == ActorKind.TOKEN
+                                && tokenCreators
+                                        .creatorOf(organizationId, proposer)
+                                        .map(active.actorId()::equals)
+                                        .orElse(false);
                         canApprove += own || ownToken ? 0 : 1;
                     }
                 }
-                items.add(new ItemResponse("adjustments_pending", found.pendingProposers().size(), null, canApprove));
+                items.add(new ItemResponse(
+                        "adjustments_pending", found.pendingProposers().size(), null, canApprove));
             }
         }
         if (active.can(Permission.PAYOUTS_VIEW)) {
@@ -108,7 +117,9 @@ public class AttentionController {
         }
         if (active.can(Permission.INVARIANTS_VIEW)) {
             List<InvariantResult> results = invariants.results(organizationId);
-            long failing = results.stream().filter(result -> result.status() == InvariantStatus.FAILS).count();
+            long failing = results.stream()
+                    .filter(result -> result.status() == InvariantStatus.FAILS)
+                    .count();
             items.add(new ItemResponse("invariants_failing", failing, null, null));
         }
         if (active.can(Permission.SEALS_VIEW)) {

@@ -44,8 +44,13 @@ public class ChargingService implements Charges {
     private final ObservationRegistry observations;
     private final Clock clock;
 
-    public ChargingService(PriceRepository prices, ChargeRepository charges, WalletDirectory wallets, PricingMetrics metrics,
-            ObservationRegistry observations, Clock clock) {
+    public ChargingService(
+            PriceRepository prices,
+            ChargeRepository charges,
+            WalletDirectory wallets,
+            PricingMetrics metrics,
+            ObservationRegistry observations,
+            Clock clock) {
         this.prices = prices;
         this.charges = charges;
         this.wallets = wallets;
@@ -68,10 +73,23 @@ public class ChargingService implements Charges {
                         prices.lockShared(payment.organizationId());
                     }
                     Instant at = instant(payment.notBefore());
-                    ChargeSet set = merchant ? merchant(payment, wallet, at)
-                            : new ChargeSet(payment.paymentId(), payment.organizationId(), wallet.id(), wallet.holderKind(),
-                                    payment.rail(), payment.amount(), payment.currency(), payment.amount(), at, Duration.ZERO,
-                                    null, List.of(), null, null);
+                    ChargeSet set = merchant
+                            ? merchant(payment, wallet, at)
+                            : new ChargeSet(
+                                    payment.paymentId(),
+                                    payment.organizationId(),
+                                    wallet.id(),
+                                    wallet.holderKind(),
+                                    payment.rail(),
+                                    payment.amount(),
+                                    payment.currency(),
+                                    payment.amount(),
+                                    at,
+                                    Duration.ZERO,
+                                    null,
+                                    List.of(),
+                                    null,
+                                    null);
                     charges.insert(set);
                     return set;
                 });
@@ -109,17 +127,39 @@ public class ChargingService implements Charges {
         for (Computed computed : result.charges()) {
             boolean isFee = computed.concept() == ChargeConcept.FEE;
             WithholdingVersion version = versions.get(computed.versionId());
-            written.add(new Charge(written.size() + 1, computed.concept(),
-                    computed.ruleId() == null ? null : taxes.get(computed.ruleId()), version == null ? null : version.name(),
-                    computed.base(), computed.rate(), isFee ? fee.fixedAmount() : null, isFee ? fee.minimumAmount() : null,
-                    isFee ? fee.maximumAmount() : null, computed.calculated(), computed.amount(), computed.versionId(),
+            written.add(new Charge(
+                    written.size() + 1,
+                    computed.concept(),
+                    computed.ruleId() == null ? null : taxes.get(computed.ruleId()),
+                    version == null ? null : version.name(),
+                    computed.base(),
+                    computed.rate(),
+                    isFee ? fee.fixedAmount() : null,
+                    isFee ? fee.minimumAmount() : null,
+                    isFee ? fee.maximumAmount() : null,
+                    computed.calculated(),
+                    computed.amount(),
+                    computed.versionId(),
                     computed.ruleId()));
         }
         Duration delay = release == null || release.delaySeconds() == null
-                ? Duration.ZERO : Duration.ofSeconds(release.delaySeconds());
-        ChargeSet set = new ChargeSet(payment.paymentId(), organizationId, wallet.id(), wallet.holderKind(), payment.rail(),
-                payment.amount(), payment.currency(), result.net(), at, delay, release == null ? null : release.id(),
-                written, null, null);
+                ? Duration.ZERO
+                : Duration.ofSeconds(release.delaySeconds());
+        ChargeSet set = new ChargeSet(
+                payment.paymentId(),
+                organizationId,
+                wallet.id(),
+                wallet.holderKind(),
+                payment.rail(),
+                payment.amount(),
+                payment.currency(),
+                result.net(),
+                at,
+                delay,
+                release == null ? null : release.id(),
+                written,
+                null,
+                null);
         metrics.charged(set, result.feeReduced(), result.withholdingsCut());
         return set;
     }
@@ -130,17 +170,30 @@ public class ChargingService implements Charges {
         return Observation.createNotStarted("ledger.pricing.undo", observations)
                 .contextualName("undo payment charges")
                 .observe(() -> {
-                    ChargeSet set = charges.lock(organizationId, paymentId).orElseThrow(() ->
-                            new IllegalStateException("Payment " + paymentId + " has no charges to undo"));
+                    ChargeSet set = charges.lock(organizationId, paymentId)
+                            .orElseThrow(() ->
+                                    new IllegalStateException("Payment " + paymentId + " has no charges to undo"));
                     if (set.isUndone()) {
                         throw new IllegalStateException("The charges of payment " + paymentId + " were undone already");
                     }
                     Instant at = instant(set.creditedAt());
                     charges.markUndone(paymentId, at, undoneBy);
                     metrics.undone(set);
-                    return new ChargeSet(set.paymentId(), set.organizationId(), set.walletId(), set.holderKind(), set.rail(),
-                            set.amount(), set.currency(), set.net(), set.creditedAt(), set.releaseDelay(),
-                            set.releaseVersionId(), set.charges(), at, undoneBy);
+                    return new ChargeSet(
+                            set.paymentId(),
+                            set.organizationId(),
+                            set.walletId(),
+                            set.holderKind(),
+                            set.rail(),
+                            set.amount(),
+                            set.currency(),
+                            set.net(),
+                            set.creditedAt(),
+                            set.releaseDelay(),
+                            set.releaseVersionId(),
+                            set.charges(),
+                            at,
+                            undoneBy);
                 });
     }
 

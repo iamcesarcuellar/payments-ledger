@@ -14,13 +14,16 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * commits a moment later.
  */
 @ConfigurationProperties("ledger.reports")
-public record ReportLimits(@DefaultValue("P366D") Duration maxPeriod, @DefaultValue("100000") int maxRows,
+public record ReportLimits(
+        @DefaultValue("P366D") Duration maxPeriod,
+        @DefaultValue("100000") int maxRows,
         @DefaultValue("PT5S") Duration settleMargin) {
 
     /** Checks a period [from, to): {@code from} before {@code to}, and no longer than the longest period. */
     public void checkPeriod(Instant from, Instant to) {
         if (from == null) {
-            throw CommonProblems.invalidParameter("from", "A report needs the start of its period: from, an ISO 8601 instant.");
+            throw CommonProblems.invalidParameter(
+                    "from", "A report needs the start of its period: from, an ISO 8601 instant.");
         }
         CommonProblems.requirePeriod(from, to);
         if (Duration.between(from, to).compareTo(maxPeriod) > 0) {

@@ -42,35 +42,56 @@ public class BankAdminController {
     private static final int MAX_LIMIT = 200;
 
     /** The bank's business date and its latest close. */
-    public record BankView(LocalDate businessDate, BankRepository.DayClose lastClose) {
-    }
+    public record BankView(LocalDate businessDate, BankRepository.DayClose lastClose) {}
 
     /** A deposit into a client's account; {@code amount} in minor units of COP, {@code reference} used once per account. */
-    public record DepositRequest(String participantId, Long amount, String reference) {
-    }
+    public record DepositRequest(String participantId, Long amount, String reference) {}
 
     /** A fault's mode: off, for the next batch (next) or until switched off (on). */
-    public record FaultRequest(String mode) {
-    }
+    public record FaultRequest(String mode) {}
 
     /** A file as the panel lists it, with its SHA-256 in hexadecimal. */
-    public record FileView(UUID id, String participantId, String direction, String type, String messageId, String sha256,
-            int size, LocalDate businessDate, Instant createdAt, UUID batchId, Long sequence, Instant publishedAt,
-            LocalDate publishOn, boolean withheld, List<String> faults) {
+    public record FileView(
+            UUID id,
+            String participantId,
+            String direction,
+            String type,
+            String messageId,
+            String sha256,
+            int size,
+            LocalDate businessDate,
+            Instant createdAt,
+            UUID batchId,
+            Long sequence,
+            Instant publishedAt,
+            LocalDate publishOn,
+            boolean withheld,
+            List<String> faults) {
 
         static FileView of(BankRepository.File file) {
-            return new FileView(file.id(), file.participantId(), file.direction(), file.fileType(), file.messageId(),
-                    HexFormat.of().formatHex(file.sha256()), file.size(), file.businessDate(), file.createdAt(), file.batchId(),
-                    file.sequence(), file.publishedAt(), file.publishOn(), file.withheld(), file.faults());
+            return new FileView(
+                    file.id(),
+                    file.participantId(),
+                    file.direction(),
+                    file.fileType(),
+                    file.messageId(),
+                    HexFormat.of().formatHex(file.sha256()),
+                    file.size(),
+                    file.businessDate(),
+                    file.createdAt(),
+                    file.batchId(),
+                    file.sequence(),
+                    file.publishedAt(),
+                    file.publishOn(),
+                    file.withheld(),
+                    file.faults());
         }
     }
 
     /** A batch with its transactions as the bank decided them. */
-    public record BatchView(BankRepository.Batch batch, List<BankRepository.Transaction> transactions) {
-    }
+    public record BatchView(BankRepository.Batch batch, List<BankRepository.Transaction> transactions) {}
 
-    public record Items<T>(List<T> items) {
-    }
+    public record Items<T>(List<T> items) {}
 
     private final BankRepository bank;
     private final BankDesk desk;
@@ -78,8 +99,8 @@ public class BankAdminController {
     private final ParticipantRepository participants;
     private final Clock clock;
 
-    public BankAdminController(BankRepository bank, BankDesk desk, BankDay day, ParticipantRepository participants,
-            Clock clock) {
+    public BankAdminController(
+            BankRepository bank, BankDesk desk, BankDay day, ParticipantRepository participants, Clock clock) {
         this.bank = bank;
         this.desk = desk;
         this.day = day;
@@ -126,31 +147,44 @@ public class BankAdminController {
      */
     @PostMapping("/deposits")
     public ResponseEntity<BankRepository.Deposit> deposit(@RequestBody DepositRequest body) {
-        if (body.participantId() == null || body.amount() == null || body.amount() < 1 || body.amount() > 999_999_999_999_999L
-                || body.reference() == null || body.reference().isBlank() || body.reference().strip().length() > 64) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#", "Deposit",
-                    "A deposit names a participant, an amount from 1 minor unit and a reference of up to 64 characters.")));
+        if (body.participantId() == null
+                || body.amount() == null
+                || body.amount() < 1
+                || body.amount() > 999_999_999_999_999L
+                || body.reference() == null
+                || body.reference().isBlank()
+                || body.reference().strip().length() > 64) {
+            throw CommonProblems.invalidRequest(
+                    List.of(
+                            new InvalidField(
+                                    "#",
+                                    "Deposit",
+                                    "A deposit names a participant, an amount from 1 minor unit and a reference of up to 64 characters.")));
         }
-        Participant participant = participants.find(body.participantId().strip()).orElseThrow(RailProblems::participantNotFound);
+        Participant participant =
+                participants.find(body.participantId().strip()).orElseThrow(RailProblems::participantNotFound);
         if (participant.isExternal()) {
             throw BankProblems.accountNotFound();
         }
-        BankDesk.DepositResult result = desk.deposit(participant.id(), body.reference().strip(), body.amount());
-        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.deposit());
+        BankDesk.DepositResult result =
+                desk.deposit(participant.id(), body.reference().strip(), body.amount());
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(result.deposit());
     }
 
     @GetMapping("/deposits")
-    public Items<BankRepository.Deposit> deposits(@RequestParam(required = false) String participantId,
-            @RequestParam(defaultValue = "50") int limit) {
+    public Items<BankRepository.Deposit> deposits(
+            @RequestParam(required = false) String participantId, @RequestParam(defaultValue = "50") int limit) {
         return new Items<>(bank.deposits(blank(participantId) ? null : participantId.strip(), limit(limit)));
     }
 
     /** Every file received and published, newest first, of one participant or of all. */
     @GetMapping("/files")
-    public Items<FileView> files(@RequestParam(required = false) String participantId,
-            @RequestParam(defaultValue = "50") int limit) {
+    public Items<FileView> files(
+            @RequestParam(required = false) String participantId, @RequestParam(defaultValue = "50") int limit) {
         return new Items<>(bank.files(blank(participantId) ? null : participantId.strip(), limit(limit)).stream()
-                .map(FileView::of).toList());
+                .map(FileView::of)
+                .toList());
     }
 
     /** A file's bytes, the same as when it was received or written. */
@@ -160,14 +194,18 @@ public class BankAdminController {
         byte[] content = bank.content(fileId).orElseThrow(BankProblems::fileNotFound);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_XML)
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                        .filename(file.fileType() + "-" + file.messageId() + ".xml").build().toString())
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(file.fileType() + "-" + file.messageId() + ".xml")
+                                .build()
+                                .toString())
                 .body(content);
     }
 
     @GetMapping("/batches")
-    public Items<BankRepository.Batch> batches(@RequestParam(required = false) String participantId,
-            @RequestParam(defaultValue = "50") int limit) {
+    public Items<BankRepository.Batch> batches(
+            @RequestParam(required = false) String participantId, @RequestParam(defaultValue = "50") int limit) {
         return new Items<>(bank.batches(blank(participantId) ? null : participantId.strip(), limit(limit)));
     }
 
@@ -189,11 +227,14 @@ public class BankAdminController {
             throw BankProblems.faultNotFound();
         }
         if (body.mode() == null || !List.of("off", "next", "on").contains(body.mode())) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#/mode", "Fault",
-                    "A fault's mode is off, next or on.")));
+            throw CommonProblems.invalidRequest(
+                    List.of(new InvalidField("#/mode", "Fault", "A fault's mode is off, next or on.")));
         }
         bank.setFault(kind, body.mode(), clock.instant());
-        return bank.faults().stream().filter(fault -> fault.kind().equals(kind)).findFirst().orElseThrow();
+        return bank.faults().stream()
+                .filter(fault -> fault.kind().equals(kind))
+                .findFirst()
+                .orElseThrow();
     }
 
     private static int limit(int limit) {

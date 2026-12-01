@@ -55,7 +55,8 @@ public class WalletRepository {
     }
 
     public Optional<UUID> findIdByAccount(UUID organizationId, UUID accountId) {
-        return jdbc.sql("SELECT id FROM accounts.wallets WHERE organization_id = :organizationId AND account_id = :accountId")
+        return jdbc.sql(
+                        "SELECT id FROM accounts.wallets WHERE organization_id = :organizationId AND account_id = :accountId")
                 .param("organizationId", organizationId)
                 .param("accountId", accountId)
                 .query(UUID.class)
@@ -104,7 +105,8 @@ public class WalletRepository {
         return jdbc.sql(sql.toString()).params(params).query(MAPPER).list();
     }
 
-    public void insert(UUID walletId, UUID organizationId, UUID holderId, String currency, UUID accountId, Instant now) {
+    public void insert(
+            UUID walletId, UUID organizationId, UUID holderId, String currency, UUID accountId, Instant now) {
         jdbc.sql("""
                         INSERT INTO accounts.wallets (id, organization_id, holder_id, currency, account_id, created_at)
                         VALUES (:id, :organizationId, :holderId, :currency, :accountId, :now)""")

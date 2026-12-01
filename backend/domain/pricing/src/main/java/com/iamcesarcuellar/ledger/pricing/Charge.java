@@ -9,7 +9,17 @@ import java.util.UUID;
  * the price it came from; a withholding also names its rule, its tax and the rule's name as it was applied. The fee
  * carries its fixed part and its bounds. {@code amount} may be zero: the payment's entry then has no line for it.
  */
-public record Charge(int number, ChargeConcept concept, WithholdingTax tax, String name, long base, int rate,
-        Long fixedAmount, Long minimumAmount, Long maximumAmount, long calculatedAmount, long amount, UUID versionId,
-        UUID ruleId) {
-}
+public record Charge(
+        int number,
+        ChargeConcept concept,
+        WithholdingTax tax,
+        String name,
+        long base,
+        int rate,
+        Long fixedAmount,
+        Long minimumAmount,
+        Long maximumAmount,
+        long calculatedAmount,
+        long amount,
+        UUID versionId,
+        UUID ruleId) {}

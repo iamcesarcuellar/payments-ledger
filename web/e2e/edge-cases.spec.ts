@@ -65,7 +65,9 @@ test.describe('double click and double submit', () => {
     expect(await walletsWith(page, reference)).toBe(1)
   })
 
-  test('a transition asked for twice at once, a hold released, sends one request and shows no error', async ({ page }) => {
+  test('a transition asked for twice at once, a hold released, sends one request and shows no error', async ({
+    page,
+  }) => {
     await signIn(page, 'owner', ORGANIZATION)
     const organization = await organizationId(page.request, ORGANIZATION)
     const hold = await activeHold(page, organization)
@@ -84,7 +86,9 @@ test.describe('double click and double submit', () => {
 })
 
 test.describe('slow and fast network', () => {
-  test('while a slow answer is on its way the button cannot be pressed again and says it is waiting', async ({ page }) => {
+  test('while a slow answer is on its way the button cannot be pressed again and says it is waiting', async ({
+    page,
+  }) => {
     await signIn(page, 'owner', ORGANIZATION)
     const reference = await fillNewWallet(page)
     let release: () => void = () => undefined
@@ -176,7 +180,9 @@ test.describe('a lost answer and the client’s retry', () => {
     await page.getByRole('button', { name: 'Create token' }).click()
     // The API made the token with the first ask and answers the second without its secret, which it never keeps: the
     // screen says so, and what to do.
-    await expect(page.getByText(`Token “${name}” was created, but the answer that carried its secret was lost`)).toBeVisible()
+    await expect(
+      page.getByText(`Token “${name}” was created, but the answer that carried its secret was lost`),
+    ).toBeVisible()
     expect(bodies).toHaveLength(2)
     expect(bodies[1]).toBe(bodies[0])
     await page.reload()
@@ -190,8 +196,15 @@ test.describe('answers out of order', () => {
     const organization = await organizationId(page.request, ORGANIZATION)
     const prefix = unique('ORDER')
     for (const suffix of ['A', 'B']) {
-      await write(page, '/wallets', { holder: { kind: 'customer', externalReference: `${prefix}-${suffix}`,
-        name: `Synthetic ${prefix}-${suffix}` }, currency: 'COP' }, organization)
+      await write(
+        page,
+        '/wallets',
+        {
+          holder: { kind: 'customer', externalReference: `${prefix}-${suffix}`, name: `Synthetic ${prefix}-${suffix}` },
+          currency: 'COP',
+        },
+        organization,
+      )
     }
     await open(page, '/wallets', 'Wallets')
     let releaseOld: () => void = () => undefined
@@ -220,7 +233,9 @@ test.describe('answers out of order', () => {
 })
 
 test.describe('two tabs at once', () => {
-  test('the same release asked for in two tabs has one effect, and both tabs end showing it released', async ({ page }) => {
+  test('the same release asked for in two tabs has one effect, and both tabs end showing it released', async ({
+    page,
+  }) => {
     await signIn(page, 'owner', ORGANIZATION)
     const organization = await organizationId(page.request, ORGANIZATION)
     const hold = await activeHold(page, organization)
@@ -257,7 +272,9 @@ test.describe('two tabs at once', () => {
     await expect(other.getByRole('button', { name: 'Release', exact: true })).toHaveCount(0)
   })
 
-  test('a session signed out and in again in one tab leaves the other able to write, with what was typed', async ({ page }) => {
+  test('a session signed out and in again in one tab leaves the other able to write, with what was typed', async ({
+    page,
+  }) => {
     await signIn(page, 'owner', ORGANIZATION)
     const reference = await fillNewWallet(page)
     const other = await page.context().newPage()
@@ -273,7 +290,9 @@ test.describe('two tabs at once', () => {
 })
 
 test.describe('a session that ends, and a permission the role lacks', () => {
-  test('a session that ended in the middle of an action sends the person to sign in, and back where they were', async ({ page }) => {
+  test('a session that ended in the middle of an action sends the person to sign in, and back where they were', async ({
+    page,
+  }) => {
     await signIn(page, 'owner', ORGANIZATION)
     await fillNewWallet(page)
     const other = await page.context().newPage()

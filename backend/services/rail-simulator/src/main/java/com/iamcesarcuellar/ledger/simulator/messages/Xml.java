@@ -22,8 +22,7 @@ import org.xml.sax.helpers.DefaultHandler;
  */
 public final class Xml {
 
-    private Xml() {
-    }
+    private Xml() {}
 
     /** A namespace-aware document, or null when the bytes are not well-formed XML. */
     public static Element read(byte[] bytes) {
@@ -51,7 +50,8 @@ public final class Xml {
             return null;
         }
         for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
-            if (node instanceof Element element && name.equals(element.getLocalName())
+            if (node instanceof Element element
+                    && name.equals(element.getLocalName())
                     && java.util.Objects.equals(element.getNamespaceURI(), parent.getNamespaceURI())) {
                 return element;
             }

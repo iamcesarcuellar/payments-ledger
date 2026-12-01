@@ -29,14 +29,19 @@ class BatchCutoffJob {
         this.batches = batches;
     }
 
-    @Scheduled(cron = "${ledger.payouts.cutoff:0 0 15 * * MON-FRI}", zone = "${ledger.payouts.cutoff-zone:America/Bogota}")
+    @Scheduled(
+            cron = "${ledger.payouts.cutoff:0 0 15 * * MON-FRI}",
+            zone = "${ledger.payouts.cutoff-zone:America/Bogota}")
     void cutoff() {
         for (UUID organizationId : payouts.organizationsWithRequested()) {
             try {
                 List<Batch> made = batches.cut(organizationId, Cutoff.SCHEDULED, Actors.SYSTEM);
                 log.info("Cutoff: {} batches for organization {}", made.size(), organizationId);
             } catch (RuntimeException failed) {
-                log.warn("Cutoff: the payouts of organization {} wait for the next cut: {}", organizationId, failed.getMessage());
+                log.warn(
+                        "Cutoff: the payouts of organization {} wait for the next cut: {}",
+                        organizationId,
+                        failed.getMessage());
             }
         }
     }

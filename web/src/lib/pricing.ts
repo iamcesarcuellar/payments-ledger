@@ -53,7 +53,10 @@ export function termsText(t: TFunction, language: string, terms: TariffTerms, mi
 export function limitsText(t: TFunction, language: string, limits: TariffLimits, minorUnits: number): string | null {
   const money = (amount: number) => formatMoney(t, language, amount, limits.currency, minorUnits)
   if (limits.minimumAmount !== null && limits.maximumAmount !== null) {
-    return t('tariffs.minimumAndMaximum', { minimum: money(limits.minimumAmount), maximum: money(limits.maximumAmount) })
+    return t('tariffs.minimumAndMaximum', {
+      minimum: money(limits.minimumAmount),
+      maximum: money(limits.maximumAmount),
+    })
   }
   if (limits.minimumAmount !== null) {
     return t('tariffs.minimum', { minimum: money(limits.minimumAmount) })

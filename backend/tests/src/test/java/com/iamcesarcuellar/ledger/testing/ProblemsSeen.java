@@ -24,18 +24,32 @@ public final class ProblemsSeen {
      * there) and the ledger's answers when the simulated rail or bank does not answer at all.
      */
     public static final Set<String> ONLY_IN_THE_STACK = Set.of(
-            "bank-file-invalid", "bank-account-not-found", "bank-file-not-found", "bank-batch-not-found",
-            "bank-fault-not-found", "bank-deposit-reference-reused", "bank-unavailable", "rail-file-not-found",
-            "rail-mailbox-fault-not-found", "webhook-receiver-not-found", "rail-transfer-not-found", "rail-fault-not-found",
-            "rail-participant-not-found", "rail-key-taken", "rail-key-not-resolved", "rail-end-to-end-id-reused",
-            "rail-qr-code-invalid", "bank-file-conflict");
+            "bank-file-invalid",
+            "bank-account-not-found",
+            "bank-file-not-found",
+            "bank-batch-not-found",
+            "bank-fault-not-found",
+            "bank-deposit-reference-reused",
+            "bank-unavailable",
+            "rail-file-not-found",
+            "rail-mailbox-fault-not-found",
+            "webhook-receiver-not-found",
+            "rail-transfer-not-found",
+            "rail-fault-not-found",
+            "rail-participant-not-found",
+            "rail-key-taken",
+            "rail-key-not-resolved",
+            "rail-end-to-end-id-reused",
+            "rail-qr-code-invalid",
+            "bank-file-conflict");
 
     /**
      * The documented types no request of today's configuration can provoke, each with why. They stay documented, and a
      * unit test checks that their answer is the documented one, so that a change that makes them reachable answers
      * them as the catalogue says.
      */
-    public static final Map<String, String> NO_REQUEST_REACHES = Map.of("access-denied",
+    public static final Map<String, String> NO_REQUEST_REACHES = Map.of(
+            "access-denied",
             "The answer to an access refusal of the security filters (SecurityProblemHandler). No rule of the security "
                     + "configuration refuses an authenticated caller today: permissions are checked by the endpoints, "
                     + "which answer permission-denied, and an anonymous caller is answered authentication-required.");
@@ -43,8 +57,7 @@ public final class ProblemsSeen {
     private static final Pattern ROW = Pattern.compile("^\\| \\[([a-z0-9]+(?:-[a-z0-9]+)*)\\]\\(#\\1\\) \\|");
     private static final Set<String> SEEN = ConcurrentHashMap.newKeySet();
 
-    private ProblemsSeen() {
-    }
+    private ProblemsSeen() {}
 
     static void record(Api.Reply reply) {
         if (reply.status() >= 400 && reply.json() != null && reply.json().has("type")) {

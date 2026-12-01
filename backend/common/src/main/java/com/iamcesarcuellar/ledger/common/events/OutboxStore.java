@@ -18,13 +18,20 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public class OutboxStore {
 
     /** An event waiting in the outbox, as the relay publishes it. */
-    public record Pending(long position, UUID eventId, String topic, String eventType, int schemaVersion,
-            UUID organizationId, UUID key, Instant occurredAt, String traceparent, String message) {
-    }
+    public record Pending(
+            long position,
+            UUID eventId,
+            String topic,
+            String eventType,
+            int schemaVersion,
+            UUID organizationId,
+            UUID key,
+            Instant occurredAt,
+            String traceparent,
+            String message) {}
 
     /** How many events wait to be published, and when the oldest of them was written. */
-    public record Status(long pending, Instant oldestPendingAt) {
-    }
+    public record Status(long pending, Instant oldestPendingAt) {}
 
     private final JdbcClient jdbc;
 
@@ -41,16 +48,19 @@ public class OutboxStore {
         return jdbc.sql("""
                         UPDATE common.outbox_lanes SET stopped_at = :now, stopped_by_event = :event, stopped_reason = :reason
                         WHERE lane = :lane AND stopped_at IS NULL""")
-                .param("now", timestamp(now))
-                .param("event", eventId)
-                .param("reason", said.length() > 500 ? said.substring(0, 500) : said)
-                .param("lane", lane)
-                .update() == 1;
+                        .param("now", timestamp(now))
+                        .param("event", eventId)
+                        .param("reason", said.length() > 500 ? said.substring(0, 500) : said)
+                        .param("lane", lane)
+                        .update()
+                == 1;
     }
 
     /** How many lanes are stopped. */
     public long stoppedLanes() {
-        return jdbc.sql("SELECT count(*) FROM common.outbox_lanes WHERE stopped_at IS NOT NULL").query(Long.class).single();
+        return jdbc.sql("SELECT count(*) FROM common.outbox_lanes WHERE stopped_at IS NOT NULL")
+                .query(Long.class)
+                .single();
     }
 
     /**
@@ -67,10 +77,7 @@ public class OutboxStore {
                             ORDER BY l.last_claimed_at NULLS FIRST, l.lane
                             LIMIT 1
                             FOR UPDATE SKIP LOCKED)
-                        RETURNING lane""")
-                .param("now", timestamp(now))
-                .query(Integer.class)
-                .optional();
+                        RETURNING lane""").param("now", timestamp(now)).query(Integer.class).optional();
     }
 
     /** The lane's oldest unpublished events, in the order they were written, locked until the caller's transaction ends. */
@@ -148,7 +155,8 @@ public class OutboxStore {
      * is taken, so events written before a field was renamed are still read (ADR 140). Read in the caller's transaction;
      * events purged after their retention are not here. Field names are of the bodies' schemas, never input.
      */
-    public java.util.Map<String, Long> factCounts(UUID organizationId, String eventType, java.util.List<String> fields) {
+    public java.util.Map<String, Long> factCounts(
+            UUID organizationId, String eventType, java.util.List<String> fields) {
         if (fields.isEmpty() || fields.stream().anyMatch(field -> !field.matches("[a-zA-Z]+(\\|[a-zA-Z]+)*"))) {
             throw new IllegalArgumentException("Fields of an event body are plain names");
         }
@@ -180,8 +188,7 @@ public class OutboxStore {
     }
 
     /** What waits in the outbox of one topic for one organization: how many, and how many were published after an instant. */
-    public record Flow(long unpublished, long publishedAfter) {
-    }
+    public record Flow(long unpublished, long publishedAfter) {}
 
     /**
      * Of one organization's events of a topic, those not published yet and those published after {@code after}: what may
@@ -214,9 +221,16 @@ public class OutboxStore {
     }
 
     private static Pending pending(ResultSet rs) throws SQLException {
-        return new Pending(rs.getLong("position"), rs.getObject("event_id", UUID.class), rs.getString("topic"),
-                rs.getString("event_type"), rs.getInt("schema_version"), rs.getObject("organization_id", UUID.class),
-                rs.getObject("event_key", UUID.class), instant(rs, "occurred_at"), rs.getString("traceparent"),
+        return new Pending(
+                rs.getLong("position"),
+                rs.getObject("event_id", UUID.class),
+                rs.getString("topic"),
+                rs.getString("event_type"),
+                rs.getInt("schema_version"),
+                rs.getObject("organization_id", UUID.class),
+                rs.getObject("event_key", UUID.class),
+                instant(rs, "occurred_at"),
+                rs.getString("traceparent"),
                 rs.getString("message"));
     }
 

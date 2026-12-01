@@ -46,13 +46,11 @@ public class BankEndpoints {
     private static final int MAX_LIMIT = 200;
     private static final MediaType XML = MediaType.parseMediaType(BankMessages.MEDIA_TYPE);
 
-    private record Caller(Participant participant, String signature) {
-    }
+    private record Caller(Participant participant, String signature) {}
 
     /** A file of the outbox, as the client lists it. */
-    public record OutboxItem(String fileId, long sequence, String type, String messageId, String sha256, int size,
-            Instant createdAt) {
-    }
+    public record OutboxItem(
+            String fileId, long sequence, String type, String messageId, String sha256, int size, Instant createdAt) {}
 
     private final ParticipantRepository participants;
     private final BankDesk desk;
@@ -61,8 +59,13 @@ public class BankEndpoints {
     private final BankMetrics metrics;
     private final JsonMapper json;
 
-    public BankEndpoints(ParticipantRepository participants, BankDesk desk, BankRepository bank, Signatures signatures,
-            BankMetrics metrics, JsonMapper json) {
+    public BankEndpoints(
+            ParticipantRepository participants,
+            BankDesk desk,
+            BankRepository bank,
+            Signatures signatures,
+            BankMetrics metrics,
+            JsonMapper json) {
         this.participants = participants;
         this.desk = desk;
         this.bank = bank;
@@ -75,13 +78,16 @@ public class BankEndpoints {
     @GetMapping("/banks")
     public ResponseEntity<byte[]> banks(HttpServletRequest request) {
         Caller caller = verify(request, null);
-        List<Map<String, Object>> items = bank.directory().stream().map(entry -> {
-            Map<String, Object> item = new LinkedHashMap<>();
-            item.put("code", entry.code());
-            item.put("name", entry.name());
-            return item;
-        }).toList();
-        return signed(caller, HttpStatus.OK, MediaType.APPLICATION_JSON, json.writeValueAsBytes(Map.of("items", items)));
+        List<Map<String, Object>> items = bank.directory().stream()
+                .map(entry -> {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("code", entry.code());
+                    item.put("name", entry.name());
+                    return item;
+                })
+                .toList();
+        return signed(
+                caller, HttpStatus.OK, MediaType.APPLICATION_JSON, json.writeValueAsBytes(Map.of("items", items)));
     }
 
     /**
@@ -102,7 +108,10 @@ public class BankEndpoints {
             answer.put("transactions", receipt.transactions());
             answer.put("controlSum", receipt.controlSum());
             answer.put("receivedAt", receipt.file().createdAt().toString());
-            return signed(caller, receipt.created() ? HttpStatus.CREATED : HttpStatus.OK, MediaType.APPLICATION_JSON,
+            return signed(
+                    caller,
+                    receipt.created() ? HttpStatus.CREATED : HttpStatus.OK,
+                    MediaType.APPLICATION_JSON,
                     json.writeValueAsBytes(answer));
         } catch (ApiProblem refused) {
             return problem(caller, refused);
@@ -123,13 +132,22 @@ public class BankEndpoints {
             return problem(caller, RailProblems.messageInvalid("The body is not a JSON request of the outbox."));
         }
         if (after < 0 || limit < 1 || limit > MAX_LIMIT) {
-            return problem(caller, RailProblems.messageInvalid("The cursor is 0 or more and the limit from 1 to " + MAX_LIMIT + "."));
+            return problem(
+                    caller,
+                    RailProblems.messageInvalid("The cursor is 0 or more and the limit from 1 to " + MAX_LIMIT + "."));
         }
         List<OutboxItem> items = desk.outbox(caller.participant().id(), after, limit).stream()
-                .map(file -> new OutboxItem(file.id().toString(), file.sequence(), file.fileType(), file.messageId(),
-                        HexFormat.of().formatHex(file.sha256()), file.size(), file.createdAt()))
+                .map(file -> new OutboxItem(
+                        file.id().toString(),
+                        file.sequence(),
+                        file.fileType(),
+                        file.messageId(),
+                        HexFormat.of().formatHex(file.sha256()),
+                        file.size(),
+                        file.createdAt()))
                 .toList();
-        return signed(caller, HttpStatus.OK, MediaType.APPLICATION_JSON, json.writeValueAsBytes(Map.of("items", items)));
+        return signed(
+                caller, HttpStatus.OK, MediaType.APPLICATION_JSON, json.writeValueAsBytes(Map.of("items", items)));
     }
 
     /** One published file of the client's outbox, its bytes; 404 when it is not one. */
@@ -159,9 +177,12 @@ public class BankEndpoints {
             messageId = null;
         }
         if (messageId == null) {
-            return problem(caller, RailProblems.messageInvalid("A batch status request names the batch's message identifier."));
+            return problem(
+                    caller,
+                    RailProblems.messageInvalid("A batch status request names the batch's message identifier."));
         }
-        Optional<BankDesk.BatchState> state = desk.batchState(caller.participant().id(), messageId);
+        Optional<BankDesk.BatchState> state =
+                desk.batchState(caller.participant().id(), messageId);
         if (state.isEmpty()) {
             return problem(caller, BankProblems.batchNotFound());
         }
@@ -181,12 +202,19 @@ public class BankEndpoints {
     }
 
     private Caller verify(HttpServletRequest request, byte[] body) {
-        Signatures.Signed signed = new Signatures.Signed(request.getHeader(Signatures.PARTICIPANT),
-                request.getHeader(Signatures.TIMESTAMP), request.getHeader(Signatures.SIGNATURE));
-        Participant participant = signed.participant() == null ? null : participants.find(signed.participant())
-                .filter(found -> !found.isExternal()).orElse(null);
-        if (participant == null || !signatures.validRequest(signed, request.getMethod(), request.getRequestURI(),
-                body == null ? new byte[0] : body)) {
+        Signatures.Signed signed = new Signatures.Signed(
+                request.getHeader(Signatures.PARTICIPANT),
+                request.getHeader(Signatures.TIMESTAMP),
+                request.getHeader(Signatures.SIGNATURE));
+        Participant participant = signed.participant() == null
+                ? null
+                : participants
+                        .find(signed.participant())
+                        .filter(found -> !found.isExternal())
+                        .orElse(null);
+        if (participant == null
+                || !signatures.validRequest(
+                        signed, request.getMethod(), request.getRequestURI(), body == null ? new byte[0] : body)) {
             metrics.messageRefused("signature");
             throw RailProblems.signatureInvalid();
         }
@@ -194,7 +222,8 @@ public class BankEndpoints {
     }
 
     private ResponseEntity<byte[]> signed(Caller caller, HttpStatus status, MediaType type, byte[] body) {
-        Signatures.Signed signed = signatures.answer(caller.participant().id(), status.value(), caller.signature(), body);
+        Signatures.Signed signed =
+                signatures.answer(caller.participant().id(), status.value(), caller.signature(), body);
         ResponseEntity.BodyBuilder builder = ResponseEntity.status(status)
                 .header(Signatures.PARTICIPANT, signed.participant())
                 .header(Signatures.TIMESTAMP, signed.timestamp())
@@ -216,7 +245,10 @@ public class BankEndpoints {
         if (detail.getProperties() != null) {
             members.putAll(detail.getProperties());
         }
-        return signed(caller, HttpStatus.valueOf(detail.getStatus()), MediaType.APPLICATION_PROBLEM_JSON,
+        return signed(
+                caller,
+                HttpStatus.valueOf(detail.getStatus()),
+                MediaType.APPLICATION_PROBLEM_JSON,
                 json.writeValueAsBytes(members));
     }
 }

@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.webhooks.jobs;
 
+import com.iamcesarcuellar.ledger.common.jobs.JobRuns;
 import com.iamcesarcuellar.ledger.webhooks.internal.Delivery;
 import com.iamcesarcuellar.ledger.webhooks.internal.DeliveryRepository.Due;
 import com.iamcesarcuellar.ledger.webhooks.internal.DeliveryService;
@@ -26,7 +27,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.iamcesarcuellar.ledger.common.jobs.JobRuns;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Scheduled;
 
@@ -49,8 +49,13 @@ class DeliverySender {
     private final Clock clock;
     private final HttpClient http;
 
-    DeliverySender(DeliveryService deliveries, WebhooksProperties properties, ObjectProvider<Tracer> tracer,
-            ObjectProvider<Propagator> propagator, Clock clock, JobRuns runs) {
+    DeliverySender(
+            DeliveryService deliveries,
+            WebhooksProperties properties,
+            ObjectProvider<Tracer> tracer,
+            ObjectProvider<Propagator> propagator,
+            Clock clock,
+            JobRuns runs) {
         this.runs = runs;
         this.deliveries = deliveries;
         this.properties = properties;
@@ -65,7 +70,8 @@ class DeliverySender {
                 .build();
     }
 
-    @Scheduled(initialDelayString = "${ledger.webhooks.jobs.initial-delay:PT5S}",
+    @Scheduled(
+            initialDelayString = "${ledger.webhooks.jobs.initial-delay:PT5S}",
             fixedDelayString = "${ledger.webhooks.jobs.interval:PT1S}")
     void sendDue() {
         try {
@@ -85,7 +91,9 @@ class DeliverySender {
                 return;
             }
             try (ExecutorService sending = Executors.newVirtualThreadPerTaskExecutor()) {
-                List<Future<?>> sent = due.stream().<Future<?>>map(one -> sending.submit(() -> attempt(one))).toList();
+                List<Future<?>> sent = due.stream()
+                        .<Future<?>>map(one -> sending.submit(() -> attempt(one)))
+                        .toList();
                 for (Future<?> future : sent) {
                     try {
                         future.get();
@@ -105,7 +113,11 @@ class DeliverySender {
         try (Tracer.SpanInScope scope = current == null || span == null ? null : current.withSpan(span)) {
             AttemptResult result = send(due);
             if (span != null) {
-                span.tag("http.response.status_code", result.statusCode() == null ? "none" : result.statusCode().toString());
+                span.tag(
+                        "http.response.status_code",
+                        result.statusCode() == null
+                                ? "none"
+                                : result.statusCode().toString());
                 span.tag("ledger.webhooks.outcome", result.outcome());
             }
             deliveries.recordAttempt(due, result);
@@ -126,7 +138,9 @@ class DeliverySender {
                     .timeout(properties.timeout())
                     .header("Content-Type", "application/json")
                     .header("User-Agent", "payments-ledger-webhooks/1")
-                    .header(WebhookSignatures.EVENT_ID_HEADER, delivery.eventId().toString())
+                    .header(
+                            WebhookSignatures.EVENT_ID_HEADER,
+                            delivery.eventId().toString())
                     .header(WebhookSignatures.EVENT_TYPE_HEADER, delivery.eventType())
                     .header(WebhookSignatures.TIMESTAMP_HEADER, Long.toString(timestamp))
                     .header(WebhookSignatures.SIGNATURE_HEADER, signature)
@@ -136,18 +150,30 @@ class DeliverySender {
             Duration took = Duration.between(started, clock.instant());
             int status = response.statusCode();
             boolean delivered = status >= 200 && status <= 299;
-            return new AttemptResult(started, took, status, delivered ? "delivered" : "http_error",
+            return new AttemptResult(
+                    started,
+                    took,
+                    status,
+                    delivered ? "delivered" : "http_error",
                     delivered ? null : "The destination answered " + status);
         } catch (HttpTimeoutException late) {
-            return new AttemptResult(started, Duration.between(started, clock.instant()), null, "timeout",
+            return new AttemptResult(
+                    started,
+                    Duration.between(started, clock.instant()),
+                    null,
+                    "timeout",
                     "No answer within " + properties.timeout().toMillis() + " ms");
         } catch (IOException | IllegalArgumentException unreachable) {
-            return new AttemptResult(started, Duration.between(started, clock.instant()), null, "connection_error",
+            return new AttemptResult(
+                    started,
+                    Duration.between(started, clock.instant()),
+                    null,
+                    "connection_error",
                     unreachable.getClass().getSimpleName() + ": " + unreachable.getMessage());
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            return new AttemptResult(started, Duration.between(started, clock.instant()), null, "connection_error",
-                    "Interrupted");
+            return new AttemptResult(
+                    started, Duration.between(started, clock.instant()), null, "connection_error", "Interrupted");
         }
     }
 
@@ -158,9 +184,12 @@ class DeliverySender {
         if (current == null || propagation == null) {
             return null;
         }
-        Span.Builder builder = delivery.traceparent() == null ? current.spanBuilder()
-                : propagation.extract(Map.of("traceparent", delivery.traceparent()), (carrier, key) -> carrier.get(key));
-        return builder.name("deliver webhook").kind(Span.Kind.CLIENT)
+        Span.Builder builder = delivery.traceparent() == null
+                ? current.spanBuilder()
+                : propagation.extract(
+                        Map.of("traceparent", delivery.traceparent()), (carrier, key) -> carrier.get(key));
+        return builder.name("deliver webhook")
+                .kind(Span.Kind.CLIENT)
                 .tag("ledger.webhooks.event.type", delivery.eventType())
                 .tag("ledger.webhooks.delivery.id", delivery.id().toString())
                 .start();

@@ -22,21 +22,33 @@ public class WebhookJobsHealth {
     static final String NAME = "webhook-delivery";
 
     @Bean
-    MonitoredJob webhookDeliveryHealth(JdbcClient jdbc, @Value("${ledger.webhooks.jobs.enabled:false}") boolean enabled) {
-        return MonitoredJob.of(NAME, enabled, List.of(), now -> jdbc.sql("""
+    MonitoredJob webhookDeliveryHealth(
+            JdbcClient jdbc, @Value("${ledger.webhooks.jobs.enabled:false}") boolean enabled) {
+        return MonitoredJob.of(
+                NAME,
+                enabled,
+                List.of(),
+                now -> jdbc.sql("""
                         SELECT count(*) FILTER (WHERE status = 'pending' AND next_attempt_at <= :now) AS due,
                                min(next_attempt_at) FILTER (WHERE status = 'pending' AND next_attempt_at <= :now) AS due_at,
                                count(*) FILTER (WHERE status = 'pending' AND next_attempt_at > :now) AS waiting,
                                count(*) FILTER (WHERE status = 'failed') AS failed,
                                (SELECT count(*) FROM webhooks.endpoints WHERE status = 'disabled') AS disabled
                         FROM webhooks.deliveries WHERE status IN ('pending', 'failed')""")
-                .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
-                .query((rs, row) -> {
-                    OffsetDateTime oldest = rs.getObject("due_at", OffsetDateTime.class);
-                    return new Pending(rs.getLong("due"), oldest == null ? null : oldest.toInstant(),
-                            Map.of("waitingForRetry", rs.getLong("waiting"), "failed", rs.getLong("failed"),
-                                    "destinationsDisabled", rs.getLong("disabled")));
-                })
-                .single());
+                        .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
+                        .query((rs, row) -> {
+                            OffsetDateTime oldest = rs.getObject("due_at", OffsetDateTime.class);
+                            return new Pending(
+                                    rs.getLong("due"),
+                                    oldest == null ? null : oldest.toInstant(),
+                                    Map.of(
+                                            "waitingForRetry",
+                                            rs.getLong("waiting"),
+                                            "failed",
+                                            rs.getLong("failed"),
+                                            "destinationsDisabled",
+                                            rs.getLong("disabled")));
+                        })
+                        .single());
     }
 }

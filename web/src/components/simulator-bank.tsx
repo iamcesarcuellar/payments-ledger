@@ -26,7 +26,15 @@ import {
   useSimulatorParticipants,
 } from '@/lib/queries'
 import { simulator, simulatorFile } from '@/lib/simulator'
-import { BANK_FAULT_KINDS, FAULT_MODES, type FaultMode, type SimBankDeposit, type SimBankFault, type SimBankFile, type SimDayClose } from '@/lib/types'
+import {
+  BANK_FAULT_KINDS,
+  FAULT_MODES,
+  type FaultMode,
+  type SimBankDeposit,
+  type SimBankFault,
+  type SimBankFile,
+  type SimDayClose,
+} from '@/lib/types'
 
 /** COP's minor unit: the simulated bank keeps pesos only. */
 const MINOR_UNITS = 2
@@ -40,7 +48,8 @@ export function SimulatorBankSection() {
   const { t } = useTranslation()
   const { active } = useActiveOrganization()
   const participants = useSimulatorParticipants()
-  const participant = active === undefined ? undefined : (participants.data?.items ?? []).find((item) => item.reference === active.id)
+  const participant =
+    active === undefined ? undefined : (participants.data?.items ?? []).find((item) => item.reference === active.id)
   return (
     <section className="flex flex-col gap-6" aria-labelledby="simulatedBank">
       <div>
@@ -86,7 +95,9 @@ function BankDay() {
           {bank.data !== undefined && (
             <div>
               <div className="text-xs text-neutral-500">{t('simulator.bank.day.businessDate')}</div>
-              <div className="text-xl font-semibold">{formatDate(`${bank.data.businessDate}T12:00:00Z`, i18n.language)}</div>
+              <div className="text-xl font-semibold">
+                {formatDate(`${bank.data.businessDate}T12:00:00Z`, i18n.language)}
+              </div>
             </div>
           )}
           {last !== null && (
@@ -156,9 +167,18 @@ function BankAccount({ participantId, participantName }: { participantId: string
         ) : (
           <DetailList
             items={[
-              { label: t('simulator.bank.account.client'), value: t('simulator.directory.participant', { name: participantName, id: participantId }) },
-              { label: t('simulator.bank.account.number'), value: <span className="font-mono text-xs">{account.accountNumber}</span> },
-              { label: t('simulator.bank.account.balance'), value: <span className="font-semibold tabular-nums">{money(account.balance)}</span> },
+              {
+                label: t('simulator.bank.account.client'),
+                value: t('simulator.directory.participant', { name: participantName, id: participantId }),
+              },
+              {
+                label: t('simulator.bank.account.number'),
+                value: <span className="font-mono text-xs">{account.accountNumber}</span>,
+              },
+              {
+                label: t('simulator.bank.account.balance'),
+                value: <span className="font-semibold tabular-nums">{money(account.balance)}</span>,
+              },
             ]}
           />
         )}
@@ -173,13 +193,33 @@ function BankAccount({ participantId, participantName }: { participantId: string
           }}
         >
           <div className="w-44">
-            <Field label={t('simulator.bank.account.amount')} htmlFor="bankDepositAmount" hint={t('simulator.send.amountHint')}>
-              <Input id="bankDepositAmount" inputMode="decimal" autoComplete="off" value={amountText} onChange={(event) => setAmountText(event.target.value)} />
+            <Field
+              label={t('simulator.bank.account.amount')}
+              htmlFor="bankDepositAmount"
+              hint={t('simulator.send.amountHint')}
+            >
+              <Input
+                id="bankDepositAmount"
+                inputMode="decimal"
+                autoComplete="off"
+                value={amountText}
+                onChange={(event) => setAmountText(event.target.value)}
+              />
             </Field>
           </div>
           <div className="min-w-48 flex-1">
-            <Field label={t('simulator.bank.account.reference')} htmlFor="bankDepositReference" hint={t('simulator.bank.account.referenceHint')}>
-              <Input id="bankDepositReference" maxLength={64} autoComplete="off" value={reference} onChange={(event) => setReference(event.target.value)} />
+            <Field
+              label={t('simulator.bank.account.reference')}
+              htmlFor="bankDepositReference"
+              hint={t('simulator.bank.account.referenceHint')}
+            >
+              <Input
+                id="bankDepositReference"
+                maxLength={64}
+                autoComplete="off"
+                value={reference}
+                onChange={(event) => setReference(event.target.value)}
+              />
             </Field>
           </div>
           <Button type="submit" disabled={deposit.isPending || amount === null || reference.trim() === ''}>
@@ -187,7 +227,11 @@ function BankAccount({ participantId, participantName }: { participantId: string
           </Button>
         </form>
         {deposit.isError && <ErrorState of={deposit} />}
-        {done !== null && <Alert tone="success">{t('simulator.bank.account.deposited', { amount: money(done.amount), reference: done.reference })}</Alert>}
+        {done !== null && (
+          <Alert tone="success">
+            {t('simulator.bank.account.deposited', { amount: money(done.amount), reference: done.reference })}
+          </Alert>
+        )}
       </CardBody>
     </Card>
   )
@@ -228,7 +272,11 @@ function BankFaultRow({ fault }: { fault: SimBankFault }) {
       </div>
       <div className="w-40">
         <Field label={t('simulator.faults.mode')} htmlFor={`bank-fault-${fault.kind}`}>
-          <Select id={`bank-fault-${fault.kind}`} value={mode} onChange={(event) => setMode(event.target.value as FaultMode)}>
+          <Select
+            id={`bank-fault-${fault.kind}`}
+            value={mode}
+            onChange={(event) => setMode(event.target.value as FaultMode)}
+          >
             {FAULT_MODES.map((option) => (
               <option key={option} value={option}>
                 {t(`simulator.bank.faults.modes.${option}`)}
@@ -270,17 +318,29 @@ function BankFiles({ participantId }: { participantId: string }) {
         <DataTable label={t('simulator.bank.files.title')}>
           <thead className="border-b border-neutral-200 text-xs text-neutral-500">
             <tr>
-              <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('simulator.bank.files.createdAt')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.bank.files.type')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.bank.files.message')}</th>
-              <th scope="col" className="py-2 pr-4 font-medium">{t('simulator.bank.files.state')}</th>
-              <th scope="col" className="py-2 pr-6 font-medium">{t('simulator.bank.files.file')}</th>
+              <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                {t('simulator.bank.files.createdAt')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.bank.files.type')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.bank.files.message')}
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                {t('simulator.bank.files.state')}
+              </th>
+              <th scope="col" className="py-2 pr-6 font-medium">
+                {t('simulator.bank.files.file')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
             {items.map((file) => (
               <tr key={file.id}>
-                <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600"><DateTime value={file.createdAt} /></td>
+                <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600">
+                  <DateTime value={file.createdAt} />
+                </td>
                 <td className="py-2.5 pr-4">
                   <div>{t(`bankFileTypes.${bankFileKind(file.type)}`)}</div>
                   <code className="block text-xs text-neutral-500">{file.type}</code>
@@ -295,7 +355,9 @@ function BankFiles({ participantId }: { participantId: string }) {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge>{t(`simulator.bank.files.states.${fileState(file)}`)}</Badge>
                     {file.faults.length > 0 && (
-                      <span className="text-xs text-amber-700">{file.faults.map((kind) => t(`bankFaults.${kind}.name`)).join(', ')}</span>
+                      <span className="text-xs text-amber-700">
+                        {file.faults.map((kind) => t(`bankFaults.${kind}.name`)).join(', ')}
+                      </span>
                     )}
                   </div>
                 </td>

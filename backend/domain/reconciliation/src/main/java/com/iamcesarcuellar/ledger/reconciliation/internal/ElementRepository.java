@@ -130,8 +130,12 @@ public class ElementRepository {
                               WHERE d.organization_id = :organizationId AND d.element = :element) a""")
                 .param("organizationId", organizationId)
                 .param("element", element)
-                .query((rs, row) -> new State(rs.getLong("file_effect"), rs.getInt("file_lines"), rs.getLong("ledger_effect"),
-                        rs.getInt("ledger_lines"), rs.getLong("adjusted")))
+                .query((rs, row) -> new State(
+                        rs.getLong("file_effect"),
+                        rs.getInt("file_lines"),
+                        rs.getLong("ledger_effect"),
+                        rs.getInt("ledger_lines"),
+                        rs.getLong("adjusted")))
                 .single();
     }
 
@@ -146,10 +150,17 @@ public class ElementRepository {
                         ORDER BY e.attached_at, fl.file_id, fl.line_no LIMIT 1""")
                 .param("organizationId", organizationId)
                 .param("element", element)
-                .query((rs, row) -> new FileLine(rs.getObject("file_id", UUID.class), rs.getInt("line_no"),
-                        rs.getString("direction"), rs.getLong("amount"), rs.getString("kind"), rs.getString("reference"),
-                        rs.getString("end_to_end_id"), rs.getString("original_transaction_id"),
-                        rs.getObject("settlement_date", java.time.LocalDate.class), ReconciliationSql.instant(rs, "booked_at")))
+                .query((rs, row) -> new FileLine(
+                        rs.getObject("file_id", UUID.class),
+                        rs.getInt("line_no"),
+                        rs.getString("direction"),
+                        rs.getLong("amount"),
+                        rs.getString("kind"),
+                        rs.getString("reference"),
+                        rs.getString("end_to_end_id"),
+                        rs.getString("original_transaction_id"),
+                        rs.getObject("settlement_date", java.time.LocalDate.class),
+                        ReconciliationSql.instant(rs, "booked_at")))
                 .optional();
     }
 
@@ -185,11 +196,11 @@ public class ElementRepository {
     }
 
     /** The element each line of a file belongs to, and whether it is its first line or a duplicate. */
-    record Attachment(int lineNo, String element, String role) {
-    }
+    record Attachment(int lineNo, String element, String role) {}
 
     List<Attachment> attachmentsOf(UUID fileId) {
-        return jdbc.sql("SELECT line_no, element, role FROM reconciliation.element_file_lines WHERE file_id = :fileId ORDER BY line_no")
+        return jdbc.sql(
+                        "SELECT line_no, element, role FROM reconciliation.element_file_lines WHERE file_id = :fileId ORDER BY line_no")
                 .param("fileId", fileId)
                 .query((rs, row) -> new Attachment(rs.getInt("line_no"), rs.getString("element"), rs.getString("role")))
                 .list();
@@ -205,9 +216,11 @@ public class ElementRepository {
                         SELECT entry_id, line_no, element FROM reconciliation.element_lines
                         WHERE organization_id = :organizationId AND entry_id IN (:entries)""")
                 .param("organizationId", organizationId)
-                .param("entries", lines.stream().map(LedgerLine::entryId).distinct().toList())
-                .query((org.springframework.jdbc.core.RowCallbackHandler) rs ->
-                        found.put(rs.getObject("entry_id", UUID.class) + ":" + rs.getInt("line_no"), rs.getString("element")));
+                .param(
+                        "entries",
+                        lines.stream().map(LedgerLine::entryId).distinct().toList())
+                .query((org.springframework.jdbc.core.RowCallbackHandler) rs -> found.put(
+                        rs.getObject("entry_id", UUID.class) + ":" + rs.getInt("line_no"), rs.getString("element")));
         return found;
     }
 }

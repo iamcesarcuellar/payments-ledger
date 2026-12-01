@@ -25,18 +25,30 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param names             the consumers this worker runs, by name; every one when empty (ADR 144)
  */
 @ConfigurationProperties("ledger.events.consumers")
-public record ConsumerSettings(String bootstrapServers, List<Duration> retryDelays, Duration pollTimeout,
-        Duration lagInterval, Short replicationFactor, Boolean drills, List<String> names) {
+public record ConsumerSettings(
+        String bootstrapServers,
+        List<Duration> retryDelays,
+        Duration pollTimeout,
+        Duration lagInterval,
+        Short replicationFactor,
+        Boolean drills,
+        List<String> names) {
 
     public ConsumerSettings {
         bootstrapServers = bootstrapServers == null || bootstrapServers.isBlank() ? "localhost:9092" : bootstrapServers;
         retryDelays = retryDelays == null || retryDelays.isEmpty()
-                ? List.of(Duration.ofSeconds(5), Duration.ofSeconds(20), Duration.ofMinutes(1)) : List.copyOf(retryDelays);
+                ? List.of(Duration.ofSeconds(5), Duration.ofSeconds(20), Duration.ofMinutes(1))
+                : List.copyOf(retryDelays);
         pollTimeout = pollTimeout == null ? Duration.ofMillis(500) : pollTimeout;
         lagInterval = lagInterval == null ? Duration.ofSeconds(10) : lagInterval;
         replicationFactor = replicationFactor == null ? 1 : replicationFactor;
         drills = drills != null && drills;
-        names = names == null ? List.of() : names.stream().map(String::strip).filter(name -> !name.isEmpty()).toList();
+        names = names == null
+                ? List.of()
+                : names.stream()
+                        .map(String::strip)
+                        .filter(name -> !name.isEmpty())
+                        .toList();
     }
 
     /** Whether this worker runs the consumer of that name. */

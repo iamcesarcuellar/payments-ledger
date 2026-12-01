@@ -39,7 +39,14 @@ export function LoginPage() {
         }}
       >
         <Field label={t('auth.fields.email')} htmlFor="email">
-          <Input id="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
+          <Input
+            id="email"
+            type="email"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
         </Field>
         <Field label={t('auth.fields.password')} htmlFor="password">
           <Input
@@ -52,7 +59,9 @@ export function LoginPage() {
           />
         </Field>
         {login.isError && <ErrorState of={login} />}
-        {!login.isError && (location.state as { expired?: boolean } | null)?.expired === true && <Alert>{t('auth.login.expired')}</Alert>}
+        {!login.isError && (location.state as { expired?: boolean } | null)?.expired === true && (
+          <Alert>{t('auth.login.expired')}</Alert>
+        )}
         <Button type="submit" disabled={login.isPending}>
           {login.isPending ? t('auth.login.submitting') : t('auth.login.submit')}
         </Button>

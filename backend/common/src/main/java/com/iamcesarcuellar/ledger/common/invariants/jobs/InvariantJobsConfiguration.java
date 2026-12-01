@@ -30,8 +30,8 @@ public class InvariantJobsConfiguration {
     }
 
     @Bean
-    MonitoredJob invariantEvaluationJob(ObjectProvider<InvariantJob> job,
-            @Value("${ledger.invariants.job.enabled:false}") boolean enabled) {
+    MonitoredJob invariantEvaluationJob(
+            ObjectProvider<InvariantJob> job, @Value("${ledger.invariants.job.enabled:false}") boolean enabled) {
         return new MonitoredJob() {
             @Override
             public String name() {
@@ -50,7 +50,8 @@ public class InvariantJobsConfiguration {
                     return Pending.of(0, null);
                 }
                 Map<UUID, Instant> waiting = running.pending();
-                Instant oldest = waiting.values().stream().min(Instant::compareTo).orElse(null);
+                Instant oldest =
+                        waiting.values().stream().min(Instant::compareTo).orElse(null);
                 return Pending.of(waiting.size(), oldest);
             }
         };

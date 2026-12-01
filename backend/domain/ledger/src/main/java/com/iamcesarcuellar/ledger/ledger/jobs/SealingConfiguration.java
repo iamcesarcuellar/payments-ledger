@@ -1,7 +1,7 @@
 package com.iamcesarcuellar.ledger.ledger.jobs;
 
-import com.iamcesarcuellar.ledger.ledger.Seals;
 import com.iamcesarcuellar.ledger.common.jobs.JobRuns;
+import com.iamcesarcuellar.ledger.ledger.Seals;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

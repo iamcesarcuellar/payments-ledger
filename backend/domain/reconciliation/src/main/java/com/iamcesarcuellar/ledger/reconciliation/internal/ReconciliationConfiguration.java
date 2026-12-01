@@ -39,8 +39,8 @@ public class ReconciliationConfiguration {
     }
 
     @Bean
-    SettlementFiles settlementFiles(RailProperties properties, RailSignatures signatures, JsonMapper json,
-            ObservationRegistry observations) {
+    SettlementFiles settlementFiles(
+            RailProperties properties, RailSignatures signatures, JsonMapper json, ObservationRegistry observations) {
         return new SimulatorSettlementFiles(properties, signatures, json, observations);
     }
 }

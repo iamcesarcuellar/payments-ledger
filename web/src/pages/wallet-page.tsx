@@ -131,7 +131,13 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
         <div className="mt-8">
           <NewHoldForm
             organization={organization}
-            account={{ id: account.id, code: account.code, name: holder.name, currency: wallet.data.currency, wallet: true }}
+            account={{
+              id: account.id,
+              code: account.code,
+              name: holder.name,
+              currency: wallet.data.currency,
+              wallet: true,
+            }}
             onCancel={() => setHolding(false)}
           />
         </div>
@@ -143,41 +149,76 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
             <div className="flex flex-wrap gap-x-10 gap-y-3">
               <div>
                 <div className="text-xs text-neutral-500">{t('balances.ledger')}</div>
-                <Money organizationId={organization.id} amount={account.balance.balance} currency={wallet.data.currency} className="text-xl font-semibold" />
+                <Money
+                  organizationId={organization.id}
+                  amount={account.balance.balance}
+                  currency={wallet.data.currency}
+                  className="text-xl font-semibold"
+                />
               </div>
               <div>
                 <div className="text-xs text-neutral-500">{t('balances.held')}</div>
-                <Money organizationId={organization.id} amount={account.balance.held} currency={wallet.data.currency} className="text-xl font-semibold" />
+                <Money
+                  organizationId={organization.id}
+                  amount={account.balance.held}
+                  currency={wallet.data.currency}
+                  className="text-xl font-semibold"
+                />
               </div>
               <div>
                 <div className="text-xs text-neutral-500">{t('balances.available')}</div>
-                <Money organizationId={organization.id} amount={account.balance.available} currency={wallet.data.currency} className="text-xl font-semibold" />
+                <Money
+                  organizationId={organization.id}
+                  amount={account.balance.available}
+                  currency={wallet.data.currency}
+                  className="text-xl font-semibold"
+                />
               </div>
               <div>
                 <div className="text-xs text-neutral-500">{t('wallet.credits')}</div>
-                <Money organizationId={organization.id} amount={account.balance.credits} currency={wallet.data.currency} />
+                <Money
+                  organizationId={organization.id}
+                  amount={account.balance.credits}
+                  currency={wallet.data.currency}
+                />
               </div>
               <div>
                 <div className="text-xs text-neutral-500">{t('wallet.debits')}</div>
-                <Money organizationId={organization.id} amount={account.balance.debits} currency={wallet.data.currency} />
+                <Money
+                  organizationId={organization.id}
+                  amount={account.balance.debits}
+                  currency={wallet.data.currency}
+                />
               </div>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <Link to={`/entries?accountId=${account.id}`} className="text-sm font-medium text-accent-700 hover:underline">
+              <Link
+                to={`/entries?accountId=${account.id}`}
+                className="text-sm font-medium text-accent-700 hover:underline"
+              >
                 {t('wallet.entries')}
               </Link>
               {organization.permissions.includes('holds.view') && (
-                <Link to={`/holds?accountId=${account.id}`} className="text-sm font-medium text-accent-700 hover:underline">
+                <Link
+                  to={`/holds?accountId=${account.id}`}
+                  className="text-sm font-medium text-accent-700 hover:underline"
+                >
                   {t('wallet.holds')}
                 </Link>
               )}
               {organization.permissions.includes('payments.view') && (
-                <Link to={`/payments?walletId=${wallet.data.id}`} className="text-sm font-medium text-accent-700 hover:underline">
+                <Link
+                  to={`/payments?walletId=${wallet.data.id}`}
+                  className="text-sm font-medium text-accent-700 hover:underline"
+                >
                   {t('wallet.payments')}
                 </Link>
               )}
               {organization.permissions.includes('payouts.view') && (
-                <Link to={`/payouts?walletId=${wallet.data.id}`} className="text-sm font-medium text-accent-700 hover:underline">
+                <Link
+                  to={`/payouts?walletId=${wallet.data.id}`}
+                  className="text-sm font-medium text-accent-700 hover:underline"
+                >
                   {t('wallet.payouts')}
                 </Link>
               )}
@@ -192,12 +233,20 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
       )}
       {organization.permissions.includes('reports.view') && (
         <div className="mt-6">
-          <AccountStatementCard organization={organization} subject={{ walletId: wallet.data.id }} currency={wallet.data.currency} />
+          <AccountStatementCard
+            organization={organization}
+            subject={{ walletId: wallet.data.id }}
+            currency={wallet.data.currency}
+          />
         </div>
       )}
       {organization.permissions.includes('reports.view') && holder.kind === 'merchant' && (
         <div className="mt-6">
-          <MerchantSettlementCard organization={organization} walletId={wallet.data.id} currency={wallet.data.currency} />
+          <MerchantSettlementCard
+            organization={organization}
+            walletId={wallet.data.id}
+            currency={wallet.data.currency}
+          />
         </div>
       )}
       <div className="mt-6 grid gap-6 md:grid-cols-2">
@@ -208,7 +257,10 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
               items={[
                 { label: t('wallet.holderKind'), value: t(`holderKinds.${holder.kind}`) },
                 { label: t('wallet.holderName'), value: holder.name },
-                { label: t('wallet.externalReference'), value: <span className="font-mono text-xs">{holder.externalReference}</span> },
+                {
+                  label: t('wallet.externalReference'),
+                  value: <span className="font-mono text-xs">{holder.externalReference}</span>,
+                },
               ]}
             />
           </CardBody>
@@ -225,7 +277,10 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
                 { label: t('wallet.constraint'), value: t(`balanceConstraints.${account.balanceConstraint}`) },
                 {
                   label: t('wallet.group'),
-                  value: group === undefined ? '' : t('common.codeAndName', { code: group.code, name: accountName(t, group) }),
+                  value:
+                    group === undefined
+                      ? ''
+                      : t('common.codeAndName', { code: group.code, name: accountName(t, group) }),
                 },
                 { label: t('wallet.status'), value: <StatusBadge status={account.status} /> },
               ]}
@@ -241,7 +296,9 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
       </div>
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <WalletDocumentCard organization={organization} wallet={wallet.data} />
-        {organization.permissions.includes('keys.view') && <WalletKeysCard organization={organization} wallet={wallet.data} />}
+        {organization.permissions.includes('keys.view') && (
+          <WalletKeysCard organization={organization} wallet={wallet.data} />
+        )}
       </div>
       {organization.permissions.includes('keys.manage') && wallet.data.currency === 'COP' && (
         <div className="mt-6">

@@ -53,7 +53,10 @@ export function WalletDocumentCard({ organization, wallet }: { organization: Org
           <DetailList
             items={[
               { label: t('walletDocument.type'), value: t(`documentTypes.${document.type}`) },
-              { label: t('walletDocument.number'), value: <span className="font-mono text-xs">{document.number}</span> },
+              {
+                label: t('walletDocument.number'),
+                value: <span className="font-mono text-xs">{document.number}</span>,
+              },
             ]}
           />
         ) : (
@@ -69,7 +72,11 @@ export function WalletDocumentCard({ organization, wallet }: { organization: Org
           >
             <div className="w-56">
               <Field label={t('walletDocument.type')} htmlFor="documentType">
-                <Select id="documentType" value={type} onChange={(event) => setType(event.target.value as DocumentType)}>
+                <Select
+                  id="documentType"
+                  value={type}
+                  onChange={(event) => setType(event.target.value as DocumentType)}
+                >
                   {DOCUMENT_TYPES.map((code) => (
                     <option key={code} value={code}>
                       {t(`documentTypes.${code}`)}
@@ -79,8 +86,17 @@ export function WalletDocumentCard({ organization, wallet }: { organization: Org
               </Field>
             </div>
             <div className="w-56">
-              <Field label={t('walletDocument.number')} htmlFor="documentNumber" hint={t(`walletDocument.numberHint_${type}`)}>
-                <Input id="documentNumber" value={number} onChange={(event) => setNumber(event.target.value)} autoComplete="off" />
+              <Field
+                label={t('walletDocument.number')}
+                htmlFor="documentNumber"
+                hint={t(`walletDocument.numberHint_${type}`)}
+              >
+                <Input
+                  id="documentNumber"
+                  value={number}
+                  onChange={(event) => setNumber(event.target.value)}
+                  autoComplete="off"
+                />
               </Field>
             </div>
             <Button type="submit" disabled={save.isPending || number.trim() === ''}>
@@ -279,7 +295,12 @@ export function WalletQrCard({ organization, wallet }: { organization: Organizat
             </div>
             <div className="w-40">
               <Field label={t('walletQr.amount')} htmlFor="qrAmount" hint={t('walletQr.amountHint')}>
-                <Input id="qrAmount" value={amountText} inputMode="decimal" onChange={(event) => setAmountText(event.target.value)} />
+                <Input
+                  id="qrAmount"
+                  value={amountText}
+                  inputMode="decimal"
+                  onChange={(event) => setAmountText(event.target.value)}
+                />
               </Field>
             </div>
             <div className="w-48">
@@ -298,16 +319,28 @@ export function WalletQrCard({ organization, wallet }: { organization: Organizat
             </Button>
           </form>
         )}
-        {amountText.trim() !== '' && amount === null && <p className="text-xs text-red-700">{t('walletQr.amountInvalid')}</p>}
+        {amountText.trim() !== '' && amount === null && (
+          <p className="text-xs text-red-700">{t('walletQr.amountInvalid')}</p>
+        )}
         {code.isError && <ErrorState of={code} />}
         {code.data !== undefined && (
           <div className="flex flex-wrap items-start gap-6">
-            <QrImage content={code.data.content} label={t('walletQr.imageLabel')} className="size-48 rounded-md border border-neutral-200" />
+            <QrImage
+              content={code.data.content}
+              label={t('walletQr.imageLabel')}
+              className="size-48 rounded-md border border-neutral-200"
+            />
             <div className="min-w-0 flex-1">
               <DetailList
                 items={[
                   { label: t('walletQr.kind'), value: t(`walletQr.kinds.${code.data.kind}`) },
-                  { label: t('walletQr.key'), value: t('walletQr.keyOption', { type: t(`keyTypes.${code.data.keyType}`), value: code.data.keyValue }) },
+                  {
+                    label: t('walletQr.key'),
+                    value: t('walletQr.keyOption', {
+                      type: t(`keyTypes.${code.data.keyType}`),
+                      value: code.data.keyValue,
+                    }),
+                  },
                   ...(code.data.amount === null
                     ? []
                     : [
@@ -316,8 +349,13 @@ export function WalletQrCard({ organization, wallet }: { organization: Organizat
                           value: formatMoney(t, i18n.language, code.data.amount, code.data.currency, minorUnits),
                         },
                       ]),
-                  ...(code.data.reference === null ? [] : [{ label: t('walletQr.reference'), value: code.data.reference }]),
-                  { label: t('walletQr.merchant'), value: t('walletQr.merchantValue', { name: code.data.merchantName, city: code.data.merchantCity }) },
+                  ...(code.data.reference === null
+                    ? []
+                    : [{ label: t('walletQr.reference'), value: code.data.reference }]),
+                  {
+                    label: t('walletQr.merchant'),
+                    value: t('walletQr.merchantValue', { name: code.data.merchantName, city: code.data.merchantCity }),
+                  },
                 ]}
               />
               <div className="mt-3 text-xs text-neutral-500">{t('walletQr.content')}</div>

@@ -34,7 +34,15 @@ function thisMonth(): MovementPeriod {
  * the account's normal side, its debits and credits, and each movement with the balance it left. They are read from a
  * projection a consumer builds from the event log, so the card says how far that projection has come.
  */
-export function AccountMovementsCard({ organization, accountId, currency }: { organization: Organization; accountId: string; currency: string }) {
+export function AccountMovementsCard({
+  organization,
+  accountId,
+  currency,
+}: {
+  organization: Organization
+  accountId: string
+  currency: string
+}) {
   const { t } = useTranslation()
   const [period, setPeriod] = useState<MovementPeriod>(thisMonth)
   const valid = period.from === '' || period.to === '' || period.from <= period.to
@@ -112,24 +120,38 @@ export function AccountMovementsCard({ organization, accountId, currency }: { or
         {valid && projection !== undefined && <Freshness projection={projection} />}
         {valid && movements.isPending && <LoadingState />}
         {valid && movements.isError && <ErrorState of={movements} />}
-        {valid && movements.isSuccess && items.length === 0 && <p className="text-sm text-neutral-600">{t('movements.empty')}</p>}
+        {valid && movements.isSuccess && items.length === 0 && (
+          <p className="text-sm text-neutral-600">{t('movements.empty')}</p>
+        )}
       </CardBody>
       {valid && items.length > 0 && (
         <>
           <DataTable label={t('movements.title')}>
             <thead className="border-y border-neutral-200 text-xs text-neutral-500">
               <tr>
-                <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('movements.columns.recordedAt')}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t('movements.columns.entry')}</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">{t('movements.columns.debit')}</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">{t('movements.columns.credit')}</th>
-                <th scope="col" className="py-2 pr-6 text-right font-medium">{t('movements.columns.balanceAfter')}</th>
+                <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                  {t('movements.columns.recordedAt')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('movements.columns.entry')}
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  {t('movements.columns.debit')}
+                </th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
+                  {t('movements.columns.credit')}
+                </th>
+                <th scope="col" className="py-2 pr-6 text-right font-medium">
+                  {t('movements.columns.balanceAfter')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {items.map((movement) => (
                 <tr key={`${movement.entryId}/${String(movement.lineNumber)}`}>
-                  <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600"><DateTime value={movement.recordedAt} /></td>
+                  <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600">
+                    <DateTime value={movement.recordedAt} />
+                  </td>
                   <td className="py-2.5 pr-4">
                     <Link
                       to={`/entries/${movement.entryId}`}
@@ -147,7 +169,12 @@ export function AccountMovementsCard({ organization, accountId, currency }: { or
             </tbody>
           </DataTable>
           <div className="flex items-center gap-4 border-t border-neutral-200 px-6 py-3">
-            <LoadMore hasNextPage={movements.hasNextPage} isFetchingNextPage={movements.isFetchingNextPage} fetchNextPage={movements.fetchNextPage} shown={items.length} />
+            <LoadMore
+              hasNextPage={movements.hasNextPage}
+              isFetchingNextPage={movements.isFetchingNextPage}
+              fetchNextPage={movements.fetchNextPage}
+              shown={items.length}
+            />
           </div>
         </>
       )}
@@ -168,5 +195,9 @@ function Freshness({ projection }: { projection: ProjectionFreshness }) {
       </p>
     )
   }
-  return <Alert tone="warning">{t('movements.freshness.behind', { date: formatDateTime(projection.upToDate, i18n.language) })}</Alert>
+  return (
+    <Alert tone="warning">
+      {t('movements.freshness.behind', { date: formatDateTime(projection.upToDate, i18n.language) })}
+    </Alert>
+  )
 }

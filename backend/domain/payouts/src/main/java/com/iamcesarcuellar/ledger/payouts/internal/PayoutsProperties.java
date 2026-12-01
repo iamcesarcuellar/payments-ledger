@@ -16,14 +16,21 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param statusInterval how long the worker waits before asking about the same batch again
  */
 @ConfigurationProperties("ledger.payouts")
-public record PayoutsProperties(Long minAmount, Long maxAmount, Integer batchSize, String cutoff, String cutoffZone,
-        Duration statusWait, Duration statusInterval) {
+public record PayoutsProperties(
+        Long minAmount,
+        Long maxAmount,
+        Integer batchSize,
+        String cutoff,
+        String cutoffZone,
+        Duration statusWait,
+        Duration statusInterval) {
 
     public PayoutsProperties {
         minAmount = minAmount == null ? 100_000L : minAmount;
         maxAmount = maxAmount == null ? 5_000_000_000L : maxAmount;
         if (minAmount < 1 || maxAmount < minAmount || maxAmount > 999_999_999_999_999L) {
-            throw new IllegalStateException("ledger.payouts.min-amount and max-amount go from 1 to 999999999999999, in order");
+            throw new IllegalStateException(
+                    "ledger.payouts.min-amount and max-amount go from 1 to 999999999999999, in order");
         }
         batchSize = batchSize == null ? 500 : batchSize;
         if (batchSize < 1 || batchSize > 10_000) {

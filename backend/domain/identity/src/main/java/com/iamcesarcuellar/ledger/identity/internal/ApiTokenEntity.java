@@ -51,11 +51,18 @@ public class ApiTokenEntity extends AssignedIdEntity {
     @Column(name = "revoked_by")
     private UUID revokedBy;
 
-    protected ApiTokenEntity() {
-    }
+    protected ApiTokenEntity() {}
 
-    ApiTokenEntity(UUID id, UUID organizationId, String name, String secretPrefix, byte[] secretHash, String[] scopes,
-            UUID createdBy, Instant createdAt, Instant expiresAt) {
+    ApiTokenEntity(
+            UUID id,
+            UUID organizationId,
+            String name,
+            String secretPrefix,
+            byte[] secretHash,
+            String[] scopes,
+            UUID createdBy,
+            Instant createdAt,
+            Instant expiresAt) {
         this.id = id;
         this.organizationId = organizationId;
         this.name = name;
@@ -80,7 +87,17 @@ public class ApiTokenEntity extends AssignedIdEntity {
     }
 
     ApiTokenView view() {
-        return new ApiTokenView(id, organizationId, name, secretPrefix, java.util.List.of(scopes), createdBy, createdAt,
-                expiresAt, lastUsedAt, revokedAt, revokedBy);
+        return new ApiTokenView(
+                id,
+                organizationId,
+                name,
+                secretPrefix,
+                java.util.List.of(scopes),
+                createdBy,
+                createdAt,
+                expiresAt,
+                lastUsedAt,
+                revokedAt,
+                revokedBy);
     }
 }

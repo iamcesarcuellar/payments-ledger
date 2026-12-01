@@ -37,13 +37,27 @@ public class PaymentInvariants {
 
     static final String PART = "payments";
 
-    private record PaymentRow(UUID id, String status, Instant decidedAt, Instant settledAt, Instant failedAt,
-            Instant returnedAt, String returnedFrom, UUID entryId) {
-    }
+    private record PaymentRow(
+            UUID id,
+            String status,
+            Instant decidedAt,
+            Instant settledAt,
+            Instant failedAt,
+            Instant returnedAt,
+            String returnedFrom,
+            UUID entryId) {}
 
-    private record StepRow(UUID id, UUID paymentId, String status, Instant requestedAt, Instant resolvedAt, UUID holdId,
-            UUID entryId, UUID chargesEntryId, String fromStatus, long chargesAmount) {
-    }
+    private record StepRow(
+            UUID id,
+            UUID paymentId,
+            String status,
+            Instant requestedAt,
+            Instant resolvedAt,
+            UUID holdId,
+            UUID entryId,
+            UUID chargesEntryId,
+            String fromStatus,
+            long chargesAmount) {}
 
     @Bean
     InvariantCheck paymentEventsCheck(JdbcClient jdbc, OutboxStore outbox) {
@@ -52,8 +66,13 @@ public class PaymentInvariants {
             for (PaymentRow payment : payments(jdbc, organizationId)) {
                 String id = payment.id().toString();
                 if (!"received".equals(payment.status())) {
-                    put(required, "rejected".equals(payment.status()) ? EventCatalog.PAYMENT_REJECTED.name()
-                            : EventCatalog.PAYMENT_ACCEPTED.name(), id, payment.decidedAt());
+                    put(
+                            required,
+                            "rejected".equals(payment.status())
+                                    ? EventCatalog.PAYMENT_REJECTED.name()
+                                    : EventCatalog.PAYMENT_ACCEPTED.name(),
+                            id,
+                            payment.decidedAt());
                 }
                 String settledAs = "returned".equals(payment.status()) ? payment.returnedFrom() : payment.status();
                 if ("completed".equals(settledAs)) {
@@ -69,29 +88,43 @@ public class PaymentInvariants {
                 }
             }
             for (StepRow step : returns(jdbc, organizationId)) {
-                steps(required, step, EventCatalog.PAYMENT_RETURN_REQUESTED.name(), EventCatalog.PAYMENT_RETURN_COMPLETED.name(),
+                steps(
+                        required,
+                        step,
+                        EventCatalog.PAYMENT_RETURN_REQUESTED.name(),
+                        EventCatalog.PAYMENT_RETURN_COMPLETED.name(),
                         EventCatalog.PAYMENT_RETURN_REJECTED.name());
             }
             for (StepRow step : refunds(jdbc, organizationId)) {
-                steps(required, step, EventCatalog.REFUND_REQUESTED.name(), EventCatalog.REFUND_COMPLETED.name(),
+                steps(
+                        required,
+                        step,
+                        EventCatalog.REFUND_REQUESTED.name(),
+                        EventCatalog.REFUND_COMPLETED.name(),
                         EventCatalog.REFUND_REJECTED.name());
             }
             List<Expectation> expectations = new ArrayList<>();
-            for (EventCatalog.EventType type : List.of(EventCatalog.PAYMENT_ACCEPTED, EventCatalog.PAYMENT_REJECTED,
-                    EventCatalog.PAYMENT_COMPLETED, EventCatalog.PAYMENT_UNAPPLIED, EventCatalog.PAYMENT_FAILED,
+            for (EventCatalog.EventType type : List.of(
+                    EventCatalog.PAYMENT_ACCEPTED,
+                    EventCatalog.PAYMENT_REJECTED,
+                    EventCatalog.PAYMENT_COMPLETED,
+                    EventCatalog.PAYMENT_UNAPPLIED,
+                    EventCatalog.PAYMENT_FAILED,
                     EventCatalog.PAYMENT_RETURNED)) {
-                expectations.add(new Expectation(type.name(), List.of("paymentId"), required.getOrDefault(type.name(), Map.of()),
-                        Set.of()));
+                expectations.add(new Expectation(
+                        type.name(), List.of("paymentId"), required.getOrDefault(type.name(), Map.of()), Set.of()));
             }
-            for (EventCatalog.EventType type : List.of(EventCatalog.PAYMENT_RETURN_REQUESTED,
-                    EventCatalog.PAYMENT_RETURN_COMPLETED, EventCatalog.PAYMENT_RETURN_REJECTED)) {
-                expectations.add(new Expectation(type.name(), List.of("returnId"), required.getOrDefault(type.name(), Map.of()),
-                        Set.of()));
+            for (EventCatalog.EventType type : List.of(
+                    EventCatalog.PAYMENT_RETURN_REQUESTED,
+                    EventCatalog.PAYMENT_RETURN_COMPLETED,
+                    EventCatalog.PAYMENT_RETURN_REJECTED)) {
+                expectations.add(new Expectation(
+                        type.name(), List.of("returnId"), required.getOrDefault(type.name(), Map.of()), Set.of()));
             }
-            for (EventCatalog.EventType type : List.of(EventCatalog.REFUND_REQUESTED, EventCatalog.REFUND_COMPLETED,
-                    EventCatalog.REFUND_REJECTED)) {
-                expectations.add(new Expectation(type.name(), List.of("refundId"), required.getOrDefault(type.name(), Map.of()),
-                        Set.of()));
+            for (EventCatalog.EventType type : List.of(
+                    EventCatalog.REFUND_REQUESTED, EventCatalog.REFUND_COMPLETED, EventCatalog.REFUND_REJECTED)) {
+                expectations.add(new Expectation(
+                        type.name(), List.of("refundId"), required.getOrDefault(type.name(), Map.of()), Set.of()));
             }
             return FactEvents.check(outbox, organizationId, context, expectations);
         });
@@ -124,8 +157,9 @@ public class PaymentInvariants {
                     if (step.entryId() == null) {
                         withoutEntry.add(step.id().toString());
                     } else {
-                        claimed.put(step.entryId(), step.holdId() != null ? "hold:" + step.holdId()
-                                : "payment_return:" + step.id());
+                        claimed.put(
+                                step.entryId(),
+                                step.holdId() != null ? "hold:" + step.holdId() : "payment_return:" + step.id());
                     }
                 }
                 if (step.chargesAmount() > 0) {
@@ -147,12 +181,15 @@ public class PaymentInvariants {
                     claimed.put(step.entryId(), "hold:" + step.holdId());
                 }
             }
-            // What the ledger says: entries from payments and returns, and captures of the holds of returns and refunds.
+            // What the ledger says: entries from payments and returns, and captures of the holds of returns and
+            // refunds.
             Map<UUID, String> recorded = new HashMap<>();
-            for (OriginEntry entry : ledger.entriesFrom(organizationId, List.of("incoming_payment", "payment_return"))) {
+            for (OriginEntry entry :
+                    ledger.entriesFrom(organizationId, List.of("incoming_payment", "payment_return"))) {
                 recorded.put(entry.entryId(), entry.originType() + ":" + entry.originId());
             }
-            for (CaptureEntry capture : ledger.capturesOfHoldsFrom(organizationId, List.of("payment_return", "payment_refund"))) {
+            for (CaptureEntry capture :
+                    ledger.capturesOfHoldsFrom(organizationId, List.of("payment_return", "payment_refund"))) {
                 recorded.put(capture.entryId(), "hold:" + capture.holdId());
             }
             return compare(operations, claimed, recorded, withoutEntry, context.exampleLimit());
@@ -160,7 +197,11 @@ public class PaymentInvariants {
     }
 
     /** Joins what the operations claim and what the ledger records: entries missing, and entries no operation claims. */
-    static Outcome compare(long operations, Map<UUID, String> claimed, Map<UUID, String> recorded, List<String> withoutEntry,
+    static Outcome compare(
+            long operations,
+            Map<UUID, String> claimed,
+            Map<UUID, String> recorded,
+            List<String> withoutEntry,
             int exampleLimit) {
         List<String> examples = new ArrayList<>(withoutEntry);
         long missing = withoutEntry.size();
@@ -178,11 +219,17 @@ public class PaymentInvariants {
         figures.put("entries", (long) recorded.size());
         figures.put("withoutEntry", missing);
         figures.put("entriesWithoutOperation", (long) unclaimed.size());
-        return Outcome.of(missing == 0 && unclaimed.isEmpty(), figures,
+        return Outcome.of(
+                missing == 0 && unclaimed.isEmpty(),
+                figures,
                 examples.size() > exampleLimit ? examples.subList(0, exampleLimit) : examples);
     }
 
-    private static void steps(Map<String, Map<String, Instant>> required, StepRow step, String requested, String completed,
+    private static void steps(
+            Map<String, Map<String, Instant>> required,
+            StepRow step,
+            String requested,
+            String completed,
             String rejected) {
         String id = step.id().toString();
         put(required, requested, id, step.requestedAt());
@@ -204,9 +251,15 @@ public class PaymentInvariants {
                                 WHERE r.payment_id = p.id AND r.status = 'completed' LIMIT 1) AS returned_from
                         FROM payments.incoming_payments p WHERE p.organization_id = :organizationId""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new PaymentRow(rs.getObject("id", UUID.class), rs.getString("status"),
-                        instant(rs, "decided_at"), instant(rs, "settled_at"), instant(rs, "failed_at"),
-                        instant(rs, "returned_at"), rs.getString("returned_from"), rs.getObject("entry_id", UUID.class)))
+                .query((rs, row) -> new PaymentRow(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("status"),
+                        instant(rs, "decided_at"),
+                        instant(rs, "settled_at"),
+                        instant(rs, "failed_at"),
+                        instant(rs, "returned_at"),
+                        rs.getString("returned_from"),
+                        rs.getObject("entry_id", UUID.class)))
                 .list();
     }
 
@@ -216,10 +269,17 @@ public class PaymentInvariants {
                                from_status, charges_amount
                         FROM payments.payment_returns WHERE organization_id = :organizationId""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new StepRow(rs.getObject("id", UUID.class), rs.getObject("payment_id", UUID.class),
-                        rs.getString("status"), instant(rs, "requested_at"), instant(rs, "resolved_at"),
-                        rs.getObject("hold_id", UUID.class), rs.getObject("entry_id", UUID.class),
-                        rs.getObject("charges_entry_id", UUID.class), rs.getString("from_status"), rs.getLong("charges_amount")))
+                .query((rs, row) -> new StepRow(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("payment_id", UUID.class),
+                        rs.getString("status"),
+                        instant(rs, "requested_at"),
+                        instant(rs, "resolved_at"),
+                        rs.getObject("hold_id", UUID.class),
+                        rs.getObject("entry_id", UUID.class),
+                        rs.getObject("charges_entry_id", UUID.class),
+                        rs.getString("from_status"),
+                        rs.getLong("charges_amount")))
                 .list();
     }
 
@@ -228,9 +288,17 @@ public class PaymentInvariants {
                         SELECT id, payment_id, status, requested_at, resolved_at, hold_id, entry_id
                         FROM payments.payment_refunds WHERE organization_id = :organizationId""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new StepRow(rs.getObject("id", UUID.class), rs.getObject("payment_id", UUID.class),
-                        rs.getString("status"), instant(rs, "requested_at"), instant(rs, "resolved_at"),
-                        rs.getObject("hold_id", UUID.class), rs.getObject("entry_id", UUID.class), null, null, 0))
+                .query((rs, row) -> new StepRow(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("payment_id", UUID.class),
+                        rs.getString("status"),
+                        instant(rs, "requested_at"),
+                        instant(rs, "resolved_at"),
+                        rs.getObject("hold_id", UUID.class),
+                        rs.getObject("entry_id", UUID.class),
+                        null,
+                        null,
+                        0))
                 .list();
     }
 

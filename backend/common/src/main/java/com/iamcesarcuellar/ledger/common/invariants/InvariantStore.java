@@ -23,12 +23,10 @@ import tools.jackson.databind.json.JsonMapper;
 public class InvariantStore {
 
     /** An evaluation already running in the organization: since when, and what asked for it. */
-    public record Running(Instant since, String trigger) {
-    }
+    public record Running(Instant since, String trigger) {}
 
     /** What the organization's last evaluation was: when it started and finished, and what asked for it. */
-    public record LastEvaluation(Instant startedAt, Instant finishedAt, String trigger, Running running) {
-    }
+    public record LastEvaluation(Instant startedAt, Instant finishedAt, String trigger, Running running) {}
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -43,7 +41,8 @@ public class InvariantStore {
      * that died while evaluating leaves it to be taken again). Committed at once: nothing waits for it.
      */
     Optional<Running> claim(UUID organizationId, String trigger, Instant now, Instant staleBefore) {
-        jdbc.sql("INSERT INTO common.invariant_evaluations (organization_id) VALUES (:organizationId) ON CONFLICT DO NOTHING")
+        jdbc.sql(
+                        "INSERT INTO common.invariant_evaluations (organization_id) VALUES (:organizationId) ON CONFLICT DO NOTHING")
                 .param("organizationId", organizationId)
                 .update();
         int claimed = jdbc.sql("""
@@ -66,9 +65,7 @@ public class InvariantStore {
         if (position == null) {
             jdbc.sql("""
                             UPDATE common.invariant_evaluations SET running_since = NULL, running_trigger = NULL
-                            WHERE organization_id = :organizationId""")
-                    .param("organizationId", organizationId)
-                    .update();
+                            WHERE organization_id = :organizationId""").param("organizationId", organizationId).update();
             return;
         }
         jdbc.sql("""
@@ -86,7 +83,9 @@ public class InvariantStore {
 
     /** The newest position of the outbox: what an evaluation that starts now covers of the activity. */
     public long newestPosition() {
-        return jdbc.sql("SELECT coalesce(max(position), 0) FROM common.outbox").query(Long.class).single();
+        return jdbc.sql("SELECT coalesce(max(position), 0) FROM common.outbox")
+                .query(Long.class)
+                .single();
     }
 
     /**
@@ -117,14 +116,14 @@ public class InvariantStore {
     public java.util.List<UUID> organizationsToEvaluateAgain() {
         return jdbc.sql("""
                         SELECT DISTINCT organization_id FROM common.invariant_results
-                        WHERE status IN ('fails', 'not_evaluable') ORDER BY organization_id""")
-                .query(UUID.class).list();
+                        WHERE status IN ('fails', 'not_evaluable') ORDER BY organization_id""").query(UUID.class).list();
     }
 
     /** The lowest position every evaluated organization has covered: where a job that starts again looks from. */
     public long lowestCovered() {
         return jdbc.sql("SELECT coalesce(min(activity_position), 0) FROM common.invariant_evaluations")
-                .query(Long.class).single();
+                .query(Long.class)
+                .single();
     }
 
     public LastEvaluation last(UUID organizationId) {
@@ -132,8 +131,12 @@ public class InvariantStore {
                         SELECT started_at, finished_at, trigger, running_since, running_trigger
                         FROM common.invariant_evaluations WHERE organization_id = :organizationId""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new LastEvaluation(instant(rs, "started_at"), instant(rs, "finished_at"),
-                        rs.getString("trigger"), rs.getTimestamp("running_since") == null ? null
+                .query((rs, row) -> new LastEvaluation(
+                        instant(rs, "started_at"),
+                        instant(rs, "finished_at"),
+                        rs.getString("trigger"),
+                        rs.getTimestamp("running_since") == null
+                                ? null
                                 : new Running(instant(rs, "running_since"), rs.getString("running_trigger"))))
                 .optional()
                 .orElse(new LastEvaluation(null, null, null, null));
@@ -144,7 +147,8 @@ public class InvariantStore {
      * a rule that holds, closes the open failure at this instant. A rule that cannot be evaluated leaves its failure as it
      * is. Returns what changed: failures opened and recovered.
      */
-    Changes record(UUID organizationId, List<InvariantResult> results, Instant at, java.util.function.Supplier<UUID> ids) {
+    Changes record(
+            UUID organizationId, List<InvariantResult> results, Instant at, java.util.function.Supplier<UUID> ids) {
         List<Invariant> opened = new ArrayList<>();
         List<Invariant> recovered = new ArrayList<>();
         for (InvariantResult result : results) {
@@ -212,8 +216,7 @@ public class InvariantStore {
     }
 
     /** Failures opened and recovered by one evaluation. */
-    record Changes(List<Invariant> opened, List<Invariant> recovered) {
-    }
+    record Changes(List<Invariant> opened, List<Invariant> recovered) {}
 
     /** The last result of every rule the organization has had evaluated, in the order of the list. */
     public List<InvariantResult> results(UUID organizationId) {
@@ -222,10 +225,14 @@ public class InvariantStore {
                         FROM common.invariant_results WHERE organization_id = :organizationId""")
                 .param("organizationId", organizationId)
                 .query((rs, row) -> Invariant.find(rs.getString("invariant"))
-                        .map(invariant -> mapResult(invariant, rs)).orElse(null))
+                        .map(invariant -> mapResult(invariant, rs))
+                        .orElse(null))
                 .list();
-        return found.stream().filter(java.util.Objects::nonNull)
-                .sorted(java.util.Comparator.comparing(result -> result.invariant().ordinal())).toList();
+        return found.stream()
+                .filter(java.util.Objects::nonNull)
+                .sorted(java.util.Comparator.comparing(
+                        result -> result.invariant().ordinal()))
+                .toList();
     }
 
     /** The organization's failures, newest first: open ones and recovered ones. */
@@ -238,13 +245,20 @@ public class InvariantStore {
                 .param("organizationId", organizationId)
                 .param("limit", limit)
                 .query((rs, row) -> {
-                    Invariant invariant = Invariant.find(rs.getString("invariant")).orElse(null);
+                    Invariant invariant =
+                            Invariant.find(rs.getString("invariant")).orElse(null);
                     if (invariant == null) {
                         return null;
                     }
-                    return new InvariantFailure(rs.getObject("id", UUID.class), invariant, instant(rs, "failing_since"),
-                            instant(rs, "last_seen_at"), instant(rs, "recovered_at"), figures(rs.getString("first_figures")),
-                            figures(rs.getString("last_figures")), examples(rs.getString("examples")),
+                    return new InvariantFailure(
+                            rs.getObject("id", UUID.class),
+                            invariant,
+                            instant(rs, "failing_since"),
+                            instant(rs, "last_seen_at"),
+                            instant(rs, "recovered_at"),
+                            figures(rs.getString("first_figures")),
+                            figures(rs.getString("last_figures")),
+                            examples(rs.getString("examples")),
                             rs.getInt("evaluations"));
                 })
                 .list();
@@ -267,9 +281,16 @@ public class InvariantStore {
 
     private InvariantResult mapResult(Invariant invariant, ResultSet rs) {
         try {
-            return new InvariantResult(invariant, InvariantStatus.fromCode(rs.getString("status")),
-                    figures(rs.getString("figures")), examples(rs.getString("examples")), rs.getString("reason"),
-                    rs.getString("note"), instant(rs, "checked_since"), instant(rs, "evaluated_at"), rs.getString("trigger"));
+            return new InvariantResult(
+                    invariant,
+                    InvariantStatus.fromCode(rs.getString("status")),
+                    figures(rs.getString("figures")),
+                    examples(rs.getString("examples")),
+                    rs.getString("reason"),
+                    rs.getString("note"),
+                    instant(rs, "checked_since"),
+                    instant(rs, "evaluated_at"),
+                    rs.getString("trigger"));
         } catch (SQLException failed) {
             throw new IllegalStateException(failed);
         }

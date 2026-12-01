@@ -33,15 +33,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class EndpointService {
 
     /** A destination with its secret, shown in the one answer that created or rotated it. */
-    public record WithSecret(Endpoint endpoint, String secret) {
-    }
+    public record WithSecret(Endpoint endpoint, String secret) {}
 
     private final EndpointRepository endpoints;
     private final DeliveryRepository deliveries;
     private final WebhooksMetrics metrics;
     private final Clock clock;
 
-    public EndpointService(EndpointRepository endpoints, DeliveryRepository deliveries, WebhooksMetrics metrics, Clock clock) {
+    public EndpointService(
+            EndpointRepository endpoints, DeliveryRepository deliveries, WebhooksMetrics metrics, Clock clock) {
         this.endpoints = endpoints;
         this.deliveries = deliveries;
         this.metrics = metrics;
@@ -56,8 +56,21 @@ public class EndpointService {
         List<String> types = types(eventTypes);
         Instant now = now();
         String secret = WebhookSignatures.newSecret();
-        Endpoint endpoint = new Endpoint(Ids.newId(now), active.organizationId(), address, text, types, EndpointStatus.ACTIVE,
-                null, now, active.actorId(), secret, now, 0, now, active.actorId());
+        Endpoint endpoint = new Endpoint(
+                Ids.newId(now),
+                active.organizationId(),
+                address,
+                text,
+                types,
+                EndpointStatus.ACTIVE,
+                null,
+                now,
+                active.actorId(),
+                secret,
+                now,
+                0,
+                now,
+                active.actorId());
         endpoints.insert(endpoint);
         return new WithSecret(endpoint, secret);
     }
@@ -148,8 +161,12 @@ public class EndpointService {
             URI uri = new URI(text);
             String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
             boolean web = scheme.equals("http") || scheme.equals("https");
-            if (!web || uri.getHost() == null || uri.getHost().isBlank() || uri.getRawUserInfo() != null
-                    || uri.getRawFragment() != null || text.chars().anyMatch(Character::isWhitespace)) {
+            if (!web
+                    || uri.getHost() == null
+                    || uri.getHost().isBlank()
+                    || uri.getRawUserInfo() != null
+                    || uri.getRawFragment() != null
+                    || text.chars().anyMatch(Character::isWhitespace)) {
                 throw WebhooksProblems.urlInvalid();
             }
         } catch (URISyntaxException malformed) {
@@ -161,8 +178,8 @@ public class EndpointService {
     private static String description(String value) {
         String text = value == null ? "" : value.strip();
         if (text.isEmpty() || text.length() > 200) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#/description", "Size",
-                    "A description has 1 to 200 characters.")));
+            throw CommonProblems.invalidRequest(
+                    List.of(new InvalidField("#/description", "Size", "A description has 1 to 200 characters.")));
         }
         return text;
     }
@@ -170,8 +187,8 @@ public class EndpointService {
     /** One or more types, each named once, all of them offered to webhooks. */
     private static List<String> types(List<String> eventTypes) {
         if (eventTypes == null || eventTypes.isEmpty()) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#/eventTypes", "Size",
-                    "A destination takes one or more types of event.")));
+            throw CommonProblems.invalidRequest(List.of(
+                    new InvalidField("#/eventTypes", "Size", "A destination takes one or more types of event.")));
         }
         Set<String> named = new LinkedHashSet<>();
         List<String> refused = new ArrayList<>();

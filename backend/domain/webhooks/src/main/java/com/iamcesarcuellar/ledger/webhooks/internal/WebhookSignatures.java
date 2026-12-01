@@ -24,8 +24,7 @@ public final class WebhookSignatures {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private WebhookSignatures() {
-    }
+    private WebhookSignatures() {}
 
     /** A new secret: 32 random bytes in URL-safe Base64, 43 characters. */
     public static String newSecret() {

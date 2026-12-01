@@ -76,7 +76,11 @@ function Payouts({ organization }: { organization: Organization }) {
               <Field label={t('payouts.filters.wallet')} htmlFor="payoutWallet">
                 <div className="flex h-9 items-center justify-between gap-2 rounded-md border border-neutral-300 bg-neutral-50 px-3 text-sm">
                   <span id="payoutWallet" className="min-w-0 truncate">
-                    {wallet.data === undefined ? <span className="font-mono text-xs">{filters.walletId}</span> : wallet.data.holder.name}
+                    {wallet.data === undefined ? (
+                      <span className="font-mono text-xs">{filters.walletId}</span>
+                    ) : (
+                      wallet.data.holder.name
+                    )}
                   </span>
                   <button
                     type="button"
@@ -111,7 +115,11 @@ function Payouts({ organization }: { organization: Organization }) {
           )}
           <div className="w-44">
             <Field label={t('payouts.filters.status')} htmlFor="payoutStatus">
-              <Select id="payoutStatus" value={filters.status} onChange={(event) => setFilters({ status: event.target.value as PayoutStatus | '' })}>
+              <Select
+                id="payoutStatus"
+                value={filters.status}
+                onChange={(event) => setFilters({ status: event.target.value as PayoutStatus | '' })}
+              >
                 <option value="">{t('payouts.filters.all')}</option>
                 {PAYOUT_STATUSES.map((status) => (
                   <option key={status} value={status}>
@@ -123,29 +131,53 @@ function Payouts({ organization }: { organization: Organization }) {
           </div>
           <div className="w-44">
             <Field label={t('payouts.filters.from')} htmlFor="payoutFrom">
-              <Input id="payoutFrom" type="date" value={filters.from} onChange={(event) => setFilters({ from: event.target.value })} />
+              <Input
+                id="payoutFrom"
+                type="date"
+                value={filters.from}
+                onChange={(event) => setFilters({ from: event.target.value })}
+              />
             </Field>
           </div>
           <div className="w-44">
             <Field label={t('payouts.filters.to')} htmlFor="payoutTo">
-              <Input id="payoutTo" type="date" value={filters.to} onChange={(event) => setFilters({ to: event.target.value })} />
+              <Input
+                id="payoutTo"
+                type="date"
+                value={filters.to}
+                onChange={(event) => setFilters({ to: event.target.value })}
+              />
             </Field>
           </div>
         </div>
         {payouts.isPending && <LoadingState />}
         {payouts.isError && <ErrorState of={payouts} />}
-        {payouts.isSuccess && items.length === 0 && <EmptyState>{filtered ? t('payouts.empty') : t('payouts.emptyAll')}</EmptyState>}
+        {payouts.isSuccess && items.length === 0 && (
+          <EmptyState>{filtered ? t('payouts.empty') : t('payouts.emptyAll')}</EmptyState>
+        )}
         {items.length > 0 && (
           <Card>
             <DataTable label={t('payouts.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('payouts.columns.requestedAt')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('payouts.columns.wallet')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('payouts.columns.destination')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('payouts.columns.batch')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('payouts.columns.status')}</th>
-                  <th scope="col" className="py-2 pr-6 text-right font-medium">{t('payouts.columns.amount')}</th>
+                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                    {t('payouts.columns.requestedAt')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('payouts.columns.wallet')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('payouts.columns.destination')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('payouts.columns.batch')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('payouts.columns.status')}
+                  </th>
+                  <th scope="col" className="py-2 pr-6 text-right font-medium">
+                    {t('payouts.columns.amount')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -161,7 +193,9 @@ function Payouts({ organization }: { organization: Organization }) {
                         {payout.wallet.holderName ?? payout.wallet.id}
                       </Link>
                     </td>
-                    <td className="py-2.5 pr-4 text-neutral-700">{payout.destination === null ? '' : destinationText(t, payout.destination)}</td>
+                    <td className="py-2.5 pr-4 text-neutral-700">
+                      {payout.destination === null ? '' : destinationText(t, payout.destination)}
+                    </td>
                     <td className="py-2.5 pr-4">
                       {payout.batchId === null || payout.batchNumber === null ? (
                         <span className="text-neutral-500">{t('payouts.noBatch')}</span>
@@ -174,7 +208,9 @@ function Payouts({ organization }: { organization: Organization }) {
                     <td className="py-2.5 pr-4">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <PayoutStatusBadge status={payout.status} />
-                        {payout.reason !== null && <span className="text-xs text-neutral-500">{t(`bankReasons.${payout.reason}`)}</span>}
+                        {payout.reason !== null && (
+                          <span className="text-xs text-neutral-500">{t(`bankReasons.${payout.reason}`)}</span>
+                        )}
                       </div>
                     </td>
                     <td className="py-2.5 pr-6 text-right">
@@ -188,7 +224,12 @@ function Payouts({ organization }: { organization: Organization }) {
         )}
         {items.length > 0 && (
           <div className="flex items-center gap-4">
-            <LoadMore hasNextPage={payouts.hasNextPage} isFetchingNextPage={payouts.isFetchingNextPage} fetchNextPage={payouts.fetchNextPage} shown={items.length} />
+            <LoadMore
+              hasNextPage={payouts.hasNextPage}
+              isFetchingNextPage={payouts.isFetchingNextPage}
+              fetchNextPage={payouts.fetchNextPage}
+              shown={items.length}
+            />
           </div>
         )}
       </div>

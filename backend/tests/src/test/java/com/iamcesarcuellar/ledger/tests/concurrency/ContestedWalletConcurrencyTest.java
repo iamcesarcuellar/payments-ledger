@@ -29,8 +29,7 @@ import org.junit.jupiter.api.Test;
 class ContestedWalletConcurrencyTest {
 
     /** One operation and how it ended: its kind, its amount and whether it was done. */
-    record Done(String kind, long amount, boolean done) {
-    }
+    record Done(String kind, long amount, boolean done) {}
 
     @Test
     void paymentsRefundsPayoutsAndHoldsAtOnceNeverOverdrawTheWallet() {
@@ -40,8 +39,12 @@ class ContestedWalletConcurrencyTest {
         api.put("/api/v1/wallets/" + wallet.id() + "/holder/document", Map.of("type", "nit", "number", "999000222-3"))
                 .expect(200);
         String key = Scenario.mobileKey(api, wallet);
-        UUID destination = api.post("/api/v1/wallets/" + wallet.id() + "/payout-destinations", Map.of("bankCode", "9001",
-                "accountType", "savings", "accountNumber", "1234567890"), Keys.fresh()).expect(201).id();
+        UUID destination = api.post(
+                        "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
+                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
         List<UUID> paid = new ArrayList<>();
         for (int index = 0; index < 6; index++) {
             paid.add(Scenario.pay(api, key, 400_000L));
@@ -58,29 +61,53 @@ class ContestedWalletConcurrencyTest {
                     case 0 -> {
                         long amount = 1_000 + random.nextLong(200_000);
                         TestRailDesk.Transfer transfer = TestRailDesk.order(KeyType.MOBILE, key, amount);
-                        boolean accepted = TestRailDesk.decision(Concurrency.noServerError(TestRailDesk.deliver(transfer),
-                                "payment")).equals("ACCP");
+                        boolean accepted = TestRailDesk.decision(
+                                        Concurrency.noServerError(TestRailDesk.deliver(transfer), "payment"))
+                                .equals("ACCP");
                         Concurrency.noServerError(TestRailDesk.settle(transfer), "settlement");
                         yield new Done("payment", amount, accepted);
                     }
                     case 1 -> {
                         long amount = 1 + random.nextLong(60_000);
-                        Api.Reply refund = Concurrency.noServerError(api.post("/api/v1/payments/"
-                                + paid.get(random.nextInt(paid.size())) + "/refunds", Map.of("amount", amount, "reason",
-                                "goods_returned"), Keys.fresh()), "refund");
-                        yield new Done("refund", amount, refund.status() == 201 && !"rejected".equals(refund.string("/status")));
+                        Api.Reply refund = Concurrency.noServerError(
+                                api.post(
+                                        "/api/v1/payments/" + paid.get(random.nextInt(paid.size())) + "/refunds",
+                                        Map.of("amount", amount, "reason", "goods_returned"),
+                                        Keys.fresh()),
+                                "refund");
+                        yield new Done(
+                                "refund",
+                                amount,
+                                refund.status() == 201 && !"rejected".equals(refund.string("/status")));
                     }
                     case 2 -> {
                         long amount = 100_000 + random.nextLong(400_000);
-                        Api.Reply payout = Concurrency.noServerError(api.post("/api/v1/payouts", Map.of("walletId", wallet.id(),
-                                "destinationId", destination, "amount", amount), Keys.fresh()), "payout");
+                        Api.Reply payout = Concurrency.noServerError(
+                                api.post(
+                                        "/api/v1/payouts",
+                                        Map.of("walletId", wallet.id(), "destinationId", destination, "amount", amount),
+                                        Keys.fresh()),
+                                "payout");
                         yield new Done("payout", amount, payout.status() == 201);
                     }
                     default -> {
                         long amount = 1 + random.nextLong(300_000);
-                        Api.Reply hold = Concurrency.noServerError(api.post("/api/v1/holds", Map.of("accountId",
-                                wallet.accountId(), "amount", amount, "currency", "COP", "description", "Contested",
-                                "expiresIn", 3600), Keys.fresh()), "hold");
+                        Api.Reply hold = Concurrency.noServerError(
+                                api.post(
+                                        "/api/v1/holds",
+                                        Map.of(
+                                                "accountId",
+                                                wallet.accountId(),
+                                                "amount",
+                                                amount,
+                                                "currency",
+                                                "COP",
+                                                "description",
+                                                "Contested",
+                                                "expiresIn",
+                                                3600),
+                                        Keys.fresh()),
+                                "hold");
                         yield new Done("hold", amount, hold.status() == 201);
                     }
                 };
@@ -95,18 +122,34 @@ class ContestedWalletConcurrencyTest {
                     };
                 }
             }
-            Api.Reply account = api.get("/api/v1/accounts/" + wallet.accountId()).expect(200);
-            assertThat(account.number("/balance/balance")).as("the wallet's balance after round " + round).isEqualTo(expected);
-            assertThat(account.number("/balance/available")).as("never below zero").isNotNegative();
+            Api.Reply account =
+                    api.get("/api/v1/accounts/" + wallet.accountId()).expect(200);
+            assertThat(account.number("/balance/balance"))
+                    .as("the wallet's balance after round " + round)
+                    .isEqualTo(expected);
+            assertThat(account.number("/balance/available"))
+                    .as("never below zero")
+                    .isNotNegative();
             Counts after = Counts.of(organization.id);
-            assertThat(after.payouts() - before.payouts()).as("payouts made")
-                    .isEqualTo(results.stream().filter(done -> done.kind().equals("payout") && done.done()).count());
-            assertThat(after.refunds() - before.refunds()).as("refunds made").isEqualTo(results.stream()
-                    .filter(done -> done.kind().equals("refund") && done.done()).count());
-            assertThat(after.holds() - before.holds()).as("holds made, the refunds' own among them")
-                    .isEqualTo(results.stream().filter(done -> (done.kind().equals("hold") || done.kind().equals("refund"))
-                            && done.done()).count());
-            api.get("/api/v1/holds?accountId=" + wallet.accountId() + "&status=active&limit=200").expect(200).at("/items")
+            assertThat(after.payouts() - before.payouts())
+                    .as("payouts made")
+                    .isEqualTo(results.stream()
+                            .filter(done -> done.kind().equals("payout") && done.done())
+                            .count());
+            assertThat(after.refunds() - before.refunds())
+                    .as("refunds made")
+                    .isEqualTo(results.stream()
+                            .filter(done -> done.kind().equals("refund") && done.done())
+                            .count());
+            assertThat(after.holds() - before.holds())
+                    .as("holds made, the refunds' own among them")
+                    .isEqualTo(results.stream()
+                            .filter(done ->
+                                    (done.kind().equals("hold") || done.kind().equals("refund")) && done.done())
+                            .count());
+            api.get("/api/v1/holds?accountId=" + wallet.accountId() + "&status=active&limit=200")
+                    .expect(200)
+                    .at("/items")
                     .forEach(hold -> api.post("/api/v1/holds/" + hold.get("id").asString() + "/release", null));
             Invariants.hold(organization.id);
         }
@@ -118,12 +161,14 @@ class ContestedWalletConcurrencyTest {
 
     record Counts(long payouts, long refunds, long holds) {
         static Counts of(UUID organizationId) {
-            return TestApplication.jdbc().sql("""
+            return TestApplication.jdbc()
+                    .sql("""
                             SELECT (SELECT count(*) FROM payouts.payouts WHERE organization_id = :org) AS payouts,
                                    (SELECT count(*) FROM payments.payment_refunds WHERE organization_id = :org) AS refunds,
                                    (SELECT count(*) FROM ledger.holds WHERE organization_id = :org) AS holds""")
                     .param("org", organizationId)
-                    .query((row, number) -> new Counts(row.getLong("payouts"), row.getLong("refunds"), row.getLong("holds")))
+                    .query((row, number) ->
+                            new Counts(row.getLong("payouts"), row.getLong("refunds"), row.getLong("holds")))
                     .single();
         }
     }

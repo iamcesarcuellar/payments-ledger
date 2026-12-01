@@ -31,7 +31,13 @@ function storeId(organizationId: string): void {
   }
 }
 
-export function ActiveOrganizationProvider({ organizations, children }: { organizations: Organization[]; children: ReactNode }) {
+export function ActiveOrganizationProvider({
+  organizations,
+  children,
+}: {
+  organizations: Organization[]
+  children: ReactNode
+}) {
   const [selectedId, setSelectedId] = useState<string | null>(readStoredId)
   const active = organizations.find((organization) => organization.id === selectedId) ?? organizations[0]
   const value = useMemo<ActiveOrganizationValue>(

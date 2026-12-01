@@ -29,25 +29,34 @@ public final class BankMessages {
     public static final String MEDIA_TYPE = "application/xml";
 
     /** A batch as the bank reads it: its message, its payment information, its declared figures and its transactions. */
-    public record Batch(String messageId, String paymentInfoId, int declaredCount, long declaredSum, String currency,
-            List<Transaction> transactions) {
-    }
+    public record Batch(
+            String messageId,
+            String paymentInfoId,
+            int declaredCount,
+            long declaredSum,
+            String currency,
+            List<Transaction> transactions) {}
 
     /** One transaction of a batch, in the order of the file. */
-    public record Transaction(int position, String instructionId, String endToEndId, long amount, String currency,
-            String bankCode, String accountType, String accountNumber, String creditorName, String creditorId) {
-    }
+    public record Transaction(
+            int position,
+            String instructionId,
+            String endToEndId,
+            long amount,
+            String currency,
+            String bankCode,
+            String accountType,
+            String accountNumber,
+            String creditorName,
+            String creditorId) {}
 
     /** One decided transaction, for a status report: ACSC (paid) or RJCT with its reason. */
-    public record Decision(String instructionId, String endToEndId, boolean paid, String reason, long amount) {
-    }
+    public record Decision(String instructionId, String endToEndId, boolean paid, String reason, long amount) {}
 
     /** One returned transaction, for a notice. */
-    public record Returned(String instructionId, String endToEndId, long amount, String reason) {
-    }
+    public record Returned(String instructionId, String endToEndId, long amount, String reason) {}
 
-    private BankMessages() {
-    }
+    private BankMessages() {}
 
     static String namespace(String message) {
         return "urn:iso:std:iso:20022:tech:xsd:" + message;
@@ -77,22 +86,38 @@ public final class BankMessages {
             paymentInfoId = paymentInfoId == null ? Xml.text(information, "PmtInfId") : paymentInfoId;
             for (Element transaction : children(information, "CdtTrfTxInf")) {
                 Element amountElement = Xml.at(transaction, "Amt", "InstdAmt");
-                Long amount = amountElement == null ? null : minorUnits(amountElement.getTextContent().strip());
+                Long amount = amountElement == null
+                        ? null
+                        : minorUnits(amountElement.getTextContent().strip());
                 String currency = amountElement == null ? null : amountElement.getAttribute("Ccy");
                 String endToEnd = Xml.text(transaction, "PmtId", "EndToEndId");
                 String bankCode = Xml.text(transaction, "CdtrAgt", "FinInstnId", "ClrSysMmbId", "MmbId");
                 String accountNumber = Xml.text(transaction, "CdtrAcct", "Id", "Othr", "Id");
                 String name = Xml.text(transaction, "Cdtr", "Nm");
-                if (amount == null || amount < 1 || !"COP".equals(currency) || endToEnd == null || !endToEnds.add(endToEnd)
-                        || bankCode == null || accountNumber == null || name == null) {
+                if (amount == null
+                        || amount < 1
+                        || !"COP".equals(currency)
+                        || endToEnd == null
+                        || !endToEnds.add(endToEnd)
+                        || bankCode == null
+                        || accountNumber == null
+                        || name == null) {
                     return null;
                 }
                 String creditorId = Xml.text(transaction, "Cdtr", "Id", "PrvtId", "Othr", "Id");
                 if (creditorId == null) {
                     creditorId = Xml.text(transaction, "Cdtr", "Id", "OrgId", "Othr", "Id");
                 }
-                transactions.add(new Transaction(transactions.size() + 1, Xml.text(transaction, "PmtId", "InstrId"), endToEnd,
-                        amount, currency, bankCode, Xml.text(transaction, "CdtrAcct", "Tp", "Cd"), accountNumber, name,
+                transactions.add(new Transaction(
+                        transactions.size() + 1,
+                        Xml.text(transaction, "PmtId", "InstrId"),
+                        endToEnd,
+                        amount,
+                        currency,
+                        bankCode,
+                        Xml.text(transaction, "CdtrAcct", "Tp", "Cd"),
+                        accountNumber,
+                        name,
                         creditorId));
             }
         }
@@ -100,18 +125,30 @@ public final class BankMessages {
         for (Transaction transaction : transactions) {
             sum = Math.addExact(sum, transaction.amount());
         }
-        if (transactions.isEmpty() || transactions.size() != declaredCount || sum != declaredSum || paymentInfoId == null) {
+        if (transactions.isEmpty()
+                || transactions.size() != declaredCount
+                || sum != declaredSum
+                || paymentInfoId == null) {
             return null;
         }
         return new Batch(messageId, paymentInfoId, declaredCount, declaredSum, "COP", transactions);
     }
 
     /** The pain.002 of a decided batch: one status per transaction, in the order of the batch. */
-    public static byte[] statusReport(String messageId, Instant now, String originalMessageId, String paymentInfoId,
-            int count, long controlSum, List<Decision> decisions) {
+    public static byte[] statusReport(
+            String messageId,
+            Instant now,
+            String originalMessageId,
+            String paymentInfoId,
+            int count,
+            long controlSum,
+            List<Decision> decisions) {
         Xml.Writer xml = new Xml.Writer(namespace(PAIN_002))
                 .open("CstmrPmtStsRpt")
-                .open("GrpHdr").leaf("MsgId", messageId).leaf("CreDtTm", dateTime(now)).close()
+                .open("GrpHdr")
+                .leaf("MsgId", messageId)
+                .leaf("CreDtTm", dateTime(now))
+                .close()
                 .open("OrgnlGrpInfAndSts")
                 .leaf("OrgnlMsgId", originalMessageId)
                 .leaf("OrgnlMsgNmId", PAIN_001)
@@ -126,38 +163,74 @@ public final class BankMessages {
                     .leaf("OrgnlEndToEndId", decision.endToEndId())
                     .leaf("TxSts", decision.paid() ? "ACSC" : "RJCT");
             if (!decision.paid()) {
-                xml.open("StsRsnInf").open("Rsn").leaf("Cd", decision.reason()).close().close();
+                xml.open("StsRsnInf")
+                        .open("Rsn")
+                        .leaf("Cd", decision.reason())
+                        .close()
+                        .close();
             }
             xml.leaf("AccptncDtTm", dateTime(now))
-                    .open("OrgnlTxRef").open("Amt").leaf("InstdAmt", "Ccy", "COP", amount(decision.amount())).close().close()
+                    .open("OrgnlTxRef")
+                    .open("Amt")
+                    .leaf("InstdAmt", "Ccy", "COP", amount(decision.amount()))
+                    .close()
+                    .close()
                     .close();
         }
         return xml.bytes();
     }
 
     /** The camt.054 of the payouts returned to one client at a close: one credit entry per returned transaction. */
-    public static byte[] returnNotice(String messageId, Instant now, String accountNumber, LocalDate bookingDate,
-            List<Returned> returned) {
+    public static byte[] returnNotice(
+            String messageId, Instant now, String accountNumber, LocalDate bookingDate, List<Returned> returned) {
         Xml.Writer xml = new Xml.Writer(namespace(CAMT_054))
                 .open("BkToCstmrDbtCdtNtfctn")
-                .open("GrpHdr").leaf("MsgId", messageId).leaf("CreDtTm", dateTime(now)).close()
+                .open("GrpHdr")
+                .leaf("MsgId", messageId)
+                .leaf("CreDtTm", dateTime(now))
+                .close()
                 .open("Ntfctn")
                 .leaf("Id", messageId)
                 .leaf("CreDtTm", dateTime(now))
-                .open("Acct").open("Id").open("Othr").leaf("Id", accountNumber).close().close().leaf("Ccy", "COP").close();
+                .open("Acct")
+                .open("Id")
+                .open("Othr")
+                .leaf("Id", accountNumber)
+                .close()
+                .close()
+                .leaf("Ccy", "COP")
+                .close();
         for (Returned item : returned) {
             xml.open("Ntry")
                     .leaf("Amt", "Ccy", "COP", amount(item.amount()))
                     .leaf("CdtDbtInd", "CRDT")
-                    .open("Sts").leaf("Cd", "BOOK").close()
-                    .open("BookgDt").leaf("Dt", bookingDate.toString()).close()
-                    .open("BkTxCd").open("Prtry").leaf("Cd", "PAYOUT-RETURN").leaf("Issr", "SIMULATED-BANK").close().close()
-                    .open("NtryDtls").open("TxDtls")
-                    .open("Refs").leaf("InstrId", item.instructionId()).leaf("EndToEndId", item.endToEndId()).close()
+                    .open("Sts")
+                    .leaf("Cd", "BOOK")
+                    .close()
+                    .open("BookgDt")
+                    .leaf("Dt", bookingDate.toString())
+                    .close()
+                    .open("BkTxCd")
+                    .open("Prtry")
+                    .leaf("Cd", "PAYOUT-RETURN")
+                    .leaf("Issr", "SIMULATED-BANK")
+                    .close()
+                    .close()
+                    .open("NtryDtls")
+                    .open("TxDtls")
+                    .open("Refs")
+                    .leaf("InstrId", item.instructionId())
+                    .leaf("EndToEndId", item.endToEndId())
+                    .close()
                     .leaf("Amt", "Ccy", "COP", amount(item.amount()))
                     .leaf("CdtDbtInd", "CRDT")
-                    .open("RtrInf").open("Rsn").leaf("Cd", item.reason()).close().close()
-                    .close().close()
+                    .open("RtrInf")
+                    .open("Rsn")
+                    .leaf("Cd", item.reason())
+                    .close()
+                    .close()
+                    .close()
+                    .close()
                     .close();
         }
         return xml.bytes();

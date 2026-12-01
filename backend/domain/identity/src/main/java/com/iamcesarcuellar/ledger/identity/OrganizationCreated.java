@@ -9,5 +9,4 @@ import java.util.UUID;
  * after-commit one), so whatever they write commits or rolls back together with the organization.
  * The organization's row is already in the database when the event is published.
  */
-public record OrganizationCreated(UUID organizationId, Instant createdAt) {
-}
+public record OrganizationCreated(UUID organizationId, Instant createdAt) {}

@@ -57,34 +57,63 @@ public class SettlementService {
     }
 
     /** The payments credited in the period: their amount and what they were charged, and the net the wallet kept. */
-    public record Payments(long count, long gross, long fee, long vat, long withholdings, long net) {
-    }
+    public record Payments(long count, long gross, long fee, long vat, long withholdings, long net) {}
 
     /** Payouts by step in the period; {@code backToWallet} of a rejection or a return, the rest went to 2700. */
-    public record Payouts(Category requested, Category cancelled, Category paid, Category rejected, Category rejectedToWallet,
-            Category returned, Category returnedToWallet) {
-    }
+    public record Payouts(
+            Category requested,
+            Category cancelled,
+            Category paid,
+            Category rejected,
+            Category rejectedToWallet,
+            Category returned,
+            Category returnedToWallet) {}
 
     /**
      * One operation of the period, with its identifiers: {@code type} is payment, return, refund, payout_requested,
      * payout_cancelled, payout_paid, payout_rejected, payout_returned or other. {@code walletEffect} is what it did to
      * the wallet's balance (zero for what did not move it).
      */
-    public record Operation(String type, UUID operationId, UUID paymentId, UUID entryId, String entryKind,
-            Instant recordedAt, Long gross, Long fee, Long vat, Long withholdings, Long payoutAmount, long walletEffect,
-            CreditedTo creditedTo) {
-    }
+    public record Operation(
+            String type,
+            UUID operationId,
+            UUID paymentId,
+            UUID entryId,
+            String entryKind,
+            Instant recordedAt,
+            Long gross,
+            Long fee,
+            Long vat,
+            Long withholdings,
+            Long payoutAmount,
+            long walletEffect,
+            CreditedTo creditedTo) {}
 
     /** One of the settlement's equalities, with both of its sides. */
-    public record Check(String name, long left, long right, boolean holds) {
-    }
+    public record Check(String name, long left, long right, boolean holds) {}
 
-    public record Settlement(WalletSummary wallet, Instant from, Instant to, Instant asOf, long openingBalance,
-            Payments payments, Category returns, Category refunds, Payouts payouts, Category otherCredits,
-            Category otherDebits, long added, long subtracted, long computedClosing, long closingBalance,
-            Long ledgerBalance, long releaseHeld, int releaseHolds, List<Check> checks, boolean balanced,
-            List<Operation> operations) {
-    }
+    public record Settlement(
+            WalletSummary wallet,
+            Instant from,
+            Instant to,
+            Instant asOf,
+            long openingBalance,
+            Payments payments,
+            Category returns,
+            Category refunds,
+            Payouts payouts,
+            Category otherCredits,
+            Category otherDebits,
+            long added,
+            long subtracted,
+            long computedClosing,
+            long closingBalance,
+            Long ledgerBalance,
+            long releaseHeld,
+            int releaseHolds,
+            List<Check> checks,
+            boolean balanced,
+            List<Operation> operations) {}
 
     private final WalletDirectory wallets;
     private final AccountActivity activity;
@@ -93,8 +122,13 @@ public class SettlementService {
     private final ReportLimits limits;
     private final Clock clock;
 
-    public SettlementService(WalletDirectory wallets, AccountActivity activity, PaymentFigures figures,
-            PayoutRepository payouts, ReportLimits limits, Clock clock) {
+    public SettlementService(
+            WalletDirectory wallets,
+            AccountActivity activity,
+            PaymentFigures figures,
+            PayoutRepository payouts,
+            ReportLimits limits,
+            Clock clock) {
         this.wallets = wallets;
         this.activity = activity;
         this.figures = figures;
@@ -152,55 +186,143 @@ public class SettlementService {
         Category otherCredits = Category.NONE;
         Category otherDebits = Category.NONE;
         List<Operation> operations = new ArrayList<>();
-        // A payment's entry credits the wallet with the amount and debits it with each charge (ADR 52): its lines on the
+        // A payment's entry credits the wallet with the amount and debits it with each charge (ADR 52): its lines on
+        // the
         // wallet are taken together, and their sum is the net it kept.
-        record PaymentEntry(UUID paymentId, UUID entryId, Instant recordedAt, long[] effect) {
-        }
+        record PaymentEntry(UUID paymentId, UUID entryId, Instant recordedAt, long[] effect) {}
         java.util.Map<UUID, PaymentEntry> paymentEntries = new java.util.LinkedHashMap<>();
         for (ActivityLine line : lines.lines()) {
             long effect = line.side().code().equals(normal) ? line.amount() : -line.amount();
             String kind = line.kind().code();
             if (line.kind() == EntryKind.INCOMING_PAYMENT && line.origin() != null) {
-                paymentEntries.computeIfAbsent(line.entryId(),
-                        id -> new PaymentEntry(line.origin().id(), id, line.recordedAt(), new long[1])).effect()[0] += effect;
-            } else if (line.kind() == EntryKind.HOLD_CAPTURE && line.holdOrigin() != null && effect < 0
+                paymentEntries.computeIfAbsent(
+                                line.entryId(),
+                                id -> new PaymentEntry(line.origin().id(), id, line.recordedAt(), new long[1]))
+                        .effect()[0] += effect;
+            } else if (line.kind() == EntryKind.HOLD_CAPTURE
+                    && line.holdOrigin() != null
+                    && effect < 0
                     && Origin.PAYMENT_RETURN.equals(line.holdOrigin().type())) {
                 Returned item = returned.get(line.holdOrigin().id());
                 returns = returns.plus(-effect);
-                operations.add(new Operation("return", line.holdOrigin().id(), item == null ? null : item.paymentId(),
-                        line.entryId(), kind, line.recordedAt(), item == null ? null : item.amount(), null, null, null,
-                        null, effect, null));
-            } else if (line.kind() == EntryKind.HOLD_CAPTURE && line.holdOrigin() != null && effect < 0
+                operations.add(new Operation(
+                        "return",
+                        line.holdOrigin().id(),
+                        item == null ? null : item.paymentId(),
+                        line.entryId(),
+                        kind,
+                        line.recordedAt(),
+                        item == null ? null : item.amount(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        effect,
+                        null));
+            } else if (line.kind() == EntryKind.HOLD_CAPTURE
+                    && line.holdOrigin() != null
+                    && effect < 0
                     && Origin.PAYMENT_REFUND.equals(line.holdOrigin().type())) {
                 Refunded item = refunded.get(line.holdOrigin().id());
                 refunds = refunds.plus(-effect);
-                operations.add(new Operation("refund", line.holdOrigin().id(), item == null ? null : item.paymentId(),
-                        line.entryId(), kind, line.recordedAt(), item == null ? null : item.amount(), null, null, null,
-                        null, effect, null));
+                operations.add(new Operation(
+                        "refund",
+                        line.holdOrigin().id(),
+                        item == null ? null : item.paymentId(),
+                        line.entryId(),
+                        kind,
+                        line.recordedAt(),
+                        item == null ? null : item.amount(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        effect,
+                        null));
             } else if (line.kind() == EntryKind.PAYOUT_REQUEST && effect < 0) {
                 requested = requested.plus(-effect);
-                operations.add(new Operation("payout_requested", originId(line), null, line.entryId(), kind,
-                        line.recordedAt(), null, null, null, null, -effect, effect, null));
+                operations.add(new Operation(
+                        "payout_requested",
+                        originId(line),
+                        null,
+                        line.entryId(),
+                        kind,
+                        line.recordedAt(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        -effect,
+                        effect,
+                        null));
             } else if (line.kind() == EntryKind.PAYOUT_CANCELLATION && effect > 0) {
                 cancelled = cancelled.plus(effect);
-                operations.add(new Operation("payout_cancelled", originId(line), null, line.entryId(), kind,
-                        line.recordedAt(), null, null, null, null, effect, effect, CreditedTo.WALLET));
+                operations.add(new Operation(
+                        "payout_cancelled",
+                        originId(line),
+                        null,
+                        line.entryId(),
+                        kind,
+                        line.recordedAt(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        effect,
+                        effect,
+                        CreditedTo.WALLET));
             } else if (line.kind() == EntryKind.PAYOUT_REJECTION && effect > 0) {
                 rejectedToWallet = rejectedToWallet.plus(effect);
-                operations.add(new Operation("payout_rejected", originId(line), null, line.entryId(), kind,
-                        line.recordedAt(), null, null, null, null, effect, effect, CreditedTo.WALLET));
+                operations.add(new Operation(
+                        "payout_rejected",
+                        originId(line),
+                        null,
+                        line.entryId(),
+                        kind,
+                        line.recordedAt(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        effect,
+                        effect,
+                        CreditedTo.WALLET));
             } else if (line.kind() == EntryKind.PAYOUT_RETURN && effect > 0) {
                 returnedToWallet = returnedToWallet.plus(effect);
-                operations.add(new Operation("payout_returned", originId(line), null, line.entryId(), kind,
-                        line.recordedAt(), null, null, null, null, effect, effect, CreditedTo.WALLET));
+                operations.add(new Operation(
+                        "payout_returned",
+                        originId(line),
+                        null,
+                        line.entryId(),
+                        kind,
+                        line.recordedAt(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        effect,
+                        effect,
+                        CreditedTo.WALLET));
             } else {
                 if (effect >= 0) {
                     otherCredits = otherCredits.plus(effect);
                 } else {
                     otherDebits = otherDebits.plus(-effect);
                 }
-                operations.add(new Operation("other", originId(line), null, line.entryId(), kind, line.recordedAt(), null,
-                        null, null, null, null, effect, null));
+                operations.add(new Operation(
+                        "other",
+                        originId(line),
+                        null,
+                        line.entryId(),
+                        kind,
+                        line.recordedAt(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        effect,
+                        null));
             }
         }
 
@@ -219,56 +341,128 @@ public class SettlementService {
                     chargesMatching++;
                 }
             }
-            operations.add(new Operation("payment", entry.paymentId(), entry.paymentId(), entry.entryId(),
-                    EntryKind.INCOMING_PAYMENT.code(), entry.recordedAt(), payment == null ? null : payment.amount(),
-                    payment == null ? null : payment.fee(), payment == null ? null : payment.vat(),
-                    payment == null ? null : payment.withholdings(), null, effect, null));
+            operations.add(new Operation(
+                    "payment",
+                    entry.paymentId(),
+                    entry.paymentId(),
+                    entry.entryId(),
+                    EntryKind.INCOMING_PAYMENT.code(),
+                    entry.recordedAt(),
+                    payment == null ? null : payment.amount(),
+                    payment == null ? null : payment.fee(),
+                    payment == null ? null : payment.vat(),
+                    payment == null ? null : payment.withholdings(),
+                    null,
+                    effect,
+                    null));
         }
-        long added = net + cancelled.amount() + rejectedToWallet.amount() + returnedToWallet.amount() + otherCredits.amount();
+        long added = net
+                + cancelled.amount()
+                + rejectedToWallet.amount()
+                + returnedToWallet.amount()
+                + otherCredits.amount();
         long subtracted = returns.amount() + refunds.amount() + requested.amount() + otherDebits.amount();
 
-        // What the payouts' own steps say of the period, for what did not move the wallet: paid, and given back to 2700.
+        // What the payouts' own steps say of the period, for what did not move the wallet: paid, and given back to
+        // 2700.
         Category paid = Category.NONE;
         Category rejected = rejectedToWallet;
         Category returnedPayouts = returnedToWallet;
         for (Payout payout : payouts.withStepsIn(organizationId, walletId, from, to)) {
             if (within(payout.paidAt(), from, to)) {
                 paid = paid.plus(payout.amount());
-                operations.add(new Operation("payout_paid", payout.id(), null, payout.settlementEntryId(),
-                        EntryKind.PAYOUT_SETTLEMENT.code(), payout.paidAt(), null, null, null, null, payout.amount(), 0,
+                operations.add(new Operation(
+                        "payout_paid",
+                        payout.id(),
+                        null,
+                        payout.settlementEntryId(),
+                        EntryKind.PAYOUT_SETTLEMENT.code(),
+                        payout.paidAt(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        payout.amount(),
+                        0,
                         null));
             }
             if (within(payout.rejectedAt(), from, to) && payout.creditedTo() == CreditedTo.PAYOUTS_TO_RETURN) {
                 rejected = rejected.plus(payout.amount());
-                operations.add(new Operation("payout_rejected", payout.id(), null, payout.rejectionEntryId(),
-                        EntryKind.PAYOUT_REJECTION.code(), payout.rejectedAt(), null, null, null, null, payout.amount(), 0,
+                operations.add(new Operation(
+                        "payout_rejected",
+                        payout.id(),
+                        null,
+                        payout.rejectionEntryId(),
+                        EntryKind.PAYOUT_REJECTION.code(),
+                        payout.rejectedAt(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        payout.amount(),
+                        0,
                         CreditedTo.PAYOUTS_TO_RETURN));
             }
             if (within(payout.returnedAt(), from, to) && payout.creditedTo() == CreditedTo.PAYOUTS_TO_RETURN) {
                 returnedPayouts = returnedPayouts.plus(payout.amount());
-                operations.add(new Operation("payout_returned", payout.id(), null, payout.returnEntryId(),
-                        EntryKind.PAYOUT_RETURN.code(), payout.returnedAt(), null, null, null, null, payout.amount(), 0,
+                operations.add(new Operation(
+                        "payout_returned",
+                        payout.id(),
+                        null,
+                        payout.returnEntryId(),
+                        EntryKind.PAYOUT_RETURN.code(),
+                        payout.returnedAt(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        payout.amount(),
+                        0,
                         CreditedTo.PAYOUTS_TO_RETURN));
             }
         }
-        operations.sort(Comparator.comparing(Operation::recordedAt).thenComparing(operation -> String.valueOf(operation.entryId())));
+        operations.sort(Comparator.comparing(Operation::recordedAt)
+                .thenComparing(operation -> String.valueOf(operation.entryId())));
         limits.checkRows("merchant settlement", operations.size() + 40L);
 
         long computed = lines.openingBalance() + added - subtracted;
         List<Check> checks = new ArrayList<>();
-        checks.add(new Check("opening_plus_additions_minus_subtractions_equals_closing", computed, lines.closingBalance(),
+        checks.add(new Check(
+                "opening_plus_additions_minus_subtractions_equals_closing",
+                computed,
+                lines.closingBalance(),
                 computed == lines.closingBalance()));
         if (to == null) {
-            checks.add(new Check("closing_equals_ledger_balance", lines.closingBalance(), lines.ledgerBalance(),
+            checks.add(new Check(
+                    "closing_equals_ledger_balance",
+                    lines.closingBalance(),
+                    lines.ledgerBalance(),
                     lines.ledgerBalance() == lines.closingBalance()));
         }
         checks.add(new Check("payment_charges_as_recorded", chargesMatching, payCount, chargesMatching == payCount));
         boolean balanced = checks.stream().allMatch(Check::holds);
-        return new Settlement(wallet, from, to, asOf, lines.openingBalance(),
-                new Payments(payCount, gross, fee, vat, withholdings, net), returns, refunds,
+        return new Settlement(
+                wallet,
+                from,
+                to,
+                asOf,
+                lines.openingBalance(),
+                new Payments(payCount, gross, fee, vat, withholdings, net),
+                returns,
+                refunds,
                 new Payouts(requested, cancelled, paid, rejected, rejectedToWallet, returnedPayouts, returnedToWallet),
-                otherCredits, otherDebits, added, subtracted, computed, lines.closingBalance(), lines.ledgerBalance(),
-                lines.heldAtEnd(), lines.holdsAtEnd(), checks, balanced, operations);
+                otherCredits,
+                otherDebits,
+                added,
+                subtracted,
+                computed,
+                lines.closingBalance(),
+                lines.ledgerBalance(),
+                lines.heldAtEnd(),
+                lines.holdsAtEnd(),
+                checks,
+                balanced,
+                operations);
     }
 
     private static UUID originId(ActivityLine line) {

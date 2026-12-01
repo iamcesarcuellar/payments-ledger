@@ -45,9 +45,16 @@ class PendingPaymentResolver {
     private final AtomicLong waiting = new AtomicLong();
     private final AtomicReference<Instant> oldest = new AtomicReference<>();
 
-    PendingPaymentResolver(PaymentRepository payments, IncomingPaymentService incoming, InstantPaymentRail rail,
-            PaymentsMetrics metrics, PaymentsProperties properties, ObservationRegistry observations, MeterRegistry meters,
-            Clock clock, @Value("${ledger.payments.jobs.batch-size:100}") int batchSize) {
+    PendingPaymentResolver(
+            PaymentRepository payments,
+            IncomingPaymentService incoming,
+            InstantPaymentRail rail,
+            PaymentsMetrics metrics,
+            PaymentsProperties properties,
+            ObservationRegistry observations,
+            MeterRegistry meters,
+            Clock clock,
+            @Value("${ledger.payments.jobs.batch-size:100}") int batchSize) {
         this.payments = payments;
         this.incoming = incoming;
         this.rail = rail;
@@ -57,7 +64,8 @@ class PendingPaymentResolver {
         this.clock = clock;
         this.batchSize = batchSize;
         Gauge.builder("ledger.payments.incoming.awaiting", waiting, AtomicLong::get)
-                .description("Accepted incoming payments waiting for the rail's confirmation when the worker last looked")
+                .description(
+                        "Accepted incoming payments waiting for the rail's confirmation when the worker last looked")
                 .register(meters);
         Gauge.builder("ledger.payments.incoming.awaiting.oldest.age", this, PendingPaymentResolver::oldestAgeSeconds)
                 .description("How long the oldest accepted payment has waited for the rail's confirmation")
@@ -65,7 +73,8 @@ class PendingPaymentResolver {
                 .register(meters);
     }
 
-    @Scheduled(initialDelayString = "${ledger.payments.jobs.initial-delay:PT10S}",
+    @Scheduled(
+            initialDelayString = "${ledger.payments.jobs.initial-delay:PT10S}",
             fixedDelayString = "${ledger.payments.jobs.interval:PT5S}")
     void resolveAwaiting() {
         Observation.createNotStarted("ledger.payments.resolve.awaiting", observations)
@@ -74,17 +83,23 @@ class PendingPaymentResolver {
                     Awaiting summary = payments.awaitingSummary();
                     waiting.set(summary.count());
                     oldest.set(summary.oldest());
-                    for (IncomingPayment payment : payments.awaiting(clock.instant().minus(properties.confirmationWait()), batchSize)) {
-                        RailAnswer answer = rail.transferStatus(payment.participantId(), payment.railTransactionId(),
-                                payment.railMessageId());
-                        metrics.statusQueried("transfer", answer.outcome().name().toLowerCase(Locale.ROOT));
-                        if (answer.outcome() == RailAnswer.Outcome.NO_ANSWER || answer.outcome() == RailAnswer.Outcome.PENDING) {
+                    for (IncomingPayment payment :
+                            payments.awaiting(clock.instant().minus(properties.confirmationWait()), batchSize)) {
+                        RailAnswer answer = rail.transferStatus(
+                                payment.participantId(), payment.railTransactionId(), payment.railMessageId());
+                        metrics.statusQueried(
+                                "transfer", answer.outcome().name().toLowerCase(Locale.ROOT));
+                        if (answer.outcome() == RailAnswer.Outcome.NO_ANSWER
+                                || answer.outcome() == RailAnswer.Outcome.PENDING) {
                             continue;
                         }
                         try {
                             incoming.applyAnswer(payment.organizationId(), payment.id(), answer);
                         } catch (ApiProblem | IllegalStateException refused) {
-                            log.warn("The rail's answer about payment {} was not applied: {}", payment.id(), refused.getMessage());
+                            log.warn(
+                                    "The rail's answer about payment {} was not applied: {}",
+                                    payment.id(),
+                                    refused.getMessage());
                         }
                     }
                 });
@@ -92,6 +107,8 @@ class PendingPaymentResolver {
 
     private double oldestAgeSeconds() {
         Instant since = oldest.get();
-        return since == null ? 0 : Math.max(0, Duration.between(since, clock.instant()).toMillis() / 1000.0);
+        return since == null
+                ? 0
+                : Math.max(0, Duration.between(since, clock.instant()).toMillis() / 1000.0);
     }
 }

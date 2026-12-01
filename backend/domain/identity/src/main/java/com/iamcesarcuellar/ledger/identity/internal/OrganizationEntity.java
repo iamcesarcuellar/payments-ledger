@@ -23,8 +23,7 @@ public class OrganizationEntity extends AssignedIdEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected OrganizationEntity() {
-    }
+    protected OrganizationEntity() {}
 
     OrganizationEntity(UUID id, String name, Instant now) {
         this.id = id;

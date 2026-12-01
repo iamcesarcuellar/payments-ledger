@@ -62,25 +62,37 @@ class PermissionsTest {
 
     private static void check(Operations.Operation operation) {
         Map<String, String> values = new HashMap<>();
-        operation.variables().forEach((name, type) -> values.put(name, type == UUID.class ? UUID.randomUUID().toString()
-                : type == String.class ? "x" : "1"));
+        operation
+                .variables()
+                .forEach((name, type) -> values.put(
+                        name, type == UUID.class ? UUID.randomUUID().toString() : type == String.class ? "x" : "1"));
         String path = Operations.fill(operation, values);
         List<String> wrong = new ArrayList<>();
         for (Map.Entry<Role, Api> role : roles.entrySet()) {
             boolean allowed = operation.personOnly() || RolePermissions.grants(role.getKey(), operation.permission());
-            judge(wrong, "role " + role.getKey().code(), send(role.getValue(), operation, path), allowed ? "pass" : "403");
+            judge(
+                    wrong,
+                    "role " + role.getKey().code(),
+                    send(role.getValue(), operation, path),
+                    allowed ? "pass" : "403");
         }
         if (!operation.personOnly()) {
             judge(wrong, "a person of another organization", send(stranger, operation, path), "404");
         }
         for (Map.Entry<String, Api> token : tokens.entrySet()) {
             Permission scope = Permission.find(token.getKey()).orElseThrow();
-            boolean allowed = !operation.personOnly() && operation.permission() == scope
-                    && !RolePermissions.isPeopleOnly(scope);
-            judge(wrong, "a token with " + token.getKey(), send(token.getValue(), operation, path), allowed ? "pass" : "403");
+            boolean allowed =
+                    !operation.personOnly() && operation.permission() == scope && !RolePermissions.isPeopleOnly(scope);
+            judge(
+                    wrong,
+                    "a token with " + token.getKey(),
+                    send(token.getValue(), operation, path),
+                    allowed ? "pass" : "403");
         }
-        assertThat(wrong).as(operation + " (permission " + (operation.personOnly() ? "a person's" : operation.permission())
-                + ")").isEmpty();
+        assertThat(wrong)
+                .as(operation + " (permission " + (operation.personOnly() ? "a person's" : operation.permission())
+                        + ")")
+                .isEmpty();
     }
 
     private static Api.Reply send(Api caller, Operations.Operation operation, String path) {

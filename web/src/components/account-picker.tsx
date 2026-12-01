@@ -73,7 +73,10 @@ export function AccountPicker({
         currency: account.currency ?? '',
         wallet: false,
       }))
-      .filter((account) => needle === '' || account.code.toLowerCase().includes(needle) || account.name.toLowerCase().includes(needle))
+      .filter(
+        (account) =>
+          needle === '' || account.code.toLowerCase().includes(needle) || account.name.toLowerCase().includes(needle),
+      )
       .slice(0, MAX_CHART_OPTIONS)
     const fromWallets =
       search.trim() === ''
@@ -83,7 +86,10 @@ export function AccountPicker({
             .map((wallet) => ({
               id: wallet.account.id,
               code: wallet.account.code,
-              name: t('accountPicker.walletName', { name: wallet.holder.name, reference: wallet.holder.externalReference }),
+              name: t('accountPicker.walletName', {
+                name: wallet.holder.name,
+                reference: wallet.holder.externalReference,
+              }),
               currency: wallet.currency,
               wallet: true,
             }))
@@ -175,7 +181,10 @@ export function AccountPicker({
               id={`${listId}-${option.id}`}
               role="option"
               aria-selected={index === highlighted}
-              className={cn('flex cursor-default items-baseline gap-2 px-3 py-1.5', index === highlighted && 'bg-neutral-100')}
+              className={cn(
+                'flex cursor-default items-baseline gap-2 px-3 py-1.5',
+                index === highlighted && 'bg-neutral-100',
+              )}
               onMouseEnter={() => setHighlighted(index)}
               onMouseDown={(event) => {
                 event.preventDefault()
@@ -185,7 +194,9 @@ export function AccountPicker({
               <span className="font-mono text-xs text-neutral-600">{option.code}</span>
               <span className="min-w-0 flex-1 truncate">{option.name}</span>
               <span className="text-xs text-neutral-500">
-                {t(option.wallet ? 'accountPicker.walletOption' : 'accountPicker.chartOption', { currency: option.currency })}
+                {t(option.wallet ? 'accountPicker.walletOption' : 'accountPicker.chartOption', {
+                  currency: option.currency,
+                })}
               </span>
             </li>
           ))}

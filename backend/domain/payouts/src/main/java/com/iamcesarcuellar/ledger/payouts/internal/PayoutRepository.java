@@ -33,19 +33,35 @@ public class PayoutRepository {
     private static final RowMapper<Payout> MAPPER = (rs, row) -> {
         String reason = rs.getString("reason");
         String creditedTo = rs.getString("credited_to");
-        return new Payout(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
-                rs.getObject("wallet_id", UUID.class), rs.getObject("account_id", UUID.class),
-                rs.getObject("destination_id", UUID.class), rs.getLong("amount"), rs.getString("currency"),
-                PayoutStatus.fromCode(rs.getString("status")), reason == null ? null : BankReason.fromCode(reason),
-                creditedTo == null ? null : CreditedTo.fromCode(creditedTo), rs.getString("request_key"),
-                rs.getObject("requested_by", UUID.class), PayoutsSql.instant(rs, "requested_at"),
-                rs.getObject("batch_id", UUID.class), PayoutsSql.integer(rs, "batch_position"),
-                PayoutsSql.instant(rs, "batched_at"), PayoutsSql.instant(rs, "sent_at"), PayoutsSql.instant(rs, "paid_at"),
-                PayoutsSql.instant(rs, "rejected_at"), PayoutsSql.instant(rs, "returned_at"),
-                PayoutsSql.instant(rs, "cancelled_at"), rs.getObject("cancelled_by", UUID.class),
-                rs.getString("answer_message_id"), rs.getString("return_message_id"),
-                rs.getObject("request_entry_id", UUID.class), rs.getObject("cancellation_entry_id", UUID.class),
-                rs.getObject("settlement_entry_id", UUID.class), rs.getObject("rejection_entry_id", UUID.class),
+        return new Payout(
+                rs.getObject("id", UUID.class),
+                rs.getObject("organization_id", UUID.class),
+                rs.getObject("wallet_id", UUID.class),
+                rs.getObject("account_id", UUID.class),
+                rs.getObject("destination_id", UUID.class),
+                rs.getLong("amount"),
+                rs.getString("currency"),
+                PayoutStatus.fromCode(rs.getString("status")),
+                reason == null ? null : BankReason.fromCode(reason),
+                creditedTo == null ? null : CreditedTo.fromCode(creditedTo),
+                rs.getString("request_key"),
+                rs.getObject("requested_by", UUID.class),
+                PayoutsSql.instant(rs, "requested_at"),
+                rs.getObject("batch_id", UUID.class),
+                PayoutsSql.integer(rs, "batch_position"),
+                PayoutsSql.instant(rs, "batched_at"),
+                PayoutsSql.instant(rs, "sent_at"),
+                PayoutsSql.instant(rs, "paid_at"),
+                PayoutsSql.instant(rs, "rejected_at"),
+                PayoutsSql.instant(rs, "returned_at"),
+                PayoutsSql.instant(rs, "cancelled_at"),
+                rs.getObject("cancelled_by", UUID.class),
+                rs.getString("answer_message_id"),
+                rs.getString("return_message_id"),
+                rs.getObject("request_entry_id", UUID.class),
+                rs.getObject("cancellation_entry_id", UUID.class),
+                rs.getObject("settlement_entry_id", UUID.class),
+                rs.getObject("rejection_entry_id", UUID.class),
                 rs.getObject("return_entry_id", UUID.class));
     };
 
@@ -73,7 +89,8 @@ public class PayoutRepository {
 
     /** The payout a request with that Idempotency-Key wrote, if any. */
     public Optional<Payout> byRequestKey(UUID organizationId, String requestKey) {
-        return jdbc.sql(SELECT + "WHERE organization_id = :organizationId AND request_key = :requestKey ORDER BY id LIMIT 1")
+        return jdbc.sql(SELECT
+                        + "WHERE organization_id = :organizationId AND request_key = :requestKey ORDER BY id LIMIT 1")
                 .param("organizationId", organizationId)
                 .param("requestKey", requestKey)
                 .query(MAPPER)
@@ -170,7 +187,8 @@ public class PayoutRepository {
     }
 
     public void sent(UUID batchId, Instant now) {
-        jdbc.sql("UPDATE payouts.payouts SET status = 'sent', sent_at = :now WHERE batch_id = :batchId AND status = 'batched'")
+        jdbc.sql(
+                        "UPDATE payouts.payouts SET status = 'sent', sent_at = :now WHERE batch_id = :batchId AND status = 'batched'")
                 .param("batchId", batchId)
                 .param("now", PayoutsSql.timestamp(now))
                 .update();
@@ -188,7 +206,8 @@ public class PayoutRepository {
                 .update();
     }
 
-    public void rejected(UUID payoutId, BankReason reason, UUID entryId, CreditedTo creditedTo, String messageId, Instant now) {
+    public void rejected(
+            UUID payoutId, BankReason reason, UUID entryId, CreditedTo creditedTo, String messageId, Instant now) {
         jdbc.sql("""
                         UPDATE payouts.payouts SET status = 'rejected', rejected_at = :now, reason = :reason,
                             rejection_entry_id = :entryId, credited_to = :creditedTo, answer_message_id = :messageId
@@ -202,7 +221,8 @@ public class PayoutRepository {
                 .update();
     }
 
-    public void returned(UUID payoutId, BankReason reason, UUID entryId, CreditedTo creditedTo, String messageId, Instant now) {
+    public void returned(
+            UUID payoutId, BankReason reason, UUID entryId, CreditedTo creditedTo, String messageId, Instant now) {
         jdbc.sql("""
                         UPDATE payouts.payouts SET status = 'returned', returned_at = :now, reason = :reason,
                             return_entry_id = :entryId, credited_to = :creditedTo, return_message_id = :messageId
@@ -259,15 +279,15 @@ public class PayoutRepository {
 
     /** How many of the batch's payouts still wait for the bank's answer. */
     public long unansweredIn(UUID batchId) {
-        return jdbc.sql("SELECT count(*) FROM payouts.payouts WHERE batch_id = :batchId AND status IN ('batched', 'sent')")
+        return jdbc.sql(
+                        "SELECT count(*) FROM payouts.payouts WHERE batch_id = :batchId AND status IN ('batched', 'sent')")
                 .param("batchId", batchId)
                 .query(Long.class)
                 .single();
     }
 
     /** What sits in 2300 and in 2700 because of payouts, over every organization: count and amount of each. */
-    public record Positions(long inTransitCount, long inTransitAmount, long toReturnCount, long toReturnAmount) {
-    }
+    public record Positions(long inTransitCount, long inTransitAmount, long toReturnCount, long toReturnAmount) {}
 
     public Positions positions() {
         return jdbc.sql("""
@@ -276,8 +296,11 @@ public class PayoutRepository {
                                count(*) FILTER (WHERE credited_to = 'payouts_to_return') AS to_return_count,
                                coalesce(sum(amount) FILTER (WHERE credited_to = 'payouts_to_return'), 0) AS to_return
                         FROM payouts.payouts""")
-                .query((rs, row) -> new Positions(rs.getLong("in_transit_count"), rs.getLong("in_transit"),
-                        rs.getLong("to_return_count"), rs.getLong("to_return")))
+                .query((rs, row) -> new Positions(
+                        rs.getLong("in_transit_count"),
+                        rs.getLong("in_transit"),
+                        rs.getLong("to_return_count"),
+                        rs.getLong("to_return")))
                 .single();
     }
 

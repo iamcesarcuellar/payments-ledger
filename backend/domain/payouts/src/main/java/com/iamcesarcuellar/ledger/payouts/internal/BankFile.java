@@ -8,6 +8,14 @@ import java.util.UUID;
  * received until it is applied; a copy of a message already applied is repeated, and a file nobody can read is
  * unreadable. The bytes are read apart.
  */
-public record BankFile(UUID id, UUID organizationId, String bankFileId, long sequence, String fileType, String messageId,
-        byte[] sha256, Instant receivedAt, String status, Instant appliedAt) {
-}
+public record BankFile(
+        UUID id,
+        UUID organizationId,
+        String bankFileId,
+        long sequence,
+        String fileType,
+        String messageId,
+        byte[] sha256,
+        Instant receivedAt,
+        String status,
+        Instant appliedAt) {}

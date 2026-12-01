@@ -10,8 +10,7 @@ import java.util.UUID;
 public interface TokenExpiries {
 
     /** How many tokens expire before {@code until}, and the soonest of their expiries (null when none). */
-    record Expiring(long tokens, Instant soonest) {
-    }
+    record Expiring(long tokens, Instant soonest) {}
 
     Expiring expiring(UUID organizationId, Instant now, Instant until);
 }

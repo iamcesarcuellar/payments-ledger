@@ -16,8 +16,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public class ConsumerLagStore {
 
     /** One partition of a topic a consumer reads, at the instant it was measured. */
-    public record PartitionLag(String consumer, String topic, int partition, long committedOffset, long endOffset,
-            Instant measuredAt) {
+    public record PartitionLag(
+            String consumer, String topic, int partition, long committedOffset, long endOffset, Instant measuredAt) {
 
         public long lag() {
             return Math.max(0, endOffset - committedOffset);
@@ -37,19 +37,21 @@ public class ConsumerLagStore {
         if (measured.isEmpty()) {
             return;
         }
-        batches.batchUpdate("""
+        batches.batchUpdate(
+                """
                         INSERT INTO common.consumer_lag (consumer, topic, topic_partition, committed_offset, end_offset,
                             measured_at)
                         VALUES (:consumer, :topic, :partition, :committed, :end, :measuredAt)
                         ON CONFLICT (consumer, topic, topic_partition) DO UPDATE SET committed_offset = EXCLUDED.committed_offset,
                             end_offset = EXCLUDED.end_offset, measured_at = EXCLUDED.measured_at""",
-                measured.stream().map(lag -> new MapSqlParameterSource()
-                        .addValue("consumer", lag.consumer())
-                        .addValue("topic", lag.topic())
-                        .addValue("partition", lag.partition())
-                        .addValue("committed", Math.max(0, lag.committedOffset()))
-                        .addValue("end", Math.max(0, lag.endOffset()))
-                        .addValue("measuredAt", OffsetDateTime.ofInstant(lag.measuredAt(), ZoneOffset.UTC)))
+                measured.stream()
+                        .map(lag -> new MapSqlParameterSource()
+                                .addValue("consumer", lag.consumer())
+                                .addValue("topic", lag.topic())
+                                .addValue("partition", lag.partition())
+                                .addValue("committed", Math.max(0, lag.committedOffset()))
+                                .addValue("end", Math.max(0, lag.endOffset()))
+                                .addValue("measuredAt", OffsetDateTime.ofInstant(lag.measuredAt(), ZoneOffset.UTC)))
                         .toArray(MapSqlParameterSource[]::new));
     }
 
@@ -58,8 +60,12 @@ public class ConsumerLagStore {
         return jdbc.sql("""
                         SELECT consumer, topic, topic_partition, committed_offset, end_offset, measured_at
                         FROM common.consumer_lag ORDER BY consumer, topic, topic_partition""")
-                .query((rs, row) -> new PartitionLag(rs.getString("consumer"), rs.getString("topic"),
-                        rs.getInt("topic_partition"), rs.getLong("committed_offset"), rs.getLong("end_offset"),
+                .query((rs, row) -> new PartitionLag(
+                        rs.getString("consumer"),
+                        rs.getString("topic"),
+                        rs.getInt("topic_partition"),
+                        rs.getLong("committed_offset"),
+                        rs.getLong("end_offset"),
                         OutboxStore.instant(rs, "measured_at")))
                 .list();
     }

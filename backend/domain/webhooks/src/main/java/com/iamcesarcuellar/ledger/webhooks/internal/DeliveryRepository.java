@@ -30,8 +30,7 @@ public class DeliveryRepository {
             next_attempt_at, last_attempt_at, delivered_at, failed_at, resend_requested_at, resend_requested_by, created_at""";
 
     /** A delivery taken by the sender, with where it goes and the secret that signs it. */
-    public record Due(Delivery delivery, String url, String secret) {
-    }
+    public record Due(Delivery delivery, String url, String secret) {}
 
     private final JdbcClient jdbc;
 
@@ -47,16 +46,17 @@ public class DeliveryRepository {
                         VALUES (:id, :organizationId, :endpointId, :eventId, :eventType, :occurredAt, :message, :traceparent,
                             'pending', :createdAt, :createdAt)
                         ON CONFLICT (endpoint_id, event_id) DO NOTHING""")
-                .param("id", delivery.id())
-                .param("organizationId", delivery.organizationId())
-                .param("endpointId", delivery.endpointId())
-                .param("eventId", delivery.eventId())
-                .param("eventType", delivery.eventType())
-                .param("occurredAt", timestamp(delivery.eventOccurredAt()))
-                .param("message", delivery.message())
-                .param("traceparent", delivery.traceparent(), Types.VARCHAR)
-                .param("createdAt", timestamp(delivery.createdAt()))
-                .update() == 1;
+                        .param("id", delivery.id())
+                        .param("organizationId", delivery.organizationId())
+                        .param("endpointId", delivery.endpointId())
+                        .param("eventId", delivery.eventId())
+                        .param("eventType", delivery.eventType())
+                        .param("occurredAt", timestamp(delivery.eventOccurredAt()))
+                        .param("message", delivery.message())
+                        .param("traceparent", delivery.traceparent(), Types.VARCHAR)
+                        .param("createdAt", timestamp(delivery.createdAt()))
+                        .update()
+                == 1;
     }
 
     /** The destination's deliveries, newest first, after {@code after} when given, of one status when given. */
@@ -76,7 +76,10 @@ public class DeliveryRepository {
         }
         sql.append(" ORDER BY id DESC LIMIT :limit");
         params.put("limit", limit);
-        return jdbc.sql(sql.toString()).params(params).query((rs, row) -> read(rs)).list();
+        return jdbc.sql(sql.toString())
+                .params(params)
+                .query((rs, row) -> read(rs))
+                .list();
     }
 
     Optional<Delivery> find(UUID organizationId, UUID endpointId, UUID deliveryId) {
@@ -103,8 +106,13 @@ public class DeliveryRepository {
                         SELECT number, started_at, duration_ms, status_code, outcome, error, manual FROM webhooks.attempts
                         WHERE delivery_id = :deliveryId ORDER BY number""")
                 .param("deliveryId", deliveryId)
-                .query((rs, row) -> new Attempt(rs.getInt("number"), instant(rs, "started_at"), rs.getInt("duration_ms"),
-                        (Integer) rs.getObject("status_code"), rs.getString("outcome"), rs.getString("error"),
+                .query((rs, row) -> new Attempt(
+                        rs.getInt("number"),
+                        instant(rs, "started_at"),
+                        rs.getInt("duration_ms"),
+                        (Integer) rs.getObject("status_code"),
+                        rs.getString("outcome"),
+                        rs.getString("error"),
                         rs.getBoolean("manual")))
                 .list();
     }
@@ -211,16 +219,29 @@ public class DeliveryRepository {
 
     /** How many deliveries wait for an attempt, over every destination: for the sender's gauge. */
     long pendingCount() {
-        return jdbc.sql("SELECT count(*) FROM webhooks.deliveries WHERE status = 'pending'").query(Long.class).single();
+        return jdbc.sql("SELECT count(*) FROM webhooks.deliveries WHERE status = 'pending'")
+                .query(Long.class)
+                .single();
     }
 
     private static Delivery read(ResultSet rs) throws SQLException {
-        return new Delivery(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
-                rs.getObject("endpoint_id", UUID.class), rs.getObject("event_id", UUID.class), rs.getString("event_type"),
-                instant(rs, "event_occurred_at"), rs.getString("message"), rs.getString("traceparent"),
-                DeliveryStatus.fromCode(rs.getString("status")), rs.getInt("attempts"), instant(rs, "next_attempt_at"),
-                instant(rs, "last_attempt_at"), instant(rs, "delivered_at"), instant(rs, "failed_at"),
-                instant(rs, "resend_requested_at"), rs.getObject("resend_requested_by", UUID.class),
+        return new Delivery(
+                rs.getObject("id", UUID.class),
+                rs.getObject("organization_id", UUID.class),
+                rs.getObject("endpoint_id", UUID.class),
+                rs.getObject("event_id", UUID.class),
+                rs.getString("event_type"),
+                instant(rs, "event_occurred_at"),
+                rs.getString("message"),
+                rs.getString("traceparent"),
+                DeliveryStatus.fromCode(rs.getString("status")),
+                rs.getInt("attempts"),
+                instant(rs, "next_attempt_at"),
+                instant(rs, "last_attempt_at"),
+                instant(rs, "delivered_at"),
+                instant(rs, "failed_at"),
+                instant(rs, "resend_requested_at"),
+                rs.getObject("resend_requested_by", UUID.class),
                 instant(rs, "created_at"));
     }
 }

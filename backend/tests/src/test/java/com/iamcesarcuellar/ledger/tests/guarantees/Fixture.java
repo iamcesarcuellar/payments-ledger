@@ -17,8 +17,7 @@ final class Fixture {
 
     private static Scenario loaded;
 
-    private Fixture() {
-    }
+    private Fixture() {}
 
     static synchronized Scenario load() {
         if (loaded != null) {
@@ -27,11 +26,13 @@ final class Fixture {
         Scenario scenario = Scenario.full();
         String sql;
         try (InputStream script = Fixture.class.getResourceAsStream("/guarantees/fixture.sql")) {
-            sql = new String(script.readAllBytes(), StandardCharsets.UTF_8).replace("${org}", "'" + scenario.org.id + "'");
+            sql = new String(script.readAllBytes(), StandardCharsets.UTF_8)
+                    .replace("${org}", "'" + scenario.org.id + "'");
         } catch (IOException unreadable) {
             throw new IllegalStateException(unreadable);
         }
-        try (Connection connection = TestDatabase.connect(); Statement statement = connection.createStatement()) {
+        try (Connection connection = TestDatabase.connect();
+                Statement statement = connection.createStatement()) {
             statement.execute(sql);
         } catch (SQLException refused) {
             throw new IllegalStateException("The guarantees' fixture was refused: " + refused.getMessage(), refused);

@@ -27,8 +27,12 @@ public class ReconciliationMonitor {
     private final ReconciliationMetrics metrics;
     private final TransactionTemplate transactions;
 
-    public ReconciliationMonitor(ReconciliationParticipantRepository participants, SettlementFileRepository files,
-            DifferenceRepository differences, ReconciliationQueries queries, ReconciliationMetrics metrics,
+    public ReconciliationMonitor(
+            ReconciliationParticipantRepository participants,
+            SettlementFileRepository files,
+            DifferenceRepository differences,
+            ReconciliationQueries queries,
+            ReconciliationMetrics metrics,
             PlatformTransactionManager transactionManager) {
         this.participants = participants;
         this.files = files;
@@ -49,7 +53,9 @@ public class ReconciliationMonitor {
             if (proof.unexplained() != 0) {
                 unexplained += Math.abs(proof.unexplained());
                 organizations++;
-                log.error("The proof of balance of organization {} leaves {} unexplained: a defect", participant.organizationId(),
+                log.error(
+                        "The proof of balance of organization {} leaves {} unexplained: a defect",
+                        participant.organizationId(),
                         proof.unexplained());
             }
         }

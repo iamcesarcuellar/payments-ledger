@@ -33,8 +33,7 @@ public class SessionEntity extends AssignedIdEntity {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
-    protected SessionEntity() {
-    }
+    protected SessionEntity() {}
 
     SessionEntity(UUID id, byte[] tokenHash, UUID userId, Instant now, Instant expiresAt) {
         this.id = id;

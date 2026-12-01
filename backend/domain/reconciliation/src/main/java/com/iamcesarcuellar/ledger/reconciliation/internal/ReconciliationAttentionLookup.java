@@ -21,8 +21,12 @@ public class ReconciliationAttentionLookup implements ReconciliationAttention {
     @Override
     @Transactional(readOnly = true)
     public Attention attention(UUID organizationId) {
-        boolean enrolled = jdbc.sql("SELECT count(*) FROM reconciliation.participants WHERE organization_id = :organizationId")
-                .param("organizationId", organizationId).query(Long.class).single() > 0;
+        boolean enrolled =
+                jdbc.sql("SELECT count(*) FROM reconciliation.participants WHERE organization_id = :organizationId")
+                                .param("organizationId", organizationId)
+                                .query(Long.class)
+                                .single()
+                        > 0;
         Object[] open = jdbc.sql("""
                         SELECT count(*) AS open, min(opened_at) AS oldest FROM reconciliation.differences
                         WHERE organization_id = :organizationId AND status = 'open'""")
@@ -32,7 +36,9 @@ public class ReconciliationAttentionLookup implements ReconciliationAttention {
         List<UUID> proposers = jdbc.sql("""
                         SELECT proposed_by FROM reconciliation.resolutions
                         WHERE organization_id = :organizationId AND status = 'pending' ORDER BY id""")
-                .param("organizationId", organizationId).query(UUID.class).list();
+                .param("organizationId", organizationId)
+                .query(UUID.class)
+                .list();
         OffsetDateTime oldest = (OffsetDateTime) open[1];
         return new Attention(enrolled, (Long) open[0], oldest == null ? null : oldest.toInstant(), proposers);
     }

@@ -29,18 +29,28 @@ import org.springframework.stereotype.Repository;
 public class SealRepository {
 
     /** The head of an organization's chain: its last seal, or number 0 when it has none. */
-    public record Head(long lastNumber, byte[] lastSha256, Instant lastSealedAt) {
-    }
+    public record Head(long lastNumber, byte[] lastSha256, Instant lastSealedAt) {}
 
     /** A seal as it is stored, its list of entries and their digests included. */
-    public record StoredSeal(UUID organizationId, long number, Long previousNumber, byte[] previousSha256, int formatVersion,
-            Instant sealedAt, UUID sealedBy, int entryCount, int lineCount, UUID firstEntryId, UUID lastEntryId,
-            List<UUID> entryIds, byte[] entryDigests, byte[] entriesSha256, byte[] chainSha256) {
-    }
+    public record StoredSeal(
+            UUID organizationId,
+            long number,
+            Long previousNumber,
+            byte[] previousSha256,
+            int formatVersion,
+            Instant sealedAt,
+            UUID sealedBy,
+            int entryCount,
+            int lineCount,
+            UUID firstEntryId,
+            UUID lastEntryId,
+            List<UUID> entryIds,
+            byte[] entryDigests,
+            byte[] entriesSha256,
+            byte[] chainSha256) {}
 
     /** How many entries wait for a seal, their lines, and the oldest's instant. */
-    public record Waiting(long entries, long lines, Instant oldest) {
-    }
+    public record Waiting(long entries, long lines, Instant oldest) {}
 
     private static final String ENTRY_COLUMNS = """
             e.id, e.organization_id, e.kind, e.description, e.line_count, e.recorded_at, e.recorded_by, e.origin_type,
@@ -70,8 +80,8 @@ public class SealRepository {
                         SELECT last_number, last_chain_sha256, last_sealed_at FROM ledger.seal_chains
                         WHERE organization_id = :organizationId FOR UPDATE""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new Head(rs.getLong("last_number"), rs.getBytes("last_chain_sha256"),
-                        instant(rs, "last_sealed_at")))
+                .query((rs, row) -> new Head(
+                        rs.getLong("last_number"), rs.getBytes("last_chain_sha256"), instant(rs, "last_sealed_at")))
                 .single();
     }
 
@@ -80,8 +90,8 @@ public class SealRepository {
                         SELECT last_number, last_chain_sha256, last_sealed_at FROM ledger.seal_chains
                         WHERE organization_id = :organizationId""")
                 .param("organizationId", organizationId)
-                .query((rs, row) -> new Head(rs.getLong("last_number"), rs.getBytes("last_chain_sha256"),
-                        instant(rs, "last_sealed_at")))
+                .query((rs, row) -> new Head(
+                        rs.getLong("last_number"), rs.getBytes("last_chain_sha256"), instant(rs, "last_sealed_at")))
                 .optional();
     }
 
@@ -129,22 +139,44 @@ public class SealRepository {
                 .param("ids", heads.stream().map(SealedEntry::id).toList())
                 .query((rs, row) -> {
                     lines.computeIfAbsent(rs.getObject("entry_id", UUID.class), id -> new ArrayList<>())
-                            .add(new SealedLine(rs.getInt("line_no"), rs.getObject("account_id", UUID.class),
-                                    rs.getString("currency"), rs.getString("side"), rs.getLong("amount")));
+                            .add(new SealedLine(
+                                    rs.getInt("line_no"),
+                                    rs.getObject("account_id", UUID.class),
+                                    rs.getString("currency"),
+                                    rs.getString("side"),
+                                    rs.getLong("amount")));
                     return null;
                 })
                 .list();
         List<SealedEntry> complete = new ArrayList<>(heads.size());
         for (SealedEntry head : heads) {
-            complete.add(new SealedEntry(head.id(), head.organizationId(), head.kind(), head.description(), head.lineCount(),
-                    head.recordedAt(), head.recordedBy(), head.originType(), head.originId(), head.reverses(),
+            complete.add(new SealedEntry(
+                    head.id(),
+                    head.organizationId(),
+                    head.kind(),
+                    head.description(),
+                    head.lineCount(),
+                    head.recordedAt(),
+                    head.recordedBy(),
+                    head.originType(),
+                    head.originId(),
+                    head.reverses(),
                     List.copyOf(lines.getOrDefault(head.id(), List.of()))));
         }
         return complete;
     }
 
-    void insertSeal(UUID organizationId, long number, byte[] previousSha256, Instant sealedAt, UUID sealedBy,
-            int entryCount, int lineCount, List<UUID> entryIds, byte[] entryDigests, byte[] entriesSha256,
+    void insertSeal(
+            UUID organizationId,
+            long number,
+            byte[] previousSha256,
+            Instant sealedAt,
+            UUID sealedBy,
+            int entryCount,
+            int lineCount,
+            List<UUID> entryIds,
+            byte[] entryDigests,
+            byte[] entriesSha256,
             byte[] chainSha256) {
         jdbc.sql("""
                         INSERT INTO ledger.seals (organization_id, number, previous_number, previous_sha256, format_version,
@@ -245,9 +277,7 @@ public class SealRepository {
         return jdbc.sql("""
                         SELECT DISTINCT e.organization_id FROM ledger.entries e
                         WHERE NOT EXISTS (SELECT 1 FROM ledger.sealed_entries s WHERE s.entry_id = e.id)
-                        ORDER BY e.organization_id""")
-                .query(UUID.class)
-                .list();
+                        ORDER BY e.organization_id""").query(UUID.class).list();
     }
 
     /** Every organization with a chain or an entry. */
@@ -255,9 +285,7 @@ public class SealRepository {
         return jdbc.sql("""
                         SELECT organization_id FROM ledger.seal_chains
                         UNION SELECT organization_id FROM ledger.entries
-                        ORDER BY 1""")
-                .query(UUID.class)
-                .list();
+                        ORDER BY 1""").query(UUID.class).list();
     }
 
     /** The organization's seals, by number; newest first when {@code newestFirst}, below {@code before} when given. */
@@ -314,23 +342,43 @@ public class SealRepository {
     }
 
     private static SealedEntry entry(ResultSet rs, List<SealedLine> lines) throws SQLException {
-        return new SealedEntry(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
-                rs.getString("kind"), rs.getString("description"), rs.getInt("line_count"), instant(rs, "recorded_at"),
-                rs.getObject("recorded_by", UUID.class), rs.getString("origin_type"), rs.getObject("origin_id", UUID.class),
-                rs.getObject("reverses_entry_id", UUID.class), lines);
+        return new SealedEntry(
+                rs.getObject("id", UUID.class),
+                rs.getObject("organization_id", UUID.class),
+                rs.getString("kind"),
+                rs.getString("description"),
+                rs.getInt("line_count"),
+                instant(rs, "recorded_at"),
+                rs.getObject("recorded_by", UUID.class),
+                rs.getString("origin_type"),
+                rs.getObject("origin_id", UUID.class),
+                rs.getObject("reverses_entry_id", UUID.class),
+                lines);
     }
 
     private static StoredSeal seal(ResultSet rs) throws SQLException {
         long previous = rs.getLong("previous_number");
         Long previousNumber = rs.wasNull() ? null : previous;
         String ids = rs.getString("entry_ids");
-        List<UUID> entryIds = ids == null || ids.isEmpty() ? List.of()
+        List<UUID> entryIds = ids == null || ids.isEmpty()
+                ? List.of()
                 : java.util.Arrays.stream(ids.split(",")).map(UUID::fromString).toList();
-        return new StoredSeal(rs.getObject("organization_id", UUID.class), rs.getLong("number"), previousNumber,
-                rs.getBytes("previous_sha256"), rs.getInt("format_version"), instant(rs, "sealed_at"),
-                rs.getObject("sealed_by", UUID.class), rs.getInt("entry_count"), rs.getInt("line_count"),
-                rs.getObject("first_entry_id", UUID.class), rs.getObject("last_entry_id", UUID.class), entryIds,
-                rs.getBytes("entry_digests"), rs.getBytes("entries_sha256"), rs.getBytes("chain_sha256"));
+        return new StoredSeal(
+                rs.getObject("organization_id", UUID.class),
+                rs.getLong("number"),
+                previousNumber,
+                rs.getBytes("previous_sha256"),
+                rs.getInt("format_version"),
+                instant(rs, "sealed_at"),
+                rs.getObject("sealed_by", UUID.class),
+                rs.getInt("entry_count"),
+                rs.getInt("line_count"),
+                rs.getObject("first_entry_id", UUID.class),
+                rs.getObject("last_entry_id", UUID.class),
+                entryIds,
+                rs.getBytes("entry_digests"),
+                rs.getBytes("entries_sha256"),
+                rs.getBytes("chain_sha256"));
     }
 
     private static OffsetDateTime timestamp(Instant instant) {

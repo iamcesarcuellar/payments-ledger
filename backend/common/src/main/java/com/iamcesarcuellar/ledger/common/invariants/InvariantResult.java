@@ -8,8 +8,16 @@ import java.util.Map;
  * The last result of one rule in one organization, as kept: what it found, when, and what asked for the evaluation
  * ({@code job}, {@code request} or {@code command}).
  */
-public record InvariantResult(Invariant invariant, InvariantStatus status, Map<String, Long> figures, List<String> examples,
-        String reason, String note, Instant checkedSince, Instant evaluatedAt, String trigger) {
+public record InvariantResult(
+        Invariant invariant,
+        InvariantStatus status,
+        Map<String, Long> figures,
+        List<String> examples,
+        String reason,
+        String note,
+        Instant checkedSince,
+        Instant evaluatedAt,
+        String trigger) {
 
     public InvariantResult {
         // In the order of their names: Map.copyOf would iterate in an order that changes from one start to the next.
@@ -22,7 +30,15 @@ public record InvariantResult(Invariant invariant, InvariantStatus status, Map<S
     }
 
     static InvariantResult of(Invariant invariant, Outcome outcome, Instant evaluatedAt, String trigger) {
-        return new InvariantResult(invariant, outcome.status(), outcome.figures(), outcome.examples(), outcome.reason(),
-                outcome.note(), outcome.checkedSince(), evaluatedAt, trigger);
+        return new InvariantResult(
+                invariant,
+                outcome.status(),
+                outcome.figures(),
+                outcome.examples(),
+                outcome.reason(),
+                outcome.note(),
+                outcome.checkedSince(),
+                evaluatedAt,
+                trigger);
     }
 }

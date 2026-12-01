@@ -55,7 +55,8 @@ class RelayLaneStopTest {
         private final Map<UUID, AtomicInteger> sends;
         private final ScheduledExecutorService later;
 
-        RefusingPublisher(UUID refused, boolean atOnce, Map<UUID, AtomicInteger> sends, ScheduledExecutorService later) {
+        RefusingPublisher(
+                UUID refused, boolean atOnce, Map<UUID, AtomicInteger> sends, ScheduledExecutorService later) {
             super(true, null, new ByteArraySerializer(), new ByteArraySerializer());
             this.refused = refused;
             this.atOnce = atOnce;
@@ -65,7 +66,8 @@ class RelayLaneStopTest {
 
         @Override
         public synchronized Future<RecordMetadata> send(ProducerRecord<byte[], byte[]> record, Callback callback) {
-            UUID event = UUID.fromString(new String(record.headers().lastHeader("event-id").value(), StandardCharsets.UTF_8));
+            UUID event = UUID.fromString(
+                    new String(record.headers().lastHeader("event-id").value(), StandardCharsets.UTF_8));
             sends.computeIfAbsent(event, id -> new AtomicInteger()).incrementAndGet();
             if (event.equals(refused)) {
                 RecordTooLargeException tooLarge = new RecordTooLargeException("The tests' publisher never takes it");
@@ -76,8 +78,13 @@ class RelayLaneStopTest {
                 later.schedule(() -> answer.completeExceptionally(tooLarge), 20, TimeUnit.MILLISECONDS);
                 return answer;
             }
-            return CompletableFuture.completedFuture(new RecordMetadata(new TopicPartition(record.topic(), 0), 0, 0,
-                    System.currentTimeMillis(), record.key().length, record.value().length));
+            return CompletableFuture.completedFuture(new RecordMetadata(
+                    new TopicPartition(record.topic(), 0),
+                    0,
+                    0,
+                    System.currentTimeMillis(),
+                    record.key().length,
+                    record.value().length));
         }
     }
 
@@ -92,46 +99,85 @@ class RelayLaneStopTest {
         TestEvents.publish();
         JdbcClient jdbc = TestApplication.jdbc();
         for (int index = 0; index < 4; index++) {
-            api.post("/api/v1/entries", TestOrg.entryBody("Toward a refused event", bank, wallet.accountId(), 100 + index),
-                    Keys.fresh()).expect(201);
+            api.post(
+                            "/api/v1/entries",
+                            TestOrg.entryBody("Toward a refused event", bank, wallet.accountId(), 100 + index),
+                            Keys.fresh())
+                    .expect(201);
         }
         List<Map<String, Object>> lane = jdbc.sql("""
                         SELECT event_id, position, lane FROM common.outbox
                         WHERE organization_id = :org AND event_key = :key AND published_at IS NULL ORDER BY position""")
-                .param("org", organization.id).param("key", wallet.accountId()).query().listOfRows();
-        assertThat(lane).as("the wallet's movements, one per entry, all in one lane").hasSize(4);
+                .param("org", organization.id)
+                .param("key", wallet.accountId())
+                .query()
+                .listOfRows();
+        assertThat(lane)
+                .as("the wallet's movements, one per entry, all in one lane")
+                .hasSize(4);
         UUID refused = (UUID) lane.get(1).get("event_id");
         int number = ((Number) lane.get(1).get("lane")).intValue();
         Map<UUID, AtomicInteger> sends = new ConcurrentHashMap<>();
         ScheduledExecutorService later = Executors.newScheduledThreadPool(1);
-        RelaySettings settings = new RelaySettings("unused:9092", 1, 25, Duration.ofMillis(20), Duration.ofSeconds(5),
-                Duration.ofSeconds(1), Duration.ofSeconds(60), Duration.ofSeconds(1), Duration.ofSeconds(5), (short) 1, 1);
-        OutboxRelay relay = new OutboxRelay(TestApplication.bean(OutboxStore.class), settings,
-                () -> new RefusingPublisher(refused, "at once".equals(when), sends, later), topics -> { },
-                TestApplication.bean(PlatformTransactionManager.class), jdbc,
+        RelaySettings settings = new RelaySettings(
+                "unused:9092",
+                1,
+                25,
+                Duration.ofMillis(20),
+                Duration.ofSeconds(5),
+                Duration.ofSeconds(1),
+                Duration.ofSeconds(60),
+                Duration.ofSeconds(1),
+                Duration.ofSeconds(5),
+                (short) 1,
+                1);
+        OutboxRelay relay = new OutboxRelay(
+                TestApplication.bean(OutboxStore.class),
+                settings,
+                () -> new RefusingPublisher(refused, "at once".equals(when), sends, later),
+                topics -> {},
+                TestApplication.bean(PlatformTransactionManager.class),
+                jdbc,
                 TestApplication.context().getBeanProvider(Tracer.class),
-                TestApplication.context().getBeanProvider(Propagator.class), new SimpleMeterRegistry(), Clock.systemUTC());
+                TestApplication.context().getBeanProvider(Propagator.class),
+                new SimpleMeterRegistry(),
+                Clock.systemUTC());
         relay.start();
         try {
-            Await.until("the lane stopped", Duration.ofSeconds(30), () -> jdbc.sql("""
+            Await.until(
+                    "the lane stopped",
+                    Duration.ofSeconds(30),
+                    () -> jdbc.sql("""
                             SELECT stopped_at IS NOT NULL FROM common.outbox_lanes WHERE lane = :lane""")
-                    .param("lane", number).query(Boolean.class).single());
-            Map<String, Object> stop = jdbc.sql("""
-                            SELECT stopped_by_event, stopped_reason FROM common.outbox_lanes WHERE lane = :lane""")
-                    .param("lane", number).query().singleRow();
+                            .param("lane", number)
+                            .query(Boolean.class)
+                            .single());
+            Map<String, Object> stop =
+                    jdbc.sql("""
+                            SELECT stopped_by_event, stopped_reason FROM common.outbox_lanes WHERE lane = :lane""").param("lane", number).query().singleRow();
             assertThat(stop.get("stopped_by_event")).isEqualTo(refused);
             assertThat((String) stop.get("stopped_reason")).startsWith("RecordTooLargeException");
             Map<UUID, Integer> sentWhenStopped = snapshot(sends);
             // Events of another lane go on while this one stays stopped.
             UUID elsewhere = laneOtherThan(api, organization, other, bank, number);
-            Await.until("an event of another lane published", Duration.ofSeconds(30), () -> jdbc.sql("""
+            Await.until(
+                    "an event of another lane published",
+                    Duration.ofSeconds(30),
+                    () -> jdbc.sql("""
                             SELECT published_at IS NOT NULL FROM common.outbox WHERE event_id = :event""")
-                    .param("event", elsewhere).query(Boolean.class).single());
-            assertThat(published(jdbc, lane.get(0))).as("the event before the refused one").isTrue();
+                            .param("event", elsewhere)
+                            .query(Boolean.class)
+                            .single());
+            assertThat(published(jdbc, lane.get(0)))
+                    .as("the event before the refused one")
+                    .isTrue();
             for (Map<String, Object> event : lane.subList(1, 4)) {
-                assertThat(published(jdbc, event)).as("the refused event and those after it").isFalse();
+                assertThat(published(jdbc, event))
+                        .as("the refused event and those after it")
+                        .isFalse();
                 UUID id = (UUID) event.get("event_id");
-                assertThat(sends.getOrDefault(id, new AtomicInteger()).get()).as("not sent again once the lane stopped")
+                assertThat(sends.getOrDefault(id, new AtomicInteger()).get())
+                        .as("not sent again once the lane stopped")
                         .isEqualTo(sentWhenStopped.getOrDefault(id, 0));
             }
         } finally {
@@ -150,13 +196,19 @@ class RelayLaneStopTest {
         JdbcClient jdbc = TestApplication.jdbc();
         TestOrg.Wallet wallet = other;
         for (int attempt = 0; attempt < 32; attempt++) {
-            api.post("/api/v1/entries", TestOrg.entryBody("In another lane", bank, wallet.accountId(), 50 + attempt),
-                    Keys.fresh()).expect(201);
+            api.post(
+                            "/api/v1/entries",
+                            TestOrg.entryBody("In another lane", bank, wallet.accountId(), 50 + attempt),
+                            Keys.fresh())
+                    .expect(201);
             List<UUID> found = jdbc.sql("""
                             SELECT event_id FROM common.outbox WHERE organization_id = :org AND event_key = :key
                             AND lane <> :lane ORDER BY position DESC LIMIT 1""")
-                    .param("org", organization.id).param("key", wallet.accountId()).param("lane", stopped)
-                    .query(UUID.class).list();
+                    .param("org", organization.id)
+                    .param("key", wallet.accountId())
+                    .param("lane", stopped)
+                    .query(UUID.class)
+                    .list();
             if (!found.isEmpty()) {
                 return found.getFirst();
             }
@@ -167,7 +219,9 @@ class RelayLaneStopTest {
 
     private static boolean published(JdbcClient jdbc, Map<String, Object> event) {
         return jdbc.sql("SELECT published_at IS NOT NULL FROM common.outbox WHERE event_id = :event")
-                .param("event", event.get("event_id")).query(Boolean.class).single();
+                .param("event", event.get("event_id"))
+                .query(Boolean.class)
+                .single();
     }
 
     private static Map<UUID, Integer> snapshot(Map<UUID, AtomicInteger> sends) {

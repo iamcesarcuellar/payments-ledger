@@ -49,15 +49,21 @@ public class EntryRepository {
     }
 
     /** A line about to be written, with its number in the entry. */
-    record NumberedLine(int number, NewLine line) {
-    }
+    record NumberedLine(int number, NewLine line) {}
 
     /** An entry's row, without its lines, and the seal that holds it (null while it waits for one). */
-    private record Header(Entry entry, int lineCount, Long sealNumber) {
-    }
+    private record Header(Entry entry, int lineCount, Long sealNumber) {}
 
-    void insertEntry(UUID entryId, UUID organizationId, EntryKind kind, String description, int lineCount,
-            Instant recordedAt, UUID recordedBy, Origin origin, UUID reverses) {
+    void insertEntry(
+            UUID entryId,
+            UUID organizationId,
+            EntryKind kind,
+            String description,
+            int lineCount,
+            Instant recordedAt,
+            UUID recordedBy,
+            Origin origin,
+            UUID reverses) {
         jdbc.sql("""
                         INSERT INTO ledger.entries (id, organization_id, kind, description, line_count, recorded_at,
                             recorded_by, origin_type, origin_id, reverses_entry_id)
@@ -77,19 +83,22 @@ public class EntryRepository {
     }
 
     void insertLines(UUID entryId, UUID organizationId, int lineCount, List<NumberedLine> lines) {
-        batches.batchUpdate("""
+        batches.batchUpdate(
+                """
                         INSERT INTO ledger.entry_lines (entry_id, line_no, organization_id, line_count, account_id, currency,
                             side, amount)
                         VALUES (:entryId, :number, :organizationId, :lineCount, :accountId, :currency, :side, :amount)""",
-                lines.stream().map(numbered -> new MapSqlParameterSource()
-                        .addValue("entryId", entryId)
-                        .addValue("number", numbered.number())
-                        .addValue("organizationId", organizationId)
-                        .addValue("lineCount", lineCount)
-                        .addValue("accountId", numbered.line().accountId())
-                        .addValue("currency", numbered.line().currency())
-                        .addValue("side", numbered.line().side().code())
-                        .addValue("amount", numbered.line().amount())).toArray(MapSqlParameterSource[]::new));
+                lines.stream()
+                        .map(numbered -> new MapSqlParameterSource()
+                                .addValue("entryId", entryId)
+                                .addValue("number", numbered.number())
+                                .addValue("organizationId", organizationId)
+                                .addValue("lineCount", lineCount)
+                                .addValue("accountId", numbered.line().accountId())
+                                .addValue("currency", numbered.line().currency())
+                                .addValue("side", numbered.line().side().code())
+                                .addValue("amount", numbered.line().amount()))
+                        .toArray(MapSqlParameterSource[]::new));
     }
 
     /** Deltas of the lines whose balance is not updated in place, for the folding job (ADR 22). */
@@ -97,16 +106,19 @@ public class EntryRepository {
         if (lines.isEmpty()) {
             return;
         }
-        batches.batchUpdate("""
+        batches.batchUpdate(
+                """
                         INSERT INTO ledger.balance_deltas (entry_id, line_no, account_id, side, amount, created_at)
                         VALUES (:entryId, :number, :accountId, :side, :amount, :now)""",
-                lines.stream().map(numbered -> new MapSqlParameterSource()
-                        .addValue("entryId", entryId)
-                        .addValue("number", numbered.number())
-                        .addValue("accountId", numbered.line().accountId())
-                        .addValue("side", numbered.line().side().code())
-                        .addValue("amount", numbered.line().amount())
-                        .addValue("now", LedgerSql.timestamp(now))).toArray(MapSqlParameterSource[]::new));
+                lines.stream()
+                        .map(numbered -> new MapSqlParameterSource()
+                                .addValue("entryId", entryId)
+                                .addValue("number", numbered.number())
+                                .addValue("accountId", numbered.line().accountId())
+                                .addValue("side", numbered.line().side().code())
+                                .addValue("amount", numbered.line().amount())
+                                .addValue("now", LedgerSql.timestamp(now)))
+                        .toArray(MapSqlParameterSource[]::new));
     }
 
     Optional<Entry> find(UUID organizationId, UUID entryId) {
@@ -116,8 +128,16 @@ public class EntryRepository {
                 .query((rs, row) -> header(rs))
                 .optional()
                 .map(Header::entry)
-                .map(found -> new Entry(found.id(), found.organizationId(), found.kind(), found.description(),
-                        found.recordedAt(), found.recordedBy(), found.origin(), found.reverses(), found.reversedBy(),
+                .map(found -> new Entry(
+                        found.id(),
+                        found.organizationId(),
+                        found.kind(),
+                        found.description(),
+                        found.recordedAt(),
+                        found.recordedBy(),
+                        found.origin(),
+                        found.reverses(),
+                        found.reversedBy(),
                         lines(found.id())));
     }
 
@@ -142,19 +162,35 @@ public class EntryRepository {
         Map<String, Object> params = new HashMap<>();
         params.put("organizationId", organizationId);
         for (int i = 0; i < origins.size(); i++) {
-            sql.append(i == 0 ? "" : " OR ").append("(e.origin_type = :type").append(i).append(" AND e.origin_id = :id")
-                    .append(i).append(')');
+            sql.append(i == 0 ? "" : " OR ")
+                    .append("(e.origin_type = :type")
+                    .append(i)
+                    .append(" AND e.origin_id = :id")
+                    .append(i)
+                    .append(')');
             params.put("type" + i, origins.get(i).type());
             params.put("id" + i, origins.get(i).id());
         }
         sql.append(") ORDER BY e.id");
-        List<Header> headers = jdbc.sql(sql.toString()).params(params).query((rs, row) -> header(rs)).list();
+        List<Header> headers = jdbc.sql(sql.toString())
+                .params(params)
+                .query((rs, row) -> header(rs))
+                .list();
         List<Entry> found = new ArrayList<>(headers.size());
         for (Header header : headers) {
             Entry entry = header.entry();
             seals.put(entry.id(), header.sealNumber());
-            found.add(new Entry(entry.id(), entry.organizationId(), entry.kind(), entry.description(), entry.recordedAt(),
-                    entry.recordedBy(), entry.origin(), entry.reverses(), entry.reversedBy(), lines(entry.id())));
+            found.add(new Entry(
+                    entry.id(),
+                    entry.organizationId(),
+                    entry.kind(),
+                    entry.description(),
+                    entry.recordedAt(),
+                    entry.recordedBy(),
+                    entry.origin(),
+                    entry.reverses(),
+                    entry.reversedBy(),
+                    lines(entry.id())));
         }
         return found;
     }
@@ -164,8 +200,12 @@ public class EntryRepository {
                         SELECT line_no, account_id, side, amount, currency FROM ledger.entry_lines
                         WHERE entry_id = :entryId ORDER BY line_no""")
                 .param("entryId", entryId)
-                .query((rs, row) -> new Line(rs.getInt("line_no"), rs.getObject("account_id", UUID.class),
-                        Side.fromCode(rs.getString("side")), rs.getLong("amount"), rs.getString("currency")))
+                .query((rs, row) -> new Line(
+                        rs.getInt("line_no"),
+                        rs.getObject("account_id", UUID.class),
+                        Side.fromCode(rs.getString("side")),
+                        rs.getLong("amount"),
+                        rs.getString("currency")))
                 .list();
     }
 
@@ -206,8 +246,9 @@ public class EntryRepository {
             switch (filter.recordedByKind()) {
                 case SYSTEM -> sql.append(" AND e.recorded_by = '00000000-0000-0000-0000-000000000000'");
                 case TOKEN -> sql.append(" AND uuid_extract_version(e.recorded_by) = 8");
-                case PERSON -> sql.append(" AND e.recorded_by <> '00000000-0000-0000-0000-000000000000'"
-                        + " AND uuid_extract_version(e.recorded_by) <> 8");
+                case PERSON ->
+                    sql.append(" AND e.recorded_by <> '00000000-0000-0000-0000-000000000000'"
+                            + " AND uuid_extract_version(e.recorded_by) <> 8");
             }
         }
         if (filter.recordedBy() != null) {
@@ -220,14 +261,27 @@ public class EntryRepository {
         }
         sql.append(" ORDER BY e.id DESC LIMIT :limit");
         params.put("limit", limit);
-        List<Header> headers = jdbc.sql(sql.toString()).params(params).query((rs, row) -> header(rs)).list();
-        Map<UUID, List<CurrencyAmount>> totals = totals(headers.stream().map(header -> header.entry().id()).toList());
+        List<Header> headers = jdbc.sql(sql.toString())
+                .params(params)
+                .query((rs, row) -> header(rs))
+                .list();
+        Map<UUID, List<CurrencyAmount>> totals =
+                totals(headers.stream().map(header -> header.entry().id()).toList());
         List<EntrySummary> page = new ArrayList<>(headers.size());
         for (Header header : headers) {
             Entry entry = header.entry();
-            page.add(new EntrySummary(entry.id(), entry.kind(), entry.description(), entry.recordedAt(),
-                    entry.recordedBy(), entry.origin(), entry.reverses(), entry.reversedBy(), header.lineCount(),
-                    totals.getOrDefault(entry.id(), List.of()), header.sealNumber()));
+            page.add(new EntrySummary(
+                    entry.id(),
+                    entry.kind(),
+                    entry.description(),
+                    entry.recordedAt(),
+                    entry.recordedBy(),
+                    entry.origin(),
+                    entry.reverses(),
+                    entry.reversedBy(),
+                    header.lineCount(),
+                    totals.getOrDefault(entry.id(), List.of()),
+                    header.sealNumber()));
         }
         return page;
     }
@@ -241,10 +295,8 @@ public class EntryRepository {
         jdbc.sql("""
                         SELECT entry_id, currency, sum(amount) AS amount FROM ledger.entry_lines
                         WHERE entry_id IN (:ids) AND side = 'debit'
-                        GROUP BY entry_id, currency ORDER BY entry_id, currency""")
-                .param("ids", entryIds)
-                .query((RowCallbackHandler) rs -> totals
-                        .computeIfAbsent(rs.getObject("entry_id", UUID.class), id -> new ArrayList<>())
+                        GROUP BY entry_id, currency ORDER BY entry_id, currency""").param("ids", entryIds).query((RowCallbackHandler)
+                rs -> totals.computeIfAbsent(rs.getObject("entry_id", UUID.class), id -> new ArrayList<>())
                         .add(new CurrencyAmount(rs.getString("currency"), rs.getLong("amount"))));
         return totals;
     }

@@ -30,9 +30,12 @@ class ScenarioRowsTest {
         Scenario scenario = Fixture.load();
         List<String> empty = new ArrayList<>();
         StringBuilder rows = new StringBuilder("The scenario's organization: " + scenario.org.id + "\n");
-        scenario.ids.forEach((name, id) -> rows.append("  ${").append(name).append("} = ").append(id).append('\n'));
-        scenario.values.forEach((name, value) -> rows.append("  ${").append(name).append("} = ").append(value).append('\n'));
-        try (Connection connection = TestDatabase.connect(); Statement statement = connection.createStatement()) {
+        scenario.ids.forEach((name, id) ->
+                rows.append("  ${").append(name).append("} = ").append(id).append('\n'));
+        scenario.values.forEach((name, value) ->
+                rows.append("  ${").append(name).append("} = ").append(value).append('\n'));
+        try (Connection connection = TestDatabase.connect();
+                Statement statement = connection.createStatement()) {
             for (Catalog.Table table : Catalog.tables(connection)) {
                 boolean scoped = hasColumn(connection, table, "organization_id");
                 String order = scoped ? " ORDER BY (organization_id = '" + scenario.org.id + "') DESC" : "";
@@ -48,7 +51,11 @@ class ScenarioRowsTest {
                             if (value != null && value.length() > 90) {
                                 value = value.substring(0, 90) + "...";
                             }
-                            line.append(' ').append(meta.getColumnName(column)).append('=').append(value).append(';');
+                            line.append(' ')
+                                    .append(meta.getColumnName(column))
+                                    .append('=')
+                                    .append(value)
+                                    .append(';');
                         }
                         rows.append(line).append('\n');
                     }
@@ -58,16 +65,17 @@ class ScenarioRowsTest {
                 }
             }
         }
-        Path target = Path.of(System.getProperty("ledger.tests.summary", "target/test-summary.txt")).getParent()
+        Path target = Path.of(System.getProperty("ledger.tests.summary", "target/test-summary.txt"))
+                .getParent()
                 .resolve("scenario-rows.txt");
         Files.writeString(target, rows.toString(), StandardCharsets.UTF_8);
         assertThat(empty).as("tables the scenario and the fixture leave empty").isEmpty();
     }
 
     private static boolean hasColumn(Connection connection, Catalog.Table table, String column) throws SQLException {
-        try (Statement statement = connection.createStatement(); ResultSet row = statement.executeQuery("""
-                SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = '%s'::regclass AND attname = '%s')"""
-                .formatted(table.id(), column))) {
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = '%s'::regclass AND attname = '%s')""".formatted(table.id(), column))) {
             row.next();
             return row.getBoolean(1);
         }

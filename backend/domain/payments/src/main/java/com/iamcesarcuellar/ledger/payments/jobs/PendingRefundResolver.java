@@ -39,9 +39,16 @@ class PendingRefundResolver {
     private final Clock clock;
     private final int batchSize;
 
-    PendingRefundResolver(RefundRepository refunds, PaymentRepository payments, PaymentRefundService service,
-            InstantPaymentRail rail, PaymentsMetrics metrics, PaymentsProperties properties, ObservationRegistry observations,
-            Clock clock, @Value("${ledger.payments.jobs.batch-size:100}") int batchSize) {
+    PendingRefundResolver(
+            RefundRepository refunds,
+            PaymentRepository payments,
+            PaymentRefundService service,
+            InstantPaymentRail rail,
+            PaymentsMetrics metrics,
+            PaymentsProperties properties,
+            ObservationRegistry observations,
+            Clock clock,
+            @Value("${ledger.payments.jobs.batch-size:100}") int batchSize) {
         this.refunds = refunds;
         this.payments = payments;
         this.service = service;
@@ -53,14 +60,17 @@ class PendingRefundResolver {
         this.batchSize = batchSize;
     }
 
-    @Scheduled(initialDelayString = "${ledger.payments.jobs.initial-delay:PT10S}",
+    @Scheduled(
+            initialDelayString = "${ledger.payments.jobs.initial-delay:PT10S}",
             fixedDelayString = "${ledger.payments.jobs.interval:PT5S}")
     void resolvePending() {
         Observation.createNotStarted("ledger.payments.resolve.refunds", observations)
                 .contextualName("resolve pending refunds")
                 .observe(() -> {
-                    for (PaymentRefund pending : refunds.pending(clock.instant().minus(properties.returnWait()), batchSize)) {
-                        IncomingPayment payment = payments.find(pending.organizationId(), pending.paymentId()).orElseThrow();
+                    for (PaymentRefund pending :
+                            refunds.pending(clock.instant().minus(properties.returnWait()), batchSize)) {
+                        IncomingPayment payment = payments.find(pending.organizationId(), pending.paymentId())
+                                .orElseThrow();
                         PreparedRefund prepared = service.prepared(payment, pending);
                         RailAnswer answer = rail.returnStatus(prepared.participantId(), pending.railMessageId());
                         metrics.statusQueried("refund", answer.outcome().name().toLowerCase(Locale.ROOT));
@@ -73,7 +83,10 @@ class PendingRefundResolver {
                         try {
                             service.resolve(pending.organizationId(), pending.id(), answer);
                         } catch (ApiProblem | IllegalStateException refused) {
-                            log.warn("The rail's answer about refund {} was not applied: {}", pending.id(), refused.getMessage());
+                            log.warn(
+                                    "The rail's answer about refund {} was not applied: {}",
+                                    pending.id(),
+                                    refused.getMessage());
                         }
                     }
                 });

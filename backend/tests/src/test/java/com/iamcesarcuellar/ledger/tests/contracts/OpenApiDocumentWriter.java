@@ -22,7 +22,8 @@ import tools.jackson.databind.node.ObjectNode;
 @Tag("openapi")
 class OpenApiDocumentWriter {
 
-    private static final JsonMapper PRETTY = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
+    private static final JsonMapper PRETTY =
+            JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
     @Test
     void writeTheDocumentTheApiServes() throws IOException {

@@ -29,8 +29,12 @@ public class JobStatusMonitor {
     private final TransactionTemplate writes;
     private final Clock clock;
 
-    public JobStatusMonitor(List<MonitoredJob> jobs, JobRuns runs, JobStatusStore store,
-            PlatformTransactionManager transactions, Clock clock) {
+    public JobStatusMonitor(
+            List<MonitoredJob> jobs,
+            JobRuns runs,
+            JobStatusStore store,
+            PlatformTransactionManager transactions,
+            Clock clock) {
         this.jobs = List.copyOf(jobs);
         this.runs = runs;
         this.store = store;
@@ -42,7 +46,8 @@ public class JobStatusMonitor {
         this.clock = clock;
     }
 
-    @Scheduled(initialDelayString = "${ledger.health.jobs.monitor.initial-delay:PT5S}",
+    @Scheduled(
+            initialDelayString = "${ledger.health.jobs.monitor.initial-delay:PT5S}",
             fixedDelayString = "${ledger.health.jobs.monitor.interval:PT5S}")
     public void measure() {
         for (MonitoredJob job : jobs) {
@@ -50,10 +55,16 @@ public class JobStatusMonitor {
             try {
                 MonitoredJob.Pending pending = reads.execute(status -> job.pending(now));
                 JobRuns.Runs last = runs.of(job.name()).orElse(new JobRuns.Runs(null, null, null));
-                JobStatus measured = new JobStatus(job.name(), job.enabled(), last.lastSucceededAt(), last.lastFailedAt(),
-                        last.lastFailure(), pending == null ? 0 : pending.count(),
+                JobStatus measured = new JobStatus(
+                        job.name(),
+                        job.enabled(),
+                        last.lastSucceededAt(),
+                        last.lastFailedAt(),
+                        last.lastFailure(),
+                        pending == null ? 0 : pending.count(),
                         pending == null || pending.count() == 0 ? null : pending.oldestAt(),
-                        pending == null ? Map.of() : pending.details(), now);
+                        pending == null ? Map.of() : pending.details(),
+                        now);
                 writes.executeWithoutResult(status -> store.record(measured));
             } catch (RuntimeException failed) {
                 log.warn("The background job {} could not be measured: {}", job.name(), failed.toString());

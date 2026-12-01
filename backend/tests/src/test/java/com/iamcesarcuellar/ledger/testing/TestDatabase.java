@@ -25,14 +25,14 @@ public final class TestDatabase {
 
     private static volatile boolean verified;
 
-    private TestDatabase() {
-    }
+    private TestDatabase() {}
 
     /** The JDBC address, with the tests' application name. */
     public static String url() {
         String base = setting("LEDGER_TEST_DATABASE_URL", "ledger.tests.database.url");
         if (base == null) {
-            throw new RefusedDatabase("No test database given: run the tests through make test (LEDGER_TEST_DATABASE_URL is unset)");
+            throw new RefusedDatabase(
+                    "No test database given: run the tests through make test (LEDGER_TEST_DATABASE_URL is unset)");
         }
         return base + (base.contains("?") ? "&" : "?") + "ApplicationName=" + APPLICATION_NAME;
     }
@@ -62,7 +62,8 @@ public final class TestDatabase {
             if (verified) {
                 return;
             }
-            try (Connection connection = open(); Statement statement = connection.createStatement();
+            try (Connection connection = open();
+                    Statement statement = connection.createStatement();
                     ResultSet row = statement.executeQuery("SELECT current_database(), "
                             + "current_setting('ledger.environment', true), current_setting('application_name')")) {
                 row.next();
@@ -72,7 +73,8 @@ public final class TestDatabase {
                 if (!NAME.equals(database) || !"test".equals(environment) || !APPLICATION_NAME.equals(application)) {
                     throw new RefusedDatabase("The tests refuse to run: the database they reached is " + database
                             + " (ledger.environment " + (environment == null ? "unset" : environment) + ", application "
-                            + application + "), not the test database " + NAME + " marked as test. Nothing was written.");
+                            + application + "), not the test database " + NAME
+                            + " marked as test. Nothing was written.");
                 }
             } catch (SQLException unreachable) {
                 throw new RefusedDatabase("The tests refuse to run: the test database cannot be reached ("

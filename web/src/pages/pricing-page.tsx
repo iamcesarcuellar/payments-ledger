@@ -93,7 +93,15 @@ function PricingDetail({ organization }: { organization: Organization }) {
 }
 
 /** The organization's fee: the tariff in force, a new tariff or its removal for those who may, and its versions. */
-function FeeCard({ organization, fee, canManage }: { organization: Organization; fee: History<FeeTariff>; canManage: boolean }) {
+function FeeCard({
+  organization,
+  fee,
+  canManage,
+}: {
+  organization: Organization
+  fee: History<FeeTariff>
+  canManage: boolean
+}) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const refresh = useRefreshPricing(organization.id)
@@ -105,7 +113,12 @@ function FeeCard({ organization, fee, canManage }: { organization: Organization;
   const remove = useMutation({
     mutationFn: () => {
       const body = { enabled: false }
-      return api<FeeTariff>('/pricing/fee', { method: 'POST', organizationId: organization.id, idempotencyKey: keyFor(body), body })
+      return api<FeeTariff>('/pricing/fee', {
+        method: 'POST',
+        organizationId: organization.id,
+        idempotencyKey: keyFor(body),
+        body,
+      })
     },
     onSuccess: async () => {
       renew()
@@ -157,7 +170,9 @@ function FeeCard({ organization, fee, canManage }: { organization: Organization;
           organizationId={organization.id}
           versions={fee.versions}
           currentId={current?.id ?? null}
-          value={(version) => <TariffValue organizationId={organization.id} tariff={version} none={t('pricing.fee.removed')} />}
+          value={(version) => (
+            <TariffValue organizationId={organization.id} tariff={version} none={t('pricing.fee.removed')} />
+          )}
         />
       </CardBody>
     </Card>
@@ -165,7 +180,15 @@ function FeeCard({ organization, fee, canManage }: { organization: Organization;
 }
 
 /** The VAT rate charged on the fee, which may be zero. */
-function VatCard({ organization, vat, canManage }: { organization: Organization; vat: History<VatRate>; canManage: boolean }) {
+function VatCard({
+  organization,
+  vat,
+  canManage,
+}: {
+  organization: Organization
+  vat: History<VatRate>
+  canManage: boolean
+}) {
   const { t, i18n } = useTranslation()
   const [editing, setEditing] = useState(false)
   const current = vat.current
@@ -175,7 +198,11 @@ function VatCard({ organization, vat, canManage }: { organization: Organization;
       <CardHeader title={t('pricing.vat.title')} description={t('pricing.vat.hint')} />
       <CardBody className="flex flex-col gap-5">
         <InForce since={current?.effectiveFrom ?? null}>
-          {current === null ? t('pricing.vat.none') : <span className="tabular-nums">{formatRate(t, i18n.language, current.rate)}</span>}
+          {current === null ? (
+            t('pricing.vat.none')
+          ) : (
+            <span className="tabular-nums">{formatRate(t, i18n.language, current.rate)}</span>
+          )}
         </InForce>
         {canManage && !editing && (
           <div>
@@ -185,19 +212,31 @@ function VatCard({ organization, vat, canManage }: { organization: Organization;
             </Button>
           </div>
         )}
-        {canManage && editing && <VatForm organization={organization} initial={current} onClose={() => setEditing(false)} />}
+        {canManage && editing && (
+          <VatForm organization={organization} initial={current} onClose={() => setEditing(false)} />
+        )}
         <VersionHistory
           organizationId={organization.id}
           versions={vat.versions}
           currentId={current?.id ?? null}
-          value={(version) => <span className="whitespace-nowrap tabular-nums">{formatRate(t, i18n.language, version.rate)}</span>}
+          value={(version) => (
+            <span className="whitespace-nowrap tabular-nums">{formatRate(t, i18n.language, version.rate)}</span>
+          )}
         />
       </CardBody>
     </Card>
   )
 }
 
-function VatForm({ organization, initial, onClose }: { organization: Organization; initial: VatRate | null; onClose: () => void }) {
+function VatForm({
+  organization,
+  initial,
+  onClose,
+}: {
+  organization: Organization
+  initial: VatRate | null
+  onClose: () => void
+}) {
   const { t } = useTranslation()
   const refresh = useRefreshPricing(organization.id)
   const { keyFor, renew } = useIdempotencyKey()
@@ -207,7 +246,12 @@ function VatForm({ organization, initial, onClose }: { organization: Organizatio
 
   const save = useMutation({
     mutationFn: (body: { rate: number }) =>
-      api<VatRate>('/pricing/vat', { method: 'POST', body, organizationId: organization.id, idempotencyKey: keyFor(body) }),
+      api<VatRate>('/pricing/vat', {
+        method: 'POST',
+        body,
+        organizationId: organization.id,
+        idempotencyKey: keyFor(body),
+      }),
     onSuccess: async () => {
       renew()
       await refresh()
@@ -239,7 +283,12 @@ function VatForm({ organization, initial, onClose }: { organization: Organizatio
         </Field>
       </div>
       {save.isError && <ErrorState of={save} />}
-      <FormActions ready={parsed !== null} pending={save.isPending} submitLabel={t('pricing.vat.submit')} onCancel={onClose} />
+      <FormActions
+        ready={parsed !== null}
+        pending={save.isPending}
+        submitLabel={t('pricing.vat.submit')}
+        onCancel={onClose}
+      />
     </VersionForm>
   )
 }
@@ -283,11 +332,21 @@ function WithholdingsCard({
             <DataTable label={t('pricing.withholdings.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('pricing.withholdings.columns.tax')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('pricing.withholdings.columns.name')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('pricing.withholdings.columns.rate')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('pricing.withholdings.columns.status')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('pricing.withholdings.columns.since')}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('pricing.withholdings.columns.tax')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('pricing.withholdings.columns.name')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('pricing.withholdings.columns.rate')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('pricing.withholdings.columns.status')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('pricing.withholdings.columns.since')}
+                  </th>
                   <th scope="col" className="py-2 font-medium">
                     <span className="sr-only">{t('pricing.withholdings.columns.details')}</span>
                   </th>
@@ -295,7 +354,13 @@ function WithholdingsCard({
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {rules.map((rule) => (
-                  <RuleRows key={rule.id} organization={organization} rule={rule} agentReady={agentReady} canManage={canManage} />
+                  <RuleRows
+                    key={rule.id}
+                    organization={organization}
+                    rule={rule}
+                    agentReady={agentReady}
+                    canManage={canManage}
+                  />
                 ))}
               </tbody>
             </DataTable>
@@ -348,11 +413,15 @@ function RuleRows({
       <tr>
         <td className="py-2.5 pr-4 whitespace-nowrap">{t(`withholdingTaxes.${rule.tax}`)}</td>
         <td className="py-2.5 pr-4">{current.name}</td>
-        <td className="py-2.5 pr-4 text-right whitespace-nowrap tabular-nums">{formatRate(t, i18n.language, current.rate)}</td>
+        <td className="py-2.5 pr-4 text-right whitespace-nowrap tabular-nums">
+          {formatRate(t, i18n.language, current.rate)}
+        </td>
         <td className="py-2.5 pr-4">
           <RuleStatus enabled={current.enabled} />
         </td>
-        <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600"><DateTime value={current.effectiveFrom} date /></td>
+        <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600">
+          <DateTime value={current.effectiveFrom} date />
+        </td>
         <td className="py-2.5 text-right">
           <Button
             variant="ghost"
@@ -383,7 +452,9 @@ function RuleRows({
                   })
                 }
               />
-              {canManage && <RuleVersionForm key={current.id} organization={organization} rule={rule} agentReady={agentReady} />}
+              {canManage && (
+                <RuleVersionForm key={current.id} organization={organization} rule={rule} agentReady={agentReady} />
+              )}
             </div>
           </td>
         </tr>
@@ -393,7 +464,15 @@ function RuleRows({
 }
 
 /** A new version of a rule: its name, its rate and whether it is on. Its tax never changes. */
-function RuleVersionForm({ organization, rule, agentReady }: { organization: Organization; rule: WithholdingRule; agentReady: boolean }) {
+function RuleVersionForm({
+  organization,
+  rule,
+  agentReady,
+}: {
+  organization: Organization
+  rule: WithholdingRule
+  agentReady: boolean
+}) {
   const { t } = useTranslation()
   const refresh = useRefreshPricing(organization.id)
   const { keyFor, renew } = useIdempotencyKey()
@@ -430,10 +509,24 @@ function RuleVersionForm({ organization, rule, agentReady }: { organization: Org
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('pricing.withholdings.form.name')} htmlFor={`${prefix}-name`} hint={t('pricing.withholdings.form.nameHint')}>
-          <Input id={`${prefix}-name`} required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
+        <Field
+          label={t('pricing.withholdings.form.name')}
+          htmlFor={`${prefix}-name`}
+          hint={t('pricing.withholdings.form.nameHint')}
+        >
+          <Input
+            id={`${prefix}-name`}
+            required
+            maxLength={120}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
         </Field>
-        <Field label={t('pricing.withholdings.form.rate')} htmlFor={`${prefix}-rate`} hint={t('pricing.withholdings.form.rateHint')}>
+        <Field
+          label={t('pricing.withholdings.form.rate')}
+          htmlFor={`${prefix}-rate`}
+          hint={t('pricing.withholdings.form.rateHint')}
+        >
           <Input
             id={`${prefix}-rate`}
             inputMode="decimal"
@@ -461,7 +554,15 @@ function RuleVersionForm({ organization, rule, agentReady }: { organization: Org
 }
 
 /** A new rule, applied after the existing ones; it can be on from the start once the agent's details exist. */
-function NewRuleForm({ organization, agentReady, onClose }: { organization: Organization; agentReady: boolean; onClose: () => void }) {
+function NewRuleForm({
+  organization,
+  agentReady,
+  onClose,
+}: {
+  organization: Organization
+  agentReady: boolean
+  onClose: () => void
+}) {
   const { t } = useTranslation()
   const refresh = useRefreshPricing(organization.id)
   const { keyFor, renew } = useIdempotencyKey()
@@ -475,7 +576,12 @@ function NewRuleForm({ organization, agentReady, onClose }: { organization: Orga
 
   const create = useMutation({
     mutationFn: (body: { tax: WithholdingTax; name: string; rate: number; enabled: boolean }) =>
-      api<WithholdingRule>('/pricing/withholdings', { method: 'POST', body, organizationId: organization.id, idempotencyKey: keyFor(body) }),
+      api<WithholdingRule>('/pricing/withholdings', {
+        method: 'POST',
+        body,
+        organizationId: organization.id,
+        idempotencyKey: keyFor(body),
+      }),
     onSuccess: async () => {
       renew()
       await refresh()
@@ -488,11 +594,16 @@ function NewRuleForm({ organization, agentReady, onClose }: { organization: Orga
       title={t('pricing.withholdings.create.title')}
       hint={t('pricing.withholdings.create.hint')}
       onSubmit={() => {
-        if (ready && parsed !== null) create.mutate({ tax, name: name.trim(), rate: parsed, enabled: enabled && agentReady })
+        if (ready && parsed !== null)
+          create.mutate({ tax, name: name.trim(), rate: parsed, enabled: enabled && agentReady })
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('pricing.withholdings.form.tax')} htmlFor="newRuleTax" hint={t('pricing.withholdings.form.taxHint')}>
+        <Field
+          label={t('pricing.withholdings.form.tax')}
+          htmlFor="newRuleTax"
+          hint={t('pricing.withholdings.form.taxHint')}
+        >
           <Select id="newRuleTax" value={tax} onChange={(event) => setTax(event.target.value as WithholdingTax)}>
             {WITHHOLDING_TAXES.map((code) => (
               <option key={code} value={code}>
@@ -501,10 +612,24 @@ function NewRuleForm({ organization, agentReady, onClose }: { organization: Orga
             ))}
           </Select>
         </Field>
-        <Field label={t('pricing.withholdings.form.name')} htmlFor="newRuleName" hint={t('pricing.withholdings.form.nameHint')}>
-          <Input id="newRuleName" required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
+        <Field
+          label={t('pricing.withholdings.form.name')}
+          htmlFor="newRuleName"
+          hint={t('pricing.withholdings.form.nameHint')}
+        >
+          <Input
+            id="newRuleName"
+            required
+            maxLength={120}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
         </Field>
-        <Field label={t('pricing.withholdings.form.rate')} htmlFor="newRuleRate" hint={t('pricing.withholdings.form.rateHint')}>
+        <Field
+          label={t('pricing.withholdings.form.rate')}
+          htmlFor="newRuleRate"
+          hint={t('pricing.withholdings.form.rateHint')}
+        >
           <Input
             id="newRuleRate"
             inputMode="decimal"
@@ -528,13 +653,26 @@ function NewRuleForm({ organization, agentReady, onClose }: { organization: Orga
         </div>
       </div>
       {create.isError && <ErrorState of={create} />}
-      <FormActions ready={ready} pending={create.isPending} submitLabel={t('pricing.withholdings.create.submit')} onCancel={onClose} />
+      <FormActions
+        ready={ready}
+        pending={create.isPending}
+        submitLabel={t('pricing.withholdings.create.submit')}
+        onCancel={onClose}
+      />
     </VersionForm>
   )
 }
 
 /** The organization's default release delay for merchants; without one, the money is available at once. */
-function ReleaseCard({ organization, release, canManage }: { organization: Organization; release: History<ReleaseDelay>; canManage: boolean }) {
+function ReleaseCard({
+  organization,
+  release,
+  canManage,
+}: {
+  organization: Organization
+  release: History<ReleaseDelay>
+  canManage: boolean
+}) {
   const { t, i18n } = useTranslation()
   const [editing, setEditing] = useState(false)
   const current = release.current
@@ -577,7 +715,15 @@ function ReleaseCard({ organization, release, canManage }: { organization: Organ
 }
 
 /** The organization's details as withholding agent, as withholding summaries show them. */
-function AgentCard({ organization, agent, canManage }: { organization: Organization; agent: History<WithholdingAgent>; canManage: boolean }) {
+function AgentCard({
+  organization,
+  agent,
+  canManage,
+}: {
+  organization: Organization
+  agent: History<WithholdingAgent>
+  canManage: boolean
+}) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
   const current = agent.current
@@ -606,7 +752,9 @@ function AgentCard({ organization, agent, canManage }: { organization: Organizat
             </Button>
           </div>
         )}
-        {canManage && editing && <AgentForm organization={organization} initial={current} onClose={() => setEditing(false)} />}
+        {canManage && editing && (
+          <AgentForm organization={organization} initial={current} onClose={() => setEditing(false)} />
+        )}
         <VersionHistory
           organizationId={organization.id}
           versions={agent.versions}
@@ -625,7 +773,15 @@ interface AgentBody {
   city: string
 }
 
-function AgentForm({ organization, initial, onClose }: { organization: Organization; initial: WithholdingAgent | null; onClose: () => void }) {
+function AgentForm({
+  organization,
+  initial,
+  onClose,
+}: {
+  organization: Organization
+  initial: WithholdingAgent | null
+  onClose: () => void
+}) {
   const { t } = useTranslation()
   const refresh = useRefreshPricing(organization.id)
   const { keyFor, renew } = useIdempotencyKey()
@@ -637,7 +793,12 @@ function AgentForm({ organization, initial, onClose }: { organization: Organizat
 
   const save = useMutation({
     mutationFn: (body: AgentBody) =>
-      api<WithholdingAgent>('/pricing/agent', { method: 'POST', body, organizationId: organization.id, idempotencyKey: keyFor(body) }),
+      api<WithholdingAgent>('/pricing/agent', {
+        method: 'POST',
+        body,
+        organizationId: organization.id,
+        idempotencyKey: keyFor(body),
+      }),
     onSuccess: async () => {
       renew()
       await refresh()
@@ -650,21 +811,46 @@ function AgentForm({ organization, initial, onClose }: { organization: Organizat
       title={t('pricing.agent.formTitle')}
       hint={t('pricing.agent.formHint')}
       onSubmit={() => {
-        if (ready) save.mutate({ legalName: legalName.trim(), nit: nit.trim(), address: address.trim(), city: city.trim() })
+        if (ready)
+          save.mutate({ legalName: legalName.trim(), nit: nit.trim(), address: address.trim(), city: city.trim() })
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t('pricing.agent.legalName')} htmlFor="agentLegalName">
-          <Input id="agentLegalName" required maxLength={200} value={legalName} onChange={(event) => setLegalName(event.target.value)} />
+          <Input
+            id="agentLegalName"
+            required
+            maxLength={200}
+            value={legalName}
+            onChange={(event) => setLegalName(event.target.value)}
+          />
         </Field>
         <Field label={t('pricing.agent.nit')} htmlFor="agentNit" hint={t('pricing.agent.nitHint')}>
-          <Input id="agentNit" required autoComplete="off" value={nit} onChange={(event) => setNit(event.target.value)} />
+          <Input
+            id="agentNit"
+            required
+            autoComplete="off"
+            value={nit}
+            onChange={(event) => setNit(event.target.value)}
+          />
         </Field>
         <Field label={t('pricing.agent.address')} htmlFor="agentAddress">
-          <Input id="agentAddress" required maxLength={200} value={address} onChange={(event) => setAddress(event.target.value)} />
+          <Input
+            id="agentAddress"
+            required
+            maxLength={200}
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+          />
         </Field>
         <Field label={t('pricing.agent.city')} htmlFor="agentCity">
-          <Input id="agentCity" required maxLength={100} value={city} onChange={(event) => setCity(event.target.value)} />
+          <Input
+            id="agentCity"
+            required
+            maxLength={100}
+            value={city}
+            onChange={(event) => setCity(event.target.value)}
+          />
         </Field>
       </div>
       {save.isError && <ErrorState of={save} />}

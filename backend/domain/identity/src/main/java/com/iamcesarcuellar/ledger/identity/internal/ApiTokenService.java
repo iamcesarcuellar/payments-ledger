@@ -67,8 +67,13 @@ public class ApiTokenService {
     private final IdentityProperties.Tokens settings;
     private final ConcurrentHashMap<UUID, Instant> lastTouched = new ConcurrentHashMap<>();
 
-    public ApiTokenService(ApiTokenRepository tokens, MembershipRepository memberships,
-            PlatformTransactionManager transactionManager, MeterRegistry meters, Clock clock, IdentityProperties properties) {
+    public ApiTokenService(
+            ApiTokenRepository tokens,
+            MembershipRepository memberships,
+            PlatformTransactionManager transactionManager,
+            MeterRegistry meters,
+            Clock clock,
+            IdentityProperties properties) {
         this.tokens = tokens;
         this.memberships = memberships;
         this.touches = new TransactionTemplate(transactionManager);
@@ -82,13 +87,15 @@ public class ApiTokenService {
     public List<ApiTokenView> list(ActiveOrganization active) {
         active.require(Permission.TOKENS_VIEW);
         return tokens.findByOrganizationIdOrderByCreatedAtDescIdDesc(active.organizationId()).stream()
-                .map(ApiTokenEntity::view).toList();
+                .map(ApiTokenEntity::view)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public ApiTokenView find(ActiveOrganization active, UUID tokenId) {
         active.require(Permission.TOKENS_VIEW);
-        return tokens.findByIdAndOrganizationId(tokenId, active.organizationId()).map(ApiTokenEntity::view)
+        return tokens.findByIdAndOrganizationId(tokenId, active.organizationId())
+                .map(ApiTokenEntity::view)
                 .orElseThrow(IdentityProblems::tokenNotFound);
     }
 
@@ -101,19 +108,22 @@ public class ApiTokenService {
         active.require(Permission.TOKENS_MANAGE);
         Set<Permission> scopes = scopes(requestedScopes);
         // First what the creator does not hold: nobody gives what they do not have; then what only a person holds.
-        List<Permission> notHeld = scopes.stream().filter(scope -> !active.can(scope)).toList();
+        List<Permission> notHeld =
+                scopes.stream().filter(scope -> !active.can(scope)).toList();
         if (!notHeld.isEmpty()) {
             count("ledger.identity.tokens.refused", "not_held");
             throw IdentityProblems.tokenScopeNotHeld(notHeld);
         }
-        List<Permission> peopleOnly = scopes.stream().filter(RolePermissions::isPeopleOnly).toList();
+        List<Permission> peopleOnly =
+                scopes.stream().filter(RolePermissions::isPeopleOnly).toList();
         if (!peopleOnly.isEmpty()) {
             count("ledger.identity.tokens.refused", "people_only");
             throw IdentityProblems.tokenScopePeopleOnly(peopleOnly);
         }
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         Instant expiry = expiresAt == null ? null : expiresAt.truncatedTo(ChronoUnit.MILLIS);
-        if (expiry != null && (expiry.isBefore(now.plus(MIN_LIFETIME)) || expiry.isAfter(now.plus(settings.maxLifetime())))) {
+        if (expiry != null
+                && (expiry.isBefore(now.plus(MIN_LIFETIME)) || expiry.isAfter(now.plus(settings.maxLifetime())))) {
             throw IdentityProblems.tokenExpiryOutOfRange(MIN_LIFETIME, settings.maxLifetime());
         }
         String text = name.strip();
@@ -123,16 +133,26 @@ public class ApiTokenService {
         byte[] raw = new byte[SECRET_BYTES];
         random.nextBytes(raw);
         String secret = PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
-        ApiTokenEntity token = new ApiTokenEntity(Actors.newTokenId(), active.organizationId(), text,
-                secret.substring(0, PREFIX.length() + SHOWN_CHARACTERS), hash(secret),
-                scopes.stream().map(Permission::code).toArray(String[]::new), active.actorId(), now, expiry);
+        ApiTokenEntity token = new ApiTokenEntity(
+                Actors.newTokenId(),
+                active.organizationId(),
+                text,
+                secret.substring(0, PREFIX.length() + SHOWN_CHARACTERS),
+                hash(secret),
+                scopes.stream().map(Permission::code).toArray(String[]::new),
+                active.actorId(),
+                now,
+                expiry);
         try {
             tokens.saveAndFlush(token);
         } catch (DataIntegrityViolationException taken) {
             throw IdentityProblems.tokenNameTaken(text);
         }
         count("ledger.identity.tokens.created", null);
-        log.info("API token {} created in organization {} with scopes {}", token.getId(), active.organizationId(),
+        log.info(
+                "API token {} created in organization {} with scopes {}",
+                token.getId(),
+                active.organizationId(),
                 String.join(" ", token.view().scopes()));
         return new IssuedToken(token.view(), secret);
     }
@@ -141,7 +161,8 @@ public class ApiTokenService {
     @Transactional
     public ApiTokenView revoke(ActiveOrganization active, UUID tokenId) {
         active.require(Permission.TOKENS_MANAGE);
-        ApiTokenEntity token = tokens.lock(tokenId, active.organizationId()).orElseThrow(IdentityProblems::tokenNotFound);
+        ApiTokenEntity token =
+                tokens.lock(tokenId, active.organizationId()).orElseThrow(IdentityProblems::tokenNotFound);
         if (token.view().revokedAt() == null) {
             token.revoke(active.actorId(), clock.instant().truncatedTo(ChronoUnit.MILLIS));
             tokens.flush();
@@ -154,7 +175,8 @@ public class ApiTokenService {
     /** Revokes every token a member created, when the member leaves the organization: a token never outlives that. */
     @Transactional
     public int revokeAllOf(UUID organizationId, UUID creatorId, UUID revokedBy) {
-        int revoked = tokens.revokeAllOf(organizationId, creatorId, revokedBy, clock.instant().truncatedTo(ChronoUnit.MILLIS));
+        int revoked = tokens.revokeAllOf(
+                organizationId, creatorId, revokedBy, clock.instant().truncatedTo(ChronoUnit.MILLIS));
         for (int index = 0; index < revoked; index++) {
             count("ledger.identity.tokens.revoked", "creator_removed");
         }
@@ -182,7 +204,8 @@ public class ApiTokenService {
         if (token.expiresAt() != null && !now.isBefore(token.expiresAt())) {
             return rejected("expired");
         }
-        Optional<Role> creatorRole = memberships.findByOrganizationIdAndUserId(token.organizationId(), token.createdBy())
+        Optional<Role> creatorRole = memberships
+                .findByOrganizationIdAndUserId(token.organizationId(), token.createdBy())
                 .map(MembershipEntity::getRole);
         if (creatorRole.isEmpty()) {
             return rejected("creator_removed");
@@ -190,8 +213,8 @@ public class ApiTokenService {
         Set<Permission> scopes = EnumSet.noneOf(Permission.class);
         token.scopes().forEach(code -> Permission.find(code).ifPresent(scopes::add));
         touch(token.id(), now);
-        return Optional.of(new AuthenticatedToken(token.id(), token.organizationId(), token.name(), token.createdBy(),
-                creatorRole.get(), scopes));
+        return Optional.of(new AuthenticatedToken(
+                token.id(), token.organizationId(), token.name(), token.createdBy(), creatorRole.get(), scopes));
     }
 
     /** Writes the last use when the last one written is older than the interval: in memory first, then in the database. */
@@ -201,7 +224,9 @@ public class ApiTokenService {
         if (previous != null && previous.plus(interval).isAfter(now)) {
             return;
         }
-        boolean mine = previous == null ? lastTouched.putIfAbsent(tokenId, now) == null : lastTouched.replace(tokenId, previous, now);
+        boolean mine = previous == null
+                ? lastTouched.putIfAbsent(tokenId, now) == null
+                : lastTouched.replace(tokenId, previous, now);
         if (!mine) {
             return;
         }
@@ -211,12 +236,12 @@ public class ApiTokenService {
 
     private Set<Permission> scopes(List<String> requested) {
         if (requested == null || requested.isEmpty()) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#/scopes", "NotEmpty",
-                    "A token has at least one scope.")));
+            throw CommonProblems.invalidRequest(
+                    List.of(new InvalidField("#/scopes", "NotEmpty", "A token has at least one scope.")));
         }
         if (requested.size() > MAX_SCOPES) {
-            throw CommonProblems.invalidRequest(List.of(new InvalidField("#/scopes", "Size",
-                    "A token has at most " + MAX_SCOPES + " scopes.")));
+            throw CommonProblems.invalidRequest(
+                    List.of(new InvalidField("#/scopes", "Size", "A token has at most " + MAX_SCOPES + " scopes.")));
         }
         Set<Permission> scopes = EnumSet.noneOf(Permission.class);
         List<InvalidField> unknown = new ArrayList<>();
@@ -224,7 +249,9 @@ public class ApiTokenService {
             String code = requested.get(index);
             Optional<Permission> permission = Permission.find(code);
             if (permission.isEmpty()) {
-                unknown.add(new InvalidField("#/scopes/" + index, "Known",
+                unknown.add(new InvalidField(
+                        "#/scopes/" + index,
+                        "Known",
                         "Not a permission of this product: " + (code == null ? "null" : code) + "."));
             } else {
                 scopes.add(permission.get());
@@ -242,13 +269,18 @@ public class ApiTokenService {
     }
 
     private void count(String name, String reason) {
-        Counter.Builder counter = Counter.builder(name).description(switch (name) {
-            case "ledger.identity.tokens.created" -> "API tokens created";
-            case "ledger.identity.tokens.revoked" -> "API tokens revoked, by reason: by_member or creator_removed";
-            case "ledger.identity.tokens.refused" -> "API tokens refused at creation, by reason: people_only or not_held";
-            default -> "Requests whose API token was refused, by reason: malformed, unknown, revoked, expired or "
-                    + "creator_removed (the caller is told none of them)";
-        });
+        Counter.Builder counter = Counter.builder(name)
+                .description(
+                        switch (name) {
+                            case "ledger.identity.tokens.created" -> "API tokens created";
+                            case "ledger.identity.tokens.revoked" ->
+                                "API tokens revoked, by reason: by_member or creator_removed";
+                            case "ledger.identity.tokens.refused" ->
+                                "API tokens refused at creation, by reason: people_only or not_held";
+                            default ->
+                                "Requests whose API token was refused, by reason: malformed, unknown, revoked, expired or "
+                                        + "creator_removed (the caller is told none of them)";
+                        });
         if (reason != null) {
             counter.tag("reason", reason);
         }

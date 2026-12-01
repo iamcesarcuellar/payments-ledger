@@ -51,7 +51,8 @@ class LedgerEnginePropertyTest {
 
     @Test
     void everyStepEndsAsTheModelSaysAndNothingRefusedLeavesATrace() {
-        Property.of("sequences of the ledger's engine", LedgerEnginePropertyTest::sequence).cases(10, 60)
+        Property.of("sequences of the ledger's engine", LedgerEnginePropertyTest::sequence)
+                .cases(10, 60)
                 .check(LedgerEnginePropertyTest::run);
     }
 
@@ -60,11 +61,29 @@ class LedgerEnginePropertyTest {
         int length = 15 + random.nextInt(20);
         for (int index = 0; index < length; index++) {
             int choice = random.nextInt(100);
-            String kind = choice < 30 ? "entry" : choice < 40 ? "split" : choice < 55 ? "hold" : choice < 65 ? "capture"
-                    : choice < 72 ? "release" : choice < 80 ? "reverse" : choice < 86 ? "time" : choice < 92 ? "unbalanced"
-                    : choice < 96 ? "zero" : "reverse-again";
-            steps.add(new Step(kind, random.nextInt(WALLETS + 1), random.nextInt(WALLETS + 1),
-                    Property.between(random, 1L, 600_000L), random.nextInt(1000),
+            String kind = choice < 30
+                    ? "entry"
+                    : choice < 40
+                            ? "split"
+                            : choice < 55
+                                    ? "hold"
+                                    : choice < 65
+                                            ? "capture"
+                                            : choice < 72
+                                                    ? "release"
+                                                    : choice < 80
+                                                            ? "reverse"
+                                                            : choice < 86
+                                                                    ? "time"
+                                                                    : choice < 92
+                                                                            ? "unbalanced"
+                                                                            : choice < 96 ? "zero" : "reverse-again";
+            steps.add(new Step(
+                    kind,
+                    random.nextInt(WALLETS + 1),
+                    random.nextInt(WALLETS + 1),
+                    Property.between(random, 1L, 600_000L),
+                    random.nextInt(1000),
                     Property.pick(random, List.of(30, 59, 60, 61, 3600, 86_400))));
         }
         return steps;
@@ -98,11 +117,9 @@ class LedgerEnginePropertyTest {
         }
     }
 
-    private record Hold(UUID id, int account, long amount, Instant expiresAt, String[] status) {
-    }
+    private record Hold(UUID id, int account, long amount, Instant expiresAt, String[] status) {}
 
-    private record Entry(UUID id, List<Object[]> lines, boolean reversal, boolean[] reversed) {
-    }
+    private record Entry(UUID id, List<Object[]> lines, boolean reversal, boolean[] reversed) {}
 
     private static void run(List<Step> steps) {
         TestOrg organization = TestOrg.create();
@@ -127,7 +144,8 @@ class LedgerEnginePropertyTest {
             Footprint before = Footprint.of(organization.id);
             boolean refused = apply(step, api, accounts, model);
             if (refused) {
-                assertThat(Footprint.of(organization.id)).as("step " + number + " " + step + " was refused and left nothing")
+                assertThat(Footprint.of(organization.id))
+                        .as("step " + number + " " + step + " was refused and left nothing")
                         .isEqualTo(before);
             }
             compare(api, accounts, model, number, step);
@@ -158,8 +176,8 @@ class LedgerEnginePropertyTest {
                     lines.add(line(accounts[to], "credit", credited));
                     modelLines.add(new Object[] {to, "credit", credited});
                 }
-                Api.Reply reply = api.post("/api/v1/entries", Map.of("description", "Generated entry", "lines", lines),
-                        Keys.fresh());
+                Api.Reply reply = api.post(
+                        "/api/v1/entries", Map.of("description", "Generated entry", "lines", lines), Keys.fresh());
                 String expected = expectedEntry(model, modelLines, step.kind());
                 if (expected != null) {
                     assertThat(reply.status()).as(step + " → " + reply.text()).isIn(400, 422);
@@ -176,8 +194,20 @@ class LedgerEnginePropertyTest {
             case "hold" -> {
                 int account = 1 + step.from() % WALLETS;
                 int seconds = Math.max(60, step.seconds());
-                Api.Reply reply = api.post("/api/v1/holds", Map.of("accountId", accounts[account], "amount", step.amount(),
-                        "currency", "COP", "description", "Generated hold", "expiresIn", seconds), Keys.fresh());
+                Api.Reply reply = api.post(
+                        "/api/v1/holds",
+                        Map.of(
+                                "accountId",
+                                accounts[account],
+                                "amount",
+                                step.amount(),
+                                "currency",
+                                "COP",
+                                "description",
+                                "Generated hold",
+                                "expiresIn",
+                                seconds),
+                        Keys.fresh());
                 if (step.amount() > model.available(account)) {
                     assertThat(reply.status()).as(step + " → " + reply.text()).isEqualTo(422);
                     assertThat(reply.problem()).isEqualTo("insufficient-available-funds");
@@ -185,8 +215,8 @@ class LedgerEnginePropertyTest {
                 }
                 reply.expect(201);
                 model.held[account] += step.amount();
-                model.holds.add(new Hold(reply.id(), account, step.amount(), model.now.plusSeconds(seconds),
-                        new String[] {"active"}));
+                model.holds.add(new Hold(
+                        reply.id(), account, step.amount(), model.now.plusSeconds(seconds), new String[] {"active"}));
                 return false;
             }
             case "capture", "release" -> {
@@ -201,8 +231,14 @@ class LedgerEnginePropertyTest {
                 long amount = 1 + step.amount() % hold.amount();
                 boolean capture = step.kind().equals("capture");
                 Api.Reply reply = capture
-                        ? api.post("/api/v1/holds/" + hold.id() + "/capture", Map.of("amount", amount, "destinations",
-                                List.of(Map.of("accountId", accounts[destination], "amount", amount))), Keys.fresh())
+                        ? api.post(
+                                "/api/v1/holds/" + hold.id() + "/capture",
+                                Map.of(
+                                        "amount",
+                                        amount,
+                                        "destinations",
+                                        List.of(Map.of("accountId", accounts[destination], "amount", amount))),
+                                Keys.fresh())
                         : api.post("/api/v1/holds/" + hold.id() + "/release", null);
                 boolean active = hold.status()[0].equals("active");
                 boolean due = !model.now.isBefore(hold.expiresAt());
@@ -213,8 +249,9 @@ class LedgerEnginePropertyTest {
                     return false;
                 }
                 if (!active || (capture && due)) {
-                    assertThat(reply.status()).as(step + " on a hold " + hold.status()[0] + (due ? ", due" : "") + " → "
-                            + reply.text()).isEqualTo(409);
+                    assertThat(reply.status())
+                            .as(step + " on a hold " + hold.status()[0] + (due ? ", due" : "") + " → " + reply.text())
+                            .isEqualTo(409);
                     assertThat(reply.problem()).isIn("hold-not-active", "hold-expired");
                     return true;
                 }
@@ -234,8 +271,10 @@ class LedgerEnginePropertyTest {
                     return false;
                 }
                 Entry entry = model.entries.get(step.pick() % model.entries.size());
-                Api.Reply reply = api.post("/api/v1/entries/" + entry.id() + "/reverse",
-                        Map.of("description", "Generated reversal"), Keys.fresh());
+                Api.Reply reply = api.post(
+                        "/api/v1/entries/" + entry.id() + "/reverse",
+                        Map.of("description", "Generated reversal"),
+                        Keys.fresh());
                 if (entry.reversal()) {
                     assertThat(reply.status()).as(step + " → " + reply.text()).isEqualTo(409);
                     assertThat(reply.problem()).isEqualTo("reversal-not-reversible");
@@ -308,16 +347,24 @@ class LedgerEnginePropertyTest {
     private static void compare(Api api, UUID[] accounts, Model model, int number, Step step) {
         Map<UUID, long[]> seen = new LinkedHashMap<>();
         for (int index = 0; index <= WALLETS; index++) {
-            JsonNode balance = api.get("/api/v1/accounts/" + accounts[index]).expect(200).at("/balance");
-            seen.put(accounts[index], new long[] {balance.get("balance").asLong(), balance.get("held").asLong(),
-                    balance.get("available").asLong()});
+            JsonNode balance =
+                    api.get("/api/v1/accounts/" + accounts[index]).expect(200).at("/balance");
+            seen.put(accounts[index], new long[] {
+                balance.get("balance").asLong(),
+                balance.get("held").asLong(),
+                balance.get("available").asLong()
+            });
         }
         for (int index = 0; index <= WALLETS; index++) {
             long[] answered = seen.get(accounts[index]);
-            long[] expected = {model.balance[index], model.held[index],
-                    model.constrained(index) ? model.available(index) : model.balance[index]};
-            assertThat(answered).as("account " + index + " after step " + number + " " + step
-                    + " (balance, held, available)").containsExactly(expected);
+            long[] expected = {
+                model.balance[index],
+                model.held[index],
+                model.constrained(index) ? model.available(index) : model.balance[index]
+            };
+            assertThat(answered)
+                    .as("account " + index + " after step " + number + " " + step + " (balance, held, available)")
+                    .containsExactly(expected);
         }
     }
 

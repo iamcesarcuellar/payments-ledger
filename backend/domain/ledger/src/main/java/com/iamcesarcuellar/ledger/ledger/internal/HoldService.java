@@ -35,26 +35,31 @@ public class HoldService {
     }
 
     /** A hold with its account, as it is now. */
-    public record HoldDetail(Hold hold, AccountSummary account) {
-    }
+    public record HoldDetail(Hold hold, AccountSummary account) {}
 
     /** A page of holds and, when more remain, the identifier the next page starts after. */
-    public record HoldPage(List<HoldDetail> items, UUID nextAfter) {
-    }
+    public record HoldPage(List<HoldDetail> items, UUID nextAfter) {}
 
     /** A hold to place by hand; without {@code expiresIn} it lasts {@link Holds#DEFAULT_EXPIRY}. */
-    public record PlaceHold(UUID accountId, long amount, String currency, Duration expiresIn, String description) {
-    }
+    public record PlaceHold(UUID accountId, long amount, String currency, Duration expiresIn, String description) {}
 
     /** A capture by hand: all of the hold when {@code amount} is empty. */
-    public record CaptureHold(Long amount, List<HoldDestination> destinations, String description) {
-    }
+    public record CaptureHold(Long amount, List<HoldDestination> destinations, String description) {}
 
     @Transactional
     public HoldDetail place(ActiveOrganization active, PlaceHold request) {
         active.require(Permission.HOLDS_MANAGE);
-        return detail(active, holds.place(new NewHold(active.organizationId(), request.accountId(), request.amount(),
-                request.currency(), request.expiresIn(), request.description(), active.actorId(), null)));
+        return detail(
+                active,
+                holds.place(new NewHold(
+                        active.organizationId(),
+                        request.accountId(),
+                        request.amount(),
+                        request.currency(),
+                        request.expiresIn(),
+                        request.description(),
+                        active.actorId(),
+                        null)));
     }
 
     /** A capture by hand; a hold that comes from an operation is captured only by its module (ADR 57). */
@@ -62,8 +67,15 @@ public class HoldService {
     public HoldDetail capture(ActiveOrganization active, UUID holdId, CaptureHold request) {
         active.require(Permission.HOLDS_MANAGE);
         refuseOperationHold(active.organizationId(), holdId);
-        return detail(active, holds.capture(new HoldCapture(active.organizationId(), holdId, request.amount(),
-                request.destinations(), request.description(), active.actorId())));
+        return detail(
+                active,
+                holds.capture(new HoldCapture(
+                        active.organizationId(),
+                        holdId,
+                        request.amount(),
+                        request.destinations(),
+                        request.description(),
+                        active.actorId())));
     }
 
     /** A release by hand; a hold that comes from an operation is released only by its module or at its expiry (ADR 57). */
@@ -93,13 +105,21 @@ public class HoldService {
         active.require(Permission.HOLDS_VIEW);
         List<Hold> rows = repository.page(active.organizationId(), filter, after, limit + 1);
         List<Hold> items = rows.size() <= limit ? rows : List.copyOf(rows.subList(0, limit));
-        Map<UUID, AccountSummary> accounts = directory.find(active.organizationId(),
+        Map<UUID, AccountSummary> accounts = directory.find(
+                active.organizationId(),
                 items.stream().map(Hold::accountId).distinct().toList());
-        return new HoldPage(items.stream().map(hold -> new HoldDetail(hold, accounts.get(hold.accountId()))).toList(),
+        return new HoldPage(
+                items.stream()
+                        .map(hold -> new HoldDetail(hold, accounts.get(hold.accountId())))
+                        .toList(),
                 rows.size() <= limit ? null : items.getLast().id());
     }
 
     private HoldDetail detail(ActiveOrganization active, Hold hold) {
-        return new HoldDetail(hold, directory.find(active.organizationId(), List.of(hold.accountId())).get(hold.accountId()));
+        return new HoldDetail(
+                hold,
+                directory
+                        .find(active.organizationId(), List.of(hold.accountId()))
+                        .get(hold.accountId()));
     }
 }

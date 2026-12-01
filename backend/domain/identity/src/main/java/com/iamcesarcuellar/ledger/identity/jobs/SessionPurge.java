@@ -29,8 +29,8 @@ public class SessionPurge {
     private final Duration retention;
     private final Counter purged;
 
-    public SessionPurge(JdbcClient jdbc, ObservationRegistry observations, MeterRegistry meters, Clock clock,
-            Duration retention) {
+    public SessionPurge(
+            JdbcClient jdbc, ObservationRegistry observations, MeterRegistry meters, Clock clock, Duration retention) {
         this.jdbc = jdbc;
         this.observations = observations;
         this.clock = clock;
@@ -40,7 +40,8 @@ public class SessionPurge {
                 .register(meters);
     }
 
-    @Scheduled(initialDelayString = "${ledger.identity.sessions.purge.initial-delay:PT2M}",
+    @Scheduled(
+            initialDelayString = "${ledger.identity.sessions.purge.initial-delay:PT2M}",
             fixedDelayString = "${ledger.identity.sessions.purge.interval:PT1H}")
     public void purge() {
         Observation.createNotStarted("ledger.identity.sessions.purge", observations)

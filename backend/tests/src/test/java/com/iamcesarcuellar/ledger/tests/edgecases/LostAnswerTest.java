@@ -33,8 +33,12 @@ class LostAnswerTest {
         api.put("/api/v1/wallets/" + wallet.id() + "/holder/document", Map.of("type", "nit", "number", "999000222-3"))
                 .expect(200);
         organization.fund(wallet, 5_000_000);
-        UUID destination = api.post("/api/v1/wallets/" + wallet.id() + "/payout-destinations", Map.of("bankCode", "9001",
-                "accountType", "savings", "accountNumber", "1234567890"), Keys.fresh()).expect(201).id();
+        UUID destination = api.post(
+                        "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
+                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
         String key = Keys.fresh();
         Map<String, Object> body = Map.of("walletId", wallet.id(), "destinationId", destination, "amount", 200_000);
         long payoutsBefore = payouts(organization.id);
@@ -55,9 +59,14 @@ class LostAnswerTest {
         UUID payment = Scenario.pay(api, key, 80_000);
         String participant = TestApplication.bean(TestRail.class).participantOf(organization.id);
         TestApplication.bean(TestRail.class).nextReturns(participant, TestRail.Script.LOST_ANSWER);
-        Api.Reply asked = api.post("/api/v1/payments/" + payment + "/return", Map.of("reason", "requested_by_holder"),
-                Keys.fresh()).expect(200);
-        assertThat(asked.string("/latestReturn/status")).as("the ledger does not know yet").isEqualTo("pending");
+        Api.Reply asked = api.post(
+                        "/api/v1/payments/" + payment + "/return",
+                        Map.of("reason", "requested_by_holder"),
+                        Keys.fresh())
+                .expect(200);
+        assertThat(asked.string("/latestReturn/status"))
+                .as("the ledger does not know yet")
+                .isEqualTo("pending");
         Footprint pending = Footprint.of(organization.id);
         // The worker asks about a return the rail left unanswered once it has waited a while (ADR 38).
         TestApplication.CLOCK.advance(java.time.Duration.ofMinutes(1));
@@ -66,8 +75,12 @@ class LostAnswerTest {
         Api.Reply resolved = api.get("/api/v1/payments/" + payment).expect(200);
         assertThat(resolved.string("/status")).isEqualTo("returned");
         assertThat(resolved.string("/latestReturn/status")).isEqualTo("completed");
-        assertThat(Footprint.of(organization.id).entries() - pending.entries()).as("the return's one entry").isEqualTo(1);
-        assertThat(TestApplication.bean(TestRail.class).returnsOf(participant)).as("the rail got the return once").hasSize(1);
+        assertThat(Footprint.of(organization.id).entries() - pending.entries())
+                .as("the return's one entry")
+                .isEqualTo(1);
+        assertThat(TestApplication.bean(TestRail.class).returnsOf(participant))
+                .as("the rail got the return once")
+                .hasSize(1);
         Invariants.hold(organization.id);
     }
 
@@ -81,28 +94,44 @@ class LostAnswerTest {
         organization.fund(wallet, 5_000_000);
         Scenario.mobileKey(api, wallet);
         String participant = TestApplication.bean(TestRail.class).participantOf(organization.id);
-        UUID destination = api.post("/api/v1/wallets/" + wallet.id() + "/payout-destinations", Map.of("bankCode", "9001",
-                "accountType", "savings", "accountNumber", "1234567890"), Keys.fresh()).expect(201).id();
-        UUID payout = api.post("/api/v1/payouts", Map.of("walletId", wallet.id(), "destinationId", destination, "amount",
-                300_000), Keys.fresh()).expect(201).id();
+        UUID destination = api.post(
+                        "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
+                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                        Keys.fresh())
+                .expect(201)
+                .id();
+        UUID payout = api.post(
+                        "/api/v1/payouts",
+                        Map.of("walletId", wallet.id(), "destinationId", destination, "amount", 300_000),
+                        Keys.fresh())
+                .expect(201)
+                .id();
         TestBank bank = TestApplication.bean(TestBank.class);
         bank.nextUploads(participant, TestBank.Script.LOST_ANSWER);
         api.post("/api/v1/payouts/batches", null).expect(201);
         Jobs.exchangeWithTheBank();
-        assertThat(api.get("/api/v1/payouts/" + payout).expect(200).string("/status")).as("not known as sent yet")
+        assertThat(api.get("/api/v1/payouts/" + payout).expect(200).string("/status"))
+                .as("not known as sent yet")
                 .isEqualTo("batched");
         TestApplication.CLOCK.advance(java.time.Duration.ofMinutes(2));
         Jobs.exchangeWithTheBank();
-        assertThat(api.get("/api/v1/payouts/" + payout).expect(200).string("/status")).isEqualTo("sent");
-        assertThat(bank.uploadsOf(participant)).as("the bank has the batch once").hasSize(1);
+        assertThat(api.get("/api/v1/payouts/" + payout).expect(200).string("/status"))
+                .isEqualTo("sent");
+        assertThat(bank.uploadsOf(participant))
+                .as("the bank has the batch once")
+                .hasSize(1);
         bank.close(participant, Map.of());
         Jobs.exchangeWithTheBank();
-        assertThat(api.get("/api/v1/payouts/" + payout).expect(200).string("/status")).isEqualTo("paid");
+        assertThat(api.get("/api/v1/payouts/" + payout).expect(200).string("/status"))
+                .isEqualTo("paid");
         Invariants.hold(organization.id);
     }
 
     private static long payouts(UUID organizationId) {
-        return TestApplication.jdbc().sql("SELECT count(*) FROM payouts.payouts WHERE organization_id = :org")
-                .param("org", organizationId).query(Long.class).single();
+        return TestApplication.jdbc()
+                .sql("SELECT count(*) FROM payouts.payouts WHERE organization_id = :org")
+                .param("org", organizationId)
+                .query(Long.class)
+                .single();
     }
 }

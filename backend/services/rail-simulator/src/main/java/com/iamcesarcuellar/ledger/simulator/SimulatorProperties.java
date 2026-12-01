@@ -14,8 +14,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param connectTimeout how long to wait for a connection to a participant
  */
 @ConfigurationProperties("rail")
-public record SimulatorProperties(String externalParticipant, Duration transferTimeout, Long maxAmount,
-        String signingSecret, Duration signatureWindow, Duration connectTimeout) {
+public record SimulatorProperties(
+        String externalParticipant,
+        Duration transferTimeout,
+        Long maxAmount,
+        String signingSecret,
+        Duration signatureWindow,
+        Duration connectTimeout) {
 
     private static final Duration LONGEST = Duration.ofSeconds(20);
 

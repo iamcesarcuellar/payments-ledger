@@ -26,7 +26,8 @@ public class WebhookIntake {
     private final WebhooksMetrics metrics;
     private final Clock clock;
 
-    public WebhookIntake(EndpointRepository endpoints, DeliveryRepository deliveries, WebhooksMetrics metrics, Clock clock) {
+    public WebhookIntake(
+            EndpointRepository endpoints, DeliveryRepository deliveries, WebhooksMetrics metrics, Clock clock) {
         this.endpoints = endpoints;
         this.deliveries = deliveries;
         this.metrics = metrics;
@@ -47,9 +48,24 @@ public class WebhookIntake {
         int created = 0;
         for (UUID endpointId : endpoints.activeFor(event.organizationId(), event.type())) {
             Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-            boolean written = deliveries.insert(new Delivery(Ids.newId(now), event.organizationId(), endpointId, event.id(),
-                    event.type(), event.occurredAt(), event.message(), event.traceparent(), null, 0, now, null, null, null,
-                    null, null, now));
+            boolean written = deliveries.insert(new Delivery(
+                    Ids.newId(now),
+                    event.organizationId(),
+                    endpointId,
+                    event.id(),
+                    event.type(),
+                    event.occurredAt(),
+                    event.message(),
+                    event.traceparent(),
+                    null,
+                    0,
+                    now,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    now));
             if (written) {
                 created++;
                 metrics.delivery("created");

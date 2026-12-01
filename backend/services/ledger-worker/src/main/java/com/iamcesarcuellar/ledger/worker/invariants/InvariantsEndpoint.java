@@ -74,17 +74,24 @@ class InvariantsEndpoint {
                 results.add(busyOne);
                 continue;
             }
-            long fails = done.results().stream().filter(result -> result.status() == InvariantStatus.FAILS).count();
-            long waits = done.results().stream().filter(result -> result.status() == InvariantStatus.NOT_EVALUABLE).count();
+            long fails = done.results().stream()
+                    .filter(result -> result.status() == InvariantStatus.FAILS)
+                    .count();
+            long waits = done.results().stream()
+                    .filter(result -> result.status() == InvariantStatus.NOT_EVALUABLE)
+                    .count();
             failing += fails > 0 ? 1 : 0;
             notEvaluable += waits;
             // Of every organization, only those that need a look; of one organization, every rule.
             if (!"all".equals(target) || fails > 0 || waits > 0) {
                 Map<String, Object> organization = new LinkedHashMap<>();
                 organization.put("organizationId", organizationId);
-                organization.put("rules", done.results().stream()
-                        .filter(result -> !"all".equals(target) || result.status() != InvariantStatus.HOLDS)
-                        .map(InvariantsEndpoint::rule).toList());
+                organization.put(
+                        "rules",
+                        done.results().stream()
+                                .filter(result -> !"all".equals(target) || result.status() != InvariantStatus.HOLDS)
+                                .map(InvariantsEndpoint::rule)
+                                .toList());
                 results.add(organization);
             }
         }

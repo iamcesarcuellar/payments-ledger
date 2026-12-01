@@ -25,14 +25,31 @@ public class BatchRepository {
             FROM payouts.batches
             """;
 
-    private static final RowMapper<Batch> MAPPER = (rs, row) -> new Batch(rs.getObject("id", UUID.class),
-            rs.getObject("organization_id", UUID.class), rs.getInt("number"), BatchStatus.fromCode(rs.getString("status")),
-            Cutoff.fromCode(rs.getString("cutoff")), rs.getObject("closed_by", UUID.class), PayoutsSql.instant(rs, "closed_at"),
-            rs.getString("participant_id"), rs.getString("currency"), rs.getInt("payout_count"), rs.getLong("control_sum"),
-            rs.getString("message_id"), rs.getString("file_name"), rs.getString("file_type"), rs.getBytes("file_sha256"),
-            rs.getInt("file_size"), rs.getInt("send_attempts"), PayoutsSql.instant(rs, "last_attempt_at"),
-            rs.getString("last_error"), rs.getString("bank_file_id"), PayoutsSql.instant(rs, "sent_at"),
-            PayoutsSql.instant(rs, "status_queried_at"), rs.getInt("status_queries"), PayoutsSql.instant(rs, "answered_at"));
+    private static final RowMapper<Batch> MAPPER = (rs, row) -> new Batch(
+            rs.getObject("id", UUID.class),
+            rs.getObject("organization_id", UUID.class),
+            rs.getInt("number"),
+            BatchStatus.fromCode(rs.getString("status")),
+            Cutoff.fromCode(rs.getString("cutoff")),
+            rs.getObject("closed_by", UUID.class),
+            PayoutsSql.instant(rs, "closed_at"),
+            rs.getString("participant_id"),
+            rs.getString("currency"),
+            rs.getInt("payout_count"),
+            rs.getLong("control_sum"),
+            rs.getString("message_id"),
+            rs.getString("file_name"),
+            rs.getString("file_type"),
+            rs.getBytes("file_sha256"),
+            rs.getInt("file_size"),
+            rs.getInt("send_attempts"),
+            PayoutsSql.instant(rs, "last_attempt_at"),
+            rs.getString("last_error"),
+            rs.getString("bank_file_id"),
+            PayoutsSql.instant(rs, "sent_at"),
+            PayoutsSql.instant(rs, "status_queried_at"),
+            rs.getInt("status_queries"),
+            PayoutsSql.instant(rs, "answered_at"));
 
     private final JdbcClient jdbc;
 
@@ -48,14 +65,16 @@ public class BatchRepository {
                 .param("organizationId", organizationId)
                 .param("now", PayoutsSql.timestamp(now))
                 .update();
-        return jdbc.sql("SELECT last_number FROM payouts.batch_counters WHERE organization_id = :organizationId FOR UPDATE")
+        return jdbc.sql(
+                        "SELECT last_number FROM payouts.batch_counters WHERE organization_id = :organizationId FOR UPDATE")
                 .param("organizationId", organizationId)
                 .query(Integer.class)
                 .single();
     }
 
     public void advanceCounter(UUID organizationId, int number, Instant now) {
-        jdbc.sql("UPDATE payouts.batch_counters SET last_number = :number, updated_at = :now WHERE organization_id = :organizationId")
+        jdbc.sql(
+                        "UPDATE payouts.batch_counters SET last_number = :number, updated_at = :now WHERE organization_id = :organizationId")
                 .param("organizationId", organizationId)
                 .param("number", number)
                 .param("now", PayoutsSql.timestamp(now))
@@ -144,9 +163,8 @@ public class BatchRepository {
             sql.append(" AND id < :after");
         }
         sql.append(" ORDER BY id DESC LIMIT :limit");
-        JdbcClient.StatementSpec statement = jdbc.sql(sql.toString())
-                .param("organizationId", organizationId)
-                .param("limit", limit);
+        JdbcClient.StatementSpec statement =
+                jdbc.sql(sql.toString()).param("organizationId", organizationId).param("limit", limit);
         if (status != null) {
             statement = statement.param("status", status.code());
         }
@@ -182,7 +200,8 @@ public class BatchRepository {
 
     /** Sent batches of the organization that may be answered whole now. */
     public List<UUID> sentOf(UUID organizationId) {
-        return jdbc.sql("SELECT id FROM payouts.batches WHERE organization_id = :organizationId AND status = 'sent' ORDER BY id")
+        return jdbc.sql(
+                        "SELECT id FROM payouts.batches WHERE organization_id = :organizationId AND status = 'sent' ORDER BY id")
                 .param("organizationId", organizationId)
                 .query(UUID.class)
                 .list();
@@ -220,15 +239,15 @@ public class BatchRepository {
     }
 
     public void answered(UUID batchId, Instant now) {
-        jdbc.sql("UPDATE payouts.batches SET status = 'answered', answered_at = :now WHERE id = :id AND status = 'sent'")
+        jdbc.sql(
+                        "UPDATE payouts.batches SET status = 'answered', answered_at = :now WHERE id = :id AND status = 'sent'")
                 .param("id", batchId)
                 .param("now", PayoutsSql.timestamp(now))
                 .update();
     }
 
     /** How many batches wait to be sent and how many wait for the bank's answer, over every organization. */
-    public record Backlog(long unsent, long unanswered) {
-    }
+    public record Backlog(long unsent, long unanswered) {}
 
     public Backlog backlog() {
         return jdbc.sql("""

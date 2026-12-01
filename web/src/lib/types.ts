@@ -352,14 +352,22 @@ export const SYSTEM_ACTOR = '00000000-0000-0000-0000-000000000000'
 
 export type PaymentStatus = 'received' | 'accepted' | 'rejected' | 'completed' | 'unapplied' | 'failed' | 'returned'
 
-export const PAYMENT_STATUSES: readonly PaymentStatus[] = ['accepted', 'rejected', 'completed', 'unapplied', 'failed', 'returned']
+export const PAYMENT_STATUSES: readonly PaymentStatus[] = [
+  'accepted',
+  'rejected',
+  'completed',
+  'unapplied',
+  'failed',
+  'returned',
+]
 
 /** Reasons of ISO 20022's external list of status reasons, as the ledger and the rail use them. */
 export type StatusReason = 'AC03' | 'AC04' | 'AM02' | 'AM03' | 'AM05' | 'AB05' | 'AB06' | 'MS03'
 
 export type ReturnStatus = 'pending' | 'completed' | 'rejected'
 
-export type ReturnReason = 'requested_by_holder' | 'not_recognized' | 'duplicate_payment' | 'suspected_fraud' | 'wallet_closed' | 'other'
+export type ReturnReason =
+  'requested_by_holder' | 'not_recognized' | 'duplicate_payment' | 'suspected_fraud' | 'wallet_closed' | 'other'
 
 export const RETURN_REASONS: readonly ReturnReason[] = [
   'requested_by_holder',
@@ -429,7 +437,13 @@ export type RefundStatus = 'pending' | 'completed' | 'rejected'
 
 export type RefundReason = 'requested_by_payer' | 'goods_returned' | 'order_cancelled' | 'overpayment' | 'other'
 
-export const REFUND_REASONS: readonly RefundReason[] = ['requested_by_payer', 'goods_returned', 'order_cancelled', 'overpayment', 'other']
+export const REFUND_REASONS: readonly RefundReason[] = [
+  'requested_by_payer',
+  'goods_returned',
+  'order_cancelled',
+  'overpayment',
+  'other',
+]
 
 /**
  * A refund of part or all of a payment, through the rail. Its money stays apart in the hold holdId until the rail
@@ -452,7 +466,15 @@ export interface PaymentRefund {
 
 export type PayoutStatus = 'requested' | 'cancelled' | 'batched' | 'sent' | 'paid' | 'rejected' | 'returned'
 
-export const PAYOUT_STATUSES: readonly PayoutStatus[] = ['requested', 'cancelled', 'batched', 'sent', 'paid', 'rejected', 'returned']
+export const PAYOUT_STATUSES: readonly PayoutStatus[] = [
+  'requested',
+  'cancelled',
+  'batched',
+  'sent',
+  'paid',
+  'rejected',
+  'returned',
+]
 
 /** Why the bank rejected or returned a payout: external codes of ISO 20022. */
 export type BankReason = 'AC01' | 'AC04' | 'AC06' | 'AM04' | 'RC01' | 'MS03'
@@ -831,7 +853,8 @@ export interface SimTransfer {
   notifiedAt: string | null
 }
 
-export type FaultKind = 'reject' | 'slow_delivery' | 'slow_confirmation' | 'duplicate' | 'drop_response' | 'drop_confirmation'
+export type FaultKind =
+  'reject' | 'slow_delivery' | 'slow_confirmation' | 'duplicate' | 'drop_response' | 'drop_confirmation'
 export type FaultMode = 'off' | 'next' | 'on'
 
 export const FAULT_MODES: readonly FaultMode[] = ['off', 'next', 'on']
@@ -967,7 +990,12 @@ export interface SimBankFile {
 
 export type BankFaultKind = 'late_report' | 'duplicate_report' | 'lost_report' | 'return_paid'
 
-export const BANK_FAULT_KINDS: readonly BankFaultKind[] = ['late_report', 'duplicate_report', 'lost_report', 'return_paid']
+export const BANK_FAULT_KINDS: readonly BankFaultKind[] = [
+  'late_report',
+  'duplicate_report',
+  'lost_report',
+  'return_paid',
+]
 
 export interface SimBankFault {
   kind: BankFaultKind
@@ -1082,7 +1110,12 @@ export interface WebhookDeliveryDetail {
 /** Reconciliation against the rail's settlement files. Amounts are integers of COP's minor unit. */
 export type SettlementFileStatus = 'waiting_previous' | 'validated' | 'rejected' | 'reconciled'
 
-export const SETTLEMENT_FILE_STATUSES: readonly SettlementFileStatus[] = ['waiting_previous', 'validated', 'rejected', 'reconciled']
+export const SETTLEMENT_FILE_STATUSES: readonly SettlementFileStatus[] = [
+  'waiting_previous',
+  'validated',
+  'rejected',
+  'reconciled',
+]
 
 export type DifferenceType = 'missing_in_ledger' | 'missing_in_rail' | 'amount_mismatch' | 'duplicate' | 'late'
 
@@ -1228,7 +1261,8 @@ export interface Adjustment {
   entryId: string | null
 }
 
-export type DifferenceHistoryWhat = 'opened' | 'proposed' | 'approved' | 'rejected' | 'withdrawn' | 'cancelled' | 'closed'
+export type DifferenceHistoryWhat =
+  'opened' | 'proposed' | 'approved' | 'rejected' | 'withdrawn' | 'cancelled' | 'closed'
 
 export interface DifferenceHistoryItem {
   what: DifferenceHistoryWhat
@@ -1312,7 +1346,13 @@ export interface SimStatement {
 
 export type StatementDifferenceKind = 'omitted' | 'phantom' | 'altered' | 'duplicate' | 'late'
 
-export const STATEMENT_DIFFERENCE_KINDS: readonly StatementDifferenceKind[] = ['omitted', 'phantom', 'altered', 'duplicate', 'late']
+export const STATEMENT_DIFFERENCE_KINDS: readonly StatementDifferenceKind[] = [
+  'omitted',
+  'phantom',
+  'altered',
+  'duplicate',
+  'late',
+]
 
 export interface SimStatementDifference {
   id: string
@@ -1809,9 +1849,22 @@ export interface Health {
   state: HealthState
   checkedAt: string
   thresholds: HealthThresholds
-  outbox: { state: HealthState; pending: number; oldestPendingAt: string | null; oldestPendingAgeSeconds: number; measuredAt: string; stale: boolean }
+  outbox: {
+    state: HealthState
+    pending: number
+    oldestPendingAt: string | null
+    oldestPendingAgeSeconds: number
+    measuredAt: string
+    stale: boolean
+  }
   consumers: HealthConsumer[]
-  projections: { name: string; state: HealthState; status: 'ready' | 'rebuilding'; generation: number; measuredAt: string }[]
+  projections: {
+    name: string
+    state: HealthState
+    status: 'ready' | 'rebuilding'
+    generation: number
+    measuredAt: string
+  }[]
   jobs: HealthJob[]
   invariants: {
     organizationId: string

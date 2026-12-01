@@ -31,14 +31,15 @@ public class StorableTextConfiguration implements WebMvcConfigurer {
         registry.addInterceptor(new HandlerInterceptor() {
             @Override
             public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-                for (Map.Entry<String, String[]> parameter : request.getParameterMap().entrySet()) {
+                for (Map.Entry<String, String[]> parameter :
+                        request.getParameterMap().entrySet()) {
                     boolean storable = StorableText.storable(parameter.getKey());
                     for (String value : parameter.getValue()) {
                         storable &= StorableText.storable(value);
                     }
                     if (!storable) {
-                        throw CommonProblems.invalidParameter(parameter.getKey().replace("\u0000", "\\u0000"),
-                                StorableText.RULE);
+                        throw CommonProblems.invalidParameter(
+                                parameter.getKey().replace("\u0000", "\\u0000"), StorableText.RULE);
                     }
                 }
                 return true;

@@ -27,8 +27,7 @@ class TransfersConcurrencyTest {
     private static final long FUNDS = 1_000_000L;
 
     /** What a transfer was and how it ended. */
-    record Transfer(int from, int to, long amount, String key, int status, UUID entry) {
-    }
+    record Transfer(int from, int to, long amount, String key, int status, UUID entry) {}
 
     @Test
     void thousandsOfTransfersAtOnceLeaveExactBalancesAndNoTransferTwice() {
@@ -58,7 +57,8 @@ class TransfersConcurrencyTest {
                 int attempts = 1 + random.nextInt(3);
                 boolean cut = random.nextInt(10) == 0;
                 for (int attempt = 0; attempt < attempts || first == null; attempt++) {
-                    Api.Request request = api.request("POST", "/api/v1/entries").body(body).key(key);
+                    Api.Request request =
+                            api.request("POST", "/api/v1/entries").body(body).key(key);
                     boolean cutting = cut && attempt == 0;
                     if (cutting) {
                         request.cutAtStep(1 + random.nextInt(12));
@@ -68,11 +68,15 @@ class TransfersConcurrencyTest {
                         continue;
                     }
                     Concurrency.noServerError(reply, "transfer " + number);
-                    assertThat(reply.status()).as("transfer " + number + " → " + reply.text()).isIn(201, 422);
+                    assertThat(reply.status())
+                            .as("transfer " + number + " → " + reply.text())
+                            .isIn(201, 422);
                     if (first != null && first.status() == 201) {
                         // Once recorded, the key answers the same, byte for byte, however often it is sent.
                         assertThat(reply.status()).isEqualTo(201);
-                        assertThat(reply.bytes()).as("the same key answers the same").isEqualTo(first.bytes());
+                        assertThat(reply.bytes())
+                                .as("the same key answers the same")
+                                .isEqualTo(first.bytes());
                     } else {
                         // A refusal keeps no key (ADR 24): sent again, the transfer runs again and may now be recorded.
                         first = reply;
@@ -80,11 +84,20 @@ class TransfersConcurrencyTest {
                 }
                 return new Transfer(from, to, amount, key, first.status(), first.status() == 201 ? first.id() : null);
             });
-            long recorded = results.stream().filter(transfer -> transfer.status() == 201).count();
-            assertThat(results.stream().filter(transfer -> transfer.status() == 201).map(Transfer::entry).distinct().count())
-                    .as("every recorded transfer is one entry of its own").isEqualTo(recorded);
-            assertThat(entries(organization.id) - entriesBefore).as("entries recorded in round " + round + " of "
-                    + transfers + ": one per recorded transfer, none twice").isEqualTo(recorded);
+            long recorded = results.stream()
+                    .filter(transfer -> transfer.status() == 201)
+                    .count();
+            assertThat(results.stream()
+                            .filter(transfer -> transfer.status() == 201)
+                            .map(Transfer::entry)
+                            .distinct()
+                            .count())
+                    .as("every recorded transfer is one entry of its own")
+                    .isEqualTo(recorded);
+            assertThat(entries(organization.id) - entriesBefore)
+                    .as("entries recorded in round " + round + " of " + transfers
+                            + ": one per recorded transfer, none twice")
+                    .isEqualTo(recorded);
             for (Transfer transfer : results) {
                 if (transfer.status() == 201) {
                     expected[transfer.from()] -= transfer.amount();
@@ -92,21 +105,30 @@ class TransfersConcurrencyTest {
                 }
             }
             for (int index = 0; index < WALLETS; index++) {
-                long balance = api.get("/api/v1/accounts/" + wallets[index]).expect(200).number("/balance/balance");
-                assertThat(balance).as("wallet " + index + " after round " + round).isEqualTo(expected[index])
+                long balance = api.get("/api/v1/accounts/" + wallets[index])
+                        .expect(200)
+                        .number("/balance/balance");
+                assertThat(balance)
+                        .as("wallet " + index + " after round " + round)
+                        .isEqualTo(expected[index])
                         .isNotNegative();
             }
             long total = 0;
             for (long balance : expected) {
                 total += balance;
             }
-            assertThat(total).as("no money appeared or vanished between the wallets").isEqualTo(WALLETS * FUNDS);
+            assertThat(total)
+                    .as("no money appeared or vanished between the wallets")
+                    .isEqualTo(WALLETS * FUNDS);
             Invariants.hold(organization.id);
         }
     }
 
     private static long entries(UUID organizationId) {
-        return TestApplication.jdbc().sql("SELECT count(*) FROM ledger.entries WHERE organization_id = :org")
-                .param("org", organizationId).query(Long.class).single();
+        return TestApplication.jdbc()
+                .sql("SELECT count(*) FROM ledger.entries WHERE organization_id = :org")
+                .param("org", organizationId)
+                .query(Long.class)
+                .single();
     }
 }

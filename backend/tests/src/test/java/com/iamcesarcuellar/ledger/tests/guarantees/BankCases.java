@@ -26,8 +26,7 @@ final class BankCases {
     private static final String PENDING_ID = "'019b0000-0000-7000-8000-0000000000fa'";
     private static final String PENDING = "id = " + PENDING_ID;
 
-    private BankCases() {
-    }
+    private BankCases() {}
 
     static List<Case> cases() {
         return List.of(
@@ -40,24 +39,22 @@ final class BankCases {
                 Case.accepts("bank.calendar.calendar_weekday", "a Friday and a Monday")
                         .update("bank.calendar", "true", "business_date = DATE '2026-11-27'")
                         .update("bank.calendar", "true", "business_date = DATE '2026-11-30'"),
-
                 Case.violates("bank.day_closes.day_closes_counts", "a negative count of batches")
                         .update("bank.day_closes", "true", "batches = -1"),
                 Case.violates("bank.day_closes.day_closes_in_order", "a next date that is the day closed")
                         .update("bank.day_closes", "true", "next_date = business_date"),
                 Case.violates("bank.day_closes.day_closes_keep", "a close changed")
-                        .update("bank.day_closes", "true", "published = published + 1").state("23001"),
+                        .update("bank.day_closes", "true", "published = published + 1")
+                        .state("23001"),
                 Case.violates("bank.day_closes.day_closes_keep", "a close deleted")
-                        .delete("bank.day_closes", "true").state("23001"),
-
+                        .delete("bank.day_closes", "true")
+                        .state("23001"),
                 Case.violates("bank.destination_banks.destination_banks_code_format", "a code of three digits")
                         .copy("bank.destination_banks", "code = '9001'", "code", "'901'"),
-
                 Case.violates("bank.faults.faults_kind_known", "an unknown fault")
                         .copy("bank.faults", "kind = 'late_report'", "kind", "'slow_report'"),
                 Case.violates("bank.faults.faults_mode_known", "an unknown mode")
                         .update("bank.faults", "kind = 'late_report'", "mode = 'always'"),
-
                 Case.violates("bank.accounts.accounts_balance_never_negative", "a balance below zero")
                         .update("bank.accounts", ACCOUNT, "balance = -1"),
                 Case.violates("bank.accounts.accounts_balance_never_negative", "a balance over the limit")
@@ -74,20 +71,29 @@ final class BankCases {
                 Case.violates("bank.accounts.accounts_number_unique", "two accounts with one number")
                         .copy("bank.accounts", ACCOUNT, "participant_id", "'900001'"),
                 Case.violates("bank.accounts.accounts_keep", "an account's opening changed")
-                        .update("bank.accounts", ACCOUNT, "opened_at = opened_at - interval '1 day'").state("23001"),
+                        .update("bank.accounts", ACCOUNT, "opened_at = opened_at - interval '1 day'")
+                        .state("23001"),
                 Case.violates("bank.accounts.accounts_keep", "an account nothing names deleted")
-                        .copy("bank.accounts", ACCOUNT, "participant_id", "'900001'",
-                                "account_number", "'9000010001'")
-                        .delete("bank.accounts", "participant_id = '900001'").state("23001"),
+                        .copy("bank.accounts", ACCOUNT, "participant_id", "'900001'", "account_number", "'9000010001'")
+                        .delete("bank.accounts", "participant_id = '900001'")
+                        .state("23001"),
                 Case.accepts("bank.accounts.accounts_keep", "a payout paid from the account")
-                        .update("bank.accounts", ACCOUNT,
+                        .update(
+                                "bank.accounts",
+                                ACCOUNT,
                                 "balance = balance - 100000, last_sequence = last_sequence + 1, updated_at = now()"),
-
                 Case.violates("bank.deposits.deposits_amount_range", "a deposit of zero pesos")
                         .update("bank.deposits", DEPOSIT, "amount = 0"),
                 Case.accepts("bank.deposits.deposits_amount_range", "the largest amount, as a new deposit")
-                        .copy("bank.deposits", DEPOSIT, "id", "uuidv7()", "reference", "'DEP-FIXTURE-2'",
-                                "amount", "999999999999999"),
+                        .copy(
+                                "bank.deposits",
+                                DEPOSIT,
+                                "id",
+                                "uuidv7()",
+                                "reference",
+                                "'DEP-FIXTURE-2'",
+                                "amount",
+                                "999999999999999"),
                 Case.violates("bank.deposits.deposits_reference_length", "an empty reference")
                         .update("bank.deposits", DEPOSIT, "reference = ''"),
                 Case.violates("bank.deposits.deposits_reference_length", "a reference with spaces around it")
@@ -99,10 +105,11 @@ final class BankCases {
                 Case.violates("bank.deposits.deposits_reference_unique", "one reference twice")
                         .copy("bank.deposits", DEPOSIT, "id", "uuidv7()"),
                 Case.violates("bank.deposits.deposits_keep", "a deposit's amount changed")
-                        .update("bank.deposits", DEPOSIT, "amount = amount + 1").state("23001"),
+                        .update("bank.deposits", DEPOSIT, "amount = amount + 1")
+                        .state("23001"),
                 Case.violates("bank.deposits.deposits_keep", "a deposit deleted")
-                        .delete("bank.deposits", DEPOSIT).state("23001"),
-
+                        .delete("bank.deposits", DEPOSIT)
+                        .state("23001"),
                 Case.violates("bank.files.files_direction_known", "an unknown direction")
                         .update("bank.files", PUBLISHED_FILE, "direction = 'sent'"),
                 Case.violates("bank.files.files_fingerprint", "a fingerprint of other content")
@@ -126,14 +133,24 @@ final class BankCases {
                 Case.violates("bank.files.files_outbox", "two files with one sequence")
                         .copy("bank.files", PUBLISHED_FILE, "id", "uuidv7()"),
                 Case.violates("bank.files.files_keep", "a file's message changed")
-                        .update("bank.files", RECEIVED_FILE, "message_id = 'OTHER'").state("23001"),
+                        .update("bank.files", RECEIVED_FILE, "message_id = 'OTHER'")
+                        .state("23001"),
                 Case.violates("bank.files.files_keep", "a file deleted")
-                        .delete("bank.files", PUBLISHED_FILE).state("23001"),
+                        .delete("bank.files", PUBLISHED_FILE)
+                        .state("23001"),
                 Case.accepts("bank.files.files_keep", "a withheld report published")
-                        .copy("bank.files", PUBLISHED_FILE, "id", WITHHELD_FILE_ID, "sequence", "NULL",
-                                "published_at", "NULL", "withheld", "true")
+                        .copy(
+                                "bank.files",
+                                PUBLISHED_FILE,
+                                "id",
+                                WITHHELD_FILE_ID,
+                                "sequence",
+                                "NULL",
+                                "published_at",
+                                "NULL",
+                                "withheld",
+                                "true")
                         .update("bank.files", WITHHELD_FILE, "sequence = 2, published_at = now(), withheld = false"),
-
                 Case.violates("bank.batches.batches_counts", "a batch of no transactions")
                         .update("bank.batches", BATCH, "transaction_count = 0"),
                 Case.violates("bank.batches.batches_processed", "processed with no date")
@@ -145,31 +162,67 @@ final class BankCases {
                 Case.violates("bank.batches.batches_processed", "received with a processing instant only")
                         .update("bank.batches", BATCH, "status = 'received', processed_on = NULL"),
                 Case.violates("bank.batches.batches_status_known", "an unknown status")
-                        .update("bank.batches", BATCH,
+                        .update(
+                                "bank.batches",
+                                BATCH,
                                 "status = 'cancelled', processed_on = NULL, processed_at = NULL"),
                 Case.violates("bank.batches.batches_file_unique", "two batches of one file")
                         .copy("bank.batches", BATCH, "id", "uuidv7()", "message_id", "'BATCHFIXTURE0002'"),
                 Case.violates("bank.batches.batches_message_unique", "two batches with one message")
                         .copy("bank.batches", BATCH, "id", "uuidv7()", "file_id", PUBLISHED_FILE_ID),
                 Case.violates("bank.batches.batches_keep", "a batch's sum changed")
-                        .update("bank.batches", BATCH, "control_sum = control_sum + 1").state("23001"),
+                        .update("bank.batches", BATCH, "control_sum = control_sum + 1")
+                        .state("23001"),
                 Case.violates("bank.batches.batches_keep", "a batch nothing names deleted")
-                        .copy("bank.batches", BATCH, "id", SPARE_BATCH_ID, "file_id", PUBLISHED_FILE_ID,
-                                "message_id", "'BATCHFIXTURE0002'")
-                        .delete("bank.batches", SPARE_BATCH).state("23001"),
+                        .copy(
+                                "bank.batches",
+                                BATCH,
+                                "id",
+                                SPARE_BATCH_ID,
+                                "file_id",
+                                PUBLISHED_FILE_ID,
+                                "message_id",
+                                "'BATCHFIXTURE0002'")
+                        .delete("bank.batches", SPARE_BATCH)
+                        .state("23001"),
                 Case.accepts("bank.batches.batches_keep", "a received batch processed")
-                        .copy("bank.batches", BATCH, "id", RECEIVED_BATCH_ID, "file_id", PUBLISHED_FILE_ID,
-                                "message_id", "'BATCHFIXTURE0003'", "status", "'received'",
-                                "processed_on", "NULL", "processed_at", "NULL")
-                        .update("bank.batches", RECEIVED_BATCH,
+                        .copy(
+                                "bank.batches",
+                                BATCH,
+                                "id",
+                                RECEIVED_BATCH_ID,
+                                "file_id",
+                                PUBLISHED_FILE_ID,
+                                "message_id",
+                                "'BATCHFIXTURE0003'",
+                                "status",
+                                "'received'",
+                                "processed_on",
+                                "NULL",
+                                "processed_at",
+                                "NULL")
+                        .update(
+                                "bank.batches",
+                                RECEIVED_BATCH,
                                 "status = 'processed', processed_on = business_date, processed_at = now()"),
-
                 Case.violates("bank.transactions.transactions_amount_range", "a transaction of zero pesos")
                         .update("bank.transactions", PAID, "amount = 0"),
                 Case.accepts("bank.transactions.transactions_amount_range", "the largest amount, as a new transaction")
-                        .copy("bank.transactions", PAID, "id", "uuidv7()", "position", "4",
-                                "end_to_end_id", "'E2EBANK4'", "status", "'pending'", "decided_on", "NULL",
-                                "amount", "999999999999999"),
+                        .copy(
+                                "bank.transactions",
+                                PAID,
+                                "id",
+                                "uuidv7()",
+                                "position",
+                                "4",
+                                "end_to_end_id",
+                                "'E2EBANK4'",
+                                "status",
+                                "'pending'",
+                                "decided_on",
+                                "NULL",
+                                "amount",
+                                "999999999999999"),
                 Case.violates("bank.transactions.transactions_currency", "a transaction in dollars")
                         .update("bank.transactions", PAID, "currency = 'USD'"),
                 Case.violates("bank.transactions.transactions_decided", "paid with no date of decision")
@@ -185,7 +238,9 @@ final class BankCases {
                 Case.violates("bank.transactions.transactions_return_due", "a return due the day it was decided")
                         .update("bank.transactions", RETURNED, "return_due_on = decided_on"),
                 Case.violates("bank.transactions.transactions_return_due", "a rejection due to come back")
-                        .update("bank.transactions", REJECTED,
+                        .update(
+                                "bank.transactions",
+                                REJECTED,
                                 "return_due_on = DATE '2026-11-27', return_reason = 'AC04'"),
                 Case.violates("bank.transactions.transactions_return_reason_known", "an unknown reason of return")
                         .update("bank.transactions", RETURNED, "return_reason = 'AC01'"),
@@ -200,31 +255,73 @@ final class BankCases {
                 Case.violates("bank.transactions.transactions_end_to_end_unique", "one end-to-end id twice in a batch")
                         .copy("bank.transactions", PAID, "id", "uuidv7()", "position", "4"),
                 Case.violates("bank.transactions.transactions_decided_once", "a transaction that arrives paid")
-                        .copy("bank.transactions", PAID, "id", "uuidv7()", "position", "4",
-                                "end_to_end_id", "'E2EBANK4'")
-                        .state("23514").saying("arrives pending"),
+                        .copy(
+                                "bank.transactions",
+                                PAID,
+                                "id",
+                                "uuidv7()",
+                                "position",
+                                "4",
+                                "end_to_end_id",
+                                "'E2EBANK4'")
+                        .state("23514")
+                        .saying("arrives pending"),
                 Case.violates("bank.transactions.transactions_decided_once", "a rejected transaction paid")
                         .update("bank.transactions", REJECTED, "status = 'paid', reason = NULL")
-                        .state("23001").saying("cannot become"),
+                        .state("23001")
+                        .saying("cannot become"),
                 Case.violates("bank.transactions.transactions_decided_once", "a returned transaction paid again")
                         .update("bank.transactions", RETURNED, "status = 'paid', returned_on = NULL")
-                        .state("23001").saying("cannot become"),
+                        .state("23001")
+                        .saying("cannot become"),
                 Case.violates("bank.transactions.transactions_decided_once", "a return due set as it is returned")
-                        .update("bank.transactions", PAID, "status = 'returned', returned_on = DATE '2026-11-27', "
-                                + "return_due_on = DATE '2026-11-27', return_reason = 'AC04'")
-                        .state("23001").saying("keeps what its decision set"),
+                        .update(
+                                "bank.transactions",
+                                PAID,
+                                "status = 'returned', returned_on = DATE '2026-11-27', "
+                                        + "return_due_on = DATE '2026-11-27', return_reason = 'AC04'")
+                        .state("23001")
+                        .saying("keeps what its decision set"),
                 Case.accepts("bank.transactions.transactions_decided_once", "a pending transaction paid and returned")
-                        .copy("bank.transactions", PAID, "id", PENDING_ID, "position", "4",
-                                "end_to_end_id", "'E2EBANK4'", "status", "'pending'", "decided_on", "NULL")
-                        .update("bank.transactions", PENDING, "status = 'paid', decided_on = DATE '2026-11-26', "
-                                + "return_due_on = DATE '2026-11-27', return_reason = 'MS03'")
+                        .copy(
+                                "bank.transactions",
+                                PAID,
+                                "id",
+                                PENDING_ID,
+                                "position",
+                                "4",
+                                "end_to_end_id",
+                                "'E2EBANK4'",
+                                "status",
+                                "'pending'",
+                                "decided_on",
+                                "NULL")
+                        .update(
+                                "bank.transactions",
+                                PENDING,
+                                "status = 'paid', decided_on = DATE '2026-11-26', "
+                                        + "return_due_on = DATE '2026-11-27', return_reason = 'MS03'")
                         .update("bank.transactions", PENDING, "status = 'returned', returned_on = DATE '2026-11-27'"),
                 Case.violates("bank.transactions.transactions_keep", "a transaction deleted")
-                        .delete("bank.transactions", REJECTED).state("23001"),
+                        .delete("bank.transactions", REJECTED)
+                        .state("23001"),
                 Case.violates("bank.transactions.transactions_keep", "a payee changed as it is paid")
-                        .copy("bank.transactions", PAID, "id", PENDING_ID, "position", "4",
-                                "end_to_end_id", "'E2EBANK4'", "status", "'pending'", "decided_on", "NULL")
-                        .update("bank.transactions", PENDING,
+                        .copy(
+                                "bank.transactions",
+                                PAID,
+                                "id",
+                                PENDING_ID,
+                                "position",
+                                "4",
+                                "end_to_end_id",
+                                "'E2EBANK4'",
+                                "status",
+                                "'pending'",
+                                "decided_on",
+                                "NULL")
+                        .update(
+                                "bank.transactions",
+                                PENDING,
                                 "status = 'paid', decided_on = DATE '2026-11-26', creditor_name = 'Someone else'")
                         .state("23001"));
     }

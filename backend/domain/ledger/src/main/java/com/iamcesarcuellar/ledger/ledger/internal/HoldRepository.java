@@ -50,7 +50,10 @@ public class HoldRepository {
                 .param("createdAt", LedgerSql.timestamp(hold.createdAt()))
                 .param("createdBy", hold.createdBy())
                 .param("expiresAt", LedgerSql.timestamp(hold.expiresAt()))
-                .param("originType", hold.origin() == null ? null : hold.origin().type(), Types.VARCHAR)
+                .param(
+                        "originType",
+                        hold.origin() == null ? null : hold.origin().type(),
+                        Types.VARCHAR)
                 .param("originId", hold.origin() == null ? null : hold.origin().id(), Types.OTHER)
                 .update();
     }

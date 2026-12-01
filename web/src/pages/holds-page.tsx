@@ -91,7 +91,10 @@ function Holds({ organization }: { organization: Organization }) {
                     {filteredAccount.data === undefined ? (
                       <span className="font-mono text-xs">{filters.accountId}</span>
                     ) : (
-                      t('common.codeAndName', { code: filteredAccount.data.code, name: accountName(t, filteredAccount.data) })
+                      t('common.codeAndName', {
+                        code: filteredAccount.data.code,
+                        name: accountName(t, filteredAccount.data),
+                      })
                     )}
                   </span>
                   <button
@@ -108,7 +111,11 @@ function Holds({ organization }: { organization: Organization }) {
           </div>
           <div className="w-44">
             <Field label={t('holds.filters.status')} htmlFor="holdStatus">
-              <Select id="holdStatus" value={filters.status} onChange={(event) => setFilters({ status: event.target.value as HoldStatus | '' })}>
+              <Select
+                id="holdStatus"
+                value={filters.status}
+                onChange={(event) => setFilters({ status: event.target.value as HoldStatus | '' })}
+              >
                 <option value="">{t('holds.filters.all')}</option>
                 {HOLD_STATUSES.map((status) => (
                   <option key={status} value={status}>
@@ -121,24 +128,40 @@ function Holds({ organization }: { organization: Organization }) {
         </div>
         {holds.isPending && <LoadingState />}
         {holds.isError && <ErrorState of={holds} />}
-        {holds.isSuccess && items.length === 0 && <EmptyState>{filtered ? t('holds.empty') : t('holds.emptyAll')}</EmptyState>}
+        {holds.isSuccess && items.length === 0 && (
+          <EmptyState>{filtered ? t('holds.empty') : t('holds.emptyAll')}</EmptyState>
+        )}
         {items.length > 0 && (
           <Card>
             <DataTable label={t('holds.title')}>
               <thead className="border-b border-neutral-200 text-xs text-neutral-500">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">{t('holds.columns.createdAt')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('holds.columns.description')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('holds.columns.account')}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{t('holds.columns.status')}</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t('holds.columns.amount')}</th>
-                  <th scope="col" className="py-2 pr-6 font-medium">{t('holds.columns.expiresAt')}</th>
+                  <th scope="col" className="py-2 pr-4 pl-6 font-medium">
+                    {t('holds.columns.createdAt')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('holds.columns.description')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('holds.columns.account')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    {t('holds.columns.status')}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
+                    {t('holds.columns.amount')}
+                  </th>
+                  <th scope="col" className="py-2 pr-6 font-medium">
+                    {t('holds.columns.expiresAt')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {items.map((hold) => (
                   <tr key={hold.id}>
-                    <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600"><DateTime value={hold.createdAt} /></td>
+                    <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600">
+                      <DateTime value={hold.createdAt} />
+                    </td>
                     <td className="py-2.5 pr-4">
                       <Link to={`/holds/${hold.id}`} className="font-medium text-accent-700 hover:underline">
                         {hold.description}
@@ -154,7 +177,9 @@ function Holds({ organization }: { organization: Organization }) {
                     <td className="py-2.5 pr-4 text-right">
                       <Money organizationId={organization.id} amount={hold.amount} currency={hold.currency} />
                     </td>
-                    <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600"><DateTime value={hold.expiresAt} /></td>
+                    <td className="py-2.5 pr-6 whitespace-nowrap text-neutral-600">
+                      <DateTime value={hold.expiresAt} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -163,7 +188,12 @@ function Holds({ organization }: { organization: Organization }) {
         )}
         {items.length > 0 && (
           <div className="flex items-center gap-4">
-            <LoadMore hasNextPage={holds.hasNextPage} isFetchingNextPage={holds.isFetchingNextPage} fetchNextPage={holds.fetchNextPage} shown={items.length} />
+            <LoadMore
+              hasNextPage={holds.hasNextPage}
+              isFetchingNextPage={holds.isFetchingNextPage}
+              fetchNextPage={holds.fetchNextPage}
+              shown={items.length}
+            />
           </div>
         )}
       </div>

@@ -21,8 +21,8 @@ public class OrganizationFounder {
     private final MembershipRepository memberships;
     private final ApplicationEventPublisher events;
 
-    public OrganizationFounder(OrganizationRepository organizations, MembershipRepository memberships,
-            ApplicationEventPublisher events) {
+    public OrganizationFounder(
+            OrganizationRepository organizations, MembershipRepository memberships, ApplicationEventPublisher events) {
         this.organizations = organizations;
         this.memberships = memberships;
         this.events = events;

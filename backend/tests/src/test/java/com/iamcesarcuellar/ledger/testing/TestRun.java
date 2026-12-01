@@ -12,14 +12,14 @@ public final class TestRun {
 
     /** The normal run, the one every change runs, and the long one of make test-soak. */
     public enum Size {
-        NORMAL, SOAK
+        NORMAL,
+        SOAK
     }
 
     private static final long SEED = initialSeed();
     private static final Size SIZE = initialSize();
 
-    private TestRun() {
-    }
+    private TestRun() {}
 
     public static long seed() {
         return SEED;
@@ -58,6 +58,7 @@ public final class TestRun {
     }
 
     private static Size initialSize() {
-        return Size.valueOf(System.getProperty("ledger.tests.size", "normal").strip().toUpperCase(Locale.ROOT));
+        return Size.valueOf(
+                System.getProperty("ledger.tests.size", "normal").strip().toUpperCase(Locale.ROOT));
     }
 }

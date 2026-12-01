@@ -32,8 +32,8 @@ public class WithholdingSummaryController {
      */
     @GetMapping("/withholding-summary")
     @RequiresPermission(Permission.PRICING_VIEW)
-    public WithholdingSummaryResponse summary(ActiveOrganization active, @RequestParam UUID walletId,
-            @RequestParam int year) {
+    public WithholdingSummaryResponse summary(
+            ActiveOrganization active, @RequestParam UUID walletId, @RequestParam int year) {
         return WithholdingSummaryResponse.of(summaries.summary(active, walletId, year));
     }
 }

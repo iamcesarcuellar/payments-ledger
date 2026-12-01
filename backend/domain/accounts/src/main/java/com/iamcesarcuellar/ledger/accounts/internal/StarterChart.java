@@ -44,7 +44,13 @@ final class StarterChart {
     static final int VERSION = 4;
 
     /** A system account; {@code currency} is empty for groups and {@code parent} for the five classes. */
-    record Entry(String code, String name, AccountType type, AccountPurpose purpose, AccountPurpose parent, String currency) {
+    record Entry(
+            String code,
+            String name,
+            AccountType type,
+            AccountPurpose purpose,
+            AccountPurpose parent,
+            String currency) {
 
         boolean isGroup() {
             return currency == null;
@@ -63,9 +69,27 @@ final class StarterChart {
             posting("2301", "Payouts in transit", AccountType.LIABILITY, PAYOUTS_IN_TRANSIT, LIABILITIES, "USD"),
             posting("2400", "VAT payable", AccountType.LIABILITY, VAT_PAYABLE, LIABILITIES, "COP"),
             posting("2500", "Withholdings payable", AccountType.LIABILITY, WITHHOLDINGS_PAYABLE, LIABILITIES, "COP"),
-            posting("2600", "Incoming payments to return", AccountType.LIABILITY, INCOMING_PAYMENTS_TO_RETURN, LIABILITIES, "COP"),
-            posting("2700", "Payouts to return to holders", AccountType.LIABILITY, PAYOUTS_TO_RETURN, LIABILITIES, "COP"),
-            posting("2800", "Unidentified rail funds", AccountType.LIABILITY, UNIDENTIFIED_RAIL_FUNDS, LIABILITIES, "COP"),
+            posting(
+                    "2600",
+                    "Incoming payments to return",
+                    AccountType.LIABILITY,
+                    INCOMING_PAYMENTS_TO_RETURN,
+                    LIABILITIES,
+                    "COP"),
+            posting(
+                    "2700",
+                    "Payouts to return to holders",
+                    AccountType.LIABILITY,
+                    PAYOUTS_TO_RETURN,
+                    LIABILITIES,
+                    "COP"),
+            posting(
+                    "2800",
+                    "Unidentified rail funds",
+                    AccountType.LIABILITY,
+                    UNIDENTIFIED_RAIL_FUNDS,
+                    LIABILITIES,
+                    "COP"),
             group("3000", "Equity", AccountType.EQUITY, EQUITY, null),
             posting("3100", "Capital", AccountType.EQUITY, CAPITAL, EQUITY, "COP"),
             group("4000", "Income", AccountType.INCOME, INCOME, null),
@@ -74,21 +98,32 @@ final class StarterChart {
             posting("5100", "Instant-payment rail costs", AccountType.EXPENSE, RAIL_COSTS, EXPENSES, "COP"),
             posting("5200", "Bank costs", AccountType.EXPENSE, BANK_COSTS, EXPENSES, "COP"),
             posting("5201", "Bank costs", AccountType.EXPENSE, BANK_COSTS, EXPENSES, "USD"),
-            posting("5300", "Reconciliation adjustments", AccountType.EXPENSE, RECONCILIATION_ADJUSTMENTS, EXPENSES, "COP"));
+            posting(
+                    "5300",
+                    "Reconciliation adjustments",
+                    AccountType.EXPENSE,
+                    RECONCILIATION_ADJUSTMENTS,
+                    EXPENSES,
+                    "COP"));
 
-    private StarterChart() {
-    }
+    private StarterChart() {}
 
     /** Purpose and currency identify a system account inside its organization. */
     static String key(AccountPurpose purpose, String currency) {
         return currency == null ? purpose.code() : purpose.code() + "/" + currency;
     }
 
-    private static Entry group(String code, String name, AccountType type, AccountPurpose purpose, AccountPurpose parent) {
+    private static Entry group(
+            String code, String name, AccountType type, AccountPurpose purpose, AccountPurpose parent) {
         return new Entry(code, name, type, purpose, parent, null);
     }
 
-    private static Entry posting(String code, String name, AccountType type, AccountPurpose purpose, AccountPurpose parent,
+    private static Entry posting(
+            String code,
+            String name,
+            AccountType type,
+            AccountPurpose purpose,
+            AccountPurpose parent,
             String currency) {
         return new Entry(code, name, type, purpose, parent, currency);
     }

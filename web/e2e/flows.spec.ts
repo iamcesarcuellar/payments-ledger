@@ -4,7 +4,10 @@ import { confirm, mobileNumber, open, personPage, signIn, unique } from './helpe
 /** How many payments the dashboard says were received today, in its activity table. */
 async function paymentsReceivedToday(page: Page): Promise<number> {
   await open(page, '/', 'Dashboard')
-  const today = page.getByRole('row', { name: /Payments received/ }).getByRole('cell').first()
+  const today = page
+    .getByRole('row', { name: /Payments received/ })
+    .getByRole('cell')
+    .first()
   await expect(today).toBeVisible()
   const text = (await today.textContent()) ?? ''
   return Number(/(\d[\d,]*) operations?/.exec(text)?.[1]?.replace(/,/g, '') ?? 'NaN')
@@ -24,7 +27,9 @@ test('signing in opens the dashboard of the person’s organization', async ({ p
   await expect(page.getByText('Demo Wallet SAS').first()).toBeVisible()
 })
 
-test('a wallet receives a payment through the simulator, is refunded, and pays out through a batch', async ({ page }) => {
+test('a wallet receives a payment through the simulator, is refunded, and pays out through a batch', async ({
+  page,
+}) => {
   await signIn(page, 'owner', 'Demo Wallet SAS')
   const reference = unique('CUS')
   const name = `Synthetic customer ${reference}`
@@ -96,7 +101,11 @@ test('a wallet receives a payment through the simulator, is refunded, and pays o
 test('an adjustment proposed by one person is approved by another', async ({ browser }) => {
   const operator = await personPage(browser, 'operator')
   await open(operator, '/reconciliation', 'Reconciliation')
-  await operator.getByRole('region', { name: 'Differences' }).locator('a[href*="/reconciliation/differences/"]').first().click()
+  await operator
+    .getByRole('region', { name: 'Differences' })
+    .locator('a[href*="/reconciliation/differences/"]')
+    .first()
+    .click()
   await operator.waitForURL(/\/reconciliation\/differences\//)
   const difference = operator.url()
   await operator.locator('#adjustmentNote').fill('A synthetic note of the proposal')

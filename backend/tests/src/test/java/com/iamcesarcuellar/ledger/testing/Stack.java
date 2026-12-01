@@ -44,7 +44,8 @@ import tools.jackson.databind.JsonNode;
 public final class Stack {
 
     /** A record of a topic, as a consumer reads it. */
-    public record Record(String topic, int partition, long offset, String key, String value, Map<String, String> headers) {
+    public record Record(
+            String topic, int partition, long offset, String key, String value, Map<String, String> headers) {
 
         public JsonNode json() {
             return Api.JSON.readTree(value);
@@ -59,8 +60,7 @@ public final class Stack {
     private static final String KAFKA = "kafka:9092";
     private static volatile JdbcClient jdbc;
 
-    private Stack() {
-    }
+    private Stack() {}
 
     /** Whether this run tests the stack (make test-stack sets the API's address). */
     public static boolean running() {
@@ -73,7 +73,8 @@ public final class Stack {
             synchronized (Stack.class) {
                 if (jdbc == null) {
                     HikariConfig config = new HikariConfig();
-                    config.setJdbcUrl("jdbc:postgresql://postgres:5432/ledger?ApplicationName=payments-ledger-stack-tests");
+                    config.setJdbcUrl(
+                            "jdbc:postgresql://postgres:5432/ledger?ApplicationName=payments-ledger-stack-tests");
                     config.setUsername("ledger");
                     config.setPassword(System.getenv().getOrDefault("LEDGER_DB_PASSWORD", "ledger-local-only"));
                     config.setMaximumPoolSize(6);
@@ -81,7 +82,9 @@ public final class Stack {
                     HikariDataSource source = new HikariDataSource(config);
                     JdbcClient client = JdbcClient.create(source);
                     String environment = client.sql("SELECT current_setting('ledger.environment', true)")
-                            .query(String.class).optional().orElse(null);
+                            .query(String.class)
+                            .optional()
+                            .orElse(null);
                     if (!"stack".equals(environment)) {
                         source.close();
                         throw new IllegalStateException("The database at postgres:5432 is not the stack under test "
@@ -101,7 +104,8 @@ public final class Stack {
 
     /** A POST to the simulator with a body of its own type and headers of its own (a participant's signature). */
     public static Api.Reply simulatorSigned(String path, byte[] body, String contentType, Map<String, String> headers) {
-        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(SIMULATOR + path)).timeout(Duration.ofSeconds(60))
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(SIMULATOR + path))
+                .timeout(Duration.ofSeconds(60))
                 .header("Accept", "application/json, application/problem+json, application/xml")
                 .header("Content-Type", contentType)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body));
@@ -111,8 +115,11 @@ public final class Stack {
 
     /** A request to the simulator's webhook receiver, as a ledger's worker delivers there (no headers of its own). */
     public static Api.Reply receiver(String name, byte[] body) {
-        return send(HttpRequest.newBuilder(URI.create(SIMULATOR + "/webhooks/" + name)).timeout(Duration.ofSeconds(60))
-                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofByteArray(body)),
+        return send(
+                HttpRequest.newBuilder(URI.create(SIMULATOR + "/webhooks/" + name))
+                        .timeout(Duration.ofSeconds(60))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofByteArray(body)),
                 "POST /webhooks/" + name);
     }
 
@@ -127,7 +134,8 @@ public final class Stack {
     }
 
     private static Api.Reply http(String method, String url, String body) {
-        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(60))
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(60))
                 .header("Accept", "application/json, application/problem+json, application/xml");
         if (body != null) {
             request.header("Content-Type", "application/json")
@@ -154,8 +162,8 @@ public final class Stack {
             while (cause.getCause() != null && cause.getCause() != cause) {
                 cause = cause.getCause();
             }
-            throw new java.io.UncheckedIOException(method + " " + url + " got no answer at " + Instant.now() + " ("
-                    + cause + ")", failed);
+            throw new java.io.UncheckedIOException(
+                    method + " " + url + " got no answer at " + Instant.now() + " (" + cause + ")", failed);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while waiting for " + method + " " + url, interrupted);
@@ -174,7 +182,8 @@ public final class Stack {
         List<Record> records = new ArrayList<>();
         try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(config)) {
             List<TopicPartition> partitions = consumer.partitionsFor(topic, Duration.ofSeconds(30)).stream()
-                    .map(info -> new TopicPartition(topic, info.partition())).toList();
+                    .map(info -> new TopicPartition(topic, info.partition()))
+                    .toList();
             consumer.assign(partitions);
             consumer.seekToBeginning(partitions);
             Map<TopicPartition, Long> ends = consumer.endOffsets(partitions, Duration.ofSeconds(30));
@@ -187,11 +196,17 @@ public final class Stack {
                     if (record.offset() < ends.get(new TopicPartition(record.topic(), record.partition()))) {
                         Map<String, String> headers = new TreeMap<>();
                         for (Header header : record.headers()) {
-                            headers.put(header.key(), header.value() == null ? null
-                                    : new String(header.value(), StandardCharsets.UTF_8));
+                            headers.put(
+                                    header.key(),
+                                    header.value() == null ? null : new String(header.value(), StandardCharsets.UTF_8));
                         }
-                        records.add(new Record(record.topic(), record.partition(), record.offset(), record.key(),
-                                record.value(), headers));
+                        records.add(new Record(
+                                record.topic(),
+                                record.partition(),
+                                record.offset(),
+                                record.key(),
+                                record.value(),
+                                headers));
                     }
                 }
             }
@@ -221,15 +236,21 @@ public final class Stack {
         try (Admin admin = Admin.create(config)) {
             for (String group : groups) {
                 Map<TopicPartition, OffsetSpec> latest = new HashMap<>();
-                for (var description : admin.describeTopics(GROUP_TOPICS.get(group)).allTopicNames()
-                        .get(20, TimeUnit.SECONDS).values()) {
-                    description.partitions().forEach(partition -> latest.put(
-                            new TopicPartition(description.name(), partition.partition()), OffsetSpec.latest()));
+                for (var description : admin.describeTopics(GROUP_TOPICS.get(group))
+                        .allTopicNames()
+                        .get(20, TimeUnit.SECONDS)
+                        .values()) {
+                    description
+                            .partitions()
+                            .forEach(partition -> latest.put(
+                                    new TopicPartition(description.name(), partition.partition()),
+                                    OffsetSpec.latest()));
                 }
-                Map<TopicPartition, ListOffsetsResult.ListOffsetsResultInfo> ends = admin.listOffsets(latest).all()
-                        .get(20, TimeUnit.SECONDS);
+                Map<TopicPartition, ListOffsetsResult.ListOffsetsResultInfo> ends =
+                        admin.listOffsets(latest).all().get(20, TimeUnit.SECONDS);
                 Map<TopicPartition, OffsetAndMetadata> committed = admin.listConsumerGroupOffsets(group)
-                        .partitionsToOffsetAndMetadata().get(20, TimeUnit.SECONDS);
+                        .partitionsToOffsetAndMetadata()
+                        .get(20, TimeUnit.SECONDS);
                 long lag = 0;
                 for (Map.Entry<TopicPartition, ListOffsetsResult.ListOffsetsResultInfo> end : ends.entrySet()) {
                     OffsetAndMetadata at = committed.get(end.getKey());
@@ -253,7 +274,8 @@ public final class Stack {
     public static void awaitQuiet(Duration limit) {
         Await.until("the outbox published, every consumer caught up and no delivery due", limit, () -> {
             long pending = jdbc().sql("SELECT count(*) FROM common.outbox WHERE published_at IS NULL")
-                    .query(Long.class).single();
+                    .query(Long.class)
+                    .single();
             if (pending > 0) {
                 return false;
             }
@@ -262,8 +284,7 @@ public final class Stack {
             }
             return jdbc().sql("""
                             SELECT count(*) FROM webhooks.deliveries d JOIN webhooks.endpoints e ON e.id = d.endpoint_id
-                            WHERE d.status = 'pending' AND e.status = 'active' AND d.next_attempt_at <= now()""")
-                    .query(Long.class).single() == 0;
+                            WHERE d.status = 'pending' AND e.status = 'active' AND d.next_attempt_at <= now()""").query(Long.class).single() == 0;
         });
     }
 }

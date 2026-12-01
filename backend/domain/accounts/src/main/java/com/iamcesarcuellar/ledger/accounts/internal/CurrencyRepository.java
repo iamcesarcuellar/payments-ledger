@@ -9,8 +9,7 @@ import org.springframework.stereotype.Repository;
 public class CurrencyRepository {
 
     /** A currency and the number of decimal places of its minor unit: amounts are integers of that unit. */
-    public record CurrencyView(String code, int minorUnits) {
-    }
+    public record CurrencyView(String code, int minorUnits) {}
 
     private final JdbcClient jdbc;
 

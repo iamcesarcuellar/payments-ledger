@@ -9,8 +9,20 @@ import java.util.UUID;
  * is SHA-256 of everything the order says, so that the same transaction identifier with other content is told
  * apart from a repetition.
  */
-public record IncomingOrder(UUID organizationId, String participantId, String transactionId, String messageId,
-        String endToEndId, Instant orderedAt, Long amount, String currency, String keyType, String keyValue,
-        String creditorAccount, String debtorName, String debtorAccount, String debtorParticipant, String reference,
-        byte[] fingerprint) {
-}
+public record IncomingOrder(
+        UUID organizationId,
+        String participantId,
+        String transactionId,
+        String messageId,
+        String endToEndId,
+        Instant orderedAt,
+        Long amount,
+        String currency,
+        String keyType,
+        String keyValue,
+        String creditorAccount,
+        String debtorName,
+        String debtorAccount,
+        String debtorParticipant,
+        String reference,
+        byte[] fingerprint) {}

@@ -1,6 +1,8 @@
 package com.iamcesarcuellar.ledger.payments.web;
 
 import com.iamcesarcuellar.ledger.accounts.WalletSummary;
+import com.iamcesarcuellar.ledger.common.ids.ActorKind;
+import com.iamcesarcuellar.ledger.common.ids.Actors;
 import com.iamcesarcuellar.ledger.payments.KeyStatus;
 import com.iamcesarcuellar.ledger.payments.KeyType;
 import com.iamcesarcuellar.ledger.payments.PaymentStatus;
@@ -19,8 +21,6 @@ import com.iamcesarcuellar.ledger.pricing.Charge;
 import com.iamcesarcuellar.ledger.pricing.ChargeConcept;
 import com.iamcesarcuellar.ledger.pricing.ChargeSet;
 import com.iamcesarcuellar.ledger.pricing.WithholdingTax;
-import com.iamcesarcuellar.ledger.common.ids.ActorKind;
-import com.iamcesarcuellar.ledger.common.ids.Actors;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -28,16 +28,13 @@ import java.util.UUID;
 /** Response bodies of the payments endpoints. Amounts are integers of each currency's minor unit (centavos for COP). */
 public final class PaymentsResponses {
 
-    private PaymentsResponses() {
-    }
+    private PaymentsResponses() {}
 
     /** Who paid, as the rail delivered it: the payer's name and account, and the participant that sent the money. */
-    public record PayerResponse(String name, String account, String participant) {
-    }
+    public record PayerResponse(String name, String account, String participant) {}
 
     /** The key the payer paid to, as the rail delivered it. */
-    public record PaymentKeyResponse(String type, String value) {
-    }
+    public record PaymentKeyResponse(String type, String value) {}
 
     /** The wallet a payment named; {@code holderName} is its holder's. */
     public record PaymentWalletResponse(UUID id, String holderName, UUID accountId, String accountCode) {
@@ -46,8 +43,10 @@ public final class PaymentsResponses {
             if (walletId == null) {
                 return null;
             }
-            return wallet == null ? new PaymentWalletResponse(walletId, null, null, null)
-                    : new PaymentWalletResponse(wallet.id(), wallet.holderName(), wallet.accountId(), wallet.accountCode());
+            return wallet == null
+                    ? new PaymentWalletResponse(walletId, null, null, null)
+                    : new PaymentWalletResponse(
+                            wallet.id(), wallet.holderName(), wallet.accountId(), wallet.accountCode());
         }
     }
 
@@ -57,18 +56,40 @@ public final class PaymentsResponses {
      * payment, the entry from 2600); {@code chargesAmount} is what the organization gives back of what it charged,
      * and {@code chargesEntryId} the entry that gives it back; {@code rejectionReason} says why the rail refused it.
      */
-    public record ReturnResponse(UUID id, ReturnStatus status, ReturnReason reason, long amount, String currency,
-            Instant requestedAt, UUID requestedBy, ActorKind requestedByKind, Instant resolvedAt, StatusReason rejectionReason,
+    public record ReturnResponse(
+            UUID id,
+            ReturnStatus status,
+            ReturnReason reason,
+            long amount,
+            String currency,
+            Instant requestedAt,
+            UUID requestedBy,
+            ActorKind requestedByKind,
+            Instant resolvedAt,
+            StatusReason rejectionReason,
             UUID holdId,
-            UUID entryId, long chargesAmount, UUID chargesEntryId) {
+            UUID entryId,
+            long chargesAmount,
+            UUID chargesEntryId) {
 
         static ReturnResponse of(PaymentReturn paymentReturn) {
-            return paymentReturn == null ? null : new ReturnResponse(paymentReturn.id(), paymentReturn.status(),
-                    paymentReturn.reason(), paymentReturn.amount(), paymentReturn.currency(), paymentReturn.requestedAt(),
-                    paymentReturn.requestedBy(), Actors.kindOf(paymentReturn.requestedBy()), paymentReturn.resolvedAt(),
-                    paymentReturn.rejectionReason(),
-                    paymentReturn.holdId(), paymentReturn.entryId(), paymentReturn.chargesAmount(),
-                    paymentReturn.chargesEntryId());
+            return paymentReturn == null
+                    ? null
+                    : new ReturnResponse(
+                            paymentReturn.id(),
+                            paymentReturn.status(),
+                            paymentReturn.reason(),
+                            paymentReturn.amount(),
+                            paymentReturn.currency(),
+                            paymentReturn.requestedAt(),
+                            paymentReturn.requestedBy(),
+                            Actors.kindOf(paymentReturn.requestedBy()),
+                            paymentReturn.resolvedAt(),
+                            paymentReturn.rejectionReason(),
+                            paymentReturn.holdId(),
+                            paymentReturn.entryId(),
+                            paymentReturn.chargesAmount(),
+                            paymentReturn.chargesEntryId());
         }
     }
 
@@ -77,14 +98,36 @@ public final class PaymentsResponses {
      * withholding (with its tax and the rule's name). Rates are thousandths of a percent; {@code calculatedAmount} is
      * what the rate gave and {@code amount} what was charged, less when the charges did not fit in the payment.
      */
-    public record ChargeResponse(int number, ChargeConcept concept, WithholdingTax tax, String name, long base, int rate,
-            Long fixedAmount, Long minimumAmount, Long maximumAmount, long calculatedAmount, long amount, UUID versionId,
+    public record ChargeResponse(
+            int number,
+            ChargeConcept concept,
+            WithholdingTax tax,
+            String name,
+            long base,
+            int rate,
+            Long fixedAmount,
+            Long minimumAmount,
+            Long maximumAmount,
+            long calculatedAmount,
+            long amount,
+            UUID versionId,
             UUID ruleId) {
 
         static ChargeResponse of(Charge charge) {
-            return new ChargeResponse(charge.number(), charge.concept(), charge.tax(), charge.name(), charge.base(),
-                    charge.rate(), charge.fixedAmount(), charge.minimumAmount(), charge.maximumAmount(),
-                    charge.calculatedAmount(), charge.amount(), charge.versionId(), charge.ruleId());
+            return new ChargeResponse(
+                    charge.number(),
+                    charge.concept(),
+                    charge.tax(),
+                    charge.name(),
+                    charge.base(),
+                    charge.rate(),
+                    charge.fixedAmount(),
+                    charge.minimumAmount(),
+                    charge.maximumAmount(),
+                    charge.calculatedAmount(),
+                    charge.amount(),
+                    charge.versionId(),
+                    charge.ruleId());
         }
     }
 
@@ -93,13 +136,30 @@ public final class PaymentsResponses {
      * stays apart for {@code releaseDelaySeconds} (zero: available at once). {@code undoneAt} and {@code undoneBy} (the
      * return) are set when a completed return undid the charges.
      */
-    public record PaymentChargesResponse(long amount, long charged, long net, String currency, Instant creditedAt,
-            long releaseDelaySeconds, List<ChargeResponse> items, Instant undoneAt, UUID undoneBy) {
+    public record PaymentChargesResponse(
+            long amount,
+            long charged,
+            long net,
+            String currency,
+            Instant creditedAt,
+            long releaseDelaySeconds,
+            List<ChargeResponse> items,
+            Instant undoneAt,
+            UUID undoneBy) {
 
         static PaymentChargesResponse of(ChargeSet set) {
-            return set == null ? null : new PaymentChargesResponse(set.amount(), set.charged(), set.net(), set.currency(),
-                    set.creditedAt(), set.releaseDelay().toSeconds(), set.charges().stream().map(ChargeResponse::of).toList(),
-                    set.undoneAt(), set.undoneBy());
+            return set == null
+                    ? null
+                    : new PaymentChargesResponse(
+                            set.amount(),
+                            set.charged(),
+                            set.net(),
+                            set.currency(),
+                            set.creditedAt(),
+                            set.releaseDelay().toSeconds(),
+                            set.charges().stream().map(ChargeResponse::of).toList(),
+                            set.undoneAt(),
+                            set.undoneBy());
         }
     }
 
@@ -114,22 +174,59 @@ public final class PaymentsResponses {
      * is what its completed refunds gave back and {@code refundPendingAmount} what its refunds waiting for the rail keep
      * apart; together they never exceed {@code amount}.
      */
-    public record PaymentResponse(UUID id, PaymentStatus status, StatusReason reason, Long amount, String currency,
-            PayerResponse payer, PaymentKeyResponse key, String reference, PaymentWalletResponse wallet, UUID entryId,
-            String railTransactionId, String endToEndId, Instant orderedAt, Instant receivedAt, Instant decidedAt,
-            Instant settledAt, Instant failedAt, Instant returnedAt, PaymentChargesResponse charges, Instant availableAt,
-            UUID releaseHoldId, ReturnResponse latestReturn, long refundedAmount, long refundPendingAmount) {
+    public record PaymentResponse(
+            UUID id,
+            PaymentStatus status,
+            StatusReason reason,
+            Long amount,
+            String currency,
+            PayerResponse payer,
+            PaymentKeyResponse key,
+            String reference,
+            PaymentWalletResponse wallet,
+            UUID entryId,
+            String railTransactionId,
+            String endToEndId,
+            Instant orderedAt,
+            Instant receivedAt,
+            Instant decidedAt,
+            Instant settledAt,
+            Instant failedAt,
+            Instant returnedAt,
+            PaymentChargesResponse charges,
+            Instant availableAt,
+            UUID releaseHoldId,
+            ReturnResponse latestReturn,
+            long refundedAmount,
+            long refundPendingAmount) {
 
         static PaymentResponse of(PaymentDetail detail) {
             IncomingPayment payment = detail.payment();
-            return new PaymentResponse(payment.id(), payment.status(), payment.reason(), payment.amount(), payment.currency(),
+            return new PaymentResponse(
+                    payment.id(),
+                    payment.status(),
+                    payment.reason(),
+                    payment.amount(),
+                    payment.currency(),
                     new PayerResponse(payment.debtorName(), payment.debtorAccount(), payment.debtorParticipant()),
-                    new PaymentKeyResponse(payment.keyType(), payment.keyValue()), payment.reference(),
-                    PaymentWalletResponse.of(payment.walletId(), detail.wallet()), payment.entryId(),
-                    payment.railTransactionId(), payment.endToEndId(), payment.orderedAt(), payment.receivedAt(),
-                    payment.decidedAt(), payment.settledAt(), payment.failedAt(), payment.returnedAt(),
-                    PaymentChargesResponse.of(detail.charges()), availableAt(detail), payment.releaseHoldId(),
-                    ReturnResponse.of(detail.latestReturn()), detail.refunds().completed(), detail.refunds().pending());
+                    new PaymentKeyResponse(payment.keyType(), payment.keyValue()),
+                    payment.reference(),
+                    PaymentWalletResponse.of(payment.walletId(), detail.wallet()),
+                    payment.entryId(),
+                    payment.railTransactionId(),
+                    payment.endToEndId(),
+                    payment.orderedAt(),
+                    payment.receivedAt(),
+                    payment.decidedAt(),
+                    payment.settledAt(),
+                    payment.failedAt(),
+                    payment.returnedAt(),
+                    PaymentChargesResponse.of(detail.charges()),
+                    availableAt(detail),
+                    payment.releaseHoldId(),
+                    ReturnResponse.of(detail.latestReturn()),
+                    detail.refunds().completed(),
+                    detail.refunds().pending());
         }
 
         /** A payment credited to a wallet before release schedules existed was available at once, when credited. */
@@ -139,61 +236,118 @@ public final class PaymentsResponses {
                 return payment.availableAt();
             }
             boolean credited = payment.status() == PaymentStatus.COMPLETED
-                    || (payment.status() == PaymentStatus.RETURNED && detail.latestReturn() != null
+                    || (payment.status() == PaymentStatus.RETURNED
+                            && detail.latestReturn() != null
                             && detail.latestReturn().fromStatus() == PaymentStatus.COMPLETED);
             return credited ? payment.settledAt() : null;
         }
     }
 
     /** {@code nextCursor} is absent on the last page; pass it as {@code cursor} to get the next one. */
-    public record PaymentPageResponse(List<PaymentResponse> items, String nextCursor) {
-    }
+    public record PaymentPageResponse(List<PaymentResponse> items, String nextCursor) {}
 
     /**
      * A refund of part or all of a payment, through the rail. {@code holdId} names the hold that keeps its money apart in
      * the wallet until the rail answers, and {@code entryId} the capture of that hold into the rail's clearing account
      * once the rail settled it; {@code rejectionReason} says why the rail refused it. The payment's charges stay.
      */
-    public record RefundResponse(UUID id, UUID paymentId, RefundStatus status, RefundReason reason, long amount,
-            String currency, Instant requestedAt, UUID requestedBy, ActorKind requestedByKind, Instant resolvedAt,
+    public record RefundResponse(
+            UUID id,
+            UUID paymentId,
+            RefundStatus status,
+            RefundReason reason,
+            long amount,
+            String currency,
+            Instant requestedAt,
+            UUID requestedBy,
+            ActorKind requestedByKind,
+            Instant resolvedAt,
             StatusReason rejectionReason,
-            UUID holdId, UUID entryId) {
+            UUID holdId,
+            UUID entryId) {
 
         static RefundResponse of(PaymentRefund refund) {
-            return new RefundResponse(refund.id(), refund.paymentId(), refund.status(), refund.reason(), refund.amount(),
-                    refund.currency(), refund.requestedAt(), refund.requestedBy(), Actors.kindOf(refund.requestedBy()),
+            return new RefundResponse(
+                    refund.id(),
+                    refund.paymentId(),
+                    refund.status(),
+                    refund.reason(),
+                    refund.amount(),
+                    refund.currency(),
+                    refund.requestedAt(),
+                    refund.requestedBy(),
+                    Actors.kindOf(refund.requestedBy()),
                     refund.resolvedAt(),
-                    refund.rejectionReason(), refund.holdId(), refund.entryId());
+                    refund.rejectionReason(),
+                    refund.holdId(),
+                    refund.entryId());
         }
     }
 
-    public record RefundListResponse(List<RefundResponse> items) {
-    }
+    public record RefundListResponse(List<RefundResponse> items) {}
 
     /** A payment key of a wallet; {@code refusal} says why the rail did not take it (taken, no_answer). */
-    public record KeyResponse(UUID id, UUID walletId, KeyType type, String value, KeyStatus status, Instant createdAt,
-            UUID createdBy, ActorKind createdByKind, Instant activatedAt, Instant cancelledAt, String refusal) {
+    public record KeyResponse(
+            UUID id,
+            UUID walletId,
+            KeyType type,
+            String value,
+            KeyStatus status,
+            Instant createdAt,
+            UUID createdBy,
+            ActorKind createdByKind,
+            Instant activatedAt,
+            Instant cancelledAt,
+            String refusal) {
 
         static KeyResponse of(WalletKey key) {
-            return new KeyResponse(key.id(), key.walletId(), key.type(), key.value(), key.status(), key.createdAt(),
-                    key.createdBy(), Actors.kindOf(key.createdBy()), key.activatedAt(), key.cancelledAt(), key.refusal());
+            return new KeyResponse(
+                    key.id(),
+                    key.walletId(),
+                    key.type(),
+                    key.value(),
+                    key.status(),
+                    key.createdAt(),
+                    key.createdBy(),
+                    Actors.kindOf(key.createdBy()),
+                    key.activatedAt(),
+                    key.cancelledAt(),
+                    key.refusal());
         }
     }
 
-    public record KeyListResponse(List<KeyResponse> items) {
-    }
+    public record KeyListResponse(List<KeyResponse> items) {}
 
     /**
      * A QR code for a wallet's key, for the simulated rail only. {@code content} is what the image encodes; a
      * dynamic code also carries {@code amount} and {@code reference}.
      */
-    public record QrCodeResponse(String kind, String content, UUID keyId, KeyType keyType, String keyValue, Long amount,
-            String currency, String reference, String merchantName, String merchantCity, String merchantCategory) {
+    public record QrCodeResponse(
+            String kind,
+            String content,
+            UUID keyId,
+            KeyType keyType,
+            String keyValue,
+            Long amount,
+            String currency,
+            String reference,
+            String merchantName,
+            String merchantCity,
+            String merchantCategory) {
 
         static QrCodeResponse of(QrCode code) {
-            return new QrCodeResponse(code.dynamic() ? "dynamic" : "static", code.content(), code.key().id(),
-                    code.key().type(), code.key().value(), code.amount(), "COP", code.reference(), code.merchantName(),
-                    code.merchantCity(), code.merchantCategory());
+            return new QrCodeResponse(
+                    code.dynamic() ? "dynamic" : "static",
+                    code.content(),
+                    code.key().id(),
+                    code.key().type(),
+                    code.key().value(),
+                    code.amount(),
+                    "COP",
+                    code.reference(),
+                    code.merchantName(),
+                    code.merchantCity(),
+                    code.merchantCategory());
         }
     }
 }

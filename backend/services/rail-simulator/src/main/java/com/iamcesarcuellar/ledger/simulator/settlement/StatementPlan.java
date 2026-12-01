@@ -47,9 +47,16 @@ final class StatementPlan {
     static final String NO_LINE_LEFT = "No line was left for it in this file.";
 
     /** A difference about to be written, before the file's identifier is known. */
-    record PlannedDifference(String kind, boolean applied, String reference, UUID settlementId, String direction,
-            Long settledAmount, Long fileAmount, Integer lineNo, String note) {
-    }
+    record PlannedDifference(
+            String kind,
+            boolean applied,
+            String reference,
+            UUID settlementId,
+            String direction,
+            Long settledAmount,
+            Long fileAmount,
+            Integer lineNo,
+            String note) {}
 
     private final List<StatementLine> lines;
     private final List<PlannedDifference> differences;
@@ -67,8 +74,13 @@ final class StatementPlan {
         return differences;
     }
 
-    static StatementPlan of(String participantId, LocalDate date, Instant cut, List<Settlement> ofTheDay,
-            List<Settlement> carried, Request request) {
+    static StatementPlan of(
+            String participantId,
+            LocalDate date,
+            Instant cut,
+            List<Settlement> ofTheDay,
+            List<Settlement> carried,
+            Request request) {
         List<Settlement> candidates = new ArrayList<>(ofTheDay);
         candidates.sort(Comparator.comparing(Settlement::reference).thenComparing(Settlement::id));
         Set<UUID> taken = new HashSet<>();
@@ -96,7 +108,8 @@ final class StatementPlan {
                 included.add(settlement);
             }
         }
-        included.sort(Comparator.comparing(Settlement::settledAt).thenComparing(Settlement::reference)
+        included.sort(Comparator.comparing(Settlement::settledAt)
+                .thenComparing(Settlement::reference)
                 .thenComparing(Settlement::id));
         List<StatementLine> lines = new ArrayList<>();
         Map<UUID, Integer> lineOf = new HashMap<>();
@@ -112,12 +125,15 @@ final class StatementPlan {
         }
         for (int index = 0; index < request.phantom(); index++) {
             long amount = 1_000_000L + 100_000L * index;
-            String reference = UUID.nameUUIDFromBytes(("phantom:" + participantId + ":" + date + ":" + index)
-                    .getBytes(StandardCharsets.UTF_8)).toString();
-            String endToEnd = String.format(Locale.ROOT, "SIMPHANTOM%s%02d", date.toString().replace("-", ""), index + 1);
-            lines.add(new StatementLine(lines.size() + 1, null, false, "transfer", "credit", amount, reference, endToEnd,
-                    null, date, cut));
-            differences.add(new PlannedDifference(PHANTOM, true, reference, null, "credit", null, amount, lines.size(), null));
+            String reference = UUID.nameUUIDFromBytes(
+                            ("phantom:" + participantId + ":" + date + ":" + index).getBytes(StandardCharsets.UTF_8))
+                    .toString();
+            String endToEnd = String.format(
+                    Locale.ROOT, "SIMPHANTOM%s%02d", date.toString().replace("-", ""), index + 1);
+            lines.add(new StatementLine(
+                    lines.size() + 1, null, false, "transfer", "credit", amount, reference, endToEnd, null, date, cut));
+            differences.add(
+                    new PlannedDifference(PHANTOM, true, reference, null, "credit", null, amount, lines.size(), null));
         }
 
         for (Settlement settlement : omitted) {
@@ -127,7 +143,8 @@ final class StatementPlan {
             differences.add(applied(LATE, settlement, null, null));
         }
         for (Settlement settlement : altered) {
-            differences.add(applied(ALTERED, settlement, alteredAmounts.get(settlement.id()), lineOf.get(settlement.id())));
+            differences.add(
+                    applied(ALTERED, settlement, alteredAmounts.get(settlement.id()), lineOf.get(settlement.id())));
         }
         for (Settlement settlement : duplicated) {
             differences.add(applied(DUPLICATE, settlement, settlement.amount(), copyOf.get(settlement.id())));
@@ -164,14 +181,31 @@ final class StatementPlan {
     }
 
     private static StatementLine line(int number, Settlement settlement, long amount, boolean copy) {
-        return new StatementLine(number, settlement.id(), copy, settlement.kind(), settlement.direction(), amount,
-                settlement.reference(), settlement.endToEndId(), settlement.originalTransactionId(),
-                settlement.settlementDate(), settlement.settledAt());
+        return new StatementLine(
+                number,
+                settlement.id(),
+                copy,
+                settlement.kind(),
+                settlement.direction(),
+                amount,
+                settlement.reference(),
+                settlement.endToEndId(),
+                settlement.originalTransactionId(),
+                settlement.settlementDate(),
+                settlement.settledAt());
     }
 
     private static PlannedDifference applied(String kind, Settlement settlement, Long fileAmount, Integer lineNo) {
-        return new PlannedDifference(kind, true, settlement.reference(), settlement.id(), settlement.direction(),
-                settlement.amount(), fileAmount, lineNo, null);
+        return new PlannedDifference(
+                kind,
+                true,
+                settlement.reference(),
+                settlement.id(),
+                settlement.direction(),
+                settlement.amount(),
+                fileAmount,
+                lineNo,
+                null);
     }
 
     private static void notApplied(List<PlannedDifference> differences, String kind, int missing) {

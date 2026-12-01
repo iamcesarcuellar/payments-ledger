@@ -16,9 +16,24 @@ import org.springframework.stereotype.Repository;
 public class DifferenceRepository {
 
     /** A difference of one element: its type, its amount (file minus ledger, as an effect on the position) and its state. */
-    public record Difference(UUID id, UUID organizationId, String element, String type, long amount, String reference,
-            UUID fileId, UUID lineFileId, Integer lineNo, String cause, UUID undoesId, Instant dueAt, Instant openedAt,
-            String status, Instant closedAt, String closedHow, Long lateByMs) {
+    public record Difference(
+            UUID id,
+            UUID organizationId,
+            String element,
+            String type,
+            long amount,
+            String reference,
+            UUID fileId,
+            UUID lineFileId,
+            Integer lineNo,
+            String cause,
+            UUID undoesId,
+            Instant dueAt,
+            Instant openedAt,
+            String status,
+            Instant closedAt,
+            String closedHow,
+            Long lateByMs) {
 
         public boolean isOpen() {
             return "open".equals(status);
@@ -26,17 +41,14 @@ public class DifferenceRepository {
     }
 
     /** A change in a difference's history. */
-    public record HistoryEvent(UUID id, UUID differenceId, String what, UUID actor, UUID resolutionId, String detail,
-            Instant at) {
-    }
+    public record HistoryEvent(
+            UUID id, UUID differenceId, String what, UUID actor, UUID resolutionId, String detail, Instant at) {}
 
     /** Filters of the list of differences. */
-    public record Filter(String type, String status, UUID fileId) {
-    }
+    public record Filter(String type, String status, UUID fileId) {}
 
     /** How many differences, and what they add up to. */
-    public record Totals(long count, long amount) {
-    }
+    public record Totals(long count, long amount) {}
 
     private static final String SELECT = """
             SELECT id, organization_id, element, type, amount,
@@ -64,12 +76,17 @@ public class DifferenceRepository {
     }
 
     Optional<Difference> lock(UUID id) {
-        return jdbc.sql(SELECT + "WHERE id = :id FOR UPDATE").param("id", id).query(MAPPER).optional();
+        return jdbc.sql(SELECT + "WHERE id = :id FOR UPDATE")
+                .param("id", id)
+                .query(MAPPER)
+                .optional();
     }
 
     /** The element's open difference, locked. */
     Optional<Difference> lockOpen(UUID organizationId, String element) {
-        return jdbc.sql(SELECT + "WHERE organization_id = :organizationId AND element = :element AND status = 'open' FOR UPDATE")
+        return jdbc.sql(
+                        SELECT
+                                + "WHERE organization_id = :organizationId AND element = :element AND status = 'open' FOR UPDATE")
                 .param("organizationId", organizationId)
                 .param("element", element)
                 .query(MAPPER)
@@ -165,8 +182,7 @@ public class DifferenceRepository {
     }
 
     /** A line of the ledger by its entry and number. */
-    public record LineKey(UUID entryId, int lineNo) {
-    }
+    public record LineKey(UUID entryId, int lineNo) {}
 
     /** The keys of the ledger lines that formed the difference. */
     public List<LineKey> ledgerLineKeys(UUID differenceId) {
@@ -209,19 +225,35 @@ public class DifferenceRepository {
                         SELECT id, difference_id, what, actor, resolution_id, detail, at FROM reconciliation.difference_events
                         WHERE difference_id = :differenceId ORDER BY id""")
                 .param("differenceId", differenceId)
-                .query((rs, row) -> new HistoryEvent(rs.getObject("id", UUID.class), rs.getObject("difference_id", UUID.class),
-                        rs.getString("what"), rs.getObject("actor", UUID.class), rs.getObject("resolution_id", UUID.class),
-                        rs.getString("detail"), ReconciliationSql.instant(rs, "at")))
+                .query((rs, row) -> new HistoryEvent(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("difference_id", UUID.class),
+                        rs.getString("what"),
+                        rs.getObject("actor", UUID.class),
+                        rs.getObject("resolution_id", UUID.class),
+                        rs.getString("detail"),
+                        ReconciliationSql.instant(rs, "at")))
                 .list();
     }
 
     private static Difference difference(ResultSet rs) throws SQLException {
-        return new Difference(rs.getObject("id", UUID.class), rs.getObject("organization_id", UUID.class),
-                rs.getString("element"), rs.getString("type"), rs.getLong("amount"), rs.getString("reference"),
-                rs.getObject("file_id", UUID.class), rs.getObject("line_file_id", UUID.class),
-                ReconciliationSql.nullableInt(rs, "line_no"), rs.getString("cause"), rs.getObject("undoes_id", UUID.class),
-                ReconciliationSql.instant(rs, "due_at"), ReconciliationSql.instant(rs, "opened_at"), rs.getString("status"),
-                ReconciliationSql.instant(rs, "closed_at"), rs.getString("closed_how"),
+        return new Difference(
+                rs.getObject("id", UUID.class),
+                rs.getObject("organization_id", UUID.class),
+                rs.getString("element"),
+                rs.getString("type"),
+                rs.getLong("amount"),
+                rs.getString("reference"),
+                rs.getObject("file_id", UUID.class),
+                rs.getObject("line_file_id", UUID.class),
+                ReconciliationSql.nullableInt(rs, "line_no"),
+                rs.getString("cause"),
+                rs.getObject("undoes_id", UUID.class),
+                ReconciliationSql.instant(rs, "due_at"),
+                ReconciliationSql.instant(rs, "opened_at"),
+                rs.getString("status"),
+                ReconciliationSql.instant(rs, "closed_at"),
+                rs.getString("closed_how"),
                 ReconciliationSql.nullableLong(rs, "late_by_ms"));
     }
 }

@@ -32,7 +32,11 @@ public class LedgerSide {
     private final JsonMapper mapper;
     private final Clock clock;
 
-    public LedgerSide(ClearingAccounts accounts, RailReferences references, LedgerLineRepository lines, JsonMapper mapper,
+    public LedgerSide(
+            ClearingAccounts accounts,
+            RailReferences references,
+            LedgerLineRepository lines,
+            JsonMapper mapper,
             Clock clock) {
         this.accounts = accounts;
         this.references = references;
@@ -54,11 +58,15 @@ public class LedgerSide {
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean apply(ConsumedEvent event) {
         if (event.schemaVersion() != EventCatalog.MOVEMENT_RECORDED.version()) {
-            throw new IllegalStateException("movement.recorded version " + event.schemaVersion() + " is not known here");
+            throw new IllegalStateException(
+                    "movement.recorded version " + event.schemaVersion() + " is not known here");
         }
         MovementRecorded movement = event.data(mapper, MovementRecorded.class);
-        if (movement.entryId() == null || movement.accountId() == null || movement.side() == null
-                || movement.entryKind() == null || movement.recordedAt() == null) {
+        if (movement.entryId() == null
+                || movement.accountId() == null
+                || movement.side() == null
+                || movement.entryKind() == null
+                || movement.recordedAt() == null) {
             throw new IllegalArgumentException("Event " + event.id() + " is not a whole movement");
         }
         Optional<UUID> clearing = accounts.clearing(event.organizationId());
@@ -67,10 +75,24 @@ public class LedgerSide {
         }
         String originType = movement.origin() == null ? null : movement.origin().type();
         UUID originId = movement.origin() == null ? null : movement.origin().id();
-        String reference = LedgerLineRepository.ADJUSTMENT.equals(movement.entryKind()) ? null
+        String reference = LedgerLineRepository.ADJUSTMENT.equals(movement.entryKind())
+                ? null
                 : references.of(event.organizationId(), originType, originId).orElse(null);
-        return lines.insert(new LedgerLine(movement.entryId(), movement.lineNumber(), event.organizationId(),
-                movement.accountId(), movement.side(), movement.amount(), movement.recordedAt(), movement.entryKind(),
-                originType, originId, movement.reverses(), reference), event.id(), clock.instant());
+        return lines.insert(
+                new LedgerLine(
+                        movement.entryId(),
+                        movement.lineNumber(),
+                        event.organizationId(),
+                        movement.accountId(),
+                        movement.side(),
+                        movement.amount(),
+                        movement.recordedAt(),
+                        movement.entryKind(),
+                        originType,
+                        originId,
+                        movement.reverses(),
+                        reference),
+                event.id(),
+                clock.instant());
     }
 }

@@ -82,9 +82,17 @@ class OutboxRelay implements SmartLifecycle {
     private volatile boolean topicsReady;
     private volatile Instant lastMeasured = Instant.EPOCH;
 
-    OutboxRelay(OutboxStore store, RelaySettings settings, Supplier<Producer<byte[], byte[]>> producers,
-            Consumer<List<EventCatalog.Topic>> topics, PlatformTransactionManager transactionManager, JdbcClient jdbc,
-            ObjectProvider<Tracer> tracer, ObjectProvider<Propagator> propagator, MeterRegistry meters, Clock clock) {
+    OutboxRelay(
+            OutboxStore store,
+            RelaySettings settings,
+            Supplier<Producer<byte[], byte[]>> producers,
+            Consumer<List<EventCatalog.Topic>> topics,
+            PlatformTransactionManager transactionManager,
+            JdbcClient jdbc,
+            ObjectProvider<Tracer> tracer,
+            ObjectProvider<Propagator> propagator,
+            MeterRegistry meters,
+            Clock clock) {
         this.store = store;
         this.settings = settings;
         this.producers = producers;
@@ -101,7 +109,8 @@ class OutboxRelay implements SmartLifecycle {
                 .description("Events in the outbox that wait to be published, as the relay last measured")
                 .register(meters);
         Gauge.builder("ledger.events.outbox.oldest.age", this, OutboxRelay::oldestAgeSeconds)
-                .description("How long the oldest event waiting in the outbox has waited; it keeps growing while Kafka is away")
+                .description(
+                        "How long the oldest event waiting in the outbox has waited; it keeps growing while Kafka is away")
                 .baseUnit("seconds")
                 .register(meters);
         Gauge.builder("ledger.events.outbox.lanes.stopped", stoppedLanes, AtomicLong::get)
@@ -111,12 +120,18 @@ class OutboxRelay implements SmartLifecycle {
 
     @Override
     public void start() {
-        log.info("The relay waits {} s for Kafka's confirmations of a round and gives the producer {} s to close; the "
-                + "producer gives up a send only after {} s (ADR 87)", settings.confirmLimit().toSeconds(),
-                settings.closeLimit().toSeconds(), settings.deliveryTimeout().toSeconds());
+        log.info(
+                "The relay waits {} s for Kafka's confirmations of a round and gives the producer {} s to close; the "
+                        + "producer gives up a send only after {} s (ADR 87)",
+                settings.confirmLimit().toSeconds(),
+                settings.closeLimit().toSeconds(),
+                settings.deliveryTimeout().toSeconds());
         running = true;
         for (int index = 0; index < settings.threads(); index++) {
-            Thread thread = Thread.ofPlatform().name("outbox-relay-" + index).daemon(true).start(this::loop);
+            Thread thread = Thread.ofPlatform()
+                    .name("outbox-relay-" + index)
+                    .daemon(true)
+                    .start(this::loop);
             threads.add(thread);
         }
     }
@@ -170,7 +185,9 @@ class OutboxRelay implements SmartLifecycle {
             topicsReady = true;
         }
         Outcome outcome = transactions.execute(status -> {
-            jdbc.sql("SET LOCAL idle_in_transaction_session_timeout = '" + settings.holdLimit().toMillis() + "ms'").update();
+            jdbc.sql("SET LOCAL idle_in_transaction_session_timeout = '"
+                            + settings.holdLimit().toMillis() + "ms'")
+                    .update();
             Instant now = clock.instant();
             Optional<Integer> lane = store.claimLane(now);
             if (lane.isEmpty()) {
@@ -195,7 +212,9 @@ class OutboxRelay implements SmartLifecycle {
     }
 
     private enum Outcome {
-        NOTHING, PUBLISHED, INTERRUPTED
+        NOTHING,
+        PUBLISHED,
+        INTERRUPTED
     }
 
     /**
@@ -236,11 +255,19 @@ class OutboxRelay implements SmartLifecycle {
                 if (missing == null) {
                     missing = new IllegalStateException(failed.getClass().getSimpleName() + ": " + failed.getMessage());
                     Throwable cause = failed instanceof ExecutionException wrapped && wrapped.getCause() != null
-                            ? wrapped.getCause() : failed;
-                    if (refusedForGood(cause) && store.stopLane(lane, event.eventId(),
-                            cause.getClass().getSimpleName() + ": " + cause.getMessage(), clock.instant())) {
-                        log.error("Kafka refused event {} of lane {} for good ({}): the lane is stopped until the cause "
-                                + "is fixed and its stop cleared (ADR 137)", event.eventId(), lane,
+                            ? wrapped.getCause()
+                            : failed;
+                    if (refusedForGood(cause)
+                            && store.stopLane(
+                                    lane,
+                                    event.eventId(),
+                                    cause.getClass().getSimpleName() + ": " + cause.getMessage(),
+                                    clock.instant())) {
+                        log.error(
+                                "Kafka refused event {} of lane {} for good ({}): the lane is stopped until the cause "
+                                        + "is fixed and its stop cleared (ADR 137)",
+                                event.eventId(),
+                                lane,
                                 cause.getClass().getSimpleName());
                     }
                 }
@@ -266,8 +293,12 @@ class OutboxRelay implements SmartLifecycle {
         if (traceparent != null) {
             headers.add(header("traceparent", traceparent));
         }
-        return new ProducerRecord<>(event.topic(), null, event.occurredAt().toEpochMilli(),
-                event.key().toString().getBytes(StandardCharsets.UTF_8), event.message().getBytes(StandardCharsets.UTF_8),
+        return new ProducerRecord<>(
+                event.topic(),
+                null,
+                event.occurredAt().toEpochMilli(),
+                event.key().toString().getBytes(StandardCharsets.UTF_8),
+                event.message().getBytes(StandardCharsets.UTF_8),
                 headers);
     }
 
@@ -317,7 +348,8 @@ class OutboxRelay implements SmartLifecycle {
         if (current == null || propagation == null || event.traceparent() == null) {
             return null;
         }
-        return propagation.extract(Map.of("traceparent", event.traceparent()), (carrier, key) -> carrier.get(key))
+        return propagation
+                .extract(Map.of("traceparent", event.traceparent()), (carrier, key) -> carrier.get(key))
                 .name("publish " + event.topic())
                 .kind(Span.Kind.PRODUCER)
                 .tag("messaging.system", "kafka")
@@ -343,7 +375,8 @@ class OutboxRelay implements SmartLifecycle {
                     .increment(counts[0]);
             if (counts[1] > 0) {
                 Counter.builder("ledger.events.outbox.republished")
-                        .description("Events published again because an earlier attempt was not confirmed or its relay died")
+                        .description(
+                                "Events published again because an earlier attempt was not confirmed or its relay died")
                         .tag("topic", topic)
                         .register(meters)
                         .increment(counts[1]);
@@ -366,7 +399,9 @@ class OutboxRelay implements SmartLifecycle {
 
     private double oldestAgeSeconds() {
         Instant oldest = oldestPending.get();
-        return oldest == null ? 0 : Math.max(0, Duration.between(oldest, clock.instant()).toMillis() / 1000.0);
+        return oldest == null
+                ? 0
+                : Math.max(0, Duration.between(oldest, clock.instant()).toMillis() / 1000.0);
     }
 
     private Producer<byte[], byte[]> producer() {

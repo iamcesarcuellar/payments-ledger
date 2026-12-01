@@ -1,7 +1,5 @@
 package com.iamcesarcuellar.ledger.accounts.web;
 
-import com.iamcesarcuellar.ledger.identity.Permission;
-import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.accounts.AccountStatus;
 import com.iamcesarcuellar.ledger.accounts.HolderDocument;
 import com.iamcesarcuellar.ledger.accounts.HolderKind;
@@ -19,6 +17,8 @@ import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
+import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.Locale;
@@ -57,7 +57,8 @@ public class WalletController {
      */
     @GetMapping
     @RequiresPermission(Permission.WALLETS_VIEW)
-    public WalletPageResponse list(ActiveOrganization active,
+    public WalletPageResponse list(
+            ActiveOrganization active,
             @RequestParam(required = false) String holderKind,
             @RequestParam(required = false) String currency,
             @RequestParam(required = false) String status,
@@ -74,7 +75,8 @@ public class WalletController {
                 search(q));
         UUID after = blank(cursor) ? null : WalletCursor.decode(cursor);
         WalletPage page = wallets.list(active, filter, after, limit);
-        return new WalletPageResponse(page.items().stream().map(WalletResponse::of).toList(),
+        return new WalletPageResponse(
+                page.items().stream().map(WalletResponse::of).toList(),
                 page.nextAfter() == null ? null : WalletCursor.encode(page.nextAfter()));
     }
 
@@ -91,15 +93,24 @@ public class WalletController {
      */
     @PostMapping
     @RequiresPermission(Permission.WALLETS_MANAGE)
-    public ResponseEntity<WalletResponse> create(ActiveOrganization active, IdempotencyKey idempotencyKey,
-            @Valid @RequestBody CreateWalletRequest body) {
+    public ResponseEntity<WalletResponse> create(
+            ActiveOrganization active, IdempotencyKey idempotencyKey, @Valid @RequestBody CreateWalletRequest body) {
         DocumentRequest document = body.holder().document();
         HolderDocument holderDocument = document == null ? null : HolderDocument.of(document.type(), document.number());
-        return idempotency.execute(idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(), () -> {
-            WalletWithBalance wallet = wallets.create(active, new NewWallet(body.holder().kind(), body.holder().name(),
-                    body.holder().externalReference(), body.currency(), holderDocument));
-            return ResponseEntity.created(URI.create("/api/v1/wallets/" + wallet.wallet().id())).body(WalletResponse.of(wallet));
-        });
+        return idempotency.execute(
+                idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(), () -> {
+                    WalletWithBalance wallet = wallets.create(
+                            active,
+                            new NewWallet(
+                                    body.holder().kind(),
+                                    body.holder().name(),
+                                    body.holder().externalReference(),
+                                    body.currency(),
+                                    holderDocument));
+                    return ResponseEntity.created(URI.create(
+                                    "/api/v1/wallets/" + wallet.wallet().id()))
+                            .body(WalletResponse.of(wallet));
+                });
     }
 
     /**
@@ -109,9 +120,10 @@ public class WalletController {
      */
     @PutMapping("/{walletId}/holder/document")
     @RequiresPermission(Permission.WALLETS_MANAGE)
-    public WalletResponse setHolderDocument(ActiveOrganization active, @PathVariable UUID walletId,
-            @Valid @RequestBody DocumentRequest body) {
-        return WalletResponse.of(wallets.setHolderDocument(active, walletId, HolderDocument.of(body.type(), body.number())));
+    public WalletResponse setHolderDocument(
+            ActiveOrganization active, @PathVariable UUID walletId, @Valid @RequestBody DocumentRequest body) {
+        return WalletResponse.of(
+                wallets.setHolderDocument(active, walletId, HolderDocument.of(body.type(), body.number())));
     }
 
     @PostMapping("/{walletId}/close")
@@ -133,7 +145,8 @@ public class WalletController {
         try {
             return parser.apply(value.strip());
         } catch (IllegalArgumentException unknown) {
-            throw CommonProblems.invalidParameter(parameter, "The value of " + parameter + " is not one of the documented codes.");
+            throw CommonProblems.invalidParameter(
+                    parameter, "The value of " + parameter + " is not one of the documented codes.");
         }
     }
 
@@ -143,7 +156,8 @@ public class WalletController {
         }
         String code = value.strip().toUpperCase(Locale.ROOT);
         if (!code.matches("[A-Z]{3}")) {
-            throw CommonProblems.invalidParameter("currency", "A currency is a three-letter ISO 4217 code, such as COP.");
+            throw CommonProblems.invalidParameter(
+                    "currency", "A currency is a three-letter ISO 4217 code, such as COP.");
         }
         return code;
     }
@@ -154,7 +168,8 @@ public class WalletController {
         }
         String text = value.strip();
         if (text.length() > MAX_SEARCH_LENGTH) {
-            throw CommonProblems.invalidParameter("q", "The search text may take at most " + MAX_SEARCH_LENGTH + " characters.");
+            throw CommonProblems.invalidParameter(
+                    "q", "The search text may take at most " + MAX_SEARCH_LENGTH + " characters.");
         }
         return text;
     }

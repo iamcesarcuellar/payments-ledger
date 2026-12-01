@@ -16,8 +16,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public class IdempotencyStore {
 
     /** A response kept under a key. Only successful responses are ever stored. */
-    record StoredResponse(byte[] fingerprint, int status, String location, byte[] body) {
-    }
+    record StoredResponse(byte[] fingerprint, int status, String location, byte[] body) {}
 
     private final JdbcClient jdbc;
 
@@ -29,8 +28,8 @@ public class IdempotencyStore {
      * Claims the key for this request and returns nothing, or returns the response stored under it.
      * An expired key is claimed again, as if it had never been used.
      */
-    Optional<StoredResponse> claimOrFind(IdempotencyScope scope, String key, String operation, byte[] fingerprint,
-            Instant now, Instant expiresAt) {
+    Optional<StoredResponse> claimOrFind(
+            IdempotencyScope scope, String key, String operation, byte[] fingerprint, Instant now, Instant expiresAt) {
         for (int attempt = 0; attempt < 2; attempt++) {
             boolean claimed = jdbc.sql("""
                             INSERT INTO common.idempotency_keys (scope_kind, scope_id, idempotency_key, operation, fingerprint,
@@ -61,8 +60,11 @@ public class IdempotencyStore {
                     .param("kind", scope.kind())
                     .param("scopeId", scope.id())
                     .param("key", key)
-                    .query((rs, row) -> new StoredResponse(rs.getBytes("fingerprint"), rs.getInt("status_code"),
-                            rs.getString("location"), rs.getBytes("body")))
+                    .query((rs, row) -> new StoredResponse(
+                            rs.getBytes("fingerprint"),
+                            rs.getInt("status_code"),
+                            rs.getString("location"),
+                            rs.getBytes("body")))
                     .optional();
             if (stored.isPresent()) {
                 return stored;
@@ -82,8 +84,11 @@ public class IdempotencyStore {
                 .param("scopeId", scope.id())
                 .param("key", key)
                 .param("now", timestamp(now))
-                .query((rs, row) -> new StoredResponse(rs.getBytes("fingerprint"), rs.getInt("status_code"),
-                        rs.getString("location"), rs.getBytes("body")))
+                .query((rs, row) -> new StoredResponse(
+                        rs.getBytes("fingerprint"),
+                        rs.getInt("status_code"),
+                        rs.getString("location"),
+                        rs.getBytes("body")))
                 .optional();
     }
 
@@ -107,10 +112,7 @@ public class IdempotencyStore {
                         DELETE FROM common.idempotency_keys
                         WHERE (scope_kind, scope_id, idempotency_key) IN (
                             SELECT scope_kind, scope_id, idempotency_key FROM common.idempotency_keys
-                            WHERE expires_at <= :now ORDER BY expires_at LIMIT :limit FOR UPDATE SKIP LOCKED)""")
-                .param("now", timestamp(now))
-                .param("limit", limit)
-                .update();
+                            WHERE expires_at <= :now ORDER BY expires_at LIMIT :limit FOR UPDATE SKIP LOCKED)""").param("now", timestamp(now)).param("limit", limit).update();
     }
 
     private static OffsetDateTime timestamp(Instant instant) {

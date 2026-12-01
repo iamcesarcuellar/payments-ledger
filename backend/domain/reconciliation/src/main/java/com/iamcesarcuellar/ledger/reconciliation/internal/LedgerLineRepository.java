@@ -19,8 +19,19 @@ public class LedgerLineRepository {
     static final String ADJUSTMENT = "reconciliation_adjustment";
 
     /** A line of the clearing account. */
-    public record LedgerLine(UUID entryId, int lineNo, UUID organizationId, UUID accountId, String side, long amount,
-            Instant recordedAt, String entryKind, String originType, UUID originId, UUID reverses, String reference) {
+    public record LedgerLine(
+            UUID entryId,
+            int lineNo,
+            UUID organizationId,
+            UUID accountId,
+            String side,
+            long amount,
+            Instant recordedAt,
+            String entryKind,
+            String originType,
+            UUID originId,
+            UUID reverses,
+            String reference) {
 
         /** The line's effect on the organization's position at the rail: the clearing account is an asset. */
         public long effect() {
@@ -29,8 +40,7 @@ public class LedgerLineRepository {
     }
 
     /** What the copy holds of an account before an instant, debits and credits. */
-    public record Sums(long debits, long credits) {
-    }
+    public record Sums(long debits, long credits) {}
 
     private static final String SELECT = """
             SELECT entry_id, line_no, organization_id, account_id, side, amount, recorded_at, entry_kind, origin_type, origin_id,
@@ -38,11 +48,19 @@ public class LedgerLineRepository {
             FROM reconciliation.ledger_lines l
             """;
 
-    static final RowMapper<LedgerLine> MAPPER = (rs, row) -> new LedgerLine(rs.getObject("entry_id", UUID.class),
-            rs.getInt("line_no"), rs.getObject("organization_id", UUID.class), rs.getObject("account_id", UUID.class),
-            rs.getString("side"), rs.getLong("amount"), ReconciliationSql.instant(rs, "recorded_at"),
-            rs.getString("entry_kind"), rs.getString("origin_type"), rs.getObject("origin_id", UUID.class),
-            rs.getObject("reverses_entry_id", UUID.class), rs.getString("reference"));
+    static final RowMapper<LedgerLine> MAPPER = (rs, row) -> new LedgerLine(
+            rs.getObject("entry_id", UUID.class),
+            rs.getInt("line_no"),
+            rs.getObject("organization_id", UUID.class),
+            rs.getObject("account_id", UUID.class),
+            rs.getString("side"),
+            rs.getLong("amount"),
+            ReconciliationSql.instant(rs, "recorded_at"),
+            rs.getString("entry_kind"),
+            rs.getString("origin_type"),
+            rs.getObject("origin_id", UUID.class),
+            rs.getObject("reverses_entry_id", UUID.class),
+            rs.getString("reference"));
 
     private final JdbcClient jdbc;
 
@@ -58,21 +76,22 @@ public class LedgerLineRepository {
                         VALUES (:entryId, :lineNo, :organizationId, :accountId, :side, :amount, :recordedAt, :kind, :originType,
                             :originId, :reverses, :reference, :eventId, :now)
                         ON CONFLICT (entry_id, line_no) DO NOTHING""")
-                .param("entryId", line.entryId())
-                .param("lineNo", line.lineNo())
-                .param("organizationId", line.organizationId())
-                .param("accountId", line.accountId())
-                .param("side", line.side())
-                .param("amount", line.amount())
-                .param("recordedAt", ReconciliationSql.timestamp(line.recordedAt()))
-                .param("kind", line.entryKind())
-                .param("originType", line.originType(), Types.VARCHAR)
-                .param("originId", line.originId(), Types.OTHER)
-                .param("reverses", line.reverses(), Types.OTHER)
-                .param("reference", line.reference(), Types.VARCHAR)
-                .param("eventId", eventId)
-                .param("now", ReconciliationSql.timestamp(now))
-                .update() == 1;
+                        .param("entryId", line.entryId())
+                        .param("lineNo", line.lineNo())
+                        .param("organizationId", line.organizationId())
+                        .param("accountId", line.accountId())
+                        .param("side", line.side())
+                        .param("amount", line.amount())
+                        .param("recordedAt", ReconciliationSql.timestamp(line.recordedAt()))
+                        .param("kind", line.entryKind())
+                        .param("originType", line.originType(), Types.VARCHAR)
+                        .param("originId", line.originId(), Types.OTHER)
+                        .param("reverses", line.reverses(), Types.OTHER)
+                        .param("reference", line.reference(), Types.VARCHAR)
+                        .param("eventId", eventId)
+                        .param("now", ReconciliationSql.timestamp(now))
+                        .update()
+                == 1;
     }
 
     /** The debits and credits the copy holds of the account in entries recorded before the instant. */
@@ -126,7 +145,11 @@ public class LedgerLineRepository {
         StringBuilder sql = new StringBuilder(SELECT).append("WHERE (l.entry_id, l.line_no) IN (");
         java.util.Map<String, Object> params = new java.util.HashMap<>();
         for (int index = 0; index < entries.size(); index++) {
-            sql.append(index == 0 ? "" : ", ").append("(:e").append(index).append(", CAST(:n").append(index)
+            sql.append(index == 0 ? "" : ", ")
+                    .append("(:e")
+                    .append(index)
+                    .append(", CAST(:n")
+                    .append(index)
                     .append(" AS smallint))");
             params.put("e" + index, entries.get(index));
             params.put("n" + index, lines.get(index));

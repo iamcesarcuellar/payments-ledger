@@ -13,7 +13,12 @@ import java.util.Map;
  * that qualifies a result that holds (such as {@code not_enrolled}); {@code checkedSince} is set by a rule that checks
  * strictly only the facts since an instant, and loosely the older ones.
  */
-public record Outcome(InvariantStatus status, Map<String, Long> figures, List<String> examples, String reason, String note,
+public record Outcome(
+        InvariantStatus status,
+        Map<String, Long> figures,
+        List<String> examples,
+        String reason,
+        String note,
         Instant checkedSince) {
 
     public Outcome {
@@ -70,12 +75,15 @@ public record Outcome(InvariantStatus status, Map<String, Long> figures, List<St
             if (outcome.note() != null && !notes.contains(outcome.note())) {
                 notes.add(outcome.note());
             }
-            if (outcome.checkedSince() != null && (since == null || outcome.checkedSince().isAfter(since))) {
+            if (outcome.checkedSince() != null
+                    && (since == null || outcome.checkedSince().isAfter(since))) {
                 since = outcome.checkedSince();
             }
         }
-        String reason = status == InvariantStatus.NOT_EVALUABLE && !reasons.isEmpty() ? String.join(",", reasons) : null;
+        String reason =
+                status == InvariantStatus.NOT_EVALUABLE && !reasons.isEmpty() ? String.join(",", reasons) : null;
         String note = notes.isEmpty() ? null : String.join(",", notes);
-        return new Outcome(status, figures, status == InvariantStatus.FAILS ? examples : List.of(), reason, note, since);
+        return new Outcome(
+                status, figures, status == InvariantStatus.FAILS ? examples : List.of(), reason, note, since);
     }
 }
