@@ -14,7 +14,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
-import { ApiError, saveBlob, type Problem } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { formatMoney, parseAmount, toJsonAmount } from '@/lib/money'
 import { bankFileKind } from '@/lib/payouts'
@@ -26,7 +25,7 @@ import {
   useSimulatorBankFiles,
   useSimulatorParticipants,
 } from '@/lib/queries'
-import { simulator } from '@/lib/simulator'
+import { simulator, simulatorFile } from '@/lib/simulator'
 import { BANK_FAULT_KINDS, FAULT_MODES, type FaultMode, type SimBankDeposit, type SimBankFault, type SimBankFile, type SimDayClose } from '@/lib/types'
 
 /** COP's minor unit: the simulated bank keeps pesos only. */
@@ -252,13 +251,8 @@ function BankFiles({ participantId }: { participantId: string }) {
   const files = useSimulatorBankFiles(participantId)
   const items = files.data?.items ?? []
   const download = useMutation({
-    mutationFn: async (file: SimBankFile) => {
-      const response = await fetch(`/simulator/api/v1/bank/files/${encodeURIComponent(file.id)}/content`)
-      if (!response.ok) {
-        throw new ApiError(response.status, {} as Problem)
-      }
-      saveBlob(await response.blob(), `${file.type}-${file.messageId}.xml`)
-    },
+    mutationFn: (file: SimBankFile) =>
+      simulatorFile(`/bank/files/${encodeURIComponent(file.id)}/content`, `${file.type}-${file.messageId}.xml`),
   })
   return (
     <Card>
@@ -289,7 +283,7 @@ function BankFiles({ participantId }: { participantId: string }) {
                 <td className="py-2.5 pr-4 pl-6 whitespace-nowrap text-neutral-600"><DateTime value={file.createdAt} /></td>
                 <td className="py-2.5 pr-4">
                   <div>{t(`bankFileTypes.${bankFileKind(file.type)}`)}</div>
-                  <div className="text-xs text-neutral-500">{file.type}</div>
+                  <code className="block text-xs text-neutral-500">{file.type}</code>
                 </td>
                 <td className="py-2.5 pr-4">
                   <div className="font-mono text-xs break-all">{file.messageId}</div>

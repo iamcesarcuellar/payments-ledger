@@ -1,5 +1,5 @@
 import { ArrowLeft, Printer } from 'lucide-react'
-import { LoadingState } from '@/components/ui/states'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { useActiveOrganization } from '@/app/active-organization'
@@ -59,7 +59,13 @@ function Summary({ organization, walletId, year }: { organization: Organization;
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <Alert tone={isMissingData(summary.error) ? 'info' : 'error'}>{problemMessage(t, summary.error)}</Alert>
+        {/* What the summary still needs (a document, an agent) is said as such; any other failure, a permission the
+            role lacks included, is the shared error state. */}
+        {isMissingData(summary.error) ? (
+          <Alert tone="info">{problemMessage(t, summary.error)}</Alert>
+        ) : (
+          <ErrorState of={summary} />
+        )}
       </div>
     )
   }

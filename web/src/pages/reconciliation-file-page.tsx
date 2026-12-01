@@ -61,14 +61,14 @@ function FileDetail({ organization, fileId }: { organization: Organization; file
   return (
     <div>
       {back}
-      <div className="mt-4 flex items-start justify-between gap-4">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader
           title={fileName(t, file.sequence)}
           description={file.settlementDate === null ? undefined : t('reconciliation.file.subtitle', {
             date: formatDate(railDay(file.settlementDate), i18n.language),
           })}
         />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Badge className={fileTone(file.status)}>{t(`reconciliation.fileStatuses.${file.status}`)}</Badge>
           <DownloadButton organization={organization} file={file} />
         </div>

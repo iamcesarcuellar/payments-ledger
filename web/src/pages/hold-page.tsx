@@ -103,9 +103,9 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
   return (
     <div>
       {back}
-      <div className="mt-4 flex items-start justify-between gap-4">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader title={data.description} description={t('hold.subtitle', { date: formatDateTime(data.createdAt, i18n.language) })} />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <HoldStatusBadge status={data.status} />
           {byHand && active && !due && !capturing && <Button onClick={() => setCapturing(true)}>{t('hold.capture')}</Button>}
           {byHand && active && (

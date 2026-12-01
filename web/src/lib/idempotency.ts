@@ -1,7 +1,7 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useState } from 'react'
 
 /** A random UUID, also where the page is not a secure context and crypto.randomUUID is missing. */
-function randomKey(): string {
+export function randomKey(): string {
   if (typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
   }
@@ -13,27 +13,41 @@ function randomKey(): string {
 }
 
 /**
- * The Idempotency-Key of one form. The key is made when the form opens and sent again with every retry
- * of the same submission (a double click, a lost answer), so the server executes it at most once. A
- * submission with other content gets a new key, and so does the next one after a success (renew).
+ * The Idempotency-Key of one form. The key is made when the form opens and sent again with every retry of the same
+ * submission (a double click, a lost answer), so the server executes it at most once. A submission with other content
+ * gets a new key, and so does the next one after a success (renew).
  */
-export function useIdempotencyKey(): { keyFor: (body: unknown) => string; renew: () => void } {
-  const current = useRef<{ key: string; body: string | null } | null>(null)
-  if (current.current === null) {
-    current.current = { key: randomKey(), body: null }
+export class FormKeys {
+  private key: string
+  private body: string | null = null
+
+  constructor(private readonly random: () => string = randomKey) {
+    this.key = random()
   }
-  const keyFor = useCallback((body: unknown) => {
+
+  /** The key of a submission of this content: the same as the last one's when the content is the same. */
+  keyFor(body: unknown): string {
     const serialized = JSON.stringify(body ?? null)
-    const state = current.current ?? { key: randomKey(), body: null }
-    if (state.body !== null && state.body !== serialized) {
-      current.current = { key: randomKey(), body: serialized }
-    } else {
-      current.current = { key: state.key, body: serialized }
+    if (this.body !== null && this.body !== serialized) {
+      this.key = this.random()
     }
-    return current.current.key
-  }, [])
+    this.body = serialized
+    return this.key
+  }
+
+  /** A new key for the next submission, after a success. */
+  renew(): void {
+    this.key = this.random()
+    this.body = null
+  }
+}
+
+/** The keys of one form, for as long as the form is on the screen. */
+export function useIdempotencyKey(): { keyFor: (body: unknown) => string; renew: () => void } {
+  const [keys] = useState(() => new FormKeys())
+  const keyFor = useCallback((body: unknown) => keys.keyFor(body), [keys])
   const renew = useCallback(() => {
-    current.current = { key: randomKey(), body: null }
-  }, [])
+    keys.renew()
+  }, [keys])
   return { keyFor, renew }
 }

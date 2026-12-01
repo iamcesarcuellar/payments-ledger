@@ -12,6 +12,8 @@ x-base-images:
   # Tools of the tests and checks only, never part of a service.
   curl: &curl-image curlimages/curl:8.23.0
   oasdiff: &oasdiff-image tufin/oasdiff:v1.41.0
+  # The browser of the panel's tests, with the version of @playwright/test that web/package.json pins.
+  browser: &browser-image mcr.microsoft.com/playwright:v1.65.1-noble
 
 # Settings shared by the three Java services.
 x-java-environment: &java-environment
@@ -188,8 +190,6 @@ services:
       args:
         NODE_IMAGE: *node-image
         WEB_SERVER_IMAGE: *web-server-image
-        # Set by make typecheck only.
-        TYPECHECK: ${LEDGER_WEB_TYPECHECK:-false}
     restart: "no"
     mem_limit: 64m
     memswap_limit: 64m
@@ -557,6 +557,55 @@ services:
       - /work
     networks: [stack]
     entrypoint: ["sh", "/guide/api-guide.sh", "/guide/README.md"]
+
+  # The panel's tools (make typecheck, make test-web): its dependencies installed in the image, the repository's
+  # web directory mounted over them, so that nothing is installed into the repository (ADR 146). No network: the checks
+  # and the unit tests need none.
+  web-tools:
+    build:
+      context: ./web
+      dockerfile: Dockerfile.tools
+      args:
+        BASE_IMAGE: *node-image
+    image: payments-ledger-web-tools
+    profiles: ["checks"]
+    restart: "no"
+    mem_limit: 2g
+    memswap_limit: 2g
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    network_mode: none
+    environment:
+      HOME: /tmp/home
+      # Nothing the tools keep between runs goes into the repository: Vite's and Vitest's caches stay in the container.
+      LEDGER_VITE_CACHE: /tmp/vite
+      VITEST_FS_MODULE_CACHE_PATH: /tmp/vitest
+      # The tools are called as they are, never through the package manager, which would look for updates.
+      PATH: /deps/node_modules/.bin:/usr/local/bin:/usr/bin:/bin
+    volumes:
+      - ./web:/deps/web
+
+  # The browser of the panel's tests: Chromium in the pinned image, on the stack under test's network, where the panel is
+  # http://web:8080 (make test-web).
+  web-browser:
+    build:
+      context: ./web
+      dockerfile: Dockerfile.tools
+      args:
+        BASE_IMAGE: *browser-image
+    image: payments-ledger-web-browser
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 2g
+    memswap_limit: 2g
+    shm_size: 512m
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    environment:
+      HOME: /tmp/home
+      LEDGER_PANEL_URL: http://web:8080
+      PATH: /deps/node_modules/.bin:/usr/local/bin:/usr/bin:/bin
+    volumes:
+      - ./web:/deps/web
+    networks: [stack]
 
   # The checks' tools (make test-contracts and the other checks, here and in the CI): one-off containers of pinned
   # images, as the host's user, over the repository read-only, with no network unless the tool needs one.

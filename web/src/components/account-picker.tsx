@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { accountName } from '@/lib/accounts'
 import { cn } from '@/lib/cn'
+import { problemMessage } from '@/lib/problems'
 import { useAccounts, useWalletSearch } from '@/lib/queries'
 
 /** An account an entry can name: a posting account of the chart, or a wallet's account. */
@@ -158,7 +159,16 @@ export function AccountPicker({
           aria-label={label}
           className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-neutral-200 bg-white py-1 text-sm shadow-lg"
         >
-          {options.length === 0 && <li className="px-3 py-2 text-neutral-500">{t('accountPicker.noMatch')}</li>}
+          {/* Nothing to offer is said for what it is: still loading, a read that failed, or no account that matches. */}
+          {options.length === 0 && (
+            <li className="px-3 py-2 text-neutral-500">
+              {chart.isPending
+                ? t('states.loading')
+                : chart.isError || wallets.isError
+                  ? problemMessage(t, chart.error ?? wallets.error)
+                  : t('accountPicker.noMatch')}
+            </li>
+          )}
           {options.map((option, index) => (
             <li
               key={option.id}

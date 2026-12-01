@@ -139,13 +139,14 @@ export function AccountStatementCard({
                   <DateTime value={line.recordedAt} />
                 </td>
                 <td className="py-2.5 pr-4">
+                  {/* Its name is the kind it shows, then what it does: the visible text is part of the accessible name. */}
                   <Link
                     to={`/entries/${line.entryId}`}
                     title={t('statement.openEntry')}
-                    aria-label={t('statement.openEntry')}
                     className="inline-flex rounded-full hover:opacity-80 focus-visible:outline-2 focus-visible:outline-accent-600"
                   >
                     <EntryKindBadge kind={line.entryKind} />
+                    <span className="sr-only">{t('statement.openEntry')}</span>
                   </Link>
                 </td>
                 <td className="py-2.5 pr-4 text-right">{line.side === 'debit' && money(line.amount)}</td>

@@ -81,12 +81,12 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
   return (
     <div>
       {back}
-      <div className="mt-4 flex items-start justify-between gap-4">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader
           title={t('payout.title', { holder: data.wallet.holderName ?? data.wallet.id })}
           description={t('payout.subtitle', { date: when(data.requestedAt) })}
         />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <PayoutStatusBadge status={data.status} />
           {canCancel && (
             <Button

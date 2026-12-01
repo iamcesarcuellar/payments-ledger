@@ -105,7 +105,36 @@ async function parse(response: Response): Promise<unknown> {
   }
 }
 
-export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+const writesOnTheirWay = new Map<string, Promise<unknown>>()
+
+/**
+ * A write asked for again while the same one is still on its way (a double click, a form submitted twice, a dialog
+ * confirmed twice) shares the answer of the first and sends nothing more: the same method, path, organization,
+ * idempotency key and body are the same write. Every write of the panel passes here, so each has one effect and the
+ * screen shows one outcome. Once the answer has come, the next ask is a new request.
+ */
+export function once<T>(identity: unknown[], write: () => Promise<T>): Promise<T> {
+  const key = JSON.stringify(identity)
+  const onItsWay = writesOnTheirWay.get(key)
+  if (onItsWay !== undefined) {
+    return onItsWay as Promise<T>
+  }
+  const sent = write().finally(() => writesOnTheirWay.delete(key))
+  writesOnTheirWay.set(key, sent)
+  return sent
+}
+
+export function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const method = options.method ?? 'GET'
+  if (method === 'GET') {
+    return request<T>(path, options)
+  }
+  return once([method, path, options.organizationId ?? null, options.idempotencyKey ?? null, options.body ?? null], () =>
+    request<T>(path, options),
+  )
+}
+
+async function request<T>(path: string, options: RequestOptions): Promise<T> {
   let response = await send(path, options, false)
   if (response.status === 403 && (options.method ?? 'GET') !== 'GET') {
     const problem = (await parse(response.clone())) as Problem | undefined

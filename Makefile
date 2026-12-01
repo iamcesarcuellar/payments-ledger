@@ -13,7 +13,8 @@ export LEDGER_TELEMETRY
 .DEFAULT_GOAL := help
 .PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
-	test-concurrency test-edge-cases test-soak guarantees-doc test-run test-stack test-contracts test-iso20022 openapi
+	test-concurrency test-edge-cases test-soak guarantees-doc test-run test-stack test-contracts test-iso20022 openapi \
+	test-web test-web-unit
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
 # runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
@@ -49,8 +50,10 @@ demo: up ## Start the stack and load the synthetic demo data (safe to repeat)
 	$(COMPOSE) $(DEMO) run --rm demo
 	@echo "Demo data loaded. Sign in at http://127.0.0.1:8701 as demo@example.com with the password: password"
 
-typecheck: ## Type-check the panel inside its build container
-	LEDGER_WEB_TYPECHECK=true $(COMPOSE) build web
+typecheck: ## Type-check the panel, its tests and its configuration, in the panel's tools' container
+	@$(COMPOSE) --profile checks build --quiet web-tools
+	@$(COMPOSE) --profile checks run --rm web-tools sh -c \
+		'tsc -p tsconfig.app.json && tsc -p tsconfig.node.json && tsc -p tsconfig.tests.json'
 
 obs-up: ## Start the observability container (Grafana on http://127.0.0.1:8703) and export telemetry to it
 	LEDGER_TELEMETRY=true $(COMPOSE) $(OBSERVABILITY) up --detach --build --wait
@@ -167,3 +170,11 @@ test-iso20022: ## Validate the rail's messages and the bank's files against the 
 
 openapi: ## Write docs/api/openapi.json from what the API serves (an API and a database of their own, removed at the end)
 	@sh deploy/test/openapi.sh
+
+# The panel's tests (docs/testing.md, ADR 146, 147): unit tests in its tools' container, then the browser against the
+# stack under test. The development stack must be down (make down).
+test-web: ## Run the panel's unit tests, then its paths, edge cases and mechanical check in a browser against the stack under test
+	@sh deploy/test/web.sh
+
+test-web-unit: ## Run the panel's unit tests and their coverage only (no stack)
+	@LEDGER_WEB_UNIT_ONLY=true sh deploy/test/web.sh

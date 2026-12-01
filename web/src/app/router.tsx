@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
-import { LoadingState } from '@/components/ui/states'
+import { LoadingState, PageCrash } from '@/components/ui/states'
 import { RequireAuth } from './require-auth'
 
 /**
@@ -15,20 +15,24 @@ function InitialLoading() {
   return <LoadingState className="p-10" />
 }
 
+// A page that fails while it is shown answers in the panel's own words (PageCrash), never with the router's own screen.
 export const router = createBrowserRouter([
   {
     path: '/login',
     HydrateFallback: InitialLoading,
+    errorElement: <PageCrash />,
     ...page(() => import('@/pages/login-page').then((module) => ({ Component: module.LoginPage }))),
   },
   {
     path: '/register',
     HydrateFallback: InitialLoading,
+    errorElement: <PageCrash />,
     ...page(() => import('@/pages/register-page').then((module) => ({ Component: module.RegisterPage }))),
   },
   {
     element: <RequireAuth />,
     HydrateFallback: InitialLoading,
+    errorElement: <PageCrash />,
     children: [
       { index: true, ...page(() => import('@/pages/home-page').then((module) => ({ Component: module.HomePage }))) },
       { path: 'accounts', ...page(() => import('@/pages/accounts-page').then((module) => ({ Component: module.AccountsPage }))) },

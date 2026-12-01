@@ -1,10 +1,28 @@
-import { ApiError, type Problem } from './api'
+import { ApiError, once, saveBlob, type Problem } from './api'
 
 /**
  * The simulated rail's own API, reached through the panel's origin (/simulator/api). It is a tool of the local
- * stack: no session, no CSRF token, no organization. Its errors are RFC 9457 problems, like the ledger's.
+ * stack: no session, no CSRF token, no organization. Its errors are RFC 9457 problems, like the ledger's. A write asked
+ * for again while the same one is on its way shares its answer, as the ledger's do.
  */
-export async function simulator<T>(path: string, options: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown } = {}): Promise<T> {
+/** Downloads one of the simulator's files (a bank file, a settlement file) and hands it to the browser to save. */
+export async function simulatorFile(path: string, name: string): Promise<void> {
+  const response = await fetch(`/simulator/api/v1${path}`)
+  if (!response.ok) {
+    throw new ApiError(response.status, {})
+  }
+  saveBlob(await response.blob(), name)
+}
+
+export function simulator<T>(path: string, options: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown } = {}): Promise<T> {
+  const method = options.method ?? 'GET'
+  if (method === 'GET') {
+    return simulatorRequest<T>(path, options)
+  }
+  return once(['simulator', method, path, options.body ?? null], () => simulatorRequest<T>(path, options))
+}
+
+async function simulatorRequest<T>(path: string, options: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown }): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json, application/problem+json' }
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'

@@ -1,0 +1,15 @@
+# The panel's tools, never the panel itself: its dependencies installed once in /deps, for the repository's web
+# directory mounted at /deps/web, so that the type checker, the linter, the formatter, the unit tests and the browser
+# tests run in a container and nothing is installed into the repository (ADR 146). BASE_IMAGE is the pinned Node image
+# for the checks and the unit tests, or the pinned browser image for the browser tests; both come from compose.yaml.
+ARG BASE_IMAGE
+
+FROM ${BASE_IMAGE}
+LABEL com.iamcesarcuellar.ledger.stage="tools"
+# The package manager, pinned to the version declared in package.json.
+RUN npm install --global --no-fund --no-audit pnpm@12.23.0
+WORKDIR /deps
+# The dependencies, which change only with the lockfile.
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+WORKDIR /deps/web

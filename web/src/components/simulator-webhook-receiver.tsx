@@ -399,7 +399,7 @@ function ReceivedRows({ item }: { item: SimWebhookReceived }) {
           ) : (
             <>
               <div className="text-neutral-900">{eventTypeName(t, item.eventType)}</div>
-              <div className="font-mono text-xs text-neutral-500">{item.eventType}</div>
+              <code className="block text-xs text-neutral-500">{item.eventType}</code>
             </>
           )}
         </td>

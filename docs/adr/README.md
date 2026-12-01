@@ -151,3 +151,5 @@ supersedes the old one.
 | [143](0143-the-full-stack-under-test-is-a-compose-profile.md) | The full stack under test is a profile of the compose file | Accepted |
 | [144](0144-a-worker-may-run-some-consumers-only.md) | A worker may run some of the consumers only | Accepted |
 | [145](0145-the-official-iso-20022-schemas-are-downloaded-not-copied.md) | The official ISO 20022 schemas are downloaded when the check runs, never copied | Accepted |
+| [146](0146-the-panel-is-tested-in-a-browser-in-a-container.md) | The panel is tested in a real browser, in a container, against the stack under test | Accepted |
+| [147](0147-the-interface-is-checked-by-measuring-the-dom.md) | The interface is checked by measuring the DOM, at four widths | Accepted |

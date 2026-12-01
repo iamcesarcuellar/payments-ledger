@@ -1,0 +1,141 @@
+import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+
+/** The demo's people: one per role, all with the demo's password (make demo, docs/testing.md). */
+export const PEOPLE = {
+  owner: 'demo@example.com',
+  admin: 'admin@example.com',
+  operator: 'operator@example.com',
+  viewer: 'viewer@example.com',
+} as const
+
+export type Person = keyof typeof PEOPLE
+
+const PASSWORD = 'password'
+const ACTIVE_ORGANIZATION = 'payments-ledger.active-organization'
+
+/** Signs in through the form, as a person does, and waits for the panel. */
+export async function signIn(page: Page, person: Person, organization = 'Demo Marketplace SAS'): Promise<void> {
+  await page.goto('/login')
+  await page.locator('#email').fill(PEOPLE[person])
+  await page.locator('#password').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeAttached()
+  await useOrganization(page, organization)
+}
+
+/** A new page of its own, signed in as that person: another person, or the same one in another tab. */
+export async function personPage(browser: Browser, person: Person, organization = 'Demo Marketplace SAS'): Promise<Page> {
+  const page = await (await browser.newContext()).newPage()
+  await signIn(page, person, organization)
+  return page
+}
+
+/** Makes an organization the active one, as the switcher does, and reloads the panel in it. */
+export async function useOrganization(page: Page, name: string): Promise<string> {
+  const id = await organizationId(page.request, name)
+  await page.evaluate(
+    ([key, value]) => {
+      localStorage.setItem(key, value)
+    },
+    [ACTIVE_ORGANIZATION, id] as const,
+  )
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeAttached()
+  return id
+}
+
+/** The identifier of one of the signed-in person's organizations, by its name. */
+export async function organizationId(request: APIRequestContext, name: string): Promise<string> {
+  const answer = await request.get('/api/v1/organizations')
+  expect(answer.status()).toBe(200)
+  const body = (await answer.json()) as { items: { id: string; name: string }[] }
+  const found = body.items.find((item) => item.name === name)
+  if (found === undefined) {
+    throw new Error(`The organization ${name} is not one of the signed-in person's`)
+  }
+  return found.id
+}
+
+/** Opens a page of the panel by its address and waits for its heading. */
+export async function open(page: Page, path: string, heading: string | RegExp): Promise<void> {
+  await page.goto(path)
+  await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+}
+
+/** A value that no other run of the tests uses: what a test types is told apart from everything else. */
+export function unique(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.floor(Math.random() * 1_000_000).toString(36)}`
+}
+
+/** Ten digits that start with 3, as a mobile key is, drawn at random. */
+export function mobileNumber(): string {
+  return `3${String(Math.floor(Math.random() * 1_000_000_000)).padStart(9, '0')}`
+}
+
+/**
+ * A write of the API with the page's session, as the panel sends it (its CSRF token from the cookie, the active
+ * organization in its header): for what a test prepares, not for what it tests.
+ */
+export async function write(
+  page: Page,
+  path: string,
+  body: unknown,
+  organization: string,
+  key?: string,
+): Promise<Record<string, unknown>> {
+  const cookies = await page.context().cookies()
+  let csrf = cookies.find((cookie) => cookie.name === 'XSRF-TOKEN')?.value
+  if (csrf === undefined) {
+    await page.request.get('/api/v1/auth/csrf')
+    csrf = (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')?.value ?? ''
+  }
+  const headers: Record<string, string> = {
+    'X-XSRF-TOKEN': decodeURIComponent(csrf),
+    'Organization-Id': organization,
+    'Content-Type': 'application/json',
+  }
+  if (key !== undefined) {
+    headers['Idempotency-Key'] = key
+  }
+  const answer = await page.request.post(`/api/v1${path}`, { headers, data: body })
+  expect(answer.ok(), `POST ${path}: ${answer.status()} ${await answer.text()}`).toBe(true)
+  return (await answer.json()) as Record<string, unknown>
+}
+
+/** A manual hold of a new funded wallet of the organization, active; answers its identifier. */
+export async function activeHold(page: Page, organization: string): Promise<string> {
+  const reference = unique('HOLD')
+  const wallet = await write(page, '/wallets', { holder: { kind: 'customer', externalReference: reference,
+    name: `Synthetic ${reference}` }, currency: 'COP' }, organization)
+  const account = (wallet.account as { id: string }).id
+  const accounts = await page.request.get('/api/v1/accounts', { headers: { 'Organization-Id': organization } })
+  const capital = ((await accounts.json()) as { items: { id: string; purpose: string | null; currency: string }[] }).items
+    .find((item) => item.purpose === 'payout_bank' && item.currency === 'COP')
+  await write(page, '/entries', { description: 'Synthetic funding', lines: [
+    { accountId: capital?.id, side: 'debit', amount: 100_000, currency: 'COP' },
+    { accountId: account, side: 'credit', amount: 100_000, currency: 'COP' }] }, organization, unique('fund'))
+  const hold = await write(page, '/holds', { accountId: account, amount: 10_000, currency: 'COP',
+    description: `Synthetic hold ${reference}`, expiresIn: 3_600 }, organization, unique('hold'))
+  return hold.id as string
+}
+
+/**
+ * A custom posting account of the organization, active, in COP, under its expenses group (5000): the starter chart's
+ * own accounts are not edited by hand. Answers its code.
+ */
+export async function customAccount(page: Page, organization: string): Promise<string> {
+  const accounts = await page.request.get('/api/v1/accounts', { headers: { 'Organization-Id': organization } })
+  const group = ((await accounts.json()) as { items: { id: string; code: string }[] }).items.find((item) => item.code === '5000')
+  const code = `5000.C${unique('').replace(/[^A-Za-z0-9]/g, '').slice(-10).toUpperCase()}`
+  await write(page, '/accounts', { parentId: group?.id, code, name: 'Synthetic costs', kind: 'posting', currency: 'COP' },
+    organization, unique('account'))
+  return code
+}
+
+/** Answers the shared confirmation dialog with its confirming button. */
+export async function confirm(page: Page, title: string | RegExp, button = 'Confirm'): Promise<void> {
+  const dialog = page.getByRole('alertdialog', { name: title })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: button, exact: true }).click()
+  await expect(dialog).toBeHidden()
+}

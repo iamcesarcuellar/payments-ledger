@@ -3,7 +3,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import { Plus, Printer } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { DetailList } from '@/components/detail-list'
@@ -65,6 +65,7 @@ function MerchantFee({
   canManage: boolean
 }) {
   const { t } = useTranslation()
+  const headingId = useId()
   const confirm = useConfirm()
   const refresh = useRefreshPricing(organization.id)
   const { keyFor, renew } = useIdempotencyKey()
@@ -85,8 +86,8 @@ function MerchantFee({
   })
 
   return (
-    <section className="flex flex-col gap-4">
-      <h3 className="text-sm font-semibold text-neutral-900">{t('merchantPricing.fee.title')}</h3>
+    <section aria-labelledby={headingId} className="flex flex-col gap-4">
+      <h3 id={headingId} className="text-sm font-semibold text-neutral-900">{t('merchantPricing.fee.title')}</h3>
       <DetailList
         items={[
           {
@@ -155,6 +156,7 @@ function MerchantRelease({
   canManage: boolean
 }) {
   const { t, i18n } = useTranslation()
+  const headingId = useId()
   const confirm = useConfirm()
   const refresh = useRefreshPricing(organization.id)
   const { keyFor, renew } = useIdempotencyKey()
@@ -176,8 +178,8 @@ function MerchantRelease({
   })
 
   return (
-    <section className="flex flex-col gap-4">
-      <h3 className="text-sm font-semibold text-neutral-900">{t('merchantPricing.release.title')}</h3>
+    <section aria-labelledby={headingId} className="flex flex-col gap-4">
+      <h3 id={headingId} className="text-sm font-semibold text-neutral-900">{t('merchantPricing.release.title')}</h3>
       <DetailList
         items={[
           { label: t('merchantPricing.appliesNow'), value: delayText(release.effective.delay) },
@@ -301,7 +303,7 @@ export function WithholdingLines({ organizationId, summary }: { organizationId: 
             {summary.lines.map((line, index) => (
               <tr key={`${line.ruleId}/${index}`}>
                 <td className="py-2.5 pr-4 whitespace-nowrap">{t(`withholdingTaxes.${line.tax}`)}</td>
-                <td className="py-2.5 pr-4">{line.concept}</td>
+                <td className="py-2.5 pr-4">{t(`paymentConcepts.${line.concept}`)}</td>
                 <td className="py-2.5 pr-4 text-right whitespace-nowrap tabular-nums">{formatRate(t, i18n.language, line.rate)}</td>
                 <td className="py-2.5 pr-4 text-right tabular-nums">{count(line.payments)}</td>
                 <td className="py-2.5 pr-4 text-right">

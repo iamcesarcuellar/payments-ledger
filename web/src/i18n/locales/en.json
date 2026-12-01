@@ -82,7 +82,11 @@
     "problemTitle": "The API answered {{status}}: {{title}}",
     "forbiddenTitle": "Your role cannot see this",
     "forbiddenBody": "Ask an owner or an admin of the organization if you need it.",
-    "forbiddenPermission": "It needs the permission {{permission}}. Ask an owner or an admin of the organization if you need it."
+    "forbiddenPermission": "It needs the permission “{{permission}}”. Ask an owner or an admin of the organization if you need it.",
+    "crashTitle": "This page could not be shown",
+    "crashBody": "Something in the panel failed while showing it. Reload the page; if it fails again, go back to the dashboard.",
+    "reload": "Reload the page",
+    "toDashboard": "Go to the dashboard"
   },
   "pagination": {
     "loadMore": "Load more",
@@ -2710,7 +2714,8 @@
     "secret": {
       "created": "Token “{{name}}” created. Copy its secret now:",
       "copy": "Copy secret",
-      "once": "This is the only time the secret is shown: the server keeps only its fingerprint. If it is lost, revoke the token and create another."
+      "once": "This is the only time the secret is shown: the server keeps only its fingerprint. If it is lost, revoke the token and create another.",
+      "lost": "Token “{{name}}” was created, but the answer that carried its secret was lost on its way, and the secret is never shown again. Revoke this token and create another."
     },
     "form": {
       "title": "New token",

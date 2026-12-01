@@ -32,7 +32,9 @@ const queryClient = new QueryClient({
     queries: {
       // A 4xx answer will not change on retry; only network failures and 5xx are retried, twice.
       retry: (failureCount, error) => !(error instanceof ApiError && error.status < 500) && failureCount < 2,
-      refetchOnWindowFocus: false,
+      // Back on a tab or a window, what the screen shows is read again: another tab, or another person, may have
+      // changed it meanwhile (a hold released, a payout cancelled), and the screen shows the real state.
+      refetchOnWindowFocus: true,
     },
   },
 })

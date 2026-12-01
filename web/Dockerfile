@@ -17,9 +17,6 @@ COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.jso
 COPY public/ public/
 COPY src/ src/
 RUN pnpm run build
-# Type check on demand (make typecheck). Everyday builds skip it; the image is the same either way.
-ARG TYPECHECK=false
-RUN if [ "$TYPECHECK" = "true" ]; then pnpm run typecheck; fi
 
 FROM ${WEB_SERVER_IMAGE} AS runtime
 LABEL org.opencontainers.image.title="web" \

@@ -32,6 +32,7 @@ import { NavLink, Outlet, useLocation, useNavigate, useNavigation } from 'react-
 import { menuContentClass, menuItemClass, menuLabelClass, menuSeparatorClass } from '@/components/ui/menu'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
+import { visibleGroups } from '@/lib/permissions'
 import type { Me, Permission, User } from '@/lib/types'
 import { useActiveOrganization } from './active-organization'
 
@@ -93,7 +94,6 @@ export function AppShell({ me }: { me: Me }) {
   const navigation = useNavigation()
   const [open, setOpen] = useState(false)
   const navId = useId()
-  const can = (permission?: Permission) => permission === undefined || (active?.permissions.includes(permission) ?? false)
 
   useEffect(() => {
     document.title = t('app.name')
@@ -131,11 +131,7 @@ export function AppShell({ me }: { me: Me }) {
             <OrganizationSwitcher />
           </div>
           <nav aria-label={t('nav.main')} className="mt-4 flex flex-col gap-4 px-3">
-            {GROUPS.map((group) => {
-              const items = group.items.filter((item) => can(item.permission))
-              if (items.length === 0) {
-                return null
-              }
+            {visibleGroups(GROUPS, active?.permissions).map((group) => {
               const headingId = `${navId}-${group.id}`
               return (
                 <div key={group.id} role="group" aria-labelledby={headingId}>
@@ -143,7 +139,7 @@ export function AppShell({ me }: { me: Me }) {
                     {t(`nav.groups.${group.id}`)}
                   </p>
                   <div className="flex flex-col gap-0.5">
-                    {items.map((item) => (
+                    {group.items.map((item) => (
                       <SidebarLink key={item.to} to={item.to} end={item.end} icon={<item.icon className="size-4" aria-hidden />}>
                         {t(item.label)}
                       </SidebarLink>
@@ -212,14 +208,15 @@ function OrganizationSwitcher() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
+        {/* Its name is what it shows, and then what it does: the visible text is part of the accessible name. */}
         <button
           type="button"
-          aria-label={t('organizationSwitcher.label')}
           className="flex w-full items-center justify-between gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2 text-left text-sm hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-accent-600"
         >
           <span className="min-w-0">
             <span className="block truncate font-medium text-neutral-900">{active?.name ?? t('organizationSwitcher.none')}</span>
             {active !== undefined && <span className="block text-xs text-neutral-600">{t(`roles.${active.role}`)}</span>}
+            <span className="sr-only">{t('organizationSwitcher.label')}</span>
           </span>
           <ChevronsUpDown className="size-4 shrink-0 text-neutral-500" aria-hidden />
         </button>
@@ -260,13 +257,13 @@ function UserMenu({ user }: { user: User }) {
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          aria-label={t('userMenu.label')}
           className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-accent-600"
         >
           <CircleUser className="size-5 shrink-0 text-neutral-500" aria-hidden />
           <span className="min-w-0">
             <span className="block truncate font-medium text-neutral-900">{user.displayName}</span>
             <span className="block truncate text-xs text-neutral-600">{user.email}</span>
+            <span className="sr-only">{t('userMenu.label')}</span>
           </span>
         </button>
       </DropdownMenu.Trigger>

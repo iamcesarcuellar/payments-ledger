@@ -111,7 +111,7 @@ function WebhookDetail({ organization, webhookId }: { organization: Organization
   return (
     <div>
       {back}
-      <div className="mt-4 flex items-start justify-between gap-4">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader
           title={data.description.trim() === '' ? t('webhooks.untitled') : data.description}
           description={t('webhook.subtitle', { date: when(data.createdAt) })}
@@ -313,7 +313,7 @@ function DeliveryRows({ organization, webhook, delivery }: { organization: Organ
         </td>
         <td className="py-2.5 pr-4 pl-2">
           <div className="text-neutral-900">{name}</div>
-          <div className="font-mono text-xs text-neutral-500">{delivery.eventType}</div>
+          <code className="block text-xs text-neutral-500">{delivery.eventType}</code>
         </td>
         <td className="py-2.5 pr-4 whitespace-nowrap text-neutral-600"><DateTime value={delivery.eventOccurredAt} /></td>
         <td className="py-2.5 pr-4">

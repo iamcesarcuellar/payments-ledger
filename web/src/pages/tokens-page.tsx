@@ -3,7 +3,7 @@ import { DateTime } from '@/components/date-time'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useActiveOrganization } from '@/app/active-organization'
 import { CopyButton } from '@/components/copy-button'
@@ -77,6 +77,11 @@ function Tokens({ organization }: { organization: Organization }) {
       </div>
       <div className="mt-8 flex flex-col gap-6">
         {created?.secret !== undefined && <SecretAlert token={created} secret={created.secret} />}
+        {created !== null && created.secret === undefined && (
+          // A creation asked for again after its answer was lost: the API answers the same token without its secret,
+          // which it never keeps (ADR 86), so the screen says what happened and what to do.
+          <Alert tone="warning">{t('tokens.secret.lost', { name: created.name })}</Alert>
+        )}
         {creating && (
           <NewTokenForm
             organization={organization}
@@ -250,11 +255,13 @@ function NewTokenForm({ organization, onCancel, onCreated }: { organization: Org
   const chosen = offered.filter((scope) => selected.has(scope))
   const ready = name.trim() !== '' && chosen.length > 0
 
+  const expiry = useRef<{ lifetime: Lifetime; at: string } | null>(null)
   const create = useMutation({
     mutationFn: (body: CreateTokenBody) =>
       api<ApiToken>('/organization/tokens', { method: 'POST', body, organizationId: organization.id, idempotencyKey: keyFor(body) }),
     onSuccess: async (token) => {
       renew()
+      expiry.current = null
       await queryClient.invalidateQueries({ queryKey: queryKeys.tokens(organization.id) })
       onCreated(token)
     },
@@ -274,9 +281,14 @@ function NewTokenForm({ organization, onCancel, onCreated }: { organization: Org
   const submit = () => {
     const body: CreateTokenBody = { name: name.trim(), scopes: chosen }
     if (lifetime !== 'never') {
-      const expiry = new Date()
-      expiry.setDate(expiry.getDate() + Number(lifetime))
-      body.expiresAt = expiry.toISOString()
+      // A retry of the same token (its answer lost) sends the expiry of the first attempt, so the body and its key are
+      // the same and the API makes one token; a new token or another lifetime counts from now.
+      if (expiry.current?.lifetime !== lifetime) {
+        const at = new Date()
+        at.setDate(at.getDate() + Number(lifetime))
+        expiry.current = { lifetime, at: at.toISOString() }
+      }
+      body.expiresAt = expiry.current.at
     }
     create.mutate(body)
   }

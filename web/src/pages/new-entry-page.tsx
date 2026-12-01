@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ErrorState } from '@/components/ui/states'
+import { ErrorState, LoadingState } from '@/components/ui/states'
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -17,7 +17,7 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { minorUnitsOf, parseAmount, toJsonAmount } from '@/lib/money'
-import { queryKeys, useCurrencies } from '@/lib/queries'
+import { queryKeys, useAccounts, useCurrencies } from '@/lib/queries'
 import { SIDES, type Entry, type Organization, type Side } from '@/lib/types'
 
 const MIN_LINES = 2
@@ -55,6 +55,8 @@ function NewEntryForm({ organization }: { organization: Organization }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const currencies = useCurrencies(organization.id)
+  // The same read as the lines' account pickers: one request, whose state the form shows.
+  const chart = useAccounts(organization.id)
   const idempotency = useIdempotencyKey()
   const [description, setDescription] = useState('')
   const [nextKey, setNextKey] = useState(3)
@@ -141,19 +143,28 @@ function NewEntryForm({ organization }: { organization: Organization }) {
         <Card>
           <CardHeader title={t('newEntry.lines')} description={t('newEntry.linesHint')} />
           <CardBody className="flex flex-col gap-4">
+            {/* The lines' accounts come from the chart: while it loads, or when it cannot be read, the form says so. */}
+            {chart.isPending && <LoadingState />}
+            {chart.isError && <ErrorState of={chart} />}
             {parsed.map(({ line, minor }, index) => {
               const invalid = line.amount.trim() !== '' && minor === null
               return (
-                <div key={line.key} className="grid grid-cols-[minmax(0,1fr)_8rem_11rem_auto] items-end gap-3">
-                  <Field label={t('newEntry.account', { number: index + 1 })} htmlFor={`lineAccount${line.key}`}>
-                    <AccountPicker
-                      organizationId={organization.id}
-                      id={`lineAccount${line.key}`}
-                      label={t('newEntry.account', { number: index + 1 })}
-                      value={line.account}
-                      onChange={(account) => change(line.key, { account })}
-                    />
-                  </Field>
+                // On a narrow screen the account takes a row of its own, and its side, amount and removal the next one.
+                <div
+                  key={line.key}
+                  className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_11rem_auto]"
+                >
+                  <div className="col-span-3 sm:col-span-1">
+                    <Field label={t('newEntry.account', { number: index + 1 })} htmlFor={`lineAccount${line.key}`}>
+                      <AccountPicker
+                        organizationId={organization.id}
+                        id={`lineAccount${line.key}`}
+                        label={t('newEntry.account', { number: index + 1 })}
+                        value={line.account}
+                        onChange={(account) => change(line.key, { account })}
+                      />
+                    </Field>
+                  </div>
                   <Field label={t('newEntry.side')} htmlFor={`lineSide${line.key}`}>
                     <Select id={`lineSide${line.key}`} value={line.side} onChange={(event) => change(line.key, { side: event.target.value as Side })}>
                       {SIDES.map((side) => (

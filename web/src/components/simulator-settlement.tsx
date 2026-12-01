@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
-import { ApiError, saveBlob, type Problem } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 import {
@@ -27,7 +26,7 @@ import {
   useSimulatorStatements,
 } from '@/lib/queries'
 import { railDay } from '@/lib/reconciliation'
-import { simulator } from '@/lib/simulator'
+import { simulator, simulatorFile } from '@/lib/simulator'
 import {
   FAULT_MODES,
   STATEMENT_DIFFERENCE_KINDS,
@@ -299,13 +298,11 @@ function Statements({ participantId }: { participantId: string }) {
   const files = useSimulatorStatements(participantId)
   const items = files.data?.items ?? []
   const download = useMutation({
-    mutationFn: async (file: SimStatement) => {
-      const response = await fetch(`/simulator/api/v1/settlement/files/${encodeURIComponent(file.id)}/content`)
-      if (!response.ok) {
-        throw new ApiError(response.status, {} as Problem)
-      }
-      saveBlob(await response.blob(), `camt.053-${file.participantId}-${file.settlementDate}.xml`)
-    },
+    mutationFn: (file: SimStatement) =>
+      simulatorFile(
+        `/settlement/files/${encodeURIComponent(file.id)}/content`,
+        `camt.053-${file.participantId}-${file.settlementDate}.xml`,
+      ),
   })
   return (
     <Card>

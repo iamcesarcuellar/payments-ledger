@@ -62,12 +62,12 @@ function BatchDetail({ organization, batchId }: { organization: Organization; ba
   return (
     <div>
       {back}
-      <div className="mt-4 flex items-start justify-between gap-4">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader
           title={t('batch.title', { number: batch.number })}
           description={t('batch.subtitle', { date: when(batch.closedAt), cutoff: t(`batches.cutoffs.${batch.cutoff}`) })}
         />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <BatchStatusBadge status={batch.status} />
           <BatchFileButton organization={organization} batch={batch} />
         </div>
@@ -163,7 +163,7 @@ function BatchDetail({ organization, batchId }: { organization: Organization; ba
               {bankFiles.map((file) => (
                 <li key={file.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
                   <span className="min-w-0">
-                    <span className="block">{t(`bankFileTypes.${bankFileKind(file.type)}`)} · {file.type}</span>
+                    <span className="block">{t(`bankFileTypes.${bankFileKind(file.type)}`)} · <code>{file.type}</code></span>
                     <span className="font-mono text-xs break-all text-neutral-500">{file.messageId}</span>
                   </span>
                   <span className="text-right text-xs text-neutral-600">

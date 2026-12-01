@@ -183,11 +183,10 @@ function MembersCard({ organization }: { organization: Organization }) {
                               size="sm"
                               disabled={remove.isPending}
                               onClick={async () => {
-                                const question = t('organization.removeConfirm', {
+                                if (await confirm(t('organization.removeConfirm', {
                                   name: member.displayName,
                                   organization: organization.name,
-                                })
-                                if (await confirm(question)) {
+                                }))) {
                                   remove.mutate(member.userId)
                                 }
                               }}

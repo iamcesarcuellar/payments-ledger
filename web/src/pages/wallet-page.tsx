@@ -89,12 +89,12 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
   return (
     <div>
       {back}
-      <div className="mt-4 flex items-start justify-between gap-4">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader
           title={holder.name}
           description={t('wallet.subtitle', { kind: t(`holderKinds.${holder.kind}`), currency: wallet.data.currency })}
         />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <StatusBadge status={wallet.data.status} />
           {canHold && wallet.data.status === 'active' && !holding && (
             <Button variant="secondary" onClick={() => setHolding(true)}>

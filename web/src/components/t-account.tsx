@@ -82,9 +82,9 @@ export function StatementT({
   const { t } = useTranslation()
   const money = (amount: number) => <Money organizationId={organization.id} amount={amount} currency={currency} />
   const balanceRow = (label: string, amount: number) => (
-    <div className="flex items-baseline justify-between gap-2 border-b border-dashed border-neutral-200 py-1 text-neutral-700">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-b border-dashed border-neutral-200 py-1 text-neutral-700">
       <span className="text-xs">{label}</span>
-      {money(amount)}
+      <span className="ml-auto">{money(amount)}</span>
     </div>
   )
   const side = (which: 'debit' | 'credit') =>
@@ -156,7 +156,8 @@ function Effect({ effect }: { effect: 'increase' | 'decrease' | 'none' }) {
 function TRow({ organization, line, currency, link }: { organization: Organization; line: TLine; currency: string; link: boolean }) {
   const { t } = useTranslation()
   return (
-    <div className="flex items-baseline justify-between gap-2 py-1">
+    // In a narrow column the amount goes under its label, still on the right, instead of out of the column.
+    <div className="flex flex-wrap items-baseline justify-between gap-x-2 py-1">
       {link ? (
         <Link to={`/entries/${line.entryId}`} className="text-xs text-accent-700 hover:underline">
           {t('tAccount.line', { number: line.number })}
@@ -164,7 +165,9 @@ function TRow({ organization, line, currency, link }: { organization: Organizati
       ) : (
         <span className="text-xs text-neutral-600">{t('tAccount.line', { number: line.number })}</span>
       )}
-      <Money organizationId={organization.id} amount={line.amount} currency={currency} />
+      <span className="ml-auto">
+        <Money organizationId={organization.id} amount={line.amount} currency={currency} />
+      </span>
     </div>
   )
 }
@@ -205,13 +208,13 @@ function TFrame({
           <p className="pb-1 text-xs font-medium text-neutral-600">{t('tAccount.credits')}</p>
           {right.length === 0 ? <p className="py-1 text-xs text-neutral-500">{t('tAccount.nothing')}</p> : right}
         </div>
-        <div className="flex items-baseline justify-between gap-2 border-t border-r-2 border-neutral-200 border-r-neutral-800 px-3 py-1.5 font-medium">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-r-2 border-neutral-200 border-r-neutral-800 px-3 py-1.5 font-medium">
           <span className="text-xs text-neutral-600">{totalsNote ?? t('tAccount.total')}</span>
-          {leftTotal}
+          <span className="ml-auto">{leftTotal}</span>
         </div>
-        <div className="flex items-baseline justify-between gap-2 border-t border-neutral-200 px-3 py-1.5 font-medium">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-neutral-200 px-3 py-1.5 font-medium">
           <span className="text-xs text-neutral-600">{totalsNote ?? t('tAccount.total')}</span>
-          {rightTotal}
+          <span className="ml-auto">{rightTotal}</span>
         </div>
       </div>
       {footer !== undefined && <div className="border-t border-neutral-200">{footer}</div>}

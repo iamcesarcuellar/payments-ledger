@@ -95,12 +95,12 @@ function PaymentDetail({ organization, paymentId }: { organization: Organization
   return (
     <div>
       {back}
-      <div className="mt-4 flex items-start justify-between gap-4">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader
           title={t('payment.title', { payer: data.payer.name === '' ? t('payments.unnamedPayer') : data.payer.name })}
           description={t('payment.subtitle', { date: when(data.receivedAt) })}
         />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <PaymentStatusBadge status={data.status} />
           {canRefund && canBeRefunded && !refunding && !returning && (
             <Button variant="secondary" onClick={() => setRefunding(true)}>

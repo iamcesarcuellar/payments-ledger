@@ -65,7 +65,7 @@ function AccountDetail({ organization, accountId }: { organization: Organization
   return (
     <div>
       {back}
-      <div className="mt-4 flex items-start justify-between gap-4">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader title={name} description={t('account.subtitle', { code: data.code, type: t(`accountTypes.${data.type}`) })} />
         <StatusBadge status={data.status} />
       </div>

@@ -4,6 +4,10 @@ dist/
 node_modules/
 *.tsbuildinfo
 
+# What the panel's tests leave: coverage, reports and traces
+web/coverage/
+web/test-results/
+
 # Editors and operating systems
 .idea/
 *.iml

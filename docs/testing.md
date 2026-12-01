@@ -22,8 +22,12 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-contracts` | the OpenAPI document and the events' schemas against main's |
 | `make openapi` | writes [api/openapi.json](api/openapi.json) from what the API serves |
 | `make test-iso20022` | the rail's messages and the bank's files against the official ISO 20022 schemas |
+| `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser |
+| `make test-web-unit` | the panel's unit tests and their coverage, with no stack |
+| `make typecheck` | the panel's types: its code, its tests and its configuration |
 
-`make test-stack` and `make openapi` need the development stack down (`make down`): one stack at a time.
+`make test-stack`, `make test-web` and `make openapi` need the development stack down (`make down`): one stack at a
+time.
 
 `SEED=<number>` repeats a run's random choices; `TEST_ONLY=<class>` runs one test class. Every run ends with its
 summary, written by the tests themselves: the size and the seed; how many tests ran and how they ended, by set; how many
@@ -124,6 +128,33 @@ repository: the check downloads them from the official archive when it runs, or 
 repository, `ISO20022_SCHEMAS=<folder>`. When the archive refuses the download, the check fails and says so; it never
 passes without validating.
 
+## The panel
+
+`make test-web` (ADR 146, 147) runs the panel's unit tests in its tools' container, with their coverage, and then the
+panel in a real browser: Chromium from the Playwright image of the version `web/package.json` pins, against the stack
+under test with its demo data, created for the run and removed at its end. `make test-web-unit` runs the unit tests
+only, with no stack. `PLAYWRIGHT_ARGS` passes arguments to Playwright, such as a file or `--grep`.
+
+- **Unit tests** (Vitest, `web/src/**/*.test.ts`): money and its parsing, rates and delays, formats, the decisions a
+  screen takes from an answer, a write asked for twice while on its way, and that the lists of routes and dialogs the
+  browser walks are the router's and the code's.
+- **The paths** (`web/e2e/flows.spec.ts`): signing in; a wallet that receives a payment through the simulator, seen on
+  the dashboard and in its trail, refunded, and paid out through a batch; an adjustment proposed by one person and
+  approved by another; a token whose secret is shown once; the ledger sealed and verified; a viewer who sees no action
+  they cannot do.
+- **The edge cases** (`web/e2e/edge-cases.spec.ts`), one test each: a double click and a double submit; a slow and a
+  fast network; a lost answer and the client's retry with the same key; answers out of order; two tabs at once, also
+  with the session changed in one of them; a session that ends, told apart from a permission the role lacks.
+- **The mechanical check** (`web/e2e/layout.spec.ts`): every route, every dialog and the four states of every screen
+  that reads (loading, empty, error, no permission), at 1280, 1440, 1920 and 390 pixels wide and in every language of
+  the panel, measured in the DOM: nothing comes out of its box or out of the window, except what scrolls on purpose,
+  listed in the check with its reason. Each route and dialog also passes the automated accessibility check (axe) with
+  no finding of serious or critical impact, and no code of the API is shown as it came.
+
+No test retries; a failure keeps its trace and report in `web/test-results`. The mechanical check measures, it does not
+judge: a screen can pass it and still read badly, and an automated accessibility check finds only part of what makes an
+interface accessible.
+
 ## Adding a test
 
 - A rule of the database: add its case to the schema's class in `tests/guarantees` (`IdentityCases`, `LedgerCases` and
@@ -139,5 +170,6 @@ passes without validating.
 ## Test dependencies
 
 JUnit and AssertJ, in the versions Spring Boot's parent manages; json-schema-validator, for the events' schemas; and
-ArchUnit, for the boundaries of the modules. They are used only by the tests, and are listed with their licences in
-[NOTICE](../NOTICE), with the images of the checks' tools (oasdiff and curl).
+ArchUnit, for the boundaries of the modules. The panel's: Vitest, Playwright and axe-core. They are used only by the
+tests, and are listed with their licences in [NOTICE](../NOTICE), with the images of the checks' tools (oasdiff, curl
+and the browser's).

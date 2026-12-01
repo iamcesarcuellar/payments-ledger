@@ -97,7 +97,7 @@ function Difference({ organization, differenceId, userId }: { organization: Orga
   return (
     <div>
       {back}
-      <div className="mt-4 flex items-start justify-between gap-4">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader
           title={t(`reconciliation.differenceTypes.${difference.type}`)}
           description={t(`reconciliation.differenceTypeNotes.${difference.type}`)}

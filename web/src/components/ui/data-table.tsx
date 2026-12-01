@@ -11,8 +11,10 @@ export function DataTable({ label, children, className }: { label: string; child
       role="region"
       aria-label={label}
       tabIndex={0}
+      // Relative, so that what a cell positions on its own (text only for screen readers) scrolls and is clipped with
+      // the table instead of widening the page.
       className={cn(
-        'max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600',
+        'relative max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600',
         className,
       )}
     >
