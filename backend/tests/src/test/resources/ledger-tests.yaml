@@ -178,3 +178,6 @@ ledger:
     timeout: PT2S
     disable-after: 3
     batch-size: 20
+    # The tests' own receivers listen on the loopback address: the tests name it, as a local stack names its receivers
+    # (ADR 170); every other address inside a network stays refused.
+    internal-receivers: 127.0.0.1

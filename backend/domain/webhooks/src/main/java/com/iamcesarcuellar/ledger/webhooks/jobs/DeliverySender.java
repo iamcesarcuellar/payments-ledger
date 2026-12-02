@@ -6,16 +6,12 @@ import com.iamcesarcuellar.ledger.webhooks.internal.DeliveryRepository.Due;
 import com.iamcesarcuellar.ledger.webhooks.internal.DeliveryService;
 import com.iamcesarcuellar.ledger.webhooks.internal.DeliveryService.AttemptResult;
 import com.iamcesarcuellar.ledger.webhooks.internal.WebhookSignatures;
+import com.iamcesarcuellar.ledger.webhooks.internal.WebhookTransport;
 import com.iamcesarcuellar.ledger.webhooks.internal.WebhooksProperties;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
-import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -41,13 +37,16 @@ class DeliverySender {
 
     private static final Logger log = LoggerFactory.getLogger(DeliverySender.class);
 
+    /** What an attempt that did not reach its destination records, whatever the reason. */
+    static final String UNREACHABLE = "The destination could not be reached.";
+
     private final DeliveryService deliveries;
     private final JobRuns runs;
     private final WebhooksProperties properties;
     private final ObjectProvider<Tracer> tracer;
     private final ObjectProvider<Propagator> propagator;
     private final Clock clock;
-    private final HttpClient http;
+    private final WebhookTransport transport;
 
     DeliverySender(
             DeliveryService deliveries,
@@ -55,19 +54,15 @@ class DeliverySender {
             ObjectProvider<Tracer> tracer,
             ObjectProvider<Propagator> propagator,
             Clock clock,
-            JobRuns runs) {
+            JobRuns runs,
+            WebhookTransport transport) {
         this.runs = runs;
         this.deliveries = deliveries;
         this.properties = properties;
         this.tracer = tracer;
         this.propagator = propagator;
         this.clock = clock;
-        this.http = HttpClient.newBuilder()
-                .version(HttpClient.Version.HTTP_1_1)
-                .connectTimeout(properties.timeout())
-                .followRedirects(HttpClient.Redirect.NEVER)
-                .executor(Executors.newVirtualThreadPerTaskExecutor())
-                .build();
+        this.transport = transport;
     }
 
     @Scheduled(
@@ -128,53 +123,46 @@ class DeliverySender {
         }
     }
 
+    /**
+     * Sends the attempt through the transport, which connects only outside the network (ADR 170). An attempt that did
+     * not reach its destination is recorded alike whatever the reason, a refusal, a wait that ran out or an address
+     * inside (ADR 172): the reason goes to this service's log, never to the records the API shows.
+     */
     private AttemptResult send(Due due) {
         Delivery delivery = due.delivery();
         Instant started = clock.instant();
         long timestamp = started.getEpochSecond();
         String signature = WebhookSignatures.sign(due.secret(), delivery.eventId(), timestamp, delivery.message());
+        WebhookTransport.Answer answer;
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(due.url()))
-                    .timeout(properties.timeout())
-                    .header("Content-Type", "application/json")
-                    .header("User-Agent", "payments-ledger-webhooks/1")
-                    .header(
+            answer = transport.post(
+                    URI.create(due.url()),
+                    Map.of(
                             WebhookSignatures.EVENT_ID_HEADER,
-                            delivery.eventId().toString())
-                    .header(WebhookSignatures.EVENT_TYPE_HEADER, delivery.eventType())
-                    .header(WebhookSignatures.TIMESTAMP_HEADER, Long.toString(timestamp))
-                    .header(WebhookSignatures.SIGNATURE_HEADER, signature)
-                    .POST(HttpRequest.BodyPublishers.ofString(delivery.message(), StandardCharsets.UTF_8))
-                    .build();
-            HttpResponse<Void> response = http.send(request, HttpResponse.BodyHandlers.discarding());
-            Duration took = Duration.between(started, clock.instant());
-            int status = response.statusCode();
-            boolean delivered = status >= 200 && status <= 299;
-            return new AttemptResult(
-                    started,
-                    took,
-                    status,
-                    delivered ? "delivered" : "http_error",
-                    delivered ? null : "The destination answered " + status);
-        } catch (HttpTimeoutException late) {
-            return new AttemptResult(
-                    started,
-                    Duration.between(started, clock.instant()),
-                    null,
-                    "timeout",
-                    "No answer within " + properties.timeout().toMillis() + " ms");
-        } catch (IOException | IllegalArgumentException unreachable) {
-            return new AttemptResult(
-                    started,
-                    Duration.between(started, clock.instant()),
-                    null,
-                    "connection_error",
-                    unreachable.getClass().getSimpleName() + ": " + unreachable.getMessage());
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            return new AttemptResult(
-                    started, Duration.between(started, clock.instant()), null, "connection_error", "Interrupted");
+                            delivery.eventId().toString(),
+                            WebhookSignatures.EVENT_TYPE_HEADER,
+                            delivery.eventType(),
+                            WebhookSignatures.TIMESTAMP_HEADER,
+                            Long.toString(timestamp),
+                            WebhookSignatures.SIGNATURE_HEADER,
+                            signature),
+                    delivery.message().getBytes(StandardCharsets.UTF_8));
+        } catch (IllegalArgumentException malformed) {
+            answer = new WebhookTransport.Answer(null, "the address could not be read");
         }
+        Duration took = Duration.between(started, clock.instant());
+        if (!answer.reached()) {
+            log.info("A webhook attempt did not reach its destination: delivery {}, {}", delivery.id(), answer.cause());
+            return new AttemptResult(started, took, null, "connection_error", UNREACHABLE);
+        }
+        int status = answer.status();
+        boolean delivered = status >= 200 && status <= 299;
+        return new AttemptResult(
+                started,
+                took,
+                status,
+                delivered ? "delivered" : "http_error",
+                delivered ? null : "The destination answered " + status);
     }
 
     /** A client span that continues the event's trace, when the event carried one. */

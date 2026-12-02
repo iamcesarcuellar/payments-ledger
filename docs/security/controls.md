@@ -45,3 +45,25 @@ names it; a test named with a method covers that case alone.
 | --- | --- | --- | --- |
 | The panel's pages carry a content security policy with no inline code, nothing from another origin and no framing, `nosniff`, `X-Frame-Options: DENY`, a referrer policy of the same origin, a permissions policy, and strict transport security only over HTTPS; the server does not say its version. | `web/nginx/nginx.conf` | `web/e2e/security.spec.ts` | [163](../adr/0163-security-headers-and-errors-that-tell-nothing-inside.md) |
 | The browser refuses nothing on any route or dialog of the panel under that policy. | The panel's code | `web/e2e/layout.spec.ts` | [163](../adr/0163-security-headers-and-errors-that-tell-nothing-inside.md) |
+| The panel puts no HTML, code or address made of data into the page: no `dangerouslySetInnerHTML`, `innerHTML` or `document.write`, no address attribute or navigation made of an expression, no `eval`. | `web/eslint.config.js` | `make lint` (ESLint), `web/e2e/security.spec.ts` | [169](../adr/0169-the-panel-puts-no-html-made-of-data-into-the-page.md) |
+
+## What the product reads and serves
+
+| Control | Where | Test | Decision |
+| --- | --- | --- | --- |
+| The rail's and the bank's XML is read with no document type, no external entity, no entity expansion and no XInclude, at most 32 levels deep and 32 MiB long, by the ledger and by the simulator. | `Xml` of the payments' rail and of the simulator | `XmlAttacksTest`, `RailMessagesPropertyTest` | [165](../adr/0165-xml-and-answers-are-read-within-limits.md) |
+| An answer of the rail, of the bank or of a participant is read up to 1 MiB for a message and 32 MiB for a file, and no further. | `BoundedBody`, `SimulatorRail`, `SimulatorBank`, `SimulatorSettlementFiles`, the simulator's `ParticipantClient` | `XmlAttacksTest.anAnswerIsReadUpToItsLimitAndNoFurther` | [165](../adr/0165-xml-and-answers-are-read-within-limits.md) |
+| A text of a CSV report that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is written with an apostrophe before it; numbers, instants and identifiers are written as they are. | `Csv` | `DownloadsTest.aTextThatStartsAsAFormulaIsWrittenAsTextAndAmountsStayNumbers` | [166](../adr/0166-a-csv-text-that-starts-as-a-formula-is-written-as-text.md) |
+| Every file leaves as an attachment of its one content type, with `nosniff` and `no-store`, under a name the service makes of its own values and cuts to letters, digits, dots, hyphens and underscores; no other class names a download; the panel cuts a name the same way before it saves a file. | `Downloads`, `web/src/lib/api.ts` | `DownloadsTest`, `web/src/lib/file-name.test.ts` | [167](../adr/0167-every-download-is-named-and-typed-in-one-place.md) |
+| Every SQL text is made of the code's own pieces: every value goes in as a parameter. | Every repository | `SqlTextTest` | [168](../adr/0168-a-check-fails-on-sql-made-with-a-pasted-value.md) |
+
+## Webhooks and the rail's calls
+
+| Control | Where | Test | Decision |
+| --- | --- | --- | --- |
+| A destination's host must resolve, and only to public addresses: refused with `webhook-url-not-allowed` when it is created, and checked again at each attempt, which connects only to the addresses checked then. | `DestinationPolicy`, `EndpointService`, `WebhookTransport` | `WebhookDestinationsTest` | [170](../adr/0170-webhook-destinations-never-point-inside-a-network.md) |
+| A receiver inside the network is reached only when it is named, and only on a local stack or in the tests; a service given one anywhere else does not start. | `DestinationPolicy`, `ledger.webhooks.internal-receivers` | `WebhookDestinationsTest.aNamedReceiverInsideIsAllowedOnlyOnALocalStackOrInTheTests` | [170](../adr/0170-webhook-destinations-never-point-inside-a-network.md) |
+| No redirect is followed; an attempt, the lookup of its name included, ends within its time, and reads at most 64 KiB of the answer. | `WebhookTransport` | `WebhookDestinationsTest.noRedirectIsFollowed`, `WebhookDestinationsTest.anAttemptEndsWithinItsTimeAndReadsNoMoreOfTheAnswerThanItsMost` | [170](../adr/0170-webhook-destinations-never-point-inside-a-network.md) |
+| The simulated rail delivers only to the hosts its configuration names, when a participant enrolls and at each delivery. | `SimulatorProperties`, `AdminController`, `ParticipantClient` of the simulator | `SimulatorDeliveriesTest` | [170](../adr/0170-webhook-destinations-never-point-inside-a-network.md) |
+| A delivery is signed over its event's identifier, its timestamp and its body; the guide's example of verification refuses a timestamp more than 5 minutes away, either way. | `WebhookSignatures`, `docs/events/webhooks.md` | `WebhookSignaturesTest`, `WebhookSignaturePropertyTest` | [171](../adr/0171-a-webhook-signature-is-checked-within-five-minutes.md) |
+| An attempt that was not answered shows `unreachable`, with no status, duration or reason, whatever happened. | `DeliverySender`, `WebhookController` | `WebhookDestinationsTest.anAttemptThatDidNotReachItsDestinationDoesNotTellWhy`, `TimeoutsTest` | [172](../adr/0172-an-unreachable-attempt-tells-nothing-of-why.md) |

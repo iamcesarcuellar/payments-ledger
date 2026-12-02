@@ -27,6 +27,9 @@ x-java-environment: &java-environment
   # A local stack: the only place, with the tests, where the repository's example secrets and the demo's sample accounts
   # are allowed (ADR 160). Any other environment leaves it out, and its services refuse to start with them.
   LEDGER_ENVIRONMENT: local
+  # The receivers inside the stack that webhooks may reach, by name, only on a local stack (ADR 170): the simulator's
+  # test receiver, and the runner of the stack's tests. Anywhere else no destination may point inside a network.
+  LEDGER_WEBHOOKS_INTERNALRECEIVERS: simulator,stack-tests
   # The heap follows the container memory limit; the rest is left for metaspace, threads and buffers.
   JAVA_OPTS: >-
     -XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=25 -XX:+UseCompactObjectHeaders

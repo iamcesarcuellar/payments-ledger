@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.simulator.messages;
 
+import com.iamcesarcuellar.ledger.common.web.BoundedBody;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -18,18 +19,26 @@ import org.xml.sax.helpers.DefaultHandler;
 
 /**
  * Plain XML for the simulator's messages, written and read with the JDK alone. Reading refuses document type
- * declarations and external entities, so a message can never make the parser fetch or expand anything.
+ * declarations and external entities, so a message can never make the parser fetch or expand anything, and a document
+ * longer than a bank's file may be, or nested deeper than any of the messages (ADR 165).
  */
 public final class Xml {
 
+    /** The deepest a document nests: the messages of the rail and of the bank stay within a dozen levels. */
+    static final int MAX_DEPTH = 32;
+
     private Xml() {}
 
-    /** A namespace-aware document, or null when the bytes are not well-formed XML. */
+    /** A namespace-aware document, or null when the bytes are not well-formed XML within the limits. */
     public static Element read(byte[] bytes) {
+        if (bytes == null || bytes.length > BoundedBody.FILE) {
+            return null;
+        }
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setAttribute("jdk.xml.maxElementDepth", String.valueOf(MAX_DEPTH));
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
             factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
             factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);

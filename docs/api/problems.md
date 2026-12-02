@@ -141,6 +141,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [payout-destination-inactive](#payout-destination-inactive) | 422 | The destination was deactivated |
 | [payout-amount-out-of-range](#payout-amount-out-of-range) | 422 | A payout is from COP 1,000 to COP 50,000,000 |
 | [webhook-url-invalid](#webhook-url-invalid) | 422 | A webhook destination is an absolute http or https URL |
+| [webhook-url-not-allowed](#webhook-url-not-allowed) | 422 | A webhook destination's host resolves, and only to public addresses |
 | [webhook-event-type-not-offered](#webhook-event-type-not-offered) | 422 | Webhooks take the events of payments, returns, refunds, payouts and reconciliation only |
 | [token-scope-people-only](#token-scope-people-only) | 422 | A token asks for a permission only a person may hold |
 | [token-expiry-out-of-range](#token-expiry-out-of-range) | 422 | A token expires from 1 minute to 366 days from now, or never |
@@ -763,8 +764,16 @@ destination and `webhookStatus` says how it stands (`paused` or `disabled`).
 ### webhook-url-invalid
 
 A webhook destination is an absolute `http` or `https` URL of at most 2000 characters, with a host, and without user
-information, a fragment or spaces. On the local stack any such address is accepted; which addresses a destination may
-point at is not restricted yet.
+information, a fragment or spaces. Where the address may point is the next check:
+[webhook-url-not-allowed](#webhook-url-not-allowed).
+
+### webhook-url-not-allowed
+
+A webhook destination's host must resolve, and only to public addresses: an address inside a network (private,
+loopback, link-local, shared, reserved, multicast or for documentation), or a name that resolves to one, is refused,
+and so is a name that does not resolve, with the same answer. Each attempt checks the host again, on the addresses it
+resolves to then, and connects only to those (ADR 170). A local stack names the receivers inside it that it calls, and
+only a local stack may. Nothing was created.
 
 ### webhook-event-type-not-offered
 

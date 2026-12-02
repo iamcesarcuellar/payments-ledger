@@ -39,6 +39,9 @@ rail:
   signing-secret: ${LEDGER_RAIL_SIGNING_SECRET}
   signature-window: PT30S
   connect-timeout: PT2S
+  # The hosts the rail delivers its messages to: the ledger of this stack. An enrollment with a delivery address on any
+  # other host is refused, and no message goes to one (ADR 170).
+  participant-hosts: api
   # Where the ledger's worker reaches the webhook test receivers inside the stack, shown with each receiver (ADR 82).
   webhook-receivers-url: http://simulator:8080/webhooks
 

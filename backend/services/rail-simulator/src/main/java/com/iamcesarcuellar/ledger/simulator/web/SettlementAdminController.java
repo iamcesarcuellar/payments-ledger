@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.simulator.web;
 
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.common.problem.InvalidField;
+import com.iamcesarcuellar.ledger.common.web.Downloads;
 import com.iamcesarcuellar.ledger.simulator.rail.Participant;
 import com.iamcesarcuellar.ledger.simulator.rail.ParticipantRepository;
 import com.iamcesarcuellar.ledger.simulator.rail.RailProblems;
@@ -22,8 +23,6 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -172,13 +171,9 @@ public class SettlementAdminController {
         Statement file = settlements.statement(fileId).orElseThrow(SettlementProblems::fileNotFound);
         byte[] content = settlements.content(fileId).orElseThrow(SettlementProblems::fileNotFound);
         return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_XML)
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment()
-                                .filename("camt.053-" + file.participantId() + "-" + file.settlementDate() + ".xml")
-                                .build()
-                                .toString())
+                .headers(Downloads.headers(
+                        MediaType.APPLICATION_XML,
+                        "camt.053-" + file.participantId() + "-" + file.settlementDate() + ".xml"))
                 .body(content);
     }
 

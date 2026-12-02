@@ -185,9 +185,10 @@ class OutboxRelay implements SmartLifecycle {
             topicsReady = true;
         }
         Outcome outcome = transactions.execute(status -> {
-            jdbc.sql("SET LOCAL idle_in_transaction_session_timeout = '"
-                            + settings.holdLimit().toMillis() + "ms'")
-                    .update();
+            jdbc.sql("SELECT set_config('idle_in_transaction_session_timeout', :limit, true)")
+                    .param("limit", settings.holdLimit().toMillis() + "ms")
+                    .query(String.class)
+                    .single();
             Instant now = clock.instant();
             Optional<Integer> lane = store.claimLane(now);
             if (lane.isEmpty()) {

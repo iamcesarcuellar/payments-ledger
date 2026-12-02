@@ -4,6 +4,7 @@ import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
+import com.iamcesarcuellar.ledger.common.web.Downloads;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.RequiresPermission;
@@ -36,8 +37,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -138,10 +137,7 @@ public class ReconciliationController {
                         ? ""
                         : "-" + file.settlementDate().toString().replace("-", "")) + ".xml";
         return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_XML)
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(name).build().toString())
+                .headers(Downloads.headers(MediaType.APPLICATION_XML, name))
                 .header("Repr-Digest", "sha-256=:" + Base64.getEncoder().encodeToString(file.sha256()) + ":")
                 .body(found.getValue());
     }

@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.simulator.rail;
 
+import com.iamcesarcuellar.ledger.common.web.BoundedBody;
 import com.iamcesarcuellar.ledger.simulator.SimulatorProperties;
 import com.iamcesarcuellar.ledger.simulator.messages.Messages;
 import com.iamcesarcuellar.ledger.simulator.messages.Signatures;
@@ -27,8 +28,10 @@ public class ParticipantClient {
 
     private final RestClient client;
     private final Signatures signatures;
+    private final SimulatorProperties properties;
 
     public ParticipantClient(SimulatorProperties properties, Signatures signatures, ObservationRegistry observations) {
+        this.properties = properties;
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(properties.connectTimeout())
                 .build());
@@ -42,10 +45,17 @@ public class ParticipantClient {
         this.signatures = signatures;
     }
 
-    /** Posts a message to {@code path} under the participant's delivery address; null when no valid answer came. */
+    /**
+     * Posts a message to {@code path} under the participant's delivery address, only on a host the rail delivers to
+     * (ADR 170), a participant enrolled before that rule included; null when no valid answer came.
+     */
     public Answer post(Participant participant, String path, byte[] message) {
         String base = participant.deliveryUrl();
         String url = base.endsWith("/") ? base.substring(0, base.length() - 1) + path : base + path;
+        if (!properties.deliversTo(url)) {
+            log.warn("Participant {} has a delivery address on a host the rail does not deliver to", participant.id());
+            return null;
+        }
         String signedPath = java.net.URI.create(url).getRawPath();
         Signatures.Signed signed = signatures.request(participant.id(), "POST", signedPath, message);
         try {
@@ -58,7 +68,7 @@ public class ParticipantClient {
                     .body(message)
                     .exchange((request, response) -> {
                         int status = response.getStatusCode().value();
-                        byte[] body = response.getBody().readAllBytes();
+                        byte[] body = BoundedBody.read(response.getBody(), BoundedBody.MESSAGE);
                         Signatures.Signed answer = new Signatures.Signed(
                                 response.getHeaders().getFirst(Signatures.PARTICIPANT),
                                 response.getHeaders().getFirst(Signatures.TIMESTAMP),

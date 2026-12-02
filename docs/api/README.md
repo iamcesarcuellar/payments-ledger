@@ -159,7 +159,9 @@ curl -s -H "Authorization: Bearer $TOKEN" "$API/reports/trial-balance?currency=C
 Three reports, in JSON to read and in CSV to download (`.csv` after the name of the report). They are management reports of
 this product, made with its example chart of accounts: not financial statements, not certificates, and not reports for any
 authority. A report covers at most 366 days and one answer at most 100,000 rows; past either, it is refused with a problem
-that names the limit.
+that names the limit. A CSV leaves as an attachment named by the service; in it, a text that starts with `=`, `+`, `-`,
+`@`, a tab or a carriage return starts with an apostrophe, so that a spreadsheet keeps it as text instead of running it as
+a formula (ADR 166). Amounts are written as numbers, untouched.
 
 - `GET /api/v1/reports/statement?accountId=…` (or `walletId=…`) `&from=…&to=…`: the statement of an account, from the
   movements projection. It says whether it is complete: only once the period has ended and the projection holds every

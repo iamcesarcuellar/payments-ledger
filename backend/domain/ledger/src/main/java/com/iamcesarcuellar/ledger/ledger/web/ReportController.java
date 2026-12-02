@@ -7,6 +7,7 @@ import com.iamcesarcuellar.ledger.common.problem.ApiProblem;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.common.reports.Csv;
 import com.iamcesarcuellar.ledger.common.reports.ReportMetrics;
+import com.iamcesarcuellar.ledger.common.web.Downloads;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.RequiresPermission;
@@ -32,7 +33,6 @@ import java.time.format.DateTimeParseException;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -439,9 +439,7 @@ public class ReportController {
     }
 
     private static java.io.OutputStream csvStream(HttpServletResponse response, String name) {
-        response.setContentType("text/csv;charset=UTF-8");
-        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + name + "\"");
-        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        Downloads.apply(response, Downloads.CSV, name);
         try {
             return response.getOutputStream();
         } catch (IOException failed) {

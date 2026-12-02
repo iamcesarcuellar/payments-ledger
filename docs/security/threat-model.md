@@ -56,7 +56,7 @@ Each boundary lists its threats with the control that exists, the test that cove
 | Weak passwords | 15 to 128 characters, the commonest refused, no rule of composition; Argon2id, bcrypt hashes replaced at sign-in | `PasswordsTest` | A password leaked elsewhere but not among the commonest is accepted |
 | Session theft or fixation | Random session token, only its SHA-256 stored; a new session at every sign-in; idle and absolute expiry; sign-out ends it on the server; role and membership read on every request; HttpOnly and SameSite=Strict, and with TLS Secure and the `__Host-` prefix | `SessionsTest`, `RacesAtTheEdgesTest` | The local stack is plain HTTP, so its cookies are neither Secure nor prefixed; a person cannot list their sessions and end them one by one |
 | Cross-site request forgery | Double-submit token, read only from its header; SameSite=Strict cookies | `SessionsTest`, `RacesAtTheEdgesTest` | A script running in the panel's own origin can do whatever the person can: the content security policy is what keeps one out |
-| Script injection in the panel | React escapes text; a content security policy with no inline code and nothing from another origin, which the browser check runs under | `web/e2e/security.spec.ts`, `web/e2e/layout.spec.ts` | Nothing checks for HTML made from data |
+| Script injection in the panel | React escapes text; no HTML, code or address made of data reaches the page, kept so by the panel's lint rules; a content security policy with no inline code and nothing from another origin, which the browser check runs under | `make lint` (ESLint), `web/e2e/security.spec.ts`, `web/e2e/layout.spec.ts` | The rules read the panel's code, not its libraries' |
 | Framing, content sniffing and leaks through the referrer | Security headers from the panel's server and from the API | `web/e2e/security.spec.ts`, `ApiEdgeTest` | Strict transport security needs TLS, which a real operator adds |
 | Example secrets or sample accounts left in a deployment | Outside the local stack, the services refuse to start with them | `ExampleSecretsTest`, `PasswordsTest` | A weak secret of the operator's own is not judged |
 
@@ -69,6 +69,9 @@ Each boundary lists its threats with the control that exists, the test that cove
 | Oversized or deeply nested bodies | A body cap of the API's own, read before anything else; limits of depth, names and numbers in JSON; a most for every list; only the declared content type; only the declared methods | `ApiEdgeTest` | — |
 | Errors that reveal internals | RFC 9457 problems with fixed sentences; unexpected errors answered generically; health says only up or down | `ApiEdgeTest`, `ProblemCatalogTest` | — |
 | Timing of secret comparisons | Signatures, digests and secrets compared in constant time, kept so by an architecture rule | `ArchitectureTest` | A secret compared as text would escape the rule |
+| Injecting SQL | Every SQL text made of the code's own pieces, every value a parameter, kept so by a check of the sources | `SqlTextTest` | — |
+| A report that runs when opened in a spreadsheet | A text that starts as a formula is written with an apostrophe before it; amounts stay numbers | `DownloadsTest` | — |
+| A download that names its own place or type | Each file named by the service from its own values, cut to plain characters; a fixed content type, `nosniff`, as an attachment that caches do not keep; the panel cuts the name again | `DownloadsTest`, `web/src/lib/file-name.test.ts` | — |
 
 ### Organization against organization
 
@@ -81,17 +84,18 @@ Each boundary lists its threats with the control that exists, the test that cove
 | Threat | Control | Test | Not covered |
 | --- | --- | --- | --- |
 | Forged or replayed messages | HMAC signature per participant over method, path, timestamp and body; time window; each message has one effect | `DocumentedProblemsTest`, `OutOfOrderTest` | The participants' keys derive from one root secret shared with the simulator |
-| Hostile XML | No DTD, no external entities, no XInclude, no entity expansion | `RailMessagesPropertyTest` | No cap on size or depth |
-| Large answers | — | — | The rail's and the bank's answers are read whole |
+| Hostile XML | No DTD, no external entities, no XInclude, no entity expansion; at most 32 levels deep and 32 MiB long | `XmlAttacksTest`, `RailMessagesPropertyTest` | — |
+| Large answers | The rail's and the bank's answers read up to 1 MiB for a message and 32 MiB for a file, and no further | `XmlAttacksTest` | — |
+| The simulator made to call inside the network | It delivers only to the hosts its configuration names, checked when a participant enrolls and at each delivery | `SimulatorDeliveriesTest` | Its API has no authentication: a local tool, published only on 127.0.0.1 |
 
 ### The ledger calling webhook destinations
 
 | Threat | Control | Test | Not covered |
 | --- | --- | --- | --- |
-| Calls to internal addresses (request forgery) | Only http and https, no user information | `WebhookAndReconciliationAnswersTest` | Private, loopback, link-local and metadata addresses are not refused; no defence against DNS rebinding |
-| Holding the worker | Connect and answer timeouts; redirects not followed | `WebhookDeliveriesTest` | Response size not capped |
-| Probing the network through errors | — | — | Attempts tell the client why a destination was unreachable |
-| Forged deliveries | HMAC signature with a timestamp; the guide asks receivers to refuse more than 5 minutes of difference | `WebhookSignaturePropertyTest` | Secrets stored as they are |
+| Calls to internal addresses (request forgery) | Only http and https, no user information; the host must resolve only to public addresses, checked when the destination is created and again at each attempt, which connects only to the addresses checked then; receivers inside named only on a local stack | `WebhookDestinationsTest`, `WebhookAndReconciliationAnswersTest` | Services of an operator's own on public addresses are not told apart: an egress policy of the network does that (infrastructure) |
+| Holding the worker | The whole attempt within 5 seconds, the name's lookup included; at most 64 KiB of an answer read; redirects not followed | `WebhookDestinationsTest`, `WebhookDeliveriesTest` | — |
+| Probing the network through errors | An attempt without an answer shows `unreachable`, with no status, duration or reason; the reason only in the worker's log | `WebhookDestinationsTest`, `TimeoutsTest` | Whether a public address answers HTTP still shows, as a delivery's status must |
+| Forged deliveries | HMAC signature over the event, its timestamp and the body; the guide's example refuses more than 5 minutes of difference either way | `WebhookSignaturesTest`, `WebhookSignaturePropertyTest` | Secrets stored as they are |
 
 ### Services, Kafka and PostgreSQL
 

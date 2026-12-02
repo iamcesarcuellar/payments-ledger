@@ -20,12 +20,15 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ReturnRepository {
 
-    private static final String SELECT = """
-            SELECT id, organization_id, payment_id, from_status, amount, currency, reason, status, rejection_reason,
+    private static final String COLUMNS_AND_TABLE = """
+            id, organization_id, payment_id, from_status, amount, currency, reason, status, rejection_reason,
                    rail_message_id, request_key, requested_by, requested_at, resolved_at, hold_id, entry_id,
                    charges_amount, charges_entry_id
             FROM payments.payment_returns
             """;
+    private static final String SELECT = "SELECT " + COLUMNS_AND_TABLE;
+    private static final String NEWEST_FIRST = "SELECT DISTINCT ON (payment_id) " + COLUMNS_AND_TABLE
+            + "WHERE payment_id IN (:ids) ORDER BY payment_id, id DESC";
 
     private static final RowMapper<PaymentReturn> MAPPER = (rs, row) -> {
         String rejection = rs.getString("rejection_reason");
@@ -70,9 +73,7 @@ public class ReturnRepository {
         if (paymentIds.isEmpty()) {
             return found;
         }
-        String newestFirst = "SELECT DISTINCT ON (payment_id) " + SELECT.substring("SELECT ".length())
-                + "WHERE payment_id IN (:ids) ORDER BY payment_id, id DESC";
-        for (PaymentReturn paymentReturn : jdbc.sql(newestFirst)
+        for (PaymentReturn paymentReturn : jdbc.sql(NEWEST_FIRST)
                 .param("ids", List.copyOf(paymentIds))
                 .query(MAPPER)
                 .list()) {

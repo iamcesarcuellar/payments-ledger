@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.reconciliation.rail.simulator;
 
+import com.iamcesarcuellar.ledger.common.web.BoundedBody;
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailProperties;
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailSignatures;
 import com.iamcesarcuellar.ledger.reconciliation.rail.SettlementFiles;
@@ -117,7 +118,7 @@ public class SimulatorSettlementFiles implements SettlementFiles {
             }
             return request.exchange((sent, response) -> {
                 int status = response.getStatusCode().value();
-                byte[] answer = response.getBody().readAllBytes();
+                byte[] answer = BoundedBody.read(response.getBody(), BoundedBody.FILE);
                 RailSignatures.Signature returned = new RailSignatures.Signature(
                         response.getHeaders().getFirst(RailSignatures.PARTICIPANT_HEADER),
                         response.getHeaders().getFirst(RailSignatures.TIMESTAMP_HEADER),

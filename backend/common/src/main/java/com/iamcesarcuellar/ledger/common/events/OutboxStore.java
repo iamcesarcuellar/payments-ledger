@@ -160,16 +160,30 @@ public class OutboxStore {
         if (fields.isEmpty() || fields.stream().anyMatch(field -> !field.matches("[a-zA-Z]+(\\|[a-zA-Z]+)*"))) {
             throw new IllegalArgumentException("Fields of an event body are plain names");
         }
-        String fact = fields.stream()
-                .map(field -> java.util.Arrays.stream(field.split("\\|"))
-                        .map(name -> "(o.message::jsonb -> 'data' ->> '" + name + "')")
-                        .collect(java.util.stream.Collectors.joining(", ", "coalesce(", ")")))
-                .collect(java.util.stream.Collectors.joining(", ", "concat_ws(':', ", ")"));
+        // The names go in as parameters, like every value (ADR 168); the text holds only their places.
+        StringBuilder sql = new StringBuilder("SELECT concat_ws(':'");
+        java.util.Map<String, Object> params = new java.util.HashMap<>();
+        params.put("organizationId", organizationId);
+        params.put("eventType", eventType);
+        for (int field = 0; field < fields.size(); field++) {
+            String[] names = fields.get(field).split("\\|", -1);
+            sql.append(", coalesce(");
+            for (int name = 0; name < names.length; name++) {
+                sql.append(name == 0 ? "" : ", ")
+                        .append("o.message::jsonb -> 'data' ->> CAST(:field")
+                        .append(field)
+                        .append('_')
+                        .append(name)
+                        .append(" AS text)");
+                params.put("field" + field + "_" + name, names[name]);
+            }
+            sql.append(')');
+        }
+        sql.append(") AS fact, count(*) AS events FROM common.outbox o"
+                + " WHERE o.organization_id = :organizationId AND o.event_type = :eventType GROUP BY 1");
         java.util.Map<String, Long> counts = new java.util.HashMap<>();
-        jdbc.sql("SELECT " + fact + " AS fact, count(*) AS events FROM common.outbox o "
-                        + "WHERE o.organization_id = :organizationId AND o.event_type = :eventType GROUP BY 1")
-                .param("organizationId", organizationId)
-                .param("eventType", eventType)
+        jdbc.sql(sql.toString())
+                .params(params)
                 .query((rs, row) -> counts.put(rs.getString("fact"), rs.getLong("events")))
                 .list();
         return counts;

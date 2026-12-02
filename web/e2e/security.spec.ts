@@ -1,11 +1,13 @@
 import { expect, test, type APIResponse } from '@playwright/test'
+import { open, signIn, unique, useOrganization, write } from './helpers'
 
 /**
  * The panel's own security. The headers of its web server and of the API behind it (ADR 163): the panel runs only its
  * own files, with no inline code, nothing from another origin and no frame of another page; types are never guessed; the
  * referrer and the browser's features are kept to what the panel needs; and strict transport is asked for only over
- * HTTPS, here or at a proxy in front that says so. The server does not name its version. And the sign-in page names the
- * demo's sample account only on a local stack, as synthetic (ADR 160).
+ * HTTPS, here or at a proxy in front that says so. The server does not name its version. The sign-in page names the
+ * demo's sample account only on a local stack, as synthetic (ADR 160). And a value made of HTML is shown as the text it
+ * is (ADR 169).
  */
 function header(answer: APIResponse, name: string): string | undefined {
   return answer.headersArray().find((item) => item.name.toLowerCase() === name.toLowerCase())?.value
@@ -71,4 +73,23 @@ test('the API’s answers through the panel carry the API’s own policy, once',
   expect(headers(answer, 'X-Content-Type-Options')).toEqual(['nosniff'])
   expect(headers(answer, 'Referrer-Policy')).toEqual(['no-referrer'])
   expect(header(answer, 'Strict-Transport-Security')).toBeUndefined()
+})
+
+// The panel inserts no HTML that comes from data (ADR 169): a name made of markup is shown as the text it is, and
+// nothing of it becomes an element or runs.
+test('a name made of HTML is shown as the text it is, and nothing of it runs', async ({ page }) => {
+  await signIn(page, 'owner')
+  const organization = await useOrganization(page, 'Demo Marketplace SAS')
+  const name = `<img src=x onerror="document.title='ran'"><b>${unique('Synthetic')}</b>`
+  const wallet = await write(
+    page,
+    '/wallets',
+    { holder: { kind: 'customer', externalReference: unique('SYN'), name }, currency: 'COP' },
+    organization,
+    unique('wallet'),
+  )
+  await open(page, `/wallets/${wallet.id as string}`, name)
+  await expect(page.locator('main img[src="x"]')).toHaveCount(0)
+  await expect(page.locator('main b')).toHaveCount(0)
+  expect(await page.title()).not.toBe('ran')
 })

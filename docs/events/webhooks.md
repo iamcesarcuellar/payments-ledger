@@ -20,13 +20,31 @@ Rotating replaces the secret at once: every delivery signed after the rotation u
 longer verifies. Give the receiver the new secret right away; an attempt it refuses meanwhile counts as failed and is
 tried again on the usual schedule.
 
+### Where a destination may point
+
+A destination is a receiver on the internet. Its host must resolve, and only to public addresses: an address that is
+private, loopback, link-local, shared, reserved, multicast or for documentation, a cloud's metadata address among them,
+or a name that resolves to one, is refused when the destination is created
+([webhook-url-not-allowed](../api/problems.md#webhook-url-not-allowed)). Each attempt checks the host again, on the
+addresses its name resolves to at that moment, and connects only to those: a name that turns to an address inside the
+network after the destination was created is not reached. Redirects are not followed: a `3xx` answer is a failed
+attempt, like any answer outside `2xx`.
+
+A local stack names the receivers inside it that it calls, in `ledger.webhooks.internal-receivers`: the simulator's test
+receiver, and the runner of the stack's tests. Only a local stack or the tests may name one (`ledger.environment` set to
+`local` or `test`); a service given that setting anywhere else refuses to start.
+
 ## Deliveries
 
 - **One per event and destination.** The worker's `webhooks` consumer creates a delivery for every active destination
   subscribed to the event's type, once, however many times the event reaches it.
-- **Sending.** A job sends each delivery outside any database transaction: it waits at most 5 seconds for the answer,
-  connecting included, and never reads the answer's body. A 2xx answer delivers it; any other answer, or none in time,
-  is a failed attempt.
+- **Sending.** A job sends each delivery outside any database transaction: the whole attempt, connecting and answering
+  included, lasts at most 5 seconds, and it reads no more than 64 KiB of the answer's body, which it throws away. A 2xx
+  answer delivers it; any other answer, or none in time, is a failed attempt.
+- **What an attempt shows.** An attempt that was answered shows the status and how long it took: `delivered` or
+  `http_error`. One that was not, whether the connection was refused, the time ran out or the address turned out to be
+  inside the network, shows `unreachable`, with no status, no duration and no reason: a destination that fails tells
+  nothing about what listens where. The worker's log keeps the reason, for whoever runs the service.
 - **Retries.** A failed attempt is tried again after 5 seconds, then after 10, 20 and 40 seconds: five attempts in all.
   When they run out, the delivery is failed.
 - **Disabling.** After 3 failed deliveries in a row, the system disables the destination and says why: its
@@ -43,7 +61,8 @@ tried again on the usual schedule.
 The schedule comes from `ledger.webhooks.max-attempts` (5, the first attempt included), `ledger.webhooks.first-retry`
 (5 seconds), `ledger.webhooks.backoff-multiplier` (2: each wait doubles the one before) and
 `ledger.webhooks.max-retry-wait` (the longest any wait may grow); the time limit from `ledger.webhooks.timeout`
-(5 seconds); and the disabling from `ledger.webhooks.disable-after` (3).
+(5 seconds); the most of an answer's body that is read from `ledger.webhooks.max-response-bytes` (65536); and the
+disabling from `ledger.webhooks.disable-after` (3).
 
 Webhooks are delivered at least once, signed, and in no particular order. The same event can arrive more than once: an
 answer that is lost or comes too late makes the attempt fail, and the delivery is sent again; a delivery can also be
@@ -195,9 +214,7 @@ On the local stack, the simulator's test receiver checks the timestamp and the s
 
 ## Not there yet
 
-Two protections are still missing:
+One protection is still missing:
 
-- **Destination URLs are not screened.** Calls to internal addresses are not refused: on the local stack a destination
-  may point at any address the stack can reach.
 - **Secrets are not protected at rest.** The ledger keeps the destinations' secrets in its database without any
   protection of their own.

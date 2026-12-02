@@ -11,6 +11,7 @@ public final class WebhooksProblems {
     public static final String WEBHOOK_NOT_FOUND = "webhook-not-found";
     public static final String WEBHOOK_DELIVERY_NOT_FOUND = "webhook-delivery-not-found";
     public static final String WEBHOOK_URL_INVALID = "webhook-url-invalid";
+    public static final String WEBHOOK_URL_NOT_ALLOWED = "webhook-url-not-allowed";
     public static final String WEBHOOK_EVENT_TYPE_NOT_OFFERED = "webhook-event-type-not-offered";
     public static final String WEBHOOK_NOT_ACTIVE = "webhook-not-active";
 
@@ -39,6 +40,14 @@ public final class WebhooksProblems {
                 "Invalid webhook URL",
                 "A webhook destination is an absolute http or https URL of at most 2000 characters, with a host and "
                         + "without user information or a fragment.");
+    }
+
+    public static ApiProblem urlNotAllowed() {
+        return new ApiProblem(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                WEBHOOK_URL_NOT_ALLOWED,
+                "Webhook URL not allowed",
+                "A webhook destination's host must resolve, and only to public addresses.");
     }
 
     public static ApiProblem eventTypeNotOffered(List<String> types) {

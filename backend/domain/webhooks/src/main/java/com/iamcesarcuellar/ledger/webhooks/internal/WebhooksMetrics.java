@@ -30,7 +30,10 @@ public class WebhooksMetrics {
                 .increment());
     }
 
-    /** delivered, http_error, timeout or connection_error; manual for a resend by hand. */
+    /**
+     * delivered, http_error, or connection_error for any attempt that did not reach its destination (ADR 172), whose
+     * reason only the worker's log tells; manual for a resend by hand.
+     */
     void attempt(String outcome, boolean manual) {
         afterCommit(() -> Counter.builder("ledger.webhooks.attempts")
                 .description("Attempts of webhook deliveries, by outcome")

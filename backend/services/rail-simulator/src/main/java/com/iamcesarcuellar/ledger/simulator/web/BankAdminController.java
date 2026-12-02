@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.simulator.web;
 
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.common.problem.InvalidField;
+import com.iamcesarcuellar.ledger.common.web.Downloads;
 import com.iamcesarcuellar.ledger.simulator.bank.BankDay;
 import com.iamcesarcuellar.ledger.simulator.bank.BankDesk;
 import com.iamcesarcuellar.ledger.simulator.bank.BankProblems;
@@ -15,8 +16,6 @@ import java.time.LocalDate;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -193,13 +192,8 @@ public class BankAdminController {
         BankRepository.File file = bank.file(fileId).orElseThrow(BankProblems::fileNotFound);
         byte[] content = bank.content(fileId).orElseThrow(BankProblems::fileNotFound);
         return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_XML)
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment()
-                                .filename(file.fileType() + "-" + file.messageId() + ".xml")
-                                .build()
-                                .toString())
+                .headers(
+                        Downloads.headers(MediaType.APPLICATION_XML, file.fileType() + "-" + file.messageId() + ".xml"))
                 .body(content);
     }
 

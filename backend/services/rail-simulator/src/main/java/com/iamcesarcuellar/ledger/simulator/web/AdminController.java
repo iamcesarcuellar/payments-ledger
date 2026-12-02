@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.simulator.web;
 
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.common.problem.InvalidField;
+import com.iamcesarcuellar.ledger.simulator.SimulatorProperties;
 import com.iamcesarcuellar.ledger.simulator.rail.DirectoryKey;
 import com.iamcesarcuellar.ledger.simulator.rail.DirectoryRepository;
 import com.iamcesarcuellar.ledger.simulator.rail.Fault;
@@ -70,6 +71,7 @@ public class AdminController {
     private final FaultRepository faults;
     private final SimulatorViews views;
     private final Clock clock;
+    private final SimulatorProperties properties;
 
     public AdminController(
             ParticipantRepository participants,
@@ -80,7 +82,8 @@ public class AdminController {
             PositionRepository positions,
             FaultRepository faults,
             SimulatorViews views,
-            Clock clock) {
+            Clock clock,
+            SimulatorProperties properties) {
         this.participants = participants;
         this.directory = directory;
         this.transfers = transfers;
@@ -90,6 +93,7 @@ public class AdminController {
         this.faults = faults;
         this.views = views;
         this.clock = clock;
+        this.properties = properties;
     }
 
     @GetMapping("/participants")
@@ -97,20 +101,23 @@ public class AdminController {
         return new Items<>(participants.all());
     }
 
-    /** Enrolls a ledger organization, once: the same reference answers 200 with the participant it has. */
+    /**
+     * Enrolls a ledger organization, once: the same reference answers 200 with the participant it has. Its delivery
+     * address is on a host the rail delivers to (ADR 170): the simulator never calls an address a request chose.
+     */
     @PostMapping("/participants")
     public ResponseEntity<Participant> enroll(@RequestBody EnrollmentRequest body) {
         if (blank(body.reference())
                 || blank(body.name())
                 || blank(body.deliveryUrl())
                 || body.reference().length() > 64
-                || !body.deliveryUrl().matches("https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9._~/-]*)?")) {
-            throw CommonProblems.invalidRequest(
-                    List.of(
-                            new InvalidField(
-                                    "#",
-                                    "Enrollment",
-                                    "An enrollment carries a reference (up to 64 characters), a name and an http(s) delivery address.")));
+                || !body.deliveryUrl().matches("https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9._~/-]*)?")
+                || !properties.deliversTo(body.deliveryUrl().strip())) {
+            throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                    "#",
+                    "Enrollment",
+                    "An enrollment carries a reference (up to 64 characters), a name and an http(s) delivery address"
+                            + " on a host the rail delivers to.")));
         }
         boolean known = participants.all().stream()
                 .anyMatch(participant -> body.reference().equals(participant.reference()));

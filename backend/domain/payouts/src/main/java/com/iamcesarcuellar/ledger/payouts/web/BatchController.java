@@ -1,6 +1,7 @@
 package com.iamcesarcuellar.ledger.payouts.web;
 
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
+import com.iamcesarcuellar.ledger.common.web.Downloads;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.RequiresPermission;
@@ -16,8 +17,6 @@ import com.iamcesarcuellar.ledger.payouts.web.PayoutsResponses.BatchResponse;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -86,13 +85,8 @@ public class BatchController {
     public ResponseEntity<byte[]> file(ActiveOrganization active, @PathVariable UUID batchId) {
         Download download = batches.file(active, batchId);
         return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_XML)
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment()
-                                .filename(download.batch().fileName())
-                                .build()
-                                .toString())
+                .headers(Downloads.headers(
+                        MediaType.APPLICATION_XML, download.batch().fileName()))
                 .header(
                         "Repr-Digest",
                         "sha-256=:"

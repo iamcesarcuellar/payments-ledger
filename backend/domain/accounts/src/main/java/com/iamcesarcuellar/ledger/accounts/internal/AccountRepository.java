@@ -45,7 +45,8 @@ public class AccountRepository {
             "status",
             "created_at",
             "closed_at");
-    private static final String SELECT = "SELECT " + columns("a", "") + " FROM accounts.accounts a";
+    private static final String ACCOUNT_COLUMNS = columns("a", "");
+    private static final String SELECT = "SELECT " + ACCOUNT_COLUMNS + " FROM accounts.accounts a";
     private static final RowMapper<AccountView> MAPPER = (rs, row) -> read(rs, "");
 
     private final JdbcClient jdbc;
@@ -110,7 +111,7 @@ public class AccountRepository {
         if (accountIds.isEmpty()) {
             return List.of();
         }
-        return jdbc.sql("SELECT " + columns("a", "") + ", w.id AS wallet_id FROM accounts.accounts a"
+        return jdbc.sql("SELECT " + ACCOUNT_COLUMNS + ", w.id AS wallet_id FROM accounts.accounts a"
                         + " LEFT JOIN accounts.wallets w ON w.account_id = a.id"
                         + " WHERE a.organization_id = :organizationId AND a.id IN (:ids)")
                 .param("organizationId", organizationId)
@@ -121,7 +122,7 @@ public class AccountRepository {
 
     /** Every group and every posting account in {@code currency}, wallets' accounts included, ordered by code. */
     public List<AccountWithWallet> chartIn(UUID organizationId, String currency) {
-        return jdbc.sql("SELECT " + columns("a", "") + ", w.id AS wallet_id FROM accounts.accounts a"
+        return jdbc.sql("SELECT " + ACCOUNT_COLUMNS + ", w.id AS wallet_id FROM accounts.accounts a"
                         + " LEFT JOIN accounts.wallets w ON w.account_id = a.id"
                         + " WHERE a.organization_id = :organizationId AND (a.currency IS NULL OR a.currency = :currency)"
                         + " ORDER BY a.code")

@@ -32,6 +32,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class EndpointService {
 
+    /** The most types of event one request may name. */
+    static final int MAX_TYPES = 64;
+
     /** A destination with its secret, shown in the one answer that created or rotated it. */
     public record WithSecret(Endpoint endpoint, String secret) {}
 
@@ -39,13 +42,19 @@ public class EndpointService {
     private final DeliveryRepository deliveries;
     private final WebhooksMetrics metrics;
     private final Clock clock;
+    private final DestinationPolicy policy;
 
     public EndpointService(
-            EndpointRepository endpoints, DeliveryRepository deliveries, WebhooksMetrics metrics, Clock clock) {
+            EndpointRepository endpoints,
+            DeliveryRepository deliveries,
+            WebhooksMetrics metrics,
+            Clock clock,
+            DestinationPolicy policy) {
         this.endpoints = endpoints;
         this.deliveries = deliveries;
         this.metrics = metrics;
         this.clock = clock;
+        this.policy = policy;
     }
 
     @Transactional
@@ -151,14 +160,18 @@ public class EndpointService {
         return clock.instant().truncatedTo(ChronoUnit.MILLIS);
     }
 
-    /** An absolute http or https URL with a host, no user information and no fragment, of at most 2000 characters. */
-    private static String url(String value) {
+    /**
+     * An absolute http or https URL with a host, no user information and no fragment, of at most 2000 characters, whose
+     * host resolves, and only outside the network (ADR 170).
+     */
+    private String url(String value) {
         String text = value == null ? "" : value.strip();
         if (text.isEmpty() || text.length() > 2000) {
             throw WebhooksProblems.urlInvalid();
         }
+        URI uri;
         try {
-            URI uri = new URI(text);
+            uri = new URI(text);
             String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
             boolean web = scheme.equals("http") || scheme.equals("https");
             if (!web
@@ -172,6 +185,9 @@ public class EndpointService {
         } catch (URISyntaxException malformed) {
             throw WebhooksProblems.urlInvalid();
         }
+        if (!policy.allows(uri)) {
+            throw WebhooksProblems.urlNotAllowed();
+        }
         return text;
     }
 
@@ -184,11 +200,16 @@ public class EndpointService {
         return text;
     }
 
-    /** One or more types, each named once, all of them offered to webhooks. */
+    /** One or more types, at most {@value #MAX_TYPES} named, each named once, all of them offered to webhooks. */
     private static List<String> types(List<String> eventTypes) {
         if (eventTypes == null || eventTypes.isEmpty()) {
             throw CommonProblems.invalidRequest(List.of(
                     new InvalidField("#/eventTypes", "Size", "A destination takes one or more types of event.")));
+        }
+        // A request's lists are capped (ADR 162): the refusal below names every type it did not know.
+        if (eventTypes.size() > MAX_TYPES) {
+            throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                    "#/eventTypes", "Size", "A destination takes at most " + MAX_TYPES + " types of event.")));
         }
         Set<String> named = new LinkedHashSet<>();
         List<String> refused = new ArrayList<>();

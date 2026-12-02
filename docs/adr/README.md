@@ -170,3 +170,11 @@ supersedes the old one.
 | [162](0162-requests-have-limits-of-size-and-shape.md) | Requests have limits of size and shape | Accepted |
 | [163](0163-security-headers-and-errors-that-tell-nothing-inside.md) | Security headers, and errors that tell nothing of the inside | Accepted |
 | [164](0164-secrets-and-digests-are-compared-in-constant-time.md) | Secrets, digests and signatures are compared in constant time | Accepted |
+| [165](0165-xml-and-answers-are-read-within-limits.md) | The rail's and the bank's XML, and their answers, are read within limits | Accepted |
+| [166](0166-a-csv-text-that-starts-as-a-formula-is-written-as-text.md) | A CSV text that starts as a formula is written as text | Accepted |
+| [167](0167-every-download-is-named-and-typed-in-one-place.md) | Every download is named and typed in one place | Accepted |
+| [168](0168-a-check-fails-on-sql-made-with-a-pasted-value.md) | A check fails on SQL made with a pasted value | Accepted |
+| [169](0169-the-panel-puts-no-html-made-of-data-into-the-page.md) | The panel puts no HTML, code or address made of data into the page | Accepted |
+| [170](0170-webhook-destinations-never-point-inside-a-network.md) | Webhook destinations never point inside a network | Accepted |
+| [171](0171-a-webhook-signature-is-checked-within-five-minutes.md) | A webhook's signature is checked within five minutes, either way | Accepted |
+| [172](0172-an-unreachable-attempt-tells-nothing-of-why.md) | An attempt that did not reach its destination tells nothing of why | Accepted |

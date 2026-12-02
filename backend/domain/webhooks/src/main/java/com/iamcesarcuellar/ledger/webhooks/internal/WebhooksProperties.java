@@ -1,6 +1,7 @@
 package com.iamcesarcuellar.ledger.webhooks.internal;
 
 import java.time.Duration;
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -14,6 +15,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param timeout           how long an attempt may take, connection included: past it, the attempt failed
  * @param disableAfter      failed deliveries in a row after which the system disables a destination
  * @param batchSize         deliveries the sender takes at a time
+ * @param internalReceivers hosts inside the network that destinations may name: only a local stack or the tests name
+ *                          any (its test receivers, ADR 170); empty everywhere else
+ * @param maxResponseBytes  the most of a destination's answer that is read: past it, the connection is closed
  */
 @ConfigurationProperties("ledger.webhooks")
 public record WebhooksProperties(
@@ -23,7 +27,9 @@ public record WebhooksProperties(
         Duration maxRetryWait,
         Duration timeout,
         Integer disableAfter,
-        Integer batchSize) {
+        Integer batchSize,
+        List<String> internalReceivers,
+        Integer maxResponseBytes) {
 
     public WebhooksProperties {
         maxAttempts = maxAttempts == null ? 5 : maxAttempts;
@@ -33,7 +39,11 @@ public record WebhooksProperties(
         timeout = timeout == null ? Duration.ofSeconds(5) : timeout;
         disableAfter = disableAfter == null ? 3 : disableAfter;
         batchSize = batchSize == null ? 20 : batchSize;
-        if (maxAttempts < 1 || backoffMultiplier < 1 || disableAfter < 1 || batchSize < 1) {
+        internalReceivers = internalReceivers == null
+                ? List.of()
+                : internalReceivers.stream().filter(host -> !host.isBlank()).toList();
+        maxResponseBytes = maxResponseBytes == null ? 64 * 1024 : maxResponseBytes;
+        if (maxAttempts < 1 || backoffMultiplier < 1 || disableAfter < 1 || batchSize < 1 || maxResponseBytes < 0) {
             throw new IllegalStateException(
                     "ledger.webhooks: attempts, multiplier, disable-after and batch size are positive");
         }

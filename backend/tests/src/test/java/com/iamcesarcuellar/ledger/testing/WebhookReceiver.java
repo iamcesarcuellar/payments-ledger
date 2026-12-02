@@ -51,15 +51,11 @@ public final class WebhookReceiver {
     }
 
     /**
-     * A receiver the stack's workers reach (ADR 143): it listens on every address of the runner, and is reached at the
-     * runner's own address on the stack's network.
+     * A receiver the stack's workers reach (ADR 143): it listens on every address of the runner, and is reached by the
+     * runner's name on the stack's network, the one receiver inside the stack its webhooks may reach by name (ADR 170).
      */
     public static WebhookReceiver onTheStack() {
-        try {
-            return start("0.0.0.0", java.net.InetAddress.getLocalHost().getHostAddress());
-        } catch (java.net.UnknownHostException unknown) {
-            throw new IllegalStateException("The runner's own address on the stack's network is unknown", unknown);
-        }
+        return start("0.0.0.0", "stack-tests");
     }
 
     private static WebhookReceiver start(String listen, String advertised) {

@@ -101,10 +101,12 @@ maven() {
     -Dledger.tests.summary=/workspace/tests/target/stack/summary-"$1".txt
 }
 
-# Runs a group in the foreground; its summary goes into the run's summary whatever happened.
+# Runs a group in the foreground; its summary goes into the run's summary whatever happened. The runner answers on the
+# stack's network by its service's name, stack-tests: the one receiver inside the stack its webhooks may reach, by name
+# (ADR 170). Groups in the background receive no webhook, and take no name.
 run_group() {
   status=0
-  $stack run --rm --no-deps stack-tests $(maven "$1") > "$marks/runner-$1.log" 2>&1 || status=$?
+  $stack run --rm --no-deps --use-aliases stack-tests $(maven "$1") > "$marks/runner-$1.log" 2>&1 || status=$?
   grep -E '^(refused record|chaos load):' "$marks/runner-$1.log" | sed 's/^/  /' | tee -a "$summary" || true
   if [ -f "$marks/summary-$1.txt" ]; then cat "$marks/summary-$1.txt" >> "$summary"; fi
   [ "$status" -eq 0 ] || { cat "$marks/runner-$1.log"; fail "the group $1 of the stack's tests (see $marks/runner-$1.log)"; }

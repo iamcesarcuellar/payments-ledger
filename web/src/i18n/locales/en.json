@@ -861,6 +861,7 @@
     "webhook-not-found": "That webhook does not exist in this organization.",
     "webhook-delivery-not-found": "That delivery does not exist for this webhook.",
     "webhook-url-invalid": "That address is not a valid URL. Write the whole address, starting with http:// or https://.",
+    "webhook-url-not-allowed": "Webhooks are sent only to public addresses: that address does not resolve, or resolves inside a network.",
     "webhook-event-type-not-offered": "One of the event types is not offered to webhooks. Reload the page and choose again.",
     "webhook-not-active": "This webhook is not active: resume it first.",
     "settlement-file-not-found": "That settlement file does not exist in this organization.",
@@ -2347,6 +2348,7 @@
         "trigger": "Made"
       },
       "duration": "{{value}} ms",
+      "noDuration": "Not shown",
       "noStatusCode": "None",
       "manual": "By hand",
       "automatic": "Automatically",
@@ -2377,8 +2379,7 @@
   "webhookAttemptOutcomes": {
     "delivered": "Delivered",
     "http_error": "Answered with an error",
-    "timeout": "No answer in time",
-    "connection_error": "Could not connect"
+    "unreachable": "Not reached"
   },
   "webhookEventTypes": {
     "payment": {

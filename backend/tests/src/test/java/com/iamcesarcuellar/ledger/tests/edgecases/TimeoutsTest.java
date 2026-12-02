@@ -130,7 +130,10 @@ class TimeoutsTest {
             JsonNode attempts = api.get("/api/v1/webhooks/" + webhook + "/deliveries/" + delivery)
                     .expect(200)
                     .at("/attempts");
-            assertThat(attempts.get(0).get("outcome").asString()).isEqualTo("timeout");
+            // A wait that ran out is not told apart from any other way of not reaching the destination (ADR 172).
+            assertThat(attempts.get(0).get("outcome").asString()).isEqualTo("unreachable");
+            assertThat(attempts.get(0).get("durationMs").isNull()).isTrue();
+            assertThat(attempts.get(0).get("error").isNull()).isTrue();
             TestApplication.CLOCK.advance(Duration.ofSeconds(6));
             Jobs.sendWebhooks();
             assertThat(deliveries(api, webhook).get(0).get("status").asString()).isEqualTo("delivered");

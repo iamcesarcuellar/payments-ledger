@@ -159,24 +159,29 @@ public class WebhookController {
 
     public record DeliveryPageResponse(List<DeliveryResponse> items, String nextCursor) {}
 
-    /** An attempt: when it started, how long it took, the HTTP status answered (none without an answer) and its outcome. */
+    /**
+     * An attempt: when it started, and its outcome: {@code delivered} or {@code http_error}, with the HTTP status answered
+     * and how long it took; or {@code unreachable}, with neither, since an attempt that did not reach its destination
+     * does not tell why, nor how long it waited (ADR 172).
+     */
     public record AttemptResponse(
             int number,
             Instant startedAt,
-            int durationMs,
+            Integer durationMs,
             Integer statusCode,
             String outcome,
             String error,
             boolean manual) {
 
         static AttemptResponse of(Attempt attempt) {
+            boolean answered = attempt.statusCode() != null;
             return new AttemptResponse(
                     attempt.number(),
                     attempt.startedAt(),
-                    attempt.durationMs(),
+                    answered ? attempt.durationMs() : null,
                     attempt.statusCode(),
-                    attempt.outcome(),
-                    attempt.error(),
+                    answered ? attempt.outcome() : "unreachable",
+                    answered ? attempt.error() : null,
                     attempt.manual());
         }
     }

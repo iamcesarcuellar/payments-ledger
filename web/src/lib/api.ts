@@ -179,8 +179,19 @@ export async function downloadFile(
     throw new ApiError(response.status, (data ?? {}) as Problem, path)
   }
   const disposition = response.headers.get('Content-Disposition') ?? ''
-  const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? options.fallbackName
-  saveBlob(await response.blob(), name)
+  saveBlob(await response.blob(), fileName(/filename="?([^";]+)"?/.exec(disposition)?.[1], options.fallbackName))
+}
+
+/**
+ * The name a download is saved under (ADR 167): the API's, kept to letters, digits, dots, hyphens and underscores, so
+ * that it names no folder and no other kind of file; the fallback when nothing of it is left.
+ */
+export function fileName(given: string | undefined, fallback: string): string {
+  const kept = (given ?? '')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^[.-]+/, '')
+    .slice(0, 120)
+  return kept === '' ? fallback : kept
 }
 
 /** Hands a blob to the browser as a file to save. */

@@ -500,7 +500,9 @@ function DeliveryDetail({
                     <td className="py-2 pr-4 text-neutral-500 tabular-nums">{attempt.number}</td>
                     <td className="py-2 pr-4 whitespace-nowrap text-neutral-600">{when(attempt.startedAt)}</td>
                     <td className="py-2 pr-4 text-right whitespace-nowrap tabular-nums">
-                      {t('webhook.delivery.duration', { value: attempt.durationMs })}
+                      {attempt.durationMs === null
+                        ? t('webhook.delivery.noDuration')
+                        : t('webhook.delivery.duration', { value: attempt.durationMs })}
                     </td>
                     <td className="py-2 pr-4 tabular-nums">
                       {attempt.statusCode === null ? t('webhook.delivery.noStatusCode') : attempt.statusCode}

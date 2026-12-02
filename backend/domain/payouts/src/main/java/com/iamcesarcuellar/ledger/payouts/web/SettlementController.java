@@ -4,6 +4,7 @@ import com.iamcesarcuellar.ledger.common.problem.ApiProblem;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.common.reports.Csv;
 import com.iamcesarcuellar.ledger.common.reports.ReportMetrics;
+import com.iamcesarcuellar.ledger.common.web.Downloads;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.RequiresPermission;
@@ -25,7 +26,6 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
-import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -173,13 +173,12 @@ public class SettlementController {
             HttpServletResponse response) {
         long started = System.nanoTime();
         Settlement s = read("csv", () -> settlements.read(active, walletId, instant("from", from), instant("to", to)));
-        response.setContentType("text/csv;charset=UTF-8");
-        response.setHeader(
-                HttpHeaders.CONTENT_DISPOSITION,
-                "attachment; filename=\"merchant-settlement-"
-                        + s.wallet().accountCode() + "-" + s.from().toString().substring(0, 10) + "-"
-                        + (s.to() == null ? "now" : s.to().toString().substring(0, 10)) + ".csv\"");
-        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        Downloads.apply(
+                response,
+                Downloads.CSV,
+                "merchant-settlement-" + s.wallet().accountCode() + "-"
+                        + s.from().toString().substring(0, 10) + "-"
+                        + (s.to() == null ? "now" : s.to().toString().substring(0, 10)) + ".csv");
         Csv csv;
         try {
             csv = new Csv(response.getOutputStream());

@@ -1104,13 +1104,17 @@ export interface WebhookDelivery {
   createdAt: string
 }
 
-export type WebhookAttemptOutcome = 'delivered' | 'http_error' | 'timeout' | 'connection_error'
+/** An attempt that did not reach its destination does not tell why (ADR 172): it is unreachable, whatever the reason. */
+export type WebhookAttemptOutcome = 'delivered' | 'http_error' | 'unreachable'
 
-/** One try of a delivery: when it started, how long it took, what the receiver answered, and whether a member asked for it. */
+/**
+ * One try of a delivery: when it started, what the receiver answered and how long it took (neither when it was not
+ * reached), and whether a member asked for it.
+ */
 export interface WebhookAttempt {
   number: number
   startedAt: string
-  durationMs: number
+  durationMs: number | null
   statusCode: number | null
   outcome: WebhookAttemptOutcome
   error: string | null

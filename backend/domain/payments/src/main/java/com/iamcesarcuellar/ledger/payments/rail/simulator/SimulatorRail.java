@@ -1,6 +1,7 @@
 package com.iamcesarcuellar.ledger.payments.rail.simulator;
 
 import com.iamcesarcuellar.ledger.common.ids.Ids;
+import com.iamcesarcuellar.ledger.common.web.BoundedBody;
 import com.iamcesarcuellar.ledger.payments.KeyType;
 import com.iamcesarcuellar.ledger.payments.StatusReason;
 import com.iamcesarcuellar.ledger.payments.rail.InstantPaymentRail;
@@ -71,7 +72,8 @@ public class SimulatorRail implements InstantPaymentRail {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(json.writeValueAsBytes(body))
                     .exchange((request, response) -> new Answer(
-                            response.getStatusCode().value(), response.getBody().readAllBytes()));
+                            response.getStatusCode().value(),
+                            BoundedBody.read(response.getBody(), BoundedBody.MESSAGE)));
             if (answer.status() == 200 || answer.status() == 201) {
                 Object id = json.readValue(answer.body(), Map.class).get("id");
                 return new Enrollment(id == null ? null : id.toString());
@@ -197,7 +199,7 @@ public class SimulatorRail implements InstantPaymentRail {
                     .body(body)
                     .exchange((request, response) -> {
                         int status = response.getStatusCode().value();
-                        byte[] answer = response.getBody().readAllBytes();
+                        byte[] answer = BoundedBody.read(response.getBody(), BoundedBody.MESSAGE);
                         RailSignatures.Signature returned = new RailSignatures.Signature(
                                 response.getHeaders().getFirst(RailSignatures.PARTICIPANT_HEADER),
                                 response.getHeaders().getFirst(RailSignatures.TIMESTAMP_HEADER),
