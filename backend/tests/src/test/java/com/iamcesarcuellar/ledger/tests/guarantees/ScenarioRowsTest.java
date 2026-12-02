@@ -15,6 +15,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Test;
  * {@code tests/target/scenario-rows.txt} (a few per table, the scenario's own first) for whoever writes a new case.
  */
 @Tag("guarantees")
+@Order(1) // Before the tests that run the worker's jobs over the whole database (RunOrder).
 class ScenarioRowsTest {
 
     @Test

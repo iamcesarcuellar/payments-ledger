@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestFactory;
 import org.postgresql.util.PSQLException;
@@ -26,6 +27,7 @@ import org.postgresql.util.PSQLException;
  * table refuses every change, as a copy with a new identity). A new table gets these tests by being migrated.
  */
 @Tag("guarantees")
+@Order(1) // Before the tests that run the worker's jobs over the whole database (RunOrder).
 class TableTest {
 
     private static final List<String> MISSING_UUIDS = List.of("00000000-0000-7000-8000-00000000dead");

@@ -8,10 +8,12 @@ FROM ${JDK_IMAGE} AS build
 LABEL com.iamcesarcuellar.ledger.stage="build"
 WORKDIR /workspace
 
-# Layer 1: the Maven wrapper and the Maven distribution it downloads.
+# Layer 1: the Maven wrapper and the Maven distribution it downloads. The download is tried again with growing waits:
+# Maven's public repository refuses a busy address for a while (429), as the CI's sometimes are, and the wrapper does
+# not try again on its own, while Maven does for every dependency.
 COPY mvnw ./
 COPY .mvn/ .mvn/
-RUN ./mvnw --version --batch-mode
+RUN for wait in 10 30 90; do ./mvnw --version --batch-mode && exit 0; sleep "$wait"; done; ./mvnw --version --batch-mode
 
 # Layer 2: every dependency and plugin, resolved by packaging the module skeleton (build descriptors only).
 # It changes only when a pom.xml changes.

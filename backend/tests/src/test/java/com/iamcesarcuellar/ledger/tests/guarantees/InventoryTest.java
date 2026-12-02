@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Test;
  * must have a row for the criterion by table (its required columns, its primary key and its foreign keys of one column).
  */
 @Tag("guarantees")
+@Order(1) // Before the tests that run the worker's jobs over the whole database (RunOrder).
 class InventoryTest {
 
     @BeforeAll

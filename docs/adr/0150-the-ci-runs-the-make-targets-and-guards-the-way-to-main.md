@@ -48,9 +48,12 @@ Option 2. A failure in the CI is reproduced on a laptop by the same make target.
   checkout keeps no credential.
 - **Time.** Each job has its limit (20 to 60 minutes) and the jobs run side by side, so a complete run fits in 60
   minutes, the limit of the longest jobs. A new run of a branch or a pull request cancels the one before.
-- **Caches.** Maven's repository, per job, keyed by the poms; and the images `compose.yaml` pins, per job, keyed by
-  `compose.yaml`, written by `make ci-images-save` and loaded by `make ci-images-load`. The images this project builds
-  are built again by every run.
+- **Caches.** Maven's repository, per job, keyed by the poms, kept also when the job fails, so that the next run does
+  not download it again; and the images `compose.yaml` pins, per job, keyed by `compose.yaml`, written by
+  `make ci-images-save` and loaded by `make ci-images-load`. The images this project builds are built again by every
+  run. Keeping a cache is never a check: one that cannot be kept does not fail the job. Maven's public repository
+  refuses a busy address for a while (429): Maven tries every dependency again on its own, and the images' build tries
+  again the wrapper's download of Maven itself, which does not.
 - **Reports.** When a job fails, it keeps its reports for five days: the tests' reports, the stack's logs and marks, the
   contracts' reports, and the browser's traces.
 - **Apart from the CI.** GitHub's code analysis (CodeQL) of the Java and the TypeScript, without building them, on main,

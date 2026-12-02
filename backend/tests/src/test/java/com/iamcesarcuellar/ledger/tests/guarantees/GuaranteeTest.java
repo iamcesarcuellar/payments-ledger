@@ -8,6 +8,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestFactory;
 
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.TestFactory;
  * was tried; a violation nobody wrote is not covered by it, which is why the inventory test asks for one per guarantee.
  */
 @Tag("guarantees")
+@Order(1) // Before the tests that run the worker's jobs over the whole database (RunOrder).
 class GuaranteeTest {
 
     private static CaseRunner runner;
