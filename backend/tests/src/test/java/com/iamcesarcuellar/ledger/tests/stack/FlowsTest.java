@@ -9,12 +9,16 @@ import com.iamcesarcuellar.ledger.testing.Keys;
 import com.iamcesarcuellar.ledger.testing.Stack;
 import com.iamcesarcuellar.ledger.testing.StackScenario;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -162,17 +166,44 @@ class FlowsTest {
         StackScenario.invariantsHold(organization.id);
     }
 
-    /** Every line of every entry of the organization is in the movements projection, once, with its amount and side. */
+    /**
+     * Every line of every entry of the organization is in the movements projection, once, with its amount and side. The
+     * worker goes on recording entries while the check runs (the bank's answers to the payouts), so the check is of the
+     * entries recorded before it began, and it ends on one reading of the counts where the projection has caught up
+     * with every such entry committed by then: an entry recorded before the cut whose transaction commits after that
+     * reading is left out, as the entries recorded after the cut are.
+     */
     static void everyFactOnceInTheProjection(UUID organizationId) {
-        Map<String, Object> mismatch =
-                Stack.jdbc().sql("""
-                        SELECT
-                          (SELECT count(*) FROM ledger.entry_lines l WHERE l.organization_id = :org) AS lines,
-                          (SELECT count(*) FROM ledger.movements m WHERE m.organization_id = :org) AS movements,
-                          (SELECT count(*) FROM ledger.entry_lines l
-                           LEFT JOIN ledger.movements m ON m.entry_id = l.entry_id AND m.line_no = l.line_no
-                             AND m.account_id = l.account_id AND m.amount = l.amount AND m.side = l.side
-                           WHERE l.organization_id = :org AND m.entry_id IS NULL) AS missing""").param("org", organizationId).query().singleRow();
+        Timestamp cut = Timestamp.from(Instant.now());
+        String counts = """
+                SELECT
+                  (SELECT count(*) FROM ledger.entry_lines l
+                   JOIN ledger.entries e ON e.organization_id = l.organization_id AND e.id = l.entry_id
+                   WHERE l.organization_id = :org AND e.recorded_at < :cut) AS lines,
+                  (SELECT count(*) FROM ledger.movements m
+                   JOIN ledger.entries e ON e.organization_id = m.organization_id AND e.id = m.entry_id
+                   WHERE m.organization_id = :org AND e.recorded_at < :cut) AS movements,
+                  (SELECT count(*) FROM ledger.entry_lines l
+                   JOIN ledger.entries e ON e.organization_id = l.organization_id AND e.id = l.entry_id
+                   LEFT JOIN ledger.movements m ON m.entry_id = l.entry_id AND m.line_no = l.line_no
+                     AND m.account_id = l.account_id AND m.amount = l.amount AND m.side = l.side
+                   WHERE l.organization_id = :org AND e.recorded_at < :cut AND m.entry_id IS NULL) AS missing""";
+        AtomicReference<Map<String, Object>> reading = new AtomicReference<>();
+        Await.until("every line recorded before " + cut + " in the projection", Duration.ofMinutes(2), () -> {
+            Map<String, Object> read = Stack.jdbc()
+                    .sql(counts)
+                    .param("org", organizationId)
+                    .param("cut", cut)
+                    .query()
+                    .singleRow();
+            reading.set(read);
+            if ((Long) read.get("movements") > (Long) read.get("lines")) {
+                // More movements than lines is a line projected twice: waiting does not undo it.
+                throw new AssertionError("more movements than lines: " + read);
+            }
+            return (Long) read.get("missing") == 0L;
+        });
+        Map<String, Object> mismatch = reading.get();
         assertThat(mismatch.get("missing"))
                 .as("lines without their movement: " + mismatch)
                 .isEqualTo(0L);
@@ -183,39 +214,61 @@ class FlowsTest {
 
     /**
      * Every event of the organization of a type the destination takes has one delivery, delivered, and the simulator's
-     * receiver got it with a signature it verified against the destination's secret.
+     * receiver got it with a signature it verified against the destination's secret; and no delivery is of an event the
+     * outbox never had. The worker goes on writing events while the check runs (a payment whose deadline passed, the
+     * bank's answers), so the check is of the events written before it began, and it ends on one reading where every
+     * such event committed by then is delivered: an event written before the cut whose transaction commits after that
+     * reading is left out, as the events written after the cut are. The outbox keeps every event for days, longer than
+     * any run of the stack.
      */
     static void everyEventOnceAsAVerifiedWebhook(UUID organizationId, String receiver) {
-        List<String> events = Stack.jdbc()
-                .sql("""
-                        SELECT o.event_id::text FROM common.outbox o
-                        WHERE o.organization_id = :org AND o.topic IN ('ledger.payments.v1', 'ledger.payouts.v1',
-                              'ledger.reconciliation.v1')""")
-                .param("org", organizationId)
-                .query(String.class)
-                .list();
-        assertThat(events).as("the organization's events that webhooks take").isNotEmpty();
-        // A delivery whose attempt failed while a worker was down waits for its next attempt: up to a few minutes.
-        Await.until(
-                "every delivery of the organization delivered",
-                java.time.Duration.ofMinutes(4),
-                () -> Stack.jdbc()
-                                .sql(
-                                        "SELECT count(*) FROM webhooks.deliveries WHERE organization_id = :org AND status <> 'delivered'")
-                                .param("org", organizationId)
-                                .query(Long.class)
-                                .single()
-                        == 0);
+        Timestamp cut = Timestamp.from(Instant.now());
+        String webhookEvents = " o.organization_id = :org AND o.occurred_at < :cut"
+                + " AND o.topic IN ('ledger.payments.v1', 'ledger.payouts.v1', 'ledger.reconciliation.v1') ";
         Map<String, Long> deliveries = new HashMap<>();
-        Stack.jdbc()
-                .sql("""
-                        SELECT d.event_id::text AS event, count(*) AS deliveries
-                        FROM webhooks.deliveries d WHERE d.organization_id = :org GROUP BY d.event_id""")
-                .param("org", organizationId)
-                .query((row, number) -> deliveries.put(row.getString("event"), row.getLong("deliveries")))
-                .list();
-        assertThat(deliveries.keySet()).containsExactlyInAnyOrderElementsOf(events);
+        // A delivery whose attempt failed while a worker was down waits for its next attempt: up to a few minutes.
+        Await.until("every event written before " + cut + " delivered", Duration.ofMinutes(4), () -> {
+            Map<String, Long> all = new HashMap<>();
+            Map<String, Long> delivered = new HashMap<>();
+            Stack.jdbc()
+                    .sql("SELECT o.event_id::text AS event, count(d.id) AS deliveries,"
+                            + " count(d.id) FILTER (WHERE d.status = 'delivered') AS delivered FROM common.outbox o"
+                            + " LEFT JOIN webhooks.deliveries d ON d.event_id = o.event_id WHERE" + webhookEvents
+                            + "GROUP BY o.event_id")
+                    .param("org", organizationId)
+                    .param("cut", cut)
+                    .query((row, number) -> {
+                        all.put(row.getString("event"), row.getLong("deliveries"));
+                        delivered.put(row.getString("event"), row.getLong("delivered"));
+                        return null;
+                    })
+                    .list();
+            all.forEach((event, count) -> {
+                if (count > 1) {
+                    // Two deliveries of one event to one destination: waiting does not undo them.
+                    throw new AssertionError("event " + event + " has " + count + " deliveries");
+                }
+            });
+            deliveries.clear();
+            deliveries.putAll(all);
+            return delivered.values().stream().allMatch(count -> count == 1L);
+        });
+        assertThat(deliveries)
+                .as("the organization's events that webhooks take")
+                .isNotEmpty();
         assertThat(deliveries.values()).as("one delivery per event").containsOnly(1L);
+        assertThat(Stack.jdbc()
+                        .sql("""
+                                SELECT count(*) FROM webhooks.deliveries d
+                                WHERE d.organization_id = :org AND d.event_occurred_at < :cut
+                                  AND NOT EXISTS (SELECT 1 FROM common.outbox o WHERE o.event_id = d.event_id)""")
+                        .param("org", organizationId)
+                        .param("cut", cut)
+                        .query(Long.class)
+                        .single())
+                .as("deliveries of events the outbox never had")
+                .isZero();
+        List<String> events = List.copyOf(deliveries.keySet());
         // What the simulator's receiver kept of each event: at least one copy whose signature it verified.
         Map<String, Boolean> received = new HashMap<>();
         Stack.jdbc()

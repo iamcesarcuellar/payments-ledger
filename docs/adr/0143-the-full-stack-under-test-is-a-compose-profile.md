@@ -31,8 +31,8 @@ Option 3, run by `make test-stack`.
   the chaos under load, the invariants, the simulator away, and last the records the broker refuses.
 - The script and the tests that run beside it coordinate through files in the run's folder, never through fixed
   waits. On its way out the script keeps every service's log in that folder and removes the containers and the volume.
-- The development stack must be down: one stack at a time on this machine, and the development database never receives
-  a connection from a test.
+- The development stack must be down: one stack at a time, and the development database never receives a connection
+  from a test.
 - A seed names each run, so that the chaos's timings can be repeated.
 
 ## Consequences

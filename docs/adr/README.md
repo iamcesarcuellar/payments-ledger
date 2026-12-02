@@ -155,3 +155,4 @@ supersedes the old one.
 | [147](0147-the-interface-is-checked-by-measuring-the-dom.md) | The interface is checked by measuring the DOM, at four widths | Accepted |
 | [148](0148-static-analysis-every-warning-is-an-error.md) | Static analysis: every warning is an error, and a suppression says why | Accepted |
 | [149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md) | Coverage is measured on every test run, and only the money core has thresholds | Accepted |
+| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted |

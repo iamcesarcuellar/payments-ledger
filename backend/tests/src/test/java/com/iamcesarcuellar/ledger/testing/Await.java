@@ -6,9 +6,8 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
- * Waiting for a condition, with a limit (the phase's third rule): no test sleeps a fixed time to pass. The condition is
- * asked again every few milliseconds until it holds or the limit passes, and then the test fails saying what it waited
- * for.
+ * Waiting for a condition, with a limit: no test sleeps a fixed time to pass (ADR 123). The condition is asked again
+ * every few milliseconds until it holds or the limit passes, and then the test fails saying what it waited for.
  */
 public final class Await {
 

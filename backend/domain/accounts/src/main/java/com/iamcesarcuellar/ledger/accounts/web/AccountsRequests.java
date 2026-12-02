@@ -33,7 +33,7 @@ public final class AccountsRequests {
 
     /**
      * A holder's identity document: CC, CE, NIT or PP and its number. A NIT carries its check digit after the
-     * number (900123456-7); dots and spaces are left out.
+     * number (999000222-3); dots and spaces are left out.
      */
     public record DocumentRequest(
             @NotNull DocumentType type,

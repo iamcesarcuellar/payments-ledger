@@ -6,6 +6,7 @@ import com.iamcesarcuellar.ledger.common.invariants.InvariantEvaluator.Busy;
 import com.iamcesarcuellar.ledger.common.invariants.InvariantEvaluator.Done;
 import com.iamcesarcuellar.ledger.common.invariants.InvariantOrganizations;
 import com.iamcesarcuellar.ledger.common.invariants.InvariantResult;
+import com.iamcesarcuellar.ledger.common.invariants.InvariantSettings;
 import com.iamcesarcuellar.ledger.common.invariants.InvariantStatus;
 import com.iamcesarcuellar.ledger.common.invariants.InvariantStore;
 import java.util.ArrayList;
@@ -34,16 +35,23 @@ import org.springframework.stereotype.Component;
 @Endpoint(id = "invariants")
 class InvariantsEndpoint {
 
-    private static final int BUSY_RETRIES = 120;
+    /** How long between two tries of an organization whose evaluation is running elsewhere. */
+    private static final long BUSY_PAUSE_MILLIS = 500;
 
     private final InvariantEvaluator evaluator;
     private final InvariantStore store;
     private final InvariantOrganizations organizations;
+    private final InvariantSettings settings;
 
-    InvariantsEndpoint(InvariantEvaluator evaluator, InvariantStore store, InvariantOrganizations organizations) {
+    InvariantsEndpoint(
+            InvariantEvaluator evaluator,
+            InvariantStore store,
+            InvariantOrganizations organizations,
+            InvariantSettings settings) {
         this.evaluator = evaluator;
         this.store = store;
         this.organizations = organizations;
+        this.settings = settings;
     }
 
     @ReadOperation
@@ -62,8 +70,11 @@ class InvariantsEndpoint {
         List<Map<String, Object>> results = new ArrayList<>();
         for (UUID organizationId : targets) {
             Attempt attempt = evaluator.evaluate(organizationId, InvariantEvaluator.Trigger.COMMAND);
-            for (int retry = 0; attempt instanceof Busy && retry < BUSY_RETRIES; retry++) {
-                Thread.sleep(500);
+            // An evaluation running elsewhere is waited for until it ends, or until its claim lapses (the lease) and
+            // this one takes the organization over: one over a large history takes minutes.
+            long deadline = System.nanoTime() + settings.lease().plusSeconds(30).toNanos();
+            while (attempt instanceof Busy && System.nanoTime() < deadline) {
+                Thread.sleep(BUSY_PAUSE_MILLIS);
                 attempt = evaluator.evaluate(organizationId, InvariantEvaluator.Trigger.COMMAND);
             }
             if (!(attempt instanceof Done done)) {

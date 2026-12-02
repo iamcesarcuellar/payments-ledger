@@ -123,10 +123,22 @@ public final class Stack {
                 "POST /webhooks/" + name);
     }
 
-    /** An operation of a worker's management endpoint, inside the stack (the make targets' operations). */
+    /**
+     * An operation of a worker's management endpoint, inside the stack (the make targets' operations). It answers when it
+     * has finished, and an evaluation of the invariants reads the organization's whole history (ADR 115), each of its
+     * statements bounded by the product's own limit: after the chaos's load that takes more than a minute, so the
+     * operation is given minutes, not the seconds of a request of the API.
+     */
     public static Api.Reply worker(String service, String method, String path) {
-        return http(method, "http://" + service + ":8080/actuator" + path, "POST".equals(method) ? "{}" : null);
+        return http(
+                method,
+                "http://" + service + ":8080/actuator" + path,
+                "POST".equals(method) ? "{}" : null,
+                WORKER_OPERATION);
     }
+
+    /** An evaluation, and the wait for another's to end first (the lease of five minutes), with room. */
+    private static final Duration WORKER_OPERATION = Duration.ofMinutes(15);
 
     /** An operation of the worker that keeps the movements projection, and runs the make targets' operations. */
     public static Api.Reply worker(String method, String path) {
@@ -134,8 +146,12 @@ public final class Stack {
     }
 
     private static Api.Reply http(String method, String url, String body) {
+        return http(method, url, body, Duration.ofSeconds(60));
+    }
+
+    private static Api.Reply http(String method, String url, String body, Duration timeout) {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofSeconds(60))
+                .timeout(timeout)
                 .header("Accept", "application/json, application/problem+json, application/xml");
         if (body != null) {
             request.header("Content-Type", "application/json")

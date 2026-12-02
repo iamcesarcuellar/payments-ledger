@@ -1,0 +1,60 @@
+#!/bin/sh
+# The CI's cache of the pinned images (ADR 150): the images that compose.yaml pins in its x-base-images block, written to
+# one file each so that the next run of a job loads them instead of pulling them again. Only pinned images, and only
+# those present: an image this project builds is built again by every run.
+#   images.sh save <folder>   writes each pinned image that is present into <folder> (a file already written is kept)
+#                             and removes the files of images compose.yaml no longer pins;
+#   images.sh load <folder>   loads every image written into <folder>.
+set -eu
+cd "$(dirname "$0")/../.."
+
+action=${1:-}
+folder=${2:-}
+if [ -z "$folder" ] || { [ "$action" != save ] && [ "$action" != load ]; }; then
+  echo "usage: images.sh save|load <folder>" >&2
+  exit 2
+fi
+
+# The pinned images, one per line, in the order compose.yaml lists them.
+pinned() {
+  awk '/^x-base-images:/ { inside = 1; next }
+    inside && /^[^ #]/ { exit }
+    inside && $2 ~ /^&[a-z-]+-image$/ { print $3 }' compose.yaml
+}
+
+# The file an image is written to: its name with / and : turned into _.
+file_of() {
+  printf '%s/%s.tar' "$folder" "$(printf '%s' "$1" | tr '/:' '__')"
+}
+
+if [ "$action" = load ]; then
+  loaded=0
+  for file in "$folder"/*.tar; do
+    [ -f "$file" ] || continue
+    docker load --quiet --input "$file" >/dev/null
+    loaded=$((loaded + 1))
+  done
+  echo "images: $loaded loaded from $folder"
+  exit 0
+fi
+
+mkdir -p "$folder"
+kept=""
+saved=0
+for image in $(pinned); do
+  file=$(file_of "$image")
+  kept="$kept $(basename "$file")"
+  if [ -f "$file" ] || ! docker image inspect "$image" >/dev/null 2>&1; then
+    continue
+  fi
+  docker save --output "$file" "$image"
+  saved=$((saved + 1))
+done
+for file in "$folder"/*.tar; do
+  [ -f "$file" ] || continue
+  case " $kept " in
+    *" $(basename "$file") "*) ;;
+    *) rm -f "$file" ;;
+  esac
+done
+echo "images: $saved written into $folder"

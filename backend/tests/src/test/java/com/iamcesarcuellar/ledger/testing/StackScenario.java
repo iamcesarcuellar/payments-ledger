@@ -220,7 +220,8 @@ public final class StackScenario {
      */
     public static void invariantsHold(UUID organizationId) {
         Stack.awaitQuiet(WAIT);
-        Await.until("every invariant of " + organizationId + " holding", WAIT, () -> {
+        // Each evaluation answers when it has finished, and one over a large history takes minutes: room for two.
+        Await.until("every invariant of " + organizationId + " holding", Duration.ofMinutes(30), () -> {
             Api.Reply reply = Stack.worker("POST", "/invariants/" + organizationId);
             if (reply.status() != 200) {
                 return false;

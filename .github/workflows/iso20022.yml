@@ -1,0 +1,23 @@
+# The messages of the simulated rail and bank against the official ISO 20022 schemas (ADR 145), downloaded when the
+# check runs. It depends on a third party's site, which today refuses automated downloads, so it runs by hand only,
+# apart from the CI, and main does not require it.
+name: ISO 20022 schemas
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  validate:
+    name: Validate against the official schemas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: make test-iso20022
+        run: make test-iso20022

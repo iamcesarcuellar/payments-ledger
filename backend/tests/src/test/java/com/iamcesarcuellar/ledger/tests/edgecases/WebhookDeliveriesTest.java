@@ -22,10 +22,10 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 /**
- * How deliveries of webhooks end in the cases written down to be confirmed: a destination that was paused or disabled
- * when an event happened never gets it; a resend asked for while an attempt is out, even the last one, comes after it;
- * a delivery delivered and then resent without success ends failed; and an attempt that was out when its destination
- * was disabled is kept in the delivery's record.
+ * How deliveries of webhooks end in the cases whose behaviour is settled here: a destination that was paused or
+ * disabled when an event happened never gets it; a resend asked for while an attempt is out, even the last one, comes
+ * after it; a delivery delivered and then resent without success ends failed; and an attempt that was out when its
+ * destination was disabled is kept in the delivery's record.
  */
 @Tag("edge-cases")
 class WebhookDeliveriesTest {

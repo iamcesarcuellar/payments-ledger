@@ -1,0 +1,11 @@
+# Trivy (make audit, ADR 150): what it flags that is accepted, each with its reason. Only licences are accepted here: a
+# known vulnerability is never accepted, it is fixed by updating what brings it.
+licenses:
+  - id: LGPL-2.1-only
+    statement: >-
+      Logback, which Spring Boot brings for the logs, is offered under the EPL 1.0 or the LGPL 2.1; either lets an
+      application use it as a library without binding the application's own licence.
+  - id: GPL-2.0-with-classpath-exception
+    statement: >-
+      The Jakarta annotation and transaction APIs are offered under the EPL 2.0 or the GPL 2.0 with the Classpath
+      Exception, which lets code link to them without binding its own licence.

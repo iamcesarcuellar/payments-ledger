@@ -24,7 +24,9 @@ Option 3: no paid service, no external registry.
 - **The API.** `make openapi` writes `docs/api/openapi.json` from what the API serves, with its keys in order so that a
   change shows as a readable diff. A test of the full stack checks that the API serves exactly that file.
   `make test-contracts` compares it with main's using oasdiff (Apache-2.0, a pinned image) and fails on every change of
-  level error that `docs/api/declared-changes.md` does not declare. An incompatible change is one an existing client
+  level error or warning that `docs/api/declared-changes.md` does not declare; an optional field removed from a response,
+  which oasdiff reports only as information, is raised to an error (`deploy/test/oasdiff-levels.txt`). An incompatible
+  change is one an existing client
   would notice: an operation, parameter, response field or enum value removed or renamed, a request made stricter (a
   new required field or parameter, a narrower type or range), or a response made looser in a way a client must handle.
   The guide's section "What changes within /api/v1" says the same in words.
@@ -47,6 +49,7 @@ Option 3: no paid service, no external registry.
 
 - An incompatible change fails the CI unless it is declared, with a date and a reason, or published as a new version.
 - The documents in the repository are what the CI checks, so they cannot drift from the code without a red run.
-- What counts as incompatible in the API is what oasdiff reports at level error. A report that is not a real break is
+- What counts as incompatible in the API is what oasdiff reports as an error or a warning, with the levels this
+  repository raises where oasdiff's own would let a client notice a change. A report that is not a real break is
   declared with its reason, not hidden.
 - The first comparison has nothing to compare against: main publishes no document yet, and the check says so.

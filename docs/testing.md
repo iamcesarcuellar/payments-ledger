@@ -16,7 +16,7 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-properties` | the rules of the money for generated cases |
 | `make test-concurrency` | many operations at once on the same rows, in rounds |
 | `make test-edge-cases` | the backend's edge cases, one test per case |
-| `make test-soak` | every set at the soak size: more generated cases, threads and rounds |
+| `make test-soak` | every set at the soak size: more generated cases, threads and rounds, and a longer limit before a test counts as hung |
 | `make guarantees-doc` | writes [guarantees.md](guarantees.md) from the inventory of the test database |
 | `make test-stack` | the full stack under test, with real Kafka: its paths, its chaos, and then it is removed |
 | `make test-contracts` | the OpenAPI document and the events' schemas against main's |
@@ -28,6 +28,7 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links and the OpenAPI document |
 | `make format` | writes the format of the Java sources and of the panel |
 | `make coverage` | every set of `make test` and the panel's unit tests, with their coverage; writes the README's table and fails below the money core's thresholds |
+| `make audit` | known vulnerabilities of the dependencies and of the images, binding licences, and secrets in the history and the files |
 
 `make test-stack`, `make test-web` and `make openapi` need the development stack down (`make down`): one stack at a
 time.
@@ -187,6 +188,38 @@ of its modules measures below its own. After a run, JaCoCo's report, module by m
 Coverage says which lines and branches the tests ran, not that the tests checked what they do. The tests of the full
 stack and the panel's tests in a browser run the services in containers of their own and are not measured.
 
+## Dependencies, licences, secrets and images
+
+`make audit` (ADR 150) runs four checks, each a pinned tool in a container; `AUDIT_ONLY=<check>,...` runs some of them.
+
+- `dependencies`: Trivy over the poms and the panel's lockfile, for known vulnerabilities of high or critical severity
+  that have a fixed version.
+- `licences`: Trivy over the backend's dependencies and the panel's installed packages, for licences of its forbidden
+  and restricted categories. The licences accepted because they do not bind this project's own are in
+  `.trivyignore.yaml`, each with its reason.
+- `secrets`: gitleaks over the whole history of every branch, and over the changes not committed yet. What it flags
+  that is no secret is allowed in `.gitleaks.toml`, each with its reason.
+- `images`: the four images this project builds, written to files by `docker save` and read by Trivy (never through
+  the Docker socket), for known vulnerabilities of high or critical severity that have a fixed version.
+
+Trivy downloads its database of vulnerabilities when it runs (public, no account) and keeps it in a volume of the
+project; it reads the dependencies' poms from the project's Maven repository, which compiling the backend fills first,
+and never asks Maven's public repositories. A finding is a fact of the day the check ran: a dependency can become
+vulnerable without any change here.
+
+## The CI
+
+`.github/workflows/ci.yml` (ADR 150) runs on every push to any branch, on every pull request and by hand, and each of
+its jobs runs one make target, as above: `make lint`, `make coverage`, `make test-stack`, `make test-contracts` (against
+main), `make test-web` and `make audit`. The jobs run side by side, each within its own time limit, with read access to
+the repository only and no secret. Between runs, the CI keeps Maven's repository and the images `compose.yaml` pins
+(`make ci-images-save` writes them to a folder, one file each, and `make ci-images-load` loads them back). When a job fails, it keeps its reports for five days as artifacts of the run: the
+tests' reports, the stack's logs, the contracts' reports and the browser's traces. GitHub's code analysis of the Java
+and the TypeScript runs in a workflow of its own (`codeql.yml`), and the check against the official ISO 20022 schemas in
+another (`iso20022.yml`), by hand only; main does not require that one.
+
+A change reaches main only after the CI passes on its branch, and main moves by fast-forward to it.
+
 ## Adding a test
 
 - A rule of the database: add its case to the schema's class in `tests/guarantees` (`IdentityCases`, `LedgerCases` and
@@ -204,6 +237,6 @@ stack and the panel's tests in a browser run the services in containers of their
 JUnit and AssertJ, in the versions Spring Boot's parent manages; json-schema-validator, for the events' schemas; and
 ArchUnit, for the boundaries of the modules. The panel's: Vitest, Playwright and axe-core. The static checks and the
 coverage: Error Prone, Spotless with palantir-java-format and JaCoCo, downloaded by Maven; ESLint, typescript-eslint and
-Prettier, with the panel's tools; and hadolint, actionlint, lychee and Spectral, as images. They are used only by the
-tests and the checks, and are listed with their licences in [NOTICE](../NOTICE), with the images of the checks' tools
-(oasdiff, curl and the browser's).
+Prettier, with the panel's tools; and hadolint, actionlint, lychee and Spectral, as images. `make audit`: Trivy and
+gitleaks, as images. They are used only by the tests and the checks, and are listed with their licences in
+[NOTICE](../NOTICE), with the images of the checks' tools (oasdiff, curl and the browser's).

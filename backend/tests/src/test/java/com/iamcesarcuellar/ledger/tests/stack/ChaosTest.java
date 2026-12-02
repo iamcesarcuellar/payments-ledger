@@ -28,9 +28,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * Each event, one effect, with pieces of the stack killed under load (ADR 143). make test-stack starts this test, waits
@@ -63,7 +65,11 @@ class ChaosTest {
     private final AtomicLong operations = new AtomicLong();
     private final AtomicLong retried = new AtomicLong();
 
+    // Longer than the tests' default of ten minutes: each of its waits has its own limit (the stack quiet, every event
+    // delivered, the invariants of each organization of the load, minutes each over its history), and the CI's job
+    // bounds the whole run.
     @Test
+    @Timeout(value = 45, unit = TimeUnit.MINUTES)
     void killedOneAtATimeUnderLoadTheStackLosesNothingAndAppliesNothingTwice() throws Exception {
         Instant started = Instant.now();
         List<Load> loads = new ArrayList<>();
@@ -115,16 +121,28 @@ class ChaosTest {
             FlowsTest.everyFactOnceInTheProjection(load.organization().id);
             FlowsTest.everyEventOnceAsAVerifiedWebhook(load.organization().id, load.receiver());
             for (TestOrg.Wallet wallet : load.customers()) {
+                // The wallet's events written before the cut and published, in the outbox's order, which its topic
+                // keeps
+                // (read before the topic, so each of them is in it): the worker may write and commit more of them while
+                // this runs.
+                List<String> written = Stack.jdbc()
+                        .sql("""
+                                SELECT event_id::text FROM common.outbox
+                                WHERE topic = 'ledger.movements.v1' AND event_key = :key AND occurred_at < :cut
+                                  AND published_at IS NOT NULL
+                                ORDER BY position""")
+                        .param("key", wallet.accountId())
+                        .param("cut", java.sql.Timestamp.from(cut))
+                        .query(String.class)
+                        .list();
                 assertThat(EventsTest.firstAppearances(
-                                "ledger.movements.v1", wallet.accountId().toString()))
+                                        "ledger.movements.v1",
+                                        wallet.accountId().toString())
+                                .stream()
+                                .filter(written::contains)
+                                .toList())
                         .as("the order of the events of " + wallet.accountId())
-                        .isEqualTo(Stack.jdbc()
-                                .sql("""
-                                        SELECT event_id::text FROM common.outbox
-                                        WHERE topic = 'ledger.movements.v1' AND event_key = :key ORDER BY position""")
-                                .param("key", wallet.accountId())
-                                .query(String.class)
-                                .list());
+                        .isEqualTo(written);
             }
             StackScenario.invariantsHold(load.organization().id);
         }
@@ -311,10 +329,14 @@ class ChaosTest {
 
     /** Every event the outbox kept since the load began is in its topic; every record of every topic follows its schema. */
     private static void everyEventInItsTopicAndEachValid(Instant since, Instant cut) {
-        // The outbox first: every event it holds before the cut is published, so the topics read after hold them all.
+        // The outbox first, its events before the cut that are published (Kafka confirmed them), so the topics read
+        // after
+        // hold them all. One written before the cut whose transaction committed late may not be published yet: the wait
+        // for every event before the cut to be published catches one that never is.
         List<String[]> outbox = Stack.jdbc()
                 .sql("""
-                        SELECT event_id::text AS id, topic FROM common.outbox WHERE occurred_at >= :since AND occurred_at < :cut""")
+                        SELECT event_id::text AS id, topic FROM common.outbox
+                        WHERE occurred_at >= :since AND occurred_at < :cut AND published_at IS NOT NULL""")
                 .param("since", java.sql.Timestamp.from(since))
                 .param("cut", java.sql.Timestamp.from(cut))
                 .query((row, number) -> new String[] {row.getString("topic"), row.getString("id")})

@@ -14,9 +14,9 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Answers of the API whose behaviour was written down to be confirmed: a new wallet for a holder who already has one,
- * identifiers in the paths of the identity endpoints that are not identifiers, and idempotency keys used by another
- * member, replayed by a member who lost the permission, or replayed with the first answer's address.
+ * Answers of the API in cases whose behaviour is settled here, one test each: a new wallet for a holder who already
+ * has one, identifiers in the paths of the identity endpoints that are not identifiers, and idempotency keys used by
+ * another member, replayed by a member who lost the permission, or replayed with the first answer's address.
  */
 @Tag("edge-cases")
 class ConfirmedAnswersTest {

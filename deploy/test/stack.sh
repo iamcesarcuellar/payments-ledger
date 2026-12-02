@@ -154,6 +154,8 @@ trap 'exit 143' TERM
 remove
 rm -rf "$marks" "$summary"
 mkdir -p "$marks"
+# The Maven repository's folder belongs to the host's user, also when its volume or its folder was just created as root.
+docker compose --profile test run --rm --no-deps --user 0:0 --entrypoint chown tests "$LEDGER_TEST_USER" /maven
 started=$(date +%s)
 say "payments-ledger stack tests: seed $SEED"
 

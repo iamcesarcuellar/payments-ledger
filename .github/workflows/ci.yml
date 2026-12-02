@@ -1,0 +1,300 @@
+# The CI (ADR 150): every job runs a make target of the repository, in containers, as it runs on a laptop. Only GitHub's
+# own actions are used, each pinned by its full commit; they check the code out, keep the caches and keep the reports. No
+# secret is used, and no job has more than read access to the repository. A new run of a branch cancels the one before.
+# The caches, outside the checkout: Maven's repository (LEDGER_MAVEN_CACHE, mounted by the tests' containers) and the
+# images compose.yaml pins (IMAGES_CACHE, written and loaded by make ci-images-save and make ci-images-load).
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NO_COLOR: "1"
+
+jobs:
+  lint:
+    name: Static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven
+          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-${{ github.job }}-
+      - id: images
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: images-${{ github.job }}-${{ hashFiles('compose.yaml') }}
+          restore-keys: images-${{ github.job }}-
+      - name: make ci-images-load
+        run: make ci-images-load
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      - name: make lint
+        run: make lint
+        env:
+          LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
+      - name: make ci-images-save
+        if: success() && steps.images.outputs.cache-hit != 'true'
+        run: make ci-images-save
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      - if: success() && steps.images.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: ${{ steps.images.outputs.cache-primary-key }}
+
+  core:
+    name: Core tests and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven
+          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-${{ github.job }}-
+      - id: images
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: images-${{ github.job }}-${{ hashFiles('compose.yaml') }}
+          restore-keys: images-${{ github.job }}-
+      - name: make ci-images-load
+        run: make ci-images-load
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      # Every set of make test with JaCoCo's agent, then the panel's unit tests; fails below the money core's thresholds.
+      - name: make coverage
+        run: make coverage
+        env:
+          LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
+      - name: make ci-images-save
+        if: success() && steps.images.outputs.cache-hit != 'true'
+        run: make ci-images-save
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      - if: success() && steps.images.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: ${{ steps.images.outputs.cache-primary-key }}
+      - name: Keep the tests' reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: core-reports
+          path: |
+            backend/tests/target/surefire-reports
+            backend/tests/target/test-summary.txt
+          retention-days: 5
+          if-no-files-found: ignore
+
+  stack:
+    name: Full stack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven
+          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-${{ github.job }}-
+      - id: images
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: images-${{ github.job }}-${{ hashFiles('compose.yaml') }}
+          restore-keys: images-${{ github.job }}-
+      - name: make ci-images-load
+        run: make ci-images-load
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      - name: make test-stack
+        run: make test-stack
+        env:
+          LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
+      - name: make ci-images-save
+        if: success() && steps.images.outputs.cache-hit != 'true'
+        run: make ci-images-save
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      - if: success() && steps.images.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: ${{ steps.images.outputs.cache-primary-key }}
+      - name: Keep the stack's logs and reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stack-reports
+          path: |
+            backend/tests/target/stack
+            backend/tests/target/stack-summary.txt
+            backend/tests/target/surefire-reports
+          retention-days: 5
+          if-no-files-found: ignore
+
+  contracts:
+    name: Contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven
+          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-${{ github.job }}-
+      - id: images
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: images-${{ github.job }}-${{ hashFiles('compose.yaml') }}
+          restore-keys: images-${{ github.job }}-
+      - name: make ci-images-load
+        run: make ci-images-load
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      # What this commit publishes against what main publishes.
+      - name: make test-contracts
+        run: make test-contracts CONTRACTS_BASE=origin/main
+        env:
+          LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
+      - name: make ci-images-save
+        if: success() && steps.images.outputs.cache-hit != 'true'
+        run: make ci-images-save
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      - if: success() && steps.images.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: ${{ steps.images.outputs.cache-primary-key }}
+      - name: Keep the contracts' reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contracts-reports
+          path: |
+            backend/tests/target/contracts
+            backend/tests/target/surefire-reports
+          retention-days: 5
+          if-no-files-found: ignore
+
+  panel:
+    name: Panel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: images
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: images-${{ github.job }}-${{ hashFiles('compose.yaml') }}
+          restore-keys: images-${{ github.job }}-
+      - name: make ci-images-load
+        run: make ci-images-load
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      # The unit tests, then the paths, the edge cases and the mechanical check in a browser, against the stack under test.
+      - name: make test-web
+        run: make test-web
+      - name: make ci-images-save
+        if: success() && steps.images.outputs.cache-hit != 'true'
+        run: make ci-images-save
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      - if: success() && steps.images.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: ${{ steps.images.outputs.cache-primary-key }}
+      - name: Keep the browser's traces and reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: panel-reports
+          path: web/test-results
+          retention-days: 5
+          if-no-files-found: ignore
+
+  audit:
+    name: Dependencies, licences, secrets and images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven
+          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-${{ github.job }}-
+      - id: images
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: images-${{ github.job }}-${{ hashFiles('compose.yaml') }}
+          restore-keys: images-${{ github.job }}-
+      - name: make ci-images-load
+        run: make ci-images-load
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      # Known vulnerabilities of the dependencies and of the four images, binding licences, and secrets in the history.
+      - name: make audit
+        run: make audit
+        env:
+          LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
+      - name: make ci-images-save
+        if: success() && steps.images.outputs.cache-hit != 'true'
+        run: make ci-images-save
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      - if: success() && steps.images.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: ${{ steps.images.outputs.cache-primary-key }}

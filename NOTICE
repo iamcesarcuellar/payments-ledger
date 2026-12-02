@@ -61,6 +61,10 @@ lychee (lycheeverse/lychee)
     Apache License, Version 2.0, or MIT License, at the user's choice: https://www.apache.org/licenses/LICENSE-2.0
 Spectral (stoplight/spectral)
     Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Trivy (aquasec/trivy), and the database of vulnerabilities it downloads when it runs, which keeps its own terms
+    Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+gitleaks (zricethezav/gitleaks)
+    MIT License: https://opensource.org/license/mit
 curl (curlimages/curl)
     curl License: https://curl.se/docs/copyright.html
 The browser of the panel's tests (mcr.microsoft.com/playwright)

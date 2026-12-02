@@ -184,8 +184,11 @@ public class RunSummary implements TestExecutionListener {
             try {
                 Path marks = Path.of(System.getProperty("ledger.tests.marks", "/workspace/tests/target/stack"));
                 Files.createDirectories(marks);
+                // A name of its own for each run: every group of the stack runs in a container of its own, where the
+                // numbers of the processes start again, so a process's number could give two groups the same file. The
+                // stack's script empties the folder of the marks when it starts.
                 Files.writeString(
-                        marks.resolve("problems-seen-" + ProcessHandle.current().pid() + ".txt"),
+                        marks.resolve("problems-seen-" + java.util.UUID.randomUUID() + ".txt"),
                         String.join("\n", seen) + "\n",
                         StandardCharsets.UTF_8);
             } catch (IOException unwritable) {

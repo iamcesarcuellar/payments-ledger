@@ -22,8 +22,12 @@ echo "contracts against $base ($(git rev-parse --short "$base^{commit}"))"
 
 if git cat-file -e "$base:docs/api/openapi.json" 2>/dev/null; then
   git show "$base:docs/api/openapi.json" > "$out/base/openapi.json"
+  # What ADR 142 counts as incompatible: oasdiff's errors and warnings (a response a client must handle differently),
+  # and an optional field removed from a response, which a client that reads it would notice, although oasdiff calls it
+  # information: deploy/test/oasdiff-levels.txt raises that rule to an error.
   docker compose --profile checks run --rm check-oasdiff breaking "$out/base/openapi.json" docs/api/openapi.json \
-    --fail-on ERR --err-ignore docs/api/declared-changes.md
+    --severity-levels deploy/test/oasdiff-levels.txt --fail-on WARN \
+    --err-ignore docs/api/declared-changes.md --warn-ignore docs/api/declared-changes.md
   echo "  api: no incompatible change of the OpenAPI document that is not declared"
 else
   echo "  api: $base publishes no OpenAPI document yet: nothing to compare against"

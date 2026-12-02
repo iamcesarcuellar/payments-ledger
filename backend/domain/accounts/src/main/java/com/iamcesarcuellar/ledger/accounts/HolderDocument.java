@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 
 /**
  * A holder's identity document: its type and its number, written the one way the ledger stores it. Card
- * numbers (CC, CE) are digits; a NIT is its number, a hyphen and its check digit (900123456-7), which must be
+ * numbers (CC, CE) are digits; a NIT is its number, a hyphen and its check digit (999000222-3), which must be
  * the one the DIAN's algorithm gives; a passport number is letters and digits in capitals. Dots and spaces a
  * person types are left out. A type and a number belong to one holder of an organization at most.
  */

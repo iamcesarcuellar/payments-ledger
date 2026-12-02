@@ -1,0 +1,21 @@
+# gitleaks (make audit, ADR 150): its default rules, and what they flag in this repository that is not a secret, each
+# with its reason. A new finding is fixed (the secret taken out and replaced where it worked) or, when it is no secret,
+# allowed here with why: never by switching a rule off.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Identifiers, not secrets: the events' keys (account identifiers) and the idempotency keys of the documents' examples are UUIDs"
+regexes = ['''^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$''']
+
+[[allowlists]]
+description = "The API guide's placeholder for a token's secret, which says it is none"
+regexes = ['''^plt_not-a-token$''']
+
+[[allowlists]]
+description = "A token's prefix made up by a guarantee test, which writes it only to see the database refuse the change"
+regexes = ['''^xyz_12345678$''']
+
+[[allowlists]]
+description = "A query of a test (entries recorded by a person), written beside a variable named token"
+regexes = ['''^recordedByKind=person$''']

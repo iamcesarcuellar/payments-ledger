@@ -35,7 +35,7 @@ public final class PricingRequests {
     /** A new version of a release delay, in seconds; {@code enabled} false ends a merchant's exception. */
     public record ReleaseRequest(Boolean enabled, Integer delaySeconds) {}
 
-    /** The organization's details as withholding agent; the NIT with its check digit, as in 900123456-7. */
+    /** The organization's details as withholding agent; the NIT with its check digit, as in 999000222-3. */
     public record AgentRequest(
             @NotBlank @Size(max = 200) String legalName,
             @NotBlank @Size(max = 40) String nit,

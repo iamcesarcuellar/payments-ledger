@@ -23,6 +23,11 @@
     <properties>
         <!-- The size of a run (ADR 129): normal, the run of every change, or soak, the long run of make test-soak. -->
         <ledger.tests.size>normal</ledger.tests.size>
+        <!--
+            How long one test may take before it counts as hung and fails instead of blocking the run. make test-soak,
+            whose cases, threads and rounds are several times as many, gives each test longer.
+        -->
+        <ledger.tests.limit>10m</ledger.tests.limit>
         <!-- The seed of every random choice of a run; empty draws a new one, which the summary and every failure print. -->
         <ledger.tests.seed></ledger.tests.seed>
         <!-- required: the run needs the test database, and checks it is the test one before the first test (ADR 124). -->
@@ -158,6 +163,7 @@
                     <argLine>@{argLine} -Xmx1280m -XX:MaxMetaspaceSize=384m -XX:+UseCompactObjectHeaders -XX:+ExitOnOutOfMemoryError -Duser.timezone=UTC -Dfile.encoding=UTF-8 -Djdk.httpclient.disableRetryConnect=true</argLine>
                     <excludedGroups>${ledger.tests.excluded}</excludedGroups>
                     <systemPropertyVariables>
+                        <junit.jupiter.execution.timeout.default>${ledger.tests.limit}</junit.jupiter.execution.timeout.default>
                         <ledger.tests.size>${ledger.tests.size}</ledger.tests.size>
                         <ledger.tests.seed>${ledger.tests.seed}</ledger.tests.seed>
                         <ledger.tests.database>${ledger.tests.database}</ledger.tests.database>

@@ -153,7 +153,7 @@ public final class AccountsProblems {
                 ? "its check digit is not the one the DIAN's algorithm gives for that number"
                 : switch (type) {
                     case CC, CE -> "it should be 3 to 10 digits, without a leading zero";
-                    case NIT -> "it should be 5 to 15 digits followed by the check digit, as in 900123456-7";
+                    case NIT -> "it should be 5 to 15 digits followed by the check digit, as in 999000222-3";
                     case PP -> "it should be 5 to 20 letters and digits";
                 };
         return new ApiProblem(

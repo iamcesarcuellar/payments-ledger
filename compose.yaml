@@ -16,6 +16,8 @@ x-base-images:
   actionlint: &actionlint-image rhysd/actionlint:1.7.12
   lychee: &lychee-image lycheeverse/lychee:0.24.2-alpine
   spectral: &spectral-image stoplight/spectral:6.17.1
+  trivy: &trivy-image aquasec/trivy:0.77.0
+  gitleaks: &gitleaks-image zricethezav/gitleaks:v8.30.1
   # The browser of the panel's tests, with the version of @playwright/test that web/package.json pins.
   browser: &browser-image mcr.microsoft.com/playwright:v1.65.1-noble
 
@@ -147,8 +149,10 @@ services:
         JRE_IMAGE: *java-jre-image
         SERVICE: ledger-worker
     restart: "no"
-    mem_limit: 512m
-    memswap_limit: 512m
+    # As much as the API: under the chaos of make test-stack, a worker with 512 MB was killed for its memory while the
+    # invariants were evaluated over every organization, and the workers' JVMs need about what the API's do.
+    mem_limit: 768m
+    memswap_limit: 768m
     depends_on:
       postgres:
         condition: service_healthy
@@ -174,8 +178,8 @@ services:
         JRE_IMAGE: *java-jre-image
         SERVICE: rail-simulator
     restart: "no"
-    # Measured under the chaos of make test-stack: 327 MB of 384 with its heap still growing; 60 % of 384 MB of heap and
-    # what a JVM needs beside it do not fit, so it has as much as a worker.
+    # Under the chaos of make test-stack, 384 MB left its heap no room to grow (60 % of the limit is heap, and a JVM needs
+    # room beside it), so it has as much as a worker.
     mem_limit: 512m
     memswap_limit: 512m
     # Its state lives in a schema of its own (rail) of the stack's PostgreSQL, which publishes no port (ADR 43).
@@ -428,8 +432,9 @@ services:
     pull_policy: never
     profiles: ["stack"]
     restart: "no"
-    mem_limit: 512m
-    memswap_limit: 512m
+    # As much as the development stack's worker.
+    mem_limit: 768m
+    memswap_limit: 768m
     depends_on:
       stack-kafka:
         condition: service_healthy
@@ -455,8 +460,8 @@ services:
     pull_policy: never
     profiles: ["stack"]
     restart: "no"
-    mem_limit: 512m
-    memswap_limit: 512m
+    mem_limit: 768m
+    memswap_limit: 768m
     depends_on:
       stack-kafka:
         condition: service_healthy
@@ -473,8 +478,8 @@ services:
     pull_policy: never
     profiles: ["stack"]
     restart: "no"
-    mem_limit: 512m
-    memswap_limit: 512m
+    mem_limit: 768m
+    memswap_limit: 768m
     depends_on:
       stack-kafka:
         condition: service_healthy
@@ -675,6 +680,39 @@ services:
     volumes:
       - .:/repository:ro
 
+  # The checks of make audit (ADR 150). Trivy downloads its database of vulnerabilities when it runs (public, no
+  # account) and keeps it in a volume of the project; it reads the repository read-only, the poms of the dependencies
+  # from the project's Maven repository (its home's .m2), and the images as the files docker save writes, never through
+  # the Docker socket.
+  check-trivy:
+    image: *trivy-image
+    profiles: ["checks"]
+    restart: "no"
+    mem_limit: 2g
+    memswap_limit: 2g
+    networks: [downloads]
+    environment:
+      TRIVY_CACHE_DIR: /cache
+      HOME: /maven
+    working_dir: /repository
+    volumes:
+      - .:/repository:ro
+      - ./backend/tests/target/audit:/audit:ro
+      - ${LEDGER_MAVEN_CACHE:-maven-repository}:/maven:ro
+      - trivy-cache:/cache
+
+  check-gitleaks:
+    image: *gitleaks-image
+    profiles: ["checks"]
+    restart: "no"
+    mem_limit: 512m
+    memswap_limit: 512m
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    network_mode: none
+    working_dir: /repository
+    volumes:
+      - .:/repository:ro
+
   # The download of the official ISO 20022 schemas (make test-iso20022, ADR 145): only into the tests' build folder,
   # which git ignores; the schemas never enter the repository or an image.
   check-iso20022-download:
@@ -703,3 +741,5 @@ volumes:
   maven-repository:
   # The log of the stack's Kafka, removed with the stack.
   stack-kafka-data:
+  # Trivy's database of vulnerabilities, downloaded when make audit runs.
+  trivy-cache:

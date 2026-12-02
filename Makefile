@@ -14,12 +14,13 @@ export LEDGER_TELEMETRY
 .PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
 	test-concurrency test-edge-cases test-soak guarantees-doc test-run test-stack test-contracts test-iso20022 openapi \
-	test-web test-web-unit lint format coverage
+	test-web test-web-unit lint format coverage audit ci-images-load ci-images-save
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
 # runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
 WORKER_SERVICE ?= worker
-WORKER_OPERATION := $(COMPOSE) exec -T $(WORKER_SERVICE) wget -q -O - --header='Content-Type: application/json'
+# An operation answers when it has finished: evaluating the invariants of a large database takes minutes (-T 3600).
+WORKER_OPERATION := $(COMPOSE) exec -T $(WORKER_SERVICE) wget -q -T 3600 -O - --header='Content-Type: application/json'
 WORKER_ENDPOINT := http://127.0.0.1:8080/actuator/events
 SEALS_ENDPOINT := http://127.0.0.1:8080/actuator/seals
 INVARIANTS_ENDPOINT := http://127.0.0.1:8080/actuator/invariants
@@ -111,8 +112,11 @@ TEST_COMPLETE := $(if $(or $(TEST_GROUPS),$(TEST_ONLY)),false,true)
 TEST_COVERAGE ?=
 comma := ,
 TEST_PROFILES := tests$(if $(TEST_COVERAGE),$(comma)coverage)
+# How long one test may take before it counts as hung (longer at the soak size).
+TEST_LIMIT ?= 10m
 TEST_MAVEN := ./mvnw --batch-mode --no-transfer-progress --quiet -P $(TEST_PROFILES) -pl tests -am test \
-	-Dsurefire.failIfNoSpecifiedTests=false -Dledger.tests.size=$(TEST_SIZE) -Dledger.tests.seed=$(SEED) \
+	-Dsurefire.failIfNoSpecifiedTests=false -Dledger.tests.size=$(TEST_SIZE) -Dledger.tests.limit=$(TEST_LIMIT) \
+	-Dledger.tests.seed=$(SEED) \
 	-Dledger.tests.database=$(TEST_DATABASE) -Dledger.tests.complete=$(TEST_COMPLETE) \
 	$(if $(TEST_GROUPS),-Dgroups=$(TEST_GROUPS)) $(if $(TEST_ONLY),-Dtest=$(TEST_ONLY))
 TEST_SUMMARY := backend/tests/target/test-summary.txt
@@ -136,7 +140,8 @@ test-edge-cases: ## Run the backend's edge cases, one test per case
 	@$(MAKE) --no-print-directory test-run TEST_GROUPS=edge-cases
 
 test-soak: ## The long run, apart from make test: every set with more cases, threads and rounds
-	@$(MAKE) --no-print-directory test-run TEST_SIZE=soak LEDGER_TEST_DATABASE_SPACE=2500m LEDGER_TEST_DATABASE_MEMORY=4g
+	@$(MAKE) --no-print-directory test-run TEST_SIZE=soak TEST_LIMIT=40m LEDGER_TEST_DATABASE_SPACE=2500m \
+		LEDGER_TEST_DATABASE_MEMORY=4g
 
 guarantees-doc: ## Write docs/guarantees.md from the inventory of the test database's guarantees
 	@$(MAKE) --no-print-directory test-run TEST_ONLY=GuaranteeDocument
@@ -200,3 +205,15 @@ format: ## Write the format of the Java sources (palantir-java-format) and of th
 		spotless:apply
 	@$(COMPOSE) --profile checks build --quiet web-tools
 	@$(COMPOSE) --profile checks run --rm web-tools prettier --write --log-level warn .
+
+# What the repository depends on and what it ships (docs/testing.md, ADR 150), the same here and in the CI.
+audit: ## Look for known vulnerabilities in the dependencies and the images, binding licences, and secrets in the history and the files (AUDIT_ONLY=<check>,... for some)
+	@sh deploy/test/audit.sh
+
+# The CI's cache of the pinned images (ADR 150): IMAGES_CACHE is the folder the CI keeps between runs.
+IMAGES_CACHE ?=
+ci-images-load: ## Load the pinned images written into IMAGES_CACHE=<folder>
+	@sh deploy/ci/images.sh load "$(IMAGES_CACHE)"
+
+ci-images-save: ## Write each pinned image that is present into IMAGES_CACHE=<folder>, for the CI to keep
+	@sh deploy/ci/images.sh save "$(IMAGES_CACHE)"

@@ -72,13 +72,22 @@ class RefusedRecordTest {
                 .param("id", refused)
                 .query(Integer.class)
                 .single();
+        long position = Stack.jdbc()
+                .sql("SELECT position FROM common.outbox WHERE event_id = :id")
+                .param("id", refused)
+                .query(Long.class)
+                .single();
+        // A fact of the same key after the refused event: a new entry, sealed. The worker's own sealing may seal it
+        // before this request does (and may have sealed the first entry before the refused event was written); either
+        // way the seal of the new entry has its event after the refused one, in its lane.
+        organization.fund(organization.wallet("customer"), 10_000);
         owner.post("/api/v1/seals", null).expect(200);
         String later = Stack.jdbc()
                 .sql("""
                         SELECT event_id::text FROM common.outbox WHERE organization_id = :org AND event_type = 'seal.created'
-                        AND event_id <> :id""")
+                        AND position > :position ORDER BY position LIMIT 1""")
                 .param("org", organization.id)
-                .param("id", refused)
+                .param("position", position)
                 .query(String.class)
                 .single();
 
@@ -92,12 +101,16 @@ class RefusedRecordTest {
                         .optional()
                         .orElse(null)));
         assertThat(Stack.jdbc()
-                        .sql("SELECT published_at IS NULL FROM common.outbox WHERE event_id = :id")
-                        .param("id", UUID.fromString(later))
-                        .query(Boolean.class)
+                        .sql("""
+                                SELECT count(*) FROM common.outbox
+                                WHERE lane = :lane AND event_key = :key AND position > :position AND published_at IS NOT NULL""")
+                        .param("lane", lane)
+                        .param("key", organization.id)
+                        .param("position", position)
+                        .query(Long.class)
                         .single())
-                .as("the event after the refused one is not marked published before it")
-                .isTrue();
+                .as("events of its key after the refused one, in its lane, marked published before it")
+                .isZero();
         boolean aheadWhileStopped = idsOfKey(organization.id).contains(later);
         System.out.println("refused record: while its lane was stopped, the later event of its key "
                 + (aheadWhileStopped ? "was" : "was not") + " in the topic already");

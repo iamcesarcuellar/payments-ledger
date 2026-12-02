@@ -20,7 +20,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * The worker's three consumers of events, with the worker's own processor (its inbox in the effect's transaction, ADR 76),
  * for the tests' publisher: the record a consumer reads from Kafka is handed to it here directly, with the same bytes the
- * relay would publish. What Kafka adds (partitions, offsets, retry topics) is the next task's tests' (ADR 123).
+ * relay would publish. What Kafka adds (partitions, offsets, retry topics) is tested with real Kafka by the stack under
+ * test (ADR 143).
  */
 public final class TestConsumers {
 

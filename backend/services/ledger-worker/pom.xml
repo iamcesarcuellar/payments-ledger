@@ -13,7 +13,7 @@
 
     <artifactId>ledger-worker</artifactId>
     <name>ledger-worker</name>
-    <description>Background work: balance folding, expiries, the event consumers (the movements projection, webhooks) and later reconciliation and sealing.</description>
+    <description>Background work: the jobs (balance folding, expiries, the payouts' exchange with the bank, the reconciliation, the seals and the invariants) and the consumers of events (the movements projection, the webhooks and the reconciliation's lines).</description>
 
     <dependencies>
         <dependency>

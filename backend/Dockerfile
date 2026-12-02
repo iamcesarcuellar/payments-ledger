@@ -48,7 +48,9 @@ ARG SERVICE
 LABEL org.opencontainers.image.title="${SERVICE}" \
       org.opencontainers.image.source="https://github.com/iamcesarcuellar/payments-ledger" \
       org.opencontainers.image.licenses="MIT"
-RUN addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
+# The base image's packages, brought to the fixes Alpine has published since the image was built (make audit, ADR 150).
+RUN apk upgrade --no-cache \
+    && addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
 WORKDIR /app
 COPY --from=build /extracted/dependencies/ ./
 COPY --from=build /extracted/spring-boot-loader/ ./

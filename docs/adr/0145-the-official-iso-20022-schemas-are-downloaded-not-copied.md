@@ -27,7 +27,7 @@ build folder. `ISO20022_SCHEMAS=<folder>` takes the schemas from a folder outsid
 them; a folder inside it is refused.
 
 Because it depends on a third party's site, the check is not part of `make test` and is not required for main: the CI
-runs it in a workflow of its own, weekly and by hand.
+runs it in a workflow of its own, by hand, while that site refuses automated downloads (ADR 150).
 
 ## Consequences
 
