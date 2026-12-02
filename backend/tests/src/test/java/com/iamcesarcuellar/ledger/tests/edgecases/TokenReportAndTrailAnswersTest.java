@@ -751,7 +751,7 @@ class TokenReportAndTrailAnswersTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         TestOrg.Wallet wallet = organization.wallet("customer");
-        giveDocument(api, wallet, "cc", "1000000123");
+        giveDocument(api, wallet, "cc", "9990000123");
         organization.fund(wallet, 2_000_000);
         Scenario.mobileKey(api, wallet);
         UUID destination = destination(api, wallet);
@@ -1009,7 +1009,7 @@ class TokenReportAndTrailAnswersTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         TestOrg.Wallet wallet = organization.wallet("customer");
-        giveDocument(api, wallet, "cc", "1000000123");
+        giveDocument(api, wallet, "cc", "9990000123");
         String key = Scenario.mobileKey(api, wallet);
         UUID destination = destination(api, wallet);
         ZoneId zone = ZoneId.of(setting("ledger.payouts.cutoff-zone", String.class, "America/Bogota"));
@@ -1180,7 +1180,7 @@ class TokenReportAndTrailAnswersTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         TestOrg.Wallet wallet = organization.wallet("customer");
-        giveDocument(api, wallet, "cc", "1000000123");
+        giveDocument(api, wallet, "cc", "9990000123");
         organization.fund(wallet, 1_000_000);
         Scenario.mobileKey(api, wallet);
         UUID payout = payout(api, wallet, destination(api, wallet), 150_000);

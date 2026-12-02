@@ -404,7 +404,7 @@ const OPENERS: Record<
     at: () => '/simulator',
     open: async (page) => {
       await page.locator('#simKeyType').selectOption('mobile')
-      await page.locator('#simKeyValue').fill('3005550201')
+      await page.locator('#simKeyValue').fill('3995550201')
       await page.getByRole('button', { name: 'Look up the payee' }).click()
       await page.locator('#simAmount').fill('1000')
       await page.getByRole('button', { name: 'Send payment' }).click()

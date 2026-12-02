@@ -259,7 +259,7 @@ class DocumentedProblemsTest {
     void aDocumentAnotherHolderOfTheOrganizationHasIsRefused() {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
-        Map<String, String> document = Map.of("type", "cc", "number", "1000000123");
+        Map<String, String> document = Map.of("type", "cc", "number", "9990000123");
         api.put("/api/v1/wallets/" + organization.wallet("customer").id() + "/holder/document", document)
                 .expect(200);
         refused(

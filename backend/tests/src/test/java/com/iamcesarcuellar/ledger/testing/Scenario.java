@@ -122,7 +122,7 @@ public final class Scenario {
                         Keys.fresh())
                 .expect(201);
         ids.put("customAccount", custom.id());
-        api.put("/api/v1/wallets/" + customer.id() + "/holder/document", Map.of("type", "cc", "number", "1000000123"))
+        api.put("/api/v1/wallets/" + customer.id() + "/holder/document", Map.of("type", "cc", "number", "9990000123"))
                 .expect(200);
         api.put("/api/v1/wallets/" + merchant.id() + "/holder/document", Map.of("type", "nit", "number", "999000222-3"))
                 .expect(200);
@@ -228,8 +228,7 @@ public final class Scenario {
 
     /** A new mobile key of the wallet, active at the rail; answers its value. */
     public static String mobileKey(Api api, TestOrg.Wallet wallet) {
-        String value =
-                "3" + String.format("%09d", Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L));
+        String value = Synthetic.mobile();
         Api.Reply key = api.post(
                         "/api/v1/wallets/" + wallet.id() + "/payment-keys",
                         Map.of("type", "mobile", "value", value),

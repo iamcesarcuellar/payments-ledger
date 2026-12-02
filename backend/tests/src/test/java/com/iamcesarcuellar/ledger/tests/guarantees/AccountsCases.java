@@ -237,13 +237,13 @@ final class AccountsCases {
                                 "kind = 'merchant'")
                         .state("23001"),
                 Case.violates("accounts.holders.holders_document_once", "a document given twice")
-                        .update("accounts.holders", HOLDER_WITH_DOCUMENT, "document_number = '1000000999'")
+                        .update("accounts.holders", HOLDER_WITH_DOCUMENT, "document_number = '9990000999'")
                         .state("23001"),
                 Case.accepts("accounts.holders.holders_document_once", "a missing document given")
                         .update(
                                 "accounts.holders",
                                 HOLDER_WITHOUT_DOCUMENT,
-                                "document_type = 'ce', document_number = '1234567', updated_at = now()"),
+                                "document_type = 'ce', document_number = '9991234567', updated_at = now()"),
                 Case.violates("accounts.holders.holders_no_truncate", "the holders truncated")
                         .truncate("accounts.holders")
                         .saying("accounts.holders is never truncated")

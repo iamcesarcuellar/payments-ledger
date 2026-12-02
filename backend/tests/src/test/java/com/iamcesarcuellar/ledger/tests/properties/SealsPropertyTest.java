@@ -65,7 +65,7 @@ class SealsPropertyTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         TestOrg.Wallet wallet = organization.wallet("customer");
-        api.put("/api/v1/wallets/" + wallet.id() + "/holder/document", Map.of("type", "cc", "number", "1000000123"))
+        api.put("/api/v1/wallets/" + wallet.id() + "/holder/document", Map.of("type", "cc", "number", "9990000123"))
                 .expect(200);
         UUID bank = organization.account("payout_bank");
         List<UUID> entries = new ArrayList<>();

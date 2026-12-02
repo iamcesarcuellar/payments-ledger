@@ -174,7 +174,7 @@ test-contracts: ## Compare the OpenAPI document and the events' schemas with mai
 	@sh deploy/test/contracts.sh
 
 # The official ISO 20022 schemas are downloaded when this runs, never copied into the repository (ADR 145).
-test-iso20022: ## Validate the rail's messages and the bank's files against the official ISO 20022 schemas, downloaded when it runs (ISO20022_SCHEMAS=<folder> for ones already downloaded)
+test-iso20022: ## Validate the rail's messages and the bank's files against the official ISO 20022 schemas a person downloaded (ISO20022_SCHEMAS=<folder>)
 	@sh deploy/test/iso20022.sh
 
 openapi: ## Write docs/api/openapi.json from what the API serves (an API and a database of their own, removed at the end)

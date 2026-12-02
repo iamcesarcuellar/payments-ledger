@@ -62,8 +62,8 @@ class IsolationTest {
             Map.entry(
                     "POST /api/v1/holds/{holdId}/capture",
                     Map.of("amount", 1, "destinations", List.of(Map.of("accountId", UUID.randomUUID(), "amount", 1)))),
-            Map.entry("PUT /api/v1/wallets/{walletId}/holder/document", Map.of("type", "cc", "number", "1000000777")),
-            Map.entry("POST /api/v1/wallets/{walletId}/payment-keys", Map.of("type", "mobile", "value", "3001112222")),
+            Map.entry("PUT /api/v1/wallets/{walletId}/holder/document", Map.of("type", "cc", "number", "9990000777")),
+            Map.entry("POST /api/v1/wallets/{walletId}/payment-keys", Map.of("type", "mobile", "value", "3991112222")),
             Map.entry(
                     "POST /api/v1/wallets/{walletId}/payout-destinations",
                     Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890")),

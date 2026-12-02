@@ -248,7 +248,7 @@ class RailMessagesPropertyTest {
                 MessageText.name(random),
                 MessageText.digits(random, 1 + random.nextInt(22)),
                 Property.pick(random, List.of("document", "mobile", "email", "alphanumeric", "merchant_code")),
-                "3" + MessageText.digits(random, 9),
+                "399" + MessageText.digits(random, 7),
                 random.nextBoolean() ? null : MessageText.id(random));
     }
 }

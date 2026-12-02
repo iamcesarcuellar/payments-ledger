@@ -187,10 +187,13 @@ async function holderDocument(organizationId, wallet, type, number) {
   expect(await request('PUT', `/wallets/${wallet.id}/holder/document`, { organization: organizationId, body: { type, number } }), 200)
 }
 
-/** The wallet's active key of that kind (and value, when given), registered once. */
+/**
+ * The wallet's active key of that kind, registered once (with the value given, when the kind takes one). A wallet that
+ * already has a key of that kind keeps it, whatever its value: payments are sent to the value the key has.
+ */
 async function paymentKey(organizationId, wallet, type, value) {
   const keys = expect(await request('GET', `/wallets/${wallet.id}/payment-keys`, { organization: organizationId }), 200)
-  const found = keys.items.find((key) => key.status === 'active' && key.type === type && (value === undefined || key.value === value))
+  const found = keys.items.find((key) => key.status === 'active' && key.type === type)
   if (found !== undefined) return found
   const body = value === undefined ? { type } : { type, value }
   return expect(await request('POST', `/wallets/${wallet.id}/payment-keys`, { organization: organizationId,
@@ -286,16 +289,16 @@ async function main() {
     const bakeryWallet = await walletRecord(walletCompany, 'merchant', 'MER-0001', 'Panadería Demo Laureles')
     const hardwareWallet = await walletRecord(walletCompany, 'merchant', 'MER-0002', 'Ferretería Demo Belén')
     const formerWallet = await walletRecord(walletCompany, 'customer', 'CUS-0005', 'Sebastián Gil')
-    await holderDocument(walletCompany, camilaWallet, 'cc', '1000000001')
-    await holderDocument(walletCompany, andresWallet, 'cc', '1000000002')
-    await holderDocument(walletCompany, lauraWallet, 'cc', '1000000003')
+    await holderDocument(walletCompany, camilaWallet, 'cc', '9990000001')
+    await holderDocument(walletCompany, andresWallet, 'cc', '9990000002')
+    await holderDocument(walletCompany, lauraWallet, 'cc', '9990000003')
     await holderDocument(walletCompany, julianWallet, 'pp', 'DEMO00004')
-    await holderDocument(walletCompany, formerWallet, 'cc', '1000000005')
+    await holderDocument(walletCompany, formerWallet, 'cc', '9990000005')
     await holderDocument(walletCompany, bakeryWallet, 'nit', '123456789-6')
     await holderDocument(walletCompany, hardwareWallet, 'nit', '987654321-7')
 
     const camilaKey = await paymentKey(walletCompany, camilaWallet, 'document')
-    const andresKey = await paymentKey(walletCompany, andresWallet, 'mobile', '3005550102')
+    const andresKey = await paymentKey(walletCompany, andresWallet, 'mobile', '3995550102')
     await paymentKey(walletCompany, lauraWallet, 'email', 'laura.mejia@example.com')
     const hardwareKey = await paymentKey(walletCompany, hardwareWallet, 'alphanumeric')
     const bakeryKey = await paymentKey(walletCompany, bakeryWallet, 'merchant_code')
@@ -397,13 +400,13 @@ async function main() {
 
     await holderDocument(marketplace, flowersWallet, 'nit', '999000222-3')
     await holderDocument(marketplace, cafeWallet, 'nit', '999000333-2')
-    await paymentKey(marketplace, flowersWallet, 'mobile', '3005550201')
-    await paymentKey(marketplace, cafeWallet, 'mobile', '3005550202')
+    const flowersKey = await paymentKey(marketplace, flowersWallet, 'mobile', '3995550201')
+    const cafeKey = await paymentKey(marketplace, cafeWallet, 'mobile', '3995550202')
     await paymentKey(marketplace, flowersWallet, 'merchant_code')
     await paymentKey(marketplace, cafeWallet, 'merchant_code')
 
-    const toFlowers = (pesos, payerName) => ({ key: { type: 'mobile', value: '3005550201' }, amount: cop(pesos), payerName })
-    const toCafe = (pesos, payerName) => ({ key: { type: 'mobile', value: '3005550202' }, amount: cop(pesos), payerName })
+    const toFlowers = (pesos, payerName) => ({ key: { type: 'mobile', value: flowersKey.value }, amount: cop(pesos), payerName })
+    const toCafe = (pesos, payerName) => ({ key: { type: 'mobile', value: cafeKey.value }, amount: cop(pesos), payerName })
     await railPayment(marketplace, 'DEMOMKT0001', toFlowers(85_000, 'Juliana Restrepo (synthetic payer)'))
     await railPayment(marketplace, 'DEMOMKT0002', toFlowers(142_500, 'Felipe Montoya (synthetic payer)'))
     const returned = await railPayment(marketplace, 'DEMOMKT0003', toFlowers(36_900, 'Manuela Vásquez (synthetic payer)'))
@@ -571,8 +574,12 @@ async function reconciliation(walletCompany, marketplace) {
 
   // Day 2: six payments, and one difference of each kind put by the simulator in the marketplace's file.
   if ((await railFiles(marketplaceParticipant)).length === 1) {
-    const toFlowers = (pesos, payerName) => ({ key: { type: 'mobile', value: '3005550201' }, amount: cop(pesos), payerName })
-    const toCafe = (pesos, payerName) => ({ key: { type: 'mobile', value: '3005550202' }, amount: cop(pesos), payerName })
+    const flowersWallet = await walletRecord(marketplace, 'merchant', 'MER-0001', 'Flores Demo Santa Elena')
+    const cafeWallet = await walletRecord(marketplace, 'merchant', 'MER-0002', 'Café Demo Manila')
+    const flowersKey = await paymentKey(marketplace, flowersWallet, 'mobile', '3995550201')
+    const cafeKey = await paymentKey(marketplace, cafeWallet, 'mobile', '3995550202')
+    const toFlowers = (pesos, payerName) => ({ key: { type: 'mobile', value: flowersKey.value }, amount: cop(pesos), payerName })
+    const toCafe = (pesos, payerName) => ({ key: { type: 'mobile', value: cafeKey.value }, amount: cop(pesos), payerName })
     await railPayment(marketplace, 'DEMOMKT0007', toFlowers(64_000, 'Luisa Cadavid (synthetic payer)'))
     await railPayment(marketplace, 'DEMOMKT0008', toCafe(15_500, 'Andrés Posada (synthetic payer)'))
     await railPayment(marketplace, 'DEMOMKT0009', toFlowers(120_000, 'Carolina Agudelo (synthetic payer)'))

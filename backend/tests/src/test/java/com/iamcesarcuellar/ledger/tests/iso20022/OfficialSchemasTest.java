@@ -101,7 +101,7 @@ class OfficialSchemasTest {
                 "Synthetic merchant",
                 "0000000002",
                 "mobile",
-                "3005550201",
+                "3995550201",
                 "Order 42");
         byte[] transfer = Messages.transfer(delivery, NOW);
         examples.put("transfer", new Example(Messages.PACS_008, "the rail", transfer));
@@ -191,7 +191,7 @@ class OfficialSchemasTest {
                                 "123456789",
                                 "Synthetic holder one",
                                 DocumentType.CC,
-                                "1000001001"),
+                                "9990001001"),
                         new PayoutBank.PayoutToPay(
                                 UUID.fromString("01a23348-8cc3-7150-bbe2-bf477b55d522"),
                                 2,
@@ -201,7 +201,7 @@ class OfficialSchemasTest {
                                 "987654321",
                                 "Synthetic holder two",
                                 DocumentType.CC,
-                                "1000001002")));
+                                "9990001002")));
         byte[] batchFile = BatchFileExample.write(batch);
         examples.put("batch", new Example(BankMessages.PAIN_001, "the ledger", batchFile));
         BankMessages.Batch received = BankMessages.readBatch(batchFile);

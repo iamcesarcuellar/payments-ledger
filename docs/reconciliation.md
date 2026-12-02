@@ -25,8 +25,8 @@ next, never in both and never in neither.
 
 Each close writes, for every participant of the ledger, the file of that date, and leaves it in the participant's
 mailbox; a participant that settled nothing gets its file too, so its numbers have no gaps. The file is a camt.053.001.08
-(BankToCustomerStatement) of ISO 20022, built by this repository's code from the public definitions and not validated
-against the official schemas. It is the statement of the participant's position for the day, not a deferred net
+(BankToCustomerStatement) of ISO 20022, built by this repository's code from the public definitions: it follows the
+structure of the standard and is validated against the official schema only when a person downloads it. It is the statement of the participant's position for the day, not a deferred net
 settlement. It carries:
 
 - a message identifier, a number per participant (from 1, without gaps) and the date;

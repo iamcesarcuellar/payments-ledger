@@ -6,6 +6,7 @@ import com.iamcesarcuellar.ledger.testing.Api;
 import com.iamcesarcuellar.ledger.testing.Await;
 import com.iamcesarcuellar.ledger.testing.Keys;
 import com.iamcesarcuellar.ledger.testing.StackScenario;
+import com.iamcesarcuellar.ledger.testing.Synthetic;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -48,7 +49,7 @@ class AwayTest {
             assertThat(mailbox.problem()).isEqualTo("rail-unavailable");
             Api.Reply key = api.post(
                     "/api/v1/wallets/" + merchant.id() + "/payment-keys",
-                    Map.of("type", "mobile", "value", "3" + String.format("%09d", System.nanoTime() % 1_000_000_000L)),
+                    Map.of("type", "mobile", "value", Synthetic.mobile()),
                     Keys.fresh());
             assertThat(key.status()).as(key.text()).isEqualTo(503);
             assertThat(key.problem()).isEqualTo("rail-unavailable");

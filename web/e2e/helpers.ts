@@ -80,9 +80,17 @@ export function accountNumber(): string {
   return `40${String(randomInt(100_000)).padStart(5, '0')}201`
 }
 
-/** Ten digits that start with 3, as a mobile key is, drawn at random. */
+/**
+ * A mobile number for a key, drawn at random between 3992000000 and 3994999999: the prefix 399 of the examples, in a block
+ * that no fixed example of the demo uses.
+ */
 export function mobileNumber(): string {
-  return `3${String(Math.floor(Math.random() * 1_000_000_000)).padStart(9, '0')}`
+  return `399${2_000_000 + randomInt(3_000_000)}`
+}
+
+/** A citizen's identity number of ten digits, drawn at random between 9992000000 and 9999999999, as the examples are. */
+export function documentNumber(): string {
+  return `999${2_000_000 + randomInt(8_000_000)}`
 }
 
 /**

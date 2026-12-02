@@ -10,7 +10,7 @@ VALUES ('800001', 'ledger', 'Fixture ledger participant (synthetic)', 'fixture-o
 
 INSERT INTO rail.directory_keys (id, key_type, key_value, participant_id, account_reference, holder_name, merchant, status,
     registered_at, cancelled_at)
-VALUES ('019b0000-0000-7000-8000-000000000001', 'mobile', '3009990001', '800001', 'ACC-FIXTURE-1', 'Fixture holder', false,
+VALUES ('019b0000-0000-7000-8000-000000000001', 'mobile', '3999990001', '800001', 'ACC-FIXTURE-1', 'Fixture holder', false,
         'active', now(), NULL),
        ('019b0000-0000-7000-8000-000000000002', 'merchant_code', '9000000001', '800001', 'ACC-FIXTURE-2', 'Fixture merchant',
         true, 'cancelled', now(), now());
@@ -20,12 +20,12 @@ INSERT INTO rail.transfers (id, debtor_participant, creditor_participant, end_to
     debtor_account, reference, channel, status, reason, faults, creditor_answer, accepted_at, deadline_at, delivered_at,
     answered_at, resolved_at, notified_at)
 VALUES ('019b0000-0000-7000-8000-000000000011', '900001', '800001', 'E2EFIXTURE0001', 'ORDFIXTURE0001', 'DLVFIXTURE0001',
-        sha256('fixture transfer one'), 150000, 'COP', 'mobile', '3009990001', 'ACC-FIXTURE-1', 'Fixture holder',
+        sha256('fixture transfer one'), 150000, 'COP', 'mobile', '3999990001', 'ACC-FIXTURE-1', 'Fixture holder',
         'Synthetic payer', '0000000000000000000001', NULL, 'key', 'settled', NULL, '{}', 'ACCP',
         now() - interval '10 seconds', now() + interval '9 seconds', now() - interval '9 seconds',
         now() - interval '8 seconds', now() - interval '7 seconds', now() - interval '6 seconds'),
        ('019b0000-0000-7000-8000-000000000012', '900001', '800001', 'E2EFIXTURE0002', 'ORDFIXTURE0002', 'DLVFIXTURE0002',
-        sha256('fixture transfer two'), 25000, 'COP', 'mobile', '3009990001', 'ACC-FIXTURE-1', 'Fixture holder',
+        sha256('fixture transfer two'), 25000, 'COP', 'mobile', '3999990001', 'ACC-FIXTURE-1', 'Fixture holder',
         'Synthetic payer', '0000000000000000000001', 'INV-7', 'key', 'rejected', 'AC04', '{}', 'RJCT',
         now() - interval '10 seconds', now() + interval '9 seconds', now() - interval '9 seconds',
         now() - interval '8 seconds', now() - interval '8 seconds', NULL);
@@ -108,11 +108,11 @@ VALUES ('019b0000-0000-7000-8000-000000000081', '800001', '019b0000-0000-7000-80
 INSERT INTO bank.transactions (id, batch_id, participant_id, position, instruction_id, end_to_end_id, amount, currency,
     creditor_bank, account_type, account_number, creditor_name, creditor_id, status)
 VALUES ('019b0000-0000-7000-8000-000000000091', '019b0000-0000-7000-8000-000000000081', '800001', 1, 'INSTR1', 'E2EBANK1',
-        100000, 'COP', '9001', 'savings', '1234567890', 'Fixture holder', 'CC 1000000123', 'pending'),
+        100000, 'COP', '9001', 'savings', '1234567890', 'Fixture holder', 'CC 9990000123', 'pending'),
        ('019b0000-0000-7000-8000-000000000092', '019b0000-0000-7000-8000-000000000081', '800001', 2, 'INSTR2', 'E2EBANK2',
-        100000, 'COP', '9002', 'checking', '1234560001', 'Fixture holder', 'CC 1000000123', 'pending'),
+        100000, 'COP', '9002', 'checking', '1234560001', 'Fixture holder', 'CC 9990000123', 'pending'),
        ('019b0000-0000-7000-8000-000000000093', '019b0000-0000-7000-8000-000000000081', '800001', 3, 'INSTR3', 'E2EBANK3',
-        100000, 'COP', '9003', 'savings', '1234560090', 'Fixture holder', 'CC 1000000123', 'pending');
+        100000, 'COP', '9003', 'savings', '1234560090', 'Fixture holder', 'CC 9990000123', 'pending');
 UPDATE bank.transactions SET status = 'paid', decided_on = DATE '2026-11-26'
 WHERE id = '019b0000-0000-7000-8000-000000000091';
 UPDATE bank.transactions SET status = 'rejected', reason = 'AC01', decided_on = DATE '2026-11-26'

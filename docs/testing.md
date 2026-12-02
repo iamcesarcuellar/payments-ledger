@@ -21,7 +21,7 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-stack` | the full stack under test, with real Kafka: its paths, its chaos, and then it is removed |
 | `make test-contracts` | the OpenAPI document and the events' schemas against main's |
 | `make openapi` | writes [api/openapi.json](api/openapi.json) from what the API serves |
-| `make test-iso20022` | the rail's messages and the bank's files against the official ISO 20022 schemas |
+| `make test-iso20022` | the rail's messages and the bank's files against the official ISO 20022 schemas, which a person downloads |
 | `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser |
 | `make test-web-unit` | the panel's unit tests and their coverage, with no stack |
 | `make typecheck` | the panel's types: its code, its tests and its configuration |
@@ -126,11 +126,12 @@ and each version of the events' schemas, which may only gain optional fields unl
 
 ## The official ISO 20022 schemas
 
-`make test-iso20022` (ADR 145) writes one example of each message of the rail, the bank and the settlement with the
-services' own writers, and validates it against the official schema of its exact version. The schemas are not in the
-repository: the check downloads them from the official archive when it runs, or takes them from a folder outside the
-repository, `ISO20022_SCHEMAS=<folder>`. When the archive refuses the download, the check fails and says so; it never
-passes without validating.
+The messages of the rail, the bank and the settlement follow the structure of ISO 20022. They are validated against the
+official schemas only when a person downloads those schemas (ADR 145, ADR 153): `make test-iso20022
+ISO20022_SCHEMAS=<folder>` writes one example of each message with the services' own writers and validates it against
+the official schema of its exact version, taken from that folder, which stays outside the repository. Without the
+folder the check tries the official archive, which today refuses automated downloads: the check then fails and says
+so; it never passes without validating. Neither the CI nor any other check of the repository validates against them.
 
 ## The panel
 

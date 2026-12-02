@@ -162,7 +162,7 @@ class ChaosTest {
             // A destination carries the holder's identity document.
             api.put(
                             "/api/v1/wallets/" + customer.id() + "/holder/document",
-                            Map.of("type", "cc", "number", "100000" + (1_000 + index)))
+                            Map.of("type", "cc", "number", "999000" + (1_000 + index)))
                     .expect(200);
             destinations.put(
                     customer.id(),

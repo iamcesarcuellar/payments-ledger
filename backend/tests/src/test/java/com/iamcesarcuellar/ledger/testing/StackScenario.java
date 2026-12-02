@@ -10,7 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -35,7 +34,7 @@ public final class StackScenario {
 
     /** A new mobile key of the wallet, registered at the simulated rail and active; answers its value. */
     public static String mobileKey(Api api, TestOrg.Wallet wallet) {
-        String value = "3" + String.format("%09d", ThreadLocalRandom.current().nextLong(1_000_000_000L));
+        String value = Synthetic.mobile();
         Api.Reply key = api.post(
                         "/api/v1/wallets/" + wallet.id() + "/payment-keys",
                         Map.of("type", "mobile", "value", value),

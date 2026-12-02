@@ -12,6 +12,7 @@ import com.iamcesarcuellar.ledger.testing.Invariants;
 import com.iamcesarcuellar.ledger.testing.Jobs;
 import com.iamcesarcuellar.ledger.testing.Keys;
 import com.iamcesarcuellar.ledger.testing.Scenario;
+import com.iamcesarcuellar.ledger.testing.Synthetic;
 import com.iamcesarcuellar.ledger.testing.TestApplication;
 import com.iamcesarcuellar.ledger.testing.TestBank;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
@@ -25,7 +26,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -418,14 +418,14 @@ class PaymentAndPayoutAnswersTest {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         TestOrg.Wallet wallet = organization.wallet("customer");
-        Map<String, String> given = Map.of("type", "cc", "number", "1000000123");
+        Map<String, String> given = Map.of("type", "cc", "number", "9990000123");
         assertThat(api.put(documentOf(wallet), given).expect(200).string("/holder/document/number"))
-                .isEqualTo("1000000123");
+                .isEqualTo("9990000123");
         assertThat(api.put(documentOf(wallet), given).expect(200).string("/holder/document/number"))
                 .as("the same document again is answered as it is")
-                .isEqualTo("1000000123");
+                .isEqualTo("9990000123");
         for (Map<String, String> other : List.of(
-                Map.of("type", "cc", "number", "1000000124"),
+                Map.of("type", "cc", "number", "9990000124"),
                 Map.of("type", "pp", "number", "SYNTH00042"),
                 Map.of("type", "nit", "number", "999000222-3"))) {
             Api.Reply refused = expectProblem(api.put(documentOf(wallet), other), 409, "holder-document-already-set");
@@ -433,7 +433,7 @@ class PaymentAndPayoutAnswersTest {
         }
         Api.Reply kept = api.get("/api/v1/wallets/" + wallet.id()).expect(200);
         assertThat(kept.string("/holder/document/type")).isEqualTo("cc");
-        assertThat(kept.string("/holder/document/number")).isEqualTo("1000000123");
+        assertThat(kept.string("/holder/document/number")).isEqualTo("9990000123");
     }
 
     @Test
@@ -996,22 +996,14 @@ class PaymentAndPayoutAnswersTest {
         return participant;
     }
 
-    /** A Colombian mobile number no other test has: the rail's directory is shared by the whole run. */
+    /** A mobile number no other test has: the rail's directory is shared by the whole run. */
     private static String mobileNumber() {
-        return "3"
-                + String.format(
-                        Locale.ROOT,
-                        "%09d",
-                        Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L));
+        return Synthetic.mobile();
     }
 
     /** A CC number of ten digits, different for each holder: documents are unique within an organization. */
     private static String documentNumber() {
-        return "1"
-                + String.format(
-                        Locale.ROOT,
-                        "%09d",
-                        Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L));
+        return Synthetic.document();
     }
 
     /** Moves the clock past this millisecond: the next time-ordered identifier sorts after the last one. */

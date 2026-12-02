@@ -14,6 +14,7 @@ import com.iamcesarcuellar.ledger.testing.Jobs;
 import com.iamcesarcuellar.ledger.testing.Keys;
 import com.iamcesarcuellar.ledger.testing.Scenario;
 import com.iamcesarcuellar.ledger.testing.SettlementDay;
+import com.iamcesarcuellar.ledger.testing.Synthetic;
 import com.iamcesarcuellar.ledger.testing.TestApplication;
 import com.iamcesarcuellar.ledger.testing.TestBank;
 import com.iamcesarcuellar.ledger.testing.TestEvents;
@@ -1610,17 +1611,12 @@ class MoreRacesConcurrencyTest {
 
     /** A citizen's identity number of ten digits, a fresh one each time: a document belongs to one holder. */
     private static String document() {
-        long digits = Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 9_000_000_000L);
-        return Long.toString(1_000_000_000L + digits);
+        return Synthetic.document();
     }
 
-    /** A Colombian mobile number nobody registered yet: ten digits starting with 3. */
+    /** A mobile number nobody registered yet. */
     private static String mobileValue() {
-        return "3"
-                + String.format(
-                        Locale.ROOT,
-                        "%09d",
-                        Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 1_000_000_000L));
+        return Synthetic.mobile();
     }
 
     private static UUID pendingKey(UUID organizationId, String value) {

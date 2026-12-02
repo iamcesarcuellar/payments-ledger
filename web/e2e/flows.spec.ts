@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { accountNumber, confirm, mobileNumber, open, personPage, signIn, unique } from './helpers'
+import { accountNumber, confirm, documentNumber, mobileNumber, open, personPage, signIn, unique } from './helpers'
 
 /** How many payments the dashboard says were received today, in its activity table. */
 async function paymentsReceivedToday(page: Page): Promise<number> {
@@ -47,7 +47,7 @@ test('a wallet receives a payment through the simulator, is refunded, and pays o
 
   // Its holder's document and a mobile key at the rail.
   await page.locator('#documentType').selectOption('cc')
-  await page.locator('#documentNumber').fill(String(1_000_000 + Math.floor(Math.random() * 8_000_000)))
+  await page.locator('#documentNumber').fill(documentNumber())
   await page.getByRole('button', { name: 'Save document' }).click()
   const key = mobileNumber()
   await page.locator('#keyType').selectOption('mobile')
