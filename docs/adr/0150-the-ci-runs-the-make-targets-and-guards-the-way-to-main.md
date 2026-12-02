@@ -48,12 +48,19 @@ Option 2. A failure in the CI is reproduced on a laptop by the same make target.
   checkout keeps no credential.
 - **Time.** Each job has its limit (20 to 60 minutes) and the jobs run side by side, so a complete run fits in 60
   minutes, the limit of the longest jobs. A new run of a branch or a pull request cancels the one before.
-- **Caches.** Maven's repository, per job, keyed by the poms, kept also when the job fails, so that the next run does
-  not download it again; and the images `compose.yaml` pins, per job, keyed by `compose.yaml`, written by
+- **Caches.** Maven's repository, per job: every run that is not cancelled saves it under a key of its own (the poms'
+  fingerprint and the run), failed or not, and the next run restores the latest, so that a run that stops before its
+  dependencies are in place never leaves its incomplete repository in the place of a complete one; GitHub evicts the
+  older ones as they go unused. And the images `compose.yaml` pins, per job, keyed by `compose.yaml`, written by
   `make ci-images-save` and loaded by `make ci-images-load`. The images this project builds are built again by every
-  run. Keeping a cache is never a check: one that cannot be kept does not fail the job. Maven's public repository
-  refuses a busy address for a while (429): Maven tries every dependency again on its own, and the images' build tries
-  again the wrapper's download of Maven itself, which does not.
+  run. Keeping a cache is never a check: one that cannot be kept does not fail the job.
+- **Maven itself.** Maven's public repository refuses the runners' shared addresses for minutes at a time (429, and
+  once a 404 for a file it serves), and the Maven wrapper does not try again, while Maven does for every dependency.
+  In the CI the wrapper downloads Maven from a public mirror of that repository (`MVNW_REPOURL`, a setting of the
+  wrapper's own, which `compose.yaml` passes to the images' build and to the tests' containers), and checks the
+  download against the checksum `maven-wrapper.properties` pins, so the file is the same. On a laptop it downloads from
+  Maven's public repository; the images' build tries that download again with growing waits. The dependencies come
+  from Maven's public repository everywhere.
 - **Reports.** When a job fails, it keeps its reports for five days: the tests' reports, the stack's logs and marks, the
   contracts' reports, and the browser's traces.
 - **Apart from the CI.** GitHub's code analysis (CodeQL) of the Java and the TypeScript, without building them, on main,
@@ -75,6 +82,8 @@ Option 2. A failure in the CI is reproduced on a laptop by the same make target.
 - Images are pulled again only when `compose.yaml` changes or a cache is evicted; the images this project builds, and
   the dependencies inside them, are built on every run.
 - The check against the ISO 20022 schemas can fail for reasons outside the repository without blocking main.
+- The CI depends on a public mirror for Maven's own download. If the mirror goes away, `MVNW_REPOURL` changes in the
+  workflow, or goes, and the wrapper downloads from Maven's public repository again.
 - The images are pinned in anchors of `compose.yaml`, and the Dockerfiles receive them as arguments, with no tag in
   their `FROM` lines. Dependabot is pointed at `compose.yaml`; an image it does not propose is updated by hand when
   `make audit` reports it or a new version is wanted.

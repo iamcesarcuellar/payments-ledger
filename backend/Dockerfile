@@ -7,10 +7,12 @@ ARG JRE_IMAGE
 FROM ${JDK_IMAGE} AS build
 LABEL com.iamcesarcuellar.ledger.stage="build"
 WORKDIR /workspace
+# Where the wrapper downloads Maven from: Maven's public repository when empty, or the mirror of it that compose passes
+# (the CI's, ADR 150). Either way the wrapper checks the download against the checksum its properties pin.
+ARG MVNW_REPOURL
 
-# Layer 1: the Maven wrapper and the Maven distribution it downloads. The download is tried again with growing waits:
-# Maven's public repository refuses a busy address for a while (429), as the CI's sometimes are, and the wrapper does
-# not try again on its own, while Maven does for every dependency.
+# Layer 1: the Maven wrapper and the Maven distribution it downloads, tried again with growing waits, since the wrapper
+# does not try again on its own (Maven does, for every dependency).
 COPY mvnw ./
 COPY .mvn/ .mvn/
 RUN for wait in 10 30 90; do ./mvnw --version --batch-mode && exit 0; sleep "$wait"; done; ./mvnw --version --batch-mode

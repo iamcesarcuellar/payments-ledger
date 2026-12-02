@@ -1,10 +1,15 @@
 # The CI (ADR 150): every job runs a make target of the repository, in containers, as it runs on a laptop. Only GitHub's
 # own actions are used, each pinned by its full commit; they check the code out, keep the caches and keep the reports. No
 # secret is used, and no job has more than read access to the repository. A new run of a branch cancels the one before.
-# The caches, outside the checkout: Maven's repository (LEDGER_MAVEN_CACHE, mounted by the tests' containers), kept also
-# when a job fails so that the next run does not download it again; and the images compose.yaml pins (IMAGES_CACHE,
+# The caches, outside the checkout: Maven's repository (LEDGER_MAVEN_CACHE, mounted by the tests' containers), saved by
+# every run that is not cancelled under a key of its own and restored from the latest, so that a run that stops early
+# never leaves its incomplete repository in the place of a complete one; and the images compose.yaml pins (IMAGES_CACHE,
 # written and loaded by make ci-images-save and make ci-images-load). Keeping a cache is never a check: a cache that
 # cannot be kept does not fail the job.
+# Maven itself is downloaded by the wrapper from a public mirror of Maven's repository (MVNW_REPOURL, which compose
+# passes to the images' build and to the tests' containers): Maven's repository refuses the runners' shared addresses
+# for minutes at a time, and the wrapper does not try again. The wrapper checks the download against the checksum its
+# properties pin, so the file is the same.
 name: CI
 
 on:
@@ -21,6 +26,7 @@ concurrency:
 
 env:
   NO_COLOR: "1"
+  MVNW_REPOURL: https://maven-central.storage-download.googleapis.com/maven2
 
 jobs:
   lint:
@@ -37,8 +43,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/maven
-          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}
-          restore-keys: maven-${{ github.job }}-
+          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-${{ github.run_id }}
+          restore-keys: |
+            maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-
+            maven-${{ github.job }}-
       - id: images
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -53,7 +61,7 @@ jobs:
         run: make lint
         env:
           LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
-      - if: always() && steps.maven.outputs.cache-hit != 'true'
+      - if: ${{ !cancelled() }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -84,8 +92,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/maven
-          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}
-          restore-keys: maven-${{ github.job }}-
+          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-${{ github.run_id }}
+          restore-keys: |
+            maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-
+            maven-${{ github.job }}-
       - id: images
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -101,7 +111,7 @@ jobs:
         run: make coverage
         env:
           LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
-      - if: always() && steps.maven.outputs.cache-hit != 'true'
+      - if: ${{ !cancelled() }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -142,8 +152,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/maven
-          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}
-          restore-keys: maven-${{ github.job }}-
+          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-${{ github.run_id }}
+          restore-keys: |
+            maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-
+            maven-${{ github.job }}-
       - id: images
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -158,7 +170,7 @@ jobs:
         run: make test-stack
         env:
           LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
-      - if: always() && steps.maven.outputs.cache-hit != 'true'
+      - if: ${{ !cancelled() }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -201,8 +213,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/maven
-          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}
-          restore-keys: maven-${{ github.job }}-
+          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-${{ github.run_id }}
+          restore-keys: |
+            maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-
+            maven-${{ github.job }}-
       - id: images
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -218,7 +232,7 @@ jobs:
         run: make test-contracts CONTRACTS_BASE=origin/main
         env:
           LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
-      - if: always() && steps.maven.outputs.cache-hit != 'true'
+      - if: ${{ !cancelled() }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -302,8 +316,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/maven
-          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}
-          restore-keys: maven-${{ github.job }}-
+          key: maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-${{ github.run_id }}
+          restore-keys: |
+            maven-${{ github.job }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-
+            maven-${{ github.job }}-
       - id: images
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -319,7 +335,7 @@ jobs:
         run: make audit
         env:
           LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
-      - if: always() && steps.maven.outputs.cache-hit != 'true'
+      - if: ${{ !cancelled() }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
