@@ -71,8 +71,12 @@ Option 2. A failure in the CI is reproduced on a laptop by the same make target.
   (`iso20022.yml`), which main does not require because it depends on a third party's site that today refuses
   automated downloads (ADR 145): run on a schedule, it would fail every time and ask that site for nothing.
 - **Dependabot.** Its security updates are on; its version updates come weekly, grouped by ecosystem, with at most two
-  open requests each (`.github/dependabot.yml`). Its pull requests are read, never merged: each update is applied by hand
-  on a branch, with the package manager of its ecosystem, and goes through the CI like any other change.
+  open requests each (`.github/dependabot.yml`), for Maven, the panel's packages and GitHub's actions. Its pull requests
+  are read, never merged: each update is applied by hand on a branch, with the package manager of its ecosystem, and
+  goes through the CI like any other change; an update that cannot be applied is kept out of its proposals by a rule of
+  `dependabot.yml` that says why. TypeScript stays below 6.1 while typescript-eslint, which the panel's linter uses for
+  its rules with types, supports nothing newer. The images are not in its configuration: it reads the ones
+  `compose.yaml` pins but cannot write the anchors that hold them, and every run it made over them failed.
 - **The way to main.** A branch, the CI green on it, and main moved by fast-forward to its last commit. The rules of main
   require signed commits and a linear history, refuse a force push and a deletion, and require the CI's jobs. No pull
   request is merged or closed by hand, and no job of the CI is run again: a failure is read in its log, fixed, and a new
@@ -90,5 +94,5 @@ Option 2. A failure in the CI is reproduced on a laptop by the same make target.
   `.mvn/central-mirror.xml` change, or `MVNW_REPOURL` and `MAVEN_ARGS` leave the workflow, and the CI reads Maven's
   public repository again.
 - The images are pinned in anchors of `compose.yaml`, and the Dockerfiles receive them as arguments, with no tag in
-  their `FROM` lines. Dependabot is pointed at `compose.yaml`; an image it does not propose is updated by hand when
-  `make audit` reports it or a new version is wanted.
+  their `FROM` lines. Dependabot does not watch them: an image is updated by hand when `make audit` reports it or a new
+  version is wanted.

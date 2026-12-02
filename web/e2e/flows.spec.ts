@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { confirm, mobileNumber, open, personPage, signIn, unique } from './helpers'
+import { accountNumber, confirm, mobileNumber, open, personPage, signIn, unique } from './helpers'
 
 /** How many payments the dashboard says were received today, in its activity table. */
 async function paymentsReceivedToday(page: Page): Promise<number> {
@@ -86,7 +86,7 @@ test('a wallet receives a payment through the simulator, is refunded, and pays o
   await page.goto(wallet)
   await page.locator('#destinationBank').selectOption('9001')
   await page.locator('#destinationType').selectOption('savings')
-  await page.locator('#destinationNumber').fill(`40${String(Math.floor(Math.random() * 100_000)).padStart(5, '0')}201`)
+  await page.locator('#destinationNumber').fill(accountNumber())
   await page.getByRole('button', { name: 'Add the account' }).click()
   await page.locator('#payoutAmount').fill('100000')
   await page.getByRole('button', { name: 'Request the payout' }).click()

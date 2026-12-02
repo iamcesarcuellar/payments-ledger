@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto'
 import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
 /** The demo's people: one per role, all with the demo's password (make demo, docs/testing.md). */
@@ -66,9 +67,17 @@ export async function open(page: Page, path: string, heading: string | RegExp): 
   await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
 }
 
-/** A value that no other run of the tests uses: what a test types is told apart from everything else. */
+/**
+ * A value that no other run of the tests uses: what a test types is told apart from everything else. Drawn from a strong
+ * random source, as every identifier the tests make up is.
+ */
 export function unique(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.floor(Math.random() * 1_000_000).toString(36)}`
+  return `${prefix}-${Date.now().toString(36)}-${randomInt(1_000_000).toString(36)}`
+}
+
+/** An account number of ten digits that the simulated bank pays (it ends in none of 0001, 0004, 0006 or 0090). */
+export function accountNumber(): string {
+  return `40${String(randomInt(100_000)).padStart(5, '0')}201`
 }
 
 /** Ten digits that start with 3, as a mobile key is, drawn at random. */

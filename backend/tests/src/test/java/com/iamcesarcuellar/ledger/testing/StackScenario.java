@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.testing;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailSignatures;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -22,7 +23,15 @@ public final class StackScenario {
 
     public static final Duration WAIT = Duration.ofSeconds(90);
 
+    /** The source of the synthetic identifiers that must differ from run to run: a strong one, as for any identifier. */
+    private static final SecureRandom IDENTIFIERS = new SecureRandom();
+
     private StackScenario() {}
+
+    /** An account number of ten digits that the simulated bank pays (it ends in none of 0001, 0004, 0006 or 0090). */
+    public static String accountNumber() {
+        return "40" + String.format("%05d", IDENTIFIERS.nextInt(100_000)) + "201";
+    }
 
     /** A new mobile key of the wallet, registered at the simulated rail and active; answers its value. */
     public static String mobileKey(Api api, TestOrg.Wallet wallet) {
@@ -172,16 +181,7 @@ public final class StackScenario {
     public static UUID payout(Api api, TestOrg.Wallet wallet, long amount) {
         UUID destination = api.post(
                         "/api/v1/wallets/" + wallet.id() + "/payout-destinations",
-                        Map.of(
-                                "bankCode",
-                                "9001",
-                                "accountType",
-                                "savings",
-                                "accountNumber",
-                                "40"
-                                        + String.format(
-                                                "%05d",
-                                                ThreadLocalRandom.current().nextInt(100_000)) + "201"),
+                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", accountNumber()),
                         Keys.fresh())
                 .expect(201)
                 .id();

@@ -1,6 +1,8 @@
 # Version updates (ADR 150): weekly, grouped by ecosystem, at most two open requests each. Their pull requests are read,
 # never merged: each update is applied by hand on a branch, with the package manager of its ecosystem, and goes through
 # the CI like any other change. Security updates are switched on in the repository's settings.
+# The base images and the checks' tools are not here: compose.yaml pins them in anchors, which Dependabot reads but
+# cannot write, so they are updated by hand, when make audit reports one or a new version is wanted.
 version: 2
 updates:
   - package-ecosystem: maven
@@ -26,19 +28,12 @@ updates:
     groups:
       panel:
         patterns: ["*"]
-
-  # The base images and the checks' tools are pinned in compose.yaml only; the Dockerfiles receive them as arguments.
-  - package-ecosystem: docker-compose
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-      time: "06:00"
-      timezone: America/Bogota
-    open-pull-requests-limit: 2
-    groups:
-      images:
-        patterns: ["*"]
+    ignore:
+      # The panel's linter reads the types through typescript-eslint, which supports TypeScript below 6.1 only (8.74.0,
+      # its latest, says so); TypeScript 7 is a native compiler whose package offers no programmatic API yet. This rule
+      # goes once a release of typescript-eslint supports a newer TypeScript.
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
 
   - package-ecosystem: github-actions
     directory: /

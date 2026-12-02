@@ -17,7 +17,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -72,7 +71,13 @@ class FlowsTest {
         StackScenario.deposit(participant, 50_000_000);
         UUID destination = api.post(
                         "/api/v1/wallets/" + merchant.id() + "/payout-destinations",
-                        Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", accountNumber()),
+                        Map.of(
+                                "bankCode",
+                                "9001",
+                                "accountType",
+                                "savings",
+                                "accountNumber",
+                                StackScenario.accountNumber()),
                         Keys.fresh())
                 .expect(201)
                 .id();
@@ -338,11 +343,6 @@ class FlowsTest {
                         Map.of("type", "nit", "number", "999000222-3"))
                 .expect(200);
         return merchant;
-    }
-
-    /** An account number of ten digits that the simulated bank pays (it ends in none of 0001, 0004, 0006 or 0090). */
-    static String accountNumber() {
-        return "40" + String.format("%05d", ThreadLocalRandom.current().nextInt(100_000)) + "201";
     }
 
     static String payoutStatus(Api api, UUID payout) {
