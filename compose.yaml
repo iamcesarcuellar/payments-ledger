@@ -121,8 +121,10 @@ services:
         JDK_IMAGE: *java-jdk-image
         JRE_IMAGE: *java-jre-image
         SERVICE: ledger-api
-        # Where the wrapper downloads Maven from, when not from Maven's public repository (the CI's mirror, ADR 150).
+        # Where the wrapper downloads Maven from, and Maven the dependencies, when not from Maven's public repository
+        # (the CI's mirror, ADR 150).
         MVNW_REPOURL: ${MVNW_REPOURL:-}
+        MAVEN_ARGS: ${MAVEN_ARGS:-}
     restart: "no"
     mem_limit: 768m
     memswap_limit: 768m
@@ -151,6 +153,7 @@ services:
         JRE_IMAGE: *java-jre-image
         SERVICE: ledger-worker
         MVNW_REPOURL: ${MVNW_REPOURL:-}
+        MAVEN_ARGS: ${MAVEN_ARGS:-}
     restart: "no"
     # As much as the API: under the chaos of make test-stack, a worker with 512 MB was killed for its memory while the
     # invariants were evaluated over every organization, and the workers' JVMs need about what the API's do.
@@ -181,6 +184,7 @@ services:
         JRE_IMAGE: *java-jre-image
         SERVICE: rail-simulator
         MVNW_REPOURL: ${MVNW_REPOURL:-}
+        MAVEN_ARGS: ${MAVEN_ARGS:-}
     restart: "no"
     # Under the chaos of make test-stack, 384 MB left its heap no room to grow (60 % of the limit is heap, and a JVM needs
     # room beside it), so it has as much as a worker.
@@ -298,8 +302,10 @@ services:
       HOME: /maven
       TZ: UTC
       MAVEN_OPTS: -Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
-      # Where the wrapper downloads Maven from, when not from Maven's public repository (the CI's mirror, ADR 150).
+      # Where the wrapper downloads Maven from, and Maven the dependencies, when not from Maven's public repository (the
+      # CI's mirror, ADR 150).
       MVNW_REPOURL: ${MVNW_REPOURL:-}
+      MAVEN_ARGS: ${MAVEN_ARGS:-}
       LEDGER_TEST_DATABASE_URL: jdbc:postgresql://test-database:5432/ledger_test
       LEDGER_TEST_DATABASE_USER: ledger
       LEDGER_TEST_DATABASE_PASSWORD: ledger-test-only
@@ -547,6 +553,7 @@ services:
       TZ: UTC
       MAVEN_OPTS: -Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
       MVNW_REPOURL: ${MVNW_REPOURL:-}
+      MAVEN_ARGS: ${MAVEN_ARGS:-}
       # The stack's own credentials, which its tests use to read its database and to sign as its participants.
       LEDGER_DB_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger-local-only}
       LEDGER_RAIL_SIGNING_SECRET: ${LEDGER_RAIL_SIGNING_SECRET:-rail-signing-local-only}

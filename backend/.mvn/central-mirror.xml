@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Maven's settings for reading Maven's public repository through a public mirror of it. The CI names this file in
+  MAVEN_ARGS (ADR 150), since Maven's public repository refuses the runners' shared addresses for minutes at a time; a
+  laptop reads Maven's public repository itself and does not use this file.
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+    <mirrors>
+        <mirror>
+            <id>central-mirror</id>
+            <name>A public mirror of Maven's public repository</name>
+            <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+            <mirrorOf>central</mirrorOf>
+        </mirror>
+    </mirrors>
+</settings>

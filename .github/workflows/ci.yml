@@ -6,10 +6,10 @@
 # never leaves its incomplete repository in the place of a complete one; and the images compose.yaml pins (IMAGES_CACHE,
 # written and loaded by make ci-images-save and make ci-images-load). Keeping a cache is never a check: a cache that
 # cannot be kept does not fail the job.
-# Maven itself is downloaded by the wrapper from a public mirror of Maven's repository (MVNW_REPOURL, which compose
-# passes to the images' build and to the tests' containers): Maven's repository refuses the runners' shared addresses
-# for minutes at a time, and the wrapper does not try again. The wrapper checks the download against the checksum its
-# properties pin, so the file is the same.
+# Maven, and every dependency, come from a public mirror of Maven's repository, which refuses the runners' shared
+# addresses for minutes at a time: the wrapper downloads Maven from it (MVNW_REPOURL) and checks the download against the
+# checksum its properties pin, and Maven reads the dependencies through it (MAVEN_ARGS, naming the settings of that mirror
+# at their place in the containers). Compose passes both to the images' build and to the tests' containers.
 name: CI
 
 on:
@@ -27,6 +27,7 @@ concurrency:
 env:
   NO_COLOR: "1"
   MVNW_REPOURL: https://maven-central.storage-download.googleapis.com/maven2
+  MAVEN_ARGS: --settings /workspace/.mvn/central-mirror.xml
 
 jobs:
   lint:

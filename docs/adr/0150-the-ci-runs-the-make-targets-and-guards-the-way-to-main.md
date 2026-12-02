@@ -51,16 +51,19 @@ Option 2. A failure in the CI is reproduced on a laptop by the same make target.
 - **Caches.** Maven's repository, per job: every run that is not cancelled saves it under a key of its own (the poms'
   fingerprint and the run), failed or not, and the next run restores the latest, so that a run that stops before its
   dependencies are in place never leaves its incomplete repository in the place of a complete one; GitHub evicts the
-  older ones as they go unused. And the images `compose.yaml` pins, per job, keyed by `compose.yaml`, written by
+  older ones as they go unused. A run of main does not see the caches of the branches, so the first run of main starts
+  with none. And the images `compose.yaml` pins, per job, keyed by `compose.yaml`, written by
   `make ci-images-save` and loaded by `make ci-images-load`. The images this project builds are built again by every
   run. Keeping a cache is never a check: one that cannot be kept does not fail the job.
-- **Maven itself.** Maven's public repository refuses the runners' shared addresses for minutes at a time (429, and
-  once a 404 for a file it serves), and the Maven wrapper does not try again, while Maven does for every dependency.
-  In the CI the wrapper downloads Maven from a public mirror of that repository (`MVNW_REPOURL`, a setting of the
-  wrapper's own, which `compose.yaml` passes to the images' build and to the tests' containers), and checks the
-  download against the checksum `maven-wrapper.properties` pins, so the file is the same. On a laptop it downloads from
-  Maven's public repository; the images' build tries that download again with growing waits. The dependencies come
-  from Maven's public repository everywhere.
+- **Maven and the dependencies.** Maven's public repository refuses the runners' shared addresses for minutes at a
+  time: it answered 429, and at times a 404 for a file it serves, to the wrapper's download of Maven and, in the first
+  run of main, which had no cache, to the first pom Maven asked for, after Maven had tried again. In the CI both come
+  from a public mirror of that repository: the wrapper downloads Maven from it (`MVNW_REPOURL`, a setting of the
+  wrapper's own) and checks the download against the checksum `maven-wrapper.properties` pins, so the file is the same;
+  and Maven reads every dependency and plugin through it (`MAVEN_ARGS`, Maven's own setting, naming the settings of
+  that mirror in `.mvn/central-mirror.xml`). `compose.yaml` passes both to the images' build and to the tests'
+  containers. On a laptop both are empty, and Maven and the dependencies come from Maven's public repository; the
+  images' build tries the wrapper's download again with growing waits.
 - **Reports.** When a job fails, it keeps its reports for five days: the tests' reports, the stack's logs and marks, the
   contracts' reports, and the browser's traces.
 - **Apart from the CI.** GitHub's code analysis (CodeQL) of the Java and the TypeScript, without building them, on main,
@@ -82,8 +85,10 @@ Option 2. A failure in the CI is reproduced on a laptop by the same make target.
 - Images are pulled again only when `compose.yaml` changes or a cache is evicted; the images this project builds, and
   the dependencies inside them, are built on every run.
 - The check against the ISO 20022 schemas can fail for reasons outside the repository without blocking main.
-- The CI depends on a public mirror for Maven's own download. If the mirror goes away, `MVNW_REPOURL` changes in the
-  workflow, or goes, and the wrapper downloads from Maven's public repository again.
+- The CI depends on a public mirror for Maven and for every dependency, and gets what that mirror serves: a version
+  published a moment ago may reach it later. If the mirror goes away, `MVNW_REPOURL` and the mirror's address in
+  `.mvn/central-mirror.xml` change, or `MVNW_REPOURL` and `MAVEN_ARGS` leave the workflow, and the CI reads Maven's
+  public repository again.
 - The images are pinned in anchors of `compose.yaml`, and the Dockerfiles receive them as arguments, with no tag in
   their `FROM` lines. Dependabot is pointed at `compose.yaml`; an image it does not propose is updated by hand when
   `make audit` reports it or a new version is wanted.

@@ -7,9 +7,12 @@ ARG JRE_IMAGE
 FROM ${JDK_IMAGE} AS build
 LABEL com.iamcesarcuellar.ledger.stage="build"
 WORKDIR /workspace
-# Where the wrapper downloads Maven from: Maven's public repository when empty, or the mirror of it that compose passes
-# (the CI's, ADR 150). Either way the wrapper checks the download against the checksum its properties pin.
+# Where the wrapper downloads Maven from, and Maven the dependencies: Maven's public repository when empty, or the
+# public mirror of it that compose passes (the CI's, ADR 150): MVNW_REPOURL for the wrapper, and MAVEN_ARGS naming the
+# settings of that mirror (.mvn/central-mirror.xml) for Maven. The wrapper checks its download against the checksum its
+# properties pin.
 ARG MVNW_REPOURL
+ARG MAVEN_ARGS
 
 # Layer 1: the Maven wrapper and the Maven distribution it downloads, tried again with growing waits, since the wrapper
 # does not try again on its own (Maven does, for every dependency).
