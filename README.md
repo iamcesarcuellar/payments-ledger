@@ -22,6 +22,29 @@ You need Docker with Compose and `make`. `make demo` builds and starts the stack
 
 `make test` runs every test of the backend against a test database of its own, created empty for the run and removed at its end, on a network the development stack does not share; the development data is never touched. `make test-unit`, `make test-guarantees`, `make test-properties`, `make test-concurrency` and `make test-edge-cases` run one set each, and `make test-soak` runs every set with more cases and rounds. Each run ends with its summary: the seed (`SEED=<number>` repeats it), the tests by set, the cases each property generated and the threads, operations and rounds of each concurrency scenario. Property tests explore randomly generated cases and are not exhaustive; concurrency tests show that the defect did not appear in the runs made, not that it is impossible; guarantee tests show that the database refuses every violation that was tried. How they work is in [docs/testing.md](docs/testing.md), and every rule the database keeps is in [docs/guarantees.md](docs/guarantees.md).
 
+### Coverage
+
+`make coverage` runs every set of `make test` with JaCoCo's agent in the one JVM where they run, then the panel's unit tests with Vitest's coverage, and writes the table below. Only the money core (ledger, payments, payouts, pricing and reconciliation) has thresholds, of lines and of branches, in [deploy/test/coverage-thresholds.txt](deploy/test/coverage-thresholds.txt), and `make coverage` fails when one of its modules measures below its own. The tests of the full stack and the panel's tests in a browser run the services in containers of their own and are not measured; the panel's row counts its unit tests only.
+
+<!-- coverage:start -->
+| Part | Lines | Branches | Threshold (lines / branches) |
+| --- | ---: | ---: | --- |
+| ledger (money core) | 93.6 % | 76.3 % | 90 % / 75 % |
+| payments (money core) | 91.4 % | 72.8 % | 90 % / 70 % |
+| payouts (money core) | 91.6 % | 71.6 % | 90 % / 70 % |
+| pricing (money core) | 99.3 % | 92.0 % | 95 % / 90 % |
+| reconciliation (money core) | 92.6 % | 72.9 % | 90 % / 70 % |
+| accounts | 95.7 % | 88.4 % | none |
+| common | 88.0 % | 68.4 % | none |
+| identity | 94.1 % | 78.7 % | none |
+| ledger-api | 77.3 % | 63.2 % | none |
+| ledger-worker | 9.0 % | 6.7 % | none |
+| rail-simulator | 14.1 % | 10.2 % | none |
+| webhooks | 92.4 % | 69.4 % | none |
+| backend, every module | 75.9 % | 59.8 % | none |
+| panel, its unit tests | 3.7 % | 2.5 % | none |
+<!-- coverage:end -->
+
 ## A walk through the panel
 
 The menu has its groups in this order, and each entry shows only to whoever may see it.

@@ -653,11 +653,11 @@ class ChartAndEntryAnswersTest {
                 + "{'accountId':'%s','side':'credit','amount':%s,'currency':'COP'}]}";
         Footprint before = Footprint.of(organization.id);
         for (String amount : List.of("1500.5", "1500.0", "1.5E3")) {
-            refusal(record(api, json(template, bank, amount, capital, amount)), 400, "malformed-request");
+            refusal(record(api, json(template.formatted(bank, amount, capital, amount))), 400, "malformed-request");
         }
         assertThat(Footprint.of(organization.id)).as("nothing was written").isEqualTo(before);
-        Api.Reply whole =
-                record(api, json(template, bank, "1500", capital, "1500")).expect(201);
+        Api.Reply whole = record(api, json(template.formatted(bank, "1500", capital, "1500")))
+                .expect(201);
         assertThat(whole.number("/lines/0/amount"))
                 .as("the same entry with a whole number")
                 .isEqualTo(1_500);
@@ -901,11 +901,10 @@ class ChartAndEntryAnswersTest {
         Api api = organization.api();
         UUID bank = organization.account("payout_bank");
         UUID capital = organization.account("capital");
-        String compact = json(
-                "{'description':'Canonical form','lines':["
+        String compact = json(("{'description':'Canonical form','lines':["
                         + "{'accountId':'%s','side':'debit','amount':1500,'currency':'COP'},"
-                        + "{'accountId':'%s','side':'credit','amount':1500,'currency':'COP'}]}",
-                bank, capital);
+                        + "{'accountId':'%s','side':'credit','amount':1500,'currency':'COP'}]}")
+                .formatted(bank, capital));
         String spread = """
                 {
                   "lines" : [
@@ -915,11 +914,10 @@ class ChartAndEntryAnswersTest {
                   "description" : "Canonical form"
                 }
                 """.formatted(bank, capital);
-        String swapped = json(
-                "{'description':'Canonical form','lines':["
+        String swapped = json(("{'description':'Canonical form','lines':["
                         + "{'accountId':'%s','side':'credit','amount':1500,'currency':'COP'},"
-                        + "{'accountId':'%s','side':'debit','amount':1500,'currency':'COP'}]}",
-                capital, bank);
+                        + "{'accountId':'%s','side':'debit','amount':1500,'currency':'COP'}]}")
+                .formatted(capital, bank));
         String key = Keys.fresh();
         Footprint before = Footprint.of(organization.id);
         Api.Reply first = api.post("/api/v1/entries", compact, key).expect(201);
@@ -1127,9 +1125,9 @@ class ChartAndEntryAnswersTest {
         return lines;
     }
 
-    /** JSON written with single quotes, for legibility, with its values in their places. */
-    private static String json(String singleQuoted, Object... values) {
-        return singleQuoted.formatted(values).replace('\'', '"');
+    /** JSON written with single quotes, for legibility. */
+    private static String json(String singleQuoted) {
+        return singleQuoted.replace('\'', '"');
     }
 
     /** Records an entry with a fresh key. */

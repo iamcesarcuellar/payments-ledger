@@ -302,7 +302,6 @@ class OutboxRelay implements SmartLifecycle {
                 headers);
     }
 
-    /** The producer span's context when there is one, so the consumer's span hangs from it; the event's own otherwise. */
     /**
      * Whether Kafka refused this one record for good: it is too large, or not a valid record. Errors that may pass
      * (retriable ones, timeouts) and errors of the whole topic or connection (authorization, an unknown topic) leave the
@@ -331,6 +330,7 @@ class OutboxRelay implements SmartLifecycle {
         }
     }
 
+    /** The producer span's context when there is one, so the consumer's span hangs from it; the event's own otherwise. */
     private String traceparent(Span span, Pending event) {
         Propagator propagation = propagator.getIfAvailable();
         if (span == null || propagation == null) {
@@ -372,14 +372,14 @@ class OutboxRelay implements SmartLifecycle {
                     .description("Events the relay published and Kafka confirmed, by topic")
                     .tag("topic", topic)
                     .register(meters)
-                    .increment(counts[0]);
+                    .increment((double) counts[0]);
             if (counts[1] > 0) {
                 Counter.builder("ledger.events.outbox.republished")
                         .description(
                                 "Events published again because an earlier attempt was not confirmed or its relay died")
                         .tag("topic", topic)
                         .register(meters)
-                        .increment(counts[1]);
+                        .increment((double) counts[1]);
             }
         });
     }

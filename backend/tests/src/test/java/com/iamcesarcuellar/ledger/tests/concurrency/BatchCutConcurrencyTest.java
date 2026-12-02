@@ -44,14 +44,14 @@ class BatchCutConcurrencyTest {
         for (int round = 1; round <= Concurrency.rounds(); round++) {
             List<UUID> requested =
                     Concurrency.round("the cutoff and the cut by hand at once", threads, operations, number -> {
-                        switch (number % 8) {
+                        return switch (number % 8) {
                             case 0 -> {
                                 Jobs.cutPayoutBatches();
-                                return null;
+                                yield null;
                             }
                             case 1 -> {
                                 Concurrency.noServerError(api.post("/api/v1/payouts/batches", null), "a cut by hand");
-                                return null;
+                                yield null;
                             }
                             default -> {
                                 Api.Reply payout = Concurrency.noServerError(
@@ -72,9 +72,9 @@ class BatchCutConcurrencyTest {
                                             api.post("/api/v1/payouts/" + payout.id() + "/cancel", null),
                                             "a cancellation");
                                 }
-                                return payout.id();
+                                yield payout.id();
                             }
-                        }
+                        };
                     });
             api.post("/api/v1/payouts/batches", null);
             assertThat(jdbc.sql("""

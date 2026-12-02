@@ -95,7 +95,9 @@ class RelaysConcurrencyTest {
             }
             if (fate < 12) {
                 CompletableFuture<RecordMetadata> confirmed = new CompletableFuture<>();
-                later.schedule(() -> confirmed.complete(metadata), 1 + random.nextInt(20), TimeUnit.MILLISECONDS);
+                // The confirmation is what the relay waits for; the scheduling's own future is not.
+                var _ = later.schedule(
+                        () -> confirmed.complete(metadata), 1 + random.nextInt(20), TimeUnit.MILLISECONDS);
                 return confirmed;
             }
             return CompletableFuture.completedFuture(metadata);

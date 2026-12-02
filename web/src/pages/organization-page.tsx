@@ -16,6 +16,7 @@ import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { queryKeys, useMe, useMembers } from '@/lib/queries'
 import { ROLES, type Member, type Organization, type Role } from '@/lib/types'
@@ -202,7 +203,7 @@ function MembersCard({ organization }: { organization: Organization }) {
                               variant="danger"
                               size="sm"
                               disabled={remove.isPending}
-                              onClick={async () => {
+                              onClick={handler(async () => {
                                 if (
                                   await confirm(
                                     t('organization.removeConfirm', {
@@ -213,7 +214,7 @@ function MembersCard({ organization }: { organization: Organization }) {
                                 ) {
                                   remove.mutate(member.userId)
                                 }
-                              }}
+                              })}
                             >
                               {t('organization.remove')}
                             </Button>

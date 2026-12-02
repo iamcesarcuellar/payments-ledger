@@ -23,6 +23,7 @@ import { Textarea } from '@/components/ui/input'
 import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { formatDate, formatDateTime } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { queryKeys, useDifference, useMe, useMembers, useAdjustment } from '@/lib/queries'
 import { differenceState, differenceTone, fileName, railDay } from '@/lib/reconciliation'
@@ -472,11 +473,11 @@ function Actions({
             <>
               <Button
                 disabled={act.isPending}
-                onClick={async () => {
+                onClick={handler(async () => {
                   if (await confirm(t('reconciliation.actions.approveConfirm'))) {
                     act.mutate('approve')
                   }
-                }}
+                })}
               >
                 {t('reconciliation.actions.approve')}
               </Button>

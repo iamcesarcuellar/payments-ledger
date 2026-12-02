@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input'
 import { menuContentClass, menuItemClass } from '@/components/ui/menu'
 import { accountName, buildTree, WALLET_GROUP_PURPOSES, type AccountNode } from '@/lib/accounts'
 import { api } from '@/lib/api'
+import { handler } from '@/lib/handler'
 import { problemMessage } from '@/lib/problems'
 import { queryKeys, useAccounts } from '@/lib/queries'
 import type { Account, Organization } from '@/lib/types'
@@ -345,11 +346,11 @@ function AccountRow({
                   {account.status === 'active' ? (
                     <DropdownMenu.Item
                       className={menuItemClass}
-                      onSelect={async () => {
+                      onSelect={handler(async () => {
                         if (await confirm(t('accounts.closeConfirm', { code: account.code, name: shownName }))) {
                           close.mutate()
                         }
-                      }}
+                      })}
                     >
                       {t('accounts.close')}
                     </DropdownMenu.Item>

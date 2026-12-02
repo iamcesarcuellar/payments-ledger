@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -131,7 +132,7 @@ class SimulatorTest {
                                 false)),
                         "application/json"));
         String endToEnd = "E2E"
-                + UUID.randomUUID().toString().replace("-", "").substring(0, 24).toUpperCase();
+                + UUID.randomUUID().toString().replace("-", "").substring(0, 24).toUpperCase(Locale.ROOT);
         Map<String, Object> order = new HashMap<>(Map.of(
                 "key",
                 Map.of("type", "mobile", "value", key),
@@ -340,16 +341,21 @@ class SimulatorTest {
         List<String> sent = new ArrayList<>();
         try (ExecutorService pool = Executors.newFixedThreadPool(6)) {
             List<Future<String>> orders = new ArrayList<>();
+            List<Future<?>> closes = new ArrayList<>();
             for (int index = 0; index < transfers; index++) {
-                long amount = 100_000 + index;
+                long amount = 100_000L + index;
                 orders.add(pool.submit(
                         () -> StackScenario.send(key, amount).path("id").asString()));
                 if (index % 5 == 2) {
-                    pool.submit(StackScenario::closeRailDay);
+                    closes.add(pool.submit(StackScenario::closeRailDay));
                 }
             }
             for (Future<String> order : orders) {
                 sent.add(order.get());
+            }
+            // A close that failed fails the test, rather than being lost with its future.
+            for (Future<?> close : closes) {
+                close.get();
             }
         }
         sent.forEach(StackScenario::transferEnded);

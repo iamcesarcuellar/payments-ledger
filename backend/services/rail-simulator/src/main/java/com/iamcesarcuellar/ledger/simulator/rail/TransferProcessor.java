@@ -70,7 +70,9 @@ public class TransferProcessor {
     /** Processes the transfer in the background, in the trace of the request that started it. */
     public void start(UUID transferId, AppliedFaults faults) {
         Observation parent = observations.getCurrentObservation();
-        threads.submit(() -> Observation.createNotStarted("rail.transfer.process", observations)
+        // Executed, not submitted: what the processing fails with reaches the thread's handler instead of a future no
+        // one reads.
+        threads.execute(() -> Observation.createNotStarted("rail.transfer.process", observations)
                 .contextualName("process transfer")
                 .parentObservation(parent)
                 .observe(() -> {

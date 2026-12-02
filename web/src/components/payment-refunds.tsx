@@ -14,6 +14,7 @@ import { Input, Select } from '@/components/ui/input'
 import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { formatMoney, minorUnitsOf, parseAmount, toJsonAmount } from '@/lib/money'
 import { queryKeys, useCurrencies, useMembers, usePaymentRefunds, useTokens } from '@/lib/queries'
@@ -194,7 +195,7 @@ export function RefundForm({
         <div className="flex gap-3">
           <Button
             disabled={submit.isPending || amount === null || tooMuch}
-            onClick={async () => {
+            onClick={handler(async () => {
               if (
                 amount !== null &&
                 (await confirm(
@@ -205,7 +206,7 @@ export function RefundForm({
               ) {
                 submit.mutate()
               }
-            }}
+            })}
           >
             {submit.isPending ? t('refunds.submitting') : t('refunds.submit')}
           </Button>

@@ -5237,6 +5237,10 @@
     }
   },
   "info" : {
+    "contact" : {
+      "name" : "payments-ledger",
+      "url" : "https://github.com/iamcesarcuellar/payments-ledger"
+    },
     "description" : "Double-entry ledger and payments engine, with incoming payments over a simulated instant-payment rail, their refunds, and what merchants are charged on them: a fee, the VAT on the fee, withholdings and a release schedule; and payouts to bank accounts in batches that a simulated bank answers when it closes its business day. Every fact is published as an event, at least once (docs/events describes each type and which order holds); an account's movements are read from a projection built from those events, and webhooks deliver the events of payments, returns, refunds and payouts, signed, at least once and in no particular order. The ledger is sealed in lots, each seal chained to the one before, and its reports are a statement, a trial balance and a merchant's settlement. Errors follow RFC 9457. A request is authenticated by the panel's session cookie or by an API token of the organization in the Authorization header (Bearer scheme): a bearer credential with scopes of this product's own, not OAuth; each operation says the permission it asks for. Organization data is scoped by the Organization-Id header (an API token's own organization when it is left out). Amounts are JSON integers of each currency's minor unit; rates are JSON integers in thousandths of a percent (1200 is 1.2 %). Writes that record money movements require an Idempotency-Key header; other creations accept one. There is no rate limit yet. The guide is in docs/api.",
     "license" : {
       "name" : "MIT",
@@ -5278,7 +5282,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "account-controller" ],
+        "tags" : [ "Accounts" ],
         "x-permission" : "accounts.view"
       },
       "post" : {
@@ -5338,7 +5342,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "account-controller" ],
+        "tags" : [ "Accounts" ],
         "x-permission" : "accounts.manage"
       }
     },
@@ -5381,7 +5385,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "account-controller" ],
+        "tags" : [ "Accounts" ],
         "x-permission" : "accounts.view"
       },
       "patch" : {
@@ -5432,7 +5436,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "account-controller" ],
+        "tags" : [ "Accounts" ],
         "x-permission" : "accounts.manage"
       }
     },
@@ -5475,7 +5479,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "account-controller" ],
+        "tags" : [ "Accounts" ],
         "x-permission" : "accounts.manage"
       }
     },
@@ -5548,7 +5552,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "movement-controller" ],
+        "tags" : [ "Movements" ],
         "x-permission" : "entries.view"
       }
     },
@@ -5605,7 +5609,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "movement-controller" ],
+        "tags" : [ "Movements" ],
         "x-permission" : "entries.view"
       }
     },
@@ -5648,7 +5652,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "account-controller" ],
+        "tags" : [ "Accounts" ],
         "x-permission" : "accounts.manage"
       }
     },
@@ -5683,12 +5687,13 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "attention-controller" ],
+        "tags" : [ "Dashboard" ],
         "x-permission" : "dashboard.view"
       }
     },
     "/api/v1/auth/csrf" : {
       "get" : {
+        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie in the X-XSRF-TOKEN header.",
         "operationId" : "csrf",
         "parameters" : [ {
           "in" : "query",
@@ -5704,11 +5709,12 @@
           }
         },
         "security" : [ ],
-        "tags" : [ "auth-controller" ]
+        "tags" : [ "Session" ]
       }
     },
     "/api/v1/auth/login" : {
       "post" : {
+        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie in the X-XSRF-TOKEN header.",
         "operationId" : "login",
         "requestBody" : {
           "content" : {
@@ -5733,11 +5739,12 @@
           }
         },
         "security" : [ ],
-        "tags" : [ "auth-controller" ]
+        "tags" : [ "Session" ]
       }
     },
     "/api/v1/auth/logout" : {
       "post" : {
+        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie in the X-XSRF-TOKEN header.",
         "operationId" : "logout",
         "responses" : {
           "200" : {
@@ -5745,11 +5752,12 @@
           }
         },
         "security" : [ ],
-        "tags" : [ "auth-controller" ]
+        "tags" : [ "Session" ]
       }
     },
     "/api/v1/auth/register" : {
       "post" : {
+        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie in the X-XSRF-TOKEN header.",
         "operationId" : "register_1",
         "requestBody" : {
           "content" : {
@@ -5774,7 +5782,7 @@
           }
         },
         "security" : [ ],
-        "tags" : [ "auth-controller" ]
+        "tags" : [ "Session" ]
       }
     },
     "/api/v1/balance" : {
@@ -5808,7 +5816,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "balance-controller" ],
+        "tags" : [ "Balance" ],
         "x-permission" : "dashboard.view"
       }
     },
@@ -5843,7 +5851,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "currency-controller" ],
+        "tags" : [ "Accounts" ],
         "x-permission" : "accounts.view"
       }
     },
@@ -5955,7 +5963,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "entry-controller" ],
+        "tags" : [ "Entries" ],
         "x-permission" : "entries.view"
       },
       "post" : {
@@ -6015,7 +6023,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "entry-controller" ],
+        "tags" : [ "Entries" ],
         "x-permission" : "entries.record"
       }
     },
@@ -6060,7 +6068,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "entry-controller" ],
+        "tags" : [ "Entries" ],
         "x-permission" : "entries.view"
       }
     },
@@ -6103,7 +6111,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "entry-controller" ],
+        "tags" : [ "Entries" ],
         "x-permission" : "entries.view"
       }
     },
@@ -6172,7 +6180,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "entry-controller" ],
+        "tags" : [ "Entries" ],
         "x-permission" : "entries.record"
       }
     },
@@ -6207,7 +6215,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "health-controller" ],
+        "tags" : [ "Health" ],
         "x-permission" : "events.view"
       }
     },
@@ -6273,7 +6281,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "hold-controller" ],
+        "tags" : [ "Holds" ],
         "x-permission" : "holds.view"
       },
       "post" : {
@@ -6333,7 +6341,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "hold-controller" ],
+        "tags" : [ "Holds" ],
         "x-permission" : "holds.manage"
       }
     },
@@ -6376,7 +6384,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "hold-controller" ],
+        "tags" : [ "Holds" ],
         "x-permission" : "holds.view"
       }
     },
@@ -6446,7 +6454,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "hold-controller" ],
+        "tags" : [ "Holds" ],
         "x-permission" : "holds.manage"
       }
     },
@@ -6489,7 +6497,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "hold-controller" ],
+        "tags" : [ "Holds" ],
         "x-permission" : "holds.manage"
       }
     },
@@ -6524,7 +6532,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "invariant-controller" ],
+        "tags" : [ "Invariants" ],
         "x-permission" : "invariants.view"
       }
     },
@@ -6559,7 +6567,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "invariant-controller" ],
+        "tags" : [ "Invariants" ],
         "x-permission" : "invariants.evaluate"
       }
     },
@@ -6582,7 +6590,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "me-controller" ],
+        "tags" : [ "Session" ],
         "x-person-only" : true
       }
     },
@@ -6617,7 +6625,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "activity-controller" ],
+        "tags" : [ "Dashboard" ],
         "x-permission" : "dashboard.view"
       }
     },
@@ -6652,7 +6660,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "organization-controller" ],
+        "tags" : [ "Organization" ],
         "x-permission" : "organization.view"
       },
       "patch" : {
@@ -6695,7 +6703,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "organization-controller" ],
+        "tags" : [ "Organization" ],
         "x-permission" : "organization.rename"
       }
     },
@@ -6730,7 +6738,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "member-controller" ],
+        "tags" : [ "Members" ],
         "x-permission" : "members.view"
       },
       "post" : {
@@ -6788,7 +6796,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "member-controller" ],
+        "tags" : [ "Members" ],
         "x-also-permissions" : [ "ownership.manage" ],
         "x-permission" : "members.manage",
         "x-person-only" : true
@@ -6824,7 +6832,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "member-controller" ],
+        "tags" : [ "Members" ],
         "x-also-permissions" : [ "ownership.manage" ],
         "x-permission" : "members.manage",
         "x-person-only" : true
@@ -6875,7 +6883,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "member-controller" ],
+        "tags" : [ "Members" ],
         "x-also-permissions" : [ "ownership.manage" ],
         "x-permission" : "members.manage",
         "x-person-only" : true
@@ -6910,7 +6918,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "token-controller" ],
+        "tags" : [ "API tokens" ],
         "x-permission" : "tokens.view",
         "x-person-only" : true
       },
@@ -6969,7 +6977,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "token-controller" ],
+        "tags" : [ "API tokens" ],
         "x-permission" : "tokens.manage",
         "x-person-only" : true
       }
@@ -7003,7 +7011,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "token-controller" ],
+        "tags" : [ "API tokens" ],
         "x-permission" : "tokens.view",
         "x-person-only" : true
       }
@@ -7045,7 +7053,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "token-controller" ],
+        "tags" : [ "API tokens" ],
         "x-permission" : "tokens.view",
         "x-person-only" : true
       }
@@ -7087,7 +7095,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "token-controller" ],
+        "tags" : [ "API tokens" ],
         "x-permission" : "tokens.manage",
         "x-person-only" : true
       }
@@ -7111,7 +7119,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "organization-controller" ],
+        "tags" : [ "Organization" ],
         "x-person-only" : true
       },
       "post" : {
@@ -7160,7 +7168,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "organization-controller" ],
+        "tags" : [ "Organization" ],
         "x-person-only" : true
       }
     },
@@ -7240,7 +7248,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "payment-controller" ],
+        "tags" : [ "Payments" ],
         "x-permission" : "payments.view"
       }
     },
@@ -7283,7 +7291,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "payment-controller" ],
+        "tags" : [ "Payments" ],
         "x-permission" : "payments.view"
       }
     },
@@ -7326,7 +7334,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "payment-controller" ],
+        "tags" : [ "Payments" ],
         "x-permission" : "payments.view"
       },
       "post" : {
@@ -7394,7 +7402,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "payment-controller" ],
+        "tags" : [ "Payments" ],
         "x-permission" : "payments.refund"
       }
     },
@@ -7445,7 +7453,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "payment-controller" ],
+        "tags" : [ "Payments" ],
         "x-permission" : "payments.view"
       }
     },
@@ -7515,7 +7523,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "payment-controller" ],
+        "tags" : [ "Payments" ],
         "x-permission" : "payments.return"
       }
     },
@@ -7603,7 +7611,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "payout-controller" ],
+        "tags" : [ "Payouts" ],
         "x-permission" : "payouts.view"
       },
       "post" : {
@@ -7663,7 +7671,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "payout-controller" ],
+        "tags" : [ "Payouts" ],
         "x-permission" : "payouts.request"
       }
     },
@@ -7698,7 +7706,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "payout-controller" ],
+        "tags" : [ "Payouts" ],
         "x-permission" : "payouts.view"
       }
     },
@@ -7756,7 +7764,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "batch-controller" ],
+        "tags" : [ "Payouts" ],
         "x-permission" : "payouts.view"
       },
       "post" : {
@@ -7789,7 +7797,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "batch-controller" ],
+        "tags" : [ "Payouts" ],
         "x-permission" : "payout.batches.close"
       }
     },
@@ -7832,7 +7840,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "batch-controller" ],
+        "tags" : [ "Payouts" ],
         "x-permission" : "payouts.view"
       }
     },
@@ -7876,7 +7884,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "batch-controller" ],
+        "tags" : [ "Payouts" ],
         "x-permission" : "payout.batches.close"
       }
     },
@@ -7919,7 +7927,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "payout-controller" ],
+        "tags" : [ "Payouts" ],
         "x-permission" : "payouts.view"
       }
     },
@@ -7962,7 +7970,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "payout-controller" ],
+        "tags" : [ "Payouts" ],
         "x-permission" : "payouts.request"
       }
     },
@@ -7997,7 +8005,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "pricing-controller" ],
+        "tags" : [ "Pricing" ],
         "x-permission" : "pricing.view"
       }
     },
@@ -8059,7 +8067,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "pricing-controller" ],
+        "tags" : [ "Pricing" ],
         "x-permission" : "pricing.manage"
       }
     },
@@ -8121,7 +8129,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "pricing-controller" ],
+        "tags" : [ "Pricing" ],
         "x-permission" : "pricing.manage"
       }
     },
@@ -8183,7 +8191,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "pricing-controller" ],
+        "tags" : [ "Pricing" ],
         "x-permission" : "pricing.manage"
       }
     },
@@ -8245,7 +8253,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "pricing-controller" ],
+        "tags" : [ "Pricing" ],
         "x-permission" : "pricing.manage"
       }
     },
@@ -8307,7 +8315,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "pricing-controller" ],
+        "tags" : [ "Pricing" ],
         "x-permission" : "pricing.manage"
       }
     },
@@ -8377,7 +8385,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "pricing-controller" ],
+        "tags" : [ "Pricing" ],
         "x-permission" : "pricing.manage"
       }
     },
@@ -8420,7 +8428,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "reconciliation-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reconciliation.view"
       }
     },
@@ -8488,7 +8496,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "reconciliation-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reconciliation.approve",
         "x-person-only" : true
       }
@@ -8557,7 +8565,7 @@
         "security" : [ {
           "session" : [ ]
         } ],
-        "tags" : [ "reconciliation-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reconciliation.approve",
         "x-person-only" : true
       }
@@ -8627,7 +8635,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "reconciliation-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reconciliation.resolve"
       }
     },
@@ -8700,7 +8708,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "reconciliation-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reconciliation.view"
       }
     },
@@ -8743,7 +8751,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "reconciliation-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reconciliation.view"
       }
     },
@@ -8813,7 +8821,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "reconciliation-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reconciliation.resolve"
       }
     },
@@ -8848,7 +8856,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "reconciliation-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reconciliation.resolve"
       }
     },
@@ -8883,7 +8891,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "reconciliation-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reconciliation.view"
       }
     },
@@ -8941,7 +8949,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "reconciliation-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reconciliation.view"
       }
     },
@@ -8984,7 +8992,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "reconciliation-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reconciliation.view"
       }
     },
@@ -9028,7 +9036,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "reconciliation-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reconciliation.view"
       }
     },
@@ -9085,7 +9093,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "settlement-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reports.view"
       }
     },
@@ -9135,7 +9143,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "settlement-controller" ],
+        "tags" : [ "Reconciliation" ],
         "x-permission" : "reports.view"
       }
     },
@@ -9216,7 +9224,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "report-controller" ],
+        "tags" : [ "Reports" ],
         "x-permission" : "reports.view"
       }
     },
@@ -9274,7 +9282,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "report-controller" ],
+        "tags" : [ "Reports" ],
         "x-permission" : "reports.view"
       }
     },
@@ -9330,7 +9338,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "report-controller" ],
+        "tags" : [ "Reports" ],
         "x-permission" : "reports.view"
       }
     },
@@ -9379,7 +9387,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "report-controller" ],
+        "tags" : [ "Reports" ],
         "x-permission" : "reports.view"
       }
     },
@@ -9430,7 +9438,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "withholding-summary-controller" ],
+        "tags" : [ "Reports" ],
         "x-permission" : "pricing.view"
       }
     },
@@ -9482,7 +9490,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "seal-controller" ],
+        "tags" : [ "Seals" ],
         "x-permission" : "seals.view"
       },
       "post" : {
@@ -9515,7 +9523,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "seal-controller" ],
+        "tags" : [ "Seals" ],
         "x-permission" : "seals.manage"
       }
     },
@@ -9550,7 +9558,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "seal-controller" ],
+        "tags" : [ "Seals" ],
         "x-permission" : "seals.view"
       }
     },
@@ -9585,7 +9593,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "seal-controller" ],
+        "tags" : [ "Seals" ],
         "x-permission" : "seals.manage"
       }
     },
@@ -9628,7 +9636,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "seal-controller" ],
+        "tags" : [ "Seals" ],
         "x-permission" : "seals.view"
       }
     },
@@ -9707,7 +9715,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "wallet-controller" ],
+        "tags" : [ "Wallets" ],
         "x-permission" : "wallets.view"
       },
       "post" : {
@@ -9767,7 +9775,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "wallet-controller" ],
+        "tags" : [ "Wallets" ],
         "x-permission" : "wallets.manage"
       }
     },
@@ -9810,7 +9818,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "wallet-controller" ],
+        "tags" : [ "Wallets" ],
         "x-permission" : "wallets.view"
       }
     },
@@ -9853,7 +9861,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "wallet-controller" ],
+        "tags" : [ "Wallets" ],
         "x-permission" : "wallets.manage"
       }
     },
@@ -9906,7 +9914,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "wallet-controller" ],
+        "tags" : [ "Wallets" ],
         "x-permission" : "wallets.manage"
       }
     },
@@ -9949,7 +9957,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "wallet-key-controller" ],
+        "tags" : [ "Payment keys" ],
         "x-permission" : "keys.view"
       },
       "post" : {
@@ -10017,7 +10025,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "wallet-key-controller" ],
+        "tags" : [ "Payment keys" ],
         "x-permission" : "keys.manage"
       }
     },
@@ -10068,7 +10076,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "wallet-key-controller" ],
+        "tags" : [ "Payment keys" ],
         "x-permission" : "keys.manage"
       }
     },
@@ -10141,7 +10149,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "wallet-key-controller" ],
+        "tags" : [ "Payment keys" ],
         "x-permission" : "keys.manage"
       }
     },
@@ -10184,7 +10192,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "destination-controller" ],
+        "tags" : [ "Payouts" ],
         "x-permission" : "payouts.view"
       },
       "post" : {
@@ -10252,7 +10260,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "destination-controller" ],
+        "tags" : [ "Payouts" ],
         "x-permission" : "payouts.request"
       }
     },
@@ -10303,7 +10311,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "destination-controller" ],
+        "tags" : [ "Payouts" ],
         "x-permission" : "payouts.request"
       }
     },
@@ -10346,7 +10354,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "merchant-pricing-controller" ],
+        "tags" : [ "Pricing" ],
         "x-permission" : "pricing.view"
       }
     },
@@ -10416,7 +10424,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "merchant-pricing-controller" ],
+        "tags" : [ "Pricing" ],
         "x-permission" : "pricing.manage"
       }
     },
@@ -10486,7 +10494,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "merchant-pricing-controller" ],
+        "tags" : [ "Pricing" ],
         "x-permission" : "pricing.manage"
       }
     },
@@ -10529,7 +10537,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "wallet-controller" ],
+        "tags" : [ "Wallets" ],
         "x-permission" : "wallets.manage"
       }
     },
@@ -10564,7 +10572,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "webhook-controller" ],
+        "tags" : [ "Webhooks" ],
         "x-permission" : "webhooks.view"
       },
       "post" : {
@@ -10624,7 +10632,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "webhook-controller" ],
+        "tags" : [ "Webhooks" ],
         "x-permission" : "webhooks.manage"
       }
     },
@@ -10659,7 +10667,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "webhook-controller" ],
+        "tags" : [ "Webhooks" ],
         "x-permission" : "webhooks.view"
       }
     },
@@ -10702,7 +10710,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "webhook-controller" ],
+        "tags" : [ "Webhooks" ],
         "x-permission" : "webhooks.view"
       }
     },
@@ -10768,7 +10776,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "webhook-controller" ],
+        "tags" : [ "Webhooks" ],
         "x-permission" : "webhooks.view"
       }
     },
@@ -10819,7 +10827,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "webhook-controller" ],
+        "tags" : [ "Webhooks" ],
         "x-permission" : "webhooks.view"
       }
     },
@@ -10887,7 +10895,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "webhook-controller" ],
+        "tags" : [ "Webhooks" ],
         "x-permission" : "webhooks.manage"
       }
     },
@@ -10930,7 +10938,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "webhook-controller" ],
+        "tags" : [ "Webhooks" ],
         "x-permission" : "webhooks.manage"
       }
     },
@@ -10973,7 +10981,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "webhook-controller" ],
+        "tags" : [ "Webhooks" ],
         "x-permission" : "webhooks.manage"
       }
     },
@@ -11016,7 +11024,7 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "webhook-controller" ],
+        "tags" : [ "Webhooks" ],
         "x-permission" : "webhooks.manage"
       }
     },
@@ -11076,12 +11084,13 @@
         }, {
           "apiToken" : [ ]
         } ],
-        "tags" : [ "webhook-controller" ],
+        "tags" : [ "Webhooks" ],
         "x-permission" : "webhooks.manage"
       }
     },
     "/rail/v1/status-reports" : {
       "post" : {
+        "description" : "Called by the simulated instant-payment rail: its body is an ISO 20022 message, signed by one of its participants (ADR 42), and so is the answer.",
         "operationId" : "statusReport",
         "parameters" : [ {
           "description" : "The participant of the ledger the message is for: six digits.",
@@ -11136,11 +11145,12 @@
         "security" : [ {
           "railSignature" : [ ]
         } ],
-        "tags" : [ "rail-endpoints" ]
+        "tags" : [ "Rail" ]
       }
     },
     "/rail/v1/transfers" : {
       "post" : {
+        "description" : "Called by the simulated instant-payment rail: its body is an ISO 20022 message, signed by one of its participants (ADR 42), and so is the answer.",
         "operationId" : "transfer",
         "parameters" : [ {
           "description" : "The participant of the ledger the message is for: six digits.",
@@ -11195,12 +11205,79 @@
         "security" : [ {
           "railSignature" : [ ]
         } ],
-        "tags" : [ "rail-endpoints" ]
+        "tags" : [ "Rail" ]
       }
     }
   },
   "servers" : [ {
     "description" : "The address this document was read from",
     "url" : "/"
+  } ],
+  "tags" : [ {
+    "description" : "The organization's API tokens: created in person, shown once, revoked.",
+    "name" : "API tokens"
+  }, {
+    "description" : "The chart of accounts and the currencies it keeps.",
+    "name" : "Accounts"
+  }, {
+    "description" : "An account's balance: what it holds and what is available.",
+    "name" : "Balance"
+  }, {
+    "description" : "What asks for attention, and the activity of recent periods.",
+    "name" : "Dashboard"
+  }, {
+    "description" : "Journal entries: recorded, read and reversed.",
+    "name" : "Entries"
+  }, {
+    "description" : "The system's health: the outbox, the consumers, the projections and the jobs.",
+    "name" : "Health"
+  }, {
+    "description" : "Money set apart: placed, captured, released or expired.",
+    "name" : "Holds"
+  }, {
+    "description" : "The ledger's own rules, evaluated, with their results and failures.",
+    "name" : "Invariants"
+  }, {
+    "description" : "The members of the organization and their roles.",
+    "name" : "Members"
+  }, {
+    "description" : "Each line that moved an account, read from the movements projection.",
+    "name" : "Movements"
+  }, {
+    "description" : "The person's organizations and the active one.",
+    "name" : "Organization"
+  }, {
+    "description" : "A wallet's keys at the simulated instant-payment rail, and its QR codes.",
+    "name" : "Payment keys"
+  }, {
+    "description" : "Incoming payments through the simulated rail, their returns and their refunds.",
+    "name" : "Payments"
+  }, {
+    "description" : "Payouts to bank accounts, their destinations and the batches they travel in.",
+    "name" : "Payouts"
+  }, {
+    "description" : "Fees, VAT, withholdings and the release schedule, the organization's and each merchant's.",
+    "name" : "Pricing"
+  }, {
+    "description" : "Called by the simulated instant-payment rail, each message signed by a participant.",
+    "name" : "Rail"
+  }, {
+    "description" : "Settlement files, their differences and adjustments, and the proof of balance.",
+    "name" : "Reconciliation"
+  }, {
+    "description" : "The statement, the trial balance, a merchant's settlement and withholding summary.",
+    "name" : "Reports"
+  }, {
+    "description" : "The sealed ledger: what waits for a seal, the chain and its check.",
+    "name" : "Seals"
+  }, {
+    "description" : "Registering, signing in and out of the panel, and its CSRF token.",
+    "name" : "Session"
+  }, {
+    "description" : "Customer and merchant wallets, their holders and documents.",
+    "name" : "Wallets"
+  }, {
+    "description" : "Destinations of webhooks, their secrets and deliveries.",
+    "name" : "Webhooks"
   } ]
 }

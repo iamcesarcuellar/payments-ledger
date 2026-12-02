@@ -104,7 +104,9 @@ public class MembershipService {
     }
 
     private void lock(ActiveOrganization active) {
-        organizations.findByIdForUpdate(active.organizationId()).orElseThrow(IdentityProblems::organizationNotFound);
+        var _ = organizations
+                .findByIdForUpdate(active.organizationId())
+                .orElseThrow(IdentityProblems::organizationNotFound);
     }
 
     private MembershipEntity find(ActiveOrganization active, UUID userId) {

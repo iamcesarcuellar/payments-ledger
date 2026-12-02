@@ -10,6 +10,8 @@ import org.springframework.web.ErrorResponseException;
  */
 public class ApiProblem extends ErrorResponseException {
 
+    private static final long serialVersionUID = 1L;
+
     private final String slug;
 
     public ApiProblem(HttpStatus status, String slug, String title, String detail) {

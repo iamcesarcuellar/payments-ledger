@@ -25,8 +25,10 @@ import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { formatDateTime } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { minorUnitsOf, parseAmount, toJsonAmount, toMinor } from '@/lib/money'
+import { useNow } from '@/lib/now'
 import { queryKeys, useCurrencies, useHold, useMembers } from '@/lib/queries'
 import type { Hold, Organization } from '@/lib/types'
 
@@ -67,6 +69,7 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
   const refresh = useRefresh(organization.id)
   const canManage = organization.permissions.includes('holds.manage')
   const [capturing, setCapturing] = useState(false)
+  const now = useNow()
 
   const release = useMutation({
     mutationFn: () =>
@@ -95,7 +98,7 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
 
   const data = hold.data
   const active = data.status === 'active'
-  const due = active && Date.parse(data.expiresAt) <= Date.now()
+  const due = active && Date.parse(data.expiresAt) <= now
   const byHand = canManage && data.origin === null
   const memberName = (userId: string) => actorName(t, members.data?.items, userId)
   const accountLink =
@@ -118,11 +121,11 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
             <Button
               variant="secondary"
               disabled={release.isPending}
-              onClick={async () => {
+              onClick={handler(async () => {
                 if (await confirm(t('hold.releaseConfirm', { description: data.description }))) {
                   release.mutate()
                 }
-              }}
+              })}
             >
               {release.isPending ? t('hold.releasing') : t('hold.release')}
             </Button>

@@ -230,8 +230,8 @@ public class InvariantStore {
                 .list();
         return found.stream()
                 .filter(java.util.Objects::nonNull)
-                .sorted(java.util.Comparator.comparing(
-                        result -> result.invariant().ordinal()))
+                // The order the invariants are declared in, which is their natural order.
+                .sorted(java.util.Comparator.comparing(InvariantResult::invariant))
                 .toList();
     }
 

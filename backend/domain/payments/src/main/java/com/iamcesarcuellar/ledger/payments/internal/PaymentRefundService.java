@@ -227,14 +227,14 @@ public class PaymentRefundService {
     @Transactional(readOnly = true)
     public List<PaymentRefund> list(ActiveOrganization active, UUID paymentId) {
         active.require(Permission.PAYMENTS_VIEW);
-        payments.find(active.organizationId(), paymentId).orElseThrow(PaymentsProblems::paymentNotFound);
+        var _ = payments.find(active.organizationId(), paymentId).orElseThrow(PaymentsProblems::paymentNotFound);
         return refunds.ofPayment(paymentId);
     }
 
     /** One refund of the payment as it stands now, for whoever has already checked the caller's permission. */
     @Transactional(readOnly = true)
     public PaymentRefund detail(UUID organizationId, UUID paymentId, UUID refundId) {
-        payments.find(organizationId, paymentId).orElseThrow(PaymentsProblems::paymentNotFound);
+        var _ = payments.find(organizationId, paymentId).orElseThrow(PaymentsProblems::paymentNotFound);
         return refunds.find(refundId)
                 .filter(refund -> refund.paymentId().equals(paymentId))
                 .orElseThrow(PaymentsProblems::refundNotFound);

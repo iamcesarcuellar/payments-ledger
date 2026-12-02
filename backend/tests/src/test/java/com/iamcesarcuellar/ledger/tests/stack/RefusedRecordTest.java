@@ -128,7 +128,7 @@ class RefusedRecordTest {
 
     private static Set<String> idsOfKey(UUID key) {
         Set<String> ids = new LinkedHashSet<>();
-        for (Stack.Record record : Stack.topic("ledger.seals.v1")) {
+        for (Stack.TopicRecord record : Stack.topic("ledger.seals.v1")) {
             if (key.toString().equals(record.key())) {
                 ids.add(record.headers().getOrDefault("event-id", ""));
             }

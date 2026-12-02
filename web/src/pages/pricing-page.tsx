@@ -29,6 +29,7 @@ import { Input, Select } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { formatDelay } from '@/lib/delays'
+import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { useRefreshPricing } from '@/lib/pricing'
 import { usePricing } from '@/lib/queries'
@@ -143,11 +144,11 @@ function FeeCard({
               <Button
                 variant="ghost"
                 disabled={remove.isPending}
-                onClick={async () => {
+                onClick={handler(async () => {
                   if (await confirm(t('pricing.fee.removeConfirm'))) {
                     remove.mutate()
                   }
-                }}
+                })}
               >
                 {remove.isPending ? t('pricing.fee.removing') : t('pricing.fee.remove')}
               </Button>

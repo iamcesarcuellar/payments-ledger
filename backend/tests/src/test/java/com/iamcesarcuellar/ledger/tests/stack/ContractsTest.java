@@ -158,7 +158,7 @@ class ContractsTest {
     private static String shellExample(String secret, WebhookReceiver.Received delivery, byte[] body) throws Exception {
         String script = block(DOCS.resolve("events/webhooks.md"), "sh", "### By hand, in a shell");
         List<String> lines = new ArrayList<>();
-        for (String line : script.split("\n")) {
+        for (String line : script.lines().toList()) {
             if (line.startsWith("secret=")) {
                 line = "secret='" + secret + "'";
             } else if (line.startsWith("event_id=")) {

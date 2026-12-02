@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Every problem type of docs/api/problems.md is provoked at least once by the tests (ADR 142); these are the ones no
- * other test reached, each provoked the way a client meets it, one test per type.
+ * other test reached, or reached only by chance, each provoked the way a client meets it, one test per type.
  */
 @Tag("edge-cases")
 class DocumentedProblemsTest {
@@ -183,6 +183,62 @@ class DocumentedProblemsTest {
                         Keys.fresh()),
                 409,
                 "payment-already-returned");
+    }
+
+    /**
+     * Provoked here on purpose: elsewhere only chance provokes it, a refund that races a return and loses, or a mix of
+     * operations whose seed refunds a payment after returning it.
+     */
+    @Test
+    void aPaymentReturnedIsNotRefunded() {
+        TestOrg organization = TestOrg.create();
+        Api api = organization.api();
+        UUID payment = Scenario.pay(api, Scenario.mobileKey(api, organization.wallet("customer")), 30_000);
+        api.post("/api/v1/payments/" + payment + "/return", Map.of("reason", "requested_by_holder"), Keys.fresh())
+                .expect(200);
+        Api.Reply reply = api.post(
+                "/api/v1/payments/" + payment + "/refunds",
+                Map.of("amount", 10_000, "reason", "goods_returned"),
+                Keys.fresh());
+        refused(reply, 409, "payment-not-refundable");
+        assertThat(reply.string("/reason")).isEqualTo("returned");
+        assertThat(reply.string("/paymentId")).isEqualTo(payment.toString());
+    }
+
+    /** Provoked here on purpose: elsewhere only chance provokes it, a return that races a refund and loses. */
+    @Test
+    void aPaymentWithARefundIsNotReturnedWhole() {
+        TestOrg organization = TestOrg.create();
+        Api api = organization.api();
+        UUID payment = Scenario.pay(api, Scenario.mobileKey(api, organization.wallet("customer")), 30_000);
+        api.post(
+                        "/api/v1/payments/" + payment + "/refunds",
+                        Map.of("amount", 10_000, "reason", "goods_returned"),
+                        Keys.fresh())
+                .expect(201);
+        Api.Reply reply = api.post(
+                "/api/v1/payments/" + payment + "/return", Map.of("reason", "requested_by_holder"), Keys.fresh());
+        refused(reply, 409, "payment-has-refunds");
+        assertThat(reply.string("/paymentId")).isEqualTo(payment.toString());
+    }
+
+    /** Provoked here on purpose: elsewhere only the refunds a seed draws as more than is left provoke it. */
+    @Test
+    void aRefundOfMoreThanIsLeftIsRefused() {
+        TestOrg organization = TestOrg.create();
+        Api api = organization.api();
+        UUID payment = Scenario.pay(api, Scenario.mobileKey(api, organization.wallet("customer")), 30_000);
+        api.post(
+                        "/api/v1/payments/" + payment + "/refunds",
+                        Map.of("amount", 20_000, "reason", "goods_returned"),
+                        Keys.fresh())
+                .expect(201);
+        Api.Reply reply = api.post(
+                "/api/v1/payments/" + payment + "/refunds",
+                Map.of("amount", 15_000, "reason", "goods_returned"),
+                Keys.fresh());
+        refused(reply, 409, "refund-exceeds-payment");
+        assertThat(reply.number("/refundable")).isEqualTo(10_000);
     }
 
     @Test

@@ -9,6 +9,7 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
+import { handler } from '@/lib/handler'
 import { queryKeys } from '@/lib/queries'
 import type { Items, Organization, PayoutBatch } from '@/lib/types'
 
@@ -54,12 +55,12 @@ export function CloseBatchNow({ organization }: { organization: Organization }) 
       <Button
         variant="secondary"
         disabled={close.isPending}
-        onClick={async () => {
+        onClick={handler(async () => {
           if (await confirm(t('payouts.closeNow.confirm'))) {
             setMade(null)
             close.mutate()
           }
-        }}
+        })}
       >
         <PackageCheck className="size-4" aria-hidden />
         {close.isPending ? t('payouts.closeNow.closing') : t('payouts.closeNow.action')}

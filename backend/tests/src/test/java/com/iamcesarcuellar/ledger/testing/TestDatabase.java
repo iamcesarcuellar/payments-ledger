@@ -103,6 +103,8 @@ public final class TestDatabase {
     /** The guard's refusal: the run stops before any test touches a database. */
     public static final class RefusedDatabase extends IllegalStateException {
 
+        private static final long serialVersionUID = 1L;
+
         RefusedDatabase(String message) {
             super(message);
         }

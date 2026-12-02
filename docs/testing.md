@@ -25,6 +25,9 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser |
 | `make test-web-unit` | the panel's unit tests and their coverage, with no stack |
 | `make typecheck` | the panel's types: its code, its tests and its configuration |
+| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links and the OpenAPI document |
+| `make format` | writes the format of the Java sources and of the panel |
+| `make coverage` | every set of `make test` and the panel's unit tests, with their coverage; writes the README's table and fails below the money core's thresholds |
 
 `make test-stack`, `make test-web` and `make openapi` need the development stack down (`make down`): one stack at a
 time.
@@ -155,6 +158,35 @@ No test retries; a failure keeps its trace and report in `web/test-results`. The
 judge: a screen can pass it and still read badly, and an automated accessibility check finds only part of what makes an
 interface accessible.
 
+## Static analysis
+
+`make lint` (ADR 148) runs every check, each a pinned tool in a container, and any warning fails it. Every check runs
+even when one before it failed, and the end names those that failed; `LINT_ONLY=<check>,...` runs some of them.
+
+- `java`: the backend and its tests compiled with every warning of the compiler (`-Xlint:all`) and with Error Prone,
+  warnings as errors. Every other build of the backend fails on a warning of the compiler as well.
+- `format`: the Java sources against palantir-java-format, through Spotless. `make format` writes it, and the panel's
+  format too.
+- `panel`: TypeScript in strict mode over the panel, its configuration and its tests; ESLint, with no warning allowed;
+  and Prettier's format.
+- `dockerfiles` (hadolint), `compose` (`docker compose config` over every profile), `workflows` (actionlint), `links`
+  (lychee: the repository's own links and their anchors, without the network) and `openapi` (Spectral's rules for
+  OpenAPI, over `docs/api/openapi.json`).
+
+A warning is fixed in the code. A suppression carries its reason beside it, and ADR 148 lists every one.
+
+## Coverage
+
+`make coverage` (ADR 149) runs every set of `make test` with JaCoCo's agent in the one JVM of the tests, then the
+panel's unit tests with Vitest's coverage, and writes the README's table from both: the lines and branches of each
+module of the backend, of the whole backend and of the panel's unit tests. The money core (ledger, payments, payouts,
+pricing and reconciliation) has thresholds in `deploy/test/coverage-thresholds.txt`, and `make coverage` fails when one
+of its modules measures below its own. After a run, JaCoCo's report, module by module and line by line, is in
+`backend/tests/target/site/jacoco-aggregate/index.html`.
+
+Coverage says which lines and branches the tests ran, not that the tests checked what they do. The tests of the full
+stack and the panel's tests in a browser run the services in containers of their own and are not measured.
+
 ## Adding a test
 
 - A rule of the database: add its case to the schema's class in `tests/guarantees` (`IdentityCases`, `LedgerCases` and
@@ -170,6 +202,8 @@ interface accessible.
 ## Test dependencies
 
 JUnit and AssertJ, in the versions Spring Boot's parent manages; json-schema-validator, for the events' schemas; and
-ArchUnit, for the boundaries of the modules. The panel's: Vitest, Playwright and axe-core. They are used only by the
-tests, and are listed with their licences in [NOTICE](../NOTICE), with the images of the checks' tools (oasdiff, curl
-and the browser's).
+ArchUnit, for the boundaries of the modules. The panel's: Vitest, Playwright and axe-core. The static checks and the
+coverage: Error Prone, Spotless with palantir-java-format and JaCoCo, downloaded by Maven; ESLint, typescript-eslint and
+Prettier, with the panel's tools; and hadolint, actionlint, lychee and Spectral, as images. They are used only by the
+tests and the checks, and are listed with their licences in [NOTICE](../NOTICE), with the images of the checks' tools
+(oasdiff, curl and the browser's).

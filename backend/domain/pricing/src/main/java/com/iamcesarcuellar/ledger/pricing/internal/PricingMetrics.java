@@ -36,7 +36,7 @@ public class PricingMetrics {
                         .tag("concept", charge.concept().code())
                         .tag("currency", set.currency())
                         .register(meters)
-                        .increment(charge.amount());
+                        .increment((double) charge.amount());
             }
             if (feeReduced) {
                 Counter.builder("ledger.pricing.fee.reduced")
@@ -68,7 +68,7 @@ public class PricingMetrics {
                         .tag("concept", charge.concept().code())
                         .tag("currency", set.currency())
                         .register(meters)
-                        .increment(charge.amount());
+                        .increment((double) charge.amount());
             }
         });
     }

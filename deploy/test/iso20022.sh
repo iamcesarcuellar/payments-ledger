@@ -46,6 +46,8 @@ else
   esac
 fi
 
+# The Maven repository's folder belongs to the host's user, also when its volume or its folder was just created as root.
+docker compose --profile test run --rm --no-deps --user 0:0 --entrypoint chown tests "$LEDGER_TEST_USER" /maven
 docker compose --profile test run --rm --no-deps --volume "$schemas:/iso20022:ro" tests \
   ./mvnw --batch-mode --no-transfer-progress --quiet -P tests -pl tests -am test \
   -Dsurefire.failIfNoSpecifiedTests=false -Dledger.tests.database=none -Dledger.tests.excluded= -Dgroups=iso20022 \

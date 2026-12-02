@@ -175,6 +175,8 @@ public class Idempotency {
     }
 
     /** The stored bytes as the answer, both the first time and on every replay. */
+    // Suppressed, and why (ADR 148): the body is the stored bytes of the first answer, whatever type the endpoint
+    // declares; the cast only names that type for the endpoint's signature, and nothing reads the body as it.
     @SuppressWarnings("unchecked")
     private static <T> ResponseEntity<T> answer(int status, String location, byte[] body, boolean replayed) {
         ResponseEntity.BodyBuilder builder = ResponseEntity.status(status);

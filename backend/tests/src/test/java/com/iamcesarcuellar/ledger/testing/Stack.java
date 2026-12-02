@@ -44,7 +44,7 @@ import tools.jackson.databind.JsonNode;
 public final class Stack {
 
     /** A record of a topic, as a consumer reads it. */
-    public record Record(
+    public record TopicRecord(
             String topic, int partition, long offset, String key, String value, Map<String, String> headers) {
 
         public JsonNode json() {
@@ -158,8 +158,9 @@ public final class Stack {
             ProblemsSeen.record(reply);
             return reply;
         } catch (IOException failed) {
+            // The deepest cause, within a bound: a chain of causes may loop back on itself.
             Throwable cause = failed;
-            while (cause.getCause() != null && cause.getCause() != cause) {
+            for (int depth = 0; depth < 32 && cause.getCause() != null; depth++) {
                 cause = cause.getCause();
             }
             throw new java.io.UncheckedIOException(
@@ -171,7 +172,7 @@ public final class Stack {
     }
 
     /** Every record of a topic from its start to the end it had when the read began, in each partition's order. */
-    public static List<Record> topic(String topic) {
+    public static List<TopicRecord> topic(String topic) {
         Properties config = new Properties();
         config.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA);
         config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
@@ -179,7 +180,7 @@ public final class Stack {
         config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         config.put(ConsumerConfig.CLIENT_ID_CONFIG, "stack-tests-reader");
-        List<Record> records = new ArrayList<>();
+        List<TopicRecord> records = new ArrayList<>();
         try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(config)) {
             List<TopicPartition> partitions = consumer.partitionsFor(topic, Duration.ofSeconds(30)).stream()
                     .map(info -> new TopicPartition(topic, info.partition()))
@@ -200,7 +201,7 @@ public final class Stack {
                                     header.key(),
                                     header.value() == null ? null : new String(header.value(), StandardCharsets.UTF_8));
                         }
-                        records.add(new Record(
+                        records.add(new TopicRecord(
                                 record.topic(),
                                 record.partition(),
                                 record.offset(),

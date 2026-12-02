@@ -14,6 +14,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { formatDate } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { formatMoney } from '@/lib/money'
 import {
   queryKeys,
@@ -127,11 +128,11 @@ function SettlementDayCard() {
         </div>
         <Button
           disabled={close.isPending}
-          onClick={async () => {
+          onClick={handler(async () => {
             if (await confirm(t('simulator.settlement.day.confirm'))) {
               close.mutate()
             }
-          }}
+          })}
         >
           <CalendarCheck className="size-4" aria-hidden />
           {close.isPending ? t('simulator.settlement.day.closing') : t('simulator.settlement.day.close')}

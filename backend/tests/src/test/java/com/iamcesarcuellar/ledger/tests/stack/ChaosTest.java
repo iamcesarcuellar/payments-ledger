@@ -251,8 +251,8 @@ class ChaosTest {
         while (true) {
             try {
                 Api.Reply reply = load.api().post(path, body, key);
-                if (reply.status() < 500 && reply.status() != 409
-                        || reply.status() == 409 && !reply.problem().equals("idempotency-key-in-progress")) {
+                if ((reply.status() < 500 && reply.status() != 409)
+                        || (reply.status() == 409 && !reply.problem().equals("idempotency-key-in-progress"))) {
                     operations.incrementAndGet();
                     if (reply.status() / 100 == 2
                             && reply.json() != null
@@ -328,7 +328,7 @@ class ChaosTest {
                 "ledger.reconciliation.v1",
                 "ledger.seals.v1")) {
             Set<String> ids = new LinkedHashSet<>();
-            for (Stack.Record record : Stack.topic(topic)) {
+            for (Stack.TopicRecord record : Stack.topic(topic)) {
                 EventSchemas.require(record.value());
                 ids.add(record.json().path("id").asString());
             }

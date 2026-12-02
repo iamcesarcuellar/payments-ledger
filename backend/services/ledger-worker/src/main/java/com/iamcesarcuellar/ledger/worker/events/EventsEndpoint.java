@@ -105,7 +105,7 @@ class EventsEndpoint {
             }
             case "reprocess" -> answer.put("result", runtime.reprocess(target));
             case "drill" -> {
-                runtime.definitions().stream()
+                var _ = runtime.definitions().stream()
                         .filter(definition -> definition.name().equals(target))
                         .findFirst()
                         .orElseThrow(() -> new IllegalArgumentException("No consumer is called " + target));

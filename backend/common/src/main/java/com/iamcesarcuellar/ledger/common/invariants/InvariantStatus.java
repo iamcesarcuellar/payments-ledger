@@ -22,8 +22,11 @@ public enum InvariantStatus {
         return valueOf(code.toUpperCase(Locale.ROOT));
     }
 
-    /** The worse of two outcomes: a failure over anything, then not evaluable over holding. */
+    /**
+     * The worse of two outcomes: a failure over anything, then not evaluable over holding. The outcomes are declared from
+     * the best to the worst, which is their natural order.
+     */
     InvariantStatus worse(InvariantStatus other) {
-        return ordinal() >= other.ordinal() ? this : other;
+        return compareTo(other) >= 0 ? this : other;
     }
 }

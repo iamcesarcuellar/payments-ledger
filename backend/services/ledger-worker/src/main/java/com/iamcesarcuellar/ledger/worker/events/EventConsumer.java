@@ -31,6 +31,7 @@ import org.apache.kafka.common.header.internals.RecordHeader;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -288,7 +289,6 @@ class EventConsumer implements Runnable {
     }
 
     /** After a restart in the middle of a rebuild, its targets come back from the projection's state. */
-    @SuppressWarnings("unchecked")
     private void resumeRebuild() {
         if (definition.rebuild() == null || rebuildTargets != null) {
             return;
@@ -297,7 +297,7 @@ class EventConsumer implements Runnable {
         if (targets == null) {
             return;
         }
-        Map<String, Object> read = mapper.readValue(targets, Map.class);
+        Map<String, Object> read = mapper.readValue(targets, new TypeReference<Map<String, Object>>() {});
         Map<TopicPartition, Long> parsed = new HashMap<>();
         read.forEach((key, value) -> {
             int colon = key.lastIndexOf(':');

@@ -11,6 +11,7 @@ import com.iamcesarcuellar.ledger.testing.Scenario;
 import com.iamcesarcuellar.ledger.testing.TestApplication;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
 import com.iamcesarcuellar.ledger.testing.TestRun;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -84,7 +85,8 @@ class CutConnectionsConcurrencyTest {
                             case "capture" -> holds.get(number);
                             case "refund", "return" -> payments.get(number);
                             // A wallet's holder is named after the round's own run, so that each round makes new ones.
-                            case "wallet" -> UUID.nameUUIDFromBytes((seed + "-" + number).getBytes());
+                            case "wallet" ->
+                                UUID.nameUUIDFromBytes((seed + "-" + number).getBytes(StandardCharsets.UTF_8));
                             default -> null;
                         };
                         Api.Reply answer = null;

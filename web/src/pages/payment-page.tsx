@@ -24,6 +24,7 @@ import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { formatDelay } from '@/lib/delays'
 import { formatDateTime } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { formatMoney, minorUnitsOf, toMinor } from '@/lib/money'
 import { keyTypeName } from '@/lib/payments'
@@ -573,11 +574,11 @@ function ReturnForm({
         <div className="flex gap-3">
           <Button
             disabled={submit.isPending}
-            onClick={async () => {
+            onClick={handler(async () => {
               if (await confirm(t('payment.returnConfirm'))) {
                 submit.mutate()
               }
-            }}
+            })}
           >
             {submit.isPending ? t('payment.returning') : t('payment.returnSubmit')}
           </Button>

@@ -41,6 +41,8 @@ public final class StorableText {
     /** A JSON string that carries U+0000; Jackson adds its path on the way out, and the problem names it by it. */
     public static final class Refused extends InvalidFormatException {
 
+        private static final long serialVersionUID = 1L;
+
         Refused(JsonParser parser, String text) {
             super(parser, RULE, text, String.class);
         }

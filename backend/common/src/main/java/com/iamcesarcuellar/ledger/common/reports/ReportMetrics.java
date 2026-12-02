@@ -32,7 +32,7 @@ public class ReportMetrics {
                 .tag("report", report)
                 .tag("format", format)
                 .register(meters)
-                .record(rows);
+                .record((double) rows);
         if (bytes >= 0) {
             DistributionSummary.builder("ledger.reports.size")
                     .description("Bytes of each report downloaded as CSV")
@@ -40,7 +40,7 @@ public class ReportMetrics {
                     .tag("report", report)
                     .tag("format", format)
                     .register(meters)
-                    .record(bytes);
+                    .record((double) bytes);
         }
         Timer.builder("ledger.reports.duration")
                 .description("How long each report took to read and write")

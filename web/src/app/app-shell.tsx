@@ -95,17 +95,14 @@ export function AppShell({ me }: { me: Me }) {
   const { active } = useActiveOrganization()
   const location = useLocation()
   const navigation = useNavigation()
-  const [open, setOpen] = useState(false)
+  // On a narrow screen the menu is open on the page where it was opened only: a page chosen in it closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null)
+  const open = openOn === location.pathname
   const navId = useId()
 
   useEffect(() => {
     document.title = t('app.name')
   }, [t])
-
-  // A page chosen in the menu closes it on a narrow screen.
-  useEffect(() => {
-    setOpen(false)
-  }, [location.pathname])
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
@@ -123,7 +120,7 @@ export function AppShell({ me }: { me: Me }) {
             className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm text-neutral-800 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-accent-600 lg:hidden"
             aria-expanded={open}
             aria-controls={navId}
-            onClick={() => setOpen((value) => !value)}
+            onClick={() => setOpenOn(open ? null : location.pathname)}
           >
             {open ? <X className="size-4" aria-hidden /> : <Menu className="size-4" aria-hidden />}
             {open ? t('nav.close') : t('nav.open')}

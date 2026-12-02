@@ -199,7 +199,7 @@ class EventsTest {
     /** The events of a key in a topic, each where it first appears (a copy that comes later is left out). */
     static List<String> firstAppearances(String topic, String key) {
         Set<String> seen = new LinkedHashSet<>();
-        for (Stack.Record record : Stack.topic(topic)) {
+        for (Stack.TopicRecord record : Stack.topic(topic)) {
             if (key.equals(record.key())) {
                 seen.add(record.headers()
                         .getOrDefault("event-id", record.json().path("id").asString()));
@@ -212,7 +212,7 @@ class EventsTest {
     static Set<String> eventIds(String topic) {
         Set<String> ids = new LinkedHashSet<>();
         Map<String, Integer> counts = new HashMap<>();
-        for (Stack.Record record : Stack.topic(topic)) {
+        for (Stack.TopicRecord record : Stack.topic(topic)) {
             String id = record.headers().get("event-id");
             ids.add(id != null ? id : record.json().path("id").asString());
             counts.merge(topic, 1, Integer::sum);

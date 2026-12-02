@@ -50,6 +50,14 @@
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
 
+        <!-- The analysis of defects (ADR 148) and the coverage (ADR 149) -->
+        <errorprone.version>2.53.0</errorprone.version>
+        <jacoco.version>0.8.16</jacoco.version>
+
+        <!-- Every warning of the compiler is shown and is an error, in every build (ADR 148) -->
+        <maven.compiler.showWarnings>true</maven.compiler.showWarnings>
+        <maven.compiler.failOnWarning>true</maven.compiler.failOnWarning>
+
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     </properties>
@@ -161,6 +169,23 @@
     </dependencyManagement>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <!--
+                    Every warning of the compiler, of every kind, is an error, in every build (ADR 148): the properties
+                    maven.compiler.showWarnings and maven.compiler.failOnWarning above.
+                -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <configuration>
+                        <compilerArgs>
+                            <arg>-Xlint:all</arg>
+                        </compilerArgs>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <!-- The format of the Java sources, checked by make lint and applied by make format (ADR 148). -->
             <plugin>
@@ -188,6 +213,43 @@
     </build>
 
     <profiles>
+        <!--
+            The analysis of defects (make lint, ADR 148): Error Prone runs inside the compiler, and its warnings are errors as
+            the compiler's are. Only make lint and the CI build with it; the images do not download it.
+        -->
+        <profile>
+            <id>analysis</id>
+            <build>
+                <pluginManagement>
+                    <plugins>
+                        <plugin>
+                            <groupId>org.apache.maven.plugins</groupId>
+                            <artifactId>maven-compiler-plugin</artifactId>
+                            <configuration>
+                                <compilerArgs combine.children="append">
+                                    <arg>-XDcompilePolicy=simple</arg>
+                                    <arg>--should-stop=ifError=FLOW</arg>
+                                    <!--
+                                        One check is off, and why (ADR 148): ArrayRecordComponent. The records that hold an
+                                        array carry bytes from one call to the next (a file, a message, a body, a hash); none
+                                        of them is a value whose equality the code relies on, and copying the bytes into a
+                                        type of its own would only cost.
+                                    -->
+                                    <arg>-Xplugin:ErrorProne -XepDisableWarningsInGeneratedCode -Xep:ArrayRecordComponent:OFF</arg>
+                                </compilerArgs>
+                                <annotationProcessorPaths>
+                                    <path>
+                                        <groupId>com.google.errorprone</groupId>
+                                        <artifactId>error_prone_core</artifactId>
+                                        <version>${errorprone.version}</version>
+                                    </path>
+                                </annotationProcessorPaths>
+                            </configuration>
+                        </plugin>
+                    </plugins>
+                </pluginManagement>
+            </build>
+        </profile>
         <!--
             The backend's tests live in a module of their own, built only with this profile (make test and its sets run it
             in the tests' container): the images never compile them, carry them or download what they use (ADR 123).

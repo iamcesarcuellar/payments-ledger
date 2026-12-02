@@ -14,7 +14,7 @@ export LEDGER_TELEMETRY
 .PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
 	test-concurrency test-edge-cases test-soak guarantees-doc test-run test-stack test-contracts test-iso20022 openapi \
-	test-web test-web-unit
+	test-web test-web-unit lint format coverage
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
 # runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
@@ -107,7 +107,11 @@ export LEDGER_TEST_DATABASE_MEMORY ?= 2g
 TEST_COMPOSE := $(COMPOSE) $(TEST)
 # A run of every set counts the problem types it provoked against the catalogue (ADR 142).
 TEST_COMPLETE := $(if $(or $(TEST_GROUPS),$(TEST_ONLY)),false,true)
-TEST_MAVEN := ./mvnw --batch-mode --no-transfer-progress --quiet -P tests -pl tests -am test \
+# make coverage runs the same tests with JaCoCo's agent (ADR 149).
+TEST_COVERAGE ?=
+comma := ,
+TEST_PROFILES := tests$(if $(TEST_COVERAGE),$(comma)coverage)
+TEST_MAVEN := ./mvnw --batch-mode --no-transfer-progress --quiet -P $(TEST_PROFILES) -pl tests -am test \
 	-Dsurefire.failIfNoSpecifiedTests=false -Dledger.tests.size=$(TEST_SIZE) -Dledger.tests.seed=$(SEED) \
 	-Dledger.tests.database=$(TEST_DATABASE) -Dledger.tests.complete=$(TEST_COMPLETE) \
 	$(if $(TEST_GROUPS),-Dgroups=$(TEST_GROUPS)) $(if $(TEST_ONLY),-Dtest=$(TEST_ONLY))
@@ -178,3 +182,21 @@ test-web: ## Run the panel's unit tests, then its paths, edge cases and mechanic
 
 test-web-unit: ## Run the panel's unit tests and their coverage only (no stack)
 	@LEDGER_WEB_UNIT_ONLY=true sh deploy/test/web.sh
+
+# The static checks (docs/testing.md, ADR 148): every warning is an error, and the CI runs this same target.
+lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links and the OpenAPI document (LINT_ONLY=<check>,... for some)
+	@sh deploy/test/lint.sh
+
+# The coverage (docs/testing.md, ADR 149): every set of the backend's tests with JaCoCo's agent, then the panel's unit
+# tests, then the README's table written from both; the money core's thresholds are in deploy/test/coverage-thresholds.txt.
+coverage: ## Measure the coverage of every backend test and of the panel's unit tests, write it into the README, and fail when the money core is below its threshold
+	@$(MAKE) --no-print-directory test-run TEST_COVERAGE=true
+	@$(MAKE) --no-print-directory test-web-unit
+	@sh deploy/test/coverage.sh
+
+format: ## Write the format of the Java sources (palantir-java-format) and of the panel (Prettier)
+	@$(TEST_COMPOSE) run --rm --no-deps --user 0:0 --entrypoint chown tests $(LEDGER_TEST_USER) /maven
+	@$(COMPOSE) --profile test run --rm --no-deps tests ./mvnw --batch-mode --no-transfer-progress --quiet -P tests \
+		spotless:apply
+	@$(COMPOSE) --profile checks build --quiet web-tools
+	@$(COMPOSE) --profile checks run --rm web-tools prettier --write --log-level warn .

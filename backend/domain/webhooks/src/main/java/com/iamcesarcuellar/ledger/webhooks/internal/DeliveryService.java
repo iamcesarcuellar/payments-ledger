@@ -68,7 +68,7 @@ public class DeliveryService {
     @Transactional(readOnly = true)
     public DeliveryPage list(ActiveOrganization active, UUID endpointId, DeliveryStatus status, UUID after, int limit) {
         active.require(Permission.WEBHOOKS_VIEW);
-        endpoints.find(active.organizationId(), endpointId).orElseThrow(WebhooksProblems::webhookNotFound);
+        var _ = endpoints.find(active.organizationId(), endpointId).orElseThrow(WebhooksProblems::webhookNotFound);
         List<Delivery> rows = deliveries.page(active.organizationId(), endpointId, status, after, limit + 1);
         List<Delivery> items = rows.size() <= limit ? rows : List.copyOf(rows.subList(0, limit));
         return new DeliveryPage(
@@ -78,7 +78,7 @@ public class DeliveryService {
     @Transactional(readOnly = true)
     public DeliveryDetail get(ActiveOrganization active, UUID endpointId, UUID deliveryId) {
         active.require(Permission.WEBHOOKS_VIEW);
-        endpoints.find(active.organizationId(), endpointId).orElseThrow(WebhooksProblems::webhookNotFound);
+        var _ = endpoints.find(active.organizationId(), endpointId).orElseThrow(WebhooksProblems::webhookNotFound);
         Delivery delivery = deliveries
                 .find(active.organizationId(), endpointId, deliveryId)
                 .orElseThrow(WebhooksProblems::deliveryNotFound);
@@ -94,10 +94,10 @@ public class DeliveryService {
         if (endpoint.status() != EndpointStatus.ACTIVE) {
             throw WebhooksProblems.webhookNotActive(endpointId, endpoint.status());
         }
-        deliveries
+        var _ = deliveries
                 .find(active.organizationId(), endpointId, deliveryId)
                 .orElseThrow(WebhooksProblems::deliveryNotFound);
-        deliveries.lock(deliveryId).orElseThrow();
+        var _ = deliveries.lock(deliveryId).orElseThrow();
         deliveries.requestResend(deliveryId, active.actorId(), clock.instant().truncatedTo(ChronoUnit.MILLIS));
         Delivery resent =
                 deliveries.find(active.organizationId(), endpointId, deliveryId).orElseThrow();

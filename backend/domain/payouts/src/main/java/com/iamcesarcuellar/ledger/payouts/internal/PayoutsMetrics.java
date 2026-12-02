@@ -83,7 +83,7 @@ public class PayoutsMetrics {
                     .description("What a batch adds up to, in minor units of COP")
                     .tag("cutoff", cutoff.code())
                     .register(meters)
-                    .record(amount);
+                    .record((double) amount);
         });
     }
 

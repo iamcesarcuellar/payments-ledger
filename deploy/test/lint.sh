@@ -1,0 +1,91 @@
+#!/bin/sh
+# make lint (docs/testing.md, ADR 148): every static check of the repository, each a pinned tool in a container, every
+# warning an error. Each check runs even when one before it failed, and the end says which failed.
+#   - Java: the compiler with every warning (-Xlint:all) and Error Prone, warnings as errors; and the format (Spotless,
+#     palantir-java-format) of every source;
+#   - the panel: its types (strict), its linter (ESLint, no warning allowed) and its format (Prettier);
+#   - the Dockerfiles (hadolint), the compose file (docker compose config), the CI's workflows (actionlint), the links of
+#     every document (lychee, the repository's own links and anchors, without the network) and the OpenAPI document
+#     (Spectral, its rules for OpenAPI).
+# LINT_ONLY=<check>,<check> runs some of them (java, format, panel, dockerfiles, compose, workflows, links, openapi).
+set -u
+cd "$(dirname "$0")/../.."
+
+LEDGER_TEST_USER=${LEDGER_TEST_USER:-$(id -u):$(id -g)}
+export LEDGER_TEST_USER
+failed=""
+
+check() {
+  case ",${LINT_ONLY:-all}," in
+    *",all,"* | *",$1,"*) ;;
+    *) return 0 ;;
+  esac
+  name=$1
+  shift
+  echo "== $name"
+  if "$@"; then
+    echo "   $name: no finding"
+  else
+    failed="$failed $name"
+  fi
+}
+
+# The Maven repository's folder belongs to the host's user, also when its volume or its folder was just created as root.
+maven_folder() {
+  docker compose --profile test run --rm --no-deps --user 0:0 --entrypoint chown tests "$LEDGER_TEST_USER" /maven
+}
+
+java() {
+  maven_folder && docker compose --profile test run --rm --no-deps tests ./mvnw --batch-mode --no-transfer-progress \
+    --quiet -P analysis,tests clean test-compile -Dledger.tests.database=none
+}
+
+java_format() {
+  maven_folder && docker compose --profile test run --rm --no-deps tests ./mvnw --batch-mode --no-transfer-progress \
+    --quiet -P tests spotless:check
+}
+
+panel() {
+  docker compose --profile checks build --quiet web-tools \
+    && docker compose --profile checks run --rm web-tools sh -c \
+      'tsc --pretty false -p tsconfig.app.json && tsc --pretty false -p tsconfig.node.json \
+        && tsc --pretty false -p tsconfig.tests.json && eslint --max-warnings 0 . && prettier --check --log-level warn .'
+}
+
+dockerfiles() {
+  docker compose --profile checks run --rm check-hadolint hadolint --failure-threshold style \
+    backend/Dockerfile web/Dockerfile web/Dockerfile.tools
+}
+
+compose() {
+  docker compose --profile '*' config --quiet
+}
+
+workflows() {
+  docker compose --profile checks run --rm check-actionlint -color=false
+}
+
+links() {
+  docker compose --profile checks run --rm check-lychee --offline --include-fragments --no-progress \
+    --exclude-path backend/tests/target --exclude-path web/node_modules './**/*.md'
+}
+
+openapi() {
+  docker compose --profile checks run --rm check-spectral lint --fail-severity hint --ruleset .spectral.yaml \
+    docs/api/openapi.json
+}
+
+check java java
+check format java_format
+check panel panel
+check dockerfiles dockerfiles
+check compose compose
+check workflows workflows
+check links links
+check openapi openapi
+
+if [ -n "$failed" ]; then
+  echo "make lint: findings in:$failed" >&2
+  exit 1
+fi
+echo "make lint: no finding"

@@ -23,6 +23,7 @@ import { Select } from '@/components/ui/input'
 import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { queryKeys, useMembers, useWebhook, useWebhookDeliveries, useWebhookDelivery } from '@/lib/queries'
 import {
@@ -137,11 +138,11 @@ function WebhookDetail({ organization, webhookId }: { organization: Organization
             <Button
               variant="secondary"
               disabled={busy}
-              onClick={async () => {
+              onClick={handler(async () => {
                 if (await confirm(t('webhook.disableConfirm'))) {
                   changeStatus.mutate('disable')
                 }
-              }}
+              })}
             >
               <Ban className="size-4" aria-hidden />
               {changing('disable') ? t('webhook.disabling') : t('webhook.disable')}
@@ -151,12 +152,12 @@ function WebhookDetail({ organization, webhookId }: { organization: Organization
             <Button
               variant="secondary"
               disabled={busy}
-              onClick={async () => {
+              onClick={handler(async () => {
                 if (await confirm(t('webhook.rotateConfirm'))) {
                   setRotatedSecret(null)
                   rotate.mutate()
                 }
-              }}
+              })}
             >
               <KeyRound className="size-4" aria-hidden />
               {rotate.isPending ? t('webhook.rotating') : t('webhook.rotate')}

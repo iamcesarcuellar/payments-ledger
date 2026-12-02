@@ -110,7 +110,7 @@ class DeliverySender {
         Delivery delivery = due.delivery();
         Span span = span(delivery);
         Tracer current = tracer.getIfAvailable();
-        try (Tracer.SpanInScope scope = current == null || span == null ? null : current.withSpan(span)) {
+        try (Tracer.SpanInScope _ = current == null || span == null ? null : current.withSpan(span)) {
             AttemptResult result = send(due);
             if (span != null) {
                 span.tag(

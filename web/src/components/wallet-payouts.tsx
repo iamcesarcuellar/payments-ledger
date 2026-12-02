@@ -13,6 +13,7 @@ import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { formatMoney, minorUnitsOf, parseAmount, toJsonAmount, toMinor } from '@/lib/money'
 import { bankName } from '@/lib/payouts'
@@ -108,11 +109,11 @@ export function WalletDestinationsCard({ organization, wallet }: { organization:
                       variant="ghost"
                       size="sm"
                       disabled={deactivate.isPending}
-                      onClick={async () => {
+                      onClick={handler(async () => {
                         if (await confirm(t('destinations.deactivateConfirm', { number: destination.accountNumber }))) {
                           deactivate.mutate(destination.id)
                         }
-                      }}
+                      })}
                     >
                       {t('destinations.deactivate')}
                     </Button>
@@ -257,7 +258,7 @@ export function RequestPayoutCard({ organization, wallet }: { organization: Orga
         ) : (
           <form
             className="flex flex-wrap items-end gap-3"
-            onSubmit={async (event) => {
+            onSubmit={handler(async (event) => {
               event.preventDefault()
               if (
                 amount !== null &&
@@ -271,7 +272,7 @@ export function RequestPayoutCard({ organization, wallet }: { organization: Orga
                 setRequested(null)
                 request.mutate()
               }
-            }}
+            })}
           >
             <div className="min-w-64 flex-1">
               <Field label={t('requestPayout.destination')} htmlFor="payoutDestination">

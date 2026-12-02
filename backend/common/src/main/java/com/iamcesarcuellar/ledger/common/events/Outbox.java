@@ -94,18 +94,20 @@ public class Outbox {
 
     private record Written(UUID id, EventType type) {}
 
+    /** What the transaction keeps under this outbox: a type of its own, so that reading it back is a checked cast. */
+    private record WrittenInTransaction(java.util.List<Written> list) {}
+
     /**
      * The events this transaction wrote, kept until it ends: on commit they are counted and logged once, in the trace of
      * whoever produced them, so that a request's log line names the events it left.
      */
-    @SuppressWarnings("unchecked")
     private java.util.List<Written> written() {
         Object bound = TransactionSynchronizationManager.getResource(this);
         if (bound != null) {
-            return (java.util.List<Written>) bound;
+            return ((WrittenInTransaction) bound).list();
         }
         java.util.List<Written> list = new java.util.ArrayList<>();
-        TransactionSynchronizationManager.bindResource(this, list);
+        TransactionSynchronizationManager.bindResource(this, new WrittenInTransaction(list));
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {

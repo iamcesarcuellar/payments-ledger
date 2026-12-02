@@ -16,6 +16,7 @@ import { Field } from '@/components/ui/field'
 import { Select } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { formatDelay } from '@/lib/delays'
+import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { currentTaxYear, isMissingData, useRefreshPricing } from '@/lib/pricing'
 import { problemMessage } from '@/lib/problems'
@@ -122,11 +123,11 @@ function MerchantFee({
               variant="ghost"
               size="sm"
               disabled={remove.isPending}
-              onClick={async () => {
+              onClick={handler(async () => {
                 if (await confirm(t('merchantPricing.fee.removeConfirm'))) {
                   remove.mutate()
                 }
-              }}
+              })}
             >
               {remove.isPending ? t('merchantPricing.removing') : t('merchantPricing.fee.remove')}
             </Button>
@@ -218,11 +219,11 @@ function MerchantRelease({
               variant="ghost"
               size="sm"
               disabled={remove.isPending}
-              onClick={async () => {
+              onClick={handler(async () => {
                 if (await confirm(t('merchantPricing.release.removeConfirm'))) {
                   remove.mutate()
                 }
-              }}
+              })}
             >
               {remove.isPending ? t('merchantPricing.removing') : t('merchantPricing.release.remove')}
             </Button>

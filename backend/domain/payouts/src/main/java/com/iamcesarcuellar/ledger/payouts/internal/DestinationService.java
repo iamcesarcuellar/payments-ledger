@@ -69,7 +69,7 @@ public class DestinationService {
     @Transactional(readOnly = true)
     public List<Destination> list(ActiveOrganization active, UUID walletId) {
         active.require(Permission.PAYOUTS_VIEW);
-        wallets.find(active.organizationId(), walletId).orElseThrow(AccountsProblems::walletNotFound);
+        var _ = wallets.find(active.organizationId(), walletId).orElseThrow(AccountsProblems::walletNotFound);
         return destinations.ofWallet(active.organizationId(), walletId);
     }
 

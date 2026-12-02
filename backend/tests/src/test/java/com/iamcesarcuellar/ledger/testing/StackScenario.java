@@ -6,6 +6,7 @@ import com.iamcesarcuellar.ledger.payments.rail.simulator.RailSignatures;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -63,7 +64,7 @@ public final class StackScenario {
                                 .toString()
                                 .replace("-", "")
                                 .substring(0, 24)
-                                .toUpperCase());
+                                .toUpperCase(Locale.ROOT));
         return Stack.simulator("POST", "/api/v1/transfers", order).expect(201).json();
     }
 

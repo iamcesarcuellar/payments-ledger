@@ -1,0 +1,3 @@
+# The rules of the OpenAPI document (make lint, ADR 148): Spectral's own rules for OpenAPI, every finding a failure.
+# A rule switched off here says why, above it.
+extends: ["spectral:oas"]

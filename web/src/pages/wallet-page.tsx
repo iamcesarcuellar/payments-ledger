@@ -23,6 +23,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { accountName } from '@/lib/accounts'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { queryKeys, useAccounts, useWallet } from '@/lib/queries'
 import type { Organization, Wallet } from '@/lib/types'
 
@@ -107,11 +108,11 @@ function WalletDetail({ organization, walletId }: { organization: Organization; 
               <Button
                 variant="secondary"
                 disabled={close.isPending}
-                onClick={async () => {
+                onClick={handler(async () => {
                   if (await confirm(t('wallet.closeConfirm', { name: holder.name }))) {
                     close.mutate()
                   }
-                }}
+                })}
               >
                 {t('wallet.close')}
               </Button>

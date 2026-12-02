@@ -101,7 +101,7 @@ class ArchitectureTest {
                         dependency.getTargetClass().getBaseComponentType().getPackageName();
                 boolean service = SERVICES.stream()
                         .anyMatch(name -> target.equals(ROOT + name) || target.startsWith(ROOT + name + "."));
-                if (service || common && moduleOf(target) != null) {
+                if (service || (common && moduleOf(target) != null)) {
                     wrong.add(
                             type.getName() + " → " + dependency.getTargetClass().getName());
                 }

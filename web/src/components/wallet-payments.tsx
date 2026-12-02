@@ -13,6 +13,7 @@ import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { formatMoney, minorUnitsOf, parseAmount, toJsonAmount } from '@/lib/money'
 import { queryKeys, useCurrencies, useWalletKeys } from '@/lib/queries'
@@ -175,11 +176,11 @@ export function WalletKeysCard({ organization, wallet }: { organization: Organiz
                       variant="ghost"
                       size="sm"
                       disabled={cancel.isPending}
-                      onClick={async () => {
+                      onClick={handler(async () => {
                         if (await confirm(t('walletKeys.cancelConfirm', { value: key.value }))) {
                           cancel.mutate(key)
                         }
-                      }}
+                      })}
                     >
                       {t('walletKeys.cancel')}
                     </Button>

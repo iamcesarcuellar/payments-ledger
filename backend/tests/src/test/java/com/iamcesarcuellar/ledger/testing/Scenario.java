@@ -133,10 +133,7 @@ public final class Scenario {
     private void entriesAndHolds(Api api) {
         org.fund(customer, 5_000_000);
         org.fund(merchant, 2_000_000);
-        UUID manual = org.entry(
-                org.account("payout_bank"),
-                ids.get("customAccount") == null ? org.account("capital") : org.account("capital"),
-                70_000);
+        UUID manual = org.entry(org.account("payout_bank"), org.account("capital"), 70_000);
         ids.put("manualEntry", manual);
         Api.Reply reversal = api.post(
                         "/api/v1/entries/" + manual + "/reverse",

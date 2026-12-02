@@ -20,7 +20,7 @@ export function actorName(
   t: TFunction,
   members: readonly Member[] | undefined,
   id: string,
-  tokens?: readonly ApiToken[] | undefined,
+  tokens?: readonly ApiToken[],
 ): string {
   const kind = actorKind(id)
   if (kind === 'system') {

@@ -12,6 +12,10 @@ x-base-images:
   # Tools of the tests and checks only, never part of a service.
   curl: &curl-image curlimages/curl:8.23.0
   oasdiff: &oasdiff-image tufin/oasdiff:v1.41.0
+  hadolint: &hadolint-image hadolint/hadolint:v2.15.1-alpine
+  actionlint: &actionlint-image rhysd/actionlint:1.7.12
+  lychee: &lychee-image lycheeverse/lychee:0.24.2-alpine
+  spectral: &spectral-image stoplight/spectral:6.17.1
   # The browser of the panel's tests, with the version of @playwright/test that web/package.json pins.
   browser: &browser-image mcr.microsoft.com/playwright:v1.65.1-noble
 
@@ -615,6 +619,56 @@ services:
     restart: "no"
     mem_limit: 256m
     memswap_limit: 256m
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    network_mode: none
+    working_dir: /repository
+    volumes:
+      - .:/repository:ro
+
+  # The static checks of make lint (ADR 148), each over the repository read-only and with no network.
+  check-hadolint:
+    image: *hadolint-image
+    profiles: ["checks"]
+    restart: "no"
+    mem_limit: 256m
+    memswap_limit: 256m
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    network_mode: none
+    working_dir: /repository
+    volumes:
+      - .:/repository:ro
+
+  check-actionlint:
+    image: *actionlint-image
+    profiles: ["checks"]
+    restart: "no"
+    mem_limit: 256m
+    memswap_limit: 256m
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    network_mode: none
+    working_dir: /repository
+    volumes:
+      - .:/repository:ro
+
+  # The repository's own links and their anchors only: the network is not asked (--offline).
+  check-lychee:
+    image: *lychee-image
+    profiles: ["checks"]
+    restart: "no"
+    mem_limit: 256m
+    memswap_limit: 256m
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    network_mode: none
+    working_dir: /repository
+    volumes:
+      - .:/repository:ro
+
+  check-spectral:
+    image: *spectral-image
+    profiles: ["checks"]
+    restart: "no"
+    mem_limit: 512m
+    memswap_limit: 512m
     user: "${LEDGER_TEST_USER:-1000:1000}"
     network_mode: none
     working_dir: /repository

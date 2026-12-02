@@ -15,6 +15,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { formatDate } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { formatMoney, parseAmount, toJsonAmount } from '@/lib/money'
 import { bankFileKind } from '@/lib/payouts'
 import {
@@ -115,11 +116,11 @@ function BankDay() {
         </div>
         <Button
           disabled={close.isPending}
-          onClick={async () => {
+          onClick={handler(async () => {
             if (await confirm(t('simulator.bank.day.confirm'))) {
               close.mutate()
             }
-          }}
+          })}
         >
           <CalendarCheck className="size-4" aria-hidden />
           {close.isPending ? t('simulator.bank.day.closing') : t('simulator.bank.day.close')}

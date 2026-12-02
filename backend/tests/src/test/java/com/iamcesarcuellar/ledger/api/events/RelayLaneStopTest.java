@@ -75,7 +75,8 @@ class RelayLaneStopTest {
                     return CompletableFuture.failedFuture(tooLarge);
                 }
                 CompletableFuture<RecordMetadata> answer = new CompletableFuture<>();
-                later.schedule(() -> answer.completeExceptionally(tooLarge), 20, TimeUnit.MILLISECONDS);
+                // The answer is what the relay waits for; the scheduling's own future is not.
+                var _ = later.schedule(() -> answer.completeExceptionally(tooLarge), 20, TimeUnit.MILLISECONDS);
                 return answer;
             }
             return CompletableFuture.completedFuture(new RecordMetadata(

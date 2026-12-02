@@ -53,6 +53,9 @@ public enum Invariant {
 
     private final String code;
     private final String requirement;
+
+    // Each constant passes List.of, which cannot change; Error Prone deems only Guava's lists immutable (ADR 148).
+    @SuppressWarnings("ImmutableEnumChecker")
     private final List<String> parts;
 
     Invariant(String code, String requirement, List<String> parts) {

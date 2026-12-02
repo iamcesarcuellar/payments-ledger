@@ -66,7 +66,7 @@ class EventProcessor {
     Result process(ConsumerDefinition consumer, ConsumerRecord<byte[], byte[]> record) {
         Span span = span(consumer, record);
         Tracer current = tracer.getIfAvailable();
-        try (Tracer.SpanInScope scope = span == null || current == null ? null : current.withSpan(span)) {
+        try (Tracer.SpanInScope _ = span == null || current == null ? null : current.withSpan(span)) {
             Result result = apply(consumer, record);
             if (span != null) {
                 span.tag("ledger.events.outcome", result.outcome().name().toLowerCase(java.util.Locale.ROOT));
@@ -168,12 +168,15 @@ class EventProcessor {
         if (failure == null) {
             return "";
         }
+        // The deepest cause, within a bound: a chain of causes may loop back on itself.
         Throwable cause = failure;
-        while (cause.getCause() != null && cause.getCause() != cause) {
+        int depth = 0;
+        while (cause.getCause() != null && depth < 32) {
             cause = cause.getCause();
+            depth++;
         }
         String text = failure.getClass().getSimpleName() + ": " + failure.getMessage();
-        if (cause != failure) {
+        if (depth > 0) {
             text += " (" + cause.getClass().getSimpleName() + ": " + cause.getMessage() + ")";
         }
         return text.length() > 500 ? text.substring(0, 500) : text;

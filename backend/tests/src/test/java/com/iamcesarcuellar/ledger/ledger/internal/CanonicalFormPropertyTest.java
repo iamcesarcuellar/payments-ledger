@@ -81,7 +81,6 @@ class CanonicalFormPropertyTest {
         CanonicalForm.SealedEntry changed = switch (field) {
             case "id" ->
                 copy(
-                        entry,
                         new UUID(entry.id().getMostSignificantBits(), entry.id().getLeastSignificantBits() + 1),
                         entry.organizationId(),
                         entry.kind(),
@@ -95,7 +94,6 @@ class CanonicalFormPropertyTest {
                         lines);
             case "organization" ->
                 copy(
-                        entry,
                         entry.id(),
                         UUID.randomUUID(),
                         entry.kind(),
@@ -109,7 +107,6 @@ class CanonicalFormPropertyTest {
                         lines);
             case "kind" ->
                 copy(
-                        entry,
                         entry.id(),
                         entry.organizationId(),
                         entry.kind().equals("manual") ? "reversal" : "manual",
@@ -123,7 +120,6 @@ class CanonicalFormPropertyTest {
                         lines);
             case "description" ->
                 copy(
-                        entry,
                         entry.id(),
                         entry.organizationId(),
                         entry.kind(),
@@ -137,7 +133,6 @@ class CanonicalFormPropertyTest {
                         lines);
             case "line count" ->
                 copy(
-                        entry,
                         entry.id(),
                         entry.organizationId(),
                         entry.kind(),
@@ -151,7 +146,6 @@ class CanonicalFormPropertyTest {
                         lines);
             case "instant" ->
                 copy(
-                        entry,
                         entry.id(),
                         entry.organizationId(),
                         entry.kind(),
@@ -165,7 +159,6 @@ class CanonicalFormPropertyTest {
                         lines);
             case "actor" ->
                 copy(
-                        entry,
                         entry.id(),
                         entry.organizationId(),
                         entry.kind(),
@@ -179,7 +172,6 @@ class CanonicalFormPropertyTest {
                         lines);
             case "origin type" ->
                 copy(
-                        entry,
                         entry.id(),
                         entry.organizationId(),
                         entry.kind(),
@@ -193,7 +185,6 @@ class CanonicalFormPropertyTest {
                         lines);
             case "origin" ->
                 copy(
-                        entry,
                         entry.id(),
                         entry.organizationId(),
                         entry.kind(),
@@ -207,7 +198,6 @@ class CanonicalFormPropertyTest {
                         lines);
             case "reversed entry" ->
                 copy(
-                        entry,
                         entry.id(),
                         entry.organizationId(),
                         entry.kind(),
@@ -238,7 +228,6 @@ class CanonicalFormPropertyTest {
                                 lines.get(1).side(),
                                 lines.get(1).amount()));
                 yield copy(
-                        entry,
                         entry.id(),
                         entry.organizationId(),
                         entry.kind(),
@@ -280,7 +269,6 @@ class CanonicalFormPropertyTest {
                 List<CanonicalForm.SealedLine> changedLines = new ArrayList<>(lines);
                 changedLines.set(0, line);
                 yield copy(
-                        entry,
                         entry.id(),
                         entry.organizationId(),
                         entry.kind(),
@@ -324,7 +312,6 @@ class CanonicalFormPropertyTest {
     }
 
     private static CanonicalForm.SealedEntry copy(
-            CanonicalForm.SealedEntry entry,
             UUID id,
             UUID organization,
             String kind,

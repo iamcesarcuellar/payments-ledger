@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
+import { handler } from '@/lib/handler'
 import { formatMoney, parseAmount, toJsonAmount } from '@/lib/money'
 import { keyTypeName } from '@/lib/payments'
 import {
@@ -277,7 +278,7 @@ function SendPayment() {
             </div>
             <Button
               disabled={!payable || send.isPending}
-              onClick={async () => {
+              onClick={handler(async () => {
                 if (
                   amount !== null &&
                   (await confirm(
@@ -289,7 +290,7 @@ function SendPayment() {
                 ) {
                   send.mutate()
                 }
-              }}
+              })}
             >
               {send.isPending ? t('simulator.send.sending') : t('simulator.send.submit')}
             </Button>

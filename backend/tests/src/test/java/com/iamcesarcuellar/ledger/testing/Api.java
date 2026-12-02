@@ -281,7 +281,7 @@ public final class Api {
         }
         synchronized (cookies) {
             for (String cookie : headers.allValues("Set-Cookie")) {
-                String[] parts = cookie.split(";");
+                String[] parts = cookie.split(";", -1);
                 int separator = parts[0].indexOf('=');
                 String name = parts[0].substring(0, separator).strip();
                 String value = parts[0].substring(separator + 1).strip();

@@ -25,5 +25,6 @@ LABEL org.opencontainers.image.title="web" \
 RUN rm -f /etc/nginx/conf.d/default.conf
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/dist/ /usr/share/nginx/html/
-USER nginx
+# The image's nginx user, by its number, so that the host and any orchestrator resolve it the same.
+USER 101:101
 EXPOSE 8080

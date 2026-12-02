@@ -44,7 +44,7 @@ public final class Concurrency {
      */
     public static <T> List<T> round(String scenario, int threads, int operations, Operation<T> operation) {
         long deadlocks = FaultPoint.errors("40P01");
-        List<Object> results = Collections.synchronizedList(new ArrayList<>(Collections.nCopies(operations, null)));
+        List<T> results = Collections.synchronizedList(new ArrayList<>(Collections.<T>nCopies(operations, null)));
         ConcurrentLinkedQueue<Throwable> failures = new ConcurrentLinkedQueue<>();
         AtomicInteger next = new AtomicInteger();
         CountDownLatch ready = new CountDownLatch(threads);
@@ -98,9 +98,7 @@ public final class Concurrency {
         if (counted > 0) {
             throw new AssertionError(scenario + " met " + counted + " deadlocks in the database; " + TestRun.repeat());
         }
-        @SuppressWarnings("unchecked")
-        List<T> answered = (List<T>) new ArrayList<>(results);
-        return answered;
+        return new ArrayList<>(results);
     }
 
     /** An answer of the server that is no error of its own: anything below 500. */

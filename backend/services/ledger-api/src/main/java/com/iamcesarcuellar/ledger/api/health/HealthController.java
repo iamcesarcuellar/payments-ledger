@@ -290,7 +290,7 @@ public class HealthController {
             long holding = results.stream()
                     .filter(result -> result.status() == InvariantStatus.HOLDS)
                     .count();
-            long notEvaluated = Invariant.values().length - results.size();
+            long notEvaluated = (long) Invariant.values().length - results.size();
             Instant evaluatedAt = results.stream()
                     .map(InvariantResult::evaluatedAt)
                     .max(Instant::compareTo)

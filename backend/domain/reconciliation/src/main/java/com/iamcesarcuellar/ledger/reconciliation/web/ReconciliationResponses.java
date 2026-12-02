@@ -21,6 +21,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Response bodies of the reconciliation endpoints. Amounts are integers of COP's minor unit; signed ones say so. */
@@ -43,8 +44,8 @@ public final class ReconciliationResponses {
 
     /**
      * A settlement file: its number, date and period (from the cut before to its own cut), its balances and totals as it
-     * states them, its SHA-256, where it stands ({@code waiting_previous}, {@code validated}, {@code rejected} with its
-     * reason, {@code reconciled}) and, once reconciled, its photo.
+     * states them, its SHA-256, where it stands (its {@code status}: waiting_previous, validated, rejected with its
+     * reason, or reconciled) and, once reconciled, its photo.
      */
     public record FileResponse(
             UUID id,
@@ -70,7 +71,9 @@ public final class ReconciliationResponses {
             Instant reconciledAt,
             PhotoResponse photo) {
 
-        @SuppressWarnings("unchecked")
+        /** The differences of a reconciled file, counted by type, as the file keeps them. */
+        private static final TypeReference<Map<String, Integer>> DIFFERENCES_BY_TYPE = new TypeReference<>() {};
+
         static FileResponse of(SettlementFile file, JsonMapper json) {
             PhotoResponse photo = file.reconciledAt() == null
                     ? null
@@ -82,7 +85,7 @@ public final class ReconciliationResponses {
                             file.matchedLines(),
                             file.differences() == null
                                     ? Map.of()
-                                    : (Map<String, Integer>) json.readValue(file.differences(), Map.class));
+                                    : json.readValue(file.differences(), DIFFERENCES_BY_TYPE));
             return new FileResponse(
                     file.id(),
                     file.messageId(),

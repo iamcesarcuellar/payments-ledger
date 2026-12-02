@@ -155,7 +155,7 @@ class LedgerEnginePropertyTest {
 
     /** Runs the step through the API and the model; answers whether both refused it. */
     private static boolean apply(Step step, Api api, UUID[] accounts, Model model) {
-        switch (step.kind()) {
+        return switch (step.kind()) {
             case "entry", "split", "unbalanced", "zero" -> {
                 int from = step.from();
                 int to = step.to() == from ? (from + 1) % (WALLETS + 1) : step.to();
@@ -182,14 +182,14 @@ class LedgerEnginePropertyTest {
                 if (expected != null) {
                     assertThat(reply.status()).as(step + " → " + reply.text()).isIn(400, 422);
                     assertThat(reply.problem()).as(step + " → " + reply.text()).isEqualTo(expected);
-                    return true;
+                    yield true;
                 }
                 reply.expect(201);
                 for (Object[] line : modelLines) {
                     model.post((int) line[0], (String) line[1], (long) line[2]);
                 }
                 model.entries.add(new Entry(reply.id(), modelLines, false, new boolean[1]));
-                return false;
+                yield false;
             }
             case "hold" -> {
                 int account = 1 + step.from() % WALLETS;
@@ -211,17 +211,17 @@ class LedgerEnginePropertyTest {
                 if (step.amount() > model.available(account)) {
                     assertThat(reply.status()).as(step + " → " + reply.text()).isEqualTo(422);
                     assertThat(reply.problem()).isEqualTo("insufficient-available-funds");
-                    return true;
+                    yield true;
                 }
                 reply.expect(201);
                 model.held[account] += step.amount();
                 model.holds.add(new Hold(
                         reply.id(), account, step.amount(), model.now.plusSeconds(seconds), new String[] {"active"}));
-                return false;
+                yield false;
             }
             case "capture", "release" -> {
                 if (model.holds.isEmpty()) {
-                    return false;
+                    yield false;
                 }
                 Hold hold = model.holds.get(step.pick() % model.holds.size());
                 int destination = step.to() == hold.account() ? (hold.account() % WALLETS) + 1 : step.to();
@@ -246,14 +246,14 @@ class LedgerEnginePropertyTest {
                     // Releasing a released hold answers it as it is: a release is idempotent (HoldingService).
                     reply.expect(200);
                     assertThat(reply.string("/status")).isEqualTo("released");
-                    return false;
+                    yield false;
                 }
                 if (!active || (capture && due)) {
                     assertThat(reply.status())
                             .as(step + " on a hold " + hold.status()[0] + (due ? ", due" : "") + " → " + reply.text())
                             .isEqualTo(409);
                     assertThat(reply.problem()).isIn("hold-not-active", "hold-expired");
-                    return true;
+                    yield true;
                 }
                 reply.expect(200);
                 model.held[hold.account()] -= hold.amount();
@@ -264,11 +264,11 @@ class LedgerEnginePropertyTest {
                 } else {
                     hold.status()[0] = "released";
                 }
-                return false;
+                yield false;
             }
             case "reverse", "reverse-again" -> {
                 if (model.entries.isEmpty()) {
-                    return false;
+                    yield false;
                 }
                 Entry entry = model.entries.get(step.pick() % model.entries.size());
                 Api.Reply reply = api.post(
@@ -278,12 +278,12 @@ class LedgerEnginePropertyTest {
                 if (entry.reversal()) {
                     assertThat(reply.status()).as(step + " → " + reply.text()).isEqualTo(409);
                     assertThat(reply.problem()).isEqualTo("reversal-not-reversible");
-                    return true;
+                    yield true;
                 }
                 if (entry.reversed()[0]) {
                     assertThat(reply.status()).as(step + " → " + reply.text()).isEqualTo(409);
                     assertThat(reply.problem()).isEqualTo("entry-already-reversed");
-                    return true;
+                    yield true;
                 }
                 List<Object[]> mirrored = new ArrayList<>();
                 for (Object[] line : entry.lines()) {
@@ -292,7 +292,7 @@ class LedgerEnginePropertyTest {
                 if (overdraws(model, mirrored)) {
                     assertThat(reply.status()).as(step + " → " + reply.text()).isEqualTo(422);
                     assertThat(reply.problem()).isEqualTo("insufficient-funds");
-                    return true;
+                    yield true;
                 }
                 reply.expect(201);
                 for (Object[] line : mirrored) {
@@ -300,7 +300,7 @@ class LedgerEnginePropertyTest {
                 }
                 entry.reversed()[0] = true;
                 model.entries.add(new Entry(reply.id(), mirrored, true, new boolean[1]));
-                return false;
+                yield false;
             }
             case "time" -> {
                 TestApplication.CLOCK.advance(Duration.ofSeconds(step.seconds()));
@@ -312,10 +312,10 @@ class LedgerEnginePropertyTest {
                         model.held[hold.account()] -= hold.amount();
                     }
                 }
-                return false;
+                yield false;
             }
             default -> throw new IllegalStateException(step.kind());
-        }
+        };
     }
 
     /** The problem the model expects for an entry, or null when it should be recorded. */

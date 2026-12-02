@@ -13,7 +13,7 @@ final class Names {
             return "";
         }
         StringBuilder masked = new StringBuilder();
-        for (String word : name.strip().split("\\s+")) {
+        for (String word : name.strip().split("\\s+", -1)) {
             if (masked.length() > 0) {
                 masked.append(' ');
             }

@@ -18,6 +18,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { bankName } from '@/lib/payouts'
 import { queryKeys, useMembers, usePayout, useTokens } from '@/lib/queries'
 import type { Organization, Payout } from '@/lib/types'
@@ -96,11 +97,11 @@ function PayoutDetail({ organization, payoutId }: { organization: Organization; 
             <Button
               variant="secondary"
               disabled={cancel.isPending}
-              onClick={async () => {
+              onClick={handler(async () => {
                 if (await confirm(t('payout.cancelConfirm'))) {
                   cancel.mutate()
                 }
-              }}
+              })}
             >
               <Ban className="size-4" aria-hidden />
               {cancel.isPending ? t('payout.cancelling') : t('payout.cancel')}

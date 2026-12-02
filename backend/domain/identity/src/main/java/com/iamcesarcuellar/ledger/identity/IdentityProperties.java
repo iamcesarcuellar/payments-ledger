@@ -10,6 +10,8 @@ public record IdentityProperties(
         @DefaultValue Session session, @DefaultValue Tokens tokens) {
 
     /**
+     * Sign-in sessions.
+     *
      * @param idleTimeout     a session unused for this long stops working
      * @param absoluteTimeout a session stops working this long after sign-in, used or not
      */
@@ -19,6 +21,8 @@ public record IdentityProperties(
             @DefaultValue Cookie cookie) {}
 
     /**
+     * The session cookie.
+     *
      * @param name   name of the session cookie
      * @param secure send the cookie over HTTPS only; switched off solely for the plain-HTTP local stack
      */

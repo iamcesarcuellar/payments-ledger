@@ -153,3 +153,5 @@ supersedes the old one.
 | [145](0145-the-official-iso-20022-schemas-are-downloaded-not-copied.md) | The official ISO 20022 schemas are downloaded when the check runs, never copied | Accepted |
 | [146](0146-the-panel-is-tested-in-a-browser-in-a-container.md) | The panel is tested in a real browser, in a container, against the stack under test | Accepted |
 | [147](0147-the-interface-is-checked-by-measuring-the-dom.md) | The interface is checked by measuring the DOM, at four widths | Accepted |
+| [148](0148-static-analysis-every-warning-is-an-error.md) | Static analysis: every warning is an error, and a suppression says why | Accepted |
+| [149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md) | Coverage is measured on every test run, and only the money core has thresholds | Accepted |

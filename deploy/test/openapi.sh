@@ -23,6 +23,8 @@ trap 'exit 143' TERM
 remove
 docker compose build api
 $stack up --detach --wait $services
+# The Maven repository's folder belongs to the host's user, also when its volume or its folder was just created as root.
+docker compose --profile test run --rm --no-deps --user 0:0 --entrypoint chown tests "$LEDGER_TEST_USER" /maven
 $stack run --rm --no-deps stack-tests ./mvnw --batch-mode --no-transfer-progress --quiet -P tests -pl tests -am test \
   -Dsurefire.failIfNoSpecifiedTests=false -Dledger.tests.database=stack -Dledger.tests.api=http://api:8080 \
   -Dledger.tests.excluded= -Dtest=OpenApiDocumentWriter -Dledger.tests.summary=/workspace/tests/target/openapi-summary.txt

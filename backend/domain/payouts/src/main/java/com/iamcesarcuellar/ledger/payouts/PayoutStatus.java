@@ -26,9 +26,4 @@ public enum PayoutStatus {
     public static PayoutStatus fromCode(String code) {
         return Codes.parse(PayoutStatus.class, code);
     }
-
-    /** Whether the bank has not answered it yet: its money is in payouts in transit (2300). */
-    public boolean inTransit() {
-        return this == REQUESTED || this == BATCHED || this == SENT;
-    }
 }

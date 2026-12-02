@@ -23,6 +23,7 @@ import { lineAccountName } from '@/lib/accounts'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { formatDateTime } from '@/lib/format'
+import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { originLink } from '@/lib/origins'
 import { queryKeys, useEntry } from '@/lib/queries'
@@ -116,7 +117,7 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
             <Button
               variant="secondary"
               disabled={reverse.isPending}
-              onClick={async () => {
+              onClick={handler(async () => {
                 if (
                   await confirm({
                     title: t('entry.reverseTitle'),
@@ -127,7 +128,7 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
                 ) {
                   reverse.mutate()
                 }
-              }}
+              })}
             >
               <Undo2 className="size-4" aria-hidden />
               {reverse.isPending ? t('entry.reversing') : t('entry.reverse')}

@@ -1,0 +1,10 @@
+# The money core's coverage thresholds (make coverage, ADR 149), in per cent: the module, its lines and its branches.
+# Each is what the module measured when the threshold was set, rounded down to a multiple of five, and never below 80
+# for lines and 70 for branches. make coverage fails when a module measures below its threshold. Only the core has
+# thresholds; the other modules and the panel are measured and published without one. A threshold is raised by hand
+# when the coverage grows, and never lowered so that a change passes.
+ledger          90 75
+payments        90 70
+payouts         90 70
+pricing         95 90
+reconciliation  90 70

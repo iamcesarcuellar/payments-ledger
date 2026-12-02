@@ -77,7 +77,7 @@ public class ReconciliationMetrics {
                 .description("What the adjusting entries moved, in minor units, by the account on the other side")
                 .tag("account", account)
                 .register(meters)
-                .increment(amount);
+                .increment((double) amount);
     }
 
     void resolution(String outcome) {
