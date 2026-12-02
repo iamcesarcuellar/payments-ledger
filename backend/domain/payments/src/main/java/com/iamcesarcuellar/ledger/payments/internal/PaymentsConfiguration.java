@@ -17,8 +17,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class PaymentsConfiguration {
 
     @Bean
-    RailSignatures railSignatures(RailProperties properties, Clock clock) {
-        return new RailSignatures(properties.signingSecret(), properties.signatureWindow(), clock);
+    RailSignatures railSignatures(RailKeys keys, RailProperties properties, Clock clock) {
+        return new RailSignatures(keys, properties.signatureWindow(), clock);
     }
 
     @Bean

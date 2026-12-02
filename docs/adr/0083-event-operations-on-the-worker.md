@@ -1,6 +1,6 @@
 # 83. The operations of the events run on the worker's management endpoint, through make
 
-- Status: accepted
+- Status: accepted; amended by [ADR 178](0178-the-workers-operations-ask-for-a-token.md)
 - Date: 2026-11-27
 
 ## Context

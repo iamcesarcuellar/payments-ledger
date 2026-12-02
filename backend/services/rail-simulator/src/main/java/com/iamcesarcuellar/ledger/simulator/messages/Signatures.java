@@ -7,17 +7,18 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Optional;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.stereotype.Component;
 
 /**
- * The simulator's side of the signatures between the rail and its participants (ADR 42). Each participant's
- * secret is HMAC-SHA256 of the local signing root and its identifier, so every participant has its own and none
- * can sign for another. A request is signed over "rail-v1", the participant, the Unix second of signing, the
- * method, the path and the SHA-256 of the body; an answer over "rail-v1-response", the participant, its second,
- * its HTTP status, the request's signature and the SHA-256 of its body. Messages signed outside the window are
- * refused, so none can be played again later.
+ * The simulator's side of the signatures between the rail and its participants (ADR 42, 174). Each participant has
+ * a key of its own, which its ledger made and gave the rail when it enrolled, so none can sign for another. A request
+ * is signed over "rail-v1", the participant, the Unix second of signing, the method, the path and the SHA-256 of the
+ * body; an answer over "rail-v1-response", the participant, its second, its HTTP status, the request's signature and
+ * the SHA-256 of its body. Messages signed outside the window are refused, so none can be played again later, and so
+ * are those of a participant without a key.
  */
 @Component
 public class Signatures {
@@ -29,14 +30,40 @@ public class Signatures {
     /** The three headers of a signed message. */
     public record Signed(String participant, String timestamp, String signature) {}
 
-    private final byte[] root;
+    /** Where each participant's key is kept: empty for a participant the rail does not know, or one without a key. */
+    @FunctionalInterface
+    public interface Keys {
+        Optional<byte[]> keyOf(String participant);
+    }
+
+    private final Keys keys;
     private final long windowSeconds;
     private final Clock clock;
 
-    public Signatures(SimulatorProperties properties, Clock clock) {
-        this.root = properties.signingSecret().getBytes(StandardCharsets.UTF_8);
+    public Signatures(Keys keys, SimulatorProperties properties, Clock clock) {
+        this.keys = keys;
         this.windowSeconds = properties.signatureWindow().toSeconds();
         this.clock = clock;
+    }
+
+    /**
+     * The key of a participant enrolled before each one brought its own: HMAC-SHA256 of the old signing root and its
+     * identifier (ADR 42), in URL-safe Base64 without padding. Only the migration that keeps those keys uses it.
+     */
+    public static String derivedKey(String root, String participant) {
+        return Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(mac(root.getBytes(StandardCharsets.UTF_8), "participant:" + participant));
+    }
+
+    /** The 32 bytes of a key as a ledger sends it (URL-safe Base64 without padding), or empty for anything else. */
+    public static Optional<byte[]> keyBytes(String key) {
+        try {
+            byte[] bytes = Base64.getUrlDecoder().decode(key == null ? "" : key);
+            return bytes.length == 32 && key.matches("[A-Za-z0-9_-]{43}") ? Optional.of(bytes) : Optional.empty();
+        } catch (IllegalArgumentException malformed) {
+            return Optional.empty();
+        }
     }
 
     public Signed request(String participant, String method, String path, byte[] body) {
@@ -65,32 +92,24 @@ public class Signatures {
 
     public boolean validRequest(Signed signed, String method, String path, byte[] body) {
         return recent(signed)
-                && equal(
+                && signedBy(
+                        signed.participant(),
                         signed.signature(),
-                        sign(
-                                signed.participant(),
-                                lines(
-                                        "rail-v1",
-                                        signed.participant(),
-                                        signed.timestamp(),
-                                        method,
-                                        path,
-                                        sha256(body))));
+                        lines("rail-v1", signed.participant(), signed.timestamp(), method, path, sha256(body)));
     }
 
     public boolean validAnswer(Signed signed, int status, String requestSignature, byte[] body) {
         return recent(signed)
-                && equal(
+                && signedBy(
+                        signed.participant(),
                         signed.signature(),
-                        sign(
+                        lines(
+                                "rail-v1-response",
                                 signed.participant(),
-                                lines(
-                                        "rail-v1-response",
-                                        signed.participant(),
-                                        signed.timestamp(),
-                                        Integer.toString(status),
-                                        requestSignature,
-                                        sha256(body))));
+                                signed.timestamp(),
+                                Integer.toString(status),
+                                requestSignature,
+                                sha256(body)));
     }
 
     private boolean recent(Signed signed) {
@@ -108,8 +127,20 @@ public class Signatures {
     }
 
     private String sign(String participant, String base) {
-        byte[] secret = mac(root, "participant:" + participant);
-        return "v1=" + Base64.getUrlEncoder().withoutPadding().encodeToString(mac(secret, base));
+        return signWith(
+                keys.keyOf(participant)
+                        .orElseThrow(() -> new IllegalStateException("The participant " + participant + " has no key")),
+                base);
+    }
+
+    private static String signWith(byte[] key, String base) {
+        return "v1=" + Base64.getUrlEncoder().withoutPadding().encodeToString(mac(key, base));
+    }
+
+    /** Whether the given signature is the participant's over this base; never for a participant without a key. */
+    private boolean signedBy(String participant, String given, String base) {
+        Optional<byte[]> key = keys.keyOf(participant);
+        return key.isPresent() && equal(given, signWith(key.get(), base));
     }
 
     private static boolean equal(String given, String expected) {

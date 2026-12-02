@@ -21,9 +21,8 @@ spring:
         jdbc:
           time_zone: UTC
   flyway:
-    enabled: true
-    locations: classpath:db/migration
-    default-schema: public
+    # TestApplication runs the migration jobs' work before the application starts (ADR 176).
+    enabled: false
   kafka:
     admin:
       auto-create: false
@@ -60,6 +59,10 @@ logging:
 ledger:
   # The tests may use the repository's example secrets (ADR 160).
   environment: test
+  # The tests' example key, which seals the secrets the ledger reads back (ADR 173); TestApplication's migrations use it.
+  secrets:
+    keys: tests-1:dGVzdHMtb25seS1leGFtcGxlLWtleS1vZi1sZWRnZXI=
+    active-key: tests-1
   accounts:
     upgrade-charts-at-start: true
   identity:
@@ -142,7 +145,6 @@ ledger:
       # Never called: the tests' rail answers in their place (TestRail). The adapter is built all the same.
       url: http://127.0.0.1:9
       inbound-url: http://127.0.0.1:9/rail/v1
-      signing-secret: rail-signing-tests-only
   payouts:
     jobs:
       enabled: true

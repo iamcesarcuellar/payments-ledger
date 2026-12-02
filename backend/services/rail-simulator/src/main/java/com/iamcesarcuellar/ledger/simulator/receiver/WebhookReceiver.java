@@ -1,6 +1,8 @@
 package com.iamcesarcuellar.ledger.simulator.receiver;
 
 import com.iamcesarcuellar.ledger.common.problem.ApiProblem;
+import com.iamcesarcuellar.ledger.common.secrets.SecretBox;
+import com.iamcesarcuellar.ledger.simulator.SimulatorSecrets;
 import com.iamcesarcuellar.ledger.simulator.receiver.ReceiverRepository.Received;
 import com.iamcesarcuellar.ledger.simulator.receiver.ReceiverRepository.Receiver;
 import com.iamcesarcuellar.ledger.simulator.receiver.ReceiverRepository.Taken;
@@ -38,10 +40,12 @@ public class WebhookReceiver {
 
     private final ReceiverRepository receivers;
     private final Clock clock;
+    private final SecretBox box;
 
-    public WebhookReceiver(ReceiverRepository receivers, Clock clock) {
+    public WebhookReceiver(ReceiverRepository receivers, Clock clock, SecretBox box) {
         this.receivers = receivers;
         this.clock = clock;
+        this.box = box;
     }
 
     public Answer receive(
@@ -54,7 +58,13 @@ public class WebhookReceiver {
         String body = new String(raw == null ? new byte[0] : raw, StandardCharsets.UTF_8);
         Boolean valid = receiver.secret() == null
                 ? null
-                : valid(receiver.secret(), eventId, timestamp, signature, body, received);
+                : valid(
+                        box.open(receiver.secret(), SimulatorSecrets.receiverSecret(name)),
+                        eventId,
+                        timestamp,
+                        signature,
+                        body,
+                        received);
         Taken faults = receivers.take(name);
         long delayed = 0;
         if (faults.delaySeconds() > 0) {

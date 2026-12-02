@@ -57,10 +57,12 @@ final class WebhooksCases {
                 Case.violates("webhooks.endpoints.endpoints_organization_key", "the key a delivery names, twice")
                         .without("webhooks.endpoints", "endpoints_pkey")
                         .copy("webhooks.endpoints", ENDPOINT),
-                Case.violates("webhooks.endpoints.endpoints_secret_length", "a secret of 31 characters")
-                        .update("webhooks.endpoints", ENDPOINT, "secret = repeat('s', 31)"),
-                Case.accepts("webhooks.endpoints.endpoints_secret_length", "a secret of 32 characters")
-                        .update("webhooks.endpoints", ENDPOINT, "secret = repeat('s', 32)"),
+                Case.violates("webhooks.endpoints.endpoints_secret_sealed", "a secret kept as it is")
+                        .update("webhooks.endpoints", ENDPOINT, "secret = 'whsec_' || repeat('s', 40)"),
+                Case.violates("webhooks.endpoints.endpoints_secret_sealed", "a sealing too short to hold a secret")
+                        .update("webhooks.endpoints", ENDPOINT, "secret = 'v1.tests-1.' || repeat('A', 37)"),
+                Case.accepts("webhooks.endpoints.endpoints_secret_sealed", "a secret sealed again under another key")
+                        .update("webhooks.endpoints", ENDPOINT, "secret = 'v1.tests-2.' || repeat('A', 38)"),
                 Case.violates("webhooks.endpoints.endpoints_status_known", "a status that does not exist")
                         .update("webhooks.endpoints", ENDPOINT, "status = 'bogus'"),
                 Case.violates("webhooks.endpoints.endpoints_url_format", "an address that is not http")

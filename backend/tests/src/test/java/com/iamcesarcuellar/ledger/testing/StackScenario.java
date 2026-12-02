@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.testing;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.iamcesarcuellar.ledger.common.secrets.SecretBox;
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailSignatures;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -196,10 +197,26 @@ public final class StackScenario {
         return api.get("/api/v1/payouts/" + payout).expect(200).string("/status");
     }
 
-    /** A message of a participant to the simulator's signed endpoints, signed with its secret (ADR 42, 67). */
+    /**
+     * A message of a participant to the simulator's signed endpoints, signed with its key (ADR 42, 67, 174): the key
+     * the stack's ledger keeps for it, read from the stack's database and opened with the stack's own example key.
+     */
     public static Api.Reply signed(String participant, String path, byte[] body, String contentType) {
+        SecretBox box = SecretBox.of(
+                SecretBox.parse(System.getenv()
+                        .getOrDefault("LEDGER_SECRETS_KEYS", "local-1:bG9jYWwtb25seS1leGFtcGxlLWtleS1vZi1sZWRnZXI=")),
+                System.getenv().getOrDefault("LEDGER_SECRETS_ACTIVEKEY", "local-1"));
         RailSignatures signatures = new RailSignatures(
-                System.getenv().getOrDefault("LEDGER_RAIL_SIGNING_SECRET", "rail-signing-local-only"),
+                id -> Stack.jdbc()
+                        .sql("""
+                                SELECT k.organization_id, k.signing_key FROM payments.rail_participants p
+                                JOIN payments.rail_keys k ON k.organization_id = p.organization_id
+                                WHERE p.participant_id = :id""")
+                        .param("id", id)
+                        .query((rs, row) -> RailSignatures.keyBytes(box.open(
+                                rs.getString("signing_key"),
+                                "payments.rail_keys.signing_key:" + rs.getObject("organization_id", UUID.class))))
+                        .optional(),
                 Duration.ofSeconds(30),
                 Clock.systemUTC());
         RailSignatures.Signature signature = signatures.signRequest(participant, "POST", path, body);

@@ -17,12 +17,9 @@ spring:
         jdbc:
           time_zone: UTC
   flyway:
-    enabled: true
-    locations: classpath:db/migration
-    # The history stays in public, where the first migration put it (ADR 32). Left to the session, Flyway
-    # would look in the ledger schema: the database user is also called ledger, and PostgreSQL's default
-    # search_path ("$user", public) resolves to that schema once it exists.
-    default-schema: public
+    # The migrations run before the API, in the migration job, as the owner of the schemas (ADR 176): the API's own
+    # role may change no schema.
+    enabled: false
 
 server:
   # The address a request came from is the one its proxy says, only when the proxy's own address matches this pattern
@@ -56,8 +53,13 @@ springdoc:
   paths-to-match: /api/**, /rail/**
 
 ledger:
+  # The keys that seal the secrets the ledger reads back whole: webhook secrets and rail keys (ADR 173). Written id:value,
+  # separated by commas; the active one seals, every one opens. The migration job holds the same ones.
+  secrets:
+    keys: ${LEDGER_SECRETS_KEYS}
+    active-key: ${LEDGER_SECRETS_ACTIVEKEY}
   accounts:
-    # Only the API brings charts up to date with the system catalogue, as it also applies the migrations.
+    # Only the API brings charts up to date with the system catalogue, once the migration job has run.
     upgrade-charts-at-start: true
   identity:
     session:
@@ -142,10 +144,9 @@ ledger:
       # Where the simulated rail is, and where it delivers messages for this ledger's participants (ADR 42).
       url: http://localhost:8702
       inbound-url: http://localhost:8700/rail/v1
-      signing-secret: ${LEDGER_RAIL_SIGNING_SECRET}
   payouts:
     bank:
-      # Where the simulated bank is: inside the simulator, signed with each participant's secret of the rail (ADR 67).
+      # Where the simulated bank is: inside the simulator, signed with each participant's key of the rail (ADR 67, 174).
       url: http://localhost:8702
   events:
     relay:

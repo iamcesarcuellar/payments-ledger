@@ -24,7 +24,8 @@ LEDGER_TEST_USER=${LEDGER_TEST_USER:-$(id -u):$(id -g)}
 export LEDGER_TEST_USER
 
 stack="docker compose --profile stack"
-services="stack-database stack-kafka stack-simulator stack-api stack-api-2 stack-worker stack-worker-webhooks stack-worker-reconciliation stack-web"
+# The two migration jobs run once, before the services that need them, and end; they are listed to be removed too.
+services="stack-database stack-kafka stack-migrate stack-simulator-migrate stack-simulator stack-api stack-api-2 stack-worker stack-worker-webhooks stack-worker-reconciliation stack-web"
 marks=backend/tests/target/stack
 summary=backend/tests/target/stack-summary.txt
 chaos_runner=payments-ledger-stack-chaos
@@ -48,9 +49,9 @@ fail() {
   exit 1
 }
 
-# The state of every service of the stack, and its memory and processor, into the run's logs. A service that stopped
-# without the script stopping it is a failure of the run, with its exit code and whether the kernel killed it for its
-# memory limit (exit 137).
+# The state of every service of the stack, and its memory, processor and processes (each container has a cap on them,
+# ADR 177), into the run's logs. A service that stopped without the script stopping it is a failure of the run, with
+# its exit code and whether the kernel killed it for its memory limit (exit 137).
 states() {
   mkdir -p "$marks/logs"
   for id in $($stack ps --all --quiet $services); do
@@ -61,13 +62,15 @@ measure() {
   mkdir -p "$marks/logs"
   {
     printf '%s %s\n' "$(date -u +%H:%M:%S)" "$1"
-    docker stats --no-stream --format '  {{.Name}} {{.MemUsage}} {{.CPUPerc}}' $($stack ps --quiet $services)
+    docker stats --no-stream --format '  {{.Name}} {{.MemUsage}} {{.CPUPerc}} pids={{.PIDs}}' $($stack ps --quiet $services)
     printf '  the database data and WAL in memory: %s\n' \
       "$($stack exec -T stack-database df -h /var/lib/postgresql | awk 'NR == 2 {print $3 " of " $2}')"
   } >> "$marks/logs/stats.txt" 2>&1 || true
 }
 all_running() {
-  stopped=$(states | grep -v ' running ' || true)
+  # The two migration jobs end once they have run (ADR 176): only one that ended well is left out.
+  stopped=$(states | grep -v ' running ' \
+    | grep -v -E '^/payments-ledger-stack-(simulator-)?migrate-1 exited exit=0 ' || true)
   [ -z "$stopped" ] || fail "a service of the stack stopped $1, and the script did not stop it: $stopped"
 }
 

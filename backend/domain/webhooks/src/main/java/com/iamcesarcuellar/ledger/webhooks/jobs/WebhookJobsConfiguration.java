@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.webhooks.jobs;
 
+import com.iamcesarcuellar.ledger.common.secrets.SecretBox;
 import com.iamcesarcuellar.ledger.webhooks.internal.DeliveryService;
 import com.iamcesarcuellar.ledger.webhooks.internal.DestinationPolicy;
 import com.iamcesarcuellar.ledger.webhooks.internal.WebhookTransport;
@@ -34,7 +35,8 @@ public class WebhookJobsConfiguration {
             ObjectProvider<Propagator> propagator,
             Clock clock,
             com.iamcesarcuellar.ledger.common.jobs.JobRuns runs,
-            WebhookTransport transport) {
-        return new DeliverySender(deliveries, properties, tracer, propagator, clock, runs, transport);
+            WebhookTransport transport,
+            SecretBox box) {
+        return new DeliverySender(deliveries, properties, tracer, propagator, clock, runs, transport, box);
     }
 }

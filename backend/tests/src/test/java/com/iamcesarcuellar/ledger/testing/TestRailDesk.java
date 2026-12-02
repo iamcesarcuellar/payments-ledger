@@ -6,14 +6,16 @@ import com.iamcesarcuellar.ledger.payments.rail.RailAnswer;
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailMessages;
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailSignatures;
 import com.iamcesarcuellar.ledger.simulator.messages.Messages;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * The rail's side of an incoming payment, played by the test (ADR 130): it writes the messages the simulated rail sends
  * (a pacs.008 that delivers a transfer, a pacs.002 that tells how it settled) with the simulator's own writer, signs them
- * with the participant's secret as the rail does (ADR 42), and posts them to the ledger's rail endpoints over HTTP. What
+ * with the participant's key as the rail does (ADR 42, 174), and posts them to the ledger's rail endpoints over HTTP. What
  * it delivers is recorded in {@link TestRail}, so that the ledger's status queries get the rail's answer.
  */
 public final class TestRailDesk {
@@ -161,10 +163,24 @@ public final class TestRailDesk {
                 settledAt);
     }
 
-    /** Posts a message of the rail, signed with the participant's secret. */
+    /** Posts a message of the rail, signed with the participant's key. */
     public static Api.Reply post(String participantId, String path, byte[] body) {
-        RailSignatures.Signature signature =
-                TestApplication.bean(RailSignatures.class).signRequest(participantId, "POST", path, body);
+        return send(
+                path, body, TestApplication.bean(RailSignatures.class).signRequest(participantId, "POST", path, body));
+    }
+
+    /**
+     * Posts a message as {@code participantId}, signed as the rail signs but with a key of its own that the ledger never
+     * received (ADR 174): what someone who is not a participant of the rail could send.
+     */
+    public static Api.Reply postAsStranger(String participantId, String path, byte[] body) {
+        byte[] strangersKey = RailSignatures.keyBytes(RailSignatures.newKey());
+        RailSignatures strangers = new RailSignatures(
+                participant -> Optional.of(strangersKey.clone()), Duration.ofMinutes(1), TestApplication.CLOCK);
+        return send(path, body, strangers.signRequest(participantId, "POST", path, body));
+    }
+
+    private static Api.Reply send(String path, byte[] body, RailSignatures.Signature signature) {
         return Api.anonymous()
                 .request("POST", path)
                 .body(body)

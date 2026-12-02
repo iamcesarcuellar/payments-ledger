@@ -12,7 +12,7 @@ named next to it fails when the control is removed.
 | --- | --- | --- |
 | Money | Balances and their movements are the product: a peso created, lost or moved twice is the worst outcome. | `ledger` schema: accounts, balances, entries and their lines; holds. |
 | Integrity of the ledger | Entries are evidence: they must not change once written, and a change must be detectable. | Insert-only tables and their triggers; seals with chained fingerprints. |
-| Credentials | Whoever holds one acts as its owner. | Password hashes, session and token hashes (identity); webhook signing secrets; the keys shared with the rail and the bank; database passwords and configuration secrets. |
+| Credentials | Whoever holds one acts as its owner. | Password hashes, session and token hashes (identity); webhook signing secrets and each organization's key with the rail, sealed by the application; the passwords of the database's roles, the keys that seal and the worker's operations token, in the services' configuration. |
 | Personal data | Names, identity documents, bank accounts, mobile numbers and e-mail addresses of holders, payers and members. | `identity`, `accounts`, `payments` and `payouts` schemas, batch files, logs. |
 | Availability | A ledger that cannot write stops every payment. | Every service, the database and the broker. |
 
@@ -35,11 +35,11 @@ named next to it fails when the control is removed.
 | --- | --- | --- |
 | Panel (`web`, nginx) | People, in a browser | Session cookie set by the API; CSRF token on writes |
 | API `/api/v1` | The panel and systems | Session cookie, or bearer API token with scopes |
-| Rail endpoints `/rail/v1` and the bank's answers | The simulated rail and bank | HMAC signature of each message with the participant's secret, within a time window |
+| Rail endpoints `/rail/v1` and the bank's answers | The simulated rail and bank | HMAC signature of each message with the participant's own key, within a time window |
 | Outbound webhooks | The worker calls client addresses | Each delivery signed with the destination's secret |
 | Kafka | The API's relay writes, the worker reads | None on the local stack (network only) |
-| PostgreSQL | The three Java services | Password of one database role |
-| Management endpoints (`/actuator`) | Health checks and operators | Health is public; the worker's operations rely on the network |
+| PostgreSQL | The three Java services and the two migration jobs | Each service with the password of a role of its own; the jobs with the administrator's |
+| Management endpoints (`/actuator`) | Health checks and operators | Health is public; the worker's operations ask for its operations token |
 | Simulator API | The panel's simulator screens, the demo loader | None: a local tool |
 | CI and dependencies | Pull requests, Dependabot, the build | GitHub's permissions; pinned actions and images |
 
@@ -83,7 +83,7 @@ Each boundary lists its threats with the control that exists, the test that cove
 
 | Threat | Control | Test | Not covered |
 | --- | --- | --- | --- |
-| Forged or replayed messages | HMAC signature per participant over method, path, timestamp and body; time window; each message has one effect | `DocumentedProblemsTest`, `OutOfOrderTest` | The participants' keys derive from one root secret shared with the simulator |
+| Forged or replayed messages | HMAC signature per participant over method, path, timestamp and body; time window; each message has one effect; each organization's key its own, made by the ledger and given to the rail once, and an enrollment of the same reference with another key refused | `DocumentedProblemsTest`, `OutOfOrderTest`, `SecretsAtRestTest`, `RailEnrollmentTest` | The enrollment, which carries the key, is a call of the simulator's own API, without authentication or TLS on the local stack |
 | Hostile XML | No DTD, no external entities, no XInclude, no entity expansion; at most 32 levels deep and 32 MiB long | `XmlAttacksTest`, `RailMessagesPropertyTest` | — |
 | Large answers | The rail's and the bank's answers read up to 1 MiB for a message and 32 MiB for a file, and no further | `XmlAttacksTest` | — |
 | The simulator made to call inside the network | It delivers only to the hosts its configuration names, checked when a participant enrolls and at each delivery | `SimulatorDeliveriesTest` | Its API has no authentication: a local tool, published only on 127.0.0.1 |
@@ -95,24 +95,25 @@ Each boundary lists its threats with the control that exists, the test that cove
 | Calls to internal addresses (request forgery) | Only http and https, no user information; the host must resolve only to public addresses, checked when the destination is created and again at each attempt, which connects only to the addresses checked then; receivers inside named only on a local stack | `WebhookDestinationsTest`, `WebhookAndReconciliationAnswersTest` | Services of an operator's own on public addresses are not told apart: an egress policy of the network does that (infrastructure) |
 | Holding the worker | The whole attempt within 5 seconds, the name's lookup included; at most 64 KiB of an answer read; redirects not followed | `WebhookDestinationsTest`, `WebhookDeliveriesTest` | — |
 | Probing the network through errors | An attempt without an answer shows `unreachable`, with no status, duration or reason; the reason only in the worker's log | `WebhookDestinationsTest`, `TimeoutsTest` | Whether a public address answers HTTP still shows, as a delivery's status must |
-| Forged deliveries | HMAC signature over the event, its timestamp and the body; the guide's example refuses more than 5 minutes of difference either way | `WebhookSignaturesTest`, `WebhookSignaturePropertyTest` | Secrets stored as they are |
+| Forged deliveries | HMAC signature over the event, its timestamp and the body; the guide's example refuses more than 5 minutes of difference either way | `WebhookSignaturesTest`, `WebhookSignaturePropertyTest` | — |
 
 ### Services, Kafka and PostgreSQL
 
 | Threat | Control | Test | Not covered |
 | --- | --- | --- | --- |
-| Changing the ledger's past | Insert-only tables refuse UPDATE, DELETE and TRUNCATE by trigger; seals detect a change | Guarantee cases, seal properties, `make invariants` | The services connect as the role that owns the tables, which could disable the triggers |
-| One service reaching another's data | Module boundaries in code | `ArchitectureTest` | One database role for every service, the simulator included |
-| Eavesdropping or injecting events | The broker is not published outside the compose network | — | No TLS and no authentication between the services and Kafka or PostgreSQL on the local stack |
+| Changing the ledger's past | Insert-only tables refuse UPDATE, DELETE and TRUNCATE by trigger; seals detect a change; each service connects with a role of its own that owns nothing, so it cannot switch a trigger off, change or delete what the triggers keep, truncate, or become another role, even with SQL slipped into it | Guarantee cases, seal properties, `make invariants`, `DatabaseRolesTest` | The migration jobs log in as the administrator, who can do anything: whoever holds its password holds the past |
+| One service reaching another's data | Module boundaries in code; the simulator's role reaches nothing of the ledger's schemas and the ledger's roles nothing of the simulator's | `ArchitectureTest`, `DatabaseRolesTest` | The API's role and the worker's reach every module of the ledger their code uses: inside a service, the boundaries between modules are the code's |
+| Reading secrets from the database or a backup | The secrets the product reads back are sealed with AES-256-GCM under a key of the configuration, bound to their row; the database refuses any that is not sealed; passwords, tokens and sessions kept as hashes | `SecretBoxTest`, `SecretsAtRestTest`, `DatabaseUpgradeTest`, guarantee cases | Whoever reads a service's configuration reads its key; personal data is not encrypted field by field ([ADR 175](../adr/0175-personal-data-is-not-encrypted-field-by-field.md)) |
+| Eavesdropping or injecting events | The broker is not published outside the compose network | `ContainersTest` | No TLS between the services and Kafka or PostgreSQL, and no authentication with Kafka, on the local stack |
 | Secrets or personal data in logs | Structured logs without bodies, cookies or query strings | — | Nothing checks the logs |
 
 ### Containers and host
 
 | Threat | Control | Test | Not covered |
 | --- | --- | --- | --- |
-| Escaping or abusing a container | Java services and the panel run as unprivileged users; memory limits; no restart policy | — | Writable file systems, default capabilities, no process limit |
-| Reaching data services from the host | Only the panel, the API, the simulator and Grafana are published, on 127.0.0.1 | — | — |
-| Management operations | The worker's operations answer only inside the network | — | No authentication inside the network |
+| Escaping or abusing a container | Every service of the product runs as a named unprivileged user, on a read-only file system with a temporary space of its own, without capabilities, without gaining privileges, with at most 512 processes and a memory limit; no restart policy, no privileged container, no Docker socket | `ContainersTest` | The observability tool keeps its image's defaults; the containers use Docker's default system-call filter, not one of their own |
+| Reaching data services from the host | Only the panel, the API, the simulator and Grafana are published, on 127.0.0.1; no service that keeps data publishes a port | `ContainersTest` | — |
+| Management operations | The worker's operations ask for its operations token, compared in constant time; only its health asks for nothing | `WorkerOperationsTokenTest`, `OperationsTokenTest` | Whoever holds the worker's configuration holds the token; it travels without TLS inside the network |
 
 ### CI and dependencies
 
@@ -126,5 +127,5 @@ Each boundary lists its threats with the control that exists, the test that cove
 
 This repository runs on a laptop. Whoever runs it for real must add, at least: TLS on every connection (browser, API,
 database, broker), with certificates they manage; custody of keys and secrets in a service of their own, out of
-environment files; network policies between the services; monitoring and alerts on the security events the product
+environment files, and their rotation, the keys that seal the secrets included; network policies between the services; monitoring and alerts on the security events the product
 records; backups and their encryption at rest; and a review of this model against their own deployment.

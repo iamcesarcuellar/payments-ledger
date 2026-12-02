@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * The invariants on the worker's management endpoint {@code /actuator/invariants} (ADR 83, 115), reached only from inside
- * the stack ({@code make invariants} runs it in the worker's container):
+ * the stack and with the worker's operations token (ADR 178; {@code make invariants} runs it in the worker's container):
  *
  * <ul>
  *   <li>{@code GET /actuator/invariants}: in how many organizations each rule fails now, by its last result;</li>

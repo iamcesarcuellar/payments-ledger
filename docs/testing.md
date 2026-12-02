@@ -54,8 +54,10 @@ Edge-case tests show the one case each was written for.
 memory limit, no restart and no published port, on a network of its own that the development stack does not join. The
 runner, `tests`, is on that network only. Before the first test, a guard refuses to go on unless the database is called
 `ledger_test` and its server says `ledger.environment = test`; every connection of the tests calls itself
-`payments-ledger-tests` (ADR 124). The memory limits of both containers are in `compose.yaml`, and the JVMs are sized to
-them. The database's data count against its own limit, so `make test-soak`, whose run keeps many more rows, gives it a
+`payments-ledger-tests` (ADR 124). The tests migrate it as the migration jobs do, and their application connects as a
+role of the tests that holds the API's and the worker's rights and nothing of its own, so the product's code runs with
+the services' rights; what a test sets up or checks goes through the administrator (ADR 176). The memory limits of both
+containers are in `compose.yaml`, and the JVMs are sized to them. The database's data count against its own limit, so `make test-soak`, whose run keeps many more rows, gives it a
 larger one and more room for its data.
 
 ## How the sets are built
@@ -88,7 +90,8 @@ same outbox, three workers (one per consumer of events, ADR 144) and the panel's
 own, where they answer to the development names; nothing is published on the host, every container has a memory limit
 and none restarts. Its phases, in order:
 
-1. The images are built, and the stack starts on an empty database.
+1. The images are built, and the stack starts on an empty database, which its two migration jobs migrate before the
+   services start (ADR 176).
 2. The demo data are loaded twice; the second load must change nothing.
 3. The examples of the [API guide](api/README.md) run against it as they are written.
 4. Its tests: whole paths of money through the rail and the bank, reconciled, sealed and verified; returns and refunds;

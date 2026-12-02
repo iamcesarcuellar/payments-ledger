@@ -3,21 +3,23 @@ package com.iamcesarcuellar.ledger.payments.rail.simulator;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Optional;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * The signatures of every message between the rail and the ledger (ADR 42). Each participant shares one
- * secret with the rail: HMAC-SHA256 of the local signing root and the participant's identifier. A request is
- * signed over the participant, the signing instant (Unix seconds), the method, the path and the SHA-256 of the
- * body; an answer over the participant, its own instant, the HTTP status, the signature of the request it answers
- * and the SHA-256 of its body. A message is accepted only with a valid signature and an instant within the
- * window of now, so a captured message cannot be played again later; a repetition inside the window is handled
- * as the same message (ADR 36).
+ * The signatures of every message between the rail and the ledger (ADR 42, 174). Each participant shares one key
+ * with the rail, its own: made by the ledger when it enrolls and sent to the rail once, with the enrollment. A
+ * request is signed over the participant, the signing instant (Unix seconds), the method, the path and the SHA-256
+ * of the body; an answer over the participant, its own instant, the HTTP status, the signature of the request it
+ * answers and the SHA-256 of its body. A message is accepted only with a valid signature and an instant within the
+ * window of now, so a captured message cannot be played again later; a repetition inside the window is handled as
+ * the same message (ADR 36). A message of a participant whose key the ledger does not keep is refused.
  */
 public final class RailSignatures {
 
@@ -25,18 +27,57 @@ public final class RailSignatures {
     public static final String TIMESTAMP_HEADER = "Rail-Timestamp";
     public static final String SIGNATURE_HEADER = "Rail-Signature";
     private static final String VERSION = "v1=";
+    private static final int KEY_BYTES = 32;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     /** The three headers of a signed message. */
     public record Signature(String participant, String timestamp, String value) {}
 
-    private final byte[] root;
+    /** Where the key a participant shares with the rail is kept; empty for a participant the ledger does not know. */
+    @FunctionalInterface
+    public interface ParticipantKeys {
+        Optional<byte[]> keyOf(String participant);
+    }
+
+    private final ParticipantKeys keys;
     private final Duration window;
     private final Clock clock;
 
-    public RailSignatures(String signingRoot, Duration window, Clock clock) {
-        this.root = signingRoot.getBytes(StandardCharsets.UTF_8);
+    public RailSignatures(ParticipantKeys keys, Duration window, Clock clock) {
+        this.keys = keys;
         this.window = window;
         this.clock = clock;
+    }
+
+    /** A new key for a participant: 32 random bytes, in URL-safe Base64 without padding. */
+    public static String newKey() {
+        byte[] key = new byte[KEY_BYTES];
+        RANDOM.nextBytes(key);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(key);
+    }
+
+    /**
+     * The key of a participant enrolled before each one had a key of its own: HMAC-SHA256 of the old signing root and
+     * its identifier (ADR 42), written as {@link #newKey()} writes one. Only the migration that keeps those keys uses it.
+     */
+    public static String derivedKey(String root, String participant) {
+        return Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(hmac(root.getBytes(StandardCharsets.UTF_8), "participant:" + participant));
+    }
+
+    /** The bytes of a key as {@link #newKey()} writes it; refuses anything else. */
+    public static byte[] keyBytes(String key) {
+        byte[] bytes;
+        try {
+            bytes = Base64.getUrlDecoder().decode(key == null ? "" : key);
+        } catch (IllegalArgumentException malformed) {
+            throw new IllegalStateException("A participant's key is not written in URL-safe Base64");
+        }
+        if (bytes.length != KEY_BYTES) {
+            throw new IllegalStateException("A participant's key is not 32 bytes long");
+        }
+        return bytes;
     }
 
     public Signature signRequest(String participant, String method, String path, byte[] body) {
@@ -81,14 +122,25 @@ public final class RailSignatures {
     }
 
     private boolean matches(Signature signature, String base) {
-        String expected = sign(signature.participant(), base);
+        Optional<byte[]> key = keys.keyOf(signature.participant());
+        if (key.isEmpty()) {
+            return false;
+        }
+        String expected = signWith(key.get(), base);
         return MessageDigest.isEqual(
                 expected.getBytes(StandardCharsets.US_ASCII), signature.value().getBytes(StandardCharsets.US_ASCII));
     }
 
     private String sign(String participant, String base) {
-        byte[] secret = hmac(root, "participant:" + participant);
-        return VERSION + Base64.getUrlEncoder().withoutPadding().encodeToString(hmac(secret, base));
+        return signWith(
+                keys.keyOf(participant)
+                        .orElseThrow(() ->
+                                new IllegalStateException("No key is kept for the rail participant " + participant)),
+                base);
+    }
+
+    private static String signWith(byte[] key, String base) {
+        return VERSION + Base64.getUrlEncoder().withoutPadding().encodeToString(hmac(key, base));
     }
 
     private static String requestBase(String participant, String timestamp, String method, String path, byte[] body) {

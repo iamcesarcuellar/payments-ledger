@@ -34,18 +34,39 @@ public class ParticipantRepository {
         return jdbc.sql(SELECT + "WHERE id = :id").param("id", id).query(MAPPER).optional();
     }
 
+    /** A participant's sealed key, with the reference it is sealed for. */
+    public record SealedKey(String reference, String sealed) {}
+
+    public Optional<SealedKey> sealedKeyOf(String id) {
+        return jdbc.sql(
+                        "SELECT reference, signing_key FROM rail.participants WHERE id = :id AND signing_key IS NOT NULL")
+                .param("id", id)
+                .query((rs, row) -> new SealedKey(rs.getString("reference"), rs.getString("signing_key")))
+                .optional();
+    }
+
+    public Optional<String> sealedKeyByReference(String reference) {
+        return jdbc.sql(
+                        "SELECT signing_key FROM rail.participants WHERE reference = :reference AND signing_key IS NOT NULL")
+                .param("reference", reference)
+                .query(String.class)
+                .optional();
+    }
+
     /**
-     * Enrolls a ledger organization once: the same reference finds its participant, and two enrollments at once
-     * meet on the reference's unique index.
+     * Enrolls a ledger organization once, with its sealed key: the same reference finds its participant, and two
+     * enrollments at once meet on the reference's unique index.
      */
-    public Participant enroll(String reference, String name, String deliveryUrl) {
+    public Participant enroll(String reference, String name, String deliveryUrl, String sealedKey) {
         jdbc.sql("""
-                        INSERT INTO rail.participants (id, kind, name, reference, delivery_url)
-                        VALUES (lpad(nextval('rail.participant_numbers')::text, 6, '0'), 'ledger', :name, :reference, :url)
+                        INSERT INTO rail.participants (id, kind, name, reference, delivery_url, signing_key)
+                        VALUES (lpad(nextval('rail.participant_numbers')::text, 6, '0'), 'ledger', :name, :reference, :url,
+                                :key)
                         ON CONFLICT (reference) DO NOTHING""")
                 .param("name", name)
                 .param("reference", reference)
                 .param("url", deliveryUrl)
+                .param("key", sealedKey)
                 .update();
         return jdbc.sql(SELECT + "WHERE reference = :reference")
                 .param("reference", reference)

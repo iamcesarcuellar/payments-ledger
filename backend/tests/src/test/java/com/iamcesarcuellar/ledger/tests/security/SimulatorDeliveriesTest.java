@@ -32,20 +32,24 @@ class SimulatorDeliveriesTest {
     private static final byte[] MESSAGE = "<Document/>".getBytes(StandardCharsets.UTF_8);
 
     private static SimulatorProperties properties(String... hosts) {
-        return new SimulatorProperties(null, null, null, "synthetic-root-of-the-tests", null, null, List.of(hosts));
+        return new SimulatorProperties(null, null, null, null, null, List.of(hosts));
     }
+
+    /** A key as a ledger sends one: 32 bytes in URL-safe Base64. */
+    private static final String KEY = "c3ludGhldGljLWtleS1vZi10aGUtdGVzdHMtMzJieXQ";
 
     @Test
     void anEnrollmentNamesAHostTheRailDeliversTo() {
         AdminController admin = new AdminController(
-                null, null, null, null, null, null, null, null, Clock.systemUTC(), properties("api"));
+                null, null, null, null, null, null, null, null, null, Clock.systemUTC(), properties("api"));
         for (String url : List.of(
                 "http://postgres:5432/rail/v1",
                 "http://worker:8080/actuator",
                 "http://169.254.169.254/latest/meta-data",
                 "http://127.0.0.1:8080/rail/v1",
                 "http://api.example.test/rail/v1")) {
-            assertThatThrownBy(() -> admin.enroll(new AdminController.EnrollmentRequest("SYN-1", "Synthetic", url)))
+            assertThatThrownBy(
+                            () -> admin.enroll(new AdminController.EnrollmentRequest("SYN-1", "Synthetic", url, KEY)))
                     .as(url)
                     .isInstanceOf(ApiProblem.class);
         }
@@ -88,6 +92,8 @@ class SimulatorDeliveriesTest {
 
     private static ParticipantClient client(SimulatorProperties properties) {
         return new ParticipantClient(
-                properties, new Signatures(properties, Clock.systemUTC()), ObservationRegistry.NOOP);
+                properties,
+                new Signatures(participant -> Signatures.keyBytes(KEY), properties, Clock.systemUTC()),
+                ObservationRegistry.NOOP);
     }
 }

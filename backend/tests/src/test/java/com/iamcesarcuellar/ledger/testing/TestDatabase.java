@@ -23,6 +23,12 @@ public final class TestDatabase {
     /** The name every connection of the tests carries, which the server shows in pg_stat_activity. */
     public static final String APPLICATION_NAME = "payments-ledger-tests";
 
+    /** The role the tests' application connects as: a member of the API's role and of the worker's (ADR 176). */
+    public static final String APPLICATION_ROLE = "ledger_tests";
+
+    /** The password the tests give every role of the product they connect as, and their application's. */
+    public static final String ROLE_PASSWORD = "database-role-tests-only";
+
     private static volatile boolean verified;
 
     private TestDatabase() {}

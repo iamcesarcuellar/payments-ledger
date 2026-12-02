@@ -20,8 +20,11 @@ export LEDGER_TELEMETRY
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
 # runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
 WORKER_SERVICE ?= worker
-# An operation answers when it has finished: evaluating the invariants of a large database takes minutes (-T 3600).
-WORKER_OPERATION := $(COMPOSE) exec -T $(WORKER_SERVICE) wget -q -T 3600 -O - --header='Content-Type: application/json'
+# An operation answers when it has finished: evaluating the invariants of a large database takes minutes (-T 3600). It
+# carries the worker's operations token, read inside the worker's container from its own environment (ADR 178).
+WORKER_OPERATION := $(COMPOSE) exec -T $(WORKER_SERVICE) sh -c 'exec wget -q -T 3600 -O - \
+	--header="Content-Type: application/json" --header="Authorization: Bearer $$LEDGER_WORKER_OPERATIONSTOKEN" "$$@"' \
+	worker-operation
 WORKER_ENDPOINT := http://127.0.0.1:8080/actuator/events
 SEALS_ENDPOINT := http://127.0.0.1:8080/actuator/seals
 INVARIANTS_ENDPOINT := http://127.0.0.1:8080/actuator/invariants

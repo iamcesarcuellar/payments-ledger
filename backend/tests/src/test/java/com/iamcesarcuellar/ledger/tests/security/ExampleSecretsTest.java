@@ -16,8 +16,8 @@ import org.springframework.core.env.StandardEnvironment;
 /**
  * The repository publishes example secrets for its local stack and its tests, each ending in {@code -local-only},
  * {@code -test-only} or {@code -tests-only}. Every Java service checks its settings before it starts (ADR 160): where
- * {@code ledger.environment} is not {@code local} or {@code test}, one of them in a password, a secret or a key stops
- * the start, naming the setting and never its value.
+ * {@code ledger.environment} is not {@code local} or {@code test}, one of them in a password, a secret, a key or a token
+ * stops the start, naming the setting and never its value; the migration jobs check theirs alike.
  */
 @Tag("security")
 class ExampleSecretsTest {
@@ -41,22 +41,48 @@ class ExampleSecretsTest {
         if (environment != null) {
             values.put(ExampleSecretsGuard.ENVIRONMENT, environment);
         }
-        values.put("SPRING_DATASOURCE_PASSWORD", "ledger-local-only");
-        values.put("LEDGER_RAIL_SIGNING_SECRET", "rail-signing-local-only");
-        values.put("ledger.rail.simulator.signing-secret", "${LEDGER_RAIL_SIGNING_SECRET}");
-        values.put("spring.datasource.username", "ledger");
+        values.put("SPRING_DATASOURCE_PASSWORD", "worker-database-local-only");
+        values.put("LEDGER_SECRETS_KEYS", "local-1:" + LOCAL_KEY);
+        values.put("ledger.secrets.keys", "${LEDGER_SECRETS_KEYS}");
+        values.put("LEDGER_WORKER_OPERATIONSTOKEN", "worker-operations-local-only");
+        values.put("ledger.worker.operations-token", "${LEDGER_WORKER_OPERATIONSTOKEN}");
+        values.put("spring.datasource.username", "ledger_worker");
         return values;
     }
+
+    /** The local stack's example key of the ledger's box of secrets (ADR 173). */
+    private static final String LOCAL_KEY = "bG9jYWwtb25seS1leGFtcGxlLWtleS1vZi1sZWRnZXI=";
 
     @Test
     void outsideTheLocalStackTheExampleSecretsStopTheStartAndOnlyTheirSettingsAreNamed() {
         assertThatThrownBy(() -> start(settings(localStackIn("production"))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("SPRING_DATASOURCE_PASSWORD")
-                .hasMessageContaining("LEDGER_RAIL_SIGNING_SECRET")
-                .hasMessageContaining("ledger.rail.simulator.signing-secret")
+                .hasMessageContaining("LEDGER_SECRETS_KEYS")
+                .hasMessageContaining("ledger.secrets.keys")
+                .hasMessageContaining("LEDGER_WORKER_OPERATIONSTOKEN")
+                .hasMessageContaining("ledger.worker.operations-token")
                 .hasMessageNotContaining("spring.datasource.username")
-                .hasMessageNotContaining("local-only");
+                .hasMessageNotContaining("local-only")
+                .hasMessageNotContaining(LOCAL_KEY);
+    }
+
+    @Test
+    void theMigrationJobsRefuseTheExamplesOutsideTheLocalStack() {
+        Map<String, String> job = Map.of(
+                "LEDGER_DB_ADMIN_PASSWORD", "ledger-local-only",
+                "LEDGER_SECRETS_KEYS", "old-1:an-operators-own-key,local-1:" + LOCAL_KEY,
+                "LEDGER_RAIL_SIGNING_SECRET", "rail-signing-local-only",
+                "LEDGER_DB_API_PASSWORD", "an operator's own password");
+        assertThatThrownBy(() -> ExampleSecretsGuard.refuseExamples("production", job))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("LEDGER_DB_ADMIN_PASSWORD")
+                .hasMessageContaining("LEDGER_SECRETS_KEYS")
+                .hasMessageContaining("LEDGER_RAIL_SIGNING_SECRET")
+                .hasMessageNotContaining("LEDGER_DB_API_PASSWORD")
+                .hasMessageNotContaining("local-only")
+                .hasMessageNotContaining(LOCAL_KEY);
+        assertThatCode(() -> ExampleSecretsGuard.refuseExamples("local", job)).doesNotThrowAnyException();
     }
 
     @Test
@@ -71,11 +97,11 @@ class ExampleSecretsTest {
                         "staging",
                         "LEDGER_TEST_DATABASE_PASSWORD",
                         "ledger-test-only",
-                        "ledger.rail.simulator.signing-secret",
-                        "rail-signing-tests-only"))))
+                        "ledger.worker.operations-token",
+                        "worker-operations-tests-only"))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("LEDGER_TEST_DATABASE_PASSWORD")
-                .hasMessageContaining("ledger.rail.simulator.signing-secret");
+                .hasMessageContaining("ledger.worker.operations-token");
     }
 
     @Test
@@ -91,8 +117,8 @@ class ExampleSecretsTest {
                         "production",
                         "SPRING_DATASOURCE_PASSWORD",
                         "an operator's own database password",
-                        "LEDGER_RAIL_SIGNING_SECRET",
-                        "an operator's own signing secret"))))
+                        "LEDGER_WORKER_OPERATIONSTOKEN",
+                        "an operator's own operations token"))))
                 .doesNotThrowAnyException();
     }
 }

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 LEDGER_TEST_USER=${LEDGER_TEST_USER:-$(id -u):$(id -g)}
 export LEDGER_TEST_USER
 stack="docker compose --profile stack"
-services="stack-database stack-api"
+services="stack-database stack-migrate stack-api"
 
 remove() {
   $stack rm --stop --force --volumes $services >/dev/null 2>&1 || true

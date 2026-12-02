@@ -13,7 +13,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param externalParticipant the simulated participant that sends the test payments
  * @param transferTimeout how long a whole transfer may take: 20 seconds at most, settable lower
  * @param maxAmount the largest transfer, in minor units of COP
- * @param signingSecret the local root from which each participant's shared secret is derived; for local use only
  * @param signatureWindow how far a message's signing instant may be from now
  * @param connectTimeout how long to wait for a connection to a participant
  * @param participantHosts the hosts the rail delivers to: a participant's delivery address names one of them (ADR 170)
@@ -23,7 +22,6 @@ public record SimulatorProperties(
         String externalParticipant,
         Duration transferTimeout,
         Long maxAmount,
-        String signingSecret,
         Duration signatureWindow,
         Duration connectTimeout,
         List<String> participantHosts) {
@@ -43,9 +41,6 @@ public record SimulatorProperties(
             throw new IllegalStateException("rail.transfer-timeout is from 1 to 20 seconds");
         }
         maxAmount = maxAmount == null ? 1_211_000_000L : maxAmount;
-        if (signingSecret == null || signingSecret.isBlank()) {
-            throw new IllegalStateException("rail.signing-secret is required");
-        }
         signatureWindow = signatureWindow == null ? Duration.ofSeconds(30) : signatureWindow;
         connectTimeout = connectTimeout == null ? Duration.ofSeconds(2) : connectTimeout;
     }

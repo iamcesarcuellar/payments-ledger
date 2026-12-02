@@ -66,6 +66,23 @@ final class RailCases {
                         .update("rail.participants", LEDGER_PARTICIPANT, "reference = NULL"),
                 Case.violates("rail.participants.participants_reference_unique", "two participants with one reference")
                         .copy("rail.participants", LEDGER_PARTICIPANT, "id", "'800002'"),
+                Case.violates("rail.participants.participants_key_sealed", "a ledger participant without its key")
+                        .update("rail.participants", LEDGER_PARTICIPANT, "signing_key = NULL"),
+                Case.violates("rail.participants.participants_key_sealed", "a ledger participant's key kept as it is")
+                        .update(
+                                "rail.participants",
+                                LEDGER_PARTICIPANT,
+                                "signing_key = 'c3ludGhldGljLWtleS1vZi10aGUtdGVzdHMtMzJieXQ'"),
+                Case.violates("rail.participants.participants_key_sealed", "the external participant with a key")
+                        .update(
+                                "rail.participants",
+                                EXTERNAL_PARTICIPANT,
+                                "signing_key = 'v1.tests-1.' || repeat('A', 60)"),
+                Case.accepts("rail.participants.participants_key_sealed", "a key sealed again under another key")
+                        .update(
+                                "rail.participants",
+                                LEDGER_PARTICIPANT,
+                                "signing_key = 'v1.tests-2.' || repeat('A', 60)"),
                 Case.violates("rail.directory_keys.directory_keys_type_known", "an unknown key type")
                         .update("rail.directory_keys", ACTIVE_KEY, "key_type = 'iban'"),
                 Case.violates("rail.directory_keys.directory_keys_status_known", "an unknown status")

@@ -19,3 +19,11 @@ regexes = ['''^xyz_12345678$''']
 [[allowlists]]
 description = "A query of a test (entries recorded by a person), written beside a variable named token"
 regexes = ['''^recordedByKind=person$''']
+
+[[allowlists]]
+description = "The local stack's example key for sealing secrets, Base64 of the text local-only-example-key-of-ledger: every service refuses it outside the local stack and the tests (ADR 160, 173)"
+regexes = ['''^bG9jYWwtb25seS1leGFtcGxlLWtleS1vZi1sZWRnZXI=?$''']
+
+[[allowlists]]
+description = "A key made up by the tests, Base64 of the text synthetic-key-of-the-tests-32byt (which gitleaks also reads decoded), never used outside them"
+regexes = ['''^c3ludGhldGljLWtleS1vZi10aGUtdGVzdHMtMzJieXQ$''', '''^synthetic-key-of-the-tests-32byt$''']

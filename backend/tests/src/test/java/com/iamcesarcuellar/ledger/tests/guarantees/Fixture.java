@@ -1,6 +1,8 @@
 package com.iamcesarcuellar.ledger.tests.guarantees;
 
+import com.iamcesarcuellar.ledger.simulator.SimulatorSecrets;
 import com.iamcesarcuellar.ledger.testing.Scenario;
+import com.iamcesarcuellar.ledger.testing.TestApplication;
 import com.iamcesarcuellar.ledger.testing.TestDatabase;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,8 +28,23 @@ final class Fixture {
         Scenario scenario = Scenario.full();
         String sql;
         try (InputStream script = Fixture.class.getResourceAsStream("/guarantees/fixture.sql")) {
+            // What the simulator keeps sealed (ADR 173, 174), sealed as it seals it, with the tests' example key.
             sql = new String(script.readAllBytes(), StandardCharsets.UTF_8)
-                    .replace("${org}", "'" + scenario.org.id + "'");
+                    .replace("${org}", "'" + scenario.org.id + "'")
+                    .replace(
+                            "${participantKey}",
+                            "'"
+                                    + TestApplication.RAIL_BOX.seal(
+                                            "c3ludGhldGljLWtleS1vZi10aGUtdGVzdHMtMzJieXQ",
+                                            SimulatorSecrets.participantKey("fixture-organization"))
+                                    + "'")
+                    .replace(
+                            "${receiverSecret}",
+                            "'"
+                                    + TestApplication.RAIL_BOX.seal(
+                                            "whsec_fixture_secret_of_the_tests_only",
+                                            SimulatorSecrets.receiverSecret("fixture-receiver"))
+                                    + "'");
         } catch (IOException unreadable) {
             throw new IllegalStateException(unreadable);
         }

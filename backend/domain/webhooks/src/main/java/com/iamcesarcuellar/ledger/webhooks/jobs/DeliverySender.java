@@ -1,10 +1,12 @@
 package com.iamcesarcuellar.ledger.webhooks.jobs;
 
 import com.iamcesarcuellar.ledger.common.jobs.JobRuns;
+import com.iamcesarcuellar.ledger.common.secrets.SecretBox;
 import com.iamcesarcuellar.ledger.webhooks.internal.Delivery;
 import com.iamcesarcuellar.ledger.webhooks.internal.DeliveryRepository.Due;
 import com.iamcesarcuellar.ledger.webhooks.internal.DeliveryService;
 import com.iamcesarcuellar.ledger.webhooks.internal.DeliveryService.AttemptResult;
+import com.iamcesarcuellar.ledger.webhooks.internal.EndpointRepository;
 import com.iamcesarcuellar.ledger.webhooks.internal.WebhookSignatures;
 import com.iamcesarcuellar.ledger.webhooks.internal.WebhookTransport;
 import com.iamcesarcuellar.ledger.webhooks.internal.WebhooksProperties;
@@ -47,6 +49,7 @@ class DeliverySender {
     private final ObjectProvider<Propagator> propagator;
     private final Clock clock;
     private final WebhookTransport transport;
+    private final SecretBox box;
 
     DeliverySender(
             DeliveryService deliveries,
@@ -55,7 +58,9 @@ class DeliverySender {
             ObjectProvider<Propagator> propagator,
             Clock clock,
             JobRuns runs,
-            WebhookTransport transport) {
+            WebhookTransport transport,
+            SecretBox box) {
+        this.box = box;
         this.runs = runs;
         this.deliveries = deliveries;
         this.properties = properties;
@@ -132,7 +137,12 @@ class DeliverySender {
         Delivery delivery = due.delivery();
         Instant started = clock.instant();
         long timestamp = started.getEpochSecond();
-        String signature = WebhookSignatures.sign(due.secret(), delivery.eventId(), timestamp, delivery.message());
+        // The secret is kept sealed (ADR 173) and opened here, for this signature only.
+        String signature = WebhookSignatures.sign(
+                box.open(due.secret(), EndpointRepository.place(delivery.endpointId())),
+                delivery.eventId(),
+                timestamp,
+                delivery.message());
         WebhookTransport.Answer answer;
         try {
             answer = transport.post(

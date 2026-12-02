@@ -43,6 +43,25 @@ final class PaymentsCases {
                         .truncate("payments.rail_participants")
                         .saying("payments.rail_participants is never truncated")
                         .state("23001"),
+                Case.violates("payments.rail_keys.rail_keys_sealed", "a rail key kept as it is")
+                        .update(
+                                "payments.rail_keys",
+                                PARTICIPANT,
+                                "signing_key = 'c3ludGhldGljLWtleS1vZi10aGUtdGVzdHMtMzJieXQ'"),
+                Case.violates("payments.rail_keys.rail_keys_sealed", "a sealing under a key named with capitals")
+                        .update("payments.rail_keys", PARTICIPANT, "signing_key = 'v1.Tests-1.' || repeat('A', 60)"),
+                Case.accepts("payments.rail_keys.rail_keys_sealed", "a key sealed again under another key")
+                        .update("payments.rail_keys", PARTICIPANT, "signing_key = 'v1.tests-2.' || repeat('A', 60)"),
+                Case.violates("payments.rail_keys.rail_keys_keep", "a rail key's instant changed")
+                        .update("payments.rail_keys", PARTICIPANT, "created_at = now()")
+                        .state("23001"),
+                Case.violates("payments.rail_keys.rail_keys_keep", "a rail key deleted")
+                        .delete("payments.rail_keys", PARTICIPANT)
+                        .state("23001"),
+                Case.violates("payments.rail_keys.rail_keys_no_truncate", "the rail keys truncated")
+                        .truncate("payments.rail_keys")
+                        .saying("payments.rail_keys is never truncated")
+                        .state("23001"),
                 Case.violates("payments.wallet_keys.wallet_keys_activated", "an active key never activated")
                         .update("payments.wallet_keys", ACTIVE_KEY, "activated_at = NULL"),
                 Case.violates("payments.wallet_keys.wallet_keys_cancelled", "an active key with a cancellation")

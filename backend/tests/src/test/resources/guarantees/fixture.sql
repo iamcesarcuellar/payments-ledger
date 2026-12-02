@@ -3,10 +3,12 @@
 -- platform that only the worker's Kafka side writes (the relay's last sent position, the consumers' lag) or that only a
 -- failing invariant writes. Every row meets every rule of its table: the cases copy them with one change. Synthetic data.
 
--- The rail: a participant of a ledger, its keys, a transfer settled and one rejected, a return, the positions, the
--- settlements of a day, its file (statement) with its lines, the differences the simulator put, the mailbox and the close.
-INSERT INTO rail.participants (id, kind, name, reference, delivery_url)
-VALUES ('800001', 'ledger', 'Fixture ledger participant (synthetic)', 'fixture-organization', 'http://127.0.0.1:9/rail/v1');
+-- The rail: a participant of a ledger with its signing key (sealed, as the simulator keeps it), its keys, a transfer
+-- settled and one rejected, a return, the positions, the settlements of a day, its file (statement) with its lines, the
+-- differences the simulator put, the mailbox and the close.
+INSERT INTO rail.participants (id, kind, name, reference, delivery_url, signing_key)
+VALUES ('800001', 'ledger', 'Fixture ledger participant (synthetic)', 'fixture-organization', 'http://127.0.0.1:9/rail/v1',
+        ${participantKey});
 
 INSERT INTO rail.directory_keys (id, key_type, key_value, participant_id, account_reference, holder_name, merchant, status,
     registered_at, cancelled_at)
@@ -125,9 +127,9 @@ WHERE id = '019b0000-0000-7000-8000-000000000093';
 INSERT INTO bank.day_closes (business_date, next_date, closed_at, batches, paid, rejected, returned, published)
 VALUES (DATE '2026-11-26', DATE '2026-11-27', now(), 1, 2, 1, 1, 2);
 
--- The simulator's receiver of webhooks: a receiver and one delivery it received.
+-- The simulator's receiver of webhooks, with its secret sealed: a receiver and one delivery it received.
 INSERT INTO receiver.receivers (name, secret, secret_updated_at, fail_next, slow_next, slow_seconds, created_at)
-VALUES ('fixture-receiver', 'whsec_fixture_secret_of_the_tests_only', now(), 0, 0, 10, now());
+VALUES ('fixture-receiver', ${receiverSecret}, now(), 0, 0, 10, now());
 
 INSERT INTO receiver.received (id, receiver, event_id, event_type, timestamp_value, signature, signature_valid,
     answered_status, delayed_ms, body, received_at)

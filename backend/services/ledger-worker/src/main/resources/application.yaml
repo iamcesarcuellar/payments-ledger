@@ -19,7 +19,7 @@ management:
     web:
       exposure:
         # The operations of the events (ADR 83): rebuild, reprocess, fingerprint, drills. The worker publishes no port; they
-        # are reached from inside its container, by the make targets.
+        # are reached from inside its container, by the make targets, with the operations token (ADR 178).
         include: health,info,events,seals,invariants
   endpoint:
     health:
@@ -29,6 +29,13 @@ management:
           include: readinessState,db,kafka
 
 ledger:
+  # The keys that open the webhook secrets and the rail keys the worker signs with (ADR 173): the API's own.
+  secrets:
+    keys: ${LEDGER_SECRETS_KEYS}
+    active-key: ${LEDGER_SECRETS_ACTIVEKEY}
+  worker:
+    # What every operation of the management endpoint asks for, but its health (ADR 178).
+    operations-token: ${LEDGER_WORKER_OPERATIONSTOKEN}
   balances:
     folding:
       # The worker folds the deltas of balances that entries do not update in place (ADR 22).
@@ -85,7 +92,6 @@ ledger:
       batch-size: 100
     rail:
       url: http://localhost:8702
-      signing-secret: ${LEDGER_RAIL_SIGNING_SECRET}
       # Where the rail delivers messages for an organization the worker enrolls (payouts may need it before any key).
       inbound-url: http://localhost:8700/rail/v1
   payouts:

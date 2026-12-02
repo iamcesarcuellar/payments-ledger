@@ -130,12 +130,29 @@ public final class Stack {
      * operation is given minutes, not the seconds of a request of the API.
      */
     public static Api.Reply worker(String service, String method, String path) {
-        return http(
-                method,
-                "http://" + service + ":8080/actuator" + path,
-                "POST".equals(method) ? "{}" : null,
-                WORKER_OPERATION);
+        return workerWith(service, method, path, "Bearer " + OPERATIONS_TOKEN);
     }
+
+    /** An operation of a worker, with the Authorization header given (or none): to see the token asked for. */
+    public static Api.Reply workerWith(String service, String method, String path, String authorization) {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://" + service + ":8080/actuator" + path))
+                .timeout(WORKER_OPERATION)
+                .header("Accept", "application/json, application/problem+json")
+                .header("Content-Type", "application/json")
+                .method(
+                        method,
+                        "POST".equals(method)
+                                ? HttpRequest.BodyPublishers.ofString("{}", StandardCharsets.UTF_8)
+                                : HttpRequest.BodyPublishers.noBody());
+        if (authorization != null) {
+            request.header("Authorization", authorization);
+        }
+        return send(request, method + " http://" + service + ":8080/actuator" + path);
+    }
+
+    /** The token of the stack's workers' operations (ADR 178): the stack's own, as compose gives it to both. */
+    private static final String OPERATIONS_TOKEN =
+            System.getenv().getOrDefault("LEDGER_WORKER_OPERATIONSTOKEN", "worker-operations-local-only");
 
     /** An evaluation, and the wait for another's to end first (the lease of five minutes), with room. */
     private static final Duration WORKER_OPERATION = Duration.ofMinutes(15);

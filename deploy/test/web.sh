@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 LEDGER_TEST_USER=${LEDGER_TEST_USER:-$(id -u):$(id -g)}
 export LEDGER_TEST_USER
 stack="docker compose --profile stack"
-services="stack-database stack-kafka stack-simulator stack-api stack-api-2 stack-worker stack-worker-webhooks stack-worker-reconciliation stack-web"
+services="stack-database stack-kafka stack-migrate stack-simulator-migrate stack-simulator stack-api stack-api-2 stack-worker stack-worker-webhooks stack-worker-reconciliation stack-web"
 PLAYWRIGHT_ARGS=${PLAYWRIGHT_ARGS:-}
 
 remove() {

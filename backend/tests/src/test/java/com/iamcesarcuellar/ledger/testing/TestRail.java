@@ -64,14 +64,21 @@ public final class TestRail implements InstantPaymentRail {
     private final Map<String, Deque<Script>> keyScripts = new ConcurrentHashMap<>();
     private final Map<String, Deque<Script>> statusScripts = new ConcurrentHashMap<>();
     private final List<String> calls = new CopyOnWriteArrayList<>();
+    private final Map<UUID, String> keys = new ConcurrentHashMap<>();
 
     TestRail(Clock clock) {
         this.clock = clock;
     }
 
+    /** The signing key the organization brought to its first enrollment (ADR 174), as the rail received it. */
+    public String signingKeyOf(UUID organizationId) {
+        return keys.get(organizationId);
+    }
+
     @Override
-    public Enrollment enroll(UUID organizationId, String name) {
+    public Enrollment enroll(UUID organizationId, String name, String signingKey) {
         calls.add("enroll " + organizationId);
+        keys.putIfAbsent(organizationId, signingKey);
         if (silentEnrollments.remove(organizationId)) {
             return new Enrollment(null);
         }

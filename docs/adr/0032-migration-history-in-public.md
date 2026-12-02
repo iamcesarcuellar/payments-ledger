@@ -1,6 +1,6 @@
 # 32. The migration history stays in the public schema
 
-- Status: accepted
+- Status: accepted; amended by [ADR 176](0176-each-service-connects-with-a-role-of-its-own.md)
 - Date: 2026-11-26
 
 ## Context

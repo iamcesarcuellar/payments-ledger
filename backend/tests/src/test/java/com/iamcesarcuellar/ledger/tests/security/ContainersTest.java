@@ -1,0 +1,174 @@
+package com.iamcesarcuellar.ledger.tests.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+
+/**
+ * How the stacks run their containers (ADR 177), read from the repository's compose.yaml as Docker reads it, anchors and
+ * merges included: every service of the product (and every one of the stack under test) runs as a user without
+ * privileges, on a read-only file system with a temporary space of its own, without capabilities, unable to gain
+ * privileges and with a cap on its processes; publishes a port on 127.0.0.1 only, and no data service publishes one;
+ * logs in to the database as its own role (ADR 176); and no container of the file mounts Docker's socket, runs
+ * privileged or restarts by itself. A service that does not run this way is named here with its reason.
+ */
+@Tag("security")
+class ContainersTest {
+
+    /** The services that keep their image's defaults, each with why. */
+    private static final Map<String, String> NOT_HARDENED = Map.ofEntries(
+            Map.entry(
+                    "observability",
+                    "its all-in-one image starts its programs as root and writes inside its own folders; a"
+                            + " development tool behind its own profile, never part of a stack under test"),
+            Map.entry("tests", "the tests' runner: Maven compiles and forks the tests' JVMs in its workspace"),
+            Map.entry("stack-tests", "the stack's tests' runner, as the tests' runner"),
+            Map.entry("stack-guide", "runs the API guide's examples with curl against the stack under test"),
+            Map.entry("web-tools", "the panel's type checks and unit tests, with no network"),
+            Map.entry("web-browser", "the browser of the panel's tests"),
+            Map.entry("check-oasdiff", "a check over the repository, read-only, with no network"),
+            Map.entry("check-hadolint", "a check over the repository, read-only, with no network"),
+            Map.entry("check-actionlint", "a check over the repository, read-only, with no network"),
+            Map.entry("check-lychee", "a check over the repository, read-only, with no network"),
+            Map.entry("check-spectral", "a check over the repository, read-only, with no network"),
+            Map.entry("check-trivy", "a check of the dependencies and the saved images, with its own cache"),
+            Map.entry("check-gitleaks", "a check over the repository, read-only, with no network"),
+            Map.entry("check-iso20022-download", "downloads the official schemas into the tests' build folder"));
+
+    /** The services that keep data: none publishes a port. */
+    private static final Set<String> DATA =
+            Set.of("postgres", "kafka", "test-database", "stack-database", "stack-kafka");
+
+    /** The role each service of the product logs in to the database as (ADR 176). */
+    private static final Map<String, String> DATABASE_ROLES = Map.of(
+            "api", "ledger_api",
+            "worker", "ledger_worker",
+            "simulator", "rail_simulator",
+            "stack-api", "ledger_api",
+            "stack-api-2", "ledger_api",
+            "stack-worker", "ledger_worker",
+            "stack-worker-webhooks", "ledger_worker",
+            "stack-worker-reconciliation", "ledger_worker",
+            "stack-simulator", "rail_simulator");
+
+    private static Map<String, Map<String, Object>> services;
+
+    @BeforeAll
+    @SuppressWarnings("unchecked")
+    static void read() throws IOException {
+        Path file = Path.of(System.getProperty("ledger.tests.compose", "/compose/compose.yaml"));
+        LoaderOptions options = new LoaderOptions();
+        options.setMaxAliasesForCollections(1000);
+        Map<String, Object> compose = new Yaml(options).load(Files.readString(file));
+        services = new TreeMap<>((Map<String, Map<String, Object>>) compose.get("services"));
+        assertThat(services).as("the services of " + file).hasSizeGreaterThan(30);
+    }
+
+    @Test
+    void everyServiceOfTheProductRunsWithoutPrivilegesOnAReadOnlyFileSystem() {
+        List<String> found = new ArrayList<>();
+        services.forEach((name, service) -> {
+            if (NOT_HARDENED.containsKey(name)) {
+                return;
+            }
+            if (!Boolean.TRUE.equals(service.get("read_only"))) {
+                found.add(name + ": its file system is not read-only");
+            }
+            if (!(service.get("tmpfs") instanceof List<?> tmpfs) || tmpfs.isEmpty()) {
+                found.add(name + ": no temporary space of its own");
+            }
+            if (!List.of("ALL").equals(service.get("cap_drop"))) {
+                found.add(name + ": it keeps capabilities (cap_drop " + service.get("cap_drop") + ")");
+            }
+            if (service.get("cap_add") != null) {
+                found.add(name + ": it adds capabilities");
+            }
+            if (!(service.get("security_opt") instanceof List<?> options)
+                    || !options.contains("no-new-privileges:true")) {
+                found.add(name + ": it may gain privileges");
+            }
+            if (!(service.get("pids_limit") instanceof Integer limit) || limit <= 0) {
+                found.add(name + ": no cap on its processes");
+            }
+            Object user = service.get("user");
+            if (user == null
+                    || user.toString().isBlank()
+                    || user.toString().equals("root")
+                    || user.toString().equals("0")
+                    || user.toString().startsWith("0:")) {
+                found.add(name + ": it does not name a user without privileges (" + user + ")");
+            }
+        });
+        assertThat(found).isEmpty();
+    }
+
+    @Test
+    void everyNamedExceptionIsAServiceOfTheFile() {
+        assertThat(services.keySet()).containsAll(NOT_HARDENED.keySet());
+    }
+
+    @Test
+    void portsArePublishedOnTheLoopbackOnlyAndNoDataServicePublishesOne() {
+        List<String> found = new ArrayList<>();
+        services.forEach((name, service) -> {
+            if (service.get("ports") instanceof List<?> ports) {
+                for (Object port : ports) {
+                    if (DATA.contains(name) || !port.toString().startsWith("127.0.0.1:")) {
+                        found.add(name + " publishes " + port);
+                    }
+                }
+            }
+            if ("host".equals(service.get("network_mode"))) {
+                found.add(name + " uses the host's network");
+            }
+        });
+        assertThat(found).isEmpty();
+        assertThat(DATA).allSatisfy(name -> assertThat(services).containsKey(name));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void eachServiceLogsInToTheDatabaseAsItsOwnRole() {
+        Map<String, Object> roles = new TreeMap<>();
+        services.forEach((name, service) -> {
+            if (service.get("environment") instanceof Map<?, ?> environment
+                    && environment.containsKey("SPRING_DATASOURCE_USERNAME")) {
+                roles.put(name, ((Map<String, Object>) environment).get("SPRING_DATASOURCE_USERNAME"));
+            }
+        });
+        assertThat(roles).as("the database roles of the services").containsExactlyInAnyOrderEntriesOf(DATABASE_ROLES);
+    }
+
+    @Test
+    void noContainerMountsDockersSocketRunsPrivilegedOrRestartsByItself() {
+        List<String> found = new ArrayList<>();
+        services.forEach((name, service) -> {
+            if (service.get("volumes") instanceof List<?> volumes) {
+                for (Object volume : volumes) {
+                    if (volume.toString().contains("docker.sock")) {
+                        found.add(name + " mounts " + volume);
+                    }
+                }
+            }
+            if (Boolean.TRUE.equals(service.get("privileged"))) {
+                found.add(name + " runs privileged");
+            }
+            if (!"no".equals(service.get("restart"))) {
+                found.add(name + " restarts: " + service.get("restart"));
+            }
+        });
+        assertThat(found).isEmpty();
+    }
+}

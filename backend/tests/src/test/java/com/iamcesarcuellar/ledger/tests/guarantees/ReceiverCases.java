@@ -23,6 +23,10 @@ final class ReceiverCases {
                         .copy("receiver.receivers", RECEIVER, "name", "repeat('r', 40)"),
                 Case.violates("receiver.receivers.receivers_secret_complete", "a secret dropped with its date kept")
                         .update("receiver.receivers", RECEIVER, "secret = NULL"),
+                Case.violates("receiver.receivers.receivers_secret_sealed", "a secret kept as it is")
+                        .update("receiver.receivers", RECEIVER, "secret = 'whsec_' || repeat('s', 40)"),
+                Case.accepts("receiver.receivers.receivers_secret_sealed", "a secret sealed again under another key")
+                        .update("receiver.receivers", RECEIVER, "secret = 'v1.tests-2.' || repeat('A', 60)"),
                 Case.violates("receiver.receivers.receivers_faults_range", "a negative count of failures")
                         .update("receiver.receivers", RECEIVER, "fail_next = -1"),
                 Case.violates("receiver.receivers.receivers_faults_range", "1001 slow answers")

@@ -13,7 +13,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * The verification of the sealed ledger (ADR 83, 109), on the worker's management endpoint {@code /actuator/seals},
- * reached only from inside the stack ({@code make seals-verify} runs it in the worker's container):
+ * reached only from inside the stack and with the worker's operations token (ADR 178; {@code make seals-verify} runs it
+ * in the worker's container):
  *
  * <ul>
  *   <li>{@code GET /actuator/seals}: what waits for a seal over the whole ledger;</li>

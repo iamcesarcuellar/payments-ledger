@@ -212,9 +212,9 @@ The shell's comparison of strings does not take constant time: it is fine for ch
 On the local stack, the simulator's test receiver checks the timestamp and the signature of every delivery this way
 (comparing in constant time), keeps what it received, and answers 401 when the check fails.
 
-## Not there yet
+## The secret at rest
 
-One protection is still missing:
-
-- **Secrets are not protected at rest.** The ledger keeps the destinations' secrets in its database without any
-  protection of their own.
+The ledger keeps each destination's secret sealed with AES-256-GCM, under a key of its own configuration
+([ADR 173](../adr/0173-secrets-the-product-reads-back-are-sealed-by-the-application.md)): a copy of its database, or of a
+backup, signs no delivery without that key. The secret is shown only when it is made and when it is rotated; keep it on
+the receiver's side in a place of the same care.

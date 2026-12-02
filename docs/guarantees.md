@@ -11,13 +11,13 @@ Besides these, every table is tried by table: each required column left empty, i
 | common | 11 | 51 | 89 |
 | identity | 7 | 36 | 60 |
 | ledger | 11 | 98 | 178 |
-| payments | 5 | 81 | 140 |
+| payments | 6 | 84 | 146 |
 | payouts | 8 | 95 | 154 |
 | pricing | 8 | 77 | 130 |
-| rail | 15 | 76 | 134 |
-| receiver | 2 | 6 | 16 |
+| rail | 15 | 77 | 138 |
+| receiver | 2 | 7 | 18 |
 | reconciliation | 11 | 90 | 172 |
-| webhooks | 3 | 24 | 48 |
+| webhooks | 3 | 24 | 49 |
 
 ## accounts
 
@@ -605,6 +605,14 @@ Besides these, every table is tried by table: each required column left empty, i
 | `payment_returns_resolve_once` | trigger | `after insert or update, runs payments.resolve_return_once()` | 2 |
 | `payment_returns_without_refunds` | trigger | `after insert, runs payments.check_return_without_refunds()` | 2 |
 
+### payments.rail_keys
+
+| Rule | Kind | What it says | Cases |
+| --- | --- | --- | --- |
+| `rail_keys_sealed` | check | `CHECK ((signing_key ~ '^v1\.[a-z0-9][a-z0-9-]{0,31}\.[A-Za-z0-9_-]{38,}$'::text))` | 3 |
+| `rail_keys_keep` | trigger | `after delete or update, runs payments.refuse_changes()` | 2 |
+| `rail_keys_no_truncate` | trigger | `before truncate, runs payments.refuse_truncate()` | 1 |
+
 ### payments.rail_participants
 
 | Rule | Kind | What it says | Cases |
@@ -932,6 +940,7 @@ Besides these, every table is tried by table: each required column left empty, i
 | --- | --- | --- | --- |
 | `participants_delivery` | check | `CHECK ((((kind = 'ledger'::text) = (delivery_url IS NOT NULL)) AND ((kind = 'ledger'::text) = (reference IS NOT NULL))))` | 5 |
 | `participants_id_format` | check | `CHECK ((id ~ '^[0-9]{6}$'::text))` | 1 |
+| `participants_key_sealed` | check | `CHECK ((((kind = 'ledger'::text) = (signing_key IS NOT NULL)) AND ((signing_key IS NULL) OR (signing_key ~ '^v1\.[a-z0-9][a-z0-9-]{0,31}\.[A-Za-z0-9_-]{38,}$'::text))))` | 4 |
 | `participants_kind_known` | check | `CHECK ((kind = ANY (ARRAY['ledger'::text, 'external'::text])))` | 1 |
 | `participants_name_length` | check | `CHECK (((char_length(name) >= 1) AND (char_length(name) <= 140)))` | 3 |
 | `participants_reference_unique` | unique | `UNIQUE (reference)` | 1 |
@@ -1060,6 +1069,7 @@ Besides these, every table is tried by table: each required column left empty, i
 | `receivers_faults_range` | check | `CHECK ((((fail_next >= 0) AND (fail_next <= 1000)) AND ((slow_next >= 0) AND (slow_next <= 1000)) AND ((slow_seconds >= 1) AND (slow_seconds <= 120))))` | 5 |
 | `receivers_name_format` | check | `CHECK ((name ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'::text))` | 4 |
 | `receivers_secret_complete` | check | `CHECK (((secret IS NULL) = (secret_updated_at IS NULL)))` | 1 |
+| `receivers_secret_sealed` | check | `CHECK (((secret IS NULL) OR (secret ~ '^v1\.[a-z0-9][a-z0-9-]{0,31}\.[A-Za-z0-9_-]{38,}$'::text)))` | 2 |
 
 ## reconciliation
 
@@ -1245,6 +1255,6 @@ Besides these, every table is tried by table: each required column left empty, i
 | `endpoints_event_types_count` | check | `CHECK (((cardinality(event_types) >= 1) AND (cardinality(event_types) <= 50)))` | 4 |
 | `endpoints_failures_range` | check | `CHECK ((consecutive_failures >= 0))` | 1 |
 | `endpoints_organization_key` | unique | `UNIQUE (organization_id, id)` | 1 |
-| `endpoints_secret_length` | check | `CHECK ((char_length(secret) >= 32))` | 2 |
+| `endpoints_secret_sealed` | check | `CHECK ((secret ~ '^v1\.[a-z0-9][a-z0-9-]{0,31}\.[A-Za-z0-9_-]{38,}$'::text))` | 3 |
 | `endpoints_status_known` | check | `CHECK ((status = ANY (ARRAY['active'::text, 'paused'::text, 'disabled'::text])))` | 1 |
 | `endpoints_url_format` | check | `CHECK (((url ~ '^https?://[^\s/?#]+[^\s]*$'::text) AND (char_length(url) <= 2000)))` | 4 |

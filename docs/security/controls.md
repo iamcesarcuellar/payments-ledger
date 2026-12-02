@@ -67,3 +67,39 @@ names it; a test named with a method covers that case alone.
 | The simulated rail delivers only to the hosts its configuration names, when a participant enrolls and at each delivery. | `SimulatorProperties`, `AdminController`, `ParticipantClient` of the simulator | `SimulatorDeliveriesTest` | [170](../adr/0170-webhook-destinations-never-point-inside-a-network.md) |
 | A delivery is signed over its event's identifier, its timestamp and its body; the guide's example of verification refuses a timestamp more than 5 minutes away, either way. | `WebhookSignatures`, `docs/events/webhooks.md` | `WebhookSignaturesTest`, `WebhookSignaturePropertyTest` | [171](../adr/0171-a-webhook-signature-is-checked-within-five-minutes.md) |
 | An attempt that was not answered shows `unreachable`, with no status, duration or reason, whatever happened. | `DeliverySender`, `WebhookController` | `WebhookDestinationsTest.anAttemptThatDidNotReachItsDestinationDoesNotTellWhy`, `TimeoutsTest` | [172](../adr/0172-an-unreachable-attempt-tells-nothing-of-why.md) |
+
+## Secrets at rest
+
+| Control | Where | Test | Decision |
+| --- | --- | --- | --- |
+| A webhook's secret and an organization's key with the rail are kept sealed with AES-256-GCM, under the active key of the configuration and a fresh nonce, bound to their table, column and row: a value altered, or moved to another row, does not open. | `SecretBox`, `EndpointService`, `RailKeys` | `SecretBoxTest`, `SecretsAtRestTest` | [173](../adr/0173-secrets-the-product-reads-back-are-sealed-by-the-application.md) |
+| The simulator keeps each participant's key and each test receiver's secret sealed under a key of its own, which the ledger does not hold. | `ParticipantKeys`, `WebhookReceiver` of the simulator | `RailEnrollmentTest`, `DatabaseUpgradeTest` | [173](../adr/0173-secrets-the-product-reads-back-are-sealed-by-the-application.md) |
+| The database refuses a webhook's secret, a key with the rail, a participant's key or a receiver's secret that is not sealed. | Checks `endpoints_secret_sealed`, `rail_keys_sealed`, `participants_key_sealed`, `receivers_secret_sealed` | Their guarantee cases (`make test-guarantees`) | [173](../adr/0173-secrets-the-product-reads-back-are-sealed-by-the-application.md) |
+| Keys rotate: a value sealed under a key still listed opens; the migration jobs seal every value again under the active key; a key taken off the list opens nothing. A wrong list of keys is refused before the service starts, and no message names a key's value. | `SecretBox`, `LedgerMigrations`, `RailMigrations` | `SecretBoxTest`, `DatabaseUpgradeTest` | [173](../adr/0173-secrets-the-product-reads-back-are-sealed-by-the-application.md) |
+| What was kept before is sealed once, by the first run of the migration jobs, with nothing lost; without the old signing root they stop rather than lose a key; run again, they change nothing. | `SealSecrets`, `SealRailSecrets` | `DatabaseUpgradeTest` | [173](../adr/0173-secrets-the-product-reads-back-are-sealed-by-the-application.md), [174](../adr/0174-each-participant-brings-its-own-key-to-the-rail.md) |
+| Each organization's key with the rail is its own, 32 random bytes made by the ledger, sealed before the rail is called and given to it once; an enrollment of the same reference with another key is refused and changes nothing. | `RailKeys`, `ParticipantService`, `AdminController` of the simulator | `SecretsAtRestTest`, `RailEnrollmentTest` | [174](../adr/0174-each-participant-brings-its-own-key-to-the-rail.md) |
+| Passwords, API tokens and sessions are kept as hashes only: no row of identity holds one as it was given. | `PasswordHashing`, `ApiTokenService`, `SessionService` | `SecretsAtRestTest.passwordsTokensAndSessionsAreKeptAsHashesOnly` | [101](../adr/0101-api-tokens-with-a-fingerprint-and-scopes.md), [157](../adr/0157-passwords-long-not-common-and-argon2id.md) |
+
+## The database's roles
+
+| Control | Where | Test | Decision |
+| --- | --- | --- | --- |
+| Each service logs in with a role of its own, which owns nothing, has no power of its own and is a member of no role; the owner of the schemas cannot log in. | `V040__database_roles.sql`, each module's grants right after it, and the grants of later migrations | `DatabaseRolesTest` | [176](../adr/0176-each-service-connects-with-a-role-of-its-own.md) |
+| No service's role may create anything, truncate, add triggers or references, or maintain a table, nor update or delete what the triggers keep; with each role, every attempt to change the past or to switch the guards off is refused for want of the right. | The grants | `DatabaseRolesTest.noServiceRoleMayCreateTruncateTriggerOrReference`, `DatabaseRolesTest.whatTheTriggersKeepNoRoleMayUpdateOrDelete`, `DatabaseRolesTest.eachRoleTriesToChangeThePastAndToSwitchTheGuardsOffAndIsRefused` | [176](../adr/0176-each-service-connects-with-a-role-of-its-own.md) |
+| The simulator's role reaches nothing of the ledger, and the ledger's roles nothing of the simulator. | The grants | `DatabaseRolesTest.theSimulatorReachesNothingOfTheLedgerAndTheLedgerNothingOfTheSimulator` | [176](../adr/0176-each-service-connects-with-a-role-of-its-own.md) |
+| The migrations run apart, as the owner, in two jobs that alone hold the administrator's password; every object of the product belongs to the owner. | `SchemaMigrations`, `LedgerMigrations`, `RailMigrations`; the jobs `migrate` and `simulator-migrate` | `DatabaseRolesTest.theOwnerOwnsEverySchemaOfTheProductAndEverythingInItAndNoServiceOwnsAnything`, `DatabaseUpgradeTest` | [176](../adr/0176-each-service-connects-with-a-role-of-its-own.md) |
+| Each service of both stacks logs in as its own role. | `compose.yaml` | `ContainersTest` | [176](../adr/0176-each-service-connects-with-a-role-of-its-own.md) |
+
+## Containers
+
+| Control | Where | Test | Decision |
+| --- | --- | --- | --- |
+| Every service of the product, in the development stack and in the stack under test, runs as a named user without privileges, on a read-only file system with a temporary space of its own, without capabilities, without gaining privileges and with at most 512 processes; each exception is named with its reason. | `compose.yaml` | `ContainersTest` | [177](../adr/0177-containers-run-without-privileges-on-read-only-file-systems.md) |
+| Ports are published only on 127.0.0.1, and none of a service that keeps data; no container uses the host's network, mounts Docker's socket, runs privileged or restarts by itself. | `compose.yaml` | `ContainersTest` | [177](../adr/0177-containers-run-without-privileges-on-read-only-file-systems.md) |
+
+## The worker's operations
+
+| Control | Where | Test | Decision |
+| --- | --- | --- | --- |
+| Every operation of the worker's management endpoint but its health asks for its operations token as a bearer token, compared in constant time; without it, or with another, `401 authentication-required` before the operation runs, in every worker of the stack. | `OperationsTokenFilter` | `WorkerOperationsTokenTest`, `OperationsTokenTest` | [178](../adr/0178-the-workers-operations-ask-for-a-token.md) |
+| A token shorter than 16 characters stops the worker's start, without naming it; the repository's example token stops it outside the local stack. | `OperationsTokenFilter`, `ExampleSecretsGuard` | `WorkerOperationsTokenTest`, `ExampleSecretsTest` | [178](../adr/0178-the-workers-operations-ask-for-a-token.md), [160](../adr/0160-example-secrets-stop-the-start-outside-the-local-stack.md) |

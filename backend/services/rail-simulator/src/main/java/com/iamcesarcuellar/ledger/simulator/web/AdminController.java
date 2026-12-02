@@ -3,11 +3,13 @@ package com.iamcesarcuellar.ledger.simulator.web;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.common.problem.InvalidField;
 import com.iamcesarcuellar.ledger.simulator.SimulatorProperties;
+import com.iamcesarcuellar.ledger.simulator.messages.Signatures;
 import com.iamcesarcuellar.ledger.simulator.rail.DirectoryKey;
 import com.iamcesarcuellar.ledger.simulator.rail.DirectoryRepository;
 import com.iamcesarcuellar.ledger.simulator.rail.Fault;
 import com.iamcesarcuellar.ledger.simulator.rail.FaultRepository;
 import com.iamcesarcuellar.ledger.simulator.rail.Participant;
+import com.iamcesarcuellar.ledger.simulator.rail.ParticipantKeys;
 import com.iamcesarcuellar.ledger.simulator.rail.ParticipantRepository;
 import com.iamcesarcuellar.ledger.simulator.rail.PositionRepository;
 import com.iamcesarcuellar.ledger.simulator.rail.RailProblems;
@@ -45,8 +47,11 @@ public class AdminController {
 
     private static final int MAX_LIMIT = 200;
 
-    /** An enrollment of a ledger organization: its own reference, its name and where the rail delivers its messages. */
-    public record EnrollmentRequest(String reference, String name, String deliveryUrl) {}
+    /**
+     * An enrollment of a ledger organization: its own reference, its name, where the rail delivers its messages, and the
+     * key both sign their messages with (ADR 174), 32 bytes in URL-safe Base64 without padding.
+     */
+    public record EnrollmentRequest(String reference, String name, String deliveryUrl, String signingKey) {}
 
     /** A key to pay to: its type and value. */
     public record KeyRequest(String type, String value) {}
@@ -72,8 +77,10 @@ public class AdminController {
     private final SimulatorViews views;
     private final Clock clock;
     private final SimulatorProperties properties;
+    private final ParticipantKeys keys;
 
     public AdminController(
+            ParticipantKeys keys,
             ParticipantRepository participants,
             DirectoryRepository directory,
             TransferRepository transfers,
@@ -84,6 +91,7 @@ public class AdminController {
             SimulatorViews views,
             Clock clock,
             SimulatorProperties properties) {
+        this.keys = keys;
         this.participants = participants;
         this.directory = directory;
         this.transfers = transfers;
@@ -102,8 +110,10 @@ public class AdminController {
     }
 
     /**
-     * Enrolls a ledger organization, once: the same reference answers 200 with the participant it has. Its delivery
-     * address is on a host the rail delivers to (ADR 170): the simulator never calls an address a request chose.
+     * Enrolls a ledger organization, once, with its key: the same reference with the same key answers 200 with the
+     * participant it has, and with another key is refused, so that nobody takes over a participant by enrolling it
+     * again (ADR 174). Its delivery address is on a host the rail delivers to (ADR 170): the simulator never calls an
+     * address a request chose. The key is kept sealed and never shown back.
      */
     @PostMapping("/participants")
     public ResponseEntity<Participant> enroll(@RequestBody EnrollmentRequest body) {
@@ -112,19 +122,33 @@ public class AdminController {
                 || blank(body.deliveryUrl())
                 || body.reference().length() > 64
                 || !body.deliveryUrl().matches("https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9._~/-]*)?")
-                || !properties.deliversTo(body.deliveryUrl().strip())) {
+                || !properties.deliversTo(body.deliveryUrl().strip())
+                || Signatures.keyBytes(body.signingKey()).isEmpty()) {
             throw CommonProblems.invalidRequest(List.of(new InvalidField(
                     "#",
                     "Enrollment",
-                    "An enrollment carries a reference (up to 64 characters), a name and an http(s) delivery address"
-                            + " on a host the rail delivers to.")));
+                    "An enrollment carries a reference (up to 64 characters), a name, an http(s) delivery address on a"
+                            + " host the rail delivers to, and a key of 32 bytes in URL-safe Base64.")));
         }
-        boolean known = participants.all().stream()
-                .anyMatch(participant -> body.reference().equals(participant.reference()));
-        Participant enrolled = participants.enroll(
-                body.reference().strip(),
-                shorten(body.name(), 140),
-                body.deliveryUrl().strip());
+        String reference = body.reference().strip();
+        boolean known = participants.all().stream().anyMatch(participant -> reference.equals(participant.reference()));
+        Participant enrolled = known
+                ? participants.all().stream()
+                        .filter(participant -> reference.equals(participant.reference()))
+                        .findFirst()
+                        .orElseThrow()
+                : participants.enroll(
+                        reference,
+                        shorten(body.name(), 140),
+                        body.deliveryUrl().strip(),
+                        keys.seal(reference, body.signingKey()));
+        if (!keys.enrolledWith(reference, body.signingKey())) {
+            throw CommonProblems.invalidRequest(List.of(new InvalidField(
+                    "#/signingKey",
+                    "Enrollment",
+                    "The reference is enrolled with another key: an enrollment is repeated with the key it was made"
+                            + " with.")));
+        }
         return ResponseEntity.status(known ? HttpStatus.OK : HttpStatus.CREATED).body(enrolled);
     }
 

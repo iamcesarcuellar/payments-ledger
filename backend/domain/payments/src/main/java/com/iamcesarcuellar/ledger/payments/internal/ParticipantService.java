@@ -14,14 +14,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Each organization's enrollment in the rail: the first time it needs the rail (its first key), whether it was
- * created before or after payments existed. The rail answers the same participant to a repeated enrollment, so a
- * crash or two requests at once never leave an organization with two.
+ * created before or after payments existed. The rail answers the same participant to a repeated enrollment with the
+ * same key, so a crash or two requests at once never leave an organization with two. The key is the organization's
+ * own, made by the ledger and sent with the enrollment (ADR 174).
  */
 @Service
 public class ParticipantService implements RailParticipants {
 
     private final ParticipantRepository participants;
     private final InstantPaymentRail rail;
+    private final RailKeys keys;
     private final ObjectProvider<OrganizationNames> names;
     private final TransactionTemplate transactions;
     private final Clock clock;
@@ -29,11 +31,13 @@ public class ParticipantService implements RailParticipants {
     public ParticipantService(
             ParticipantRepository participants,
             InstantPaymentRail rail,
+            RailKeys keys,
             ObjectProvider<OrganizationNames> names,
             PlatformTransactionManager transactionManager,
             Clock clock) {
         this.participants = participants;
         this.rail = rail;
+        this.keys = keys;
         this.names = names;
         this.transactions = new TransactionTemplate(transactionManager);
         this.clock = clock;
@@ -50,7 +54,8 @@ public class ParticipantService implements RailParticipants {
         String name = lookup == null
                 ? organizationId.toString()
                 : lookup.nameOf(organizationId).orElse(organizationId.toString());
-        InstantPaymentRail.Enrollment enrollment = rail.enroll(organizationId, name);
+        // The key is kept before the rail hears of it: an enrollment repeated after a crash sends the same key again.
+        InstantPaymentRail.Enrollment enrollment = rail.enroll(organizationId, name, keys.keyFor(organizationId));
         if (enrollment.participantId() == null) {
             throw PaymentsProblems.railUnavailable();
         }

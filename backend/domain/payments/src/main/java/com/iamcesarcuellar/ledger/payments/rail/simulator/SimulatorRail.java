@@ -61,11 +61,12 @@ public class SimulatorRail implements InstantPaymentRail {
     }
 
     @Override
-    public Enrollment enroll(UUID organizationId, String name) {
+    public Enrollment enroll(UUID organizationId, String name, String signingKey) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("reference", organizationId.toString());
         body.put("name", name);
         body.put("deliveryUrl", properties.inboundUrl());
+        body.put("signingKey", signingKey);
         try {
             Answer answer = client.post()
                     .uri("/api/v1/participants")

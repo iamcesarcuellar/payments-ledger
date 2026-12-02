@@ -58,6 +58,10 @@ x-kafka-environment: &kafka-environment
   KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
   KAFKA_LOG_DIRS: /var/lib/kafka/data
   KAFKA_HEAP_OPTS: -Xms192m -Xmx384m
+  # Its own logs go to the console only (deploy/kafka/log4j2.yaml) and no garbage collector's log is written: the folder
+  # its scripts make for logs, empty, is in its temporary space (ADR 177).
+  LOG_DIR: /tmp/kafka-logs
+  EXTRA_ARGS: -name kafkaServer
 
 x-kafka-healthcheck: &kafka-healthcheck
   test: ["CMD", "nc", "-z", "127.0.0.1", "9092"]
@@ -75,10 +79,79 @@ x-java-healthcheck: &java-healthcheck
   start_period: 120s
   start_interval: 2s
 
-x-database-environment: &database-environment
+# Each service connects to the database as its own role, with the rights its code needs and no more (ADR 176): never as
+# the administrator, which only the migration jobs log in as, nor as the owner of the schemas. The passwords are the
+# local stack's examples; the migration jobs set them.
+x-api-database: &api-database
   SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledger
-  SPRING_DATASOURCE_USERNAME: ledger
-  SPRING_DATASOURCE_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger-local-only}
+  SPRING_DATASOURCE_USERNAME: ledger_api
+  SPRING_DATASOURCE_PASSWORD: ${LEDGER_DB_API_PASSWORD:-api-database-local-only}
+
+x-worker-database: &worker-database
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledger
+  SPRING_DATASOURCE_USERNAME: ledger_worker
+  SPRING_DATASOURCE_PASSWORD: ${LEDGER_DB_WORKER_PASSWORD:-worker-database-local-only}
+
+x-simulator-database: &simulator-database
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledger
+  SPRING_DATASOURCE_USERNAME: rail_simulator
+  SPRING_DATASOURCE_PASSWORD: ${LEDGER_DB_SIMULATOR_PASSWORD:-simulator-database-local-only}
+
+# The keys that seal the secrets each side must read back whole (ADR 173): the ledger's, for the API, the worker and the
+# ledger's migration job; the simulator's own, for the simulator and its job. Written id:value, separated by commas; the
+# active one seals and every one opens, so a new key is added, made active, and the old one removed once the jobs have
+# sealed everything again. The defaults are the repository's examples, for the local stack only (ADR 160).
+x-ledger-secrets: &ledger-secrets
+  LEDGER_SECRETS_KEYS: ${LEDGER_SECRETS_KEYS:-local-1:bG9jYWwtb25seS1leGFtcGxlLWtleS1vZi1sZWRnZXI=}
+  LEDGER_SECRETS_ACTIVEKEY: ${LEDGER_SECRETS_ACTIVEKEY:-local-1}
+
+x-rail-secrets: &rail-secrets
+  RAIL_SECRETS_KEYS: ${RAIL_SECRETS_KEYS:-local-1:bG9jYWwtb25seS1leGFtcGxlLWtleS1vZi1hLXJhaWw=}
+  RAIL_SECRETS_ACTIVEKEY: ${RAIL_SECRETS_ACTIVEKEY:-local-1}
+
+# The token the worker's operations ask for (ADR 178): the make targets and the stack's tests send it; its health asks
+# for nothing.
+x-worker-operations: &worker-operations
+  LEDGER_WORKER_OPERATIONSTOKEN: ${LEDGER_WORKER_OPERATIONSTOKEN:-worker-operations-local-only}
+
+# What both migration jobs need (ADR 176): where the database is, its administrator, and the old signing root from which
+# the keys of the participants enrolled before each had its own were derived (ADR 174), sealed once and then unused.
+x-migration-environment: &migration-environment
+  TZ: UTC
+  LEDGER_ENVIRONMENT: local
+  LEDGER_DB_URL: jdbc:postgresql://postgres:5432/ledger
+  LEDGER_DB_ADMIN_USER: ledger
+  LEDGER_DB_ADMIN_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger-local-only}
+  LEDGER_RAIL_SIGNING_SECRET: ${LEDGER_RAIL_SIGNING_SECRET:-rail-signing-local-only}
+
+x-ledger-migration-environment: &ledger-migration-environment
+  <<: [*migration-environment, *ledger-secrets]
+  LEDGER_DB_API_PASSWORD: ${LEDGER_DB_API_PASSWORD:-api-database-local-only}
+  LEDGER_DB_WORKER_PASSWORD: ${LEDGER_DB_WORKER_PASSWORD:-worker-database-local-only}
+
+x-rail-migration-environment: &rail-migration-environment
+  <<: [*migration-environment, *rail-secrets]
+  LEDGER_DB_SIMULATOR_PASSWORD: ${LEDGER_DB_SIMULATOR_PASSWORD:-simulator-database-local-only}
+
+# How every service of the product runs (ADR 177): as a user without privileges, on a read-only file system with a
+# temporary space of its own, without capabilities, unable to gain privileges, and with a cap on its processes. Each
+# one adds its own temporary folders; what cannot run this way says why where it is declared.
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 512
+
+# The two migration jobs, from the API's and the simulator's images: they run once, before their service, and end.
+x-migration-job: &migration-job
+  <<: *hardened
+  user: "10001:10001"
+  restart: "no"
+  mem_limit: 256m
+  memswap_limit: 256m
+  pull_policy: never
+  tmpfs:
+    - /tmp:size=16m
 
 # The private networks Docker gives a stack: the panel's web server, which says where each request came from, is in
 # one of them (ADR 155).
@@ -96,14 +169,15 @@ x-stack-limits: &stack-limits
   LEDGER_IDENTITY_RATELIMITS_TOKENCAPACITY: "1000000"
   LEDGER_IDENTITY_RATELIMITS_TOKENPERSECOND: "1000000"
 
-# The root from which each participant's shared secret with the simulated rail is derived (ADR 42). The default is
-# for the local stack only; any other environment must set its own.
-x-rail-environment: &rail-environment
-  LEDGER_RAIL_SIGNING_SECRET: ${LEDGER_RAIL_SIGNING_SECRET:-rail-signing-local-only}
-
 services:
   postgres:
     image: *postgres-image
+    <<: *hardened
+    # The image's own postgres user, which owns the data: the entrypoint starts the server as it, never as root.
+    user: "70:70"
+    tmpfs:
+      - /var/run/postgresql
+      - /tmp
     restart: "no"
     mem_limit: 512m
     memswap_limit: 512m
@@ -126,15 +200,47 @@ services:
 
   kafka:
     image: *kafka-image
+    # The image's own user. At its start it writes its final configuration from its defaults and the environment: that
+    # folder, and its logs' folder under /tmp, are its temporary space. A temporary space takes the mode of the folder it
+    # covers but not its owner, so the configuration's is given to the image's user.
+    <<: *hardened
+    user: "1000:1000"
+    tmpfs: &kafka-tmpfs
+      - /opt/kafka/config:uid=1000,gid=1000,mode=0755
+      - /tmp
     restart: "no"
     mem_limit: 768m
     memswap_limit: 768m
     environment: *kafka-environment
     volumes:
       - kafka-data:/var/lib/kafka/data
+      - &kafka-logging ./deploy/kafka/log4j2.yaml:/etc/kafka/docker/log4j2.yaml:ro
     # A TCP probe: the broker's port is open. The worker's readiness asks the cluster itself (describeCluster), and the
     # stack waits for the worker (ADR 143).
     healthcheck: *kafka-healthcheck
+
+  # The ledger's migration job (ADR 176), from the API's image: it migrates the schemas as their owner, sets the
+  # services' passwords and seals again what a rotation of keys left under an old key, then ends. The API starts after it.
+  migrate:
+    image: payments-ledger-api
+    <<: *migration-job
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: *ledger-migration-environment
+    entrypoint: ["java", "-XX:MaxRAMPercentage=60", "-XX:+UseSerialGC", "-Duser.timezone=UTC", "-cp", "/app/app.jar",
+                 "com.iamcesarcuellar.ledger.api.migrations.LedgerMigrations"]
+
+  # The simulator's migration job, from its image, after the ledger's, which creates the roles.
+  simulator-migrate:
+    image: payments-ledger-simulator
+    <<: *migration-job
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment: *rail-migration-environment
+    entrypoint: ["java", "-XX:MaxRAMPercentage=60", "-XX:+UseSerialGC", "-Duser.timezone=UTC", "-cp", "/app/app.jar",
+                 "com.iamcesarcuellar.ledger.simulator.migrations.RailMigrations"]
 
   api:
     build:
@@ -147,14 +253,21 @@ services:
         # (the CI's mirror, ADR 150).
         MVNW_REPOURL: ${MVNW_REPOURL:-}
         MAVEN_ARGS: ${MAVEN_ARGS:-}
+    # The image's own user (backend/Dockerfile); Tomcat and the JVM write their temporary files in /tmp.
+    <<: *hardened
+    user: &java-user "10001:10001"
+    tmpfs: &java-tmpfs
+      - /tmp:size=64m
     restart: "no"
     mem_limit: 768m
     memswap_limit: 768m
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
-      <<: [*java-environment, *database-environment, *rail-environment]
+      <<: [*java-environment, *api-database, *ledger-secrets]
       # The local stack is plain HTTP on 127.0.0.1; every other environment keeps secure cookies.
       LEDGER_IDENTITY_SESSION_COOKIE_SECURE: "false"
       # The panel's web server, on the stack's own network, says which address each request came from (ADR 155).
@@ -178,6 +291,9 @@ services:
         SERVICE: ledger-worker
         MVNW_REPOURL: ${MVNW_REPOURL:-}
         MAVEN_ARGS: ${MAVEN_ARGS:-}
+    <<: *hardened
+    user: *java-user
+    tmpfs: *java-tmpfs
     restart: "no"
     # As much as the API: under the chaos of make test-stack, a worker with 512 MB was killed for its memory while the
     # invariants were evaluated over every organization, and the workers' JVMs need about what the API's do.
@@ -191,7 +307,7 @@ services:
       api:
         condition: service_healthy
     environment:
-      <<: [*java-environment, *database-environment, *rail-environment]
+      <<: [*java-environment, *worker-database, *ledger-secrets, *worker-operations]
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
       LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
@@ -209,17 +325,22 @@ services:
         SERVICE: rail-simulator
         MVNW_REPOURL: ${MVNW_REPOURL:-}
         MAVEN_ARGS: ${MAVEN_ARGS:-}
+    <<: *hardened
+    user: *java-user
+    tmpfs: *java-tmpfs
     restart: "no"
     # Under the chaos of make test-stack, 384 MB left its heap no room to grow (60 % of the limit is heap, and a JVM needs
     # room beside it), so it has as much as a worker.
     mem_limit: 512m
     memswap_limit: 512m
-    # Its state lives in a schema of its own (rail) of the stack's PostgreSQL, which publishes no port (ADR 43).
+    # Its state lives in schemas of its own of the stack's PostgreSQL, which publishes no port (ADR 43).
     depends_on:
       postgres:
         condition: service_healthy
+      simulator-migrate:
+        condition: service_completed_successfully
     environment:
-      <<: [*java-environment, *database-environment, *rail-environment]
+      <<: [*java-environment, *simulator-database, *rail-secrets]
     ports:
       - "127.0.0.1:8702:8080"
     healthcheck: *java-healthcheck
@@ -230,6 +351,12 @@ services:
       args:
         NODE_IMAGE: *node-image
         WEB_SERVER_IMAGE: *web-server-image
+    # The image's own user (web/Dockerfile): the web server keeps its process identifier and its temporary files in /tmp
+    # (web/nginx/nginx.conf).
+    <<: *hardened
+    user: &web-user "101:101"
+    tmpfs: &web-tmpfs
+      - /tmp:size=16m
     restart: "no"
     mem_limit: 64m
     memswap_limit: 64m
@@ -251,6 +378,9 @@ services:
   demo:
     image: *node-image
     profiles: ["demo"]
+    <<: *hardened
+    tmpfs: &node-tmpfs
+      - /tmp:size=16m
     restart: "no"
     mem_limit: 128m
     memswap_limit: 128m
@@ -264,6 +394,9 @@ services:
       - ./deploy/local/demo-data.mjs:/demo/demo-data.mjs:ro
     command: ["node", "/demo/demo-data.mjs"]
 
+  # The one service that keeps the image's defaults (ADR 177): its all-in-one image starts its five programs as root and
+  # writes their data and settings inside its own folders. It is a development tool, behind its own profile, published on
+  # 127.0.0.1 only, never part of a stack under test, and taken down at the end of every session.
   observability:
     image: *observability-image
     profiles: ["observability"]
@@ -283,6 +416,8 @@ services:
   test-database:
     image: *postgres-image
     profiles: ["test"]
+    <<: *hardened
+    user: "70:70"
     restart: "no"
     # Its data count against this limit: the soak run, which keeps many more rows, gives it more of both (Makefile).
     mem_limit: ${LEDGER_TEST_DATABASE_MEMORY:-2g}
@@ -302,6 +437,8 @@ services:
               "-c", "max_wal_size=256MB", "-c", "log_lock_waits=on", "-c", "ledger.environment=test"]
     tmpfs:
       - /var/lib/postgresql:size=${LEDGER_TEST_DATABASE_SPACE:-1200m}
+      - /var/run/postgresql
+      - /tmp
     networks: [tests]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "ledger", "-d", "ledger_test"]
@@ -337,6 +474,8 @@ services:
       - ./backend:/workspace
       # The documents the contracts are checked against: problems, the OpenAPI document and the events' schemas.
       - ./docs:/docs:ro
+      # The stack's own description, whose rules for containers and ports a test checks (ADR 177).
+      - ./compose.yaml:/compose/compose.yaml:ro
       - ${LEDGER_MAVEN_CACHE:-maven-repository}:/maven
     networks: [tests]
     command: ["sh", "-c", "echo 'The tests run through make test and its sets (docs/testing.md).'"]
@@ -349,6 +488,8 @@ services:
   stack-database:
     image: *postgres-image
     profiles: ["stack"]
+    <<: *hardened
+    user: "70:70"
     restart: "no"
     # Its data, in memory, count against this limit together with the server's own memory and that of every connection.
     mem_limit: 2560m
@@ -370,6 +511,8 @@ services:
               "-c", "min_wal_size=64MB", "-c", "ledger.environment=stack"]
     tmpfs:
       - /var/lib/postgresql:size=1536m
+      - /var/run/postgresql
+      - /tmp
     networks:
       stack:
         aliases: [postgres]
@@ -384,6 +527,9 @@ services:
   stack-kafka:
     image: *kafka-image
     profiles: ["stack"]
+    <<: *hardened
+    user: "1000:1000"
+    tmpfs: *kafka-tmpfs
     restart: "no"
     mem_limit: 768m
     memswap_limit: 768m
@@ -395,23 +541,54 @@ services:
     # A volume, not memory: Kafka is killed and started again in the middle of the tests and must find its log.
     volumes:
       - stack-kafka-data:/var/lib/kafka/data
+      - *kafka-logging
     networks:
       stack:
         aliases: [kafka]
     healthcheck: *kafka-healthcheck
 
+  # The stack's two migration jobs, as the development stack's (ADR 176).
+  stack-migrate:
+    image: payments-ledger-api
+    profiles: ["stack"]
+    <<: *migration-job
+    depends_on:
+      stack-database:
+        condition: service_healthy
+    environment: *ledger-migration-environment
+    networks: [stack]
+    entrypoint: ["java", "-XX:MaxRAMPercentage=60", "-XX:+UseSerialGC", "-Duser.timezone=UTC", "-cp", "/app/app.jar",
+                 "com.iamcesarcuellar.ledger.api.migrations.LedgerMigrations"]
+
+  stack-simulator-migrate:
+    image: payments-ledger-simulator
+    profiles: ["stack"]
+    <<: *migration-job
+    depends_on:
+      stack-migrate:
+        condition: service_completed_successfully
+    environment: *rail-migration-environment
+    networks: [stack]
+    entrypoint: ["java", "-XX:MaxRAMPercentage=60", "-XX:+UseSerialGC", "-Duser.timezone=UTC", "-cp", "/app/app.jar",
+                 "com.iamcesarcuellar.ledger.simulator.migrations.RailMigrations"]
+
   stack-simulator:
     image: payments-ledger-simulator
     pull_policy: never
     profiles: ["stack"]
+    <<: *hardened
+    user: *java-user
+    tmpfs: *java-tmpfs
     restart: "no"
     mem_limit: 512m
     memswap_limit: 512m
     depends_on:
       stack-database:
         condition: service_healthy
+      stack-simulator-migrate:
+        condition: service_completed_successfully
     environment:
-      <<: [*java-environment, *database-environment, *rail-environment]
+      <<: [*java-environment, *simulator-database, *rail-secrets]
       # A transfer gets 8 seconds instead of 20, so that a test of the deadline waits less; never more than 20 (ADR 35).
       RAIL_TRANSFERTIMEOUT: PT8S
     networks:
@@ -423,14 +600,19 @@ services:
     image: payments-ledger-api
     pull_policy: never
     profiles: ["stack"]
+    <<: *hardened
+    user: *java-user
+    tmpfs: *java-tmpfs
     restart: "no"
     mem_limit: 768m
     memswap_limit: 768m
     depends_on:
       stack-database:
         condition: service_healthy
+      stack-migrate:
+        condition: service_completed_successfully
     environment: &stack-api-environment
-      <<: [*java-environment, *database-environment, *rail-environment, *stack-limits]
+      <<: [*java-environment, *api-database, *ledger-secrets, *stack-limits]
       LEDGER_IDENTITY_SESSION_COOKIE_SECURE: "false"
       LEDGER_TRUSTED_PROXIES: *trusted-proxies
       LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
@@ -451,6 +633,9 @@ services:
     image: payments-ledger-api
     pull_policy: never
     profiles: ["stack"]
+    <<: *hardened
+    user: *java-user
+    tmpfs: *java-tmpfs
     restart: "no"
     mem_limit: 768m
     memswap_limit: 768m
@@ -468,6 +653,9 @@ services:
     image: payments-ledger-worker
     pull_policy: never
     profiles: ["stack"]
+    <<: *hardened
+    user: *java-user
+    tmpfs: *java-tmpfs
     restart: "no"
     # As much as the development stack's worker.
     mem_limit: 768m
@@ -478,7 +666,7 @@ services:
       stack-api:
         condition: service_healthy
     environment: &stack-worker-environment
-      <<: [*java-environment, *database-environment, *rail-environment]
+      <<: [*java-environment, *worker-database, *ledger-secrets, *worker-operations]
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
       LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
@@ -496,6 +684,9 @@ services:
     image: payments-ledger-worker
     pull_policy: never
     profiles: ["stack"]
+    <<: *hardened
+    user: *java-user
+    tmpfs: *java-tmpfs
     restart: "no"
     mem_limit: 768m
     memswap_limit: 768m
@@ -514,6 +705,9 @@ services:
     image: payments-ledger-worker
     pull_policy: never
     profiles: ["stack"]
+    <<: *hardened
+    user: *java-user
+    tmpfs: *java-tmpfs
     restart: "no"
     mem_limit: 768m
     memswap_limit: 768m
@@ -532,6 +726,9 @@ services:
     image: payments-ledger-web
     pull_policy: never
     profiles: ["stack"]
+    <<: *hardened
+    user: *web-user
+    tmpfs: *web-tmpfs
     restart: "no"
     mem_limit: 64m
     memswap_limit: 64m
@@ -553,6 +750,8 @@ services:
   stack-demo:
     image: *node-image
     profiles: ["stack"]
+    <<: *hardened
+    tmpfs: *node-tmpfs
     restart: "no"
     mem_limit: 128m
     memswap_limit: 128m
@@ -579,9 +778,10 @@ services:
       MAVEN_OPTS: -Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
       MVNW_REPOURL: ${MVNW_REPOURL:-}
       MAVEN_ARGS: ${MAVEN_ARGS:-}
-      # The stack's own credentials, which its tests use to read its database and to sign as its participants.
+      # The stack's own credentials, which its tests use to read its database, to sign as its participants with the keys
+      # its ledger keeps sealed, and to ask its worker's operations.
       LEDGER_DB_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger-local-only}
-      LEDGER_RAIL_SIGNING_SECRET: ${LEDGER_RAIL_SIGNING_SECRET:-rail-signing-local-only}
+      <<: [*ledger-secrets, *worker-operations]
     volumes:
       - ./backend:/workspace
       - ./docs:/docs:ro

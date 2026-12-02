@@ -385,7 +385,8 @@ class DocumentedProblemsTest {
     @Test
     void aRailMessageWithoutTheSignatureOfAParticipantIsRefused() {
         refused(
-                TestRailDesk.post("999999", "/rail/v1/transfers", "<Document/>".getBytes(StandardCharsets.UTF_8)),
+                TestRailDesk.postAsStranger(
+                        "999999", "/rail/v1/transfers", "<Document/>".getBytes(StandardCharsets.UTF_8)),
                 401,
                 "rail-signature-invalid");
     }

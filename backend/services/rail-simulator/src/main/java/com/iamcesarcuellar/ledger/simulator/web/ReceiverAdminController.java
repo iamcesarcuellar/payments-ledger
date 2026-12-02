@@ -2,6 +2,8 @@ package com.iamcesarcuellar.ledger.simulator.web;
 
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.common.problem.InvalidField;
+import com.iamcesarcuellar.ledger.common.secrets.SecretBox;
+import com.iamcesarcuellar.ledger.simulator.SimulatorSecrets;
 import com.iamcesarcuellar.ledger.simulator.receiver.ReceiverRepository;
 import com.iamcesarcuellar.ledger.simulator.receiver.ReceiverRepository.Received;
 import com.iamcesarcuellar.ledger.simulator.receiver.ReceiverRepository.Receiver;
@@ -65,11 +67,14 @@ public class ReceiverAdminController {
     private final ReceiverRepository receivers;
     private final Clock clock;
     private final String baseUrl;
+    private final SecretBox box;
 
     public ReceiverAdminController(
             ReceiverRepository receivers,
             Clock clock,
-            @Value("${rail.webhook-receivers-url:http://simulator:8080/webhooks}") String baseUrl) {
+            @Value("${rail.webhook-receivers-url:http://simulator:8080/webhooks}") String baseUrl,
+            SecretBox box) {
+        this.box = box;
         this.receivers = receivers;
         this.clock = clock;
         this.baseUrl = baseUrl;
@@ -96,7 +101,8 @@ public class ReceiverAdminController {
                     "Size",
                     "A secret has 16 to 200 characters: paste the one the ledger showed for the destination.")));
         }
-        receivers.secret(name, secret, clock.instant());
+        // Kept sealed by the simulator (ADR 173), never shown back.
+        receivers.secret(name, box.seal(secret, SimulatorSecrets.receiverSecret(name)), clock.instant());
         return view(receivers.find(name).orElseThrow());
     }
 

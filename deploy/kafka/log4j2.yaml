@@ -1,0 +1,35 @@
+# Kafka's logs in the stacks of this repository go to the console only, as every other service's: the broker's file
+# system is read-only (ADR 177), and a file in its temporary space would count against its memory. The root keeps the
+# image's level; the loggers the image writes to files of their own write here only their warnings.
+Configuration:
+  Properties:
+    Property:
+      - name: "logPattern"
+        value: "[%d] %p %m (%c)%n"
+  Appenders:
+    Console:
+      name: STDOUT
+      PatternLayout:
+        pattern: "${logPattern}"
+  Loggers:
+    Root:
+      level: INFO
+      AppenderRef:
+        - ref: STDOUT
+    Logger:
+      - name: kafka.request.logger
+        level: WARN
+      - name: kafka.network.RequestChannel$
+        level: WARN
+      - name: org.apache.kafka.controller
+        level: WARN
+      - name: org.apache.kafka.storage.internals.log.LogCleaner
+        level: WARN
+      - name: org.apache.kafka.storage.internals.log.LogCleaner$CleanerThread
+        level: WARN
+      - name: org.apache.kafka.storage.internals.log.Cleaner
+        level: WARN
+      - name: state.change.logger
+        level: WARN
+      - name: kafka.authorizer.logger
+        level: WARN

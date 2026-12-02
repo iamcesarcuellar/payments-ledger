@@ -1,6 +1,7 @@
 # 43. The simulator keeps its state in a schema of its own in the stack's PostgreSQL
 
-- Status: accepted; amended by [ADR 69](0069-partial-returns-in-the-simulated-rail.md)
+- Status: accepted; amended by [ADR 69](0069-partial-returns-in-the-simulated-rail.md) and
+  [ADR 176](0176-each-service-connects-with-a-role-of-its-own.md)
 - Date: 2026-11-26
 
 ## Context

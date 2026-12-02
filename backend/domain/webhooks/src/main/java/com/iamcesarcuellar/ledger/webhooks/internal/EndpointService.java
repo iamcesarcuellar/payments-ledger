@@ -5,6 +5,7 @@ import com.iamcesarcuellar.ledger.common.events.EventCatalog.EventType;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.common.problem.InvalidField;
+import com.iamcesarcuellar.ledger.common.secrets.SecretBox;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.webhooks.EndpointStatus;
@@ -43,13 +44,16 @@ public class EndpointService {
     private final WebhooksMetrics metrics;
     private final Clock clock;
     private final DestinationPolicy policy;
+    private final SecretBox box;
 
     public EndpointService(
             EndpointRepository endpoints,
             DeliveryRepository deliveries,
             WebhooksMetrics metrics,
             Clock clock,
-            DestinationPolicy policy) {
+            DestinationPolicy policy,
+            SecretBox box) {
+        this.box = box;
         this.endpoints = endpoints;
         this.deliveries = deliveries;
         this.metrics = metrics;
@@ -64,9 +68,10 @@ public class EndpointService {
         String text = description(description);
         List<String> types = types(eventTypes);
         Instant now = now();
+        UUID id = Ids.newId(now);
         String secret = WebhookSignatures.newSecret();
         Endpoint endpoint = new Endpoint(
-                Ids.newId(now),
+                id,
                 active.organizationId(),
                 address,
                 text,
@@ -75,7 +80,8 @@ public class EndpointService {
                 null,
                 now,
                 active.actorId(),
-                secret,
+                // Kept sealed (ADR 173); the answer shows it whole, once.
+                box.seal(secret, EndpointRepository.place(id)),
                 now,
                 0,
                 now,
@@ -144,7 +150,7 @@ public class EndpointService {
         active.require(Permission.WEBHOOKS_MANAGE);
         lock(active, endpointId);
         String secret = WebhookSignatures.newSecret();
-        endpoints.rotate(endpointId, secret, now());
+        endpoints.rotate(endpointId, box.seal(secret, EndpointRepository.place(endpointId)), now());
         return new WithSecret(reread(active, endpointId), secret);
     }
 

@@ -8,14 +8,11 @@ spring:
     hikari:
       pool-name: rail-simulator
       maximum-pool-size: 10
-  # The simulator keeps its state in a schema of its own, rail, migrated by itself with its own history there
-  # (ADR 43). It never reads or writes a table of the ledger, nor the ledger one of its.
+  # The simulator keeps its state in schemas of its own (rail, bank and receiver), migrated with its own history by its
+  # migration job, as the owner of the schemas (ADR 43, 176). Its role reads and writes those schemas only: never a
+  # table of the ledger, nor the ledger's roles one of its.
   flyway:
-    enabled: true
-    locations: classpath:db/rail
-    schemas: rail
-    default-schema: rail
-    create-schemas: true
+    enabled: false
 
 management:
   endpoints:
@@ -36,7 +33,11 @@ rail:
   transfer-timeout: PT20S
   # The largest transfer in minor units of COP: COP 12,110,000, the 2026 limit of an instant transfer.
   max-amount: 1211000000
-  signing-secret: ${LEDGER_RAIL_SIGNING_SECRET}
+  # The simulator's own keys, which seal its participants' keys and its receivers' secrets (ADR 173): written
+  # id:value, separated by commas; the active one seals, every one opens.
+  secrets:
+    keys: ${RAIL_SECRETS_KEYS}
+    active-key: ${RAIL_SECRETS_ACTIVEKEY}
   signature-window: PT30S
   connect-timeout: PT2S
   # The hosts the rail delivers its messages to: the ledger of this stack. An enrollment with a delivery address on any

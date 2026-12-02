@@ -12,8 +12,11 @@ import java.util.UUID;
  */
 public interface InstantPaymentRail {
 
-    /** Enrolls the organization as a participant, once: enrolling again answers the same participant. */
-    Enrollment enroll(UUID organizationId, String name);
+    /**
+     * Enrolls the organization as a participant, once, with the key it and the rail sign their messages with (ADR 174):
+     * enrolling again with the same key answers the same participant; the rail refuses another key.
+     */
+    Enrollment enroll(UUID organizationId, String name, String signingKey);
 
     /** Registers a key in the rail's directory for an account of the participant; registering it again answers the same. */
     KeyRegistration registerKey(

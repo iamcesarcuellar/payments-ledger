@@ -29,6 +29,11 @@ public class EndpointRepository {
             FROM webhooks.endpoints
             """;
 
+    /** The place of a destination's sealed secret, which its sealing names (ADR 173). */
+    public static String place(UUID endpointId) {
+        return "webhooks.endpoints.secret:" + endpointId;
+    }
+
     private final JdbcClient jdbc;
 
     public EndpointRepository(JdbcClient jdbc) {

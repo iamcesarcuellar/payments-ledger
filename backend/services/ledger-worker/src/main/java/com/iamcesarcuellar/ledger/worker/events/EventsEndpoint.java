@@ -16,7 +16,7 @@ import org.springframework.boot.actuate.endpoint.annotation.WriteOperation;
 
 /**
  * The operations of the events (ADR 83), on the worker's management endpoint {@code /actuator/events}, reached only from
- * inside the stack (make targets run them in the worker's container):
+ * inside the stack and with the worker's operations token (ADR 178; make targets run them in the worker's container):
  *
  * <ul>
  *   <li>{@code GET /actuator/events}: the consumers, the projection's state and the drills;</li>

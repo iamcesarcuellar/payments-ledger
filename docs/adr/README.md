@@ -37,7 +37,7 @@ supersedes the old one.
 | [29](0029-single-partial-capture.md) | A hold is captured once, all of it or less, by an entry that names it | Accepted; amended by 33 |
 | [30](0030-hold-expiry.md) | Holds expire at their date for captures; the worker returns the money | Accepted |
 | [31](0031-lock-order-with-holds.md) | One lock order for entries, holds, closing and reopening | Superseded by 44 |
-| [32](0032-migration-history-in-public.md) | The migration history stays in the public schema | Accepted |
+| [32](0032-migration-history-in-public.md) | The migration history stays in the public schema | Accepted; amended by 176 |
 | [33](0033-capture-by-the-side-that-lowers.md) | A capture takes money out of the held account on the side that lowers it | Accepted; amends 29 |
 | [34](0034-the-simulated-rail.md) | The instant-payment rail is a simulator of this repository: what it is and what it is not | Accepted |
 | [35](0035-accept-then-credit-on-settlement.md) | Incoming payments: accept at once, credit only when the rail settles | Accepted |
@@ -47,8 +47,8 @@ supersedes the old one.
 | [39](0039-rail-messages.md) | Rail messages with the structure of ISO 20022, written by our own code, and no schema file in the repository | Accepted |
 | [40](0040-payment-keys-and-holder-documents.md) | Payment keys live in the ledger and in the rail's directory, or in neither; holders carry their document | Accepted; amended by 138 |
 | [41](0041-qr-codes.md) | QR codes in merchant-presented structure with an identifier of the simulator's own | Accepted; amended by 114 |
-| [42](0042-signed-rail-messages.md) | Every message between the rail and the ledger is signed with a secret shared per participant | Accepted |
-| [43](0043-simulator-state.md) | The simulator keeps its state in a schema of its own in the stack's PostgreSQL | Accepted; amended by 69 |
+| [42](0042-signed-rail-messages.md) | Every message between the rail and the ledger is signed with a secret shared per participant | Accepted; amended by 174 |
+| [43](0043-simulator-state.md) | The simulator keeps its state in a schema of its own in the stack's PostgreSQL | Accepted; amended by 69 and 176 |
 | [44](0044-lock-order-with-payments.md) | One lock order for payments, returns, entries, holds, closing and reopening | Superseded by 58 |
 | [45](0045-worker-assembles-modules.md) | The worker assembles the modules whose entry points its jobs use | Accepted; supersedes 27 |
 | [46](0046-idempotent-writes-that-wait-for-the-rail.md) | Idempotent writes that wait for the rail store their answer after the rail's answer | Accepted; amends 24 |
@@ -86,9 +86,9 @@ supersedes the old one.
 | [78](0078-fact-topics-never-expire-projections-rebuilt-by-replay.md) | Topics of facts never expire, and projections are rebuilt by reading them again | Accepted |
 | [79](0079-the-movements-projection.md) | The movements projection: keyed rows, balances added up when read, freshness checked against the ledger, and a fingerprint | Accepted |
 | [80](0080-event-schemas-in-the-repository.md) | Event schemas are versioned JSON Schema files in the repository | Accepted |
-| [81](0081-webhooks.md) | Webhooks: one delivery per event and destination, retried, signed, rotated at once, disabled after failures | Accepted |
+| [81](0081-webhooks.md) | Webhooks: one delivery per event and destination, retried, signed, rotated at once, disabled after failures | Accepted; amended by 173 |
 | [82](0082-webhook-test-receiver-in-the-simulator.md) | The webhook test receiver lives in the simulator | Accepted |
-| [83](0083-event-operations-on-the-worker.md) | The operations of the events run on the worker's management endpoint, through make | Accepted |
+| [83](0083-event-operations-on-the-worker.md) | The operations of the events run on the worker's management endpoint, through make | Accepted; amended by 178 |
 | [84](0084-lock-order-with-events-and-webhooks.md) | One lock order with the outbox, the inbox and webhooks | Accepted; amends 66; amended by 99 |
 | [85](0085-consumer-lag-measured-by-the-worker.md) | The consumers' lag is measured by the worker and read by the API from the database | Accepted; amended by 114 and 116 |
 | [86](0086-replays-without-the-secret.md) | An idempotent replay leaves out a secret shown once | Accepted; amends 24 |
@@ -178,3 +178,9 @@ supersedes the old one.
 | [170](0170-webhook-destinations-never-point-inside-a-network.md) | Webhook destinations never point inside a network | Accepted |
 | [171](0171-a-webhook-signature-is-checked-within-five-minutes.md) | A webhook's signature is checked within five minutes, either way | Accepted |
 | [172](0172-an-unreachable-attempt-tells-nothing-of-why.md) | An attempt that did not reach its destination tells nothing of why | Accepted |
+| [173](0173-secrets-the-product-reads-back-are-sealed-by-the-application.md) | The secrets the product reads back are sealed by the application | Accepted |
+| [174](0174-each-participant-brings-its-own-key-to-the-rail.md) | Each participant brings its own key to the rail | Accepted |
+| [175](0175-personal-data-is-not-encrypted-field-by-field.md) | Personal data is not encrypted field by field | Accepted |
+| [176](0176-each-service-connects-with-a-role-of-its-own.md) | Each service connects with a role of its own, and the migrations run apart | Accepted |
+| [177](0177-containers-run-without-privileges-on-read-only-file-systems.md) | The containers run without privileges, on read-only file systems | Accepted |
+| [178](0178-the-workers-operations-ask-for-a-token.md) | The worker's operations ask for a token | Accepted |
