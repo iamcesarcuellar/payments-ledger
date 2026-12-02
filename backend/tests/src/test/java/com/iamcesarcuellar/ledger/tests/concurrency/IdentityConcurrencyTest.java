@@ -16,44 +16,81 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Identity at once: the same person added twice at once is one member and one conflict, never a server error; two
- * owners who each demote or remove the other at the same moment leave the organization with an owner; and a token
- * revoked while it is being used stops working: no request that starts after the revocation was answered gets through.
+ * Identity at once: the same address invited several times at once is one invitation and conflicts, never a server
+ * error, and an invitation accepted by several requests at once is one membership; two owners who each demote or remove
+ * the other at the same moment leave the organization with an owner; and a token revoked while it is being used stops
+ * working: no request that starts after the revocation was answered gets through.
  */
 @Tag("concurrency")
 class IdentityConcurrencyTest {
 
     @Test
-    void theSamePersonAddedTwiceAtOnceIsOneMemberAndOneConflict() {
+    void theSameAddressInvitedSeveralTimesAtOnceIsOneInvitationAndConflicts() {
         TestOrg organization = TestOrg.create();
         for (int round = 1; round <= Concurrency.rounds(); round++) {
-            TestOrg.Person person = organization.memberPerson(Role.VIEWER);
-            organization
-                    .owner()
-                    .delete("/api/v1/organization/members/" + person.userId())
-                    .expect(204);
+            String email = TestOrg.Person.newEmail();
             int tries = Concurrency.threads(8, 16);
-            List<Api.Reply> added = Concurrency.round(
-                    "one person added several times at once",
+            List<Api.Reply> invited = Concurrency.round(
+                    "one address invited several times at once",
                     tries,
                     tries,
                     number -> Concurrency.noServerError(
                             organization
                                     .owner()
                                     .post(
-                                            "/api/v1/organization/members",
-                                            Map.of("email", person.email(), "role", "operator")),
-                            "an addition"));
-            assertThat(added.stream().filter(reply -> reply.status() == 201).count())
+                                            "/api/v1/organization/invitations",
+                                            Map.of("email", email, "role", "operator")),
+                            "an invitation"));
+            assertThat(invited.stream().filter(reply -> reply.status() == 201).count())
                     .as("created once")
                     .isEqualTo(1);
-            assertThat(added.stream()
+            assertThat(invited.stream()
                             .filter(reply -> reply.status() != 201)
                             .map(Api.Reply::problem)
                             .distinct()
                             .toList())
                     .as("the others are conflicts")
-                    .containsOnly("already-a-member");
+                    .containsOnly("already-invited");
+        }
+    }
+
+    /** The person's first requests at once, each of which accepts the open invitation, make one membership. */
+    @Test
+    void anInvitationAcceptedBySeveralRequestsAtOnceIsOneMembership() {
+        TestOrg organization = TestOrg.create();
+        for (int round = 1; round <= Concurrency.rounds(); round++) {
+            TestOrg.Person person = TestOrg.Person.register(
+                    TestOrg.Person.newEmail(), "Synthetic own organization " + round + " " + organization.id);
+            organization
+                    .owner()
+                    .post("/api/v1/organization/invitations", Map.of("email", person.email(), "role", "viewer"))
+                    .expect(201);
+            int tries = Concurrency.threads(8, 16);
+            List<Api.Reply> answers = Concurrency.round(
+                    "one invitation accepted by several requests at once",
+                    tries,
+                    tries,
+                    number -> Concurrency.noServerError(person.session().get("/api/v1/me"), "who am I"));
+            assertThat(answers).allSatisfy(answer -> assertThat(answer.status()).isEqualTo(200));
+            long memberships = 0;
+            for (var member : organization
+                    .owner()
+                    .get("/api/v1/organization/members")
+                    .expect(200)
+                    .at("/items")) {
+                if (person.email().equals(member.path("email").asString(null))) {
+                    memberships++;
+                }
+            }
+            assertThat(memberships).as("one membership").isEqualTo(1);
+            assertThat(organization
+                            .owner()
+                            .get("/api/v1/organization/invitations")
+                            .expect(200)
+                            .at("/items")
+                            .size())
+                    .as("no invitation left open")
+                    .isZero();
         }
     }
 
@@ -119,7 +156,10 @@ class IdentityConcurrencyTest {
                     return null;
                 }
                 boolean afterRevocation = revoked.get();
-                Api.Reply reply = Concurrency.noServerError(token.get("/api/v1/entries?limit=1"), "a use of the token");
+                // Each use from an address of its own: a token that no longer works spends its address's count of
+                // requests (ADR 161), which its own test tries; here every refusal must be the token's.
+                Api.Reply reply = Concurrency.noServerError(
+                        token.from(Api.nextOrigin()).get("/api/v1/entries?limit=1"), "a use of the token");
                 if (afterRevocation && reply.status() != 401) {
                     passedAfter.add(number + " → " + reply.status());
                 }

@@ -8,7 +8,10 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
 
-/** Request bodies of the identity endpoints. Passwords are capped at 72 characters, the bcrypt input limit. */
+/**
+ * Request bodies of the identity endpoints. A new password's own limits are the policy's (ADR 157); the 1,024
+ * characters here only bound what a request may carry to the hash.
+ */
 public final class IdentityRequests {
 
     private IdentityRequests() {}
@@ -16,7 +19,7 @@ public final class IdentityRequests {
     public record RegisterRequest(
             @NotBlank @Email @Size(max = 254) String email,
             @NotBlank @Size(max = 120) String displayName,
-            @NotBlank @Size(min = 8, max = 72) String password,
+            @NotBlank @Size(max = 1024) String password,
             @NotBlank @Size(max = 120) String organizationName) {
 
         @Override
@@ -27,7 +30,7 @@ public final class IdentityRequests {
 
     public record LoginRequest(
             @NotBlank @Size(max = 254) String email,
-            @NotBlank @Size(max = 72) String password) {
+            @NotBlank @Size(max = 1024) String password) {
 
         @Override
         public String toString() {
@@ -38,7 +41,8 @@ public final class IdentityRequests {
     public record OrganizationNameRequest(
             @NotBlank @Size(max = 120) String name) {}
 
-    public record AddMemberRequest(
+    /** An invitation to the organization: the address to invite and the role it will hold. */
+    public record InviteRequest(
             @NotBlank @Email @Size(max = 254) String email,
             @NotNull Role role) {}
 
@@ -49,5 +53,7 @@ public final class IdentityRequests {
      * without one it never does.
      */
     public record CreateTokenRequest(
-            @NotBlank @Size(max = 80) String name, List<String> scopes, Instant expiresAt) {}
+            @NotBlank @Size(max = 80) String name,
+            @Size(max = 64) List<String> scopes,
+            Instant expiresAt) {}
 }

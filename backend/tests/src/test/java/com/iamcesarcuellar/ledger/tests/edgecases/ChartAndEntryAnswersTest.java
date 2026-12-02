@@ -816,12 +816,12 @@ class ChartAndEntryAnswersTest {
     // Idempotency keys
 
     /**
-     * Creating an organization (its key scoped to the person) and adding a member (scoped to the
+     * Creating an organization (its key scoped to the person) and inviting a member (scoped to the
      * organization) take an optional key: the same request again with it is answered as a replay and
      * creates nothing more.
      */
     @Test
-    void anOrganizationAndAMemberAskedForTwiceWithOneKeyAreCreatedOnce() {
+    void anOrganizationAndAnInvitationAskedForTwiceWithOneKeyAreCreatedOnce() {
         TestOrg organization = TestOrg.create();
         Api person = organization.owner().in(null);
         String name = "Synthetic organization " + UUID.randomUUID();
@@ -839,18 +839,19 @@ class ChartAndEntryAnswersTest {
                 .isEqualTo(1);
         Api owner = organization.owner();
         String email = registeredEmail();
-        Map<String, Object> member = Map.of("email", email, "role", "viewer");
-        String memberKey = Keys.fresh();
-        Api.Reply added =
-                owner.post("/api/v1/organization/members", member, memberKey).expect(201);
-        Api.Reply repeated =
-                owner.post("/api/v1/organization/members", member, memberKey).expect(201);
-        assertThat(added.replayed()).isFalse();
+        Map<String, Object> invitation = Map.of("email", email, "role", "viewer");
+        String invitationKey = Keys.fresh();
+        Api.Reply invited = owner.post("/api/v1/organization/invitations", invitation, invitationKey)
+                .expect(201);
+        Api.Reply repeated = owner.post("/api/v1/organization/invitations", invitation, invitationKey)
+                .expect(201);
+        assertThat(invited.replayed()).isFalse();
         assertThat(repeated.replayed()).isTrue();
-        assertThat(repeated.bytes()).isEqualTo(added.bytes());
-        refusal(owner.post("/api/v1/organization/members", member), 409, "already-a-member");
-        JsonNode members = owner.get("/api/v1/organization/members").expect(200).at("/items");
-        assertThat(count(members, "email", email)).as("one membership").isEqualTo(1);
+        assertThat(repeated.bytes()).isEqualTo(invited.bytes());
+        refusal(owner.post("/api/v1/organization/invitations", invitation), 409, "already-invited");
+        JsonNode open =
+                owner.get("/api/v1/organization/invitations").expect(200).at("/items");
+        assertThat(count(open, "email", email)).as("one invitation").isEqualTo(1);
     }
 
     /**

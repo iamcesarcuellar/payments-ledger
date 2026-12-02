@@ -13,6 +13,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.io.ByteArrayOutputStream;
+import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -292,7 +293,7 @@ public class SealService implements Seals {
                                 "Seal " + expected + (expected == number - 1 ? " is" : " to " + (number - 1) + " are")
                                         + " missing before seal " + number + "."));
             }
-            if (!Arrays.equals(seal.previousSha256(), previousChain)) {
+            if (!MessageDigest.isEqual(seal.previousSha256(), previousChain)) {
                 add(
                         mismatches,
                         new Mismatch(
@@ -302,7 +303,7 @@ public class SealService implements Seals {
                                 "Seal " + number + " does not name the fingerprint of the seal before it."));
             }
             List<CanonicalForm.Total> sealTotals = totals.getOrDefault(number, List.of());
-            if (!Arrays.equals(CanonicalForm.sha256(seal.entryDigests()), seal.entriesSha256())) {
+            if (!MessageDigest.isEqual(CanonicalForm.sha256(seal.entryDigests()), seal.entriesSha256())) {
                 add(
                         mismatches,
                         new Mismatch(
@@ -333,7 +334,7 @@ public class SealService implements Seals {
                                 null,
                                 "Seal " + number + " says it uses canonical form " + seal.formatVersion()
                                         + ", which this version " + "does not know."));
-            } else if (!Arrays.equals(CanonicalForm.digest(CanonicalForm.seal(header)), seal.chainSha256())) {
+            } else if (!MessageDigest.isEqual(CanonicalForm.digest(CanonicalForm.seal(header)), seal.chainSha256())) {
                 add(
                         mismatches,
                         new Mismatch(
@@ -361,7 +362,7 @@ public class SealService implements Seals {
                 byte[] kept = index * 32 + 32 <= seal.entryDigests().length
                         ? Arrays.copyOfRange(seal.entryDigests(), index * 32, index * 32 + 32)
                         : new byte[0];
-                if (!Arrays.equals(digest, kept)) {
+                if (!MessageDigest.isEqual(digest, kept)) {
                     add(
                             mismatches,
                             new Mismatch(
@@ -426,7 +427,7 @@ public class SealService implements Seals {
         long lastNumber = stored.isEmpty() ? 0 : stored.getLast().number();
         if (head.isPresent()
                 && (head.get().lastNumber() != lastNumber
-                        || !Arrays.equals(head.get().lastSha256(), previousChain))) {
+                        || !MessageDigest.isEqual(head.get().lastSha256(), previousChain))) {
             add(
                     mismatches,
                     new Mismatch(

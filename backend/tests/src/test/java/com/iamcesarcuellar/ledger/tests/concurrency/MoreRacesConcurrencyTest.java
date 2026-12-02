@@ -1212,7 +1212,10 @@ class MoreRacesConcurrencyTest {
                     return null;
                 }
                 boolean afterRemoval = removed.get();
-                Api.Reply reply = Concurrency.noServerError(token.get("/api/v1/entries?limit=1"), "a use of the token");
+                // Each use from an address of its own: a token that no longer works spends its address's count of
+                // requests (ADR 161), which its own test tries; here every refusal must be the token's.
+                Api.Reply reply = Concurrency.noServerError(
+                        token.from(Api.nextOrigin()).get("/api/v1/entries?limit=1"), "a use of the token");
                 if (afterRemoval && reply.status() != 401) {
                     passedAfter.add(number + " → " + reply.status());
                 }

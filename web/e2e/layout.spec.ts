@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page, type Response } from '@playwright/test'
-import { activeHold, customAccount, organizationId, signIn } from './helpers'
+import { activeHold, customAccount, openInvitation, organizationId, signIn } from './helpers'
 import { DIALOGS, ROUTES, WIDTHS } from './surfaces'
 
 /**
@@ -165,6 +165,21 @@ async function rawCodes(page: Page, codes: Set<string>, where: string): Promise<
 }
 
 /** Collects the code values of every JSON answer of the API, from the moment it is called. */
+/**
+ * What the browser refused because of the panel's content security policy (ADR 163), as its console says it: a style or
+ * a script written inline, or anything from another origin. The policy has no exception for inline code, so the panel
+ * must never need one.
+ */
+function collectRefusals(page: Page): string[] {
+  const refusals: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('Content Security Policy')) {
+      refusals.push(`${page.url()}: ${message.text().split('\n')[0] ?? ''}`)
+    }
+  })
+  return refusals
+}
+
 function collectCodes(page: Page): Set<string> {
   const codes = new Set<string>()
   const visit = (value: unknown, field?: string) => {
@@ -393,6 +408,15 @@ const OPENERS: Record<
     at: () => '/organization',
     open: (page) => page.getByRole('button', { name: 'Remove', exact: true }).last().click(),
   },
+  'organization.cancelInvitationConfirm': {
+    at: () => '/organization',
+    open: (page) =>
+      page
+        .getByRole('region', { name: 'Open invitations' })
+        .getByRole('button', { name: 'Cancel invitation' })
+        .first()
+        .click(),
+  },
   'reconciliation.actions.approveConfirm': {
     at: () => '/reconciliation?status=open&type=duplicate',
     open: async (page) => {
@@ -480,8 +504,9 @@ const LISTS: Record<string, string> = {
 
 /** The routes that read nothing of their own, with why: no state of theirs can be forced. */
 const READ_NOTHING: Record<string, string> = {
-  '/login': 'The sign-in form reads nothing until it is sent.',
-  '/register': 'The registration form reads nothing until it is sent.',
+  '/login': 'The sign-in form reads only the settings of sign-in, shows no state of that read and works without it.',
+  '/register':
+    'The registration form reads only the settings of sign-in, shows no state of that read and works without it.',
   'organizations/new': 'The form of a new organization reads nothing until it is sent.',
   '*': 'The page that is not found reads nothing.',
 }
@@ -495,6 +520,7 @@ for (const language of LANGUAGES) {
     const organization = await organizationId(page.request, ORGANIZATION)
     const routes = await addresses(page, organization)
     const codes = collectCodes(page)
+    const refusals = collectRefusals(page)
     const findings: Finding[] = []
     const accessibility: Finding[] = []
     for (const width of WIDTHS) {
@@ -542,6 +568,7 @@ for (const language of LANGUAGES) {
     // Every list is reported whole, each with its own name: the run says everything it found at once.
     expect.soft(findings, 'what comes out of its box or shows a code as it came').toEqual([])
     expect.soft(accessibility, 'serious or critical findings of the accessibility check').toEqual([])
+    expect.soft(refusals, 'what the content security policy refused').toEqual([])
   })
 
   test(`every dialog, at every width, in ${language}: nothing out of its box and no serious finding`, async ({
@@ -550,7 +577,9 @@ for (const language of LANGUAGES) {
     test.setTimeout(30 * 60_000)
     await signIn(page, 'owner', ORGANIZATION)
     const organization = await organizationId(page.request, ORGANIZATION)
-    // A manual hold of its own, placed through the API before the browser's writes are refused below.
+    // A manual hold of its own and an open invitation, made through the API before the browser's writes are refused
+    // below.
+    await openInvitation(page, organization)
     const routes: Record<string, string> = {
       ...(await addresses(page, organization)),
       manualHold: `/holds/${await activeHold(page, organization)}`,
@@ -564,6 +593,7 @@ for (const language of LANGUAGES) {
     const findings: Finding[] = []
     const accessibility: Finding[] = []
     const unopened: string[] = []
+    const refusals = collectRefusals(page)
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 })
       for (const key of DIALOGS) {
@@ -591,13 +621,14 @@ for (const language of LANGUAGES) {
             accessibility.push({ where, what: axeFinding(violation) })
           }
         }
-        await dialog.getByRole('button', { name: 'Cancel' }).click()
+        await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
         await expect(dialog).toBeHidden()
       }
     }
     expect.soft(unopened, 'dialogs the check could not open').toEqual([])
     expect.soft(findings, 'what comes out of its box in a dialog').toEqual([])
     expect.soft(accessibility, 'serious or critical findings of the accessibility check in a dialog').toEqual([])
+    expect.soft(refusals, 'what the content security policy refused in a dialog').toEqual([])
   })
 
   test(`the four states of every screen that reads, at every width, in ${language}`, async ({ page }) => {

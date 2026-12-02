@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.identity.security;
 
+import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.AuthenticatedToken;
 import com.iamcesarcuellar.ledger.identity.Caller;
 import io.micrometer.core.instrument.Counter;
@@ -9,12 +10,12 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
-import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -25,14 +26,19 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class CredentialAuthenticationFilter extends OncePerRequestFilter {
 
     private final List<CredentialResolver> resolvers;
-    private final AuthenticationEntryPoint entryPoint;
+    private final ProblemSecurityHandlers problems;
+    private final RequestLimits limits;
     private final MeterRegistry meters;
     private final SecurityContextHolderStrategy contexts = SecurityContextHolder.getContextHolderStrategy();
 
     public CredentialAuthenticationFilter(
-            List<CredentialResolver> resolvers, AuthenticationEntryPoint entryPoint, MeterRegistry meters) {
+            List<CredentialResolver> resolvers,
+            ProblemSecurityHandlers problems,
+            RequestLimits limits,
+            MeterRegistry meters) {
         this.resolvers = List.copyOf(resolvers);
-        this.entryPoint = entryPoint;
+        this.problems = problems;
+        this.limits = limits;
         this.meters = meters;
     }
 
@@ -54,7 +60,19 @@ public class CredentialAuthenticationFilter extends OncePerRequestFilter {
         } catch (InvalidTokenException rejected) {
             count("token_invalid");
             contexts.clearContext();
-            entryPoint.commence(request, response, rejected);
+            // A token that is not valid counts against its origin as a request without a credential does (ADR 161):
+            // guessing tokens costs the same as any anonymous request.
+            Optional<Duration> wait = limits.take(RequestLimits.Kind.ORIGIN, request.getRemoteAddr());
+            if (wait.isPresent()) {
+                RequestLimitFilter.limited(meters, RequestLimits.Kind.ORIGIN);
+                problems.render(
+                        request,
+                        response,
+                        CommonProblems.tooManyRequests(
+                                wait.get(), RequestLimitFilter.detail(RequestLimits.Kind.ORIGIN)));
+                return;
+            }
+            problems.commence(request, response, rejected);
             return;
         }
         count(credential);

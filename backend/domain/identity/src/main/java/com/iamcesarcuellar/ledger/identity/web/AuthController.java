@@ -1,24 +1,32 @@
 package com.iamcesarcuellar.ledger.identity.web;
 
+import com.iamcesarcuellar.ledger.common.environment.ExampleSecretsGuard;
 import com.iamcesarcuellar.ledger.identity.AuthenticatedUser;
 import com.iamcesarcuellar.ledger.identity.IdentityProblems;
+import com.iamcesarcuellar.ledger.identity.internal.Attempts;
 import com.iamcesarcuellar.ledger.identity.internal.IdentityUserDetails;
+import com.iamcesarcuellar.ledger.identity.internal.InvitationService;
 import com.iamcesarcuellar.ledger.identity.internal.IssuedSession;
 import com.iamcesarcuellar.ledger.identity.internal.MeService;
+import com.iamcesarcuellar.ledger.identity.internal.PasswordPolicy;
 import com.iamcesarcuellar.ledger.identity.internal.RegistrationService;
 import com.iamcesarcuellar.ledger.identity.internal.SessionService;
 import com.iamcesarcuellar.ledger.identity.security.CurrentUser;
+import com.iamcesarcuellar.ledger.identity.security.SampleAccountsGuard;
 import com.iamcesarcuellar.ledger.identity.security.SessionCookie;
 import com.iamcesarcuellar.ledger.identity.web.IdentityRequests.LoginRequest;
 import com.iamcesarcuellar.ledger.identity.web.IdentityRequests.RegisterRequest;
+import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.AuthSettingsResponse;
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.MeResponse;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -38,30 +46,42 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
-    private static final int BCRYPT_MAX_BYTES = 72;
-
     private final AuthenticationManager authenticationManager;
     private final RegistrationService registration;
     private final SessionService sessions;
     private final MeService me;
+    private final InvitationService invitations;
+    private final Attempts attempts;
+    private final PasswordPolicy passwords;
     private final SessionCookie sessionCookie;
     private final CsrfTokenRepository csrfTokens;
     private final Counter signInSucceeded;
     private final Counter signInFailed;
+    private final Counter signInLimited;
     private final Counter registered;
+    private final Counter registrationLimited;
+    private final String environment;
 
     public AuthController(
             AuthenticationManager authenticationManager,
             RegistrationService registration,
             SessionService sessions,
             MeService me,
+            InvitationService invitations,
+            Attempts attempts,
+            PasswordPolicy passwords,
             SessionCookie sessionCookie,
             CsrfTokenRepository csrfTokens,
-            MeterRegistry meters) {
+            MeterRegistry meters,
+            @Value("${" + ExampleSecretsGuard.ENVIRONMENT + ":}") String environment) {
+        this.environment = environment;
         this.authenticationManager = authenticationManager;
         this.registration = registration;
         this.sessions = sessions;
         this.me = me;
+        this.invitations = invitations;
+        this.attempts = attempts;
+        this.passwords = passwords;
         this.sessionCookie = sessionCookie;
         this.csrfTokens = csrfTokens;
         this.signInSucceeded = Counter.builder("ledger.identity.sign.ins")
@@ -72,8 +92,17 @@ public class AuthController {
                 .tag("outcome", "failed")
                 .description("Panel sign-in attempts")
                 .register(meters);
+        this.signInLimited = Counter.builder("ledger.identity.sign.ins")
+                .tag("outcome", "limited")
+                .description("Panel sign-in attempts")
+                .register(meters);
         this.registered = Counter.builder("ledger.identity.registrations")
-                .description("Users registered through the panel")
+                .tag("outcome", "registered")
+                .description("Registration attempts through the panel")
+                .register(meters);
+        this.registrationLimited = Counter.builder("ledger.identity.registrations")
+                .tag("outcome", "limited")
+                .description("Registration attempts through the panel")
                 .register(meters);
     }
 
@@ -84,21 +113,53 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * What the panel shows before anyone signs in: how long a new password must be, and whether this is a local stack,
+     * where the demo's sample accounts, with their published password, may exist (ADR 157, 160).
+     */
+    @GetMapping("/settings")
+    public AuthSettingsResponse settings() {
+        return new AuthSettingsResponse(
+                passwords.minLength(), passwords.maxLength(), SampleAccountsGuard.localStack(environment));
+    }
+
+    /**
+     * Registers a person with their first organization, and signs them in. Registrations are counted per origin, since
+     * the answer tells whether an address is taken (ADR 156); the password must meet the policy (ADR 157). Open
+     * invitations of the address become memberships.
+     */
     @PostMapping("/register")
     public ResponseEntity<MeResponse> register(
             @Valid @RequestBody RegisterRequest body, HttpServletRequest request, HttpServletResponse response) {
-        if (body.password().getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_BYTES) {
-            throw IdentityProblems.passwordTooLong();
+        String origin = request.getRemoteAddr();
+        Optional<Duration> wait = attempts.registrationWait(origin);
+        if (wait.isPresent()) {
+            registrationLimited.increment();
+            throw IdentityProblems.tooManyRegistrations(wait.get());
         }
+        attempts.registrationAttempted(origin);
+        passwords.check(body.password(), body.email(), body.displayName());
         UUID userId = registration.register(body.email(), body.displayName(), body.password(), body.organizationName());
+        invitations.acceptAll(userId);
         registered.increment();
         signIn(userId, request, response);
         return ResponseEntity.status(HttpStatus.CREATED).body(MeResponse.of(me.describe(userId)));
     }
 
+    /**
+     * Signs a person in. Failures are counted per account and per origin, and past a few of them each attempt waits
+     * longer (ADR 155): during a wait the answer is 429 with Retry-After, even for the right password, and it is the
+     * same whether or not the address is registered. A success forgets the account's failures.
+     */
     @PostMapping("/login")
     public MeResponse login(
             @Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
+        String origin = request.getRemoteAddr();
+        Optional<Duration> wait = attempts.signInWait(body.email(), origin);
+        if (wait.isPresent()) {
+            signInLimited.increment();
+            throw IdentityProblems.tooManySignIns(wait.get());
+        }
         UUID userId;
         try {
             Authentication result = authenticationManager.authenticate(
@@ -106,8 +167,11 @@ public class AuthController {
             userId = ((IdentityUserDetails) result.getPrincipal()).userId();
         } catch (AuthenticationException | IllegalArgumentException rejected) {
             signInFailed.increment();
+            var _ = attempts.signInFailed(body.email(), origin);
             throw IdentityProblems.invalidCredentials();
         }
+        attempts.signInSucceeded(body.email());
+        invitations.acceptAll(userId);
         signInSucceeded.increment();
         signIn(userId, request, response);
         return MeResponse.of(me.describe(userId));

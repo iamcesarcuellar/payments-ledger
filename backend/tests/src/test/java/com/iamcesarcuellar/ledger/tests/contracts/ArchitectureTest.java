@@ -185,6 +185,34 @@ class ArchitectureTest {
         assertThat(foreign).as("SQL that names another module's schema").isEmpty();
     }
 
+    /**
+     * Signatures, digests and secrets are compared in constant time (ADR 164): no product code compares two arrays of
+     * bytes or characters with {@code Arrays.equals}, {@code compare} or {@code mismatch}, which stop at the first
+     * difference and so tell how much of a guess was right; {@code MessageDigest.isEqual} takes the same time whatever
+     * the difference.
+     */
+    @Test
+    void noArrayOfBytesIsComparedByAMethodThatStopsAtTheFirstDifference() {
+        Set<String> stopping = Set.of("equals", "compare", "mismatch");
+        List<String> calls = new ArrayList<>();
+        for (JavaClass type : CLASSES) {
+            type.getMethodCallsFromSelf().forEach(call -> {
+                var target = call.getTarget();
+                boolean arrays = target.getOwner().isEquivalentTo(java.util.Arrays.class)
+                        && stopping.contains(target.getName())
+                        && target.getRawParameterTypes().stream()
+                                .anyMatch(parameter -> parameter.isEquivalentTo(byte[].class)
+                                        || parameter.isEquivalentTo(char[].class));
+                if (arrays) {
+                    calls.add(call.getDescription());
+                }
+            });
+        }
+        assertThat(calls)
+                .as("arrays of bytes compared with Arrays instead of MessageDigest.isEqual")
+                .isEmpty();
+    }
+
     /** The domain module a package belongs to, or null for common, the services and anything else. */
     private static String moduleOf(String packageName) {
         for (String module : MODULES) {

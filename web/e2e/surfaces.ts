@@ -63,6 +63,7 @@ export const DIALOGS = [
   'webhook.disableConfirm',
   'webhook.rotateConfirm',
   'organization.removeConfirm',
+  'organization.cancelInvitationConfirm',
   'reconciliation.actions.approveConfirm',
   'simulator.send.confirm',
   'simulator.bank.day.confirm',

@@ -9,7 +9,7 @@ supersedes the old one.
 | [1](0001-one-repository-three-services.md) | One repository, three Java services and a separate panel | Accepted |
 | [2](0002-module-boundaries.md) | Module boundaries: Maven modules now, architecture tests on top | Accepted |
 | [3](0003-virtual-threads.md) | Virtual threads for request handling | Accepted |
-| [4](0004-panel-session-same-origin-cookie.md) | Panel sessions: a same-origin cookie, not tokens in the browser | Accepted; amended by 139 |
+| [4](0004-panel-session-same-origin-cookie.md) | Panel sessions: a same-origin cookie, not tokens in the browser | Accepted; amended by 139 and 158 |
 | [5](0005-identifiers.md) | Identifiers: UUID version 7, assigned by the application | Accepted |
 | [6](0006-plain-sql-migrations.md) | Database migrations in plain SQL, run by the API at start-up | Accepted |
 | [7](0007-api-errors-problem-types.md) | API errors as RFC 9457 problems with documented types | Accepted |
@@ -144,7 +144,7 @@ supersedes the old one.
 | [136](0136-old-sessions-are-deleted.md) | Sessions are deleted a week after they end | Accepted |
 | [137](0137-a-lane-stops-at-an-event-refused-for-good.md) | A lane of the outbox stops at an event Kafka refuses for good | Accepted; amends 74 and 87 |
 | [138](0138-the-workers-jobs-take-one-item-at-a-time.md) | The worker's jobs take what waits one item at a time | Accepted; amends 40 and 62 |
-| [139](0139-the-csrf-token-lasts-as-long-as-its-session.md) | The CSRF token lasts as long as its session | Accepted; amends 4 |
+| [139](0139-the-csrf-token-lasts-as-long-as-its-session.md) | The CSRF token lasts as long as its session | Accepted; amends 4; amended by 159 |
 | [140](0140-the-events-say-adjustment.md) | The events say adjustment before their contracts are frozen | Accepted; amends 114 |
 | [141](0141-a-period-that-does-not-start-before-it-ends-is-refused.md) | A period that does not start before it ends is refused | Accepted |
 | [142](0142-contracts-live-in-the-repository-and-are-compared-with-main.md) | Contracts live in the repository and are compared with main | Accepted |
@@ -160,3 +160,13 @@ supersedes the old one.
 | [152](0152-postgresql-19-waits-until-after-the-first-version.md) | PostgreSQL 19 waits until after the first version | Accepted |
 | [153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md) | The messages are checked against the official ISO 20022 schemas by hand | Accepted; amends 145 |
 | [154](0154-a-threat-model-and-a-test-for-every-control.md) | A threat model in the repository, and a test for every control | Accepted |
+| [155](0155-failed-sign-ins-wait-longer-each-time.md) | Failed sign-ins wait longer each time, per account and per address | Accepted |
+| [156](0156-people-join-through-invitations.md) | People join through invitations, and registrations are counted per address | Accepted |
+| [157](0157-passwords-long-not-common-and-argon2id.md) | Passwords: long, not among the commonest, hashed with Argon2id | Accepted |
+| [158](0158-host-prefixed-cookies-over-tls.md) | Over TLS, both cookies are Secure and carry the __Host- prefix | Accepted; amends 4 |
+| [159](0159-the-csrf-token-is-read-only-from-its-header.md) | The CSRF token is read only from its header | Accepted; amends 139 |
+| [160](0160-example-secrets-stop-the-start-outside-the-local-stack.md) | Outside the local stack, example secrets and sample accounts stop the start | Accepted |
+| [161](0161-requests-are-counted-per-credential-and-per-address.md) | Requests are counted per credential and per address, in each instance | Accepted |
+| [162](0162-requests-have-limits-of-size-and-shape.md) | Requests have limits of size and shape | Accepted |
+| [163](0163-security-headers-and-errors-that-tell-nothing-inside.md) | Security headers, and errors that tell nothing of the inside | Accepted |
+| [164](0164-secrets-and-digests-are-compared-in-constant-time.md) | Secrets, digests and signatures are compared in constant time | Accepted |

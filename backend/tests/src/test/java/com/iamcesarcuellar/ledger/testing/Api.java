@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -77,29 +78,53 @@ public final class Api {
         }
     }
 
+    private static final AtomicInteger ORIGINS = new AtomicInteger();
+
     private final Map<String, String> cookies;
     private final String bearer;
     private final UUID organization;
+    private final String origin;
 
-    private Api(Map<String, String> cookies, String bearer, UUID organization) {
+    private Api(Map<String, String> cookies, String bearer, UUID organization, String origin) {
         this.cookies = cookies;
         this.bearer = bearer;
         this.organization = organization;
+        this.origin = origin;
     }
 
     /** A client with no credential, that keeps the cookies the server sets (a browser before signing in). */
     public static Api anonymous() {
-        return new Api(new ConcurrentHashMap<>(), null, null);
+        return new Api(new ConcurrentHashMap<>(), null, null, nextOrigin());
     }
 
     /** A system's client: an API token, no cookie. */
     public static Api token(String secret, UUID organization) {
-        return new Api(Map.of(), secret, organization);
+        return new Api(Map.of(), secret, organization, nextOrigin());
     }
 
     /** The same credential, acting in another organization (or in none). */
     public Api in(UUID organizationId) {
-        return new Api(cookies, bearer, organizationId);
+        return new Api(cookies, bearer, organizationId, origin);
+    }
+
+    /** The same credential, from another address. */
+    public Api from(String address) {
+        return new Api(cookies, bearer, organization, address);
+    }
+
+    /**
+     * The address this client's requests come from, as the panel's web server tells the API (X-Forwarded-For, ADR 155):
+     * each client has its own, from the block set apart for tests of networks (198.18.0.0/15), so the limits per address
+     * of one test never reach another's. Against the stack, its web server tells the runner's own address instead.
+     */
+    public String origin() {
+        return origin;
+    }
+
+    /** A new address of the block for tests of networks, never given before in this run. */
+    public static String nextOrigin() {
+        int number = ORIGINS.incrementAndGet() & 0x1FFFF;
+        return "198." + (18 + (number >> 16)) + "." + ((number >> 8) & 0xFF) + "." + (number & 0xFF);
     }
 
     public UUID organization() {
@@ -144,6 +169,7 @@ public final class Api {
         private final Map<String, String> headers = new LinkedHashMap<>();
         private final java.util.Set<String> omitted = new java.util.HashSet<>();
         private Duration timeout = Duration.ofSeconds(60);
+        private boolean chunked;
 
         private Request(String method, String path) {
             this.method = method;
@@ -163,6 +189,12 @@ public final class Api {
 
         public Request contentType(String type) {
             this.contentType = type;
+            return this;
+        }
+
+        /** Sends the body in chunks, without saying its length beforehand. */
+        public Request chunked() {
+            this.chunked = true;
             return this;
         }
 
@@ -220,7 +252,9 @@ public final class Api {
                         .append('=')
                         .append(value));
                 builder.header("Cookie", cookie.toString());
-                String csrf = jar.get("XSRF-TOKEN");
+                // The CSRF cookie carries the __Host- prefix when cookies are secure (ADR 158), and its plain name on
+                // plain HTTP.
+                String csrf = jar.getOrDefault("__Host-XSRF-TOKEN", jar.get("XSRF-TOKEN"));
                 if (csrf != null && !omitted.contains("x-xsrf-token")) {
                     builder.header("X-XSRF-TOKEN", csrf);
                 }
@@ -228,11 +262,21 @@ public final class Api {
             if (organization != null) {
                 builder.header("Organization-Id", organization.toString());
             }
+            if (!omitted.contains("x-forwarded-for")) {
+                builder.header("X-Forwarded-For", origin);
+            }
             // setHeader, not header: a test's own value replaces the client's instead of travelling as a second one.
             headers.forEach(builder::setHeader);
             if (body != null) {
-                builder.header("Content-Type", contentType);
-                builder.method(method, HttpRequest.BodyPublishers.ofByteArray(body));
+                if (contentType != null) {
+                    builder.header("Content-Type", contentType);
+                }
+                byte[] sent = body;
+                builder.method(
+                        method,
+                        chunked
+                                ? HttpRequest.BodyPublishers.ofInputStream(() -> new java.io.ByteArrayInputStream(sent))
+                                : HttpRequest.BodyPublishers.ofByteArray(sent));
             } else {
                 builder.method(method, HttpRequest.BodyPublishers.noBody());
             }

@@ -4,7 +4,7 @@
   },
   "demo": {
     "notice": "Demo environment. Every organization, person and figure here is synthetic.",
-    "credentials": "Try {{email}} with the password “{{password}}”.",
+    "credentials": "Synthetic sample account of this local stack: {{email}}, with the password “{{password}}”.",
     "badge": "Synthetic demo data"
   },
   "auth": {
@@ -14,7 +14,7 @@
       "displayName": "Your name",
       "organizationName": "Organization name"
     },
-    "passwordHint": "At least 8 characters.",
+    "passwordHint": "At least {{min}} characters. A phrase of a few words works well; the commonest passwords are refused.",
     "login": {
       "title": "Sign in",
       "subtitle": "Use the email and password of your account.",
@@ -469,18 +469,26 @@
     "membersHint": "People who can sign in to this organization, and what their role lets them do.",
     "columns": {
       "member": "Member",
+      "email": "Email",
       "role": "Role",
       "joinedAt": "Joined",
+      "invitedAt": "Invited",
       "actions": "Actions"
     },
     "you": "You",
     "roleOf": "Role of {{name}}",
     "remove": "Remove",
     "removeConfirm": "Remove {{name}} from {{organization}}?",
-    "addMember": "Add a member",
-    "addMemberHint": "The person must already have an account.",
-    "add": "Add",
-    "adding": "Adding…"
+    "invitations": "Open invitations",
+    "invitationsHint": "Addresses invited to join, until their person signs in or the invitation is cancelled.",
+    "invitationsNone": "No open invitations.",
+    "cancelInvitation": "Cancel invitation",
+    "cancelInvitationConfirm": "Cancel the invitation of {{email}} to {{organization}}?",
+    "invite": "Invite a member",
+    "inviteHint": "The person joins with that role when they sign in, or create an account, with that email.",
+    "inviteSubmit": "Invite",
+    "inviting": "Inviting…",
+    "invited": "{{email}} is invited."
   },
   "newOrganization": {
     "title": "New organization",
@@ -739,9 +747,15 @@
     "organization-required": "Choose an organization first.",
     "organization-not-found": "That organization is not available to you.",
     "email-already-registered": "An account with that email already exists.",
-    "password-too-long": "That password is too long.",
-    "user-not-registered": "Nobody has an account with that email yet.",
-    "already-a-member": "That person already belongs to this organization.",
+    "password-too-long": "That password is too long: use at most {{maxLength}} characters.",
+    "password-too-short": "That password is too short: use at least {{minLength}} characters.",
+    "password-too-common": "That password is too common or too easy to guess. Choose another one, such as a phrase of a few words.",
+    "too-many-requests_one": "Too many attempts in a short time. Try again in a minute.",
+    "too-many-requests_other": "Too many attempts in a short time. Try again in {{count}} minutes.",
+    "request-too-large": "That is more than one request may carry.",
+    "already-a-member": "That address belongs to a member already.",
+    "already-invited": "That address has an open invitation already.",
+    "invitation-not-found": "That invitation is no longer open.",
     "member-not-found": "That person is no longer a member.",
     "last-owner": "An organization always keeps at least one owner.",
     "http-404": "Not found.",

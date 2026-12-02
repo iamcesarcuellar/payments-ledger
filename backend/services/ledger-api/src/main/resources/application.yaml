@@ -24,6 +24,15 @@ spring:
     # search_path ("$user", public) resolves to that schema once it exists.
     default-schema: public
 
+server:
+  # The address a request came from is the one its proxy says, only when the proxy's own address matches this pattern
+  # (ADR 155): no address by default, so nobody's X-Forwarded-For counts. The local stack trusts its own network, where
+  # the panel's web server is.
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: ${LEDGER_TRUSTED_PROXIES:}
+
 management:
   endpoints:
     web:
@@ -62,6 +71,40 @@ ledger:
       # use is written at most.
       max-lifetime: P366D
       touch-interval: PT1M
+    passwords:
+      # A new password (ADR 157): from 15 to 128 characters and none of the most common; no rule of composition. Each
+      # hash takes 19 MiB while it runs, so only so many run at once.
+      min-length: 15
+      max-length: 128
+      hashes-at-once: 4
+    sign-in:
+      # Failed sign-ins (ADR 155), per account and per address: so many cost nothing, then each one more waits twice as
+      # long as the one before, up to the longest wait. Never a permanent lock; failures are forgotten after a day.
+      account-free-failures: 5
+      origin-free-failures: 20
+      first-wait: PT30S
+      longest-wait: PT15M
+      forget-after: PT24H
+    registration:
+      # Registrations per address (ADR 156): registering tells whether an address is taken.
+      origin-free-attempts: 10
+      first-wait: PT1M
+      longest-wait: PT1H
+      forget-after: PT24H
+    rate-limits:
+      # Requests per panel session, per API token and, without a credential, per address (ADR 161): each holds so many at
+      # once and regains so many every second, counted in each instance.
+      session-capacity: 300
+      session-per-second: 20
+      token-capacity: 300
+      token-per-second: 20
+      origin-capacity: 60
+      origin-per-second: 1
+  http:
+    # The largest request body (ADR 162), and how long a browser keeps to HTTPS once an answer over HTTPS says so (ADR 163).
+    max-body-size: 1MB
+    strict-transport:
+      max-age: P365D
   reports:
     # The limits of every report (ADR 110): the longest period, the most rows of one answer, and how long after its end
     # a period of the movements projection is taken as closed.

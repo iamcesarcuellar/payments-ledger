@@ -1,6 +1,7 @@
 package com.iamcesarcuellar.ledger.identity;
 
 import com.iamcesarcuellar.ledger.common.problem.ApiProblem;
+import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
@@ -17,11 +18,14 @@ public final class IdentityProblems {
     public static final String ORGANIZATION_REQUIRED = "organization-required";
     public static final String ORGANIZATION_NOT_FOUND = "organization-not-found";
     public static final String EMAIL_ALREADY_REGISTERED = "email-already-registered";
-    public static final String USER_NOT_REGISTERED = "user-not-registered";
     public static final String ALREADY_A_MEMBER = "already-a-member";
     public static final String MEMBER_NOT_FOUND = "member-not-found";
     public static final String LAST_OWNER = "last-owner";
     public static final String PASSWORD_TOO_LONG = "password-too-long";
+    public static final String PASSWORD_TOO_SHORT = "password-too-short";
+    public static final String PASSWORD_TOO_COMMON = "password-too-common";
+    public static final String ALREADY_INVITED = "already-invited";
+    public static final String INVITATION_NOT_FOUND = "invitation-not-found";
     public static final String TOKEN_INVALID = "token-invalid";
     public static final String PERSON_REQUIRED = "person-required";
     public static final String TOKEN_NOT_FOUND = "token-not-found";
@@ -40,12 +44,44 @@ public final class IdentityProblems {
                 "The email or the password is not correct.");
     }
 
-    public static ApiProblem passwordTooLong() {
+    public static ApiProblem passwordTooLong(int maxLength) {
+        return new ApiProblem(
+                        HttpStatus.BAD_REQUEST,
+                        PASSWORD_TOO_LONG,
+                        "Password too long",
+                        "A password may have at most " + maxLength + " characters.")
+                .with("maxLength", maxLength);
+    }
+
+    public static ApiProblem passwordTooShort(int minLength) {
+        return new ApiProblem(
+                        HttpStatus.BAD_REQUEST,
+                        PASSWORD_TOO_SHORT,
+                        "Password too short",
+                        "A password needs at least " + minLength
+                                + " characters. A phrase of a few words is a good one.")
+                .with("minLength", minLength);
+    }
+
+    public static ApiProblem passwordTooCommon() {
         return new ApiProblem(
                 HttpStatus.BAD_REQUEST,
-                PASSWORD_TOO_LONG,
-                "Password too long",
-                "A password may take at most 72 bytes once encoded in UTF-8.");
+                PASSWORD_TOO_COMMON,
+                "Password too common",
+                "That password is among the most used ones, or repeats one, or is the address or the name given. "
+                        + "Choose another.");
+    }
+
+    /** Too many failed sign-ins of the account or from the address: the wait is in Retry-After (ADR 155). */
+    public static ApiProblem tooManySignIns(Duration wait) {
+        return CommonProblems.tooManyRequests(
+                wait, "Too many failed sign-ins of this account or from this address. Wait before trying again.");
+    }
+
+    /** Too many registrations from the address: the wait is in Retry-After (ADR 156). */
+    public static ApiProblem tooManyRegistrations(Duration wait) {
+        return CommonProblems.tooManyRequests(
+                wait, "Too many registrations from this address. Wait before trying again.");
     }
 
     public static ApiProblem permissionDenied(Permission permission) {
@@ -181,12 +217,20 @@ public final class IdentityProblems {
                 "A user with that email address already exists.");
     }
 
-    public static ApiProblem userNotRegistered() {
+    public static ApiProblem alreadyInvited() {
         return new ApiProblem(
-                HttpStatus.UNPROCESSABLE_CONTENT,
-                USER_NOT_REGISTERED,
-                "User not registered",
-                "Only users who have already registered can be added as members.");
+                HttpStatus.CONFLICT,
+                ALREADY_INVITED,
+                "Already invited",
+                "That address already has an open invitation to this organization.");
+    }
+
+    public static ApiProblem invitationNotFound() {
+        return new ApiProblem(
+                HttpStatus.NOT_FOUND,
+                INVITATION_NOT_FOUND,
+                "Invitation not found",
+                "No open invitation with that identifier in this organization.");
     }
 
     public static ApiProblem alreadyAMember() {

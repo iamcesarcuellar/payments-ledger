@@ -29,10 +29,15 @@ spring:
       auto-create: false
 
 server:
+  # Each client of the tests says which address it comes from (X-Forwarded-For), as the panel's web server says it for a
+  # browser (ADR 155): the tests' own address is the one trusted proxy.
+  forward-headers-strategy: native
   # Answers longer than a hold of the database's lock are never waited for in the tests.
   tomcat:
     threads:
       max: 200
+    remoteip:
+      internal-proxies: '127\.0\.0\.1|0:0:0:0:0:0:0:1|::1'
 
 management:
   endpoints:
@@ -53,9 +58,19 @@ logging:
     org.springframework.boot.autoconfigure: WARN
 
 ledger:
+  # The tests may use the repository's example secrets (ADR 160).
+  environment: test
   accounts:
     upgrade-charts-at-start: true
   identity:
+    rate-limits:
+      # The tests release thousands of requests of one session or one token at once, and ask again every few
+      # milliseconds while they wait: those two limits are shown by their own tests, on a limiter of their own. The limit
+      # of an origin keeps its value, and every client of the tests comes from an address of its own.
+      session-capacity: 1000000
+      session-per-second: 1000000
+      token-capacity: 1000000
+      token-per-second: 1000000
     sessions:
       purge:
         enabled: true

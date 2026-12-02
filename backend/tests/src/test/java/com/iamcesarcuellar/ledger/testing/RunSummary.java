@@ -33,6 +33,7 @@ public class RunSummary implements TestExecutionListener {
             "properties",
             "concurrency",
             "edge-cases",
+            "security",
             "contracts",
             "iso20022",
             "stack",

@@ -65,6 +65,17 @@ public class SessionPurge {
                         purged.increment(total);
                         log.info("Deleted {} expired or revoked sessions", total);
                     }
+                    // Counts of sign-ins and registrations untouched for as long (ADR 155): a count older than its
+                    // period is restarted by the next attempt anyway, so deleting it changes no answer.
+                    int forgotten = jdbc.sql("""
+                                    DELETE FROM identity.attempts
+                                    WHERE last_at < :before AND wait_until < :now""")
+                            .param("before", before.atOffset(ZoneOffset.UTC))
+                            .param("now", clock.instant().atOffset(ZoneOffset.UTC))
+                            .update();
+                    if (forgotten > 0) {
+                        log.info("Deleted {} old counts of sign-ins and registrations", forgotten);
+                    }
                 });
     }
 }

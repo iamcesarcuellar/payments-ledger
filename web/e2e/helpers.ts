@@ -189,6 +189,18 @@ export async function customAccount(page: Page, organization: string): Promise<s
   return code
 }
 
+/** An open invitation of the organization, to a synthetic address nobody registered with. Answers its identifier. */
+export async function openInvitation(page: Page, organization: string): Promise<string> {
+  const invitation = await write(
+    page,
+    '/organization/invitations',
+    { email: `${unique('invited')}@example.test`, role: 'viewer' },
+    organization,
+    unique('invitation'),
+  )
+  return invitation.id as string
+}
+
 /** Answers the shared confirmation dialog with its confirming button. */
 export async function confirm(page: Page, title: string | RegExp, button = 'Confirm'): Promise<void> {
   const dialog = page.getByRole('alertdialog', { name: title })

@@ -49,6 +49,14 @@ public final class Scenario {
         TestOrg.Person viewerPerson = org.memberPerson(Role.VIEWER);
         viewer = viewerPerson.session().in(org.id);
         ids.put("viewerUser", viewerPerson.userId());
+        ids.put(
+                "openInvitation",
+                org.owner()
+                        .post(
+                                "/api/v1/organization/invitations",
+                                Map.of("email", TestOrg.Person.newEmail(), "role", "operator"))
+                        .expect(201)
+                        .id());
         customer = org.wallet("customer");
         merchant = org.wallet("merchant");
         spare = org.wallet("customer");

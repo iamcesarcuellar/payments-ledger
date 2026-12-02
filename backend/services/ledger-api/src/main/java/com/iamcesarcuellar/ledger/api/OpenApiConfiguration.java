@@ -58,13 +58,16 @@ public class OpenApiConfiguration {
     private static final Tag DASHBOARD_TAG =
             tag("Dashboard", "What asks for attention, and the activity of recent periods.");
     private static final Tag ACCOUNTS_TAG = tag("Accounts", "The chart of accounts and the currencies it keeps.");
+    private static final Tag MEMBERS_TAG =
+            tag("Members", "The members of the organization, their roles, and the invitations that make them members.");
 
     /** The resource each controller serves, by the controller's name: the tag of its operations. */
     private static final Map<String, Tag> RESOURCES = Map.ofEntries(
             Map.entry("AuthController", SESSION_TAG),
             Map.entry("MeController", SESSION_TAG),
             Map.entry("OrganizationController", tag("Organization", "The person's organizations and the active one.")),
-            Map.entry("MemberController", tag("Members", "The members of the organization and their roles.")),
+            Map.entry("MemberController", MEMBERS_TAG),
+            Map.entry("InvitationController", MEMBERS_TAG),
             Map.entry(
                     "TokenController",
                     tag("API tokens", "The organization's API tokens: created in person, shown once, revoked.")),
@@ -143,7 +146,10 @@ public class OpenApiConfiguration {
                                 + "token's own organization when it is left out). Amounts are JSON integers of each "
                                 + "currency's minor unit; rates are JSON integers in thousandths of a percent (1200 is "
                                 + "1.2 %). Writes that record money movements require an Idempotency-Key header; other "
-                                + "creations accept one. There is no rate limit yet. The guide is in docs/api.")
+                                + "creations accept one. Requests are counted per session, per API token and per address "
+                                + "of the client, and failed sign-ins per account as well: past the count the answer is "
+                                + "429 too-many-requests with a Retry-After header. A request body has at most 1 MiB. The "
+                                + "guide is in docs/api.")
                         .license(new License().name("MIT").url("https://opensource.org/license/mit"))
                         // No person and no e-mail: the repository is where to ask.
                         .contact(new Contact()
@@ -166,7 +172,9 @@ public class OpenApiConfiguration {
                                                 .name("ledger_session")
                                                 .description(
                                                         "The panel's session, opened by POST /api/v1/auth/login. Writes also send "
-                                                                + "the X-XSRF-TOKEN header with the value of the XSRF-TOKEN cookie."))
+                                                                + "the X-XSRF-TOKEN header with the value of the XSRF-TOKEN cookie. Over "
+                                                                + "HTTPS both cookies are Secure and named with the __Host- prefix: "
+                                                                + "__Host-ledger_session and __Host-XSRF-TOKEN."))
                                 .addSecuritySchemes(
                                         API_TOKEN,
                                         new SecurityScheme()
@@ -208,7 +216,8 @@ public class OpenApiConfiguration {
                 operation.setDescription(append(
                         operation.getDescription(),
                         "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF"
-                                + " token of the XSRF-TOKEN cookie in the X-XSRF-TOKEN header."));
+                                + " token of the XSRF-TOKEN cookie (__Host-XSRF-TOKEN over HTTPS) in the X-XSRF-TOKEN"
+                                + " header, and only there."));
                 return operation;
             }
             if (handlerMethod.hasMethodAnnotation(PersonOnly.class)) {

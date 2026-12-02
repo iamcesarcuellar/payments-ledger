@@ -1,6 +1,6 @@
 # 139. The CSRF token lasts as long as its session
 
-- Status: accepted; amends [ADR 4](0004-panel-session-same-origin-cookie.md)
+- Status: accepted; amends [ADR 4](0004-panel-session-same-origin-cookie.md); amended by [ADR 159](0159-the-csrf-token-is-read-only-from-its-header.md)
 - Date: 2026-11-28
 
 ## Context

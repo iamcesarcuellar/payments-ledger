@@ -51,22 +51,24 @@ Each boundary lists its threats with the control that exists, the test that cove
 
 | Threat | Control | Test | Not covered |
 | --- | --- | --- | --- |
-| Password guessing online | Generic answer on failed sign-in | `DocumentedProblemsTest` | Attempts are not limited per account or per origin |
-| Learning who is registered | Sign-in answers alike for unknown e-mail and wrong password | `DocumentedProblemsTest` | Registration and adding a member tell whether an e-mail is registered |
-| Weak passwords | 8 to 72 characters, bcrypt | `DocumentedProblemsTest` | Common passwords are accepted |
-| Session theft or fixation | Random session token, only its SHA-256 stored; idle and absolute expiry; sign-out revokes it on the server; cookie HttpOnly and SameSite=Strict | `ExpiriesTest`, `RacesAtTheEdgesTest` | Cookie prefix and Secure depend on TLS, which the local stack does not have |
-| Cross-site request forgery | Double-submit token in a cookie and a header; SameSite=Strict session cookie | `RacesAtTheEdgesTest` | — (see the review of ADR 139) |
-| Script injection in the panel | React escapes text; no HTML from data | — | No content security policy; nothing watches for HTML from data |
-| Framing and content sniffing | `X-Frame-Options`, `nosniff` and a referrer policy from nginx | — | No permissions policy; transport security (HSTS) needs TLS |
+| Password guessing online | Failed sign-ins wait longer each time, per account and per address, counted in the database for every instance; never a lock for good | `SignInLimitsTest` | Guesses spread over many addresses wait only per account; anyone can make an account wait up to 15 minutes by failing on purpose; no second factor (roadmap) |
+| Learning who is registered | Signing in and inviting answer alike for any address; registrations counted per address | `SignInLimitsTest`, `InvitationsTest` | Registering tells whether an address is taken, because no e-mail confirms it (roadmap) |
+| Weak passwords | 15 to 128 characters, the commonest refused, no rule of composition; Argon2id, bcrypt hashes replaced at sign-in | `PasswordsTest` | A password leaked elsewhere but not among the commonest is accepted |
+| Session theft or fixation | Random session token, only its SHA-256 stored; a new session at every sign-in; idle and absolute expiry; sign-out ends it on the server; role and membership read on every request; HttpOnly and SameSite=Strict, and with TLS Secure and the `__Host-` prefix | `SessionsTest`, `RacesAtTheEdgesTest` | The local stack is plain HTTP, so its cookies are neither Secure nor prefixed; a person cannot list their sessions and end them one by one |
+| Cross-site request forgery | Double-submit token, read only from its header; SameSite=Strict cookies | `SessionsTest`, `RacesAtTheEdgesTest` | A script running in the panel's own origin can do whatever the person can: the content security policy is what keeps one out |
+| Script injection in the panel | React escapes text; a content security policy with no inline code and nothing from another origin, which the browser check runs under | `web/e2e/security.spec.ts`, `web/e2e/layout.spec.ts` | Nothing checks for HTML made from data |
+| Framing, content sniffing and leaks through the referrer | Security headers from the panel's server and from the API | `web/e2e/security.spec.ts`, `ApiEdgeTest` | Strict transport security needs TLS, which a real operator adds |
+| Example secrets or sample accounts left in a deployment | Outside the local stack, the services refuse to start with them | `ExampleSecretsTest`, `PasswordsTest` | A weak secret of the operator's own is not judged |
 
 ### API clients and the API's edge
 
 | Threat | Control | Test | Not covered |
 | --- | --- | --- | --- |
-| A token used beyond its scopes or its creator | Scopes checked per operation; creator's role checked on every request; expiry | `PermissionsTest` | No limit on requests |
-| Oversized or deeply nested bodies | nginx caps bodies at 1 MB for the panel's path | — | No cap of the API's own; the rail endpoints read whole bodies |
-| Errors that reveal internals | RFC 9457 problems with documented types; unexpected errors answered generically | `ProblemCatalogTest`, documented-problems edge cases | — |
-| Timing of secret comparisons | Signatures and fingerprints compared with `MessageDigest.isEqual` | — | One comparison of seal fingerprints is not constant-time; no rule keeps it so |
+| A token used beyond its scopes or its creator | Scopes checked per operation; creator's role checked on every request; expiry | `PermissionsTest` | — |
+| Exhausting the API with requests | Counts per session, per API token and per address, answered `429` | `RequestLimitsTest`, `ApiEdgeTest` | Each instance counts alone, so n instances allow up to n times the rate; a flood from many addresses is for the network in front to stop |
+| Oversized or deeply nested bodies | A body cap of the API's own, read before anything else; limits of depth, names and numbers in JSON; a most for every list; only the declared content type; only the declared methods | `ApiEdgeTest` | — |
+| Errors that reveal internals | RFC 9457 problems with fixed sentences; unexpected errors answered generically; health says only up or down | `ApiEdgeTest`, `ProblemCatalogTest` | — |
+| Timing of secret comparisons | Signatures, digests and secrets compared in constant time, kept so by an architecture rule | `ArchitectureTest` | A secret compared as text would escape the rule |
 
 ### Organization against organization
 

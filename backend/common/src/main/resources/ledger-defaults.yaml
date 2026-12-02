@@ -45,7 +45,9 @@ management:
     health:
       probes:
         enabled: true
-      show-components: always
+      # The open health endpoint says up or down and nothing more (ADR 163): which parts a service is made of, and
+      # which of them failed, is for its metrics and its logs, never for whoever asks.
+      show-components: never
   observations:
     conventions: open-telemetry
     # The security filter chain adds several spans to every request without telling much.

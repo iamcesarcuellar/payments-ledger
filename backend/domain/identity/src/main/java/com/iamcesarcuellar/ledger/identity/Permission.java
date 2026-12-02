@@ -15,7 +15,7 @@ public enum Permission {
     ORGANIZATION_RENAME,
     /** See who belongs to the organization and with which role. */
     MEMBERS_VIEW,
-    /** Add members, change their role and remove them. */
+    /** Invite members, cancel their invitations, change their role and remove them. */
     MEMBERS_MANAGE,
     /** Grant the owner role, or change or remove a member who is an owner. */
     OWNERSHIP_MANAGE,

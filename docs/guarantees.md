@@ -9,7 +9,7 @@ Besides these, every table is tried by table: each required column left empty, i
 | accounts | 5 | 50 | 75 |
 | bank | 9 | 47 | 78 |
 | common | 11 | 51 | 89 |
-| identity | 5 | 27 | 47 |
+| identity | 7 | 36 | 60 |
 | ledger | 11 | 98 | 178 |
 | payments | 5 | 81 | 140 |
 | payouts | 8 | 95 | 154 |
@@ -318,6 +318,25 @@ Besides these, every table is tried by table: each required column left empty, i
 | `api_tokens_secret_hash_key` | unique-index | `CREATE UNIQUE INDEX api_tokens_secret_hash_key ON identity.api_tokens USING btree (secret_hash)` | 1 |
 | `api_tokens_keep` | trigger | `after delete or update, runs identity.keep_api_token()` | 4 |
 | `api_tokens_no_truncate` | trigger | `before truncate, runs identity.refuse_truncate()` | 1 |
+
+### identity.attempts
+
+| Rule | Kind | What it says | Cases |
+| --- | --- | --- | --- |
+| `attempts_counted` | check | `CHECK ((attempts >= 1))` | 2 |
+| `attempts_key_hash_sha256` | check | `CHECK ((octet_length(key_hash) = 32))` | 1 |
+| `attempts_kind_known` | check | `CHECK ((kind = ANY (ARRAY['sign-in-account'::text, 'sign-in-origin'::text, 'registration-origin'::text])))` | 1 |
+
+### identity.invitations
+
+| Rule | Kind | What it says | Cases |
+| --- | --- | --- | --- |
+| `invitations_accepted_together` | check | `CHECK (((accepted_by IS NULL) = (accepted_at IS NULL)))` | 1 |
+| `invitations_email_length` | check | `CHECK (((char_length(email) >= 3) AND (char_length(email) <= 254)))` | 2 |
+| `invitations_email_normalized` | check | `CHECK ((email = lower(btrim(email))))` | 2 |
+| `invitations_ends_once` | check | `CHECK (((accepted_at IS NULL) OR (cancelled_at IS NULL)))` | 1 |
+| `invitations_role_known` | check | `CHECK ((role = ANY (ARRAY['owner'::text, 'admin'::text, 'operator'::text, 'viewer'::text])))` | 1 |
+| `invitations_one_open` | partial-unique-index | `CREATE UNIQUE INDEX invitations_one_open ON identity.invitations USING btree (organization_id, email) WHERE ((accepted_at IS NULL) AND (cancelled_at IS NULL))` | 2 |
 
 ### identity.memberships
 

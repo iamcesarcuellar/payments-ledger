@@ -10,6 +10,8 @@ final class IdentityCases {
     private static final String NEW_USER = "'019b0000-0000-7000-8000-0000000c0003'";
 
     private static final String NEW_MEMBERSHIP = "'019b0000-0000-7000-8000-0000000c0004'";
+    /** The scenario's open invitation, to an address nobody registered. */
+    private static final String OPEN_INVITATION = "id = ${openInvitation}";
     /** The organization's first owner: the oldest membership with that role. */
     private static final String FIRST_OWNER = "id = (SELECT min(m.id::text)::uuid FROM identity.memberships m "
             + "WHERE m.organization_id = ${org} AND m.role = 'owner')";
@@ -209,6 +211,46 @@ final class IdentityCases {
                 Case.violates("identity.api_tokens.api_tokens_no_truncate", "the tokens truncated")
                         .truncate("identity.api_tokens")
                         .saying("identity.api_tokens is never truncated")
-                        .state("23001"));
+                        .state("23001"),
+                Case.violates("identity.attempts.attempts_kind_known", "a kind of attempt nobody counts")
+                        .sql("INSERT INTO identity.attempts VALUES "
+                                + "('password-reset', sha256('\\x01'::bytea), 1, now(), now())"),
+                Case.violates("identity.attempts.attempts_key_hash_sha256", "a key of one byte")
+                        .sql(
+                                "INSERT INTO identity.attempts VALUES ('sign-in-account', '\\x01'::bytea, 1, now(), now())"),
+                Case.violates("identity.attempts.attempts_counted", "a row that counts no attempt")
+                        .sql("INSERT INTO identity.attempts VALUES "
+                                + "('sign-in-origin', sha256('\\x02'::bytea), 0, now(), now())"),
+                Case.accepts("identity.attempts.attempts_counted", "a row that counts one attempt")
+                        .sql("INSERT INTO identity.attempts VALUES "
+                                + "('registration-origin', sha256('\\x03'::bytea), 1, now(), now())"),
+                Case.violates("identity.invitations.invitations_email_normalized", "an address with capitals")
+                        .update("identity.invitations", OPEN_INVITATION, "email = upper(email)"),
+                Case.violates("identity.invitations.invitations_email_normalized", "an address with spaces around it")
+                        .update("identity.invitations", OPEN_INVITATION, "email = ' ' || email"),
+                Case.violates("identity.invitations.invitations_email_length", "an address of 255 characters")
+                        .update("identity.invitations", OPEN_INVITATION, "email = repeat('a', 242) || '@example.test'"),
+                Case.accepts("identity.invitations.invitations_email_length", "an address of 254 characters")
+                        .update("identity.invitations", OPEN_INVITATION, "email = repeat('a', 241) || '@example.test'"),
+                Case.violates("identity.invitations.invitations_role_known", "a role nobody holds")
+                        .update("identity.invitations", OPEN_INVITATION, "role = 'auditor'"),
+                Case.violates("identity.invitations.invitations_accepted_together", "accepted by nobody")
+                        .update("identity.invitations", OPEN_INVITATION, "accepted_at = invited_at"),
+                Case.violates("identity.invitations.invitations_ends_once", "accepted and cancelled")
+                        .update(
+                                "identity.invitations",
+                                OPEN_INVITATION,
+                                "accepted_by = invited_by, accepted_at = invited_at, cancelled_at = invited_at"),
+                Case.violates("identity.invitations.invitations_one_open", "an address invited twice at once")
+                        .copy("identity.invitations", OPEN_INVITATION, "id", "uuidv7()"),
+                Case.accepts("identity.invitations.invitations_one_open", "an address invited again once cancelled")
+                        .update("identity.invitations", OPEN_INVITATION, "cancelled_at = invited_at")
+                        .copy(
+                                "identity.invitations",
+                                "id = ${openInvitation}",
+                                "id",
+                                "uuidv7()",
+                                "cancelled_at",
+                                "NULL"));
     }
 }

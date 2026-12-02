@@ -321,7 +321,9 @@ function AccountRow({
       {canManage && (
         <td className="py-2.5 pr-6 text-right">
           {editable && !renaming && (
-            <DropdownMenu.Root>
+            // Not modal: a modal menu locks the page's scroll with a style element it writes into the page, which the
+            // content security policy refuses (ADR 163).
+            <DropdownMenu.Root modal={false}>
               <DropdownMenu.Trigger asChild>
                 <Button
                   size="sm"

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
-import { queryKeys } from '@/lib/queries'
+import { PASSWORD_LIMITS, queryKeys, useAuthSettings } from '@/lib/queries'
 import type { Me } from '@/lib/types'
 
 interface Registration {
@@ -25,6 +25,9 @@ export function RegisterPage() {
   const [form, setForm] = useState<Registration>({ displayName: '', email: '', password: '', organizationName: '' })
   const update = (field: keyof Registration) => (event: { target: { value: string } }) =>
     setForm((current) => ({ ...current, [field]: event.target.value }))
+  const settings = useAuthSettings()
+  const minLength = settings.data?.passwordMinLength ?? PASSWORD_LIMITS.min
+  const maxLength = settings.data?.passwordMaxLength ?? PASSWORD_LIMITS.max
 
   const register = useMutation({
     mutationFn: (body: Registration) => api<Me>('/auth/register', { method: 'POST', body }),
@@ -64,14 +67,14 @@ export function RegisterPage() {
             onChange={update('email')}
           />
         </Field>
-        <Field label={t('auth.fields.password')} htmlFor="password" hint={t('auth.passwordHint')}>
+        <Field label={t('auth.fields.password')} htmlFor="password" hint={t('auth.passwordHint', { min: minLength })}>
           <Input
             id="password"
             type="password"
             autoComplete="new-password"
             required
-            minLength={8}
-            maxLength={72}
+            minLength={minLength}
+            maxLength={maxLength}
             value={form.password}
             onChange={update('password')}
           />

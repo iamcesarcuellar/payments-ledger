@@ -216,8 +216,10 @@ function OrganizationSwitcher() {
   const navigate = useNavigate()
   const { organizations, active, select } = useActiveOrganization()
 
+  // Not modal: a modal menu locks the page's scroll with a style element it writes into the page, which the content
+  // security policy refuses, as it refuses every style that does not come from the panel's own files.
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         {/* Its name is what it shows, and then what it does: the visible text is part of the accessible name. */}
         <button
@@ -268,7 +270,7 @@ function UserMenu({ user }: { user: User }) {
   })
 
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         <button
           type="button"

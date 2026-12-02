@@ -1,0 +1,3 @@
+# Refuses to start with the repository's example secrets outside a local stack or the tests (ADR 160).
+org.springframework.boot.EnvironmentPostProcessor=\
+com.iamcesarcuellar.ledger.common.environment.ExampleSecretsGuard

@@ -68,6 +68,23 @@ export interface Member {
   joinedAt: string
 }
 
+/** An open invitation: the address joins the organization with the role when its person signs in or registers. */
+export interface Invitation {
+  id: string
+  email: string
+  role: Role
+  invitedBy: string
+  invitedAt: string
+}
+
+/** What the sign-in and registration forms need to know before they are sent. */
+export interface AuthSettings {
+  passwordMinLength: number
+  passwordMaxLength: number
+  /** Whether the synthetic sample accounts of the local stack exist here. */
+  sampleAccounts: boolean
+}
+
 export interface Items<T> {
   items: T[]
 }

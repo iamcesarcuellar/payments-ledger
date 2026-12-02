@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Renders every error raised while handling a request as an RFC 9457 problem. Module-specific
@@ -52,6 +54,11 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            // A body cut short by its limit (ADR 162) is answered with the limit's own problem, not as malformed.
+            if (cause instanceof ErrorResponseException problem) {
+                return handleExceptionInternal(
+                        ex, problem.getBody(), problem.getHeaders(), problem.getStatusCode(), request);
+            }
             if (cause instanceof StorableText.Refused refused) {
                 ProblemDetail invalid = CommonProblems.invalidRequest(
                                 List.of(new InvalidField(refused.pointer(), StorableText.CODE, StorableText.RULE)))
@@ -84,6 +91,18 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
             WebRequest request) {
         String parameter = ex.getParameterName();
         return parameterProblem(ex, parameter, "The parameter " + parameter + " is required.", headers, request);
+    }
+
+    /**
+     * An address no operation answers. The framework's own words name the way it looked for one, which is the inside of
+     * the service (ADR 163): the answer says only that nothing is there.
+     */
+    @Override
+    protected ResponseEntity<Object> handleNoResourceFoundException(
+            NoResourceFoundException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Nothing is found at this address.");
+        return handleExceptionInternal(ex, problem, headers, HttpStatus.NOT_FOUND, request);
     }
 
     private ResponseEntity<Object> parameterProblem(

@@ -50,6 +50,7 @@ class IsolationTest {
             Map.entry("adjustmentId", "pendingResolution"),
             Map.entry("tokenId", "revokedToken"),
             Map.entry("userId", "viewerUser"),
+            Map.entry("invitationId", "openInvitation"),
             Map.entry("ruleId", "withholdingRule"),
             Map.entry("number", "sealNumber"));
 

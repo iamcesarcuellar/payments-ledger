@@ -8,7 +8,8 @@
 //
 // Plain Node, no packages: make demo runs it in a one-off container from the pinned Node image, and it
 // talks to the API and to the simulator through the panel's address, as a browser does. Safe to repeat:
-// organizations are found by name, members and wallets that exist answer 409, each entry and each hold has a
+// organizations are found by name, an invitation of someone already a member or already invited answers 409 (each
+// becomes a membership when its person signs in), wallets that exist answer 409, each entry and each hold has a
 // fixed idempotency key and is skipped when one with its description exists already, a hold is captured or
 // released only while it is still active, documents and keys are given only when missing, a price gets a new
 // version only when the one in force differs, each rail payment has a fixed end-to-end identifier (the rail
@@ -24,10 +25,22 @@
 const API = `${process.env.LEDGER_PANEL_URL ?? 'http://web:8080'}/api/v1`
 const cookies = new Map()
 
-/** One request with a session's cookies, the CSRF token and, when given, the organization and the key. */
+/**
+ * One request with a session's cookies, the CSRF token and, when given, the organization and the key. A request over
+ * the API's limit (429) was not handled: it is sent again once the wait its Retry-After names has passed.
+ */
 async function send(jar, method, path, { body, organization, key } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    const answer = await sendOnce(jar, method, path, { body, organization, key })
+    if (answer.status !== 429 || attempt === 10) return answer
+    await new Promise((resolve) => setTimeout(resolve, Math.max(1, Number(answer.retryAfter ?? '1')) * 1000))
+  }
+}
+
+async function sendOnce(jar, method, path, { body, organization, key }) {
   const headers = { Accept: 'application/json' }
-  if (jar.has('XSRF-TOKEN')) headers['X-XSRF-TOKEN'] = jar.get('XSRF-TOKEN')
+  const csrf = jar.get('__Host-XSRF-TOKEN') ?? jar.get('XSRF-TOKEN')
+  if (csrf !== undefined) headers['X-XSRF-TOKEN'] = csrf
   if (jar.size > 0) headers.Cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (organization !== undefined) headers['Organization-Id'] = organization
@@ -45,7 +58,11 @@ async function send(jar, method, path, { body, organization, key } = {}) {
     }
   }
   const text = await response.text()
-  return { status: response.status, body: text === '' ? undefined : JSON.parse(text) }
+  return {
+    status: response.status,
+    body: text === '' ? undefined : JSON.parse(text),
+    retryAfter: response.headers.get('retry-after') ?? undefined,
+  }
 }
 
 /** A request as the demo owner. */
@@ -78,8 +95,11 @@ async function organization(name) {
   return expect(await request('POST', '/organizations', { body: { name } }), 201).id
 }
 
+/** Invites a demo person with a role; the invitation becomes a membership when they sign in. */
 async function member(organizationId, email, role) {
-  expect(await request('POST', '/organization/members', { organization: organizationId, body: { email, role } }), 201, 'already-a-member')
+  const answer = await request('POST', '/organization/invitations', { organization: organizationId, body: { email, role } })
+  if (answer.status === 409 && String(answer.body?.type ?? '').endsWith('#already-invited')) return
+  expect(answer, 201, 'already-a-member')
 }
 
 /** Creates the wallet if needed and returns the identifier of its ledger account. */

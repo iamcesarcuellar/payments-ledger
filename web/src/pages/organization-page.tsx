@@ -18,8 +18,8 @@ import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
-import { queryKeys, useMe, useMembers } from '@/lib/queries'
-import { ROLES, type Member, type Organization, type Role } from '@/lib/types'
+import { queryKeys, useInvitations, useMe, useMembers } from '@/lib/queries'
+import { ROLES, type Invitation, type Member, type Organization, type Role } from '@/lib/types'
 
 /** The active organization: its name and its members. What can be changed follows the caller's permissions. */
 export function OrganizationPage() {
@@ -228,38 +228,144 @@ function MembersCard({ organization }: { organization: Organization }) {
             </DataTable>
           </div>
         )}
-        {canManage && <AddMemberForm organization={organization} roles={assignableRoles} onAdded={refresh} />}
+        <InvitationsList organization={organization} canManage={canManage} canManageOwners={canManageOwners} />
+        {canManage && <InviteForm organization={organization} roles={assignableRoles} />}
       </CardBody>
     </Card>
   )
 }
 
-function AddMemberForm({
+/**
+ * The addresses invited and not yet joined (ADR 156). Whoever manages members cancels them; an owner's invitation, only
+ * whoever manages owners.
+ */
+function InvitationsList({
   organization,
-  roles,
-  onAdded,
+  canManage,
+  canManageOwners,
 }: {
   organization: Organization
-  roles: readonly Role[]
-  onAdded: () => Promise<void>
+  canManage: boolean
+  canManageOwners: boolean
 }) {
   const { t } = useTranslation()
+  const confirm = useConfirm()
+  const queryClient = useQueryClient()
+  const invitations = useInvitations(organization.id)
+
+  const cancel = useMutation({
+    mutationFn: (invitationId: string) =>
+      api<void>(`/organization/invitations/${invitationId}`, { method: 'DELETE', organizationId: organization.id }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.invitations(organization.id) }),
+  })
+
+  return (
+    <section className="flex flex-col gap-3 border-t border-neutral-200 pt-6" aria-labelledby="invitations-title">
+      <div>
+        <h3 id="invitations-title" className="text-sm font-semibold text-neutral-900">
+          {t('organization.invitations')}
+        </h3>
+        <p className="text-xs text-neutral-500">{t('organization.invitationsHint')}</p>
+      </div>
+      {cancel.isError && <ErrorState of={cancel} />}
+      {invitations.isPending && <LoadingState />}
+      {invitations.isError && <ErrorState of={invitations} />}
+      {invitations.isSuccess && invitations.data.items.length === 0 && (
+        <p className="text-sm text-neutral-600">{t('organization.invitationsNone')}</p>
+      )}
+      {invitations.isSuccess && invitations.data.items.length > 0 && (
+        <div className="overflow-x-auto">
+          <DataTable label={t('organization.invitations')}>
+            <thead className="border-b border-neutral-200 text-xs text-neutral-500">
+              <tr>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('organization.columns.email')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('organization.columns.role')}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  {t('organization.columns.invitedAt')}
+                </th>
+                {canManage && (
+                  <th scope="col" className="py-2 font-medium">
+                    <span className="sr-only">{t('organization.columns.actions')}</span>
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {invitations.data.items.map((invitation) => (
+                <tr key={invitation.id}>
+                  <td className="py-3 pr-4 break-all text-neutral-900">{invitation.email}</td>
+                  <td className="py-3 pr-4">
+                    <RoleBadge role={invitation.role} />
+                  </td>
+                  <td className="py-3 pr-4 text-neutral-600">
+                    <DateTime value={invitation.invitedAt} date />
+                  </td>
+                  {canManage && (
+                    <td className="py-3 text-right">
+                      {(canManageOwners || invitation.role !== 'owner') && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={cancel.isPending}
+                          onClick={handler(async () => {
+                            if (
+                              await confirm({
+                                title: t('organization.cancelInvitationConfirm', {
+                                  email: invitation.email,
+                                  organization: organization.name,
+                                }),
+                                confirmLabel: t('organization.cancelInvitation'),
+                                tone: 'danger',
+                              })
+                            ) {
+                              cancel.mutate(invitation.id)
+                            }
+                          })}
+                        >
+                          {t('organization.cancelInvitation')}
+                        </Button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        </div>
+      )}
+    </section>
+  )
+}
+
+/**
+ * Invites an address with a role (ADR 156). The answer is the same whether or not somebody registered with it: the person
+ * joins when they sign in or create an account with that address.
+ */
+function InviteForm({ organization, roles }: { organization: Organization; roles: readonly Role[] }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Role>('viewer')
+  const [invited, setInvited] = useState<string | undefined>(undefined)
   const idempotency = useIdempotencyKey()
 
-  const add = useMutation({
+  const invite = useMutation({
     mutationFn: (body: { email: string; role: Role }) =>
-      api<Member>('/organization/members', {
+      api<Invitation>('/organization/invitations', {
         method: 'POST',
         body,
         organizationId: organization.id,
         idempotencyKey: idempotency.keyFor(body),
       }),
-    onSuccess: async () => {
+    onSuccess: async (invitation) => {
       idempotency.renew()
       setEmail('')
-      await onAdded()
+      setInvited(invitation.email)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.invitations(organization.id) })
     },
   })
 
@@ -268,12 +374,13 @@ function AddMemberForm({
       className="flex flex-col gap-3 border-t border-neutral-200 pt-6"
       onSubmit={(event) => {
         event.preventDefault()
-        add.mutate({ email, role })
+        setInvited(undefined)
+        invite.mutate({ email, role })
       }}
     >
       <div>
-        <h3 className="text-sm font-semibold text-neutral-900">{t('organization.addMember')}</h3>
-        <p className="text-xs text-neutral-500">{t('organization.addMemberHint')}</p>
+        <h3 className="text-sm font-semibold text-neutral-900">{t('organization.invite')}</h3>
+        <p className="text-xs text-neutral-500">{t('organization.inviteHint')}</p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-1">
@@ -299,11 +406,14 @@ function AddMemberForm({
             </Select>
           </Field>
         </div>
-        <Button type="submit" disabled={add.isPending}>
-          {add.isPending ? t('organization.adding') : t('organization.add')}
+        <Button type="submit" disabled={invite.isPending}>
+          {invite.isPending ? t('organization.inviting') : t('organization.inviteSubmit')}
         </Button>
       </div>
-      {add.isError && <ErrorState of={add} />}
+      {invite.isError && <ErrorState of={invite} />}
+      {invited !== undefined && !invite.isError && (
+        <Alert tone="success">{t('organization.invited', { email: invited })}</Alert>
+      )}
     </form>
   )
 }

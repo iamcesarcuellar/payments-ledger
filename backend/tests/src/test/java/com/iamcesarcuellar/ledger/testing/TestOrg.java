@@ -83,13 +83,17 @@ public final class TestOrg {
         return memberPerson(role).session().in(id);
     }
 
-    /** As {@link #member}, with the person's identifiers. */
+    /**
+     * As {@link #member}, with the person's identifiers. The owner invites the address first (ADR 156); the person
+     * registers with it, and the invitation becomes their membership.
+     */
     public Person memberPerson(Role role) {
-        Person person = Person.register(
-                "Own organization of a member " + UUID.randomUUID().toString().substring(0, 8));
-        owner.post("/api/v1/organization/members", Map.of("email", person.email(), "role", role.code()))
+        String email = Person.newEmail();
+        owner.post("/api/v1/organization/invitations", Map.of("email", email, "role", role.code()))
                 .expect(201);
-        return person;
+        return Person.register(
+                email,
+                "Own organization of a member " + UUID.randomUUID().toString().substring(0, 8));
     }
 
     /** The organization's system posting account of that purpose in COP. */
@@ -152,10 +156,19 @@ public final class TestOrg {
     /** A registered person: their own organization, their identifier, their email and their session. */
     public record Person(UUID userId, UUID organizationId, String email, Api session) {
 
+        /** An address nobody has registered with. */
+        public static String newEmail() {
+            return "person-" + UUID.randomUUID() + "@example.test";
+        }
+
         static Person register(String organizationName) {
+            return register(newEmail(), organizationName);
+        }
+
+        /** Registers with that address and a first organization of that name; answers that organization's person. */
+        public static Person register(String email, String organizationName) {
             Api browser = Api.anonymous();
             browser.get("/api/v1/auth/csrf").expect(204);
-            String email = "person-" + UUID.randomUUID() + "@example.test";
             Api.Reply registered = browser.post(
                             "/api/v1/auth/register",
                             Map.of(
@@ -168,11 +181,17 @@ public final class TestOrg {
                                     "organizationName",
                                     organizationName))
                     .expect(201);
-            return new Person(
-                    UUID.fromString(registered.string("/user/id")),
-                    UUID.fromString(registered.string("/organizations/0/id")),
-                    email,
-                    browser);
+            // The organizations the person belongs to once registered: their own, and those that invited them.
+            UUID own = null;
+            for (JsonNode organization : registered.json().at("/organizations")) {
+                if (organizationName.equals(organization.path("name").asString(null))) {
+                    own = UUID.fromString(organization.get("id").asString());
+                }
+            }
+            if (own == null) {
+                throw new AssertionError("The registration answered without its organization: " + registered.text());
+            }
+            return new Person(UUID.fromString(registered.string("/user/id")), own, email, browser);
         }
     }
 }

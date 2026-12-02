@@ -3,6 +3,7 @@ import { api } from './api'
 import type {
   Account,
   AccountStatus,
+  AuthSettings,
   Currency,
   Entry,
   EntryKind,
@@ -10,6 +11,7 @@ import type {
   Hold,
   HolderKind,
   HoldStatus,
+  Invitation,
   Items,
   Me,
   Member,
@@ -120,7 +122,9 @@ export interface PaymentFilters {
 
 export const queryKeys = {
   me: ['me'] as const,
+  authSettings: ['auth', 'settings'] as const,
   members: (organizationId: string) => ['organization', organizationId, 'members'] as const,
+  invitations: (organizationId: string) => ['organization', organizationId, 'invitations'] as const,
   currencies: (organizationId: string) => ['organization', organizationId, 'currencies'] as const,
   accounts: (organizationId: string) => ['organization', organizationId, 'accounts'] as const,
   wallets: (organizationId: string) => ['organization', organizationId, 'wallets'] as const,
@@ -205,6 +209,29 @@ export function useMembers(organizationId: string) {
     queryFn: () => api<Items<Member>>('/organization/members', { organizationId }),
   })
 }
+
+export function useInvitations(organizationId: string) {
+  return useQuery({
+    queryKey: queryKeys.invitations(organizationId),
+    queryFn: () => api<Items<Invitation>>('/organization/invitations', { organizationId }),
+  })
+}
+
+/**
+ * The limits of a password and whether the sample accounts exist, read once. The forms work without them: until they
+ * arrive, or if they do not, they use the API's usual limits and say nothing of sample accounts.
+ */
+export function useAuthSettings() {
+  return useQuery({
+    queryKey: queryKeys.authSettings,
+    queryFn: () => api<AuthSettings>('/auth/settings'),
+    staleTime: Infinity,
+    retry: false,
+  })
+}
+
+/** The usual limits of a password, until the API says its own. */
+export const PASSWORD_LIMITS = { min: 15, max: 128 } as const
 
 export function useCurrencies(organizationId: string) {
   return useQuery({

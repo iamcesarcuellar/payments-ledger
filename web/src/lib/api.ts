@@ -43,7 +43,8 @@ export class ApiError extends Error {
   }
 }
 
-const CSRF_COOKIE = 'XSRF-TOKEN'
+/** The CSRF cookie: with the __Host- prefix where cookies are Secure, over HTTPS; plain on the local HTTP stack. */
+const CSRF_COOKIES = ['__Host-XSRF-TOKEN', 'XSRF-TOKEN']
 const CSRF_HEADER = 'X-XSRF-TOKEN'
 const ORGANIZATION_HEADER = 'Organization-Id'
 const IDEMPOTENCY_HEADER = 'Idempotency-Key'
@@ -54,11 +55,21 @@ function readCookie(name: string): string | undefined {
   return cookie === undefined ? undefined : decodeURIComponent(cookie.slice(prefix.length))
 }
 
+function readCsrfCookie(): string | undefined {
+  for (const name of CSRF_COOKIES) {
+    const value = readCookie(name)
+    if (value !== undefined) {
+      return value
+    }
+  }
+  return undefined
+}
+
 async function csrfToken(refresh: boolean): Promise<string> {
-  if (refresh || readCookie(CSRF_COOKIE) === undefined) {
+  if (refresh || readCsrfCookie() === undefined) {
     await fetch('/api/v1/auth/csrf', { credentials: 'same-origin' })
   }
-  return readCookie(CSRF_COOKIE) ?? ''
+  return readCsrfCookie() ?? ''
 }
 
 export interface RequestOptions {

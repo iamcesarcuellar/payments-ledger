@@ -24,6 +24,9 @@ x-base-images:
 # Settings shared by the three Java services.
 x-java-environment: &java-environment
   TZ: UTC
+  # A local stack: the only place, with the tests, where the repository's example secrets and the demo's sample accounts
+  # are allowed (ADR 160). Any other environment leaves it out, and its services refuse to start with them.
+  LEDGER_ENVIRONMENT: local
   # The heap follows the container memory limit; the rest is left for metaspace, threads and buffers.
   JAVA_OPTS: >-
     -XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=25 -XX:+UseCompactObjectHeaders
@@ -73,6 +76,22 @@ x-database-environment: &database-environment
   SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledger
   SPRING_DATASOURCE_USERNAME: ledger
   SPRING_DATASOURCE_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger-local-only}
+
+# The private networks Docker gives a stack: the panel's web server, which says where each request came from, is in
+# one of them (ADR 155).
+x-trusted-proxies: &trusted-proxies '10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}'
+
+# The stack under test serves every client of its tests from one address, its runner's: the limits per address are
+# raised there, and their own tests show them in the tests' application (ADR 155, 156, 161).
+x-stack-limits: &stack-limits
+  LEDGER_IDENTITY_SIGNIN_ORIGINFREEFAILURES: "1000000"
+  LEDGER_IDENTITY_REGISTRATION_ORIGINFREEATTEMPTS: "1000000"
+  LEDGER_IDENTITY_RATELIMITS_ORIGINCAPACITY: "1000000"
+  LEDGER_IDENTITY_RATELIMITS_ORIGINPERSECOND: "1000000"
+  LEDGER_IDENTITY_RATELIMITS_SESSIONCAPACITY: "1000000"
+  LEDGER_IDENTITY_RATELIMITS_SESSIONPERSECOND: "1000000"
+  LEDGER_IDENTITY_RATELIMITS_TOKENCAPACITY: "1000000"
+  LEDGER_IDENTITY_RATELIMITS_TOKENPERSECOND: "1000000"
 
 # The root from which each participant's shared secret with the simulated rail is derived (ADR 42). The default is
 # for the local stack only; any other environment must set its own.
@@ -135,6 +154,8 @@ services:
       <<: [*java-environment, *database-environment, *rail-environment]
       # The local stack is plain HTTP on 127.0.0.1; every other environment keeps secure cookies.
       LEDGER_IDENTITY_SESSION_COOKIE_SECURE: "false"
+      # The panel's web server, on the stack's own network, says which address each request came from (ADR 155).
+      LEDGER_TRUSTED_PROXIES: *trusted-proxies
       LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
       LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
       # The simulated bank of payouts lives in the simulator (ADR 67).
@@ -406,8 +427,9 @@ services:
       stack-database:
         condition: service_healthy
     environment: &stack-api-environment
-      <<: [*java-environment, *database-environment, *rail-environment]
+      <<: [*java-environment, *database-environment, *rail-environment, *stack-limits]
       LEDGER_IDENTITY_SESSION_COOKIE_SECURE: "false"
+      LEDGER_TRUSTED_PROXIES: *trusted-proxies
       LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
       LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
       LEDGER_PAYOUTS_BANK_URL: http://simulator:8080

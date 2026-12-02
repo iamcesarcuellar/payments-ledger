@@ -1,0 +1,74 @@
+import { expect, test, type APIResponse } from '@playwright/test'
+
+/**
+ * The panel's own security. The headers of its web server and of the API behind it (ADR 163): the panel runs only its
+ * own files, with no inline code, nothing from another origin and no frame of another page; types are never guessed; the
+ * referrer and the browser's features are kept to what the panel needs; and strict transport is asked for only over
+ * HTTPS, here or at a proxy in front that says so. The server does not name its version. And the sign-in page names the
+ * demo's sample account only on a local stack, as synthetic (ADR 160).
+ */
+function header(answer: APIResponse, name: string): string | undefined {
+  return answer.headersArray().find((item) => item.name.toLowerCase() === name.toLowerCase())?.value
+}
+
+function headers(answer: APIResponse, name: string): string[] {
+  return answer
+    .headersArray()
+    .filter((item) => item.name.toLowerCase() === name.toLowerCase())
+    .map((item) => item.value)
+}
+
+test('the panel’s pages carry its security headers, with no inline code allowed', async ({ request }) => {
+  for (const path of ['/', '/login', '/entries']) {
+    const answer = await request.get(path)
+    expect(answer.status(), path).toBe(200)
+    const policy = header(answer, 'Content-Security-Policy') ?? ''
+    for (const directive of [
+      "default-src 'none'",
+      "script-src 'self'",
+      "style-src 'self'",
+      "connect-src 'self'",
+      "frame-ancestors 'none'",
+      "object-src 'none'",
+      "base-uri 'none'",
+    ]) {
+      expect(policy, `${path}: ${directive}`).toContain(directive)
+    }
+    expect(policy, path).not.toContain('unsafe-inline')
+    expect(policy, path).not.toContain('unsafe-eval')
+    expect(header(answer, 'X-Content-Type-Options'), path).toBe('nosniff')
+    expect(header(answer, 'X-Frame-Options'), path).toBe('DENY')
+    expect(header(answer, 'Referrer-Policy'), path).toBe('same-origin')
+    expect(header(answer, 'Cross-Origin-Opener-Policy'), path).toBe('same-origin')
+    expect(header(answer, 'Permissions-Policy'), path).toContain('camera=()')
+    expect(header(answer, 'Strict-Transport-Security'), `${path} over plain HTTP`).toBeUndefined()
+    expect(header(answer, 'Server'), path).toBe('nginx')
+  }
+})
+
+test('strict transport is asked for once a proxy in front says the request came over HTTPS', async ({ request }) => {
+  const page = await request.get('/', { headers: { 'X-Forwarded-Proto': 'https' } })
+  expect(header(page, 'Strict-Transport-Security')).toBe('max-age=31536000')
+  const api = await request.get('/api/v1/auth/settings', { headers: { 'X-Forwarded-Proto': 'https' } })
+  expect(headers(api, 'Strict-Transport-Security')).toEqual(['max-age=31536000'])
+})
+
+test('on a local stack, the sign-in page names the sample account as synthetic', async ({ page, request }) => {
+  const settings = (await (await request.get('/api/v1/auth/settings')).json()) as { sampleAccounts: boolean }
+  expect(settings.sampleAccounts, 'the stack under test runs as a local stack').toBe(true)
+  await page.goto('/login')
+  await expect(
+    page.getByText('Synthetic sample account of this local stack: demo@example.com, with the password “password”.'),
+  ).toBeVisible()
+})
+
+test('the API’s answers through the panel carry the API’s own policy, once', async ({ request }) => {
+  const answer = await request.get('/api/v1/auth/settings')
+  expect(answer.status()).toBe(200)
+  expect(headers(answer, 'Content-Security-Policy')).toEqual([
+    "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  ])
+  expect(headers(answer, 'X-Content-Type-Options')).toEqual(['nosniff'])
+  expect(headers(answer, 'Referrer-Policy')).toEqual(['no-referrer'])
+  expect(header(answer, 'Strict-Transport-Security')).toBeUndefined()
+})

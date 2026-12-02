@@ -16,6 +16,7 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-properties` | the rules of the money for generated cases |
 | `make test-concurrency` | many operations at once on the same rows, in rounds |
 | `make test-edge-cases` | the backend's edge cases, one test per case |
+| `make test-security` | the security controls, each with a test that fails if the control is taken away ([security](security/controls.md)) |
 | `make test-soak` | every set at the soak size: more generated cases, threads and rounds, and a longer limit before a test counts as hung |
 | `make guarantees-doc` | writes [guarantees.md](guarantees.md) from the inventory of the test database |
 | `make test-stack` | the full stack under test, with real Kafka: its paths, its chaos, and then it is removed |
@@ -154,7 +155,10 @@ only, with no stack. `PLAYWRIGHT_ARGS` passes arguments to Playwright, such as a
   that reads (loading, empty, error, no permission), at 1280, 1440, 1920 and 390 pixels wide and in every language of
   the panel, measured in the DOM: nothing comes out of its box or out of the window, except what scrolls on purpose,
   listed in the check with its reason. Each route and dialog also passes the automated accessibility check (axe) with
-  no finding of serious or critical impact, and no code of the API is shown as it came.
+  no finding of serious or critical impact, no code of the API is shown as it came, and the browser refuses nothing
+  under the panel's content security policy.
+- **The panel's security** (`web/e2e/security.spec.ts`): the headers of the panel's pages and of the API's answers
+  through it, strict transport only over HTTPS, and the sample account named as synthetic only on a local stack.
 
 No test retries; a failure keeps its trace and report in `web/test-results`. The mechanical check measures, it does not
 judge: a screen can pass it and still read badly, and an automated accessibility check finds only part of what makes an
@@ -230,13 +234,16 @@ A change reaches main only after the CI passes on its branch, and main moves by 
 - A concurrency scenario: `Concurrency.round(name, threads, operations, operation)` inside a loop of
   `Concurrency.rounds()`.
 - An edge case: one test method in `tests/edgecases`, tagged `edge-cases`.
+- A security control: a test in `tests/security`, tagged `security`, that fails if the control is taken away, and its
+  row in [security/controls.md](security/controls.md).
 - A path through the real services: a test in `tests/stack`, tagged `stack`, that makes its own organization through
   the API (`TestOrg`) and waits for conditions, never for a fixed time.
 
 ## Test dependencies
 
-JUnit and AssertJ, in the versions Spring Boot's parent manages; json-schema-validator, for the events' schemas; and
-ArchUnit, for the boundaries of the modules. The panel's: Vitest, Playwright and axe-core. The static checks and the
+JUnit and AssertJ, in the versions Spring Boot's parent manages; json-schema-validator, for the events' schemas;
+ArchUnit, for the boundaries of the modules; and Spring's test support, whose stand-ins of a request try a security
+filter alone. The panel's: Vitest, Playwright and axe-core. The static checks and the
 coverage: Error Prone, Spotless with palantir-java-format and JaCoCo, downloaded by Maven; ESLint, typescript-eslint and
 Prettier, with the panel's tools; and hadolint, actionlint, lychee and Spectral, as images. `make audit`: Trivy and
 gitleaks, as images. They are used only by the tests and the checks, and are listed with their licences in

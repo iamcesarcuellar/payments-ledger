@@ -29,6 +29,12 @@ public class ApiProblem extends ErrorResponseException {
         return this;
     }
 
+    /** Adds a header to the answer, such as how long to wait before trying again. */
+    public ApiProblem header(String name, String value) {
+        getHeaders().set(name, value);
+        return this;
+    }
+
     private static ProblemDetail problem(HttpStatus status, String slug, String title, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setType(ProblemTypes.of(slug));

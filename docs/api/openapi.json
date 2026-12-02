@@ -122,22 +122,6 @@
         },
         "type" : "object"
       },
-      "AddMemberRequest" : {
-        "properties" : {
-          "email" : {
-            "format" : "email",
-            "maxLength" : 254,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "role" : {
-            "enum" : [ "owner", "admin", "operator", "viewer" ],
-            "type" : "string"
-          }
-        },
-        "required" : [ "email", "role" ],
-        "type" : "object"
-      },
       "AgentRequest" : {
         "properties" : {
           "address" : {
@@ -219,6 +203,22 @@
           "organizationId" : {
             "format" : "uuid",
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AuthSettingsResponse" : {
+        "properties" : {
+          "passwordMaxLength" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "passwordMinLength" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sampleAccounts" : {
+            "type" : "boolean"
           }
         },
         "type" : "object"
@@ -794,6 +794,8 @@
             "items" : {
               "type" : "string"
             },
+            "maxItems" : 64,
+            "minItems" : 0,
             "type" : "array"
           }
         },
@@ -2122,6 +2124,46 @@
         },
         "type" : "object"
       },
+      "InvitationResponse" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invitedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "invitedBy" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "owner", "admin", "operator", "viewer" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "InviteRequest" : {
+        "properties" : {
+          "email" : {
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "owner", "admin", "operator", "viewer" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "role" ],
+        "type" : "object"
+      },
       "ItemResponse" : {
         "properties" : {
           "canApprove" : {
@@ -2158,6 +2200,17 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/CurrencyResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ItemsResponseInvitationResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InvitationResponse"
             },
             "type" : "array"
           }
@@ -2414,7 +2467,7 @@
             "type" : "string"
           },
           "password" : {
-            "maxLength" : 72,
+            "maxLength" : 1024,
             "minLength" : 0,
             "type" : "string"
           }
@@ -3664,8 +3717,8 @@
             "type" : "string"
           },
           "password" : {
-            "maxLength" : 72,
-            "minLength" : 8,
+            "maxLength" : 1024,
+            "minLength" : 0,
             "type" : "string"
           }
         },
@@ -5229,7 +5282,7 @@
         "type" : "apiKey"
       },
       "session" : {
-        "description" : "The panel's session, opened by POST /api/v1/auth/login. Writes also send the X-XSRF-TOKEN header with the value of the XSRF-TOKEN cookie.",
+        "description" : "The panel's session, opened by POST /api/v1/auth/login. Writes also send the X-XSRF-TOKEN header with the value of the XSRF-TOKEN cookie. Over HTTPS both cookies are Secure and named with the __Host- prefix: __Host-ledger_session and __Host-XSRF-TOKEN.",
         "in" : "cookie",
         "name" : "ledger_session",
         "type" : "apiKey"
@@ -5241,7 +5294,7 @@
       "name" : "payments-ledger",
       "url" : "https://github.com/iamcesarcuellar/payments-ledger"
     },
-    "description" : "Double-entry ledger and payments engine, with incoming payments over a simulated instant-payment rail, their refunds, and what merchants are charged on them: a fee, the VAT on the fee, withholdings and a release schedule; and payouts to bank accounts in batches that a simulated bank answers when it closes its business day. Every fact is published as an event, at least once (docs/events describes each type and which order holds); an account's movements are read from a projection built from those events, and webhooks deliver the events of payments, returns, refunds and payouts, signed, at least once and in no particular order. The ledger is sealed in lots, each seal chained to the one before, and its reports are a statement, a trial balance and a merchant's settlement. Errors follow RFC 9457. A request is authenticated by the panel's session cookie or by an API token of the organization in the Authorization header (Bearer scheme): a bearer credential with scopes of this product's own, not OAuth; each operation says the permission it asks for. Organization data is scoped by the Organization-Id header (an API token's own organization when it is left out). Amounts are JSON integers of each currency's minor unit; rates are JSON integers in thousandths of a percent (1200 is 1.2 %). Writes that record money movements require an Idempotency-Key header; other creations accept one. There is no rate limit yet. The guide is in docs/api.",
+    "description" : "Double-entry ledger and payments engine, with incoming payments over a simulated instant-payment rail, their refunds, and what merchants are charged on them: a fee, the VAT on the fee, withholdings and a release schedule; and payouts to bank accounts in batches that a simulated bank answers when it closes its business day. Every fact is published as an event, at least once (docs/events describes each type and which order holds); an account's movements are read from a projection built from those events, and webhooks deliver the events of payments, returns, refunds and payouts, signed, at least once and in no particular order. The ledger is sealed in lots, each seal chained to the one before, and its reports are a statement, a trial balance and a merchant's settlement. Errors follow RFC 9457. A request is authenticated by the panel's session cookie or by an API token of the organization in the Authorization header (Bearer scheme): a bearer credential with scopes of this product's own, not OAuth; each operation says the permission it asks for. Organization data is scoped by the Organization-Id header (an API token's own organization when it is left out). Amounts are JSON integers of each currency's minor unit; rates are JSON integers in thousandths of a percent (1200 is 1.2 %). Writes that record money movements require an Idempotency-Key header; other creations accept one. Requests are counted per session, per API token and per address of the client, and failed sign-ins per account as well: past the count the answer is 429 too-many-requests with a Retry-After header. A request body has at most 1 MiB. The guide is in docs/api.",
     "license" : {
       "name" : "MIT",
       "url" : "https://opensource.org/license/mit"
@@ -5486,7 +5539,7 @@
     "/api/v1/accounts/{accountId}/movements" : {
       "get" : {
         "description" : "Requires the permission entries.view: with a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.",
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "in" : "path",
           "name" : "accountId",
@@ -5693,7 +5746,7 @@
     },
     "/api/v1/auth/csrf" : {
       "get" : {
-        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie in the X-XSRF-TOKEN header.",
+        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie (__Host-XSRF-TOKEN over HTTPS) in the X-XSRF-TOKEN header, and only there.",
         "operationId" : "csrf",
         "parameters" : [ {
           "in" : "query",
@@ -5714,7 +5767,7 @@
     },
     "/api/v1/auth/login" : {
       "post" : {
-        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie in the X-XSRF-TOKEN header.",
+        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie (__Host-XSRF-TOKEN over HTTPS) in the X-XSRF-TOKEN header, and only there.",
         "operationId" : "login",
         "requestBody" : {
           "content" : {
@@ -5744,7 +5797,7 @@
     },
     "/api/v1/auth/logout" : {
       "post" : {
-        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie in the X-XSRF-TOKEN header.",
+        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie (__Host-XSRF-TOKEN over HTTPS) in the X-XSRF-TOKEN header, and only there.",
         "operationId" : "logout",
         "responses" : {
           "200" : {
@@ -5757,7 +5810,7 @@
     },
     "/api/v1/auth/register" : {
       "post" : {
-        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie in the X-XSRF-TOKEN header.",
+        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie (__Host-XSRF-TOKEN over HTTPS) in the X-XSRF-TOKEN header, and only there.",
         "operationId" : "register_1",
         "requestBody" : {
           "content" : {
@@ -5775,6 +5828,26 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "Session" ]
+      }
+    },
+    "/api/v1/auth/settings" : {
+      "get" : {
+        "description" : "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF token of the XSRF-TOKEN cookie (__Host-XSRF-TOKEN over HTTPS) in the X-XSRF-TOKEN header, and only there.",
+        "operationId" : "settings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthSettingsResponse"
                 }
               }
             },
@@ -5823,7 +5896,7 @@
     "/api/v1/currencies" : {
       "get" : {
         "description" : "Requires the permission accounts.view: with a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.",
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "description" : "The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found.",
           "in" : "header",
@@ -6707,10 +6780,141 @@
         "x-permission" : "organization.rename"
       }
     },
-    "/api/v1/organization/members" : {
+    "/api/v1/organization/invitations" : {
       "get" : {
         "description" : "Requires the permission members.view: with a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.",
         "operationId" : "list_8",
+        "parameters" : [ {
+          "description" : "The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found.",
+          "in" : "header",
+          "name" : "Organization-Id",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ItemsResponseInvitationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        }, {
+          "apiToken" : [ ]
+        } ],
+        "tags" : [ "Members" ],
+        "x-permission" : "members.view"
+      },
+      "post" : {
+        "description" : "Requires the permission members.manage, which only a person holds: an API token cannot call this. Some requests also ask for ownership.manage.",
+        "operationId" : "invite",
+        "parameters" : [ {
+          "description" : "The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found.",
+          "in" : "header",
+          "name" : "Organization-Id",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "A key of the client's choosing for this one operation (8 to 128 letters, digits, dots, underscores, colons or hyphens; a random UUID is usual), bare or as a Structured Field string. Retrying with the same key and the same request answers the first response again without executing anything; the same key with another request answers 422 idempotency-key-reused. Keys are honoured for 24 hours, in the organization and for the caller (the member, or the API token).",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "pattern" : "^\"?[A-Za-z0-9._:-]{8,128}\"?$",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InviteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvitationResponse"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "Idempotent-Replayed" : {
+                "description" : "true when this answer repeats the stored response of an earlier request with the same key; absent otherwise.",
+                "schema" : {
+                  "type" : "boolean"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "Members" ],
+        "x-also-permissions" : [ "ownership.manage" ],
+        "x-permission" : "members.manage",
+        "x-person-only" : true
+      }
+    },
+    "/api/v1/organization/invitations/{invitationId}" : {
+      "delete" : {
+        "description" : "Requires the permission members.manage, which only a person holds: an API token cannot call this. Some requests also ask for ownership.manage.",
+        "operationId" : "cancel_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "invitationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found.",
+          "in" : "header",
+          "name" : "Organization-Id",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "Members" ],
+        "x-also-permissions" : [ "ownership.manage" ],
+        "x-permission" : "members.manage",
+        "x-person-only" : true
+      }
+    },
+    "/api/v1/organization/members" : {
+      "get" : {
+        "description" : "Requires the permission members.view: with a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.",
+        "operationId" : "list_12",
         "parameters" : [ {
           "description" : "The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found.",
           "in" : "header",
@@ -6740,66 +6944,6 @@
         } ],
         "tags" : [ "Members" ],
         "x-permission" : "members.view"
-      },
-      "post" : {
-        "description" : "Requires the permission members.manage, which only a person holds: an API token cannot call this. Some requests also ask for ownership.manage.",
-        "operationId" : "add_1",
-        "parameters" : [ {
-          "description" : "The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found.",
-          "in" : "header",
-          "name" : "Organization-Id",
-          "required" : false,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        }, {
-          "description" : "A key of the client's choosing for this one operation (8 to 128 letters, digits, dots, underscores, colons or hyphens; a random UUID is usual), bare or as a Structured Field string. Retrying with the same key and the same request answers the first response again without executing anything; the same key with another request answers 422 idempotency-key-reused. Keys are honoured for 24 hours, in the organization and for the caller (the member, or the API token).",
-          "in" : "header",
-          "name" : "Idempotency-Key",
-          "required" : false,
-          "schema" : {
-            "pattern" : "^\"?[A-Za-z0-9._:-]{8,128}\"?$",
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/AddMemberRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/MemberResponse"
-                }
-              }
-            },
-            "description" : "OK",
-            "headers" : {
-              "Idempotent-Replayed" : {
-                "description" : "true when this answer repeats the stored response of an earlier request with the same key; absent otherwise.",
-                "schema" : {
-                  "type" : "boolean"
-                }
-              }
-            }
-          }
-        },
-        "security" : [ {
-          "session" : [ ]
-        } ],
-        "tags" : [ "Members" ],
-        "x-also-permissions" : [ "ownership.manage" ],
-        "x-permission" : "members.manage",
-        "x-person-only" : true
       }
     },
     "/api/v1/organization/members/{userId}" : {
@@ -11238,7 +11382,7 @@
     "description" : "The ledger's own rules, evaluated, with their results and failures.",
     "name" : "Invariants"
   }, {
-    "description" : "The members of the organization and their roles.",
+    "description" : "The members of the organization, their roles, and the invitations that make them members.",
     "name" : "Members"
   }, {
     "description" : "Each line that moved an account, read from the movements projection.",

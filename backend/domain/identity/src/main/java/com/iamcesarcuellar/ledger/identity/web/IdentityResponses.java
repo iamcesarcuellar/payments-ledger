@@ -7,6 +7,7 @@ import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.Role;
 import com.iamcesarcuellar.ledger.identity.RolePermissions;
 import com.iamcesarcuellar.ledger.identity.internal.ApiTokenView;
+import com.iamcesarcuellar.ledger.identity.internal.InvitationService.InvitationView;
 import com.iamcesarcuellar.ledger.identity.internal.MeView;
 import com.iamcesarcuellar.ledger.identity.internal.MemberView;
 import com.iamcesarcuellar.ledger.identity.internal.OrganizationMembershipView;
@@ -21,6 +22,12 @@ public final class IdentityResponses {
     private IdentityResponses() {}
 
     public record ItemsResponse<T>(List<T> items) {}
+
+    /**
+     * What the panel shows before anyone signs in (ADR 157, 160): the length a new password must have, and whether this
+     * is a local stack, where the demo's sample accounts may exist.
+     */
+    public record AuthSettingsResponse(int passwordMinLength, int passwordMaxLength, boolean sampleAccounts) {}
 
     public record UserResponse(UUID id, String email, String displayName) {}
 
@@ -54,6 +61,17 @@ public final class IdentityResponses {
 
         static MemberResponse of(MemberView view) {
             return new MemberResponse(view.userId(), view.email(), view.displayName(), view.role(), view.joinedAt());
+        }
+    }
+
+    /**
+     * An open invitation to the organization (ADR 156): the address invited, the role it will hold, who invited it and
+     * when. It becomes a membership when the person with that address registers, signs in or asks who they are.
+     */
+    public record InvitationResponse(UUID id, String email, Role role, UUID invitedBy, Instant invitedAt) {
+
+        static InvitationResponse of(InvitationView view) {
+            return new InvitationResponse(view.id(), view.email(), view.role(), view.invitedBy(), view.invitedAt());
         }
     }
 

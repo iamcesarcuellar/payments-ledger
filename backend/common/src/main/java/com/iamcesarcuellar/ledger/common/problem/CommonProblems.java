@@ -1,7 +1,9 @@
 package com.iamcesarcuellar.ledger.common.problem;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 
 /** Problems that any module may report. Both types are documented in docs/api/problems.md. */
@@ -23,6 +25,27 @@ public final class CommonProblems {
     public static ApiProblem invalidParameter(String parameter, String detail) {
         return new ApiProblem(HttpStatus.BAD_REQUEST, ProblemTypes.INVALID_PARAMETER, "Invalid parameter", detail)
                 .with("parameter", parameter);
+    }
+
+    /**
+     * Too many requests, or too many failed sign-ins, in a short time (ADR 155, 161): 429 with the wait in seconds, both
+     * in the {@code Retry-After} header and in the {@code retryAfter} member. The detail says which limit was reached.
+     */
+    public static ApiProblem tooManyRequests(Duration wait, String detail) {
+        long seconds = Math.max(1, (wait.toMillis() + 999) / 1000);
+        return new ApiProblem(HttpStatus.TOO_MANY_REQUESTS, ProblemTypes.TOO_MANY_REQUESTS, "Too many requests", detail)
+                .with("retryAfter", seconds)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds));
+    }
+
+    /** A request body larger than the API accepts (ADR 163). */
+    public static ApiProblem requestTooLarge(long maxBytes) {
+        return new ApiProblem(
+                        HttpStatus.CONTENT_TOO_LARGE,
+                        ProblemTypes.REQUEST_TOO_LARGE,
+                        "Request too large",
+                        "The request body is larger than this operation accepts.")
+                .with("maxBytes", maxBytes);
     }
 
     /**

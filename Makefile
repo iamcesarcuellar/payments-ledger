@@ -13,7 +13,8 @@ export LEDGER_TELEMETRY
 .DEFAULT_GOAL := help
 .PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
-	test-concurrency test-edge-cases test-soak guarantees-doc test-run test-stack test-contracts test-iso20022 openapi \
+	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
+	test-iso20022 openapi \
 	test-web test-web-unit lint format coverage audit ci-images-load ci-images-save
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
@@ -138,6 +139,9 @@ test-concurrency: ## Release many operations at once on the same wallets, holds,
 
 test-edge-cases: ## Run the backend's edge cases, one test per case
 	@$(MAKE) --no-print-directory test-run TEST_GROUPS=edge-cases
+
+test-security: ## Run the tests of the security controls, each of which fails if its control is taken away
+	@$(MAKE) --no-print-directory test-run TEST_GROUPS=security
 
 test-soak: ## The long run, apart from make test: every set with more cases, threads and rounds
 	@$(MAKE) --no-print-directory test-run TEST_SIZE=soak TEST_LIMIT=40m LEDGER_TEST_DATABASE_SPACE=2500m \

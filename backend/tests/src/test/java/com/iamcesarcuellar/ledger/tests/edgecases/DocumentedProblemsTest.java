@@ -55,24 +55,38 @@ class DocumentedProblemsTest {
         refused(browser().post("/api/v1/auth/register", registration), 409, "email-already-registered");
     }
 
-    /** 37 characters, within the field's length, and 74 bytes in UTF-8: more than a password's hash takes. */
+    /** A registration with that password, from a browser of its own. */
+    private static Api.Reply registerWith(String password) {
+        return browser()
+                .post(
+                        "/api/v1/auth/register",
+                        Map.of(
+                                "email",
+                                email(),
+                                "displayName",
+                                "Synthetic person",
+                                "password",
+                                password,
+                                "organizationName",
+                                "Synthetic organization"));
+    }
+
+    /** 129 characters, one more than a password may have (ADR 157), each of two bytes in UTF-8. */
     @Test
-    void aPasswordLongerThanItsLimitInBytesIsRefused() {
-        refused(
-                browser()
-                        .post(
-                                "/api/v1/auth/register",
-                                Map.of(
-                                        "email",
-                                        email(),
-                                        "displayName",
-                                        "Synthetic person",
-                                        "password",
-                                        "ñ".repeat(37),
-                                        "organizationName",
-                                        "Synthetic organization")),
-                400,
-                "password-too-long");
+    void aPasswordLongerThanItsLimitIsRefused() {
+        refused(registerWith("ñ".repeat(129)), 400, "password-too-long");
+    }
+
+    /** Fourteen characters, one fewer than a password needs (ADR 157). */
+    @Test
+    void aPasswordShorterThanItsLimitIsRefused() {
+        refused(registerWith("fourteen chars"), 400, "password-too-short");
+    }
+
+    /** One of the passwords people use most, written twice, is long enough and still refused (ADR 157). */
+    @Test
+    void aCommonPasswordIsRefused() {
+        refused(registerWith("passwordpassword"), 400, "password-too-common");
     }
 
     @Test
@@ -104,12 +118,35 @@ class DocumentedProblemsTest {
     }
 
     @Test
-    void aMemberWhoIsNotRegisteredCannotBeAdded() {
+    void anAddressInvitedTwiceIsRefusedTheSecondTime() {
+        TestOrg organization = TestOrg.create();
+        Map<String, Object> invitation = Map.of("email", email(), "role", "viewer");
+        organization
+                .owner()
+                .post("/api/v1/organization/invitations", invitation)
+                .expect(201);
+        refused(organization.owner().post("/api/v1/organization/invitations", invitation), 409, "already-invited");
+    }
+
+    @Test
+    void theAddressOfAMemberIsNotInvited() {
+        TestOrg organization = TestOrg.create();
+        TestOrg.Person member = organization.memberPerson(Role.VIEWER);
+        refused(
+                organization
+                        .owner()
+                        .post("/api/v1/organization/invitations", Map.of("email", member.email(), "role", "admin")),
+                409,
+                "already-a-member");
+    }
+
+    @Test
+    void anInvitationThatIsNotOpenCannotBeCancelled() {
         TestOrg organization = TestOrg.create();
         refused(
-                organization.owner().post("/api/v1/organization/members", Map.of("email", email(), "role", "viewer")),
-                422,
-                "user-not-registered");
+                organization.owner().delete("/api/v1/organization/invitations/" + UUID.randomUUID()),
+                404,
+                "invitation-not-found");
     }
 
     /** An admin manages tokens but not the ownership: nobody gives a token what their own role does not grant. */

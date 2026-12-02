@@ -14,21 +14,33 @@ import org.springframework.stereotype.Component;
 
 /**
  * The panel session cookie: HttpOnly so scripts never see it, SameSite=Strict so other sites never
- * send it, and scoped to the API path. The panel and the API share one origin, so it always travels.
+ * send it. Over HTTPS it is Secure and carries the {@code __Host-} prefix, which binds it to this host and the path
+ * {@code /}: no sibling site may set or replace it (ADR 158). On the plain-HTTP local stack it keeps its plain name and
+ * is scoped to the API path. The panel and the API share one origin, so it always travels.
  */
 @Component
 public class SessionCookie {
 
-    private static final String PATH = "/api";
+    /** The prefix browsers only accept on a Secure cookie of path / without a Domain attribute. */
+    public static final String HOST_PREFIX = "__Host-";
 
     private final String name;
+    private final String path;
     private final boolean secure;
     private final Clock clock;
 
     public SessionCookie(IdentityProperties properties, Clock clock) {
-        this.name = properties.session().cookie().name();
         this.secure = properties.session().cookie().secure();
+        this.name = secure
+                ? HOST_PREFIX + properties.session().cookie().name()
+                : properties.session().cookie().name();
+        this.path = secure ? "/" : "/api";
         this.clock = clock;
+    }
+
+    /** The name the cookie travels under. */
+    public String name() {
+        return name;
     }
 
     public Optional<String> read(HttpServletRequest request) {
@@ -61,6 +73,6 @@ public class SessionCookie {
                 .httpOnly(true)
                 .secure(secure)
                 .sameSite("Strict")
-                .path(PATH);
+                .path(path);
     }
 }

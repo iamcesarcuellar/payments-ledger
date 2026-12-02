@@ -11,7 +11,9 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [invalid-request](#invalid-request) | 400 | One or more fields are not valid |
 | [malformed-request](#malformed-request) | 400 | The body is missing or is not valid JSON |
 | [invalid-parameter](#invalid-parameter) | 400 | A query or path parameter is missing or not valid |
-| [password-too-long](#password-too-long) | 400 | The password exceeds 72 bytes in UTF-8 |
+| [password-too-long](#password-too-long) | 400 | The password is longer than the longest allowed |
+| [password-too-short](#password-too-short) | 400 | The password is shorter than the shortest allowed |
+| [password-too-common](#password-too-common) | 400 | The password is one of the commonest, or is made of the person's own address or name |
 | [organization-required](#organization-required) | 400 | The `Organization-Id` header is missing |
 | [statement-account-required](#statement-account-required) | 400 | A statement names one account or one wallet, not both |
 | [idempotency-key-required](#idempotency-key-required) | 400 | The operation records money movements and needs an `Idempotency-Key` |
@@ -31,6 +33,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [not-the-proposer](#not-the-proposer) | 403 | Only whoever proposed an adjustment withdraws it |
 | [organization-not-found](#organization-not-found) | 404 | No such organization is available to the caller |
 | [member-not-found](#member-not-found) | 404 | The user is not a member of the organization |
+| [invitation-not-found](#invitation-not-found) | 404 | No such open invitation in the organization |
 | [account-not-found](#account-not-found) | 404 | No such account in the organization |
 | [wallet-not-found](#wallet-not-found) | 404 | No such wallet in the organization |
 | [entry-not-found](#entry-not-found) | 404 | No such journal entry in the organization |
@@ -62,6 +65,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [rail-mailbox-fault-not-found](#rail-mailbox-fault-not-found) | 404 | Simulator: the rail's mailbox has no fault of that kind |
 | [email-already-registered](#email-already-registered) | 409 | A user with that email exists |
 | [already-a-member](#already-a-member) | 409 | The user already belongs to the organization |
+| [already-invited](#already-invited) | 409 | The address has an open invitation to the organization |
 | [last-owner](#last-owner) | 409 | The change would leave the organization without an owner |
 | [account-code-taken](#account-code-taken) | 409 | Another account of the organization uses that code |
 | [parent-account-closed](#parent-account-closed) | 409 | The parent group is closed |
@@ -101,7 +105,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [rail-key-taken](#rail-key-taken) | 409 | Simulator: the key belongs to another account of the directory |
 | [bank-file-conflict](#bank-file-conflict) | 409 | Simulator: the simulated bank has a file with that message and other content |
 | [bank-deposit-reference-reused](#bank-deposit-reference-reused) | 409 | Simulator: a deposit reference used again with another amount |
-| [user-not-registered](#user-not-registered) | 422 | Only registered users can be added as members |
+| [request-too-large](#request-too-large) | 413 | The body is larger than a request may carry |
 | [currency-not-supported](#currency-not-supported) | 422 | The currency is not one of the supported currencies |
 | [parent-account-not-found](#parent-account-not-found) | 422 | The parent account does not exist in the organization |
 | [parent-not-a-group](#parent-not-a-group) | 422 | Only groups have children |
@@ -143,6 +147,7 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [report-period-too-long](#report-period-too-long) | 422 | A report covers at most the longest period |
 | [report-too-many-rows](#report-too-many-rows) | 422 | A report would carry more rows than one answer carries |
 | [rail-qr-code-invalid](#rail-qr-code-invalid) | 422 | Simulator: the content is not a payable QR code of the simulated rail |
+| [too-many-requests](#too-many-requests) | 429 | Too many requests, failed sign-ins or registrations in a short time; the answer says how long to wait |
 | [internal-error](#internal-error) | 500 | An unexpected failure, logged on the server |
 | [rail-unavailable](#rail-unavailable) | 503 | The rail did not answer; the ledger settles the operation with it on its own |
 | [bank-unavailable](#bank-unavailable) | 503 | The bank did not answer; nothing was changed |
@@ -185,8 +190,19 @@ bare or as a Structured Field string (`Idempotency-Key: "8e03978e-40d5-43e8-bc93
 
 ### password-too-long
 
-Passwords are hashed with bcrypt, which reads at most 72 bytes. Longer passwords are refused
-instead of being silently truncated.
+A password has at most 128 characters; the `maxLength` member says so. `GET /api/v1/auth/settings` gives the limits
+of a password, so that a form can say them before it is sent.
+
+### password-too-short
+
+A password has at least 15 characters; the `minLength` member says so. Any characters count: there is no rule of
+upper case, digits or symbols, and a phrase of a few words is a good password.
+
+### password-too-common
+
+The password is one of the passwords people use most (the list ships with the product), a repetition of a short or
+common piece, or is made of the person's own email address, its first part, their name or the product's name. Choose
+another.
 
 ### organization-required
 
@@ -200,13 +216,15 @@ the `Authorization` header. Every 401 carries `WWW-Authenticate: Bearer realm="p
 
 ### invalid-credentials
 
-The email or the password is wrong. The answer does not say which.
+The email or the password is wrong. The answer does not say which, and it is the same whether or not anybody
+registered with that address.
 
 ### csrf-token-invalid
 
-Writes from a browser must echo the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header. Fetch
-`GET /api/v1/auth/csrf` to obtain the cookie. The token lasts as long as the session: signing in sets a new one and
-signing out clears it.
+Writes from a browser must echo the CSRF cookie in the `X-XSRF-TOKEN` header, and only there: a token sent as a
+parameter of the query or of a form is not read. The cookie is `XSRF-TOKEN` on plain HTTP and `__Host-XSRF-TOKEN`
+when cookies are Secure. Fetch `GET /api/v1/auth/csrf` to obtain it. The token lasts as long as the session: signing
+in sets a new one and signing out clears it.
 
 ### access-denied
 
@@ -227,6 +245,11 @@ nobody learns about organizations they do not belong to.
 
 The user is not a member of the active organization.
 
+### invitation-not-found
+
+The active organization has no open invitation with that identifier: it never existed, belongs to another
+organization, or was accepted or cancelled already.
+
 ### account-not-found
 
 No account with that identifier exists in the active organization.
@@ -245,11 +268,17 @@ No hold with that identifier exists in the active organization.
 
 ### email-already-registered
 
-A user with that email address already exists.
+A user with that email address already exists. Registering is the one operation that tells it, since no e-mail confirms
+an address; registrations are counted per address of the client (see [too-many-requests](#too-many-requests)).
 
 ### already-a-member
 
-The user already belongs to the active organization.
+The address is a member's of the active organization already: there is nobody to invite.
+
+### already-invited
+
+The active organization has an open invitation for that address already. Cancel it to invite the address with
+another role.
 
 ### last-owner
 
@@ -332,9 +361,12 @@ The hold's expiry has come, so it can no longer be captured, whether or not the 
 expired yet: what it holds is available again, or will be within seconds. The `holdId` and `expiresAt`
 members name the hold and its expiry.
 
-### user-not-registered
+### request-too-large
 
-Members are added by the email of an existing account; there is no account with that email.
+The body is larger than a request may carry: 1 MiB at the API. A body that declares its length is refused before it is
+read, and one sent without it is cut off where it passes the limit. The `maxBytes` member gives the limit. A JSON body
+also nests at most 32 levels deep, and each list a request takes has a most of its own; a body past those is a
+`malformed-request` or an `invalid-request`.
 
 ### currency-not-supported
 
@@ -853,6 +885,13 @@ written: a CSV is refused before its first byte.
 ### seal-not-found
 
 No seal of the active organization has that number.
+
+### too-many-requests
+
+Too many requests in a short time, counted per session, per API token and, without either, per address; or too many
+failed sign-ins of one account or from one address; or too many registrations from one address. Nothing was done. The
+`Retry-After` header and the `retryAfter` member give the seconds to wait. Failed sign-ins wait longer each time, up to
+a quarter of an hour, and never lock an account for good.
 
 ### internal-error
 

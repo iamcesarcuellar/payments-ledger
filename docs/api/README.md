@@ -19,14 +19,28 @@ API=http://127.0.0.1:8700/api/v1
 A request is authenticated by one of two credentials:
 
 - **The panel's session**, a cookie set by `POST /api/v1/auth/login`. Every write with a session also sends the
-  `X-XSRF-TOKEN` header with the value of the `XSRF-TOKEN` cookie (`GET /api/v1/auth/csrf` sets it).
+  `X-XSRF-TOKEN` header with the value of the `XSRF-TOKEN` cookie (`GET /api/v1/auth/csrf` sets it), and only in that
+  header: a token in the query or in a form does not count. Over HTTPS both cookies are Secure and carry the `__Host-`
+  prefix: `__Host-ledger_session` and `__Host-XSRF-TOKEN`.
 - **An API token**, in the `Authorization` header with the Bearer scheme. It is a bearer credential with scopes, of this
   product's own: it is not OAuth nor any other authorization standard. Whoever holds the secret can use it, so it is kept
   like a password. A request with a token needs no CSRF token, and no cookie: a request that carries a Bearer header is
   authenticated by the token alone.
 
 An unknown, revoked or expired token is answered `401` with the problem `token-invalid`, the same for the three, on
-purpose. Every 401 carries `WWW-Authenticate: Bearer realm="payments-ledger"`. There is no limit on requests yet.
+purpose. Every 401 carries `WWW-Authenticate: Bearer realm="payments-ledger"`.
+
+### Limits
+
+Requests are counted per session, per API token, and per address of the client for a request with neither, a wrong
+token included: a session or a token has 300 requests that come back at 20 a second, an address 60 that come back at one
+a second, in each instance of the API. Failed sign-ins are counted per account and per address, and registrations per
+address, by every instance at once; past a few, each attempt waits longer, up to a quarter of an hour for a sign-in.
+Past any count the answer is `429 too-many-requests`, with the seconds to wait in `Retry-After` and in `retryAfter`.
+
+A request body has at most 1 MiB (`413 request-too-large`), a JSON document nests at most 32 levels deep, and every list a
+request takes has a most, which the OpenAPI document gives. An operation reads only the content type it declares
+(`415` otherwise), and a method it does not take is answered `405`.
 
 ### Creating a token
 

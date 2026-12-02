@@ -17,6 +17,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
         scanBasePackages = {
             "com.iamcesarcuellar.ledger.simulator",
             "com.iamcesarcuellar.ledger.common.problem",
+            "com.iamcesarcuellar.ledger.common.web",
             "com.iamcesarcuellar.ledger.common.text",
             "com.iamcesarcuellar.ledger.common.telemetry"
         })

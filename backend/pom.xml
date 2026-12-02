@@ -41,6 +41,8 @@
         <springdoc.version>3.2.1</springdoc.version>
         <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
         <opentelemetry-instrumentation.version>2.34.0-alpha</opentelemetry-instrumentation.version>
+        <!-- The Argon2id hash of passwords (ADR 157) -->
+        <bouncycastle.version>1.87</bouncycastle.version>
 
         <!--
             The compression libraries the Kafka clients bring, at the versions that fix their known vulnerabilities
@@ -86,6 +88,11 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcprov-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
+            </dependency>
             <dependency>
                 <groupId>at.yawk.lz4</groupId>
                 <artifactId>lz4-java</artifactId>
