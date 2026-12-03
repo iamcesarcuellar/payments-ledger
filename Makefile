@@ -19,7 +19,7 @@ export LEDGER_REVISION
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi \
-	test-web test-web-unit test-scan lint format coverage audit ci-images-load ci-images-save
+	test-web test-web-unit test-scan lint format coverage audit sbom ci-images-load ci-images-save
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
 # runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
@@ -222,8 +222,12 @@ format: ## Write the format of the Java sources (palantir-java-format) and of th
 	@$(COMPOSE) --profile checks run --rm web-tools prettier --write --log-level warn .
 
 # What the repository depends on and what it ships (docs/testing.md, ADR 150), the same here and in the CI.
-audit: ## Look for known vulnerabilities in the dependencies and the images, binding licences, and secrets in the history and the files (AUDIT_ONLY=<check>,... for some)
+audit: ## Look for known vulnerabilities in the dependencies and the images, binding licences, packages shipped without their line in NOTICE, and secrets in the history and the files (AUDIT_ONLY=<check>,... for some)
 	@sh deploy/test/audit.sh
+
+# The inventory of components of each image and of the repository (ADR 189), into target/sbom, which git ignores.
+sbom: ## Write the inventory of components (CycloneDX) of each image and of the repository into target/sbom
+	@sh deploy/test/sbom.sh
 
 # The CI's cache of the pinned images (ADR 150): IMAGES_CACHE is the folder the CI keeps between runs.
 IMAGES_CACHE ?=

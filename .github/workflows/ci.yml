@@ -1,6 +1,7 @@
 # The CI (ADR 150): every job runs a make target of the repository, in containers, as it runs on a laptop. Only GitHub's
-# own actions are used, each pinned by its full commit; they check the code out, keep the caches and keep the reports. No
-# secret is used, and no job has more than read access to the repository. A new run of a branch cancels the one before.
+# own actions are used, each pinned by its full commit; they check the code out, keep the caches, the reports and the
+# inventories of components. No secret is used, and no job has more than read access to the repository. A new run of a
+# branch cancels the one before.
 # The caches, outside the checkout: Maven's repository (LEDGER_MAVEN_CACHE, mounted by the tests' containers), saved by
 # every run that is not cancelled under a key of its own and restored from the latest, so that a run that stops early
 # never leaves its incomplete repository in the place of a complete one; and the images compose.yaml pins (IMAGES_CACHE,
@@ -331,11 +332,21 @@ jobs:
         run: make ci-images-load
         env:
           IMAGES_CACHE: ${{ runner.temp }}/images
-      # Known vulnerabilities of the dependencies and of the four images, binding licences, and secrets in the history.
+      # Known vulnerabilities of the dependencies and of the four images, binding licences, packages an image carries
+      # without their line in NOTICE, and secrets in the history.
       - name: make audit
         run: make audit
         env:
           LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
+      # The inventories of components make audit wrote (CycloneDX, as make sbom writes them, ADR 189), kept with the run.
+      - name: Keep the inventories of components
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: inventories
+          path: target/sbom/*.cdx.json
+          retention-days: 30
+          if-no-files-found: ignore
       - if: ${{ !cancelled() }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

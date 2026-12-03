@@ -13,12 +13,15 @@
 #   - secrets: none in the whole history of every branch, nor in the changes not committed yet (gitleaks, with the
 #     allowances of .gitleaks.toml, each with its reason);
 #   - images: the known vulnerabilities of the four images this project builds, of high or critical severity, with a
-#     fixed version published or not (Trivy).
+#     fixed version published or not (Trivy);
+#   - inventory: make sbom writes the inventory of components of each image and of the repository (CycloneDX, into
+#     target/sbom), and every package found in an image has its line in NOTICE, every line names a package an image
+#     carries, and every licence there that asks more than keeping a notice is accepted (ADR 189).
 # A finding is fixed, or excepted in .trivyignore.yaml with its reason and its review date (ADR 182).
 # Trivy's database of vulnerabilities is downloaded when it runs (public, no account) and kept in a volume of the
 # project. Trivy never asks Maven's repositories (--offline-scan): it reads the poms of the dependencies from the
 # project's own Maven repository, which compiling the backend fills first. AUDIT_ONLY=<check>,<check> runs some of them
-# (exceptions, dependencies, licences, secrets, images).
+# (exceptions, dependencies, licences, secrets, images, inventory).
 set -u
 cd "$(dirname "$0")/../.."
 
@@ -167,11 +170,17 @@ images() {
   [ -z "$found" ] || { echo "   images with findings:$found"; return 1; }
 }
 
+# The inventories of components, written as make sbom writes them, against NOTICE and the licences accepted.
+inventory() {
+  sh deploy/test/sbom.sh && sh deploy/test/inventory.sh
+}
+
 check exceptions exceptions
 check dependencies dependencies
 check licences licences
 check secrets secrets
 check images images
+check inventory inventory
 
 if [ -n "$failed" ]; then
   echo "make audit: findings in:$failed" >&2

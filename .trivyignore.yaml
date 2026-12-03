@@ -4,8 +4,21 @@
 licenses:
   - id: LGPL-2.1-only
     statement: >-
-      Logback, which Spring Boot brings for the logs, is offered under the EPL 1.0 or the LGPL 2.1; either lets an
+      Logback, which Spring Boot brings for the logs, is offered under the EPL 2.0 or the LGPL 2.1; either lets an
       application use it as a library without binding the application's own licence.
+    expired_at: 2027-12-01
+  - id: EPL-2.0
+    statement: >-
+      The EPL 2.0 asks that changes to the files it covers be offered under it when they are shipped, and nothing here
+      changes them: AspectJ's weaver is under it, and Logback and the Jakarta annotation, persistence and transaction
+      APIs offer it as one of their choices. The Java images carry each library's own text.
+    expired_at: 2027-12-01
+  - id: GPL-2.0-only WITH Classpath-exception-2.0
+    statement: >-
+      The Java runtime of the Java images (OpenJDK, as Eclipse Temurin builds it) is under the GPL 2.0 with the
+      Classpath Exception, which lets programs run on it and link to its classes without binding their own licence. An
+      image given to others carries its texts under /opt/java/openjdk/legal and the release file that names the
+      sources it was built from.
     expired_at: 2027-12-01
   - id: GPL-2.0-with-classpath-exception
     statement: >-
