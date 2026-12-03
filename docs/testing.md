@@ -27,10 +27,12 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-web-unit` | the panel's unit tests and their coverage, with no stack |
 | `make test-scan` | the passive scan of the stack under test alone, then the check of its logs |
 | `make typecheck` | the panel's types: its code, its tests and its configuration |
-| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links and the OpenAPI document |
+| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and the chart |
+| `make chart` | the chart's checks alone, without a cluster: its shape, its values against its schema, every manifest it draws against Kubernetes' schemas, its own tests and a review of good practices of security |
 | `make format` | writes the format of the Java sources and of the panel |
 | `make coverage` | every set of `make test` and the panel's unit tests, with their coverage; writes the README's table and fails below the money core's thresholds |
-| `make audit` | known vulnerabilities of the dependencies and of the images, binding licences, and secrets in the history and the files |
+| `make audit` | known vulnerabilities of the dependencies and of the images, binding licences, packages an image carries without their line in NOTICE, and secrets in the history and the files |
+| `make sbom` | writes the inventory of components of each image and of the repository (CycloneDX) into `target/sbom` |
 
 `make test-stack`, `make test-web`, `make test-scan` and `make openapi` need the development stack down (`make down`):
 one stack at a time.
@@ -92,7 +94,9 @@ own, where they answer to the development names; nothing is published on the hos
 and none restarts. Its phases, in order:
 
 1. The images are built, and the stack starts on an empty database, which its two migration jobs migrate before the
-   services start (ADR 176).
+   services start (ADR 176). Each container of the stack under test runs the very image this run built: the run keeps
+   each image's identifier right after the build and compares every container's with it, at the start and again at
+   the end, after the chaos (`deploy/test/same-images.sh`, ADR 188). `make test-web` does the same.
 2. The demo data are loaded twice; the second load must change nothing.
 3. The examples of the [API guide](api/README.md) run against it as they are written.
 4. Its tests: whole paths of money through the rail and the bank, reconciled, sealed and verified; returns and refunds;
@@ -191,9 +195,19 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
   format too.
 - `panel`: TypeScript in strict mode over the panel, its configuration and its tests; ESLint, with no warning allowed;
   and Prettier's format.
-- `dockerfiles` (hadolint), `compose` (`docker compose config` over every profile), `workflows` (actionlint), `links`
-  (lychee: the repository's own links and their anchors, without the network) and `openapi` (Spectral's rules for
-  OpenAPI, over `docs/api/openapi.json`).
+- `dockerfiles` (hadolint, and the bases of the images this project builds: every `FROM` of a registry's image pinned
+  by its digest, and named as `compose.yaml`'s `x-base-images` names it, ADR 187), `compose` (`docker compose config`
+  over every profile), `workflows` (actionlint), `links` (lychee: the repository's own links and their anchors, without
+  the network) and `openapi` (Spectral's rules for OpenAPI, over `docs/api/openapi.json`).
+- `chart` (`make chart` runs it alone, ADR 193): the chart in `deploy/chart`, without a cluster, drawn with three sets
+  of values (the least a deployment must give, every feature on, and the local cluster's example). `lint`: `helm lint
+  --strict`; `schema`: each set drawn, which checks it against `values.schema.json`; `kubernetes`: every manifest drawn
+  against the schemas of Kubernetes 1.37.3 (kubeconform, strict); `templates`: the chart's own tests of its templates
+  (helm-unittest, `deploy/chart/tests`), with its default values, with everything on and with invalid values, each
+  refused with the message that names it; `security`: Trivy's review of good practices over every manifest drawn.
+  Helm and helm-unittest run from an image of the project built from the archives their projects publish, each
+  checked against its checksum (`deploy/chart-tools`); the schemas are read from one commit of their public repository
+  and kept under `target/chart`. `sh deploy/test/chart.sh <folder>` checks a copy of the chart instead.
 
 A warning is fixed in the code. A suppression carries its reason beside it, and ADR 148 lists every one.
 
@@ -211,7 +225,7 @@ stack and the panel's tests in a browser run the services in containers of their
 
 ## Dependencies, licences, secrets and images
 
-`make audit` (ADR 150) runs five checks, each a pinned tool in a container or a few lines of the script;
+`make audit` (ADR 150) runs six checks, each a pinned tool in a container or a few lines of the script;
 `AUDIT_ONLY=<check>,...` runs some of them. A known vulnerability of high or critical severity breaks it, with a fixed
 version published or not; medium and low ones do not, and GitHub lists them as Dependabot's alerts. A finding is fixed
 by updating what brings it, or excepted in `.trivyignore.yaml` with why and a review date, at most three months ahead
@@ -219,7 +233,9 @@ for a vulnerability and a year for a licence (ADR 182).
 
 - `exceptions`: every exception of `.trivyignore.yaml` has its statement and its review date (`expired_at`), every
   alert the passive scan accepts (`deploy/test/scan.yaml`) its reason and its review date, and every update Dependabot
-  holds back (`.github/dependabot.yml`) its reason and the date it is reviewed by; none is past its date.
+  holds back (`.github/dependabot.yml`) its reason and the date it is reviewed by; none is past its date. No Dockerfile
+  upgrades its base's packages, and a package one adds is a fix its base lacks yet, right under a `# fix:` line that
+  names what it closes and its review date, at most three months ahead (ADR 187).
 - `dependencies`: Trivy over the poms and the panel's lockfile, for known vulnerabilities of high or critical
   severity.
 - `licences`: Trivy over the backend's dependencies and the panel's installed packages, for licences of its forbidden
@@ -229,6 +245,9 @@ for a vulnerability and a year for a licence (ADR 182).
   that is no secret is allowed in `.gitleaks.toml`, each with its reason.
 - `images`: the four images this project builds, written to files by `docker save` and read by Trivy (never through
   the Docker socket), for known vulnerabilities of high or critical severity.
+- `inventory`: the inventories of components `make sbom` writes (ADR 189), against NOTICE: every package found in an
+  image has its line in NOTICE's list of the images' packages, every line there names a package some image carries,
+  and every licence of that list that asks more than keeping a notice is accepted in `.trivyignore.yaml`.
 
 Trivy downloads its database of vulnerabilities when it runs (public, no account) and keeps it in a volume of the
 project; it reads the dependencies' poms from the project's Maven repository, which compiling the backend fills first,
@@ -244,7 +263,9 @@ the repository only and no secret. Between runs, the CI keeps Maven's repository
 (`make ci-images-save` writes them to a folder, one file each, and `make ci-images-load` loads them back). When a job fails, it keeps its reports for five days as artifacts of the run: the
 tests' reports, the stack's logs, the contracts' reports and the browser's traces. GitHub's code analysis of the Java
 and the TypeScript runs in a workflow of its own (`codeql.yml`), and the check against the official ISO 20022 schemas in
-another (`iso20022.yml`), by hand only; main does not require that one.
+another (`iso20022.yml`), by hand only; main does not require that one. The audit's job keeps the inventories of
+components it wrote for thirty days. The release of a version's images (`release.yml`, ADR 194) runs by hand only, on
+the tag of a version, and has not run yet.
 
 A change reaches main only after the CI passes on its branch, and main moves by fast-forward to it.
 
@@ -268,6 +289,9 @@ JUnit and AssertJ, in the versions Spring Boot's parent manages; json-schema-val
 ArchUnit, for the boundaries of the modules; and Spring's test support, whose stand-ins of a request try a security
 filter alone. The panel's: Vitest, Playwright and axe-core. The static checks and the
 coverage: Error Prone, Spotless with palantir-java-format and JaCoCo, downloaded by Maven; ESLint, typescript-eslint and
-Prettier, with the panel's tools; and hadolint, actionlint, lychee and Spectral, as images. `make audit`: Trivy and
-gitleaks, as images. The passive scan: ZAP, as an image. They are used only by the tests and the checks, and are listed
-with their licences in [NOTICE](../NOTICE), with the images of the checks' tools (oasdiff, curl and the browser's).
+Prettier, with the panel's tools; and hadolint, actionlint, lychee and Spectral, as images. The chart's: Helm 4.3.2 and
+helm-unittest 1.3.0, in the project's own image of them (`deploy/chart-tools`, where a new version changes its URL and
+its checksum), kubeconform 0.8.0, as an image, and the JSON schemas of Kubernetes' objects it downloads, from one commit
+pinned in `deploy/test/chart.sh`, with Trivy's review. `make audit` and `make sbom`: Trivy and gitleaks, as images. The
+passive scan: ZAP, as an image. They are used only by the tests and the checks, and are listed with their licences in
+[NOTICE](../NOTICE), with the images of the checks' tools (oasdiff, curl and the browser's).

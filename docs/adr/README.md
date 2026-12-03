@@ -15,7 +15,7 @@ supersedes the old one.
 | [7](0007-api-errors-problem-types.md) | API errors as RFC 9457 problems with documented types | Accepted |
 | [8](0008-active-organization.md) | One active organization per request, chosen by header | Accepted |
 | [9](0009-telemetry.md) | Telemetry with Spring Boot's OpenTelemetry support | Accepted |
-| [10](0010-container-images.md) | Container images: pinned slim bases, layered builds | Accepted |
+| [10](0010-container-images.md) | Container images: pinned slim bases, layered builds | Accepted; amended by 187 and 188 |
 | [11](0011-panel-stack.md) | Panel stack: React, Tailwind CSS with Radix, TanStack Query, i18next | Accepted |
 | [12](0012-demo-data.md) | Synthetic demo data loaded by an idempotent SQL script | Superseded by 17 |
 | [13](0013-explicit-sql-on-the-money-path.md) | Explicit SQL on the money path, Spring Data JPA for administrative data | Accepted |
@@ -155,7 +155,7 @@ supersedes the old one.
 | [147](0147-the-interface-is-checked-by-measuring-the-dom.md) | The interface is checked by measuring the DOM, at four widths | Accepted |
 | [148](0148-static-analysis-every-warning-is-an-error.md) | Static analysis: every warning is an error, and a suppression says why | Accepted |
 | [149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md) | Coverage is measured on every test run, and only the money core has thresholds | Accepted |
-| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted |
+| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 187 |
 | [151](0151-example-documents-and-mobiles-in-ranges-set-apart.md) | Example documents and mobile numbers keep to ranges set apart from people's | Accepted |
 | [152](0152-postgresql-19-waits-until-after-the-first-version.md) | PostgreSQL 19 waits until after the first version | Accepted |
 | [153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md) | The messages are checked against the official ISO 20022 schemas by hand | Accepted; amends 145 |
@@ -182,7 +182,7 @@ supersedes the old one.
 | [174](0174-each-participant-brings-its-own-key-to-the-rail.md) | Each participant brings its own key to the rail | Accepted |
 | [175](0175-personal-data-is-not-encrypted-field-by-field.md) | Personal data is not encrypted field by field | Accepted |
 | [176](0176-each-service-connects-with-a-role-of-its-own.md) | Each service connects with a role of its own, and the migrations run apart | Accepted |
-| [177](0177-containers-run-without-privileges-on-read-only-file-systems.md) | The containers run without privileges, on read-only file systems | Accepted |
+| [177](0177-containers-run-without-privileges-on-read-only-file-systems.md) | The containers run without privileges, on read-only file systems | Accepted; amended by 188 |
 | [178](0178-the-workers-operations-ask-for-a-token.md) | The worker's operations ask for a token | Accepted |
 | [179](0179-no-log-carries-a-secret-or-a-persons-data.md) | No log carries a secret or a person's data | Accepted |
 | [180](0180-documents-and-accounts-leave-masked.md) | Documents and accounts leave masked | Accepted |
@@ -192,3 +192,11 @@ supersedes the old one.
 | [184](0184-row-level-security-is-not-in-this-version.md) | Row-level security is not in this version | Accepted |
 | [185](0185-a-second-factor-other-providers-and-password-recovery-wait.md) | A second factor, other providers and password recovery wait | Accepted |
 | [186](0186-the-systems-health-stays-in-sight-of-every-role.md) | The system's health stays in sight of every role | Accepted |
+| [187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) | Image bases pinned by digest, patched by a new base | Accepted; amends 10 and 150 |
+| [188](0188-what-each-image-carries-and-what-it-leaves-out.md) | What each image carries, and what it leaves out | Accepted; amends 10 and 177 |
+| [189](0189-an-inventory-of-components-checked-against-the-licences.md) | An inventory of components, checked against the licences | Accepted |
+| [190](0190-the-charts-shape-and-what-it-leaves-outside.md) | The chart's shape, and what it leaves outside | Accepted |
+| [191](0191-the-migration-is-a-step-of-its-own-in-the-chart.md) | The migration is a step of its own in the chart | Accepted |
+| [192](0192-the-charts-secrets-by-reference-and-its-example-values-local-only.md) | The chart's secrets by reference, and its example values local only | Accepted |
+| [193](0193-the-chart-is-checked-without-a-cluster.md) | The chart is checked without a cluster | Accepted |
+| [194](0194-the-images-are-signed-and-attested-with-the-first-version.md) | The images are signed and attested with the first version | Accepted |

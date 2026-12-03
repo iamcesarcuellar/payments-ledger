@@ -131,5 +131,8 @@ Each boundary lists its threats with the control that exists, the test that cove
 This repository runs on a laptop. Whoever runs it for real must add, at least: TLS on every connection (browser, API,
 database, broker), with certificates they manage; custody of keys and secrets in a service of their own, out of
 environment files, and their rotation, the keys that seal the secrets included; network policies between the
-services; monitoring and alerts on the security events the product records; the signing of the images; backups and
+services, enforced by their cluster (the chart's, [ADR 190](../adr/0190-the-charts-shape-and-what-it-leaves-outside.md),
+have not been enforced by any cluster yet); monitoring and alerts on the security events the product records; the
+signing of the images they run, until the first version publishes signed ones
+([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)); backups and
 their encryption at rest; and a review of this model against their own deployment.

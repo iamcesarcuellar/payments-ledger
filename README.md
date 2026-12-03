@@ -20,6 +20,8 @@ You need Docker with Compose and `make`. `make demo` builds and starts the stack
 - API: <http://127.0.0.1:8700/api/v1> (OpenAPI document at `/api/v1/openapi`) · Simulator: <http://127.0.0.1:8702/api/v1/transfers> · Grafana: <http://127.0.0.1:8703>
 - The events: `make events` shows the consumers and the movements projection; `make projection-rebuild` rebuilds the projection from the start of its topic and `make projection-fingerprint` prints its fingerprint; `make reprocess-failed CONSUMER=webhooks` (or `movements-projection`, or `reconciliation-movements`) applies once what a consumer's failed topic holds; `make drill-on CONSUMER=...` and `make drill-off CONSUMER=...` make a consumer refuse events on purpose, on the local stack only. The catalogue of events is in [docs/events](docs/events/README.md), and how to verify a webhook in [docs/events/webhooks.md](docs/events/webhooks.md). The seals: `make seals` shows what waits for a seal; `make seals-verify` recomputes every chain (`ORGANIZATION=<id>` for one), prints the first seal of each that does not match and what changed, is missing or is extra, and ends with an error if anything does not match. The invariants: `make invariants` evaluates every organization of the database (`ORGANIZATION=<id>` for one), prints the rules that fail or cannot be evaluated now with their numbers, and ends with an error if a rule fails.
 
+A Helm chart for a Kubernetes cluster is in [deploy/chart](deploy/chart) ([docs/operations/chart.md](docs/operations/chart.md)). It is validated without a cluster: drawn with its values, every manifest passes the schemas of Kubernetes 1.37 (`make chart`). It has not been installed in any cluster; a local cluster comes later.
+
 ## Test it
 
 `make test` runs every test of the backend against a test database of its own, created empty for the run and removed at its end, on a network the development stack does not share; the development data is never touched. `make test-unit`, `make test-guarantees`, `make test-properties`, `make test-concurrency`, `make test-edge-cases` and `make test-security` run one set each, and `make test-soak` runs every set with more cases and rounds. Each run ends with its summary: the seed (`SEED=<number>` repeats it), the tests by set, the cases each property generated and the threads, operations and rounds of each concurrency scenario. Property tests explore randomly generated cases and are not exhaustive; concurrency tests show that the defect did not appear in the runs made, not that it is impossible; guarantee tests show that the database refuses every violation that was tried. How they work is in [docs/testing.md](docs/testing.md), and every rule the database keeps is in [docs/guarantees.md](docs/guarantees.md).
@@ -40,19 +42,19 @@ Every other check also runs in containers of the project, the same on a laptop a
 <!-- coverage:start -->
 | Part | Lines | Branches | Threshold (lines / branches) |
 | --- | ---: | ---: | --- |
-| ledger (money core) | 93.5 % | 76.2 % | 90 % / 75 % |
-| payments (money core) | 91.7 % | 74.0 % | 90 % / 70 % |
+| ledger (money core) | 93.6 % | 76.3 % | 90 % / 75 % |
+| payments (money core) | 91.8 % | 74.0 % | 90 % / 70 % |
 | payouts (money core) | 91.7 % | 71.8 % | 90 % / 70 % |
 | pricing (money core) | 99.3 % | 92.1 % | 95 % / 90 % |
 | reconciliation (money core) | 92.6 % | 72.9 % | 90 % / 70 % |
 | accounts | 95.7 % | 88.4 % | none |
-| common | 87.9 % | 71.7 % | none |
-| identity | 96.0 % | 80.7 % | none |
-| ledger-api | 77.7 % | 63.9 % | none |
+| common | 85.3 % | 68.2 % | none |
+| identity | 95.9 % | 80.2 % | none |
+| ledger-api | 77.8 % | 63.9 % | none |
 | ledger-worker | 11.1 % | 10.8 % | none |
 | rail-simulator | 20.4 % | 15.3 % | none |
 | webhooks | 93.1 % | 74.4 % | none |
-| backend, every module | 77.5 % | 62.1 % | none |
+| backend, every module | 77.3 % | 61.9 % | none |
 | panel, its unit tests | 3.7 % | 2.7 % | none |
 <!-- coverage:end -->
 
@@ -72,7 +74,7 @@ The menu has its groups in this order, and each entry shows only to whoever may 
 
 What there is, each control with a test that fails when the control is taken away ([docs/security](docs/security/README.md)): a threat model with what each boundary does not cover; growing waits after failed sign-ins, invitations, long passwords that are not common ones, sessions that end on the server, strict cookies and a CSRF header; requests counted per session, token and address, bounded bodies, and errors that tell nothing of the inside; a content security policy on the panel and the API; webhooks that never point inside a network; the secrets the product reads back kept sealed, under keys that can be rotated; a database role of its own for each service, which owns nothing; containers without privileges on read-only file systems; documents and bank accounts masked in the API's answers, whole only where the work needs them (a merchant's withholding summary, with a permission of its own, the batch file for the bank and a key's QR code); logs searched for every secret, document and account a test run used; a trail of security events for owners and admins; and a CI that stops on a known vulnerability of high or critical severity, a binding licence, a secret in the history or an alert of a passive scan of the stack.
 
-What there is not: a second factor, sign-in through another provider and password recovery ([ADR 185](docs/adr/0185-a-second-factor-other-providers-and-password-recovery-wait.md)), and row-level security in the database ([ADR 184](docs/adr/0184-row-level-security-is-not-in-this-version.md)). TLS, the network's rules, the custody of the keys, the signing of the images and the watch over attacks are not in this repository: whoever runs the product adds them. Nothing here is a certification or a claim of conformance with any standard. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) says.
+What there is not: a second factor, sign-in through another provider and password recovery ([ADR 185](docs/adr/0185-a-second-factor-other-providers-and-password-recovery-wait.md)), and row-level security in the database ([ADR 184](docs/adr/0184-row-level-security-is-not-in-this-version.md)). TLS, the custody of the keys and the watch over attacks are not in this repository: whoever runs the product adds them. The chart's network rules and the signing of the images are written, but no cluster has enforced the first and no image has been signed or published yet. Nothing here is a certification or a claim of conformance with any standard. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) says.
 
 ## Roadmap
 

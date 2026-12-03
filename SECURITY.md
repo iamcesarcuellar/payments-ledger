@@ -18,8 +18,8 @@ the code, its dependencies, the images it builds, its compose file and its CI.
 
 [docs/security](docs/security/README.md) holds the threat model, each control with the test that fails when the control
 is taken away, and what the product keeps about people. The threat model also lists what it does not cover, and what
-whoever runs the product must add: TLS, the network's rules, the custody of the keys, the signing of the images and the
-watch over attacks. The simulated rail's and bank's own consoles have no authentication on purpose: they are tools of
+whoever runs the product must add: TLS, the custody of the keys and the watch over attacks. The chart's network rules
+and the signing of the images are written, but no cluster has enforced the first and no image has been signed yet. The simulated rail's and bank's own consoles have no authentication on purpose: they are tools of
 the local stack, not part of the product.
 
 How a finding of the dependencies, the images or the scan of the stack is handled, and when one breaks the CI, is in
