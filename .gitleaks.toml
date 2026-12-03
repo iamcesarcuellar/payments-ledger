@@ -27,3 +27,7 @@ regexes = ['''^bG9jYWwtb25seS1leGFtcGxlLWtleS1vZi1sZWRnZXI=?$''']
 [[allowlists]]
 description = "A key made up by the tests, Base64 of the text synthetic-key-of-the-tests-32byt (which gitleaks also reads decoded), never used outside them"
 regexes = ['''^c3ludGhldGljLWtleS1vZi10aGUtdGVzdHMtMzJieXQ$''', '''^synthetic-key-of-the-tests-32byt$''']
+
+[[allowlists]]
+description = "The name of a variable of compose.yaml, not a value: the local environment's Terraform names, for each key of the chart's Secret, the variable whose default it reads (ADR 198)"
+regexes = ['''^"LEDGER_DB_PASSWORD"$''']
