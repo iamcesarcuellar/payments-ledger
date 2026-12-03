@@ -14,21 +14,46 @@ export LEDGER_TELEMETRY
 LEDGER_REVISION ?= $(shell git rev-parse HEAD 2>/dev/null)$(shell git diff --quiet HEAD -- 2>/dev/null || echo -dirty)
 export LEDGER_REVISION
 
+# The local cluster's tools (ADR 196): kind, kubectl and Terraform at the versions deploy/cluster/tools.env pins, each
+# under its version in LOCALBIN (bin/ by default, which git ignores). Another project may point LOCALBIN at the same
+# folder and reuse a program of the same version without downloading it again.
+include deploy/cluster/tools.env
+LOCALBIN ?= $(CURDIR)/bin
+export LOCALBIN
+
 .DEFAULT_GOAL := help
 .PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi \
-	test-web test-web-unit test-scan lint chart format coverage audit sbom ci-images-load ci-images-save
+	test-web test-web-unit test-scan lint chart format coverage audit sbom ci-images-load ci-images-save \
+	cluster-tools cluster-up cluster-down test-cluster
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
 # runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
 WORKER_SERVICE ?= worker
+# Where the operations run: the development stack, or with ON=cluster the local cluster, in its own pods through
+# kubectl exec (deploy/cluster/operate.sh, ADR 203): in the worker that runs the consumer at hand, in every replica of
+# it where each keeps its own state (the drills, what a worker says of its consumers), and a rebuild only where its
+# worker runs in one replica.
+ON ?= compose
+OPERATE := sh deploy/cluster/operate.sh
+WORKER_CONSUMER = -
+ifeq ($(ON),cluster)
+WORKER_EXEC = $(OPERATE) worker $(WORKER_CONSUMER)
+WORKERS_EXEC = $(OPERATE) workers $(WORKER_CONSUMER)
+SINGLE_EXEC = $(OPERATE) single $(WORKER_CONSUMER)
+else
+WORKER_EXEC = $(COMPOSE) exec -T $(WORKER_SERVICE)
+WORKERS_EXEC = $(WORKER_EXEC)
+SINGLE_EXEC = $(WORKER_EXEC)
+endif
 # An operation answers when it has finished: evaluating the invariants of a large database takes minutes (an hour at
 # most). It carries the worker's operations token, read inside the worker's container from its own environment (ADR
 # 178) by a small Java class of the image, run by the image's Java runtime: the image has no shell and no wget (ADR 188).
-WORKER_OPERATION := $(COMPOSE) exec -T $(WORKER_SERVICE) java -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:-UsePerfData \
-	-Xmx64m -cp /app/tools com.iamcesarcuellar.ledger.common.container.WorkerOperation
+WORKER_JAVA := java -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:-UsePerfData -Xmx64m -cp /app/tools \
+	com.iamcesarcuellar.ledger.common.container.WorkerOperation
+WORKER_OPERATION = $(WORKER_EXEC) $(WORKER_JAVA)
 WORKER_ENDPOINT := http://127.0.0.1:8080/actuator/events
 SEALS_ENDPOINT := http://127.0.0.1:8080/actuator/seals
 INVARIANTS_ENDPOINT := http://127.0.0.1:8080/actuator/invariants
@@ -48,16 +73,29 @@ down: ## Stop and remove every container of the project (data volumes are kept)
 clean: ## Remove the project's containers, volumes and built images (shared base images stay)
 	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) $(STACK) down --volumes --rmi local --remove-orphans
 
-logs: ## Follow the logs of every running service
+logs: ## Follow the logs of every running service (ON=cluster: of every pod of the local cluster)
+ifeq ($(ON),cluster)
+	@$(OPERATE) logs
+else
 	$(COMPOSE) $(OBSERVABILITY) logs --follow --tail=200
+endif
 
-ps: ## Show the project's containers
+ps: ## Show the project's containers (ON=cluster: the local cluster's pods)
+ifeq ($(ON),cluster)
+	@$(OPERATE) ps
+else
 	$(COMPOSE) $(OBSERVABILITY) ps
+endif
 
-demo: up ## Start the stack and load the synthetic demo data (safe to repeat)
+demo: $(if $(filter cluster,$(ON)),,up) ## Start the stack and load the synthetic demo data, safe to repeat (ON=cluster: into the local cluster, which must be up)
+ifeq ($(ON),cluster)
+	@$(OPERATE) demo
+	@echo "Demo data loaded. Sign in at https://payments-ledger.localhost:8704 as demo@example.com with the password: password"
+else
 	$(COMPOSE) exec -T postgres psql --quiet --username=ledger --dbname=ledger < deploy/local/demo-data.sql
 	$(COMPOSE) $(DEMO) run --rm demo
 	@echo "Demo data loaded. Sign in at http://127.0.0.1:8701 as demo@example.com with the password: password"
+endif
 
 typecheck: ## Type-check the panel, its tests and its configuration, in the panel's tools' container
 	@$(COMPOSE) --profile checks build --quiet web-tools
@@ -72,26 +110,32 @@ obs-down: ## Stop the observability container and switch telemetry export off
 	$(COMPOSE) $(OBSERVABILITY) rm --stop --force observability
 	LEDGER_TELEMETRY=false $(COMPOSE) up --detach --wait
 
-events: ## Show the consumers of events, the movements projection and the drills
-	@$(WORKER_OPERATION) $(WORKER_ENDPOINT); echo
+# Every operation of the events, the seals and the invariants takes ON=cluster too. Each ends its answer with a new line
+# and with the operation's own status: one refused or failed ends make with an error.
+events: ## Show the consumers of events, the movements projection and the drills (in every worker)
+	@$(WORKERS_EXEC) $(WORKER_JAVA) $(WORKER_ENDPOINT); code=$$?; echo; exit $$code
 
-projection-rebuild: ## Rebuild the movements projection from the start of its topic
-	@$(WORKER_OPERATION) --post-data='{}' $(WORKER_ENDPOINT)/rebuild/movements-projection/now; echo
+projection-rebuild: WORKER_CONSUMER = movements-projection
+projection-rebuild: ## Rebuild the movements projection from the start of its topic (ON=cluster: where its worker has one replica)
+	@$(SINGLE_EXEC) $(WORKER_JAVA) --post-data='{}' $(WORKER_ENDPOINT)/rebuild/movements-projection/now; code=$$?; echo; exit $$code
 
+projection-fingerprint: WORKER_CONSUMER = movements-projection
 projection-fingerprint: ## The movements projection's fingerprint (BEFORE=<ISO instant> for entries recorded before it)
-	@$(WORKER_OPERATION) $(WORKER_ENDPOINT)/fingerprint/$(BEFORE); echo
+	@$(WORKER_OPERATION) $(WORKER_ENDPOINT)/fingerprint/$(BEFORE); code=$$?; echo; exit $$code
 
+reprocess-failed: WORKER_CONSUMER = $(CONSUMER)
 reprocess-failed: ## Apply once what a consumer's failed topic holds (CONSUMER=movements-projection, webhooks or reconciliation-movements)
-	@$(WORKER_OPERATION) --post-data='{}' $(WORKER_ENDPOINT)/reprocess/$(CONSUMER)/all; echo
+	@$(WORKER_OPERATION) --post-data='{}' $(WORKER_ENDPOINT)/reprocess/$(CONSUMER)/all; code=$$?; echo; exit $$code
 
+drill-on drill-off: WORKER_CONSUMER = $(CONSUMER)
 drill-on: ## Make a consumer refuse events on purpose, local stack only (CONSUMER=..., ORGANIZATION=<id> to narrow it)
-	@$(WORKER_OPERATION) --post-data='{}' $(WORKER_ENDPOINT)/drill/$(CONSUMER)/$(or $(ORGANIZATION),on); echo
+	@$(WORKERS_EXEC) $(WORKER_JAVA) --post-data='{}' $(WORKER_ENDPOINT)/drill/$(CONSUMER)/$(or $(ORGANIZATION),on); code=$$?; echo; exit $$code
 
 drill-off: ## Switch a consumer's drill off (CONSUMER=...)
-	@$(WORKER_OPERATION) --post-data='{}' $(WORKER_ENDPOINT)/drill/$(CONSUMER)/off; echo
+	@$(WORKERS_EXEC) $(WORKER_JAVA) --post-data='{}' $(WORKER_ENDPOINT)/drill/$(CONSUMER)/off; code=$$?; echo; exit $$code
 
 seals: ## What waits for a seal over the whole ledger
-	@$(WORKER_OPERATION) $(SEALS_ENDPOINT); echo
+	@$(WORKER_OPERATION) $(SEALS_ENDPOINT); code=$$?; echo; exit $$code
 
 seals-verify: ## Recompute every chain of seals (ORGANIZATION=<id> for one) and end with an error if anything does not match
 	@out=$$($(WORKER_OPERATION) $(SEALS_ENDPOINT)/verify/$(or $(ORGANIZATION),all)) || exit 1; echo "$$out"; \
@@ -204,7 +248,7 @@ test-scan: ## Scan the stack under test passively with ZAP, as make test-web doe
 	@LEDGER_WEB_SCAN_ONLY=true sh deploy/test/web.sh
 
 # The static checks (docs/testing.md, ADR 148): every warning is an error, and the CI runs this same target.
-lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and the chart (LINT_ONLY=<check>,... for some)
+lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart and the local environment's Terraform (LINT_ONLY=<check>,... for some)
 	@sh deploy/test/lint.sh
 
 # The chart's checks alone (ADR 193), as make lint runs them: without a cluster, each tool pinned in a container.
@@ -232,6 +276,22 @@ audit: ## Look for known vulnerabilities in the dependencies and the images, bin
 # The inventory of components of each image and of the repository (ADR 189), into target/sbom, which git ignores.
 sbom: ## Write the inventory of components (CycloneDX) of each image and of the repository into target/sbom
 	@sh deploy/test/sbom.sh
+
+# The local cluster (docs/operations/cluster.md, ADR 195 to 203): kind on this machine's Docker, one node on a network
+# of its own, everything it publishes on 127.0.0.1. One stack at a time: the development stack must be down (make down).
+cluster-tools: ## Download kind, kubectl and Terraform into LOCALBIN, each at its pinned version and checked against its published checksum
+	@sh deploy/cluster/tools.sh "$(LOCALBIN)"
+
+cluster-up: cluster-tools ## Bring up the local cluster with Terraform from this machine's images (make up builds them), and wait for every workload
+	@sh deploy/cluster/up.sh
+
+cluster-down: ## Destroy the local cluster with Terraform, its data with it, and check that nothing of it is left
+	@sh deploy/cluster/down.sh
+
+# The deployment rehearsal (docs/testing.md, ADR 203), as the CI runs it: from nothing to nothing, the destruction and
+# the check that nothing is left run last also when a check failed. The development stack must be down.
+test-cluster: cluster-tools ## Rehearse the deployment on a local cluster from nothing: build, create, load, apply, check, kill pieces, destroy
+	@sh deploy/test/cluster.sh
 
 # The CI's cache of the pinned images (ADR 150): IMAGES_CACHE is the folder the CI keeps between runs.
 IMAGES_CACHE ?=

@@ -1,3 +1,6 @@
+# The local cluster's programs and Terraform's providers (make cluster-tools, ADR 196)
+/bin/
+
 # Build output
 target/
 dist/

@@ -20,6 +20,7 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-soak` | every set at the soak size: more generated cases, threads and rounds, and a longer limit before a test counts as hung |
 | `make guarantees-doc` | writes [guarantees.md](guarantees.md) from the inventory of the test database |
 | `make test-stack` | the full stack under test, with real Kafka: its paths, its chaos, and then it is removed |
+| `make test-cluster` | the deployment rehearsal on a local cluster, from nothing to nothing: the images built, the cluster created, the images loaded, Terraform applied, every check, pieces killed, everything destroyed and nothing left |
 | `make test-contracts` | the OpenAPI document and the events' schemas against main's |
 | `make openapi` | writes [api/openapi.json](api/openapi.json) from what the API serves |
 | `make test-iso20022` | the rail's messages and the bank's files against the official ISO 20022 schemas, which a person downloads |
@@ -27,15 +28,15 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-web-unit` | the panel's unit tests and their coverage, with no stack |
 | `make test-scan` | the passive scan of the stack under test alone, then the check of its logs |
 | `make typecheck` | the panel's types: its code, its tests and its configuration |
-| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and the chart |
+| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart and the local environment's Terraform |
 | `make chart` | the chart's checks alone, without a cluster: its shape, its values against its schema, every manifest it draws against Kubernetes' schemas, its own tests and a review of good practices of security |
 | `make format` | writes the format of the Java sources and of the panel |
 | `make coverage` | every set of `make test` and the panel's unit tests, with their coverage; writes the README's table and fails below the money core's thresholds |
 | `make audit` | known vulnerabilities of the dependencies and of the images, binding licences, packages an image carries without their line in NOTICE, and secrets in the history and the files |
 | `make sbom` | writes the inventory of components of each image and of the repository (CycloneDX) into `target/sbom` |
 
-`make test-stack`, `make test-web`, `make test-scan` and `make openapi` need the development stack down (`make down`):
-one stack at a time.
+`make test-stack`, `make test-cluster`, `make test-web`, `make test-scan` and `make openapi` need the development stack
+down (`make down`): one stack at a time.
 
 `SEED=<number>` repeats a run's random choices; `TEST_ONLY=<class>` runs one test class. Every run ends with its
 summary, written by the tests themselves: the size and the seed; how many tests ran and how they ended, by set; how many
@@ -48,6 +49,8 @@ during the run; any deadlock fails the run.
 - Property tests explore randomly generated cases and are not exhaustive.
 - Concurrency tests show that the defect did not appear in the runs made, not that it is impossible.
 - Guarantee tests show that the database refuses every violation that was tried.
+- The deployment rehearsal shows that the chart installs and runs on one local cluster of one node, with one
+  PostgreSQL and one Kafka of the environment's own: not that it runs anywhere else, nor under load.
 
 Edge-case tests show the one case each was written for.
 
@@ -119,6 +122,62 @@ and none restarts. Its phases, in order:
 The summary names the run's seed; `SEED=<number>` repeats the chaos's timings, and `STACK_ONLY=<phase>` runs one phase
 to look into it. The stack is removed at the end, also when a phase fails; every service's log and state, and the
 memory each container used during the chaos, stay in `backend/tests/target/stack`.
+
+## The deployment rehearsal
+
+`make test-cluster` (ADR 203) deploys the product on a local Kubernetes cluster from nothing and takes it away again,
+as the CI does on every change ([cluster](operations/cluster.md)). It builds the images as `make up` does, brings the
+environment up with `make cluster-up`'s own command (the cluster, the images loaded into its node, Terraform applied,
+every workload waited for by its probes), and then checks, each check running even when one before it failed:
+
+1. `order`: both migration jobs ended before the first pod of a service was created.
+2. `workloads`: every workload ready by its probes, and none restarted: the probes leave each service the time it
+   needs to start, and the worker needs nothing from the API at its start (they start together here, once the
+   migrations ended); every container with its limits, no root, no capability, no escalation, a read-only root,
+   seccomp and no account token, every service with its probes; every pod of the node limited to 512 processes, as
+   compose limits each container; the namespace admits only restricted pods, and refuses a privileged one.
+3. `roles`: each service connects to the database as its own role, and none as another.
+4. `replicas`: the movements projection's two replicas are members of one consumer group, and Kafka splits the
+   partitions of its topics between them, none idle, as Kafka's own tool describes the group.
+5. `demo`: `make demo ON=cluster` twice, through the entrance; the second load changes nothing.
+6. `invariants`: `make invariants ON=cluster`, every invariant of every organization holding, none left unevaluated.
+7. `guide`: the [API guide](api/README.md)'s examples, as written, against the entrance over HTTPS.
+8. `https`: as a browser on the machine, through the entrance: strict transport on the panel and the API, both cookies
+   Secure under the `__Host-` prefix, no plain HTTP, the panel's own forwarding of the simulator's API and of the
+   API's paths (its resolver, and each Service by its full name; the latter through a port kubectl forwards, as the
+   entrance sends those paths to the API itself), and the sign-in recorded from the machine's address, a forged
+   `X-Forwarded-For` not travelling (the proxy the API trusts).
+9. `secrets`: no object of the namespace that is not a Secret (manifests, ConfigMaps, the containers' environments),
+   nor the release Helm keeps, carries the value of a secret.
+10. `policies`: the network policies are enforced. A pod that is none of the product's reaches the entrance, but
+    neither PostgreSQL, Kafka nor the API; one with the worker's labels reaches PostgreSQL, Kafka and the simulator,
+    but neither the API nor a private address on the webhooks' ports.
+11. `guard`: the same chart and images, with the example secrets under a Secret of another name and an environment
+    that is not local, never get ready, and each says why (ADR 160).
+12. `budgets`: the disruption budgets hold. Of the API's two pods, one is evicted, as a node's drain evicts it, and
+    the other's eviction is refused while the first one is away.
+13. `kills`: one pod of each workload killed at once; each comes back by itself, the guide runs again through them,
+    and every invariant holds, the movements projection matching the ledger: the worker's replicas applied no event
+    twice.
+14. `logs`: the logs of every workload, saved into the reports, carry none of the values the run used (ADR 179).
+
+Last, also when a check failed or the run was interrupted, `down` destroys everything with `make cluster-down`'s
+command and checks that nothing of the cluster is left: no container, network, volume or context, Docker's networks
+and volumes as they were, nothing written into the machine's home. The summary is in
+`backend/tests/target/cluster-summary.txt`; each check's report and every workload's log, in
+`backend/tests/target/cluster`. `sh deploy/test/cluster.sh check <check>...` runs some checks against a cluster that
+is up, without bringing it up or down.
+
+Each of these pieces, taken away alone, makes the rehearsal fail, and says where:
+
+| Taken away | Caught by |
+| --- | --- |
+| The migrations as hooks before the services | `up`: the simulator's migration fails, the ledger's roles not prepared yet, and the job is named with its last lines; `order`, on a cluster up that way |
+| A secret's reference (the API's database password written into its manifest instead) | `secrets`: the value found in the Deployment, its ReplicaSet, its pods and Helm's release |
+| A readiness probe | `workloads`: the containers without one, named |
+| The network rule that lets the API reach the database | `up`: the API does not stay up, its connection to the database timed out |
+| An image's load into the node | `up`: the pod that cannot start, named with its image, within seconds |
+| The cluster's network's removal | `down`: the network the cluster left, named |
 
 ## The contracts
 
@@ -202,12 +261,16 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
 - `chart` (`make chart` runs it alone, ADR 193): the chart in `deploy/chart`, without a cluster, drawn with three sets
   of values (the least a deployment must give, every feature on, and the local cluster's example). `lint`: `helm lint
   --strict`; `schema`: each set drawn, which checks it against `values.schema.json`; `kubernetes`: every manifest drawn
-  against the schemas of Kubernetes 1.37.3 (kubeconform, strict); `templates`: the chart's own tests of its templates
+  against the schemas of Kubernetes 1.37.0, the version the local cluster runs (kubeconform, strict); `templates`: the chart's own tests of its templates
   (helm-unittest, `deploy/chart/tests`), with its default values, with everything on and with invalid values, each
   refused with the message that names it; `security`: Trivy's review of good practices over every manifest drawn.
   Helm and helm-unittest run from an image of the project built from the archives their projects publish, each
   checked against its checksum (`deploy/chart-tools`); the schemas are read from one commit of their public repository
   and kept under `target/chart`. `sh deploy/test/chart.sh <folder>` checks a copy of the chart instead.
+- `terraform` (ADR 197): the local environment's Terraform in `deploy/terraform`, without a cluster. `format`:
+  `terraform fmt -check`; `validate`: the environment and its modules with the providers its lock file pins; `security`:
+  Trivy's review of misconfigurations; `opentofu`: OpenTofu's own validation of a copy, without the lock file, from an
+  image of the project built from OpenTofu's published one (`deploy/opentofu`).
 
 A warning is fixed in the code. A suppression carries its reason beside it, and ADR 148 lists every one.
 
@@ -258,10 +321,12 @@ vulnerable without any change here.
 
 `.github/workflows/ci.yml` (ADR 150) runs on every push to any branch, on every pull request and by hand, and each of
 its jobs runs one make target, as above: `make lint`, `make coverage`, `make test-stack`, `make test-contracts` (against
-main), `make test-web` and `make audit`. The jobs run side by side, each within its own time limit, with read access to
-the repository only and no secret. Between runs, the CI keeps Maven's repository and the images `compose.yaml` pins
-(`make ci-images-save` writes them to a folder, one file each, and `make ci-images-load` loads them back). When a job fails, it keeps its reports for five days as artifacts of the run: the
-tests' reports, the stack's logs, the contracts' reports and the browser's traces. GitHub's code analysis of the Java
+main), `make test-web`, `make audit` and `make test-cluster`. The jobs run side by side, each within its own time limit,
+with read access to the repository only and no secret. Between runs, the CI keeps Maven's repository and the images
+`compose.yaml` pins (`make ci-images-save` writes them to a folder, one file each, and `make ci-images-load` loads them
+back). When a job fails, it keeps its reports for five days as artifacts of the run: the tests' reports, the stack's
+logs, the contracts' reports and the browser's traces. The deployment rehearsal keeps the workloads' logs and its
+reports with every run, passed or failed. GitHub's code analysis of the Java
 and the TypeScript runs in a workflow of its own (`codeql.yml`), and the check against the official ISO 20022 schemas in
 another (`iso20022.yml`), by hand only; main does not require that one. The audit's job keeps the inventories of
 components it wrote for thirty days. The release of a version's images (`release.yml`, ADR 194) runs by hand only, on

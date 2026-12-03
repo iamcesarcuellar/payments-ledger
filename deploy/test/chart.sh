@@ -6,8 +6,9 @@
 #     case into the build folder: the values by default with only what the chart requires (tests/values/required.yaml),
 #     everything on (tests/values/everything.yaml), and the example of a local cluster (values-local.yaml, with
 #     environment=local);
-#   - kubernetes: every manifest drawn, against the schemas of Kubernetes 1.37.3, strict (kubeconform: a field the
-#     schema does not know is an error), read from one commit of their published repository;
+#   - kubernetes: every manifest drawn, against the schemas of Kubernetes 1.37.0, the version the local cluster runs
+#     (ADR 195), strict (kubeconform: a field the schema does not know is an error), read from one commit of their
+#     published repository;
 #   - templates: the chart's own tests of its templates (helm-unittest, tests/*_test.yaml): with the values by default,
 #     with everything on, and with invalid values, which it must refuse, naming them;
 #   - security: a review of good practices over every manifest drawn (Trivy's checks of Kubernetes), every finding fixed
@@ -19,7 +20,7 @@ cd "$(dirname "$0")/../.."
 LEDGER_TEST_USER=${LEDGER_TEST_USER:-$(id -u):$(id -g)}
 export LEDGER_TEST_USER
 chart=${1:-deploy/chart}
-kubernetes=1.37.3
+kubernetes=1.37.0
 schemas=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1
 cases="required everything local"
 failed=""

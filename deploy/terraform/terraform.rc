@@ -1,0 +1,3 @@
+# Terraform's own settings when the repository runs it (TF_CLI_CONFIG_FILE, deploy/cluster/env.sh, ADR 196): this file
+# instead of any of the machine's, and no check for a newer version or for security bulletins.
+disable_checkpoint = true

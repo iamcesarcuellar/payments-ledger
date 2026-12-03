@@ -1,0 +1,31 @@
+# The local cluster (ADR 195): kind, one node, the Kubernetes version the chart is validated against, the node's image
+# pinned by its digest (the one kind v0.33.0 publishes for it). Its node is a container of this machine's Docker, on a
+# network of its own (payments-ledger-cluster, deploy/cluster/cluster.sh), and everything it publishes listens on
+# 127.0.0.1 only: the Kubernetes API, on a port Docker chooses, and the entrance of the panel and the API (HTTPS, ADR 201).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: payments-ledger
+networking:
+  apiServerAddress: "127.0.0.1"
+  apiServerPort: 0
+  # The pods' and the Services' networks, which the local environment's values name (the proxies the panel and the API
+  # trust, ADR 161, 201).
+  podSubnet: 10.244.0.0/16
+  serviceSubnet: 10.96.0.0/16
+  # kind's own network plugin, which enforces NetworkPolicy (ADR 202).
+  disableDefaultCNI: false
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    extraPortMappings:
+      # The entrance's Service (a NodePort), on https://payments-ledger.localhost:8704.
+      - containerPort: 30704
+        hostPort: 8704
+        listenAddress: "127.0.0.1"
+        protocol: TCP
+    kubeadmConfigPatches:
+      # compose caps each container's processes (pids_limit: 512, ADR 177); a pod has no such field, the kubelet caps
+      # each pod's.
+      - |
+        kind: KubeletConfiguration
+        podPidsLimit: 512
