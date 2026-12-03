@@ -286,6 +286,19 @@ gitleaks (zricethezav/gitleaks)
     MIT License: https://opensource.org/license/mit
 ZAP (zaproxy/zap-bare), and the add-ons its image carries, which keep their own licenses
     Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+kubeconform (ghcr.io/yannh/kubeconform)
+    Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+The JSON schemas of Kubernetes' objects that kubeconform reads (yannh/kubernetes-json-schema), downloaded when it runs
+    Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+The chart's checks build an image of the project's own with two tools, from the archives their projects publish
+(deploy/chart-tools). It is not part of any image the product runs, and the tools keep their own licenses, whose texts
+the image carries.
+
+Helm
+    Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+helm-unittest
+    MIT License: https://opensource.org/license/mit
 curl (curlimages/curl)
     curl License: https://curl.se/docs/copyright.html
 The browser of the panel's tests (mcr.microsoft.com/playwright)

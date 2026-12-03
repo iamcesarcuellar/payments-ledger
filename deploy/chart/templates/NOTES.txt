@@ -1,0 +1,16 @@
+{{- $fullname := include "payments-ledger.fullname" . -}}
+payments-ledger {{ .Chart.AppVersion }}, release {{ .Release.Name }}, environment {{ .Values.environment }}.
+
+The migration jobs ran before the services: kubectl logs job/{{ $fullname }}-migrate{{ if .Values.simulator.enabled }} and job/{{ $fullname }}-simulator-migrate{{ end }}.
+The panel's Service is {{ $fullname }}-web, port 8080; the API's is {{ $fullname }}-api, port 8080.
+For a look from this machine: kubectl port-forward service/{{ $fullname }}-web 8701:8080
+{{- if .Values.simulator.enabled }}
+
+The simulator is for demonstration only: it simulates a rail and a bank with synthetic data, and connects to no real
+rail, bank or institution.
+{{- end }}
+{{- if eq .Values.environment "local" }}
+
+Environment local: the services accept the repository's example secrets and the demo's sample accounts. Use it on a
+local cluster only.
+{{- end }}

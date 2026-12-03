@@ -1,0 +1,30 @@
+# The chart's values by default, with only what it requires and cannot guess: the environment, where the database and
+# Kafka are, the sealing key in use, the rail and the bank, and the Secrets that hold each secret.
+environment: production
+
+database:
+  url: jdbc:postgresql://ledger-database.data.svc:5432/ledger
+  adminUser: ledger
+
+kafka:
+  bootstrapServers: ledger-kafka.data.svc:9092
+
+sealing:
+  ledgerActiveKey: "2026-12"
+
+secrets:
+  databaseAdminPassword:
+    name: ledger-database-admin
+  apiDatabasePassword:
+    name: ledger-database-api
+  workerDatabasePassword:
+    name: ledger-database-worker
+  ledgerSealingKeys:
+    name: ledger-sealing-keys
+  workerOperationsToken:
+    name: ledger-worker-operations
+
+rail:
+  url: http://rail-simulator.demo.svc:8080
+bank:
+  url: http://rail-simulator.demo.svc:8080

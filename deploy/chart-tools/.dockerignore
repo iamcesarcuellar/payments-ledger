@@ -1,0 +1,2 @@
+# Allow-list: the image takes nothing from its build context; its archives are downloaded and checked by the Dockerfile.
+*

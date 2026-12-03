@@ -1,0 +1,116 @@
+suite: the migration of the database is a step of its own, before the services
+templates:
+  - templates/migrations.yaml
+values:
+  - values/everything.yaml
+release:
+  name: payments-ledger
+  namespace: payments-ledger
+capabilities:
+  majorVersion: 1
+  minorVersion: 37
+tests:
+  - it: runs the ledger's job before the services of every install and upgrade
+    documentSelector:
+      path: metadata.name
+      value: payments-ledger-migrate
+    asserts:
+      - isKind:
+          of: Job
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: pre-install,pre-upgrade
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "0"
+      - equal:
+          path: spec.template.spec.containers[0].command[6]
+          value: com.iamcesarcuellar.ledger.api.migrations.LedgerMigrations
+      - matchRegex:
+          path: spec.template.spec.containers[0].image
+          pattern: "/payments-ledger-api:"
+
+  - it: runs the simulator's job after the ledger's, which creates the roles
+    documentSelector:
+      path: metadata.name
+      value: payments-ledger-simulator-migrate
+    asserts:
+      - isKind:
+          of: Job
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: pre-install,pre-upgrade
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "10"
+      - equal:
+          path: spec.template.spec.containers[0].command[6]
+          value: com.iamcesarcuellar.ledger.simulator.migrations.RailMigrations
+      - matchRegex:
+          path: spec.template.spec.containers[0].image
+          pattern: "/payments-ledger-simulator:"
+
+  - it: creates the jobs' account and network policy before the jobs, so that they exist on a first install
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "-10"
+        documentSelector:
+          path: kind
+          value: ServiceAccount
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "-10"
+        documentSelector:
+          path: kind
+          value: NetworkPolicy
+
+  - it: never restarts a failed job's container, and gives each job a deadline
+    documentSelector:
+      path: kind
+      value: Job
+      matchMany: true
+    asserts:
+      - equal:
+          path: spec.template.spec.restartPolicy
+          value: Never
+      - equal:
+          path: spec.backoffLimit
+          value: 1
+      - equal:
+          path: spec.activeDeadlineSeconds
+          value: 3600
+
+  - it: keeps the last run of a job for its logs, until the next replaces it
+    documentSelector:
+      path: kind
+      value: Job
+      matchMany: true
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook-delete-policy"]
+          value: before-hook-creation
+
+  - it: runs the jobs as compose runs them, read-only and without privileges
+    documentSelector:
+      path: kind
+      value: Job
+      matchMany: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop
+          value: [ALL]
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 10001
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - exists:
+          path: spec.template.spec.containers[0].resources.limits.memory

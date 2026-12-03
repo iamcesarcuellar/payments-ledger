@@ -7,8 +7,12 @@
 #   - the Dockerfiles (hadolint, and their bases pinned by digest as compose.yaml names them), the compose file (docker
 #     compose config), the CI's workflows (actionlint), the links of
 #     every document (lychee, the repository's own links and anchors, without the network) and the OpenAPI document
-#     (Spectral, its rules for OpenAPI).
-# LINT_ONLY=<check>,<check> runs some of them (java, format, panel, dockerfiles, compose, workflows, links, openapi).
+#     (Spectral, its rules for OpenAPI);
+#   - the chart (deploy/test/chart.sh, ADR 193): its shape, its values against its schema, every manifest it draws
+#     against the schemas of the Kubernetes version it is validated for, its own tests of its templates, and a review of
+#     good practices of security, without a cluster.
+# LINT_ONLY=<check>,<check> runs some of them (java, format, panel, dockerfiles, compose, workflows, links, openapi,
+# chart).
 set -u
 cd "$(dirname "$0")/../.."
 
@@ -57,7 +61,7 @@ panel() {
 # pinned by its digest, and named as it is in compose.yaml's x-base-images, which the containers and the CI's cache use.
 dockerfiles() {
   docker compose --profile checks run --rm check-hadolint hadolint --failure-threshold style \
-    backend/Dockerfile web/Dockerfile web/Dockerfile.tools || return 1
+    backend/Dockerfile web/Dockerfile web/Dockerfile.tools deploy/chart-tools/Dockerfile || return 1
   pinned=$(awk '/^x-base-images:/ { inside = 1; next }
     inside && /^[^ #]/ { exit }
     inside && $2 ~ /^&[a-z-]+-image$/ { print $3 }' compose.yaml)
@@ -93,6 +97,11 @@ openapi() {
     docs/api/openapi.json
 }
 
+# The chart's tools are built from the project's Dockerfile, then the chart is checked.
+chart() {
+  docker compose --profile checks build --quiet check-helm && sh deploy/test/chart.sh
+}
+
 check java java
 check format java_format
 check panel panel
@@ -101,6 +110,7 @@ check compose compose
 check workflows workflows
 check links links
 check openapi openapi
+check chart chart
 
 if [ -n "$failed" ]; then
   echo "make lint: findings in:$failed" >&2

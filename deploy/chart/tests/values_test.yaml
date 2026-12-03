@@ -1,0 +1,162 @@
+suite: the values the chart refuses, each named in its message
+templates:
+  - templates/api.yaml
+values:
+  - values/required.yaml
+release:
+  name: payments-ledger
+  namespace: payments-ledger
+capabilities:
+  majorVersion: 1
+  minorVersion: 37
+tests:
+  - it: draws with the values it requires and nothing else
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: refuses a value misspelled
+    set:
+      api.replica: 3
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/api': additional properties 'replica' not allowed"
+
+  - it: refuses a value at the top that it does not know
+    set:
+      simulatorEnabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'simulatorEnabled' not allowed"
+
+  - it: refuses a value of the wrong type
+    set:
+      api.replicas: two
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/api/replicas': got string, want integer"
+
+  - it: has no environment by default, and says so
+    set:
+      environment: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/environment': minLength: got 0, want 1"
+
+  - it: refuses the tests' environment
+    set:
+      environment: test
+    asserts:
+      - failedTemplate:
+          errorPattern: "environment: test is the tests' own environment"
+
+  - it: refuses a missing database
+    set:
+      database.url: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/database/url'"
+
+  - it: refuses a missing Kafka
+    set:
+      kafka.bootstrapServers: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/kafka/bootstrapServers'"
+
+  - it: refuses a secret named by no Secret
+    set:
+      secrets.apiDatabasePassword.name: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/secrets/apiDatabasePassword/name': minLength: got 0, want 1"
+
+  - it: refuses a secret it does not know
+    set:
+      secrets.databasePassword.name: ledger-database
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/secrets': additional properties 'databasePassword' not allowed"
+
+  - it: refuses a secret's value given as a setting
+    set:
+      api.environment.SPRING_DATASOURCE_PASSWORD: a-password
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/api/environment/SPRING_DATASOURCE_PASSWORD'"
+
+  - it: refuses a setting the chart sets itself from a value
+    set:
+      api.environment.LEDGER_TRUSTED_PROXIES: ".*"
+    asserts:
+      - failedTemplate:
+          errorPattern: "api.environment.LEDGER_TRUSTED_PROXIES is a setting the chart sets itself"
+
+  - it: refuses a resource without its limit
+    set:
+      api.resources.limits: null
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/api/resources'"
+
+  - it: refuses an image digest that is not one
+    set:
+      images.api.digest: latest
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/images/api/digest'"
+
+  - it: refuses the rail and the bank missing when the simulator is not deployed
+    set:
+      rail.url: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/rail/url': minLength: got 0, want 1"
+
+  - it: refuses the simulator's Secrets missing when it is deployed
+    set:
+      simulator.enabled: true
+      sealing.railActiveKey: local-2
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/secrets/(simulatorDatabasePassword|railSealingKeys)/name': minLength: got 0, want 1"
+
+  - it: refuses telemetry on without its collector
+    set:
+      telemetry.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/telemetry/otlpEndpoint': minLength: got 0, want 1"
+
+  - it: refuses a consumer that runs in no worker
+    set:
+      worker.consumers: [movements-projection]
+      worker.groups:
+        webhooks:
+          consumers: [webhooks]
+    asserts:
+      - failedTemplate:
+          errorPattern: "the consumer reconciliation-movements runs in no worker"
+
+  - it: refuses a consumer it does not know
+    set:
+      worker.consumers: [movements]
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/worker/consumers/0'"
+
+  - it: refuses the example values outside a local environment, saying why
+    values:
+      - ../values-local.yaml
+    set:
+      environment: production
+    asserts:
+      - failedTemplate:
+          errorPattern: "these are the example values of a local cluster: .*secrets.databaseAdminPassword.name.* which the chart takes only with environment local"
+
+  - it: takes the example values with the local environment
+    values:
+      - ../values-local.yaml
+    set:
+      environment: local
+    asserts:
+      - notFailedTemplate: {}

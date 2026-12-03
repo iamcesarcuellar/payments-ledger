@@ -1,0 +1,125 @@
+# Every part of the chart on: the simulator, telemetry, the worker's consumers split into groups, the images under a
+# registry and pinned by digest, the peers of every network rule, and settings by their names.
+environment: staging
+
+images:
+  registry: ghcr.io/iamcesarcuellar
+  tag: 0.1.0
+  pullPolicy: Always
+  pullSecrets: [ledger-registry]
+  api:
+    repository: payments-ledger-api
+    digest: sha256:1111111111111111111111111111111111111111111111111111111111111111
+  worker:
+    repository: payments-ledger-worker
+    digest: sha256:2222222222222222222222222222222222222222222222222222222222222222
+  simulator:
+    repository: payments-ledger-simulator
+    digest: sha256:3333333333333333333333333333333333333333333333333333333333333333
+  web:
+    repository: payments-ledger-web
+    digest: sha256:4444444444444444444444444444444444444444444444444444444444444444
+
+database:
+  url: jdbc:postgresql://ledger-database.data.svc:5432/ledger?sslmode=verify-full
+  adminUser: ledger_admin
+
+kafka:
+  bootstrapServers: kafka-0.kafka.data.svc:9092,kafka-1.kafka.data.svc:9092,kafka-2.kafka.data.svc:9092
+  replicationFactor: 3
+  minInsyncReplicas: 2
+
+sealing:
+  ledgerActiveKey: "2026-12"
+  railActiveKey: "2026-11"
+
+secrets:
+  databaseAdminPassword:
+    name: ledger-database-admin
+    key: password
+  apiDatabasePassword:
+    name: ledger-database-api
+    key: password
+  workerDatabasePassword:
+    name: ledger-database-worker
+    key: password
+  simulatorDatabasePassword:
+    name: ledger-database-simulator
+    key: password
+  ledgerSealingKeys:
+    name: ledger-sealing-keys
+    key: keys
+  railSealingKeys:
+    name: rail-sealing-keys
+    key: keys
+  workerOperationsToken:
+    name: ledger-worker-operations
+    key: token
+  railSigningSecret:
+    name: ledger-rail-signing
+    key: secret
+
+telemetry:
+  enabled: true
+  otlpEndpoint: http://collector.observability.svc:4318
+
+migrations:
+  backoffLimit: 1
+  activeDeadlineSeconds: 3600
+
+api:
+  replicas: 3
+  trustedProxies: '10\.244\.\d{1,3}\.\d{1,3}'
+  environment:
+    LEDGER_EVENTS_RELAY_HOLDLIMIT: PT30S
+
+worker:
+  replicas: 2
+  consumers: [movements-projection]
+  groups:
+    webhooks:
+      replicas: 2
+      consumers: [webhooks]
+    reconciliation:
+      consumers: [reconciliation-movements]
+  environment:
+    LEDGER_EVENTS_CONSUMERS_RETRYDELAYS: PT5S,PT20S,PT1M
+
+web:
+  replicas: 3
+
+simulator:
+  enabled: true
+  environment:
+    RAIL_TRANSFERTIMEOUT: PT15S
+
+networkPolicy:
+  database:
+    to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: data
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: postgresql
+    ports: [5432]
+  kafka:
+    to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: data
+    ports: [9092]
+  telemetry:
+    to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: observability
+    ports: [4318]
+  webFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress
+  apiFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress

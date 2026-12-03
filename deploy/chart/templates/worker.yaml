@@ -1,0 +1,123 @@
+{{- include "payments-ledger.validate" . -}}
+{{- $root := . -}}
+{{- $fullname := include "payments-ledger.fullname" . -}}
+{{- $values := .Values -}}
+{{- $groups := list (dict "name" "" "replicas" $values.worker.replicas "consumers" $values.worker.consumers) -}}
+{{- range $name := keys $values.worker.groups | sortAlpha -}}
+{{- $group := index $values.worker.groups $name -}}
+{{- $groups = append $groups (dict "name" $name "replicas" ($group.replicas | default 1) "consumers" $group.consumers) -}}
+{{- end -}}
+{{- range $group := $groups }}
+{{- $name := ternary (printf "%s-worker" $fullname) (printf "%s-worker-%s" $fullname $group.name) (eq $group.name "") -}}
+{{- $component := dict "root" $root "component" "worker" -}}
+{{- $selector := printf "%s\npayments-ledger/worker-group: %s" (include "payments-ledger.selectorLabels" $component) (default "worker" $group.name) }}
+---
+# The worker (compose's worker){{ if $group.name }}, its group {{ $group.name }}{{ end }}: the consumers of events
+# {{ if $group.consumers }}{{ join ", " $group.consumers }}{{ else }}(all of them){{ end }}, and the jobs (reconciliation, sealing, expiries, payout batches),
+# which several instances share (ADR 22, 74, 76). It publishes no port: its operations are asked from inside its
+# container (ADR 83, 178).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $name }}
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+    payments-ledger/worker-group: {{ default "worker" $group.name }}
+spec:
+  replicas: {{ $group.replicas }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- $selector | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "payments-ledger.labels" $component | nindent 8 }}
+        payments-ledger/worker-group: {{ default "worker" $group.name }}
+    spec:
+      serviceAccountName: {{ $fullname }}-worker
+      automountServiceAccountToken: false
+      {{- with $values.images.pullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        {{- include "payments-ledger.podSecurityContext" (dict "user" 10001) | nindent 8 }}
+      terminationGracePeriodSeconds: 50
+      topologySpreadConstraints:
+        {{- include "payments-ledger.spread" $selector | nindent 8 }}
+      containers:
+        - name: worker
+          image: {{ include "payments-ledger.image" (dict "root" $root "image" $values.images.worker) | quote }}
+          imagePullPolicy: {{ $values.images.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            {{- include "payments-ledger.javaEnvironment" $root | nindent 12 }}
+            - name: SPRING_DATASOURCE_URL
+              value: {{ $values.database.url | quote }}
+            - name: SPRING_DATASOURCE_USERNAME
+              value: ledger_worker
+            {{- include "payments-ledger.secretEnv" (dict "name" "SPRING_DATASOURCE_PASSWORD" "secret" $values.secrets.workerDatabasePassword) | nindent 12 }}
+            {{- include "payments-ledger.secretEnv" (dict "name" "LEDGER_SECRETS_KEYS" "secret" $values.secrets.ledgerSealingKeys) | nindent 12 }}
+            - name: LEDGER_SECRETS_ACTIVEKEY
+              value: {{ $values.sealing.ledgerActiveKey | quote }}
+            {{- include "payments-ledger.secretEnv" (dict "name" "LEDGER_WORKER_OPERATIONSTOKEN" "secret" $values.secrets.workerOperationsToken) | nindent 12 }}
+            - name: LEDGER_PAYMENTS_RAIL_URL
+              value: {{ include "payments-ledger.railUrl" $root | quote }}
+            - name: LEDGER_PAYMENTS_RAIL_INBOUNDURL
+              value: {{ include "payments-ledger.railInboundUrl" $root | quote }}
+            - name: LEDGER_PAYOUTS_BANK_URL
+              value: {{ include "payments-ledger.bankUrl" $root | quote }}
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: {{ $values.kafka.bootstrapServers | quote }}
+            - name: LEDGER_EVENTS_CONSUMERS_REPLICATIONFACTOR
+              value: {{ $values.kafka.replicationFactor | quote }}
+            {{- with $group.consumers }}
+            - name: LEDGER_EVENTS_CONSUMERS_NAMES
+              value: {{ join "," . | quote }}
+            {{- end }}
+            {{- with $values.worker.environment }}
+            {{- include "payments-ledger.extraEnvironment" . | trim | nindent 12 }}
+            {{- end }}
+          resources:
+            {{- toYaml $values.worker.resources | nindent 12 }}
+          {{- include "payments-ledger.javaProbes" $root | nindent 10 }}
+          lifecycle:
+            {{- include "payments-ledger.javaLifecycle" $root | nindent 12 }}
+          securityContext:
+            {{- include "payments-ledger.securityContext" $root | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+---
+# At most one instance of the group away at a time, when the cluster drains a node (configuration no cluster has tried
+# yet).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $name }}
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- $selector | nindent 6 }}
+{{- end }}

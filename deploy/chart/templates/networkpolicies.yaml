@@ -1,0 +1,203 @@
+{{- if .Values.networkPolicy.enabled -}}
+{{- include "payments-ledger.validate" . -}}
+{{- $fullname := include "payments-ledger.fullname" . -}}
+{{- $values := .Values -}}
+{{- $network := $values.networkPolicy -}}
+{{- $component := dict "root" . "component" "network" -}}
+{{- $api := include "payments-ledger.selectorLabels" (dict "root" . "component" "api") -}}
+{{- $worker := include "payments-ledger.selectorLabels" (dict "root" . "component" "worker") -}}
+{{- $web := include "payments-ledger.selectorLabels" (dict "root" . "component" "web") -}}
+{{- $simulator := include "payments-ledger.selectorLabels" (dict "root" . "component" "simulator") -}}
+# Who may talk to whom (ADR 190). Every pod of the release refuses all traffic, in and out, but what the policies below
+# open: by default nobody talks to anybody.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-default-deny
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Chart.Name }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# The API: reached by the panel's web server{{ if $values.simulator.enabled }}, by the simulator (the rail's messages){{ end }} and by the peers of
+# networkPolicy.apiFrom; it reaches the DNS service, the database, Kafka, the rail and the bank, and the telemetry
+# collector when there is one.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-api
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- $api | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- $web | nindent 14 }}
+        {{- if $values.simulator.enabled }}
+        - podSelector:
+            matchLabels:
+              {{- $simulator | nindent 14 }}
+        {{- end }}
+        {{- with $network.apiFrom }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      ports:
+        - port: 8080
+          protocol: TCP
+  egress:
+    {{- include "payments-ledger.dnsEgress" $network.dns | nindent 4 }}
+    {{- include "payments-ledger.egress" $network.database | nindent 4 }}
+    {{- include "payments-ledger.egress" $network.kafka | nindent 4 }}
+    {{- include "payments-ledger.railEgress" (dict "root" . "selector" $simulator) | nindent 4 }}
+    {{- if $values.telemetry.enabled }}
+    {{- include "payments-ledger.egress" $network.telemetry | nindent 4 }}
+    {{- end }}
+---
+# The worker, every group of it: reached by no one; it reaches the DNS service, the database, Kafka, the rail and the
+# bank, the telemetry collector when there is one, and public addresses only for the webhooks it delivers (ADR 170).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-worker
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- $worker | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    {{- include "payments-ledger.dnsEgress" $network.dns | nindent 4 }}
+    {{- include "payments-ledger.egress" $network.database | nindent 4 }}
+    {{- include "payments-ledger.egress" $network.kafka | nindent 4 }}
+    {{- include "payments-ledger.railEgress" (dict "root" . "selector" $simulator) | nindent 4 }}
+    {{- if $values.telemetry.enabled }}
+    {{- include "payments-ledger.egress" $network.telemetry | nindent 4 }}
+    {{- end }}
+    - ports:
+        {{- range $network.webhooks.ports }}
+        - port: {{ . }}
+          protocol: TCP
+        {{- end }}
+      to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+        - ipBlock:
+            cidr: ::/0
+            except:
+              - ::1/128
+              - fc00::/7
+              - fe80::/10
+---
+# The panel's web server: reached by the peers of networkPolicy.webFrom; it reaches the DNS service and the API{{ if $values.simulator.enabled }}, and
+# the simulator for the panel's Simulator section{{ end }}.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-web
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- $web | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  {{- with $network.webFrom }}
+  ingress:
+    - from:
+        {{- toYaml . | nindent 8 }}
+      ports:
+        - port: 8080
+          protocol: TCP
+  {{- end }}
+  egress:
+    {{- include "payments-ledger.dnsEgress" $network.dns | nindent 4 }}
+    - ports:
+        - port: 8080
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              {{- $api | nindent 14 }}
+        {{- if $values.simulator.enabled }}
+        - podSelector:
+            matchLabels:
+              {{- $simulator | nindent 14 }}
+        {{- end }}
+{{- if $values.simulator.enabled }}
+---
+# The simulator: reached by the API and the worker (the rail and the bank, and the test receiver of webhooks) and by
+# the panel's web server; it reaches the DNS service, the database, the API (it delivers the rail's messages there) and
+# the telemetry collector when there is one.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-simulator
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- $simulator | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- $api | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- $worker | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- $web | nindent 14 }}
+      ports:
+        - port: 8080
+          protocol: TCP
+  egress:
+    {{- include "payments-ledger.dnsEgress" $network.dns | nindent 4 }}
+    {{- include "payments-ledger.egress" $network.database | nindent 4 }}
+    - ports:
+        - port: 8080
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              {{- $api | nindent 14 }}
+    {{- if $values.telemetry.enabled }}
+    {{- include "payments-ledger.egress" $network.telemetry | nindent 4 }}
+    {{- end }}
+{{- end }}
+{{- end }}

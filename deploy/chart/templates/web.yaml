@@ -1,0 +1,148 @@
+{{- include "payments-ledger.validate" . -}}
+{{- $fullname := include "payments-ledger.fullname" . -}}
+{{- $component := dict "root" . "component" "web" -}}
+{{- $selector := include "payments-ledger.selectorLabels" $component -}}
+{{- $values := .Values -}}
+{{- $upstreams := include "payments-ledger.webUpstreams" . -}}
+{{- $simulator := include "payments-ledger.webSimulator" . -}}
+# The panel's web server's own files in place of the local stacks' (web/nginx/conf.d): where the API is on the cluster,
+# and the simulator's API, forwarded only where the chart deploys the simulator.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-web
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+data:
+  upstreams.conf: |
+    {{- $upstreams | nindent 4 }}
+  simulator.conf: |
+    {{- $simulator | nindent 4 }}
+---
+# The panel (compose's web): its files, served by nginx, which forwards /api to the API.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-web
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  replicas: {{ $values.web.replicas }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- $selector | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "payments-ledger.labels" $component | nindent 8 }}
+      annotations:
+        # A change of the web server's files starts new pods.
+        checksum/configuration: {{ print $upstreams $simulator | sha256sum }}
+    spec:
+      serviceAccountName: {{ $fullname }}-web
+      automountServiceAccountToken: false
+      {{- with $values.images.pullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        {{- include "payments-ledger.podSecurityContext" (dict "user" 10101) | nindent 8 }}
+      # nginx stops on the image's stop signal (SIGQUIT) once its open requests end.
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+        {{- include "payments-ledger.spread" $selector | nindent 8 }}
+      containers:
+        - name: web
+          image: {{ include "payments-ledger.image" (dict "root" . "image" $values.images.web) | quote }}
+          imagePullPolicy: {{ $values.images.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            {{- toYaml $values.web.resources | nindent 12 }}
+          # The web server's own health: the panel's files are in the image, and it asks the API at each request, so
+          # its readiness does not follow the API's (ADR 190).
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 15
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          securityContext:
+            {{- include "payments-ledger.securityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: configuration
+              mountPath: /etc/nginx/conf.d
+              readOnly: true
+      volumes:
+        # The web server's process identifier and temporary files, in memory (compose's tmpfs).
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+        - name: configuration
+          configMap:
+            name: {{ $fullname }}-web
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-web
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- $selector | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+---
+# At most one instance away at a time, when the cluster drains a node (configuration no cluster has tried yet).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-web
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- $selector | nindent 6 }}

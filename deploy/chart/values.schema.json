@@ -1,0 +1,419 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Values of the payments-ledger chart",
+  "description": "Every value of the chart (ADR 190): a value not named here is refused, and so is one of the wrong type or missing. docs/operations/chart.md puts each one beside its equivalent in compose.yaml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "environment",
+    "images",
+    "clusterDomain",
+    "database",
+    "kafka",
+    "sealing",
+    "secrets",
+    "telemetry",
+    "rail",
+    "bank",
+    "migrations",
+    "api",
+    "worker",
+    "web",
+    "simulator",
+    "networkPolicy"
+  ],
+  "properties": {
+    "global": {
+      "description": "Helm's values shared with subcharts; this chart has none and reads none.",
+      "type": "object"
+    },
+    "environment": {
+      "description": "LEDGER_ENVIRONMENT (ADR 160): required, with no default; local only on a local cluster.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["registry", "tag", "pullPolicy", "pullSecrets", "api", "worker", "simulator", "web"],
+      "properties": {
+        "registry": {
+          "description": "The registry and path the images are under, empty for none.",
+          "type": "string",
+          "pattern": "^([a-z0-9]([a-z0-9.:_/-]*[a-z0-9])?)?$"
+        },
+        "tag": {
+          "description": "The images' tag: the chart's appVersion when empty.",
+          "type": "string",
+          "pattern": "^([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?$"
+        },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] },
+        "pullSecrets": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/objectName" }
+        },
+        "api": { "$ref": "#/$defs/image" },
+        "worker": { "$ref": "#/$defs/image" },
+        "simulator": { "$ref": "#/$defs/image" },
+        "web": { "$ref": "#/$defs/image" }
+      }
+    },
+    "clusterDomain": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "adminUser"],
+      "properties": {
+        "url": {
+          "description": "The database's JDBC URL, as SPRING_DATASOURCE_URL and LEDGER_DB_URL take it.",
+          "type": "string",
+          "pattern": "^jdbc:postgresql://[^/\\s]+/[A-Za-z0-9_]+(\\?\\S*)?$"
+        },
+        "adminUser": {
+          "description": "LEDGER_DB_ADMIN_USER: the administrator the migration jobs log in as.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        }
+      }
+    },
+    "kafka": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bootstrapServers", "replicationFactor", "minInsyncReplicas"],
+      "properties": {
+        "bootstrapServers": {
+          "description": "SPRING_KAFKA_BOOTSTRAP_SERVERS: host:port, separated by commas.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9.-]+:[0-9]+(,[A-Za-z0-9.-]+:[0-9]+)*$"
+        },
+        "replicationFactor": { "type": "integer", "minimum": 1 },
+        "minInsyncReplicas": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "sealing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ledgerActiveKey", "railActiveKey"],
+      "properties": {
+        "ledgerActiveKey": {
+          "description": "LEDGER_SECRETS_ACTIVEKEY: the id of the ledger's key that seals (ADR 173).",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "railActiveKey": {
+          "description": "RAIL_SECRETS_ACTIVEKEY: the id of the simulator's key that seals, when it is deployed.",
+          "type": "string",
+          "pattern": "^([A-Za-z0-9._-]+)?$"
+        }
+      }
+    },
+    "secrets": {
+      "description": "Every secret, by reference to a Secret that already exists (ADR 192).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "databaseAdminPassword",
+        "apiDatabasePassword",
+        "workerDatabasePassword",
+        "simulatorDatabasePassword",
+        "ledgerSealingKeys",
+        "railSealingKeys",
+        "workerOperationsToken",
+        "railSigningSecret"
+      ],
+      "properties": {
+        "databaseAdminPassword": { "$ref": "#/$defs/requiredSecret" },
+        "apiDatabasePassword": { "$ref": "#/$defs/requiredSecret" },
+        "workerDatabasePassword": { "$ref": "#/$defs/requiredSecret" },
+        "simulatorDatabasePassword": { "$ref": "#/$defs/secret" },
+        "ledgerSealingKeys": { "$ref": "#/$defs/requiredSecret" },
+        "railSealingKeys": { "$ref": "#/$defs/secret" },
+        "workerOperationsToken": { "$ref": "#/$defs/requiredSecret" },
+        "railSigningSecret": { "$ref": "#/$defs/secret" }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "otlpEndpoint"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "otlpEndpoint": { "$ref": "#/$defs/optionalUrl" }
+      }
+    },
+    "rail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "inboundUrl"],
+      "properties": {
+        "url": { "$ref": "#/$defs/optionalUrl" },
+        "inboundUrl": { "$ref": "#/$defs/optionalUrl" }
+      }
+    },
+    "bank": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": { "$ref": "#/$defs/optionalUrl" }
+      }
+    },
+    "migrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backoffLimit", "activeDeadlineSeconds", "resources"],
+      "properties": {
+        "backoffLimit": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "activeDeadlineSeconds": { "type": "integer", "minimum": 60 },
+        "resources": { "$ref": "#/$defs/resources" }
+      }
+    },
+    "api": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["replicas", "resources", "trustedProxies", "secureCookies", "environment"],
+      "properties": {
+        "replicas": { "type": "integer", "minimum": 1 },
+        "resources": { "$ref": "#/$defs/resources" },
+        "trustedProxies": {
+          "description": "LEDGER_TRUSTED_PROXIES: a regular expression of the proxies' addresses, empty for none.",
+          "type": "string"
+        },
+        "secureCookies": {
+          "description": "LEDGER_IDENTITY_SESSION_COOKIE_SECURE (ADR 158).",
+          "type": "boolean"
+        },
+        "environment": { "$ref": "#/$defs/environment" }
+      }
+    },
+    "worker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["replicas", "consumers", "groups", "resources", "environment"],
+      "properties": {
+        "replicas": { "type": "integer", "minimum": 1 },
+        "consumers": { "$ref": "#/$defs/consumers" },
+        "groups": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,13}[a-z0-9]$", "not": { "const": "worker" } },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["consumers"],
+            "properties": {
+              "replicas": { "type": "integer", "minimum": 1 },
+              "consumers": { "$ref": "#/$defs/consumers", "minItems": 1 }
+            }
+          }
+        },
+        "resources": { "$ref": "#/$defs/resources" },
+        "environment": { "$ref": "#/$defs/environment" }
+      }
+    },
+    "web": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["replicas", "resources", "resolver"],
+      "properties": {
+        "replicas": { "type": "integer", "minimum": 1 },
+        "resources": { "$ref": "#/$defs/resources" },
+        "resolver": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9.:-]+$"
+        }
+      }
+    },
+    "simulator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "resources", "environment"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "resources": { "$ref": "#/$defs/resources" },
+        "environment": { "$ref": "#/$defs/environment" }
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "dns", "database", "kafka", "telemetry", "rail", "webhooks", "webFrom", "apiFrom"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "dns": { "$ref": "#/$defs/destination" },
+        "database": { "$ref": "#/$defs/destination" },
+        "kafka": { "$ref": "#/$defs/destination" },
+        "telemetry": { "$ref": "#/$defs/destination" },
+        "rail": { "$ref": "#/$defs/destination" },
+        "webhooks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ports"],
+          "properties": {
+            "ports": { "$ref": "#/$defs/ports" }
+          }
+        },
+        "webFrom": { "$ref": "#/$defs/peers" },
+        "apiFrom": { "$ref": "#/$defs/peers" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "simulator": { "properties": { "enabled": { "const": true } } } }
+      },
+      "then": {
+        "properties": {
+          "sealing": { "properties": { "railActiveKey": { "minLength": 1 } } },
+          "secrets": {
+            "properties": {
+              "simulatorDatabasePassword": { "properties": { "name": { "minLength": 1 } } },
+              "railSealingKeys": { "properties": { "name": { "minLength": 1 } } }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "rail": { "properties": { "url": { "minLength": 1 } } },
+          "bank": { "properties": { "url": { "minLength": 1 } } }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "telemetry": { "properties": { "enabled": { "const": true } } } }
+      },
+      "then": {
+        "properties": { "telemetry": { "properties": { "otlpEndpoint": { "minLength": 1 } } } }
+      }
+    }
+  ],
+  "$defs": {
+    "objectName": {
+      "description": "The name of a Kubernetes object.",
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$"
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "digest"],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9]+([._-][a-z0-9]+)*(/[a-z0-9]+([._-][a-z0-9]+)*)*$"
+        },
+        "digest": {
+          "description": "The image's digest, which pins it beyond its tag; empty for none.",
+          "type": "string",
+          "pattern": "^(sha256:[a-f0-9]{64})?$"
+        }
+      }
+    },
+    "secret": {
+      "description": "A reference to a key of a Secret that already exists; an empty name for none.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "key"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)?$"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "pattern": "^[-._a-zA-Z0-9]+$"
+        }
+      }
+    },
+    "requiredSecret": {
+      "$ref": "#/$defs/secret",
+      "properties": { "name": { "minLength": 1 } }
+    },
+    "optionalUrl": {
+      "type": "string",
+      "pattern": "^(https?://[^\\s/]+(/\\S*)?)?$"
+    },
+    "quantity": {
+      "anyOf": [
+        { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(m|k|M|G|T|P|E|Ki|Mi|Gi|Ti|Pi|Ei)?$" },
+        { "type": "number", "exclusiveMinimum": 0 }
+      ]
+    },
+    "amounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cpu", "memory"],
+      "properties": {
+        "cpu": { "$ref": "#/$defs/quantity" },
+        "memory": { "$ref": "#/$defs/quantity" }
+      }
+    },
+    "resources": {
+      "description": "Requests and limits of CPU and memory, all four required.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": { "$ref": "#/$defs/amounts" },
+        "limits": { "$ref": "#/$defs/amounts" }
+      }
+    },
+    "environment": {
+      "description": "Settings of the product by the names compose gives them; no secret, and none the chart sets itself.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Z][A-Z0-9_]*$" },
+      "patternProperties": { "(PASSWORD|SECRET|KEY|KEYS|TOKEN)$": false },
+      "additionalProperties": { "type": "string" }
+    },
+    "consumers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["movements-projection", "reconciliation-movements", "webhooks"] }
+    },
+    "ports": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "integer", "minimum": 1, "maximum": 65535 }
+    },
+    "peers": {
+      "description": "NetworkPolicy peers: podSelector, namespaceSelector or ipBlock.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "podSelector": { "type": "object" },
+          "namespaceSelector": { "type": "object" },
+          "ipBlock": { "type": "object" }
+        }
+      }
+    },
+    "destination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["to", "ports"],
+      "properties": {
+        "to": { "$ref": "#/$defs/peers" },
+        "ports": { "$ref": "#/$defs/ports" }
+      }
+    }
+  }
+}

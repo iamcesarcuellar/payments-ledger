@@ -19,7 +19,7 @@ export LEDGER_REVISION
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi \
-	test-web test-web-unit test-scan lint format coverage audit sbom ci-images-load ci-images-save
+	test-web test-web-unit test-scan lint chart format coverage audit sbom ci-images-load ci-images-save
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
 # runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
@@ -204,8 +204,12 @@ test-scan: ## Scan the stack under test passively with ZAP, as make test-web doe
 	@LEDGER_WEB_SCAN_ONLY=true sh deploy/test/web.sh
 
 # The static checks (docs/testing.md, ADR 148): every warning is an error, and the CI runs this same target.
-lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links and the OpenAPI document (LINT_ONLY=<check>,... for some)
+lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and the chart (LINT_ONLY=<check>,... for some)
 	@sh deploy/test/lint.sh
+
+# The chart's checks alone (ADR 193), as make lint runs them: without a cluster, each tool pinned in a container.
+chart: ## Check the chart without a cluster: its shape, its values against its schema, every manifest against Kubernetes' schemas, its own tests and a review of security
+	@LINT_ONLY=chart sh deploy/test/lint.sh
 
 # The coverage (docs/testing.md, ADR 149): every set of the backend's tests with JaCoCo's agent, then the panel's unit
 # tests, then the README's table written from both; the money core's thresholds are in deploy/test/coverage-thresholds.txt.

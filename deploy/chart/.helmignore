@@ -1,0 +1,4 @@
+# What the chart's package leaves out: its own tests and the example values of a local cluster.
+tests/
+values-local.yaml
+.helmignore

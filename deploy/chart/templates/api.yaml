@@ -1,0 +1,128 @@
+{{- include "payments-ledger.validate" . -}}
+{{- $fullname := include "payments-ledger.fullname" . -}}
+{{- $component := dict "root" . "component" "api" -}}
+{{- $selector := include "payments-ledger.selectorLabels" $component -}}
+{{- $values := .Values -}}
+# The API (compose's api): the panel's and the clients' API, and the relay of the outbox to Kafka, which several
+# instances share (ADR 74). It starts after the migration jobs, which run before the services of an install or an
+# upgrade (ADR 191).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-api
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  replicas: {{ $values.api.replicas }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- $selector | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "payments-ledger.labels" $component | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $fullname }}-api
+      automountServiceAccountToken: false
+      {{- with $values.images.pullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        {{- include "payments-ledger.podSecurityContext" (dict "user" 10001) | nindent 8 }}
+      terminationGracePeriodSeconds: 50
+      topologySpreadConstraints:
+        {{- include "payments-ledger.spread" $selector | nindent 8 }}
+      containers:
+        - name: api
+          image: {{ include "payments-ledger.image" (dict "root" . "image" $values.images.api) | quote }}
+          imagePullPolicy: {{ $values.images.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            {{- include "payments-ledger.javaEnvironment" . | nindent 12 }}
+            - name: SPRING_DATASOURCE_URL
+              value: {{ $values.database.url | quote }}
+            - name: SPRING_DATASOURCE_USERNAME
+              value: ledger_api
+            {{- include "payments-ledger.secretEnv" (dict "name" "SPRING_DATASOURCE_PASSWORD" "secret" $values.secrets.apiDatabasePassword) | nindent 12 }}
+            {{- include "payments-ledger.secretEnv" (dict "name" "LEDGER_SECRETS_KEYS" "secret" $values.secrets.ledgerSealingKeys) | nindent 12 }}
+            - name: LEDGER_SECRETS_ACTIVEKEY
+              value: {{ $values.sealing.ledgerActiveKey | quote }}
+            - name: LEDGER_IDENTITY_SESSION_COOKIE_SECURE
+              value: {{ $values.api.secureCookies | quote }}
+            - name: LEDGER_TRUSTED_PROXIES
+              value: {{ $values.api.trustedProxies | quote }}
+            - name: LEDGER_PAYMENTS_RAIL_URL
+              value: {{ include "payments-ledger.railUrl" . | quote }}
+            - name: LEDGER_PAYMENTS_RAIL_INBOUNDURL
+              value: {{ include "payments-ledger.railInboundUrl" . | quote }}
+            - name: LEDGER_PAYOUTS_BANK_URL
+              value: {{ include "payments-ledger.bankUrl" . | quote }}
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: {{ $values.kafka.bootstrapServers | quote }}
+            - name: LEDGER_EVENTS_RELAY_REPLICATIONFACTOR
+              value: {{ $values.kafka.replicationFactor | quote }}
+            - name: LEDGER_EVENTS_RELAY_MININSYNCREPLICAS
+              value: {{ $values.kafka.minInsyncReplicas | quote }}
+            {{- with $values.api.environment }}
+            {{- include "payments-ledger.extraEnvironment" . | trim | nindent 12 }}
+            {{- end }}
+          resources:
+            {{- toYaml $values.api.resources | nindent 12 }}
+          {{- include "payments-ledger.javaProbes" . | nindent 10 }}
+          lifecycle:
+            {{- include "payments-ledger.javaLifecycle" . | nindent 12 }}
+          securityContext:
+            {{- include "payments-ledger.securityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # Tomcat's and the JVM's temporary files, in memory (compose's tmpfs).
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-api
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- $selector | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+---
+# At most one instance away at a time, when the cluster drains a node (configuration no cluster has tried yet).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-api
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- $selector | nindent 6 }}

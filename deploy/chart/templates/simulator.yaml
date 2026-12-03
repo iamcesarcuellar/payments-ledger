@@ -1,0 +1,101 @@
+{{- if .Values.simulator.enabled -}}
+{{- include "payments-ledger.validate" . -}}
+{{- $fullname := include "payments-ledger.fullname" . -}}
+{{- $component := dict "root" . "component" "simulator" -}}
+{{- $selector := include "payments-ledger.selectorLabels" $component -}}
+{{- $values := .Values -}}
+# The simulated rail and bank (compose's simulator), for a demonstration only: it connects to no real rail, bank or
+# institution, and its data is synthetic. One instance, which no test has run more of. It starts after its migration
+# job, which runs after the ledger's (ADR 191).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-simulator
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+  annotations:
+    payments-ledger/notice: a simulator for demonstration, with synthetic data; it connects to no real rail or bank
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- $selector | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "payments-ledger.labels" $component | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $fullname }}-simulator
+      automountServiceAccountToken: false
+      {{- with $values.images.pullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        {{- include "payments-ledger.podSecurityContext" (dict "user" 10001) | nindent 8 }}
+      terminationGracePeriodSeconds: 50
+      containers:
+        - name: simulator
+          image: {{ include "payments-ledger.image" (dict "root" . "image" $values.images.simulator) | quote }}
+          imagePullPolicy: {{ $values.images.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            {{- include "payments-ledger.javaEnvironment" . | nindent 12 }}
+            - name: SPRING_DATASOURCE_URL
+              value: {{ $values.database.url | quote }}
+            - name: SPRING_DATASOURCE_USERNAME
+              value: rail_simulator
+            {{- include "payments-ledger.secretEnv" (dict "name" "SPRING_DATASOURCE_PASSWORD" "secret" $values.secrets.simulatorDatabasePassword) | nindent 12 }}
+            {{- include "payments-ledger.secretEnv" (dict "name" "RAIL_SECRETS_KEYS" "secret" $values.secrets.railSealingKeys) | nindent 12 }}
+            - name: RAIL_SECRETS_ACTIVEKEY
+              value: {{ $values.sealing.railActiveKey | quote }}
+            # The only host the rail delivers its messages to: the ledger's, where it receives them (ADR 170).
+            - name: RAIL_PARTICIPANTHOSTS
+              value: {{ (urlParse (include "payments-ledger.railInboundUrl" .)).hostname | quote }}
+            - name: RAIL_WEBHOOKRECEIVERSURL
+              value: {{ printf "http://%s:8080/webhooks" (include "payments-ledger.simulatorHost" .) | quote }}
+            {{- with $values.simulator.environment }}
+            {{- include "payments-ledger.extraEnvironment" . | trim | nindent 12 }}
+            {{- end }}
+          resources:
+            {{- toYaml $values.simulator.resources | nindent 12 }}
+          {{- include "payments-ledger.javaProbes" . | nindent 10 }}
+          lifecycle:
+            {{- include "payments-ledger.javaLifecycle" . | nindent 12 }}
+          securityContext:
+            {{- include "payments-ledger.securityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-simulator
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- $selector | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+{{- end }}

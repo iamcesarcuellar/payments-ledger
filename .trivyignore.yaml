@@ -1,6 +1,15 @@
-# Trivy (make audit, ADR 150, 182): what it flags that is accepted, each with why (statement) and its review date
-# (expired_at), at most three months ahead for a vulnerability and a year for a licence. From that date Trivy counts the
-# finding again, and the audit fails on an exception past its date until it is reviewed.
+# Trivy (make audit and make lint's chart check, ADR 150, 182, 193): what it flags that is accepted, each with why
+# (statement) and its review date (expired_at), at most three months ahead for a vulnerability or a check of the chart's
+# manifests and a year for a licence. From that date Trivy counts the finding again, and the audit fails on an exception
+# past its date until it is reviewed.
+misconfigurations:
+  - id: KSV-0125
+    statement: >-
+      Which registries a cluster trusts is its own admission policy's to say, and the check trusts none named in full:
+      the chart takes the registry it is given (images.registry), pinned by digest when one is given, and its tests
+      name the registry the release flow would publish to.
+    expired_at: 2027-03-01
+
 licenses:
   - id: LGPL-2.1-only
     statement: >-

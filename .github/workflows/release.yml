@@ -1,0 +1,116 @@
+# The release of a version's images (ADR 194): built from the version's tag, on a commit whose CI passed; tested as the
+# stack under test, the same images that are then published; inventoried (CycloneDX, as make sbom writes it); published
+# to the repository's packages; and attested: their provenance and their inventories, signed with this workflow's own
+# identity through Sigstore, so that no key is kept anywhere. It runs by hand only, on the tag of a version: it has no
+# trigger of its own. Only GitHub's own actions are used, each pinned by its full commit.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to release, as its tag names it without the v (1.0.0).
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  NO_COLOR: "1"
+  MVNW_REPOURL: https://maven-central.storage-download.googleapis.com/maven2
+  MAVEN_ARGS: --settings /workspace/.mvn/central-mirror.xml
+
+jobs:
+  release:
+    name: Images of the version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      # The repository, read; the CI's runs, read; the packages, written; the workflow's identity, which signs the
+      # attestations; and the attestations, written.
+      contents: read
+      actions: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ inputs.version }}
+      # The images' labels name the version (ADR 188).
+      LEDGER_VERSION: ${{ inputs.version }}
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
+    steps:
+      - name: Refuse anything but the tag of the version
+        run: |
+          printf '%s\n' "$VERSION" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || { echo "not a version: $VERSION" >&2; exit 1; }
+          [ "$GITHUB_REF" = "refs/tags/v$VERSION" ] || { echo "run it on the tag v$VERSION, not on $GITHUB_REF" >&2; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Refuse a commit whose CI did not pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" \
+            --jq '.total_count')
+          [ "$passed" -gt 0 ] || { echo "the CI has not passed on $GITHUB_SHA" >&2; exit 1; }
+      # The four images, built from the tag and run as the stack under test, which checks that its containers run them.
+      - name: make test-stack
+        run: make test-stack
+      - name: Keep the identifiers of the images tested
+        run: sh deploy/test/same-images.sh record "$RUNNER_TEMP/tested.txt"
+      - name: make sbom
+        run: make sbom
+      # Only the images tested are published: an image built again since is refused.
+      - name: Publish the images tested
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          : > "$RUNNER_TEMP/subjects.txt"
+          for image in payments-ledger-api payments-ledger-worker payments-ledger-simulator payments-ledger-web; do
+            tested=$(awk -v image="$image" '$1 == image { print $2 }' "$RUNNER_TEMP/tested.txt")
+            [ "$(docker image inspect --format '{{.Id}}' "$image")" = "$tested" ] \
+              || { echo "$image is not the image tested" >&2; exit 1; }
+            docker tag "$image" "$REGISTRY/$image:$VERSION"
+            docker push --quiet "$REGISTRY/$image:$VERSION"
+            digest=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REGISTRY/$image:$VERSION" \
+              | awk -F@ -v name="$REGISTRY/$image" '$1 == name { print $2 }')
+            [ -n "$digest" ] || { echo "no digest for $image" >&2; exit 1; }
+            echo "${image#payments-ledger-}=$digest" >> "$GITHUB_OUTPUT"
+            printf '%s  %s\n' "${digest#sha256:}" "$REGISTRY/$image" >> "$RUNNER_TEMP/subjects.txt"
+          done
+          docker logout ghcr.io
+      - name: Attest the provenance of the four images
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/subjects.txt
+      - name: Attest the inventory of the API's image
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-name: ${{ env.REGISTRY }}/payments-ledger-api
+          subject-digest: ${{ steps.publish.outputs.api }}
+          sbom-path: target/sbom/payments-ledger-api.cdx.json
+      - name: Attest the inventory of the worker's image
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-name: ${{ env.REGISTRY }}/payments-ledger-worker
+          subject-digest: ${{ steps.publish.outputs.worker }}
+          sbom-path: target/sbom/payments-ledger-worker.cdx.json
+      - name: Attest the inventory of the simulator's image
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-name: ${{ env.REGISTRY }}/payments-ledger-simulator
+          subject-digest: ${{ steps.publish.outputs.simulator }}
+          sbom-path: target/sbom/payments-ledger-simulator.cdx.json
+      - name: Attest the inventory of the panel's image
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-name: ${{ env.REGISTRY }}/payments-ledger-web
+          subject-digest: ${{ steps.publish.outputs.web }}
+          sbom-path: target/sbom/payments-ledger-web.cdx.json

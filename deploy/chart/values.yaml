@@ -1,0 +1,213 @@
+# The values of the chart (ADR 190). values.schema.json rejects, when the chart is drawn, a value misspelled, of the wrong
+# type or missing, and names it. docs/operations/chart.md puts each value beside its equivalent in compose.yaml.
+
+# The environment the services run as (LEDGER_ENVIRONMENT, ADR 160). Required, with no default: "local" only on a local
+# cluster, the one place, with the tests, where the repository's example secrets and the demo's sample accounts are
+# allowed. Under any other name the services refuse to start with them, and the chart refuses the example values.
+environment: ""
+
+# The images: the names compose.yaml gives them, under a registry when one is named, at a tag (the chart's appVersion
+# when empty) and, when a digest is given, pinned by it as well.
+images:
+  registry: ""
+  tag: ""
+  pullPolicy: IfNotPresent
+  # Secrets of type kubernetes.io/dockerconfigjson that already exist, for a registry that asks for credentials.
+  pullSecrets: []
+  api:
+    repository: payments-ledger-api
+    digest: ""
+  worker:
+    repository: payments-ledger-worker
+    digest: ""
+  simulator:
+    repository: payments-ledger-simulator
+    digest: ""
+  web:
+    repository: payments-ledger-web
+    digest: ""
+
+# The domain of the cluster's Service names: the panel's web server asks the cluster's DNS for the API's full name.
+clusterDomain: cluster.local
+
+# PostgreSQL, outside the chart: where it is (a JDBC URL), and its administrator, the only one the migration jobs log in
+# as (ADR 176). The services log in as their own roles, ledger_api, ledger_worker and rail_simulator, which the jobs
+# create and give their passwords.
+database:
+  url: ""
+  adminUser: ""
+
+# Kafka, outside the chart: where its brokers are, and how many copies the topics the services declare keep (the
+# relay's topics of facts, and the consumers' retry and failed topics), and how many must have each write.
+kafka:
+  bootstrapServers: ""
+  replicationFactor: 1
+  minInsyncReplicas: 1
+
+# Which key of each set seals the secrets read back whole (ADR 173): the ledger's, and the simulator's when it is
+# deployed. The keys themselves come from Secrets (secrets.ledgerSealingKeys and secrets.railSealingKeys).
+sealing:
+  ledgerActiveKey: ""
+  railActiveKey: ""
+
+# Every secret the jobs and the services take, by reference to a Secret that already exists in the release's namespace:
+# its name, and the key inside it. The chart creates no Secret and holds no secret value (ADR 192).
+secrets:
+  # The administrator's password: the migration jobs only.
+  databaseAdminPassword:
+    name: ""
+    key: database-admin-password
+  # Each service's role's password: its service, and the job that sets it.
+  apiDatabasePassword:
+    name: ""
+    key: api-database-password
+  workerDatabasePassword:
+    name: ""
+    key: worker-database-password
+  simulatorDatabasePassword:
+    name: ""
+    key: simulator-database-password
+  # The keys that seal the ledger's secrets (id:value, separated by commas): the API, the worker and the ledger's job.
+  ledgerSealingKeys:
+    name: ""
+    key: ledger-sealing-keys
+  # The simulator's own keys: the simulator and its job.
+  railSealingKeys:
+    name: ""
+    key: rail-sealing-keys
+  # The token the worker's operations ask for (ADR 178).
+  workerOperationsToken:
+    name: ""
+    key: worker-operations-token
+  # The old signing root of the participants enrolled before each had a key of its own (ADR 174), for both jobs, only
+  # while a database still has such participants: a new one needs none, and a job that needs it fails and says so.
+  railSigningSecret:
+    name: ""
+    key: rail-signing-secret
+
+# Telemetry (OpenTelemetry over OTLP): off unless a collector is named.
+telemetry:
+  enabled: false
+  otlpEndpoint: ""
+
+# The simulated rail and bank the API and the worker call: the simulator this chart deploys when simulator.enabled, or
+# one deployed elsewhere, named here. inboundUrl is where the rail delivers its messages for this ledger: the API's
+# Service when empty.
+rail:
+  url: ""
+  inboundUrl: ""
+bank:
+  url: ""
+
+# The migration jobs (ADR 191): the ledger's (compose's migrate) and, with the simulator, the simulator's (compose's
+# simulator-migrate), in that order, before the services of an install or an upgrade.
+migrations:
+  # How many times a failed job is tried again, and the longest it may take, in seconds: sealing again what a rotation
+  # of keys left under an old key reads every sealed secret.
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 256Mi
+
+# The API (compose's api): it answers the panel and the API's clients, and relays the outbox to Kafka.
+api:
+  replicas: 2
+  resources:
+    requests:
+      cpu: 250m
+      memory: 768Mi
+    limits:
+      cpu: "2"
+      memory: 768Mi
+  # The proxies whose X-Forwarded-For the API believes (LEDGER_TRUSTED_PROXIES, ADR 155, 161): a regular expression of
+  # their addresses. compose's private ranges by default; on a cluster, narrow it to the pods' network.
+  trustedProxies: '10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}'
+  # Secure cookies (LEDGER_IDENTITY_SESSION_COOKIE_SECURE, ADR 158): the panel is served over TLS. Only a local cluster
+  # served over plain HTTP sets false.
+  secureCookies: true
+  # Other settings of the product, as compose names them (no secret: a name that ends in PASSWORD, SECRET, KEY, KEYS or
+  # TOKEN is refused, and so is a setting the chart sets from a value of its own).
+  environment: {}
+
+# The worker (compose's worker): the consumers of events, the reconciliation, the sealing and the other jobs. Its
+# consumers may be split into groups, each a Deployment of its own, as the stack under test runs them; every consumer
+# must run in one at least. An empty consumers list runs every consumer.
+worker:
+  replicas: 1
+  consumers: []
+  # name: {replicas: 1, consumers: [webhooks]}, each a Deployment named <release>-worker-<name>.
+  groups: {}
+  resources:
+    requests:
+      cpu: 250m
+      memory: 768Mi
+    limits:
+      cpu: "2"
+      memory: 768Mi
+  environment: {}
+
+# The panel (compose's web): its files, served by nginx, which forwards /api to the API.
+web:
+  replicas: 2
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 64Mi
+  # The cluster's DNS service, which the web server asks for the API's address at each request.
+  resolver: kube-dns.kube-system.svc.cluster.local
+
+# The simulated rail and bank (compose's simulator), for a demonstration only: it connects to no real rail, bank or
+# institution, and holds synthetic data. One instance; deployed only when asked for.
+simulator:
+  enabled: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  environment: {}
+
+# Who may talk to whom (ADR 190): every pod of the release refuses all traffic but what these rules open.
+networkPolicy:
+  enabled: true
+  # The DNS service every pod asks.
+  dns:
+    to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+    ports: [53]
+  # Where the database, Kafka, the telemetry collector and a rail deployed elsewhere are, as lists of NetworkPolicy
+  # peers, and their ports. An empty list opens the ports towards any address.
+  database:
+    to: []
+    ports: [5432]
+  kafka:
+    to: []
+    ports: [9092]
+  telemetry:
+    to: []
+    ports: [4318]
+  rail:
+    to: []
+    ports: [8080]
+  # The worker delivers webhooks to public addresses only (ADR 170), on these ports.
+  webhooks:
+    ports: [80, 443]
+  # Who outside the release may reach the panel and the API (an ingress controller, for one), as NetworkPolicy peers.
+  # Empty: no one.
+  webFrom: []
+  apiFrom: []

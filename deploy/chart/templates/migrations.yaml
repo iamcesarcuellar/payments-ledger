@@ -1,0 +1,138 @@
+{{- include "payments-ledger.validate" . -}}
+{{- $root := . -}}
+{{- $fullname := include "payments-ledger.fullname" . -}}
+{{- $component := dict "root" . "component" "migration" -}}
+{{- $selector := include "payments-ledger.selectorLabels" $component -}}
+{{- $values := .Values -}}
+# The migration of the database, a step of its own (ADR 191): two jobs, which Helm runs before the services of every
+# install and upgrade, in the order of their weights, each waited for until it ends. The ledger's first, which creates
+# the roles; then, where the simulator is deployed, the simulator's. If one fails, the install or upgrade fails there and
+# no new service starts. The jobs are the only ones that take the administrator's password: they migrate as the owner
+# of the schemas, set each service's role's password and seal again what a rotation of keys left under an old key
+# (ADR 173, 176). A job stays after it ends, for its logs, until the next one replaces it.
+#
+# The account and the network policy of the jobs run as hooks before them, so that they exist on a first install.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-migrations
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation
+automountServiceAccountToken: false
+{{- if $values.networkPolicy.enabled }}
+---
+# The jobs reach the DNS service and the database, and nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-migrations
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  podSelector:
+    matchLabels:
+      {{- $selector | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    {{- include "payments-ledger.dnsEgress" $values.networkPolicy.dns | nindent 4 }}
+    {{- include "payments-ledger.egress" $values.networkPolicy.database | nindent 4 }}
+{{- end }}
+{{- $jobs := list (dict "name" "migrate" "weight" "0" "image" $values.images.api "class" "com.iamcesarcuellar.ledger.api.migrations.LedgerMigrations") -}}
+{{- if $values.simulator.enabled -}}
+{{- $jobs = append $jobs (dict "name" "simulator-migrate" "weight" "10" "image" $values.images.simulator "class" "com.iamcesarcuellar.ledger.simulator.migrations.RailMigrations") -}}
+{{- end -}}
+{{- range $job := $jobs }}
+---
+# {{ if eq $job.name "migrate" }}The ledger's migration job (compose's migrate), from the API's image.{{ else }}The simulator's migration job (compose's simulator-migrate), from its image, after the ledger's.{{ end }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-{{ $job.name }}
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: {{ $job.weight | quote }}
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: {{ $values.migrations.backoffLimit }}
+  activeDeadlineSeconds: {{ $values.migrations.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        {{- include "payments-ledger.labels" $component | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ $fullname }}-migrations
+      automountServiceAccountToken: false
+      {{- with $values.images.pullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        {{- include "payments-ledger.podSecurityContext" (dict "user" 10001) | nindent 8 }}
+      containers:
+        - name: {{ $job.name }}
+          image: {{ include "payments-ledger.image" (dict "root" $root "image" $job.image) | quote }}
+          imagePullPolicy: {{ $values.images.pullPolicy }}
+          command:
+            - java
+            - -XX:MaxRAMPercentage=60
+            - -XX:+UseSerialGC
+            - -Duser.timezone=UTC
+            - -cp
+            - /app/app.jar
+            - {{ $job.class }}
+          env:
+            - name: TZ
+              value: UTC
+            - name: LEDGER_ENVIRONMENT
+              value: {{ $values.environment | quote }}
+            - name: LEDGER_DB_URL
+              value: {{ $values.database.url | quote }}
+            - name: LEDGER_DB_ADMIN_USER
+              value: {{ $values.database.adminUser | quote }}
+            {{- include "payments-ledger.secretEnv" (dict "name" "LEDGER_DB_ADMIN_PASSWORD" "secret" $values.secrets.databaseAdminPassword) | nindent 12 }}
+            {{- if $values.secrets.railSigningSecret.name }}
+            {{- include "payments-ledger.secretEnv" (dict "name" "LEDGER_RAIL_SIGNING_SECRET" "secret" $values.secrets.railSigningSecret) | nindent 12 }}
+            {{- end }}
+            {{- if eq $job.name "migrate" }}
+            {{- include "payments-ledger.secretEnv" (dict "name" "LEDGER_SECRETS_KEYS" "secret" $values.secrets.ledgerSealingKeys) | nindent 12 }}
+            - name: LEDGER_SECRETS_ACTIVEKEY
+              value: {{ $values.sealing.ledgerActiveKey | quote }}
+            {{- include "payments-ledger.secretEnv" (dict "name" "LEDGER_DB_API_PASSWORD" "secret" $values.secrets.apiDatabasePassword) | nindent 12 }}
+            {{- include "payments-ledger.secretEnv" (dict "name" "LEDGER_DB_WORKER_PASSWORD" "secret" $values.secrets.workerDatabasePassword) | nindent 12 }}
+            {{- else }}
+            {{- include "payments-ledger.secretEnv" (dict "name" "RAIL_SECRETS_KEYS" "secret" $values.secrets.railSealingKeys) | nindent 12 }}
+            - name: RAIL_SECRETS_ACTIVEKEY
+              value: {{ $values.sealing.railActiveKey | quote }}
+            {{- include "payments-ledger.secretEnv" (dict "name" "LEDGER_DB_SIMULATOR_PASSWORD" "secret" $values.secrets.simulatorDatabasePassword) | nindent 12 }}
+            {{- end }}
+          resources:
+            {{- toYaml $values.migrations.resources | nindent 12 }}
+          securityContext:
+            {{- include "payments-ledger.securityContext" $root | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+{{- end }}

@@ -1,0 +1,45 @@
+# Example values for a local cluster only (ADR 192): the database and Kafka under the names compose gives them, the
+# simulator deployed, plain HTTP, and the Secrets that hold the local stack's examples (compose.yaml's), whose names end
+# in -local-only like the examples themselves (ADR 160). The chart draws and installs them only when told the
+# environment is local (--set environment=local), and refuses them, saying why, under any other environment.
+# Anywhere else, give values and Secrets of your own.
+database:
+  url: jdbc:postgresql://postgres:5432/ledger
+  adminUser: ledger
+
+kafka:
+  bootstrapServers: kafka:9092
+
+sealing:
+  ledgerActiveKey: local-1
+  railActiveKey: local-1
+
+secrets:
+  databaseAdminPassword:
+    name: payments-ledger-local-only
+  apiDatabasePassword:
+    name: payments-ledger-local-only
+  workerDatabasePassword:
+    name: payments-ledger-local-only
+  simulatorDatabasePassword:
+    name: payments-ledger-local-only
+  ledgerSealingKeys:
+    name: payments-ledger-local-only
+  railSealingKeys:
+    name: payments-ledger-local-only
+  workerOperationsToken:
+    name: payments-ledger-local-only
+  railSigningSecret:
+    name: payments-ledger-local-only
+
+api:
+  # A local cluster is served over plain HTTP, as the local stack is.
+  secureCookies: false
+
+worker:
+  environment:
+    # The drill faults of the consumers, as on the local stack (ADR 83).
+    LEDGER_EVENTS_DRILLS: "true"
+
+simulator:
+  enabled: true
