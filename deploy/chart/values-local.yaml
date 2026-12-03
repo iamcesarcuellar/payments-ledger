@@ -1,8 +1,10 @@
-# Example values for a local cluster only (ADR 192): the database and Kafka under the names compose gives them, the
-# simulator deployed, plain HTTP, and the Secrets that hold the local stack's examples (compose.yaml's), whose names end
-# in -local-only like the examples themselves (ADR 160). The chart draws and installs them only when told the
-# environment is local (--set environment=local), and refuses them, saying why, under any other environment.
-# Anywhere else, give values and Secrets of your own.
+# The values of the local cluster (ADR 192, 197): the ones its environment installs the chart with
+# (deploy/terraform/environments/local), which adds only the images' tag and environment=local. The database and Kafka
+# under the names compose gives them, the environment's own; the simulator deployed; the images loaded into the node,
+# never pulled; the panel and the API behind the environment's HTTPS entrance; and the Secrets that hold the local
+# stack's examples (compose.yaml's), whose names end in -local-only like the examples themselves (ADR 160). The chart
+# draws and installs them only when told the environment is local, and refuses them, saying why, under any other
+# environment. Anywhere else, give values and Secrets of your own.
 database:
   url: jdbc:postgresql://postgres:5432/ledger
   adminUser: ledger
@@ -13,6 +15,10 @@ kafka:
 sealing:
   ledgerActiveKey: local-1
   railActiveKey: local-1
+
+# The environment loads every image into the cluster's node from this machine's Docker (ADR 200).
+images:
+  pullPolicy: Never
 
 secrets:
   databaseAdminPassword:
@@ -33,13 +39,48 @@ secrets:
     name: payments-ledger-local-only
 
 api:
-  # A local cluster is served over plain HTTP, as the local stack is.
-  secureCookies: false
+  # Served over HTTPS by the environment's entrance (ADR 201): Secure cookies under the __Host- prefix (ADR 158), and the
+  # proxies of the pods' network trusted for the address they forward (ADR 161): the entrance, and the panel's server.
+  secureCookies: true
+  trustedProxies: '10\.244\.\d{1,3}\.\d{1,3}'
 
+# The worker in more than one replica, its consumers split as the stack under test splits them: the movements
+# projection in two, the webhooks and the reconciliation in one each.
 worker:
+  replicas: 2
+  consumers: [movements-projection]
+  groups:
+    webhooks:
+      consumers: [webhooks]
+    reconciliation:
+      consumers: [reconciliation-movements]
   environment:
     # The drill faults of the consumers, as on the local stack (ADR 83).
     LEDGER_EVENTS_DRILLS: "true"
 
 simulator:
   enabled: true
+
+# The environment's PostgreSQL and Kafka, and its entrance, by the labels it gives their pods: nothing else reaches
+# the database and the broker, and only the entrance reaches the panel and the API from outside the release (ADR 202).
+networkPolicy:
+  database:
+    to:
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/name: postgresql
+    ports: [5432]
+  kafka:
+    to:
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/name: kafka
+    ports: [9092]
+  webFrom:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: entrance
+  apiFrom:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: entrance

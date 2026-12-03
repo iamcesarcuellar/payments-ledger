@@ -1,0 +1,125 @@
+#!/bin/sh
+# Waits for the local environment's workloads (ADR 203), naming the first that cannot start instead of waiting it out.
+#   wait.sh watch <pid>  while the process runs (terraform apply, which waits for the migration jobs), stops it as soon
+#                        as a pod of the namespace cannot start: the cluster refuses to create it (Pod Security, a
+#                        quota), its image is not in the node, a Secret or a key it reads is missing, it does not stay
+#                        up, or a job failed. The reason is in CLUSTER_DIR/failure.txt.
+#   wait.sh ready [<seconds>]
+#                        waits until every Deployment and StatefulSet of the namespace has all its replicas ready (by
+#                        their probes), at most the seconds given (600 by default); fails at once, the same way, when a
+#                        pod cannot start.
+# Only what happens from WAIT_SINCE on counts (an instant in UTC, now by default): an older event or job may belong to an
+# earlier attempt.
+set -eu
+cd "$(dirname "$0")/../.."
+. deploy/cluster/env.sh
+
+failure=$CLUSTER_DIR/failure.txt
+since=${WAIT_SINCE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}
+
+# The pods a controller of the namespace was refused since the start, and why: by an admission (Pod Security, a quota)
+# or as invalid. A refusal that passes by itself (a volume of an earlier replica still being deleted) does not count.
+refused() {
+  kubectl --namespace "$namespace" get events --field-selector type=Warning,reason=FailedCreate --output go-template='{{range .items}}{{or .lastTimestamp .eventTime}} {{.involvedObject.kind}}/{{.involvedObject.name}} {{.message}}{{"\n"}}{{end}}' 2>/dev/null \
+    | awk -v since="$since" '$1 >= since && /is forbidden|denied the request|is invalid|exceeded quota/ { $1 = ""; print substr($0, 2); exit }'
+}
+
+# One line per container of the namespace's pods that are not being removed: pod, container, restarts, state (its
+# reason when waiting or ended), image.
+containers() {
+  kubectl --namespace "$namespace" get pods --output go-template='{{range .items}}{{if not .metadata.deletionTimestamp}}{{$pod := .metadata.name}}{{range .status.initContainerStatuses}}{{$pod}} {{.name}} {{.restartCount}} {{if .state.waiting}}{{.state.waiting.reason}}{{else if .state.terminated}}{{.state.terminated.reason}}{{else}}Running{{end}} {{.image}}{{"\n"}}{{end}}{{range .status.containerStatuses}}{{$pod}} {{.name}} {{.restartCount}} {{if .state.waiting}}{{.state.waiting.reason}}{{else if .state.terminated}}{{.state.terminated.reason}}{{else}}Running{{end}} {{.image}}{{"\n"}}{{end}}{{end}}{{end}}' 2>/dev/null
+}
+
+# The first job of the namespace created since the start that failed, and why.
+failed_job() {
+  kubectl --namespace "$namespace" get jobs --output go-template='{{range .items}}{{$job := .metadata}}{{range .status.conditions}}{{if and (eq .type "Failed") (eq .status "True")}}{{$job.creationTimestamp}} {{$job.name}} {{.reason}}{{"\n"}}{{end}}{{end}}{{end}}' 2>/dev/null \
+    | awk -v since="$since" '$1 >= since { print $2 " " $3; exit }'
+}
+
+# Writes the first pod that cannot start into the failure file, with why; fails when there is one.
+check() {
+  refusal=$(refused)
+  if [ -n "$refusal" ]; then
+    echo "The cluster refuses to create a pod: $refusal" > "$failure"
+    return 1
+  fi
+  job=$(failed_job)
+  if [ -n "$job" ]; then
+    {
+      echo "The job ${job%% *} failed (${job#* }): what needs it does not start. Its last lines:"
+      kubectl --namespace "$namespace" logs "job/${job%% *}" --tail 20 2>&1 | cut -c1-400 || true
+    } > "$failure"
+    return 1
+  fi
+  containers | awk '
+    $4 ~ /^(ErrImageNeverPull|ErrImagePull|ImagePullBackOff|InvalidImageName)$/ {
+      printf "The pod %s cannot start: its image %s is not in the cluster'"'"'s node (%s). Load it: make cluster-up loads every image this machine has.\n", $1, $5, $4; exit 1 }
+    $4 ~ /^(CreateContainerConfigError|CreateContainerError|RunContainerError)$/ {
+      printf "The pod %s cannot start its container %s (%s): a Secret, a key or a setting it reads is missing; kubectl describe pod %s says which.\n", $1, $2, $4, $1; exit 1 }
+    $3 >= 3 || $4 == "CrashLoopBackOff" {
+      printf "The pod %s does not stay up: its container %s ended and waits to start again (%s, restarted %s times). Its last lines:\n", $1, $2, $4, $3; print $1 " " $2 > "/dev/stderr"; exit 1 }
+  ' > "$failure.new" 2> "$failure.pod" && { rm -f "$failure.new" "$failure.pod"; return 0; }
+  if [ -s "$failure.pod" ]; then
+    # Its last lines, each cut short: a line of a JSON log can carry a whole stack trace.
+    read -r pod container < "$failure.pod"
+    { kubectl --namespace "$namespace" logs "$pod" --container "$container" --previous --tail 20 2>&1 \
+      || kubectl --namespace "$namespace" logs "$pod" --container "$container" --tail 20 2>&1 || true; } \
+      | cut -c1-400 >> "$failure.new"
+  fi
+  rm -f "$failure.pod"
+  mv "$failure.new" "$failure"
+  return 1
+}
+
+watch() {
+  process=${1:?usage: wait.sh watch <pid>}
+  rm -f "$failure"
+  while kill -0 "$process" 2>/dev/null; do
+    if ! check; then
+      cat "$failure" >&2
+      # Terraform stops on an interrupt once the operations under way end, and Helm's waits for the jobs it started up
+      # to its timeout; a second interrupt stops it at once. make cluster-down removes what it left: the namespace and
+      # the cluster go with everything in them.
+      kill -INT "$process" 2>/dev/null || true
+      stop=$(($(date +%s) + 10))
+      while kill -0 "$process" 2>/dev/null && [ "$(date +%s)" -lt "$stop" ]; do sleep 1; done
+      kill -INT "$process" 2>/dev/null || true
+      exit 1
+    fi
+    sleep 2
+  done
+}
+
+# The workloads not ready yet: kind/name ready/wanted.
+pending() {
+  kubectl --namespace "$namespace" get deployments,statefulsets --output go-template='{{range .items}}{{$ready := or .status.readyReplicas 0}}{{$updated := or .status.updatedReplicas 0}}{{if or (ne $ready .spec.replicas) (ne $updated .spec.replicas) (ne (or .status.observedGeneration 0) .metadata.generation)}}{{.kind}}/{{.metadata.name}} {{$ready}}/{{.spec.replicas}}{{"\n"}}{{end}}{{end}}'
+}
+
+ready() {
+  limit=${1:-600}
+  started=$(date +%s)
+  rm -f "$failure"
+  while :; do
+    if ! check; then
+      cat "$failure" >&2
+      exit 1
+    fi
+    waiting=$(pending) || waiting="the namespace $namespace cannot be read"
+    if [ -z "$waiting" ]; then
+      echo "  every workload is ready ($(( $(date +%s) - started )) s)"
+      return 0
+    fi
+    if [ $(( $(date +%s) - started )) -ge "$limit" ]; then
+      echo "Not ready after $limit s:" >&2
+      echo "$waiting" | sed 's/^/  /' >&2
+      exit 1
+    fi
+    sleep 2
+  done
+}
+
+case "${1:-}" in
+  watch) shift; watch "$@" ;;
+  ready) shift; ready "$@" ;;
+  *) echo "usage: wait.sh watch <pid> | ready [<seconds>]" >&2; exit 2 ;;
+esac

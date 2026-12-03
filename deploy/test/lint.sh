@@ -10,9 +10,12 @@
 #     (Spectral, its rules for OpenAPI);
 #   - the chart (deploy/test/chart.sh, ADR 193): its shape, its values against its schema, every manifest it draws
 #     against the schemas of the Kubernetes version it is validated for, its own tests of its templates, and a review of
-#     good practices of security, without a cluster.
+#     good practices of security, without a cluster;
+#   - the local environment's Terraform (deploy/test/terraform.sh, ADR 197): its format, its validation with the
+#     providers its lock file names, Trivy's review of its settings and OpenTofu's validation of a copy, without a
+#     cluster.
 # LINT_ONLY=<check>,<check> runs some of them (java, format, panel, dockerfiles, compose, workflows, links, openapi,
-# chart).
+# chart, terraform).
 set -u
 cd "$(dirname "$0")/../.."
 
@@ -61,7 +64,8 @@ panel() {
 # pinned by its digest, and named as it is in compose.yaml's x-base-images, which the containers and the CI's cache use.
 dockerfiles() {
   docker compose --profile checks run --rm check-hadolint hadolint --failure-threshold style \
-    backend/Dockerfile web/Dockerfile web/Dockerfile.tools deploy/chart-tools/Dockerfile || return 1
+    backend/Dockerfile web/Dockerfile web/Dockerfile.tools deploy/chart-tools/Dockerfile deploy/opentofu/Dockerfile \
+    || return 1
   pinned=$(awk '/^x-base-images:/ { inside = 1; next }
     inside && /^[^ #]/ { exit }
     inside && $2 ~ /^&[a-z-]+-image$/ { print $3 }' compose.yaml)
@@ -87,9 +91,11 @@ workflows() {
   docker compose --profile checks run --rm check-actionlint -color=false
 }
 
+# The build folders (target, which git ignores) hold copies of third parties' documents, such as the providers' that
+# OpenTofu downloads for the terraform check: they are not the repository's.
 links() {
   docker compose --profile checks run --rm check-lychee --offline --include-fragments --no-progress \
-    --exclude-path backend/tests/target --exclude-path web/node_modules './**/*.md'
+    --exclude-path '(^|/)target/' --exclude-path web/node_modules './**/*.md'
 }
 
 openapi() {
@@ -111,6 +117,7 @@ check workflows workflows
 check links links
 check openapi openapi
 check chart chart
+check terraform sh deploy/test/terraform.sh
 
 if [ -n "$failed" ]; then
   echo "make lint: findings in:$failed" >&2

@@ -792,13 +792,19 @@ async function payoutsAndRefunds(walletCompany, marketplace) {
 }
 
 /**
+ * Where the services reach the simulator: by its name on the local stack's network, and by its Service's name on the
+ * local cluster (LEDGER_SIMULATOR_URL, given by make demo ON=cluster), the receiver each allows webhooks to (ADR 170).
+ */
+const RECEIVERS = `${process.env.LEDGER_SIMULATOR_URL ?? 'http://simulator:8080'}/webhooks`
+
+/**
  * The organization's webhook destination to a test receiver of the simulator, subscribed to every type of payments
  * (with their returns and refunds) and of payouts, created once and found by its address afterwards. The secret, shown
  * only when the destination is created or rotated, goes to the receiver; when the receiver has none (a first run that
  * stopped half-way), the secret is rotated once more and given to it.
  */
 async function webhookDestination(organizationId, receiver, description) {
-  const url = `http://simulator:8080/webhooks/${receiver}`
+  const url = `${RECEIVERS}/${receiver}`
   const listed = expect(await request('GET', '/webhooks', { organization: organizationId }), 200)
   let destination = listed.items.find((item) => item.url === url)
   if (destination === undefined) {

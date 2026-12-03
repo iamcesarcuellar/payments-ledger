@@ -19,6 +19,8 @@ x-base-images:
   lychee: &lychee-image lycheeverse/lychee:0.24.2-alpine
   spectral: &spectral-image stoplight/spectral:6.17.1
   kubeconform: &kubeconform-image ghcr.io/yannh/kubeconform:v0.8.0
+  # Only its program is taken, into an image of the project (deploy/opentofu), as its documentation asks.
+  opentofu: &opentofu-image ghcr.io/opentofu/opentofu:1.13.11-minimal@sha256:e7cb7de7e0da44750e7023987ce7a9792c32965a538d21427dce33015fdb607e
   trivy: &trivy-image aquasec/trivy:0.77.0
   gitleaks: &gitleaks-image zricethezav/gitleaks:v8.30.1
   zap: &zap-image zaproxy/zap-bare:2.17.1
@@ -992,6 +994,31 @@ services:
     volumes:
       - .:/repository:ro
       - ./target/chart/schemas:/schemas
+
+  # OpenTofu over a copy of the local environment's Terraform in the build folder (make lint, ADR 197), with the
+  # providers its own registry publishes, kept beside the copy: the repository's lock file is neither read nor written.
+  check-opentofu:
+    build:
+      context: ./deploy/opentofu
+      args:
+        BASE_IMAGE: *node-image
+        OPENTOFU_IMAGE: *opentofu-image
+    image: payments-ledger-opentofu
+    profiles: ["checks"]
+    <<: *hardened
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    tmpfs:
+      - /tmp
+    restart: "no"
+    mem_limit: 512m
+    memswap_limit: 512m
+    networks: [downloads]
+    environment:
+      TF_PLUGIN_CACHE_DIR: /work/providers
+      TF_DATA_DIR: /work/data
+    working_dir: /work/copy/environments/local
+    volumes:
+      - ./target/terraform/opentofu:/work
 
   # The checks of make audit (ADR 150). Trivy downloads its database of vulnerabilities when it runs (public, no
   # account) and keeps it in a volume of the project; it reads the repository read-only, the poms of the dependencies
