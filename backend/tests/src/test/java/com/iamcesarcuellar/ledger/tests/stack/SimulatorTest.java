@@ -78,7 +78,7 @@ class SimulatorTest {
                                 "payerName",
                                 "Synthetic payer",
                                 "payerAccount",
-                                "0000000001")));
+                                StackScenario.accountNumber())));
         String reference = "REF-" + UUID.randomUUID().toString().substring(0, 12);
         TestOrg organization = TestOrg.create();
         String key = StackScenario.mobileKey(organization.api(), FlowsTest.merchant(organization));
@@ -144,7 +144,7 @@ class SimulatorTest {
                 "payerName",
                 "Synthetic payer",
                 "payerAccount",
-                "0000000001",
+                StackScenario.accountNumber(),
                 "endToEndId",
                 endToEnd));
         Stack.simulator("POST", "/api/v1/transfers", order).expect(201);

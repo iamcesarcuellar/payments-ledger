@@ -65,7 +65,9 @@ public final class StackScenario {
         order.put("key", Map.of("type", "mobile", "value", key));
         order.put("amount", amount);
         order.put("payerName", "Synthetic payer");
-        order.put("payerAccount", "0000000001");
+        // Drawn, as every value the check of the logs looks for (ADR 179): a fixed 0000000001 is also the name nginx
+        // gives its first temporary file, which a line of its log may name.
+        order.put("payerAccount", accountNumber());
         order.put(
                 "endToEndId",
                 "E2E"
