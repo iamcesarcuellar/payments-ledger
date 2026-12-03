@@ -49,6 +49,12 @@ updates:
     groups:
       images:
         patterns: ["*"]
+    ignore:
+      # The Java services stay on Java's long-term-support release, 25, and take its updates: a feature release above it
+      # is not taken, and a move to the next long-term-support release is a decision of its own (ADR 204). This rule is
+      # reviewed by 2027-03-01.
+      - dependency-name: eclipse-temurin
+        versions: [">=26"]
 
   - package-ecosystem: github-actions
     directory: /

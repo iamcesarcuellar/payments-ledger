@@ -33,7 +33,7 @@ COPY public/ public/
 COPY src/ src/
 RUN pnpm run build
 
-FROM nginx:1.30.8-alpine3.24-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900 AS web-server
+FROM nginx:1.31-alpine3.24-slim@sha256:c293b28729906d97fa5302fce3bd79bd27a3ea9a5d9604e21c6ff0ebf14549fc AS web-server
 
 # The root of the image. From the base, as they are in it: nginx, the libraries it links to (musl, zlib, pcre2, OpenSSL's
 # libcrypto3 and libssl3) and the files that name the distribution, with the base's package database kept to those

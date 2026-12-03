@@ -209,3 +209,4 @@ supersedes the old one.
 | [201](0201-an-https-entrance-of-the-environments-own.md) | An HTTPS entrance of the environment's own | Accepted |
 | [202](0202-the-network-policies-are-enforced-and-proven.md) | The network policies are enforced, and proven | Accepted |
 | [203](0203-the-clusters-commands-and-the-deployment-rehearsal.md) | The cluster's commands, and the deployment rehearsal | Accepted; amends 150 |
+| [204](0204-the-java-services-stay-on-javas-long-term-support-release.md) | The Java services stay on Java's long-term-support release | Accepted |
