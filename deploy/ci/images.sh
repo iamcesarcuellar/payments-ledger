@@ -15,7 +15,9 @@ if [ -z "$folder" ] || { [ "$action" != save ] && [ "$action" != load ]; }; then
   exit 2
 fi
 
-# The pinned images, one per line, in the order compose.yaml lists them.
+# The pinned images, one per line, in the order compose.yaml lists them. An image pinned by its digest (the bases of the
+# images this project builds, ADR 187) is loaded without a name, as docker save keeps none for a digest: the build that
+# asks for it again reads its manifest from the registry, finds the image already there and downloads no layer.
 pinned() {
   awk '/^x-base-images:/ { inside = 1; next }
     inside && /^[^ #]/ { exit }

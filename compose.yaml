@@ -1,11 +1,13 @@
 name: payments-ledger
 
-# Base images. Their tags are pinned here and nowhere else; the Dockerfiles receive them as build arguments.
+# Base images, pinned by their tag. The bases of the images this project builds are pinned by their digest as well, in
+# the FROM lines of backend/Dockerfile and web/Dockerfile, where Dependabot proposes newer ones (ADR 187); the same
+# references are here for the containers that run them as they are and for the CI's cache, and make lint checks that
+# both places say the same.
 x-base-images:
-  java-jdk: &java-jdk-image eclipse-temurin:25.0.5.1_2-jdk-alpine-3.24
-  java-jre: &java-jre-image eclipse-temurin:25.0.5.1_2-jre-alpine-3.24
-  node: &node-image node:26.13.1-alpine3.24
-  web-server: &web-server-image nginx:1.30.8-alpine3.24-slim
+  java-jdk: &java-jdk-image eclipse-temurin:25.0.5.1_2-jdk-alpine-3.24@sha256:22edbb1021420ae6e248519d1af07577742314d67d4c60fcbb2e285b7e47fa78
+  node: &node-image node:26.13.1-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+  web-server: &web-server-image nginx:1.30.8-alpine3.24-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900
   postgres: &postgres-image postgres:18.7-alpine3.24
   kafka: &kafka-image apache/kafka:4.4.0
   observability: &observability-image grafana/otel-lgtm:0.41.1
@@ -31,10 +33,8 @@ x-java-environment: &java-environment
   # The receivers inside the stack that webhooks may reach, by name, only on a local stack (ADR 170): the simulator's
   # test receiver, and the runner of the stack's tests. Anywhere else no destination may point inside a network.
   LEDGER_WEBHOOKS_INTERNALRECEIVERS: simulator,stack-tests
-  # The heap follows the container memory limit; the rest is left for metaspace, threads and buffers.
-  JAVA_OPTS: >-
-    -XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=25 -XX:+UseCompactObjectHeaders
-    -XX:+ExitOnOutOfMemoryError -Duser.timezone=UTC
+  # The JVM's options, the heap sized from the container's memory limit among them, are the image's own
+  # (backend/Dockerfile): the same here and in the chart.
   # Telemetry leaves the services only while the observability profile is up (make obs-up).
   TELEMETRY_EXPORT_ENABLED: ${LEDGER_TELEMETRY:-false}
   TELEMETRY_OTLP_ENDPOINT: http://observability:4318
@@ -72,13 +72,20 @@ x-kafka-healthcheck: &kafka-healthcheck
   start_period: 60s
   start_interval: 1s
 
+# The Java services' images carry no shell and no HTTP client of the system (ADR 188): their health check is a small
+# Java class of the image, run by the same Java runtime on a small heap, which asks the service's readiness.
 x-java-healthcheck: &java-healthcheck
-  test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health/readiness"]
+  test: ["CMD", "java", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-Xmx16m", "-cp", "/app/tools",
+         "com.iamcesarcuellar.ledger.common.container.Probe", "http://127.0.0.1:8080/actuator/health/readiness"]
   interval: 10s
-  timeout: 3s
+  timeout: 10s
   retries: 3
   start_period: 120s
   start_interval: 2s
+
+# How long a Java service has to stop after the stop signal before it is killed: Spring Boot's graceful phase (30
+# seconds at most) and a margin. Under no load it stops in about a second.
+x-java-stop: &java-stop 40s
 
 # Each service connects to the database as its own role, with the rights its code needs and no more (ADR 176): never as
 # the administrator, which only the migration jobs log in as, nor as the owner of the schemas. The passwords are the
@@ -182,6 +189,9 @@ services:
     restart: "no"
     mem_limit: 512m
     memswap_limit: 512m
+    # Parallel queries share memory through /dev/shm, which Docker sizes at 64 MB: too little for a parallel query over
+    # large tables. It counts against the memory limit only as it is used.
+    shm_size: 256m
     environment:
       POSTGRES_DB: ledger
       POSTGRES_USER: ledger
@@ -249,20 +259,22 @@ services:
   api:
     build:
       context: ./backend
-      args:
-        JDK_IMAGE: *java-jdk-image
-        JRE_IMAGE: *java-jre-image
+      args: &java-build-args
         SERVICE: ledger-api
         # Where the wrapper downloads Maven from, and Maven the dependencies, when not from Maven's public repository
         # (the CI's mirror, ADR 150).
         MVNW_REPOURL: ${MVNW_REPOURL:-}
         MAVEN_ARGS: ${MAVEN_ARGS:-}
+        # The commit the image is built from, for its labels (ADR 188): the Makefile passes it.
+        REVISION: ${LEDGER_REVISION:-unknown}
+        VERSION: ${LEDGER_VERSION:-unreleased}
     # The image's own user (backend/Dockerfile); Tomcat and the JVM write their temporary files in /tmp.
     <<: *hardened
     user: &java-user "10001:10001"
     tmpfs: &java-tmpfs
       - /tmp:size=64m
     restart: "no"
+    stop_grace_period: *java-stop
     mem_limit: 768m
     memswap_limit: 768m
     depends_on:
@@ -290,15 +302,13 @@ services:
     build:
       context: ./backend
       args:
-        JDK_IMAGE: *java-jdk-image
-        JRE_IMAGE: *java-jre-image
+        <<: *java-build-args
         SERVICE: ledger-worker
-        MVNW_REPOURL: ${MVNW_REPOURL:-}
-        MAVEN_ARGS: ${MAVEN_ARGS:-}
     <<: *hardened
     user: *java-user
     tmpfs: *java-tmpfs
     restart: "no"
+    stop_grace_period: *java-stop
     # As much as the API: under the chaos of make test-stack, a worker with 512 MB was killed for its memory while the
     # invariants were evaluated over every organization, and the workers' JVMs need about what the API's do.
     mem_limit: 768m
@@ -324,15 +334,13 @@ services:
     build:
       context: ./backend
       args:
-        JDK_IMAGE: *java-jdk-image
-        JRE_IMAGE: *java-jre-image
+        <<: *java-build-args
         SERVICE: rail-simulator
-        MVNW_REPOURL: ${MVNW_REPOURL:-}
-        MAVEN_ARGS: ${MAVEN_ARGS:-}
     <<: *hardened
     user: *java-user
     tmpfs: *java-tmpfs
     restart: "no"
+    stop_grace_period: *java-stop
     # Under the chaos of make test-stack, 384 MB left its heap no room to grow (60 % of the limit is heap, and a JVM needs
     # room beside it), so it has as much as a worker.
     mem_limit: 512m
@@ -353,12 +361,12 @@ services:
     build:
       context: ./web
       args:
-        NODE_IMAGE: *node-image
-        WEB_SERVER_IMAGE: *web-server-image
+        REVISION: ${LEDGER_REVISION:-unknown}
+        VERSION: ${LEDGER_VERSION:-unreleased}
     # The image's own user (web/Dockerfile): the web server keeps its process identifier and its temporary files in /tmp
     # (web/nginx/nginx.conf).
     <<: *hardened
-    user: &web-user "101:101"
+    user: &web-user "10101:10101"
     tmpfs: &web-tmpfs
       - /tmp:size=16m
     restart: "no"
@@ -369,13 +377,8 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8701:8080"
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
-      interval: 10s
-      timeout: 3s
-      retries: 3
-      start_period: 30s
-      start_interval: 1s
+    # No health check: the image has nothing to ask with but nginx (ADR 188), which serves as soon as it runs and ends
+    # at once if its configuration fails. An orchestrator asks /healthz over HTTP.
 
   # One-off loader of the synthetic demo data (make demo): a plain Node script on the pinned Node image,
   # with no packages and no image of its own. It reaches the API through the panel, as a browser does.
@@ -391,7 +394,7 @@ services:
     user: node
     depends_on:
       web:
-        condition: service_healthy
+        condition: service_started
     environment:
       LEDGER_PANEL_URL: http://web:8080
     volumes:
@@ -586,6 +589,7 @@ services:
     user: *java-user
     tmpfs: *java-tmpfs
     restart: "no"
+    stop_grace_period: *java-stop
     mem_limit: 512m
     memswap_limit: 512m
     depends_on:
@@ -610,6 +614,7 @@ services:
     user: *java-user
     tmpfs: *java-tmpfs
     restart: "no"
+    stop_grace_period: *java-stop
     mem_limit: 768m
     memswap_limit: 768m
     depends_on:
@@ -643,6 +648,7 @@ services:
     user: *java-user
     tmpfs: *java-tmpfs
     restart: "no"
+    stop_grace_period: *java-stop
     mem_limit: 768m
     memswap_limit: 768m
     depends_on:
@@ -663,6 +669,7 @@ services:
     user: *java-user
     tmpfs: *java-tmpfs
     restart: "no"
+    stop_grace_period: *java-stop
     # As much as the development stack's worker.
     mem_limit: 768m
     memswap_limit: 768m
@@ -694,6 +701,7 @@ services:
     user: *java-user
     tmpfs: *java-tmpfs
     restart: "no"
+    stop_grace_period: *java-stop
     mem_limit: 768m
     memswap_limit: 768m
     depends_on:
@@ -715,6 +723,7 @@ services:
     user: *java-user
     tmpfs: *java-tmpfs
     restart: "no"
+    stop_grace_period: *java-stop
     mem_limit: 768m
     memswap_limit: 768m
     depends_on:
@@ -746,13 +755,7 @@ services:
         aliases: [web]
       scan:
         aliases: [web]
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
-      interval: 5s
-      timeout: 3s
-      retries: 3
-      start_period: 30s
-      start_interval: 1s
+    # No health check, as the development stack's web server.
 
   # The passive scan of the stack under test (make test-web and make test-scan, ADR 183): ZAP, from its bare image, runs
   # the plan of deploy/test/scan.yaml and reads the answers only. Its network reaches the panel's web server and nothing

@@ -208,6 +208,16 @@
                         </compilerArgs>
                     </configuration>
                 </plugin>
+                <!-- The layers of each service's jar, which the image copies one by one (layers.xml, ADR 188). -->
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                    <configuration>
+                        <layers>
+                            <configuration>${maven.multiModuleProjectDirectory}/layers.xml</configuration>
+                        </layers>
+                    </configuration>
+                </plugin>
             </plugins>
         </pluginManagement>
         <plugins>

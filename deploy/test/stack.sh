@@ -167,10 +167,13 @@ docker compose --profile test run --rm --no-deps --user 0:0 --entrypoint chown t
 started=$(date +%s)
 say "payments-ledger stack tests: seed $SEED"
 
-# 1. The images, and the stack under test.
+# 1. The images, and the stack under test, which runs the very images this run built (ADR 188).
 docker compose build api worker simulator web
+sh deploy/test/same-images.sh record "$marks/images.txt"
 $stack up --detach --wait $services
 say "  the stack under test is up: $(echo "$services" | wc -w) services"
+same=$(sh deploy/test/same-images.sh check "$marks/images.txt") || fail "the stack under test runs other images than this run built"
+say "  $same"
 
 # 2. The demo data, twice: the second load changes nothing.
 fingerprint() {
@@ -285,6 +288,10 @@ for group in $ran; do
     fail "the stack's database counted deadlocks, or the group $group did not say (ADR 126)"
   fi
 done
+
+# After every piece killed and started again, the stack still runs the images this run built.
+same=$(sh deploy/test/same-images.sh check "$marks/images.txt") || fail "the stack under test ran other images than this run built"
+say "  at the end, $same"
 
 # 9. The services' logs, read before the stack is removed, carry none of the values the run used (ADR 179).
 if phase logs; then

@@ -1,8 +1,11 @@
 # Version updates (ADR 150): weekly, grouped by ecosystem, at most two open requests each. Their pull requests are read,
 # never merged: each update is applied by hand on a branch, with the package manager of its ecosystem, and goes through
 # the CI like any other change. Security updates are switched on in the repository's settings.
-# The base images and the checks' tools are not here: compose.yaml pins them in anchors, which Dependabot reads but
-# cannot write, so they are updated by hand, when make audit reports one or a new version is wanted.
+# The bases of the images this project builds are here, read from the Dockerfiles, where each is pinned by its tag and
+# its digest: a new digest of the same tag is how the patches of a base's system arrive (ADR 187), applied by hand in
+# the Dockerfile and in compose.yaml's x-base-images, which make lint keeps equal. The checks' tools and the images run
+# as they are published are not here: compose.yaml pins them in anchors, which Dependabot reads but cannot write, so
+# they are updated by hand, when make audit reports one or a new version is wanted.
 version: 2
 updates:
   - package-ecosystem: maven
@@ -34,6 +37,18 @@ updates:
       # goes once a release of typescript-eslint supports a newer TypeScript; reviewed by 2027-03-01 (ADR 182).
       - dependency-name: typescript
         versions: [">=6.1.0"]
+
+  - package-ecosystem: docker
+    directories: [/backend, /web]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Bogota
+    open-pull-requests-limit: 2
+    groups:
+      images:
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: /

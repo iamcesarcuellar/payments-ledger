@@ -46,8 +46,12 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 remove
 echo "== the stack under test, with its demo data"
+# It runs the very images this run built (ADR 188).
+mkdir -p web/test-results
 docker compose build api worker simulator web
+sh deploy/test/same-images.sh record web/test-results/images.txt
 $stack up --detach --wait $services
+sh deploy/test/same-images.sh check web/test-results/images.txt
 $stack exec -T stack-database psql --quiet --username=ledger --dbname=ledger < deploy/local/demo-data.sql
 $stack run --rm stack-demo
 
@@ -64,7 +68,8 @@ mkdir -p "$noted"
 sed -n 's/.*"password":"\([^"]*\)".*/\1/p' deploy/test/scan.yaml > "$noted/scan.txt"
 $stack run --rm --no-deps stack-scan
 
-echo "== the stack's logs"
+echo "== the images, and the stack's logs"
+sh deploy/test/same-images.sh check web/test-results/images.txt
 mkdir -p web/test-results/logs
 for service in $services; do
   $stack logs --no-color "$service" > "web/test-results/logs/$service.log" 2>&1 || true

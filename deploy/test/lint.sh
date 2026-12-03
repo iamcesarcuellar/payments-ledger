@@ -4,7 +4,8 @@
 #   - Java: the compiler with every warning (-Xlint:all) and Error Prone, warnings as errors; and the format (Spotless,
 #     palantir-java-format) of every source;
 #   - the panel: its types (strict), its linter (ESLint, no warning allowed) and its format (Prettier);
-#   - the Dockerfiles (hadolint), the compose file (docker compose config), the CI's workflows (actionlint), the links of
+#   - the Dockerfiles (hadolint, and their bases pinned by digest as compose.yaml names them), the compose file (docker
+#     compose config), the CI's workflows (actionlint), the links of
 #     every document (lychee, the repository's own links and anchors, without the network) and the OpenAPI document
 #     (Spectral, its rules for OpenAPI).
 # LINT_ONLY=<check>,<check> runs some of them (java, format, panel, dockerfiles, compose, workflows, links, openapi).
@@ -52,9 +53,26 @@ panel() {
         && tsc --pretty false -p tsconfig.tests.json && eslint --max-warnings 0 . && prettier --check --log-level warn .'
 }
 
+# The Dockerfiles (hadolint), and the bases of the images this project builds (ADR 187): every FROM of a registry's image
+# pinned by its digest, and named as it is in compose.yaml's x-base-images, which the containers and the CI's cache use.
 dockerfiles() {
   docker compose --profile checks run --rm check-hadolint hadolint --failure-threshold style \
-    backend/Dockerfile web/Dockerfile web/Dockerfile.tools
+    backend/Dockerfile web/Dockerfile web/Dockerfile.tools || return 1
+  pinned=$(awk '/^x-base-images:/ { inside = 1; next }
+    inside && /^[^ #]/ { exit }
+    inside && $2 ~ /^&[a-z-]+-image$/ { print $3 }' compose.yaml)
+  result=0
+  for base in $(awk 'toupper($1) == "FROM" && $2 ~ /[:@]/ { print $2 }' backend/Dockerfile web/Dockerfile); do
+    case "$base" in
+      *@sha256:*) ;;
+      *) echo "   $base: a base not pinned by its digest" >&2; result=1; continue ;;
+    esac
+    if ! printf '%s\n' "$pinned" | grep -qxF "$base"; then
+      echo "   $base: not in compose.yaml's x-base-images as the Dockerfile names it" >&2
+      result=1
+    fi
+  done
+  return $result
 }
 
 compose() {

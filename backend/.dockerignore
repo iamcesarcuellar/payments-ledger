@@ -3,6 +3,7 @@
 !mvnw
 !.mvn/
 !pom.xml
+!layers.xml
 !common/
 !domain/
 !services/

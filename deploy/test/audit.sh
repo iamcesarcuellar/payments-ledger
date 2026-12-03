@@ -4,7 +4,8 @@
 #   - exceptions: every exception of .trivyignore.yaml says why (its statement) and until when (its expired_at, its
 #     review date), and so does every alert the passive scan accepts (deploy/test/scan.yaml, its "# why:" and
 #     "# review:" lines) and every update Dependabot holds back (.github/dependabot.yml, its comment and the date it is
-#     "reviewed by"); none is past its date (ADR 182);
+#     "reviewed by"), and so does every package a Dockerfile pins because its base lacks a fix (its "# fix:" line,
+#     ADR 187); none is past its date (ADR 182);
 #   - dependencies: the known vulnerabilities of the backend's and the panel's dependencies, of high or critical
 #     severity, with a fixed version published or not (Trivy, over the poms and the panel's lockfile);
 #   - licences: no dependency under a licence that would bind this project's own (Trivy's forbidden and restricted
@@ -97,6 +98,26 @@ exceptions() {
       why = 0; review = ""
     }
     END { exit bad }' .github/dependabot.yml || status=1
+  # The images take their system's patches from a newer base, never from an upgrade at each build (ADR 187). A package
+  # the base does not bring up to its fix yet is pinned in the Dockerfile, right under a "# fix:" line that names what
+  # it closes and its review date, at most three months ahead like any exception of a vulnerability.
+  awk -v today="$(date -u +%Y-%m-%d)" -v limit="$(date -u -d '+3 months' +%Y-%m-%d)" '
+    FNR == 1 { fix = 0 }
+    /^# fix: / {
+      fix = FNR
+      if ($0 !~ /closes CVE-[0-9]/) { print "   " FILENAME ":" FNR ": a pinned fix that names no vulnerability it closes"; bad = 1 }
+      review = ""
+      if (match($0, /review by [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)) review = substr($0, RSTART + 10, 10)
+      if (review == "") { print "   " FILENAME ":" FNR ": a pinned fix with no review date (review by)"; bad = 1 }
+      else if (review < today) { print "   " FILENAME ":" FNR ": a pinned fix past its review date " review; bad = 1 }
+      else if (review > limit) { print "   " FILENAME ":" FNR ": a pinned fix reviewed by " review ", more than three months ahead"; bad = 1 }
+      next
+    }
+    /apk (add|upgrade)/ {
+      if ($0 ~ /apk upgrade/) { print "   " FILENAME ":" FNR ": the base'"'"'s packages upgraded at each build"; bad = 1 }
+      else if (fix != FNR - 1) { print "   " FILENAME ":" FNR ": a package added with no \"# fix:\" line right above it"; bad = 1 }
+    }
+    END { exit bad }' backend/Dockerfile web/Dockerfile || status=1
   return $status
 }
 

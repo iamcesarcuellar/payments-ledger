@@ -10,6 +10,10 @@ STACK := --profile stack
 LEDGER_TELEMETRY ?= $(if $(shell $(COMPOSE) $(OBSERVABILITY) ps --quiet --status running observability 2>/dev/null),true,false)
 export LEDGER_TELEMETRY
 
+# The commit the images are built from, for their labels (ADR 188); a working tree with changes not committed says so.
+LEDGER_REVISION ?= $(shell git rev-parse HEAD 2>/dev/null)$(shell git diff --quiet HEAD -- 2>/dev/null || echo -dirty)
+export LEDGER_REVISION
+
 .DEFAULT_GOAL := help
 .PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
@@ -20,11 +24,11 @@ export LEDGER_TELEMETRY
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
 # runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
 WORKER_SERVICE ?= worker
-# An operation answers when it has finished: evaluating the invariants of a large database takes minutes (-T 3600). It
-# carries the worker's operations token, read inside the worker's container from its own environment (ADR 178).
-WORKER_OPERATION := $(COMPOSE) exec -T $(WORKER_SERVICE) sh -c 'exec wget -q -T 3600 -O - \
-	--header="Content-Type: application/json" --header="Authorization: Bearer $$LEDGER_WORKER_OPERATIONSTOKEN" "$$@"' \
-	worker-operation
+# An operation answers when it has finished: evaluating the invariants of a large database takes minutes (an hour at
+# most). It carries the worker's operations token, read inside the worker's container from its own environment (ADR
+# 178) by a small Java class of the image, run by the image's Java runtime: the image has no shell and no wget (ADR 188).
+WORKER_OPERATION := $(COMPOSE) exec -T $(WORKER_SERVICE) java -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:-UsePerfData \
+	-Xmx64m -cp /app/tools com.iamcesarcuellar.ledger.common.container.WorkerOperation
 WORKER_ENDPOINT := http://127.0.0.1:8080/actuator/events
 SEALS_ENDPOINT := http://127.0.0.1:8080/actuator/seals
 INVARIANTS_ENDPOINT := http://127.0.0.1:8080/actuator/invariants
