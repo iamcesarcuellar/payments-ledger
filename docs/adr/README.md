@@ -155,7 +155,7 @@ supersedes the old one.
 | [147](0147-the-interface-is-checked-by-measuring-the-dom.md) | The interface is checked by measuring the DOM, at four widths | Accepted |
 | [148](0148-static-analysis-every-warning-is-an-error.md) | Static analysis: every warning is an error, and a suppression says why | Accepted |
 | [149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md) | Coverage is measured on every test run, and only the money core has thresholds | Accepted |
-| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 187 |
+| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 187 and 203 |
 | [151](0151-example-documents-and-mobiles-in-ranges-set-apart.md) | Example documents and mobile numbers keep to ranges set apart from people's | Accepted |
 | [152](0152-postgresql-19-waits-until-after-the-first-version.md) | PostgreSQL 19 waits until after the first version | Accepted |
 | [153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md) | The messages are checked against the official ISO 20022 schemas by hand | Accepted; amends 145 |
@@ -198,5 +198,14 @@ supersedes the old one.
 | [190](0190-the-charts-shape-and-what-it-leaves-outside.md) | The chart's shape, and what it leaves outside | Accepted |
 | [191](0191-the-migration-is-a-step-of-its-own-in-the-chart.md) | The migration is a step of its own in the chart | Accepted |
 | [192](0192-the-charts-secrets-by-reference-and-its-example-values-local-only.md) | The chart's secrets by reference, and its example values local only | Accepted |
-| [193](0193-the-chart-is-checked-without-a-cluster.md) | The chart is checked without a cluster | Accepted |
+| [193](0193-the-chart-is-checked-without-a-cluster.md) | The chart is checked without a cluster | Accepted; amended by 195 |
 | [194](0194-the-images-are-signed-and-attested-with-the-first-version.md) | The images are signed and attested with the first version | Accepted |
+| [195](0195-a-local-cluster-on-kind-with-one-node.md) | A local cluster on kind, with one node | Accepted; amends 193 |
+| [196](0196-the-clusters-tools-downloaded-pinned-and-checked.md) | The cluster's tools, downloaded pinned and checked | Accepted |
+| [197](0197-the-local-environment-described-in-terraform.md) | The local environment described in Terraform | Accepted |
+| [198](0198-the-local-state-and-the-example-secrets.md) | The local state, and the example secrets | Accepted |
+| [199](0199-one-postgresql-and-one-kafka-of-the-environments-own.md) | One PostgreSQL and one Kafka of the environment's own | Accepted |
+| [200](0200-the-clusters-images-are-loaded-never-pulled.md) | The cluster's images are loaded, never pulled | Accepted |
+| [201](0201-an-https-entrance-of-the-environments-own.md) | An HTTPS entrance of the environment's own | Accepted |
+| [202](0202-the-network-policies-are-enforced-and-proven.md) | The network policies are enforced, and proven | Accepted |
+| [203](0203-the-clusters-commands-and-the-deployment-rehearsal.md) | The cluster's commands, and the deployment rehearsal | Accepted; amends 150 |

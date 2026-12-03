@@ -7,10 +7,13 @@ database as a step before them ([ADR 190](../adr/0190-the-charts-shape-and-what-
 chart takes where they are.
 
 The chart is validated without a cluster: `make chart` (and `make lint`) draws it with three sets of values and checks
-every manifest against the schemas of Kubernetes 1.37.3, runs the chart's own tests and reviews the manifests' security
-([ADR 193](../adr/0193-the-chart-is-checked-without-a-cluster.md)). It has not been installed in any cluster yet; a
-local cluster comes later. The replicas, disruption budgets and spread across nodes it sets are configuration that no
-cluster has put to the test.
+every manifest against the schemas of Kubernetes 1.37.0, runs the chart's own tests and reviews the manifests' security
+([ADR 193](../adr/0193-the-chart-is-checked-without-a-cluster.md)). It is also installed on a local cluster of one node
+([cluster](cluster.md)), and `make test-cluster` rehearses that install from nothing at every change, in the CI
+([ADR 203](../adr/0203-the-clusters-commands-and-the-deployment-rehearsal.md)): the migrations before the services,
+every workload ready within its limits, the network policies enforced, the disruption budgets holding, the worker's
+replicas sharing their consumers' partitions. The spread across nodes it sets is configuration that no cluster has put
+to the test: the local cluster has one node.
 
 ## What an install needs
 
@@ -30,13 +33,9 @@ The timeout covers the migration jobs, which Helm waits for (`migrations.activeD
 migration fails, the install or the upgrade stops there and no new service starts. `helm uninstall` leaves the last
 migration jobs, their service account and their network policy, which are hooks, not objects of the release.
 
-On a local cluster, with its example values, which name Secrets whose names end in `-local-only` and are refused
-anywhere else:
-
-```sh
-helm install payments-ledger deploy/chart --namespace payments-ledger \
-  --values deploy/chart/values-local.yaml --set environment=local
-```
+On the local cluster, `make cluster-up` installs it with its example values, `deploy/chart/values-local.yaml` and
+`environment=local`, after creating the Secret they name, whose name ends in `-local-only` and is refused anywhere else
+([cluster](cluster.md)).
 
 ## The values, beside compose
 
@@ -94,6 +93,7 @@ not seen by pods already running, which read it at their start: restart them aft
 
 ## What comes later
 
-The chart leaves room for an entrance with TLS, for metrics and traces in a cluster, and for two versions at once
-with a switch of traffic, without building them; [ADR 190](../adr/0190-the-charts-shape-and-what-it-leaves-outside.md)
-says where each one hooks in.
+The chart leaves room for metrics and traces in a cluster, and for two versions at once with a switch of traffic,
+without building them; [ADR 190](../adr/0190-the-charts-shape-and-what-it-leaves-outside.md) says where each one hooks
+in. The entrance with TLS is the environment's, not the chart's: the local cluster's is
+[ADR 201](../adr/0201-an-https-entrance-of-the-environments-own.md).

@@ -1,0 +1,105 @@
+# The local cluster
+
+The product runs on a Kubernetes cluster of one node on this machine's Docker, made with kind
+([ADR 195](../adr/0195-a-local-cluster-on-kind-with-one-node.md)) and described in Terraform from end to end
+([ADR 197](../adr/0197-the-local-environment-described-in-terraform.md)): the cluster, the images built here loaded
+into it, one PostgreSQL and one Kafka of the environment's own, the Secrets with the local stack's example values, an
+entrance over HTTPS, and the product from its [chart](chart.md). Everything lives inside the cluster and goes with it.
+It is a local environment: one machine, synthetic data, nothing of a cloud.
+
+## What it needs
+
+- Docker and `make`, as the development stack does, with `curl`, `sha256sum` and `unzip`, which download the tools.
+- Docker able to give the cluster's node its memory limit, 10 GB, and about 5 GB of disk (below).
+- The development stack down (`make down`): one stack at a time. `make cluster-up` refuses while it runs, and the
+  development stack should not be started while the cluster is up.
+- The product's images, as `make up` builds them: `make up` then `make down` (the images stay), or
+  `docker compose build api worker simulator web`.
+- Port 8704 free on 127.0.0.1.
+
+## Step by step
+
+1. `make cluster-up`. The first time, `make cluster-tools` downloads kind, kubectl and Terraform into `bin/`, each at
+   its pinned version and checked against the checksum its project publishes
+   ([ADR 196](../adr/0196-the-clusters-tools-downloaded-pinned-and-checked.md)); nothing is installed in the system and
+   nothing written into the home folder. Then Terraform creates the cluster on a Docker network of its own, loads the
+   images into its node ([ADR 200](../adr/0200-the-clusters-images-are-loaded-never-pulled.md)), creates the namespace,
+   PostgreSQL, Kafka, the Secrets and the entrance, and installs the chart, whose migration jobs run before any service.
+   Every workload is waited for by its probes, and the first pod that cannot start stops the command, named, with why
+   ([ADR 203](../adr/0203-the-clusters-commands-and-the-deployment-rehearsal.md)). It ends with the addresses, the
+   synthetic account and the time it took.
+2. `make demo ON=cluster` loads the synthetic demo data, through the entrance; it is safe to repeat.
+3. Open <https://payments-ledger.localhost:8704> and sign in as `demo@example.com`, password `password`. The
+   certificate is signed by an authority of the environment's own: the browser warns once, unless the authority's
+   certificate, `target/cluster/authority.crt`, is trusted
+   ([ADR 201](../adr/0201-an-https-entrance-of-the-environments-own.md)). What opens is the same panel as on the
+   development stack, with the same demo data, over HTTPS: the Simulator section, the API
+   (<https://payments-ledger.localhost:8704/api/v1>) and its OpenAPI document (`/api/v1/openapi`) are on the same
+   address. For curl: `export CURL_CA_BUNDLE=target/cluster/authority.crt`, from the repository's folder.
+4. The operations of the development stack take `ON=cluster`: `make invariants`, `make events`, `make seals`,
+   `make seals-verify`, `make projection-fingerprint`, `make reprocess-failed`, `make drill-on` and `make drill-off`
+   run in the cluster's own pods, `make logs ON=cluster` follows every pod's logs and `make ps ON=cluster` lists them.
+   `make projection-rebuild ON=cluster` runs only where the movements projection's worker has one replica, and says
+   how to scale it to one and back.
+5. kubectl, as the end of `make cluster-up` prints it:
+   `bin/kubectl-v1.37.0 --kubeconfig target/cluster/kubeconfig --context kind-payments-ledger --namespace payments-ledger get pods`.
+6. A change to the product: build its images again (`make up`, then `make down`) and run `make cluster-up` again. The
+   images are loaded under a new tag, and the chart is upgraded: the migrations run again before the new pods.
+7. `make cluster-down` destroys everything with Terraform, the cluster last and its data with it, then checks that
+   nothing of it is left: no container, network, volume or kubeconfig context. It is harmless when nothing is up.
+
+`make test-cluster` does all of it from nothing to nothing, with its checks, as the CI does at every change
+([testing](../testing.md)).
+
+## Its footprint
+
+Measured once on the development laptop, with the product up and the demo data loaded:
+
+| What | How much | Until |
+| --- | --- | --- |
+| The node's memory | 3.8 GiB, of its limit of 10 GiB | `make cluster-down` |
+| The node's volume: the images loaded into it (3.3 GB), PostgreSQL's and Kafka's data | 3.4 GB | `make cluster-down` |
+| The node's image, `kindest/node:v1.37.0` | 941 MB | removed by hand, as any image |
+| The tools and Terraform's providers, in `bin/` | 354 MB | removed by hand |
+| Terraform's state and working data, the kubeconfig, the tools' caches and the authority's certificate, in `target/cluster` | 12 MB | `make cluster-down` removes the state, the kubeconfig and the certificate; the rest is removed by hand |
+
+## If it does not start
+
+- **Containers of the compose project are running**: `make down` first.
+- **A pod that cannot start** is named by `make cluster-up`, which stops there:
+  - its image is not in the node: the image was not built on this machine; build it (`make up`, `make down`) and run
+    `make cluster-up` again;
+  - it does not stay up: its last lines are printed; `make logs ON=cluster` or kubectl's `logs --previous` show more;
+  - a Secret, a key or a setting is missing: `kubectl describe pod <pod>` says which;
+  - a migration job failed: its last lines are printed. The services keep their previous version; fix the cause and run
+    `make cluster-up` again.
+- **Port 8704 is taken**: kind cannot publish the entrance and the cluster is not created; free the port, then run
+  `make cluster-down` and `make cluster-up`.
+- **Not enough memory**: the node's limit is 10 GB; on WSL, Docker's memory is the one WSL gives its machine.
+- **An interrupted `make cluster-up`**, or anything a failed run left: `make cluster-down` removes it, also a cluster
+  Terraform did not record, and checks that nothing is left. A state that names a cluster that is gone starts again
+  empty at the next `make cluster-up`.
+
+## Its values beside compose's
+
+The cluster's values are [deploy/chart/values-local.yaml](../../deploy/chart/values-local.yaml), which the
+environment installs with `environment=local` and the images' tag.
+
+| What | Development stack (compose) | Local cluster |
+| --- | --- | --- |
+| Panel | <http://127.0.0.1:8701> | <https://payments-ledger.localhost:8704> |
+| API | <http://127.0.0.1:8700/api/v1> | <https://payments-ledger.localhost:8704/api/v1> |
+| Simulator | <http://127.0.0.1:8702/api/v1/transfers> | through the panel, under `/simulator/api/` |
+| Telemetry | `make obs-up` (Grafana on port 8703) | off (`telemetry.enabled`) |
+| The environment | `LEDGER_ENVIRONMENT: local` | `environment=local`, set by the environment's Terraform |
+| The secrets | the defaults of `compose.yaml`, each ending in `-local-only` | the same values, in the Secret `payments-ledger-local-only` ([ADR 198](../adr/0198-the-local-state-and-the-example-secrets.md)) |
+| PostgreSQL | `postgres:5432`, one container, 60 connections | `postgres:5432`, one pod, 150 connections ([ADR 199](../adr/0199-one-postgresql-and-one-kafka-of-the-environments-own.md)) |
+| Kafka | `kafka:9092`, one broker | `kafka:9092`, one pod, the same settings |
+| The services | one API, one worker, one panel server, the simulator | two of the API, two of the worker that runs the movements projection, one that delivers the webhooks, one for the reconciliation, two of the panel, the simulator |
+| Cookies | not `Secure`, over plain HTTP | `Secure`, under the `__Host-` prefix, over HTTPS |
+| Proxies the API trusts | Docker's private networks, where the panel's server is | the pods' network: the entrance and the panel's server |
+| Who reaches whom | compose's networks | the network policies, enforced ([ADR 202](../adr/0202-the-network-policies-are-enforced-and-proven.md)) |
+| Processes | `pids_limit: 512` for each container | the kubelet's `podPidsLimit: 512` for each pod |
+| Restarts | `restart: "no"` | the cluster restarts a container that ends; the node itself does not start or restart by itself |
+| Images | built by compose | the same, loaded into the node under `local-` and their identifiers, never pulled |
+| Data | volumes kept across `make down` | the cluster's volume, gone with `make cluster-down` |
