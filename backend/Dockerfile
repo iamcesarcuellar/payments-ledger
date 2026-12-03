@@ -9,7 +9,7 @@
 # looked up when they are needed (jdk.charsets, jdk.zipfs). Building a service that needs another one fails and names it.
 ARG JAVA_MODULES=java.base,java.compiler,java.desktop,java.instrument,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql.rowset,jdk.charsets,jdk.jfr,jdk.management,jdk.net,jdk.unsupported,jdk.zipfs
 
-FROM eclipse-temurin:25.0.5.1_2-jdk-alpine-3.24@sha256:22edbb1021420ae6e248519d1af07577742314d67d4c60fcbb2e285b7e47fa78 AS jdk
+FROM eclipse-temurin:27-jdk-alpine-3.24@sha256:3ce6707ba035480069ff65d12265a8806d74fe9fd761987d183dd86362def451 AS jdk
 
 # The root of the image, the same for the three services. From the base, as they are in it: the C library the Java
 # runtime links to (musl) and the files that name the distribution (alpine-release), with the base's package database
