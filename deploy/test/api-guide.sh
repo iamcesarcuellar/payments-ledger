@@ -1,13 +1,16 @@
 #!/bin/sh
 # Runs the examples of the API guide (docs/api/README.md) as they are written, in their order and in one shell, against
-# the stack under test with its demo data (make test-stack, ADR 142). The guide's first block points at the local stack;
-# here API points at the stack's panel instead, which forwards /api as it does for a browser. Every command must
+# the stack under test with its demo data (make test-stack, ADR 142), or against the local cluster's entrance over HTTPS
+# (make test-cluster, ADR 203). The guide's first block points at the local stack; here API points at what GUIDE_API
+# names instead: by default the stack's panel, which forwards /api as it does for a browser. Every command must
 # succeed, a pipe as a whole included, and a command that ends with a comment saying what it answers (# 401, for
 # instance) must have printed it. The script prints every block and what it printed, and fails at the first block that
 # does not do what the guide says.
 set -eu
 
 guide=${1:?the guide to run}
+api=${GUIDE_API:-http://web:8080/api/v1}
+target=${GUIDE_TARGET:-the stack under test}
 work=$(mktemp -d /work/guide.XXXXXX)
 cd "$work"
 
@@ -22,7 +25,7 @@ awk -v dir="$work" '
 {
   echo 'set -eu'
   echo 'set -o pipefail'
-  echo 'API=http://web:8080/api/v1'
+  echo "API=$api"
   for block in block-*.sh; do
     # On a line of its own: curl leaves what it printed without an end of line.
     echo "printf '\\n@@ $block\\n'"
@@ -56,4 +59,4 @@ if [ "$status" -ne 0 ]; then
   echo "The API guide's examples ended with status $status: the last block above failed." >&2
   exit 1
 fi
-echo "api guide: $blocks blocks of examples run against the stack under test, as written"
+echo "api guide: $blocks blocks of examples run against $target, as written"

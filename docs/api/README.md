@@ -14,6 +14,10 @@ synthetic.
 API=http://127.0.0.1:8700/api/v1
 ```
 
+On the local cluster ([cluster](../operations/cluster.md)) the same examples run over HTTPS, with
+`API=https://payments-ledger.localhost:8704/api/v1` and, from the repository's folder,
+`export CURL_CA_BUNDLE=target/cluster/authority.crt`, so that curl trusts the certificate the cluster made for itself.
+
 ## Authentication
 
 A request is authenticated by one of two credentials:
@@ -51,13 +55,13 @@ of the creation with the same `Idempotency-Key` answers the same token without i
 ```sh
 # Sign in as the demo owner, with the CSRF token that the session's writes echo.
 curl -s -c jar -b jar -o /dev/null "$API/auth/csrf"
-curl -s -c jar -b jar -H "X-XSRF-TOKEN: $(awk '$6 == "XSRF-TOKEN" {print $7}' jar)" -H 'Content-Type: application/json' \
+curl -s -c jar -b jar -H "X-XSRF-TOKEN: $(awk '$6 ~ /XSRF-TOKEN$/ {print $7}' jar)" -H 'Content-Type: application/json' \
   -d '{"email":"demo@example.com","password":"password"}' -o /dev/null "$API/auth/login"
 ORG=$(curl -s -b jar "$API/organizations" | grep -o '"id":"[^"]*","name":"Demo Marketplace SAS"' | cut -d'"' -f4)
 
 # A token that reads the organization, its wallets, payments, payouts, entries and reports, and places holds, for 30 days.
 EXPIRES=$(date -u -d "@$(( $(date +%s) + 30 * 86400 ))" +%Y-%m-%dT%H:%M:%SZ)
-curl -s -b jar -c jar -H "X-XSRF-TOKEN: $(awk '$6 == "XSRF-TOKEN" {print $7}' jar)" -H "Organization-Id: $ORG" \
+curl -s -b jar -c jar -H "X-XSRF-TOKEN: $(awk '$6 ~ /XSRF-TOKEN$/ {print $7}' jar)" -H "Organization-Id: $ORG" \
   -H 'Content-Type: application/json' -H "Idempotency-Key: guide-token-$(date +%s)" \
   -d "{\"name\":\"guide-$(date +%s)\",\"scopes\":[\"organization.view\",\"wallets.view\",\"payments.view\",\"payouts.view\",\"entries.view\",\"reports.view\",\"holds.manage\"],\"expiresAt\":\"$EXPIRES\"}" \
   "$API/organization/tokens" | tee token.json

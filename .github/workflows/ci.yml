@@ -363,3 +363,50 @@ jobs:
         with:
           path: ${{ runner.temp }}/images
           key: ${{ steps.images.outputs.cache-primary-key }}
+
+  # The deployment rehearsal (ADR 203): make test-cluster, as on a laptop, from nothing to nothing on the runner's
+  # Docker. The cluster's tools come from the files their projects publish, checked against the same pinned checksums
+  # (deploy/cluster/tools.env); the cluster's node image is pulled by its digest. The workloads' logs and the reports are
+  # kept with every run that is not cancelled, passed or failed.
+  cluster:
+    name: Deployment rehearsal on a local cluster
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: images
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: images-${{ github.job }}-${{ hashFiles('compose.yaml') }}
+          restore-keys: images-${{ github.job }}-
+      - name: make ci-images-load
+        run: make ci-images-load
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      - name: make test-cluster
+        run: make test-cluster
+      - name: Keep the workloads' logs and the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cluster-reports
+          path: |
+            backend/tests/target/cluster
+            backend/tests/target/cluster-summary.txt
+          retention-days: 5
+          if-no-files-found: ignore
+      - name: make ci-images-save
+        if: success() && steps.images.outputs.cache-hit != 'true'
+        run: make ci-images-save
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      - if: success() && steps.images.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: ${{ steps.images.outputs.cache-primary-key }}
