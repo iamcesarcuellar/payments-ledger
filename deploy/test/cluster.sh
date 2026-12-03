@@ -610,10 +610,16 @@ guard() {
     set -- "$@" --set "secrets.$name.name=$guarded-examples"
   done
   mkdir -p target/chart/work "$reports/guard"
+  # Its pods ask for little of the node's processor: they only have to start and be refused, beside the product, on a
+  # node that may have no more than four cores, as the CI's has. Asking for what the services ask for, the requests of
+  # the product, of Kubernetes' own pods and of the guard's services came to 3.95 cores there, which left no room for
+  # the migration jobs, created last.
   docker compose --profile checks run --rm -T check-helm template payments-ledger /repository/deploy/chart \
     --namespace "$guarded" --kube-version "$kubernetes" --values /repository/deploy/chart/values-local.yaml \
     --set environment=staging --set "images.tag=$tag" --set api.replicas=1 --set web.replicas=1 \
-    --set worker.replicas=1 "$@" > "$reports/guard/drawn.yaml"
+    --set worker.replicas=1 --set migrations.resources.requests.cpu=50m --set api.resources.requests.cpu=50m \
+    --set worker.resources.requests.cpu=50m --set simulator.resources.requests.cpu=50m \
+    "$@" > "$reports/guard/drawn.yaml"
   kubectl delete namespace "$guarded" --ignore-not-found --wait=true
   kubectl apply --filename - <<EOF
 apiVersion: v1
@@ -644,7 +650,11 @@ EOF
     fi
     if [ "$(date +%s)" -ge "$deadline" ]; then
       cat "$reports/guard/pods.txt"
+      # What kept each job's pod from failing, as the cluster says it: its phase and the conditions it has not met.
+      kubectl --namespace "$guarded" describe pods > "$reports/guard/described.txt" 2>&1 || true
+      kubectl --namespace "$guarded" get pods --selector job-name --output go-template='{{range .items}}{{.metadata.name}} {{.status.phase}}{{range .status.conditions}}{{if eq .status "False"}}; {{.type}}: {{.reason}} {{.message}}{{end}}{{end}}{{"\n"}}{{end}}'
       echo "After three minutes, $(printf '%s' "$failures" | wc -c | tr -d ' ') of the 2 migration jobs had failed and $refused of the $services pods of the services had been refused twice."
+      kubectl delete namespace "$guarded" --wait=false
       return 1
     fi
     sleep 3
