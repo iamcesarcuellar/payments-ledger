@@ -31,7 +31,7 @@ updates:
     ignore:
       # The panel's linter reads the types through typescript-eslint, which supports TypeScript below 6.1 only (8.74.0,
       # its latest, says so); TypeScript 7 is a native compiler whose package offers no programmatic API yet. This rule
-      # goes once a release of typescript-eslint supports a newer TypeScript.
+      # goes once a release of typescript-eslint supports a newer TypeScript; reviewed by 2027-03-01 (ADR 182).
       - dependency-name: typescript
         versions: [">=6.1.0"]
 

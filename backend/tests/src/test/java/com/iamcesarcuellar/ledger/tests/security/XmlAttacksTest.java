@@ -105,5 +105,10 @@ class XmlAttacksTest {
         assertThatThrownBy(() -> BoundedBody.read(
                         new ByteArrayInputStream(new byte[BoundedBody.MESSAGE + 1]), BoundedBody.MESSAGE))
                 .isInstanceOf(BoundedBody.TooLarge.class);
+        // A longer answer is left where it passed the limit: nothing beyond that byte is taken from the stream.
+        ByteArrayInputStream longer = new ByteArrayInputStream(new byte[4 * BoundedBody.MESSAGE]);
+        assertThatThrownBy(() -> BoundedBody.read(longer, BoundedBody.MESSAGE))
+                .isInstanceOf(BoundedBody.TooLarge.class);
+        assertThat(longer.available()).isEqualTo(3 * BoundedBody.MESSAGE - 1);
     }
 }

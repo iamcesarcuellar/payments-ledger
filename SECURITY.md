@@ -13,3 +13,14 @@ goes on in the private advisory, and the advisory is published once its fix is o
 The project is in development and has published no version yet. It runs against simulators of its own, with synthetic
 data: nothing in it connects to a real payment rail, bank or institution. Reports are taken against the `main` branch:
 the code, its dependencies, the images it builds, its compose file and its CI.
+
+## What is covered, and what is not
+
+[docs/security](docs/security/README.md) holds the threat model, each control with the test that fails when the control
+is taken away, and what the product keeps about people. The threat model also lists what it does not cover, and what
+whoever runs the product must add: TLS, the network's rules, the custody of the keys, the signing of the images and the
+watch over attacks. The simulated rail's and bank's own consoles have no authentication on purpose: they are tools of
+the local stack, not part of the product.
+
+How a finding of the dependencies, the images or the scan of the stack is handled, and when one breaks the CI, is in
+[ADR 182](docs/adr/0182-what-a-finding-breaks-and-how-an-exception-is-kept.md).

@@ -1,0 +1,121 @@
+# The passive scan of the stack under test (make test-web and make test-scan, ADR 183), run by ZAP's automation
+# framework. It spiders the panel's web server and sends the requests listed below, the panel's documents, the API's
+# public answers and its refusals, and the simulator's console; then it reads every answer with its passive rules only:
+# no request of an attack is sent. Every alert left, informational ones included, ends the scan with an error. An alert
+# that is accepted is filtered below, with why and the day it is reviewed (ADR 182); make audit refuses a filter
+# without them, or past its day.
+env:
+  contexts:
+    - name: stack
+      urls:
+        - http://web:8080/
+      includePaths:
+        - "http://web:8080/.*"
+  parameters:
+    failOnError: true
+    failOnWarning: true
+    continueOnFailure: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: true
+      maxAlertsPerRule: 0
+      enableTags: false
+
+  # The accepted alerts: each filter says why, and the day it is reviewed again.
+  - type: alertFilter
+    alertFilters:
+      # why: the CSRF cookie is no credential: the panel's code reads it and sends its value back in the X-XSRF-TOKEN
+      # header (ADR 159), which HttpOnly would forbid. An alert about the session's cookie is not filtered.
+      # review: 2027-12-01
+      - ruleId: 10010
+        newRisk: False Positive
+        parameter: "^(__Host-)?XSRF-TOKEN$"
+        parameterRegex: true
+      # why: the panel's code is minified when it is built and keeps no comment of its own; what the rule reads as a
+      # comment in the bundle is text of the libraries' code (an address and a message of the router).
+      # review: 2027-12-01
+      - ruleId: 10027
+        newRisk: False Positive
+        url: "http://web:8080/assets/.*\\.js"
+        urlRegex: true
+      # why: a note for whoever drives the scanner (a single-page application is explored better with a browser), not
+      # a finding about the panel.
+      # review: 2027-12-01
+      - ruleId: 10109
+        newRisk: False Positive
+      # why: a note for whoever configures the scanner's sign-in (which request signs in), not a finding.
+      # review: 2027-12-01
+      - ruleId: 10111
+        newRisk: False Positive
+      # why: a note for whoever configures the scanner's sessions (which cookie the answers set), not a finding; the
+      # cookies' flags have rules of their own.
+      # review: 2027-12-01
+      - ruleId: 10112
+        newRisk: False Positive
+
+  - type: spider
+    parameters:
+      context: stack
+      url: http://web:8080/
+      maxDuration: 2
+      maxDepth: 5
+      postForm: false
+      parseComments: true
+      parseRobotsTxt: true
+      parseSitemapXml: true
+
+  # Each answer is the one expected, or the scan ends with an error.
+  - type: requestor
+    requests:
+      - url: http://web:8080/healthz
+        method: GET
+        responseCode: 200
+      - url: http://web:8080/security
+        method: GET
+        responseCode: 200
+      - url: http://web:8080/assets/none.js
+        method: GET
+        responseCode: 404
+      - url: http://web:8080/api/v1/auth/settings
+        method: GET
+        responseCode: 200
+      - url: http://web:8080/api/v1/auth/csrf
+        method: GET
+        responseCode: 204
+      - url: http://web:8080/api/v1/organization
+        method: GET
+        responseCode: 401
+      - url: http://web:8080/api/v1/payments
+        method: GET
+        responseCode: 401
+      - url: http://web:8080/api/v1/health
+        method: GET
+        responseCode: 401
+      - url: http://web:8080/api/v1/auth/login
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"email":"nobody@example.test","password":"not the password of anyone"}'
+        responseCode: 403
+      - url: http://web:8080/simulator/api/v1/participants
+        method: GET
+        responseCode: 200
+      - url: http://web:8080/simulator/api/v1/faults
+        method: GET
+        responseCode: 200
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: outputSummary
+    parameters:
+      format: Long
+      summaryFile: /tmp/summary.json
+
+  - type: exitStatus
+    parameters:
+      errorLevel: Informational

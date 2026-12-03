@@ -23,16 +23,17 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-contracts` | the OpenAPI document and the events' schemas against main's |
 | `make openapi` | writes [api/openapi.json](api/openapi.json) from what the API serves |
 | `make test-iso20022` | the rail's messages and the bank's files against the official ISO 20022 schemas, which a person downloads |
-| `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser, and the check of the logs |
+| `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser, the passive scan and the check of the logs |
 | `make test-web-unit` | the panel's unit tests and their coverage, with no stack |
+| `make test-scan` | the passive scan of the stack under test alone, then the check of its logs |
 | `make typecheck` | the panel's types: its code, its tests and its configuration |
 | `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links and the OpenAPI document |
 | `make format` | writes the format of the Java sources and of the panel |
 | `make coverage` | every set of `make test` and the panel's unit tests, with their coverage; writes the README's table and fails below the money core's thresholds |
 | `make audit` | known vulnerabilities of the dependencies and of the images, binding licences, and secrets in the history and the files |
 
-`make test-stack`, `make test-web` and `make openapi` need the development stack down (`make down`): one stack at a
-time.
+`make test-stack`, `make test-web`, `make test-scan` and `make openapi` need the development stack down (`make down`):
+one stack at a time.
 
 `SEED=<number>` repeats a run's random choices; `TEST_ONLY=<class>` runs one test class. Every run ends with its
 summary, written by the tests themselves: the size and the seed; how many tests ran and how they ended, by set; how many
@@ -166,6 +167,12 @@ only, with no stack. `PLAYWRIGHT_ARGS` passes arguments to Playwright, such as a
   under the panel's content security policy.
 - **The panel's security** (`web/e2e/security.spec.ts`): the headers of the panel's pages and of the API's answers
   through it, strict transport only over HTTPS, and the sample account named as synthetic only on a local stack.
+- **The passive scan** (`deploy/test/scan.yaml`, ADR 183), after the browser: ZAP spiders the panel's web server, sends
+  the plan's requests (the panel's pages, the API's public answers and its refusals, the simulator's console), checks
+  each answer's status, and reads every answer with its passive rules only, sending no attack. Any alert left,
+  informational ones included, fails the run; an accepted one is filtered in the plan with why and its review date
+  (ADR 182). ZAP runs on a network of its own that reaches the web server only, nothing outside the machine.
+  `make test-scan` runs the scan alone.
 - **The logs** (ADR 179), last: the logs of every service of the stack are searched for every secret, cookie, document
   and account the run used, as at the end of `make test-stack`.
 
@@ -204,17 +211,24 @@ stack and the panel's tests in a browser run the services in containers of their
 
 ## Dependencies, licences, secrets and images
 
-`make audit` (ADR 150) runs four checks, each a pinned tool in a container; `AUDIT_ONLY=<check>,...` runs some of them.
+`make audit` (ADR 150) runs five checks, each a pinned tool in a container or a few lines of the script;
+`AUDIT_ONLY=<check>,...` runs some of them. A known vulnerability of high or critical severity breaks it, with a fixed
+version published or not; medium and low ones do not, and GitHub lists them as Dependabot's alerts. A finding is fixed
+by updating what brings it, or excepted in `.trivyignore.yaml` with why and a review date, at most three months ahead
+for a vulnerability and a year for a licence (ADR 182).
 
-- `dependencies`: Trivy over the poms and the panel's lockfile, for known vulnerabilities of high or critical severity
-  that have a fixed version.
+- `exceptions`: every exception of `.trivyignore.yaml` has its statement and its review date (`expired_at`), every
+  alert the passive scan accepts (`deploy/test/scan.yaml`) its reason and its review date, and every update Dependabot
+  holds back (`.github/dependabot.yml`) its reason and the date it is reviewed by; none is past its date.
+- `dependencies`: Trivy over the poms and the panel's lockfile, for known vulnerabilities of high or critical
+  severity.
 - `licences`: Trivy over the backend's dependencies and the panel's installed packages, for licences of its forbidden
   and restricted categories. The licences accepted because they do not bind this project's own are in
   `.trivyignore.yaml`, each with its reason.
 - `secrets`: gitleaks over the whole history of every branch, and over the changes not committed yet. What it flags
   that is no secret is allowed in `.gitleaks.toml`, each with its reason.
 - `images`: the four images this project builds, written to files by `docker save` and read by Trivy (never through
-  the Docker socket), for known vulnerabilities of high or critical severity that have a fixed version.
+  the Docker socket), for known vulnerabilities of high or critical severity.
 
 Trivy downloads its database of vulnerabilities when it runs (public, no account) and keeps it in a volume of the
 project; it reads the dependencies' poms from the project's Maven repository, which compiling the backend fills first,
@@ -255,5 +269,5 @@ ArchUnit, for the boundaries of the modules; and Spring's test support, whose st
 filter alone. The panel's: Vitest, Playwright and axe-core. The static checks and the
 coverage: Error Prone, Spotless with palantir-java-format and JaCoCo, downloaded by Maven; ESLint, typescript-eslint and
 Prettier, with the panel's tools; and hadolint, actionlint, lychee and Spectral, as images. `make audit`: Trivy and
-gitleaks, as images. They are used only by the tests and the checks, and are listed with their licences in
-[NOTICE](../NOTICE), with the images of the checks' tools (oasdiff, curl and the browser's).
+gitleaks, as images. The passive scan: ZAP, as an image. They are used only by the tests and the checks, and are listed
+with their licences in [NOTICE](../NOTICE), with the images of the checks' tools (oasdiff, curl and the browser's).

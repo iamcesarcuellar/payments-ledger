@@ -1,11 +1,14 @@
-# Trivy (make audit, ADR 150): what it flags that is accepted, each with its reason. Only licences are accepted here: a
-# known vulnerability is never accepted, it is fixed by updating what brings it.
+# Trivy (make audit, ADR 150, 182): what it flags that is accepted, each with why (statement) and its review date
+# (expired_at), at most three months ahead for a vulnerability and a year for a licence. From that date Trivy counts the
+# finding again, and the audit fails on an exception past its date until it is reviewed.
 licenses:
   - id: LGPL-2.1-only
     statement: >-
       Logback, which Spring Boot brings for the logs, is offered under the EPL 1.0 or the LGPL 2.1; either lets an
       application use it as a library without binding the application's own licence.
+    expired_at: 2027-12-01
   - id: GPL-2.0-with-classpath-exception
     statement: >-
       The Jakarta annotation and transaction APIs are offered under the EPL 2.0 or the GPL 2.0 with the Classpath
       Exception, which lets code link to them without binding its own licence.
+    expired_at: 2027-12-01

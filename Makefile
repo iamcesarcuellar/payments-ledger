@@ -15,7 +15,7 @@ export LEDGER_TELEMETRY
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi \
-	test-web test-web-unit lint format coverage audit ci-images-load ci-images-save
+	test-web test-web-unit test-scan lint format coverage audit ci-images-load ci-images-save
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
 # runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
@@ -194,6 +194,10 @@ test-web: ## Run the panel's unit tests, then its paths, edge cases and mechanic
 
 test-web-unit: ## Run the panel's unit tests and their coverage only (no stack)
 	@LEDGER_WEB_UNIT_ONLY=true sh deploy/test/web.sh
+
+# The passive scan (docs/testing.md, ADR 183): make test-web runs it after the browser; this runs it alone.
+test-scan: ## Scan the stack under test passively with ZAP, as make test-web does after its browser, then check its logs
+	@LEDGER_WEB_SCAN_ONLY=true sh deploy/test/web.sh
 
 # The static checks (docs/testing.md, ADR 148): every warning is an error, and the CI runs this same target.
 lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links and the OpenAPI document (LINT_ONLY=<check>,... for some)

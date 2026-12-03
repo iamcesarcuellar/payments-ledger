@@ -122,12 +122,14 @@ Each boundary lists its threats with the control that exists, the test that cove
 | Threat | Control | Test | Not covered |
 | --- | --- | --- | --- |
 | Compromised action or image | Actions pinned by commit; images pinned by tag; workflows with no permission by default | `make lint` (actionlint) | Images are not signed (infrastructure) |
-| Vulnerable dependency | Known vulnerabilities of high or critical severity with a fix break the audit | `make audit` | Findings without a fix are not listed with a review date |
+| Vulnerable dependency | Known vulnerabilities of high or critical severity break the audit, with a fix or without one; an exception says why and until when, and breaks the audit again past its review date | `make audit` | Medium and low severities do not break it: GitHub lists them as Dependabot's alerts |
 | Leaked secret | Secret scanning of the whole history | `make audit` (gitleaks) | — |
+| A weakness only the running stack shows (a header lost, a cookie without its flags, a server telling its version, a vulnerable library in the panel's code) | A passive scan of the stack under test after the browser's tests: any alert fails the run; an accepted one says why and until when | `make test-web`, `make test-scan` (ZAP) | It does not sign in, and sends no attack; it reads the stack under test only, not a deployment |
 
 ## What a real operator must add
 
 This repository runs on a laptop. Whoever runs it for real must add, at least: TLS on every connection (browser, API,
 database, broker), with certificates they manage; custody of keys and secrets in a service of their own, out of
-environment files, and their rotation, the keys that seal the secrets included; network policies between the services; monitoring and alerts on the security events the product
-records; backups and their encryption at rest; and a review of this model against their own deployment.
+environment files, and their rotation, the keys that seal the secrets included; network policies between the
+services; monitoring and alerts on the security events the product records; the signing of the images; backups and
+their encryption at rest; and a review of this model against their own deployment.

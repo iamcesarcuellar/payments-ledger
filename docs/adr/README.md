@@ -187,3 +187,8 @@ supersedes the old one.
 | [179](0179-no-log-carries-a-secret-or-a-persons-data.md) | No log carries a secret or a person's data | Accepted |
 | [180](0180-documents-and-accounts-leave-masked.md) | Documents and accounts leave masked | Accepted |
 | [181](0181-security-events-are-kept-in-a-trail-that-only-grows.md) | Security events are kept in a trail that only grows | Accepted |
+| [182](0182-what-a-finding-breaks-and-how-an-exception-is-kept.md) | What a finding breaks, and how an exception is kept | Accepted |
+| [183](0183-a-passive-scan-of-the-stack-under-test.md) | A passive scan of the stack under test | Accepted |
+| [184](0184-row-level-security-is-not-in-this-version.md) | Row-level security is not in this version | Accepted |
+| [185](0185-a-second-factor-other-providers-and-password-recovery-wait.md) | A second factor, other providers and password recovery wait | Accepted |
+| [186](0186-the-systems-health-stays-in-sight-of-every-role.md) | The system's health stays in sight of every role | Accepted |

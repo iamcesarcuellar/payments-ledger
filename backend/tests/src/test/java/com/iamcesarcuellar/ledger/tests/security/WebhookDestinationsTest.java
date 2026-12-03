@@ -7,6 +7,7 @@ import com.iamcesarcuellar.ledger.testing.Api;
 import com.iamcesarcuellar.ledger.testing.Jobs;
 import com.iamcesarcuellar.ledger.testing.Keys;
 import com.iamcesarcuellar.ledger.testing.Scenario;
+import com.iamcesarcuellar.ledger.testing.TestDatabase;
 import com.iamcesarcuellar.ledger.testing.TestEvents;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
 import com.iamcesarcuellar.ledger.testing.WebhookReceiver;
@@ -23,8 +24,13 @@ import java.net.Socket;
 import java.net.URI;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -290,10 +296,11 @@ class WebhookDestinationsTest {
 
     /**
      * Refused at once, or kept waiting until the attempt's time ran out: the attempt is unreachable, with no status, no
-     * error and no duration, so a destination cannot tell what is listening where.
+     * error and no duration, so a destination cannot tell what is listening where. What the database keeps of it is the
+     * same sentence for every reason: the reason goes to the worker's log only (ADR 172).
      */
     @Test
-    void anAttemptThatDidNotReachItsDestinationDoesNotTellWhy() {
+    void anAttemptThatDidNotReachItsDestinationDoesNotTellWhy() throws SQLException {
         TestOrg organization = TestOrg.create();
         Api api = organization.api();
         String key = Scenario.mobileKey(api, organization.wallet("customer"));
@@ -318,8 +325,32 @@ class WebhookDestinationsTest {
                 assertThat(attempt.get("durationMs").isNull()).isTrue();
                 assertThat(attempt.get("error").isNull()).isTrue();
             }
+            for (UUID webhook : List.of(refused, waited)) {
+                assertThat(errorsKept(webhook))
+                        .as("what the database keeps")
+                        .containsOnly("The destination could not be reached.");
+            }
         } finally {
             late.stop();
+        }
+    }
+
+    /** The errors the database keeps for the attempts at a destination. */
+    private static List<String> errorsKept(UUID webhook) throws SQLException {
+        try (Connection connection = TestDatabase.connect();
+                PreparedStatement query = connection.prepareStatement("""
+                        SELECT a.error FROM webhooks.attempts a
+                        JOIN webhooks.deliveries d ON d.id = a.delivery_id
+                        WHERE d.endpoint_id = ?""")) {
+            query.setObject(1, webhook);
+            List<String> errors = new ArrayList<>();
+            try (ResultSet rows = query.executeQuery()) {
+                while (rows.next()) {
+                    errors.add(rows.getString(1));
+                }
+            }
+            assertThat(errors).as("the attempts kept").isNotEmpty();
+            return errors;
         }
     }
 

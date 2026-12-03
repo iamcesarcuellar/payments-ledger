@@ -18,6 +18,7 @@ x-base-images:
   spectral: &spectral-image stoplight/spectral:6.17.1
   trivy: &trivy-image aquasec/trivy:0.77.0
   gitleaks: &gitleaks-image zricethezav/gitleaks:v8.30.1
+  zap: &zap-image zaproxy/zap-bare:2.17.1
   # The browser of the panel's tests, with the version of @playwright/test that web/package.json pins.
   browser: &browser-image mcr.microsoft.com/playwright:v1.65.1-noble
 
@@ -743,6 +744,8 @@ services:
     networks:
       stack:
         aliases: [web]
+      scan:
+        aliases: [web]
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 5s
@@ -750,6 +753,27 @@ services:
       retries: 3
       start_period: 30s
       start_interval: 1s
+
+  # The passive scan of the stack under test (make test-web and make test-scan, ADR 183): ZAP, from its bare image, runs
+  # the plan of deploy/test/scan.yaml and reads the answers only. Its network reaches the panel's web server and nothing
+  # else: no other service of the stack, and nothing outside the machine. It writes nothing outside its temporary space.
+  stack-scan:
+    image: *zap-image
+    profiles: ["stack"]
+    <<: *hardened
+    user: "1000:1000"
+    tmpfs:
+      - /tmp:size=256m,uid=1000,gid=1000
+    restart: "no"
+    mem_limit: 1g
+    memswap_limit: 1g
+    environment:
+      HOME: /tmp
+      JAVA_TOOL_OPTIONS: -Duser.home=/tmp
+    volumes:
+      - ./deploy/test/scan.yaml:/scan/scan.yaml:ro
+    networks: [scan]
+    entrypoint: ["/zap/zap.sh", "-Xmx640m", "-cmd", "-silent", "-dir", "/tmp/zap", "-autorun", "/scan/scan.yaml"]
 
   # The demo data loaded into the stack under test, twice, as make demo loads it into the development stack.
   stack-demo:
@@ -978,6 +1002,9 @@ networks:
   downloads:
   # The stack under test and its runners: the development stack is not on it.
   stack:
+  # The passive scan and the stack's web server only, with no way out of the machine (ADR 183).
+  scan:
+    internal: true
 
 volumes:
   postgres-data:

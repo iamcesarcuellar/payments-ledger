@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -23,30 +25,42 @@ import org.yaml.snakeyaml.Yaml;
  * privileges and with a cap on its processes; publishes a port on 127.0.0.1 only, and no data service publishes one;
  * logs in to the database as its own role (ADR 176); every database logs its errors without their detail and without
  * the statement that caused them (ADR 179); and no container of the file mounts Docker's socket, runs privileged or
- * restarts by itself. A service that does not run this way is named here with its reason.
+ * restarts by itself. A service that does not run this way is named here with its reason and the day it is reviewed
+ * (ADR 182).
  */
 @Tag("security")
 class ContainersTest {
 
+    /** Why a service keeps its image's defaults, and the day that reason is reviewed again. */
+    private record Kept(String reason, LocalDate review) {
+
+        Kept(String reason) {
+            this(reason, LocalDate.of(2027, 12, 1));
+        }
+    }
+
     /** The services that keep their image's defaults, each with why. */
-    private static final Map<String, String> NOT_HARDENED = Map.ofEntries(
+    private static final Map<String, Kept> NOT_HARDENED = Map.ofEntries(
             Map.entry(
                     "observability",
-                    "its all-in-one image starts its programs as root and writes inside its own folders; a"
-                            + " development tool behind its own profile, never part of a stack under test"),
-            Map.entry("tests", "the tests' runner: Maven compiles and forks the tests' JVMs in its workspace"),
-            Map.entry("stack-tests", "the stack's tests' runner, as the tests' runner"),
-            Map.entry("stack-guide", "runs the API guide's examples with curl against the stack under test"),
-            Map.entry("web-tools", "the panel's type checks and unit tests, with no network"),
-            Map.entry("web-browser", "the browser of the panel's tests"),
-            Map.entry("check-oasdiff", "a check over the repository, read-only, with no network"),
-            Map.entry("check-hadolint", "a check over the repository, read-only, with no network"),
-            Map.entry("check-actionlint", "a check over the repository, read-only, with no network"),
-            Map.entry("check-lychee", "a check over the repository, read-only, with no network"),
-            Map.entry("check-spectral", "a check over the repository, read-only, with no network"),
-            Map.entry("check-trivy", "a check of the dependencies and the saved images, with its own cache"),
-            Map.entry("check-gitleaks", "a check over the repository, read-only, with no network"),
-            Map.entry("check-iso20022-download", "downloads the official schemas into the tests' build folder"));
+                    new Kept("its all-in-one image starts its programs as root and writes inside its own folders; a"
+                            + " development tool behind its own profile, never part of a stack under test")),
+            Map.entry(
+                    "tests", new Kept("the tests' runner: Maven compiles and forks the tests' JVMs in its workspace")),
+            Map.entry("stack-tests", new Kept("the stack's tests' runner, as the tests' runner")),
+            Map.entry("stack-guide", new Kept("runs the API guide's examples with curl against the stack under test")),
+            Map.entry("web-tools", new Kept("the panel's type checks and unit tests, with no network")),
+            Map.entry("web-browser", new Kept("the browser of the panel's tests")),
+            Map.entry("check-oasdiff", new Kept("a check over the repository, read-only, with no network")),
+            Map.entry("check-hadolint", new Kept("a check over the repository, read-only, with no network")),
+            Map.entry("check-actionlint", new Kept("a check over the repository, read-only, with no network")),
+            Map.entry("check-lychee", new Kept("a check over the repository, read-only, with no network")),
+            Map.entry("check-spectral", new Kept("a check over the repository, read-only, with no network")),
+            Map.entry("check-trivy", new Kept("a check of the dependencies and the saved images, with its own cache")),
+            Map.entry("check-gitleaks", new Kept("a check over the repository, read-only, with no network")),
+            Map.entry(
+                    "check-iso20022-download",
+                    new Kept("downloads the official schemas into the tests' build folder")));
 
     /** The services that keep data: none publishes a port. */
     private static final Set<String> DATA =
@@ -118,6 +132,15 @@ class ContainersTest {
     @Test
     void everyNamedExceptionIsAServiceOfTheFile() {
         assertThat(services.keySet()).containsAll(NOT_HARDENED.keySet());
+    }
+
+    @Test
+    void everyExceptionSaysWhyAndIsReviewedByItsDate() {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        NOT_HARDENED.forEach((name, kept) -> {
+            assertThat(kept.reason()).as(name + "'s reason").isNotBlank();
+            assertThat(kept.review()).as(name + "'s review date (ADR 182)").isAfterOrEqualTo(today);
+        });
     }
 
     @Test

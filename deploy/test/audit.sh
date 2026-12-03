@@ -1,18 +1,23 @@
 #!/bin/sh
 # make audit (docs/testing.md, ADR 150): what the repository depends on and what it ships, each check a pinned tool in a
 # container. Each check runs even when one before it failed, and the end says which failed.
+#   - exceptions: every exception of .trivyignore.yaml says why (its statement) and until when (its expired_at, its
+#     review date), and so does every alert the passive scan accepts (deploy/test/scan.yaml, its "# why:" and
+#     "# review:" lines) and every update Dependabot holds back (.github/dependabot.yml, its comment and the date it is
+#     "reviewed by"); none is past its date (ADR 182);
 #   - dependencies: the known vulnerabilities of the backend's and the panel's dependencies, of high or critical
-#     severity and with a fixed version published (Trivy, over the poms and the panel's lockfile);
+#     severity, with a fixed version published or not (Trivy, over the poms and the panel's lockfile);
 #   - licences: no dependency under a licence that would bind this project's own (Trivy's forbidden and restricted
 #     categories), in the backend and in the panel's installed packages;
 #   - secrets: none in the whole history of every branch, nor in the changes not committed yet (gitleaks, with the
 #     allowances of .gitleaks.toml, each with its reason);
-#   - images: the known vulnerabilities of the four images this project builds, of high or critical severity and with a
-#     fixed version published (Trivy).
+#   - images: the known vulnerabilities of the four images this project builds, of high or critical severity, with a
+#     fixed version published or not (Trivy).
+# A finding is fixed, or excepted in .trivyignore.yaml with its reason and its review date (ADR 182).
 # Trivy's database of vulnerabilities is downloaded when it runs (public, no account) and kept in a volume of the
 # project. Trivy never asks Maven's repositories (--offline-scan): it reads the poms of the dependencies from the
 # project's own Maven repository, which compiling the backend fills first. AUDIT_ONLY=<check>,<check> runs some of them
-# (dependencies, licences, secrets, images).
+# (exceptions, dependencies, licences, secrets, images).
 set -u
 cd "$(dirname "$0")/../.."
 
@@ -51,10 +56,54 @@ maven_repository() {
       -P tests test-compile -Dledger.tests.database=none
 }
 
+# Each exception names its kind's identifier, says why and gives its review date, which is not past (ADR 182).
+exceptions() {
+  status=0
+  awk -v today="$(date -u +%Y-%m-%d)" '
+    function close_entry() {
+      if (id == "") return
+      if (!statement) { print "   " kind " " id ": no statement of why"; bad = 1 }
+      if (review == "") { print "   " kind " " id ": no review date (expired_at)"; bad = 1 }
+      else if (review < today) { print "   " kind " " id ": its review date " review " has passed"; bad = 1 }
+      id = ""
+    }
+    /^[a-z]+:/ { close_entry(); kind = $1; next }
+    /^  - id:/ { close_entry(); id = $3; statement = 0; review = ""; next }
+    /^    statement:/ { statement = 1 }
+    /^    expired_at:/ { review = $2 }
+    END { close_entry(); exit bad }' .trivyignore.yaml || status=1
+  awk -v today="$(date -u +%Y-%m-%d)" '
+    /^ *# why: / { why = 1; next }
+    /^ *# review: / { review = $3; next }
+    /^ *- ruleId:/ {
+      if (!why) { print "   the scan accepts rule " $3 " with no reason (# why:)"; bad = 1 }
+      if (review == "") { print "   the scan accepts rule " $3 " with no review date (# review:)"; bad = 1 }
+      else if (review < today) { print "   the scan accepts rule " $3 " past its review date " review; bad = 1 }
+      why = 0; review = ""
+    }
+    END { exit bad }' deploy/test/scan.yaml || status=1
+  awk -v today="$(date -u +%Y-%m-%d)" '
+    /^ *ignore:/ { held = 1; why = 0; review = ""; next }
+    /^  - package-ecosystem:/ { held = 0; next }
+    held && /^ *# / {
+      why = 1
+      if (match($0, /reviewed by [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)) review = substr($0, RSTART + 12, 10)
+      next
+    }
+    held && /^ *- dependency-name:/ {
+      if (!why) { print "   Dependabot holds back " $3 " with no reason"; bad = 1 }
+      if (review == "") { print "   Dependabot holds back " $3 " with no review date (reviewed by)"; bad = 1 }
+      else if (review < today) { print "   Dependabot holds back " $3 " past its review date " review; bad = 1 }
+      why = 0; review = ""
+    }
+    END { exit bad }' .github/dependabot.yml || status=1
+  return $status
+}
+
 dependencies() {
   maven_repository \
-    && $trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --offline-scan --exit-code 1 --quiet \
-      --skip-dirs '**/target' --skip-dirs web/node_modules /repository
+    && $trivy fs --scanners vuln --severity HIGH,CRITICAL --offline-scan --exit-code 1 --quiet \
+      --ignorefile /repository/.trivyignore.yaml --skip-dirs '**/target' --skip-dirs web/node_modules /repository
 }
 
 # The backend's dependencies and the panel's installed packages (the packages of its tools' image, not the image's own
@@ -89,14 +138,15 @@ images() {
   found=""
   for image in payments-ledger-api payments-ledger-worker payments-ledger-simulator payments-ledger-web; do
     if ! save "$image" \
-      || ! $trivy image --input "/audit/$image.tar" --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
-        --offline-scan --exit-code 1 --quiet; then
+      || ! $trivy image --input "/audit/$image.tar" --scanners vuln --severity HIGH,CRITICAL --offline-scan \
+        --exit-code 1 --quiet --ignorefile /repository/.trivyignore.yaml; then
       found="$found $image"
     fi
   done
   [ -z "$found" ] || { echo "   images with findings:$found"; return 1; }
 }
 
+check exceptions exceptions
 check dependencies dependencies
 check licences licences
 check secrets secrets

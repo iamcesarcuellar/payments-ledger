@@ -117,7 +117,7 @@ class ApiEdgeTest {
     }
 
     @Test
-    void aBodyThatSaysItIsOverTheLimitIsRefusedBeforeItIsRead() {
+    void aBodyThatSaysItIsOverTheLimitIsRefusedBeforeItIsRead() throws IOException {
         Api.Reply refused = browser()
                 .request("POST", "/api/v1/auth/login")
                 .body(Map.of("email", "person@example.test", "password", "a".repeat(1024 * 1024)))
@@ -127,6 +127,12 @@ class ApiEdgeTest {
         assertThat(refused.json().at("/maxBytes").asLong()).isEqualTo(1024 * 1024);
         assertThat(refused.headers().firstValue("X-Content-Type-Options")).hasValue("nosniff");
         tellsNothingOfTheInside(refused);
+        // Only the head is sent, and no byte of the body: the refusal comes all the same, so nothing waited to read it.
+        String answer = headOnly(
+                "POST /api/v1/auth/login HTTP/1.1",
+                "Content-Type: application/json",
+                "Content-Length: " + 2 * 1024 * 1024);
+        assertThat(answer).startsWith("HTTP/1.1 413");
     }
 
     @Test
@@ -318,6 +324,32 @@ class ApiEdgeTest {
             out.flush();
             InputStream in = socket.getInputStream();
             return new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
+        }
+    }
+
+    /**
+     * Sends the head of a request and nothing after it, and reads the head of the answer: an answer that waits for the
+     * body never comes, and the read ends in a timeout.
+     */
+    private static String headOnly(String requestLine, String... headers) throws IOException {
+        try (Socket socket = new Socket(InetAddress.getByAddress(new byte[] {127, 0, 0, 1}), TestApplication.port())) {
+            socket.setSoTimeout(10_000);
+            StringBuilder head = new StringBuilder(requestLine).append("\r\nHost: 127.0.0.1\r\n");
+            for (String header : headers) {
+                head.append(header).append("\r\n");
+            }
+            OutputStream out = socket.getOutputStream();
+            out.write(head.append("\r\n").toString().getBytes(StandardCharsets.US_ASCII));
+            out.flush();
+            InputStream in = socket.getInputStream();
+            StringBuilder answer = new StringBuilder();
+            for (int read = in.read(); read >= 0; read = in.read()) {
+                answer.append((char) read);
+                if (answer.toString().endsWith("\r\n\r\n")) {
+                    break;
+                }
+            }
+            return answer.toString();
         }
     }
 }

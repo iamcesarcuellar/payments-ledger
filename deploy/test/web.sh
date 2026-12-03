@@ -3,8 +3,10 @@
 # container, which needs no stack. Then its tests in a browser: Chromium in the pinned browser image, against the stack
 # under test with its demo data, created afresh and removed at the end: the critical paths, the interface's edge cases,
 # and the mechanical check of every route, dialog and state at four widths, with its automatic accessibility check.
-# Last, the stack's logs are searched for every secret, cookie, document and account the run used (ADR 179).
+# Then a passive scan of the same stack with ZAP (ADR 183). Last, the stack's logs are searched for every secret,
+# cookie, document and account the run used (ADR 179).
 # PLAYWRIGHT_ARGS passes arguments to Playwright (a file, --grep). It refuses to start while the development stack runs.
+# make test-scan runs the scan alone (LEDGER_WEB_SCAN_ONLY=true): the stack, its demo data, the scan and the logs.
 set -eu
 cd "$(dirname "$0")/../.."
 
@@ -13,7 +15,8 @@ export LEDGER_TEST_USER
 stack="docker compose --profile stack"
 services="stack-database stack-kafka stack-migrate stack-simulator-migrate stack-simulator stack-api stack-api-2 stack-worker stack-worker-webhooks stack-worker-reconciliation stack-web"
 PLAYWRIGHT_ARGS=${PLAYWRIGHT_ARGS:-}
-# What the browser's tests note for the check of the logs; never kept with the run's results.
+scan_only=${LEDGER_WEB_SCAN_ONLY:-false}
+# What the browser's tests and the scan note for the check of the logs; never kept with the run's results.
 noted=web/test-results/secrets
 
 remove() {
@@ -23,9 +26,11 @@ remove() {
 }
 
 rm -rf web/test-results web/coverage
-docker compose --profile checks build --quiet web-tools
-echo "== the panel's unit tests"
-docker compose --profile checks run --rm web-tools vitest run --coverage --configLoader runner
+if [ "$scan_only" != "true" ]; then
+  docker compose --profile checks build --quiet web-tools
+  echo "== the panel's unit tests"
+  docker compose --profile checks run --rm web-tools vitest run --coverage --configLoader runner
+fi
 
 if [ "${LEDGER_WEB_UNIT_ONLY:-false}" = "true" ]; then
   exit 0
@@ -40,14 +45,24 @@ trap remove EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 remove
-echo "== the panel in a browser, against the stack under test"
+echo "== the stack under test, with its demo data"
 docker compose build api worker simulator web
-$stack build --quiet web-browser
 $stack up --detach --wait $services
 $stack exec -T stack-database psql --quiet --username=ledger --dbname=ledger < deploy/local/demo-data.sql
 $stack run --rm stack-demo
-# shellcheck disable=SC2086
-$stack run --rm --no-deps -e LEDGER_NOTED_SECRETS="/deps/$noted" web-browser playwright test $PLAYWRIGHT_ARGS
+
+if [ "$scan_only" != "true" ]; then
+  echo "== the panel in a browser, against the stack under test"
+  $stack build --quiet web-browser
+  # shellcheck disable=SC2086
+  $stack run --rm --no-deps -e LEDGER_NOTED_SECRETS="/deps/$noted" web-browser playwright test $PLAYWRIGHT_ARGS
+fi
+
+echo "== a passive scan of the stack under test"
+# The password the scan sends with a refused sign-in is one more value no log may carry.
+mkdir -p "$noted"
+sed -n 's/.*"password":"\([^"]*\)".*/\1/p' deploy/test/scan.yaml > "$noted/scan.txt"
+$stack run --rm --no-deps stack-scan
 
 echo "== the stack's logs"
 mkdir -p web/test-results/logs

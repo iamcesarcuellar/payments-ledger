@@ -273,9 +273,16 @@ if phase last; then
   all_running "during the last tests"
 fi
 
-for file in "$marks"/summary-*.txt; do
-  if ! grep -q "the stack's database counted 0 deadlocks" "$file"; then
-    fail "the stack's database counted deadlocks, or a run did not say: $file (ADR 126)"
+# Each group of tests that ran says how many deadlocks the stack's database counted, and none did (ADR 126). Phases
+# that start no group, as with STACK_ONLY=demo,logs, have no count to read.
+ran=""
+if phase tests; then ran="$ran stack"; fi
+if phase chaos; then ran="$ran stack-chaos"; fi
+if phase away; then ran="$ran stack-away"; fi
+if phase last; then ran="$ran stack-last"; fi
+for group in $ran; do
+  if ! grep -qs "the stack's database counted 0 deadlocks" "$marks/summary-$group.txt"; then
+    fail "the stack's database counted deadlocks, or the group $group did not say (ADR 126)"
   fi
 done
 

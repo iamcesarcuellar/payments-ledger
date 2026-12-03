@@ -23,6 +23,8 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 /**
  * The files the API serves (ADR 166, 167): each leaves as an attachment of its one content type, not to be sniffed into
@@ -92,6 +94,12 @@ class DownloadsTest {
                     .containsExactly("nosniff");
             assertThat(file.headers().firstValue("Cache-Control")).as(path).hasValue("no-store");
         });
+        // The API adds nosniff to every answer; the simulator adds no header of its own, so the files it serves carry
+        // only what the one class that names a download writes.
+        HttpHeaders own = Downloads.headers(MediaType.APPLICATION_XML, "settlement-file.xml");
+        assertThat(own.getFirst("Content-Disposition")).isEqualTo("attachment; filename=\"settlement-file.xml\"");
+        assertThat(own.get("X-Content-Type-Options")).containsExactly("nosniff");
+        assertThat(own.getCacheControl()).isEqualTo("no-store");
     }
 
     @Test
