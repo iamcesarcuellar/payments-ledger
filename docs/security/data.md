@@ -1,0 +1,81 @@
+# People's data
+
+What the product keeps about people, in which tables, who sees it, how long it stays, and how a request to correct or
+erase it would be handled when the ledger itself never changes. It describes the product as this repository builds it,
+for whoever operates it to start from; it is not a legal opinion and claims conformance with no law or standard. Every
+value of the demo, the tests and the simulators is synthetic.
+
+## What is kept, and where
+
+| Whose | What | Tables |
+| --- | --- | --- |
+| Members | E-mail address, display name, password hash (Argon2id, ADR 157) | `identity.users` |
+| Invited people | E-mail address, until accepted or cancelled | `identity.invitations` |
+| Members | Sessions, as a SHA-256 digest of their token, with their times | `identity.sessions` |
+| Anyone who signs in or registers | Counts of failed attempts, under digests of the address and of the client, never either one (ADR 155) | `identity.attempts` |
+| Members and anyone who failed to sign in | Their sign-ins, failures, waits and sign-outs, with the client's address whole (ADR 181) | `identity.security_events` |
+| Wallets' holders | Name, kind, the organization's reference for them, identity document type and number | `accounts.holders` |
+| Wallets' holders | Payment keys: a mobile number, an e-mail address or the holder's document | `payments.wallet_keys` |
+| Payers | Name, account and bank as the rail's message brings them; the key they paid to | `payments.incoming_payments` |
+| Holders of payout destinations | Name, document type and number, bank, account type and number | `payouts.destinations` |
+| Holders of payout destinations | The same, inside each batch file sent to the bank | `payouts.batches` (`file_content`) |
+| Merchants | Through their holder: their document, on the withholding summary | `accounts.holders` |
+| Callers of a write | The masked answer, for 24 hours, to replay it (ADR 24, 180) | `common.idempotency_keys` |
+| The rail's simulated directory | Each key's value, its holder's name and the participant's reference | `rail.directory_keys` |
+| The rail's simulated transfers | Payer's and payee's names and accounts, the key | `rail.transfers` |
+| The simulated bank | Each received batch's holders' names, documents and accounts; the batch files themselves | `bank.transactions`, `bank.files` |
+
+The organization's own data (its name, its withholding agent's legal name, NIT and address) is a company's, not a
+person's, and is kept in `identity.organizations` and `pricing.withholding_agents`. Free texts an organization writes (an
+entry's or a hold's description, a webhook's description, a token's name) carry whatever its people type; the product
+writes no person into them.
+
+What carries no person's data: the ledger's entries, lines, holds, balances, seals and movements (since ADR 180 their
+descriptions name a payment by the rail's identifier and a destination by its bank); the events, on Kafka, in the outbox
+and in the webhooks' deliveries, which carry identifiers, amounts and references only; the reconciliation's settlement
+files and differences; and the logs (ADR 179).
+
+## Who sees it
+
+- **Through the API and the panel**, a member or a token sees what the permission of each resource allows (the
+  [permissions](../api/README.md)), within its own organization (ADR 8). Identity documents and bank accounts are
+  masked whoever asks; whole only on a merchant's withholding summary with `personal.data.view` (owners and admins, and
+  a token granted it), in the batch file with `payout.batches.close`, and in a key's QR code with `keys.manage`
+  (ADR 180). Names, mobile numbers and e-mail keys are shown as registered. Members' e-mail addresses are seen with
+  `members.view`; the security trail, with its addresses, by owners and admins in person.
+- **The services' database roles** read what their code needs (ADR 176): the API's and the worker's roles read the
+  ledger's schemas; the simulator's role reads only its own, and no role of the ledger reads the simulator's.
+- **The simulator's console** shows its directory, transfers and batches with documents and accounts masked, and serves
+  only the files its bank published.
+- **Whoever administers the database, or holds a backup**, reads every value whole: personal data is not encrypted
+  field by field (ADR 175); the storage's encryption is the operator's.
+
+## How long it stays
+
+The product deletes on its own only what serves a moment: an idempotency key and its masked answer after 24 hours, a
+session a week after it expired or was revoked, the counts of failed attempts once their wait is over and they are old,
+and the outbox's events a week after they were published. Everything else stays for as long as the database keeps it:
+the product sets no retention for holders, payments, payouts, destinations, members or the security trail. How long
+each must be kept, and when it must go, is the operator's to decide, against the rules that apply to them.
+
+## Correcting or erasing a person
+
+The ledger never changes: its entries and their lines refuse any update or deletion, and the seals would show one
+(ADR 21, 106, 109). That is why the ledger carries no one's data: what identifies a person lives in rows of its own,
+outside it, and the ledger refers to them only by identifiers. Correcting or erasing a person never touches an entry:
+the entries keep balancing and the seals keep verifying.
+
+- **Correcting.** The API corrects no person in this version. A holder's document is given once and no other replaces
+  it, since a key resolved to the wrong person would take their payments; a payout destination is never edited, a
+  wrong one is deactivated and a new one created; a member's name is the one they registered; and a payer's name and
+  account are what the rail's message said, kept as evidence of it. A correction is an operator's procedure, under the
+  database's administrator: a holder's name and document are columns the database lets change.
+- **Erasing.** No service's role may delete those rows, by design, and the tables that keep their rows as written
+  refuse it to everyone but the administrator. An erasure is an operator's procedure, under the database's
+  administrator: replace the person's fields (name, document, account, key, e-mail address) by a fixed text where the
+  database lets them change, and decide, with their own rules, whether the rows kept as written (a payment's payer, a
+  destination, a batch file sent to the bank, the security trail, the simulator's tables) must be erased or kept as
+  evidence; changing those takes setting their trigger aside for the change. Backups keep the values until they
+  expire.
+- **The local stack's database**: entries recorded before ADR 180 keep the synthetic payers' and holders' names their
+  descriptions carried then; the demo loads no real person.

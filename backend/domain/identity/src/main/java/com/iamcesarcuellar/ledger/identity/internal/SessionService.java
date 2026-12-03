@@ -30,15 +30,19 @@ public class SessionService {
 
     private final SecureRandom random = new SecureRandom();
     private final SessionRepository sessions;
+    private final SecurityTrailService trail;
     private final Clock clock;
     private final IdentityProperties.Session settings;
 
-    public SessionService(SessionRepository sessions, Clock clock, IdentityProperties properties) {
+    public SessionService(
+            SessionRepository sessions, SecurityTrailService trail, Clock clock, IdentityProperties properties) {
         this.sessions = sessions;
+        this.trail = trail;
         this.clock = clock;
         this.settings = properties.session();
     }
 
+    /** Opens a session for a person who just signed in, and keeps the sign-in in the security trail (ADR 181). */
     @Transactional
     public IssuedSession open(UUID userId) {
         byte[] raw = new byte[TOKEN_BYTES];
@@ -48,6 +52,7 @@ public class SessionService {
         SessionEntity session =
                 new SessionEntity(Ids.newId(), hash(token), userId, now, now.plus(settings.absoluteTimeout()));
         sessions.save(session);
+        trail.signedIn(userId);
         return new IssuedSession(session.getId(), token, session.getExpiresAt());
     }
 
@@ -70,9 +75,18 @@ public class SessionService {
                 });
     }
 
+    /** Ends a session; one a new sign-in replaces ends this way too, and the trail does not keep it. */
     @Transactional
     public void revoke(UUID sessionId) {
         sessions.revoke(sessionId, clock.instant());
+    }
+
+    /** Ends the person's session when they sign out, and keeps the sign-out in the trail, once. */
+    @Transactional
+    public void signOut(UUID sessionId, UUID userId) {
+        if (sessions.revoke(sessionId, clock.instant()) > 0) {
+            trail.signedOut(userId);
+        }
     }
 
     static byte[] hash(String token) {

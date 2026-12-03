@@ -1,5 +1,27 @@
 import { randomInt } from 'node:crypto'
+import { appendFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+
+/**
+ * Notes the secrets a test used, its session's cookies and a token's secret shown once, for the check of the stack's
+ * logs that follows the run (ADR 179): one value per line, in the folder the run names; nothing when it names none.
+ */
+export function noteSecrets(...values: (string | null | undefined)[]): void {
+  const folder = process.env.LEDGER_NOTED_SECRETS ?? ''
+  const noted = values.filter((value): value is string => typeof value === 'string' && value.trim() !== '')
+  if (folder === '' || noted.length === 0) {
+    return
+  }
+  mkdirSync(folder, { recursive: true })
+  appendFileSync(join(folder, `browser-${process.pid}.txt`), noted.map((value) => `${value.trim()}\n`).join(''))
+}
+
+/** Notes the cookies of the page's session, as the browser keeps them and as the panel sends the CSRF one back. */
+async function noteCookies(page: Page): Promise<void> {
+  const cookies = await page.context().cookies()
+  noteSecrets(...cookies.flatMap((cookie) => [cookie.value, decodeURIComponent(cookie.value)]))
+}
 
 /** The demo's people: one per role, all with the demo's password (make demo, docs/testing.md). */
 export const PEOPLE = {
@@ -22,6 +44,7 @@ export async function signIn(page: Page, person: Person, organization = 'Demo Ma
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeAttached()
   await useOrganization(page, organization)
+  await noteCookies(page)
 }
 
 /** A new page of its own, signed in as that person: another person, or the same one in another tab. */
@@ -110,6 +133,7 @@ export async function write(
     await page.request.get('/api/v1/auth/csrf')
     csrf = (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')?.value ?? ''
   }
+  await noteCookies(page)
   const headers: Record<string, string> = {
     'X-XSRF-TOKEN': decodeURIComponent(csrf),
     'Organization-Id': organization,

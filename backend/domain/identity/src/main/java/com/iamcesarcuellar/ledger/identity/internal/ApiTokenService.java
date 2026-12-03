@@ -19,6 +19,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -32,6 +33,7 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -61,6 +63,8 @@ public class ApiTokenService {
     private final SecureRandom random = new SecureRandom();
     private final ApiTokenRepository tokens;
     private final MembershipRepository memberships;
+    private final JdbcClient jdbc;
+    private final SecurityTrailService trail;
     private final TransactionTemplate touches;
     private final MeterRegistry meters;
     private final Clock clock;
@@ -70,12 +74,16 @@ public class ApiTokenService {
     public ApiTokenService(
             ApiTokenRepository tokens,
             MembershipRepository memberships,
+            JdbcClient jdbc,
+            SecurityTrailService trail,
             PlatformTransactionManager transactionManager,
             MeterRegistry meters,
             Clock clock,
             IdentityProperties properties) {
         this.tokens = tokens;
         this.memberships = memberships;
+        this.jdbc = jdbc;
+        this.trail = trail;
         this.touches = new TransactionTemplate(transactionManager);
         this.touches.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
         this.meters = meters;
@@ -148,6 +156,7 @@ public class ApiTokenService {
         } catch (DataIntegrityViolationException taken) {
             throw IdentityProblems.tokenNameTaken(text);
         }
+        trail.tokenCreated(active, token.getId());
         count("ledger.identity.tokens.created", null);
         log.info(
                 "API token {} created in organization {} with scopes {}",
@@ -166,21 +175,35 @@ public class ApiTokenService {
         if (token.view().revokedAt() == null) {
             token.revoke(active.actorId(), clock.instant().truncatedTo(ChronoUnit.MILLIS));
             tokens.flush();
+            trail.tokenRevoked(active.organizationId(), active.actorId(), tokenId);
             count("ledger.identity.tokens.revoked", "by_member");
             lastTouched.remove(tokenId);
         }
         return token.view();
     }
 
-    /** Revokes every token a member created, when the member leaves the organization: a token never outlives that. */
+    /**
+     * Revokes every token a member created, when the member leaves the organization: a token never outlives that. Each
+     * one revoked goes to the security trail, by whoever removed the member.
+     */
     @Transactional
     public int revokeAllOf(UUID organizationId, UUID creatorId, UUID revokedBy) {
-        int revoked = tokens.revokeAllOf(
-                organizationId, creatorId, revokedBy, clock.instant().truncatedTo(ChronoUnit.MILLIS));
-        for (int index = 0; index < revoked; index++) {
+        List<UUID> revoked = jdbc.sql("""
+                        UPDATE identity.api_tokens SET revoked_at = :now, revoked_by = :revokedBy
+                        WHERE organization_id = :organizationId AND created_by = :creatorId AND revoked_at IS NULL
+                        RETURNING id""")
+                .param("now", clock.instant().truncatedTo(ChronoUnit.MILLIS).atOffset(ZoneOffset.UTC))
+                .param("revokedBy", revokedBy)
+                .param("organizationId", organizationId)
+                .param("creatorId", creatorId)
+                .query(UUID.class)
+                .list();
+        for (UUID tokenId : revoked) {
+            trail.tokenRevoked(organizationId, revokedBy, tokenId);
             count("ledger.identity.tokens.revoked", "creator_removed");
+            lastTouched.remove(tokenId);
         }
-        return revoked;
+        return revoked.size();
     }
 
     /**

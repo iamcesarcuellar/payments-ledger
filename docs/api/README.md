@@ -71,9 +71,9 @@ A token:
 - does at most what its scopes allow, and at most what the member who created it may do now: if that member's role loses a
   permission, the token loses it too, and if the member leaves the organization, their tokens are revoked;
 - never holds what only a person does: managing members and the ownership of the organization, seeing and managing API
-  tokens, and approving or rejecting a reconciliation adjustment, whose dual approval is by two people. Asking for one of
-  those scopes is answered `422 token-scope-people-only`, and for a scope the creator does not hold,
-  `403 token-scope-not-held`. `GET /api/v1/organization/tokens/scopes` lists both sets. Three permission codes keep
+  tokens, reading the security trail, and approving or rejecting a reconciliation adjustment, whose dual approval is by
+  two people. Asking for one of those scopes is answered `422 token-scope-people-only`, and for a scope the creator does
+  not hold, `403 token-scope-not-held`. `GET /api/v1/organization/tokens/scopes` lists both sets. Three permission codes keep
   earlier names because tokens keep them as scopes: `keys.view` and `keys.manage` (a wallet's payment keys) and
   `events.view` (the system's health). A token may propose an adjustment; neither the token nor the person who created
   it approves that proposal;
@@ -96,6 +96,21 @@ Organization data is always scoped to one organization: with a session, the one 
 the person must be a member; with a token, the token's own. A person who is not a member of the organization gets the
 same 404 as for one that does not exist. `GET /api/v1/organization` answers the active organization with what the caller
 may do there (`permissions`).
+
+Its owners and admins read its security trail, newest first and by pages, in person (a token never does):
+`GET /api/v1/organization/security-events`. It keeps sign-ins and their failures, the waits those imposed, sign-outs,
+tokens created and revoked, invitations, roles changed, members removed and decisions on reconciliation adjustments:
+who, when and from which address (ADR 181). No row of it ever changes or goes away.
+
+## People's data
+
+Identity documents and bank accounts leave masked, whoever asks: four asterisks, then the last characters, at most four
+and never more than half of the value (`****0123`). That holds for a wallet's holder document, the value of a document
+key (in the keys and in the payments to them; mobile and e-mail keys are shown as registered), a payer's account, and a
+payout destination's account and its holder's document, in the destinations and in the payouts. A replayed answer is
+masked too. The value is whole in three places only, where the work needs it whole: the merchant's document on its
+withholding summary, with the permission `personal.data.view` (owners and admins, and a token granted it); the batch
+file for the bank, with `payout.batches.close`; and a key's QR code, with `keys.manage` (ADR 180).
 
 ## Amounts, rates and dates
 

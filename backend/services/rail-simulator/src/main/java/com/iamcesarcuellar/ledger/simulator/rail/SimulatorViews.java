@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.simulator.rail;
 
+import com.iamcesarcuellar.ledger.common.privacy.Masks;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -7,7 +8,10 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
-/** What the simulator's API shows. Holders' names are always masked, as a payer sees them. */
+/**
+ * What the simulator's API shows. Holders' names are always masked, as a payer sees them; a document key's value and a
+ * payer's account are masked as the ledger's API masks them (ADR 180). What a person types or pastes is taken whole.
+ */
 @Component
 public class SimulatorViews {
 
@@ -90,7 +94,7 @@ public class SimulatorViews {
         return new KeyView(
                 key.id(),
                 key.type(),
-                key.value(),
+                shown(key.type(), key.value()),
                 key.participantId(),
                 participantName(key.participantId()),
                 key.accountReference(),
@@ -104,7 +108,7 @@ public class SimulatorViews {
     public Resolution resolution(DirectoryKey key) {
         return new Resolution(
                 key.type(),
-                key.value(),
+                shown(key.type(), key.value()),
                 key.participantId(),
                 participantName(key.participantId()),
                 key.accountReference(),
@@ -126,7 +130,7 @@ public class SimulatorViews {
                 code.problem(),
                 code.initiation(),
                 code.keyType(),
-                code.keyValue(),
+                shown(code.keyType(), code.keyValue()),
                 code.amount(),
                 code.currency(),
                 code.reference(),
@@ -145,13 +149,13 @@ public class SimulatorViews {
                 transfer.amount(),
                 transfer.currency(),
                 transfer.keyType(),
-                transfer.keyValue(),
+                shown(transfer.keyType(), transfer.keyValue()),
                 transfer.creditorParticipant(),
                 transfer.creditorAccount(),
                 transfer.creditorName() == null ? null : Names.masked(transfer.creditorName()),
                 transfer.debtorParticipant(),
                 transfer.debtorName(),
-                transfer.debtorAccount(),
+                Masks.masked(transfer.debtorAccount()),
                 transfer.endToEndId(),
                 transfer.reference(),
                 transfer.faults(),
@@ -168,5 +172,10 @@ public class SimulatorViews {
         Map<String, String> names = participants.all().stream()
                 .collect(Collectors.toMap(Participant::id, Participant::name, (first, second) -> first));
         return names.get(id);
+    }
+
+    /** A key's value as shown: a document's masked, any other whole, since a payer types it to pay. */
+    private static String shown(String type, String value) {
+        return "document".equals(type) ? Masks.masked(value) : value;
     }
 }

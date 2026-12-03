@@ -177,10 +177,10 @@ public class AuthController {
         return MeResponse.of(me.describe(userId));
     }
 
-    /** Ends the session, if any, and clears both cookies. Always succeeds. */
+    /** Ends the session, if any, and clears both cookies; the trail keeps the sign-out (ADR 181). Always succeeds. */
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
-        CurrentUser.find().map(AuthenticatedUser::credentialId).ifPresent(sessions::revoke);
+        CurrentUser.find().ifPresent(user -> sessions.signOut(user.credentialId(), user.userId()));
         sessionCookie.clear(response);
         csrfTokens.saveToken(null, request, response);
         return ResponseEntity.noContent().build();

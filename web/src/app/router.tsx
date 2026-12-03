@@ -148,6 +148,12 @@ export const router = createBrowserRouter([
         ...page(() => import('@/pages/tokens-page').then((module) => ({ Component: module.TokensPage }))),
       },
       {
+        path: 'security',
+        ...page(() =>
+          import('@/pages/security-trail-page').then((module) => ({ Component: module.SecurityTrailPage })),
+        ),
+      },
+      {
         path: 'webhooks',
         ...page(() => import('@/pages/webhooks-page').then((module) => ({ Component: module.WebhooksPage }))),
       },

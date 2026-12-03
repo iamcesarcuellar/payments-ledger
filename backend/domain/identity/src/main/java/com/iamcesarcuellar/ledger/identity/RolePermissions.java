@@ -16,14 +16,16 @@ public final class RolePermissions {
 
     /**
      * What only a person signed in to the panel does, never an API token, even one created by an owner: managing the
-     * members and the ownership of the organization, seeing and managing its API tokens, and approving or rejecting a
-     * reconciliation adjustment, whose dual approval is by two people. Proposing an adjustment is not among them.
+     * members and the ownership of the organization, seeing and managing its API tokens, reading its security trail, and
+     * approving or rejecting a reconciliation adjustment, whose dual approval is by two people. Proposing an adjustment
+     * is not among them.
      */
     private static final Set<Permission> PEOPLE_ONLY = Collections.unmodifiableSet(EnumSet.of(
             Permission.MEMBERS_MANAGE,
             Permission.OWNERSHIP_MANAGE,
             Permission.TOKENS_VIEW,
             Permission.TOKENS_MANAGE,
+            Permission.SECURITY_VIEW,
             Permission.RECONCILIATION_APPROVE));
 
     static {
@@ -39,6 +41,7 @@ public final class RolePermissions {
                         Permission.ACCOUNTS_MANAGE,
                         Permission.WALLETS_VIEW,
                         Permission.WALLETS_MANAGE,
+                        Permission.PERSONAL_DATA_VIEW,
                         Permission.ENTRIES_VIEW,
                         Permission.ENTRIES_RECORD,
                         Permission.HOLDS_VIEW,
@@ -61,6 +64,7 @@ public final class RolePermissions {
                         Permission.RECONCILIATION_APPROVE,
                         Permission.TOKENS_VIEW,
                         Permission.TOKENS_MANAGE,
+                        Permission.SECURITY_VIEW,
                         Permission.REPORTS_VIEW,
                         Permission.SEALS_VIEW,
                         Permission.SEALS_MANAGE,

@@ -36,7 +36,8 @@ Option 2.
   identifier and its SHA-256; the same message with the same bytes is received once, and with other bytes refused.
 - **Its own API**, under `/api/v1/bank` and without authentication like the rail's (ADR 34): the business date and
   closing the day, accounts and balances, deposits (a reference used once per account), the files received and
-  published, batches, the directory and the faults.
+  published, batches, the directory and the faults. Since ADR 180 it serves the content of the published files only,
+  and shows batches' accounts and documents masked.
 - **In the ledger**, the module talks to the bank through `PayoutBank`, its own interface: the directory, building a
   batch's file, the upload, the outbox, a download, reading a file and a batch's state. `SimulatorBank` is its only
   implementation; it signs with the rail adapter's `RailSignatures` and writes and reads XML with its `Xml`. Changing

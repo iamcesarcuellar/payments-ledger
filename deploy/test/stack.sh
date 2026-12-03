@@ -10,7 +10,8 @@
 #      checks that nothing was lost and nothing applied twice;
 #   6. make invariants over every organization of the stack, and over one;
 #   7. the simulator is stopped while a test checks what the ledger answers without it, and started again;
-#   8. last, a record the broker refuses stops its lane, and the problem types only the stack provokes are checked.
+#   8. last, a record the broker refuses stops its lane, and the problem types only the stack provokes are checked;
+#   9. the services' logs are searched for every secret, token, password, cookie, document and account the run used.
 # SEED=<number> repeats the run's random choices; the summary prints the seed. It refuses to start while the development
 # stack runs: one stack at a time.
 set -eu
@@ -36,7 +37,7 @@ say() {
 }
 
 # Whether a phase runs: every one by default; STACK_ONLY=<phase>,<phase> runs only those, to look into one of them
-# (demo, guide, tests, chaos, invariants, away, last). make test-stack and the CI run them all.
+# (demo, guide, tests, chaos, invariants, away, last, logs). make test-stack and the CI run them all.
 phase() {
   case ",${STACK_ONLY:-all}," in
     *",all,"* | *",$1,"*) return 0 ;;
@@ -145,6 +146,8 @@ remove() {
   docker rm --force "$chaos_runner" "$away_runner" >/dev/null 2>&1 || true
   $stack rm --stop --force --volumes $services >/dev/null 2>&1 || true
   docker volume rm payments-ledger_stack-kafka-data >/dev/null 2>&1 || true
+  # The secrets the tests noted for the check of the logs never stay with the run's marks.
+  rm -rf "$marks/secrets"
 }
 
 if [ -n "$(docker compose ps --quiet --status running postgres kafka api worker simulator web 2>/dev/null)" ]; then
@@ -275,4 +278,15 @@ for file in "$marks"/summary-*.txt; do
     fail "the stack's database counted deadlocks, or a run did not say: $file (ADR 126)"
   fi
 done
+
+# 9. The services' logs, read before the stack is removed, carry none of the values the run used (ADR 179).
+if phase logs; then
+  mkdir -p "$marks/logs"
+  for service in $services; do
+    $stack logs --no-color "$service" > "$marks/logs/$service.log" 2>&1 || true
+  done
+  checked=$(sh deploy/test/logs.sh "$marks/logs" "$marks/secrets") \
+    || { echo "$checked"; fail "the stack's logs carry values the run used, or the check had nothing to look for"; }
+  say "$checked"
+fi
 say "  the stack under test ran in $(( $(date +%s) - started )) s; it is removed now, with its volume"

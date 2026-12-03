@@ -737,7 +737,8 @@ simulator are, and their account opens with their first deposit or batch.
 ### bank-file-not-found
 
 The simulated bank's own API, or its endpoints: no file has that identifier, or it is not a published file of the
-caller's outbox.
+caller's outbox. The bank's own API serves only the files it published: a batch it received carries holders' documents
+and accounts, and is whole in the ledger alone (ADR 180).
 
 ### bank-batch-not-found
 

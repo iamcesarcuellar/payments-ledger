@@ -39,4 +39,13 @@ public record IncomingPayment(
         Instant returnedAt,
         UUID entryId,
         UUID releaseHoldId,
-        Instant availableAt) {}
+        Instant availableAt) {
+
+    /**
+     * How the ledger's entries and holds name the payment: by the rail's identifier of it, never by the payer, whose
+     * name and account stay with the payment and out of what the ledger never changes (ADR 180).
+     */
+    public String inTheLedger() {
+        return railTransactionId.length() > 60 ? railTransactionId.substring(0, 60) : railTransactionId;
+    }
+}

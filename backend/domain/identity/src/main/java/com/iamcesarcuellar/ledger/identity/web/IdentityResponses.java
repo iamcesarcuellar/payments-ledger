@@ -11,6 +11,8 @@ import com.iamcesarcuellar.ledger.identity.internal.InvitationService.Invitation
 import com.iamcesarcuellar.ledger.identity.internal.MeView;
 import com.iamcesarcuellar.ledger.identity.internal.MemberView;
 import com.iamcesarcuellar.ledger.identity.internal.OrganizationMembershipView;
+import com.iamcesarcuellar.ledger.identity.internal.SecurityEventKind;
+import com.iamcesarcuellar.ledger.identity.internal.SecurityTrailService.SecurityEventView;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -22,6 +24,45 @@ public final class IdentityResponses {
     private IdentityResponses() {}
 
     public record ItemsResponse<T>(List<T> items) {}
+
+    /**
+     * A row of the organization's security trail (ADR 181). {@code actorId} is who acted, of the kind {@code actorKind},
+     * and is absent when nobody is known, as in a failed sign-in; {@code userId} is the person it concerns: who signed
+     * in or failed to, whose role changed, who was removed; {@code subjectId} is the token, the invitation or the
+     * adjustment; {@code role} is the role given and {@code previousRole} the one before; {@code waitSeconds} is the
+     * wait a failure imposed; {@code address} is the client's address as the API saw it.
+     */
+    public record SecurityEventResponse(
+            UUID id,
+            SecurityEventKind kind,
+            Instant occurredAt,
+            UUID actorId,
+            ActorKind actorKind,
+            UUID userId,
+            UUID subjectId,
+            Role role,
+            Role previousRole,
+            Integer waitSeconds,
+            String address) {
+
+        static SecurityEventResponse of(SecurityEventView event) {
+            return new SecurityEventResponse(
+                    event.id(),
+                    event.kind(),
+                    event.occurredAt(),
+                    event.actorId(),
+                    Actors.kindOf(event.actorId()),
+                    event.userId(),
+                    event.subjectId(),
+                    event.role(),
+                    event.previousRole(),
+                    event.waitSeconds(),
+                    event.address());
+        }
+    }
+
+    /** A page of the security trail, newest first; {@code nextCursor} asks for the next one, and is absent at the end. */
+    public record SecurityEventPageResponse(List<SecurityEventResponse> items, String nextCursor) {}
 
     /**
      * What the panel shows before anyone signs in (ADR 157, 160): the length a new password must have, and whether this

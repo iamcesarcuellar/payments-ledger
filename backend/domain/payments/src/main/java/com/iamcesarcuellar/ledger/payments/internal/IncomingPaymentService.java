@@ -267,7 +267,7 @@ public class IncomingPaymentService {
             Entry entry = ledger.record(new NewEntry(
                     organizationId,
                     EntryKind.INCOMING_PAYMENT,
-                    "Incoming payment from " + shorten(payment.debtorName()) + ", to return: the wallet was closed",
+                    "Incoming payment " + payment.inTheLedger() + ", to return: the wallet was closed",
                     Actors.SYSTEM,
                     origin,
                     List.of(
@@ -298,7 +298,7 @@ public class IncomingPaymentService {
         Entry entry = ledger.record(new NewEntry(
                 organizationId,
                 EntryKind.INCOMING_PAYMENT,
-                "Incoming payment from " + shorten(payment.debtorName()),
+                "Incoming payment " + payment.inTheLedger(),
                 Actors.SYSTEM,
                 origin,
                 lines));
@@ -312,7 +312,7 @@ public class IncomingPaymentService {
                     charged.net(),
                     COP,
                     charged.releaseDelay(),
-                    "Release schedule of the incoming payment from " + shorten(payment.debtorName()),
+                    "Release schedule of the incoming payment " + payment.inTheLedger(),
                     Actors.SYSTEM,
                     origin));
             releaseHoldId = held.id();
@@ -369,11 +369,6 @@ public class IncomingPaymentService {
     private Instant after(Instant earlier) {
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         return earlier != null && now.isBefore(earlier) ? earlier : now;
-    }
-
-    private static String shorten(String name) {
-        String text = name == null || name.isBlank() ? "an unnamed payer" : name.strip();
-        return text.length() > 120 ? text.substring(0, 120).strip() : text;
     }
 
     private static String blank(String value) {

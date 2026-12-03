@@ -284,6 +284,7 @@ async function addresses(page: Page, organization: string): Promise<Record<(type
     seals: '/seals',
     'seals/:number': `/seals/${seal}`,
     tokens: '/tokens',
+    security: '/security',
     webhooks: '/webhooks',
     'webhooks/:webhookId': `/webhooks/${await first(page, organization, '/webhooks')}`,
     simulator: '/simulator',
@@ -499,6 +500,7 @@ const LISTS: Record<string, string> = {
   'payouts/batches': '/api/v1/payouts/batches',
   seals: '/api/v1/seals',
   tokens: '/api/v1/organization/tokens',
+  security: '/api/v1/organization/security-events',
   webhooks: '/api/v1/webhooks',
 }
 

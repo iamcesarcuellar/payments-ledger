@@ -4,6 +4,7 @@ import com.iamcesarcuellar.ledger.accounts.DocumentType;
 import com.iamcesarcuellar.ledger.accounts.WalletSummary;
 import com.iamcesarcuellar.ledger.common.ids.ActorKind;
 import com.iamcesarcuellar.ledger.common.ids.Actors;
+import com.iamcesarcuellar.ledger.common.privacy.Masks;
 import com.iamcesarcuellar.ledger.payouts.BankAccountType;
 import com.iamcesarcuellar.ledger.payouts.BankReason;
 import com.iamcesarcuellar.ledger.payouts.BatchStatus;
@@ -40,13 +41,17 @@ public final class PayoutsResponses {
 
     public record BankListResponse(List<BankResponse> items) {}
 
-    /** The holder of a destination, as the wallet had it when the destination was added. */
+    /**
+     * The holder of a destination, as the wallet had it when the destination was added; the document's number is masked,
+     * whoever asks (ADR 180).
+     */
     public record HolderResponse(String name, DocumentType documentType, String documentNumber) {}
 
     /**
      * A bank account a wallet is paid out to. {@code bankName} is the bank's name as the bank's directory gave it when
      * the account was added; it is empty when the directory did not list {@code bankCode}, and the bank then rejects every
-     * payout to it (RC01).
+     * payout to it (RC01). {@code accountNumber} is masked, whoever asks (ADR 180): the batch file for the bank, with
+     * {@code payout.batches.close}, is where it is whole.
      */
     public record DestinationResponse(
             UUID id,
@@ -103,9 +108,11 @@ public final class PayoutsResponses {
                             destination.bankCode(),
                             destination.bankName(),
                             destination.accountType(),
-                            destination.accountNumber(),
+                            Masks.masked(destination.accountNumber()),
                             new HolderResponse(
-                                    destination.holderName(), destination.documentType(), destination.documentNumber()),
+                                    destination.holderName(),
+                                    destination.documentType(),
+                                    Masks.masked(destination.documentNumber())),
                             destination.status(),
                             destination.createdAt(),
                             destination.createdBy(),

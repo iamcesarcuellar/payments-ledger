@@ -120,12 +120,12 @@ class PaymentAndPayoutAnswersTest {
         assertThat(api.get(keysOf(customer)).expect(200).at("/items").size())
                 .as("no key written")
                 .isZero();
-        // Once its holder has a document, the wallet's document key takes the document's number.
+        // Once its holder has a document, the wallet's document key takes the document's number: shown masked.
         String number = documentNumber();
         api.put(documentOf(customer), Map.of("type", "cc", "number", number)).expect(200);
         Api.Reply document = registerKey(api, customer, "document", null).expect(201);
         assertThat(document.string("/status")).isEqualTo("active");
-        assertThat(document.string("/value")).isEqualTo(number);
+        assertThat(document.string("/value")).isEqualTo("****" + number.substring(number.length() - 4));
         assertThat(registerKey(api, organization.wallet("merchant"), "merchant_code", null)
                         .expect(201)
                         .string("/value"))
@@ -420,10 +420,10 @@ class PaymentAndPayoutAnswersTest {
         TestOrg.Wallet wallet = organization.wallet("customer");
         Map<String, String> given = Map.of("type", "cc", "number", "9990000123");
         assertThat(api.put(documentOf(wallet), given).expect(200).string("/holder/document/number"))
-                .isEqualTo("9990000123");
+                .isEqualTo("****0123");
         assertThat(api.put(documentOf(wallet), given).expect(200).string("/holder/document/number"))
                 .as("the same document again is answered as it is")
-                .isEqualTo("9990000123");
+                .isEqualTo("****0123");
         for (Map<String, String> other : List.of(
                 Map.of("type", "cc", "number", "9990000124"),
                 Map.of("type", "pp", "number", "SYNTH00042"),
@@ -433,7 +433,7 @@ class PaymentAndPayoutAnswersTest {
         }
         Api.Reply kept = api.get("/api/v1/wallets/" + wallet.id()).expect(200);
         assertThat(kept.string("/holder/document/type")).isEqualTo("cc");
-        assertThat(kept.string("/holder/document/number")).isEqualTo("9990000123");
+        assertThat(kept.string("/holder/document/number")).isEqualTo("****0123");
     }
 
     @Test

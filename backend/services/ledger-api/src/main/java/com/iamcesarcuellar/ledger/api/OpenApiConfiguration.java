@@ -71,6 +71,11 @@ public class OpenApiConfiguration {
             Map.entry(
                     "TokenController",
                     tag("API tokens", "The organization's API tokens: created in person, shown once, revoked.")),
+            Map.entry(
+                    "SecurityEventController",
+                    tag(
+                            "Security trail",
+                            "Sign-ins, waits, sign-outs, tokens, invitations, roles and decisions: who, when, from where.")),
             Map.entry("AccountController", ACCOUNTS_TAG),
             Map.entry("CurrencyController", ACCOUNTS_TAG),
             Map.entry(

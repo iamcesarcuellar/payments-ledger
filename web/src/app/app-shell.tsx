@@ -8,6 +8,7 @@ import {
   ChevronsUpDown,
   CircleUser,
   FileSpreadsheet,
+  Fingerprint,
   FlaskConical,
   KeyRound,
   LayoutDashboard,
@@ -87,7 +88,13 @@ const GROUPS: { id: string; items: NavItem[] }[] = [
       { to: '/tokens', label: 'nav.tokens', icon: KeyRound, permission: 'tokens.view' },
     ],
   },
-  { id: 'organization', items: [{ to: '/organization', label: 'nav.organization', icon: Users }] },
+  {
+    id: 'organization',
+    items: [
+      { to: '/organization', label: 'nav.organization', icon: Users },
+      { to: '/security', label: 'nav.security', icon: Fingerprint, permission: 'security.view' },
+    ],
+  },
 ]
 
 export function AppShell({ me }: { me: Me }) {

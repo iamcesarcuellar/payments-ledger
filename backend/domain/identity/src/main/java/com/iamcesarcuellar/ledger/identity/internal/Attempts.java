@@ -40,11 +40,13 @@ public class Attempts {
 
     private final JdbcClient jdbc;
     private final IdentityProperties properties;
+    private final SecurityTrailService trail;
     private final Clock clock;
 
-    public Attempts(JdbcClient jdbc, IdentityProperties properties, Clock clock) {
+    public Attempts(JdbcClient jdbc, IdentityProperties properties, SecurityTrailService trail, Clock clock) {
         this.jdbc = jdbc;
         this.properties = properties;
+        this.trail = trail;
         this.clock = clock;
     }
 
@@ -54,7 +56,10 @@ public class Attempts {
         return longest(waitOf(Kind.SIGN_IN_ACCOUNT, account(email)), waitOf(Kind.SIGN_IN_ORIGIN, origin(origin)));
     }
 
-    /** Counts a failed sign-in for the account and the origin; answers the wait it now imposes, if any. */
+    /**
+     * Counts a failed sign-in for the account and the origin, and keeps it in the security trail with the wait it
+     * imposed (ADR 181); answers that wait, if any.
+     */
     @Transactional
     public Optional<Duration> signInFailed(String email, String origin) {
         IdentityProperties.SignIn rules = properties.signIn();
@@ -72,7 +77,9 @@ public class Attempts {
                 rules.firstWait(),
                 rules.longestWait(),
                 rules.forgetAfter());
-        return longest(account, fromOrigin);
+        Optional<Duration> wait = longest(account, fromOrigin);
+        trail.signInFailed(email, wait);
+        return wait;
     }
 
     /** A successful sign-in forgets the account's failures; the origin's stay until they are old. */
@@ -90,17 +97,18 @@ public class Attempts {
         return waitOf(Kind.REGISTRATION_ORIGIN, origin(origin));
     }
 
-    /** Counts a registration attempt from the origin, whatever its outcome. */
+    /** Counts a registration attempt from the origin, whatever its outcome; a wait it imposes goes to the trail. */
     @Transactional
     public void registrationAttempted(String origin) {
         IdentityProperties.Registration rules = properties.registration();
         count(
-                Kind.REGISTRATION_ORIGIN,
-                origin(origin),
-                rules.originFreeAttempts(),
-                rules.firstWait(),
-                rules.longestWait(),
-                rules.forgetAfter());
+                        Kind.REGISTRATION_ORIGIN,
+                        origin(origin),
+                        rules.originFreeAttempts(),
+                        rules.firstWait(),
+                        rules.longestWait(),
+                        rules.forgetAfter())
+                .ifPresent(trail::registrationWaitImposed);
     }
 
     private Optional<Duration> waitOf(Kind kind, byte[] key) {

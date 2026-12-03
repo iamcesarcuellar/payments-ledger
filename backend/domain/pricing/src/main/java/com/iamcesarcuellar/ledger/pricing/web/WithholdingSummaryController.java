@@ -28,12 +28,14 @@ public class WithholdingSummaryController {
     /**
      * The merchant's withholding summary for a taxable year, in Colombia's time: the agent's and the merchant's details
      * and, per withholding rule and rate, the base and what was withheld, over the payments completed and not returned.
-     * It carries no signature: issuing certificates is each organization's obligation.
+     * It carries no signature: issuing certificates is each organization's obligation. The merchant's document is whole
+     * only to whoever also holds {@code personal.data.view}, and masked to everyone else (ADR 180).
      */
     @GetMapping("/withholding-summary")
     @RequiresPermission(Permission.PRICING_VIEW)
     public WithholdingSummaryResponse summary(
             ActiveOrganization active, @RequestParam UUID walletId, @RequestParam int year) {
-        return WithholdingSummaryResponse.of(summaries.summary(active, walletId, year));
+        return WithholdingSummaryResponse.of(
+                summaries.summary(active, walletId, year), active.can(Permission.PERSONAL_DATA_VIEW));
     }
 }

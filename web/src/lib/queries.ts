@@ -30,6 +30,7 @@ import type {
   BatchStatus,
   DestinationBank,
   Pricing,
+  SecurityEvent,
   SimBank,
   SimBankAccount,
   SimBankFault,
@@ -186,6 +187,8 @@ export const queryKeys = {
   reconciliation: (organizationId: string) => ['organization', organizationId, 'reconciliation'] as const,
   /** The organization's API tokens. */
   tokens: (organizationId: string) => ['organization', organizationId, 'tokens'] as const,
+  /** The organization's security trail. */
+  securityEvents: (organizationId: string) => ['organization', organizationId, 'security-events'] as const,
   /** Every report: what changes the ledger refreshes them. */
   reports: (organizationId: string) => ['organization', organizationId, 'reports'] as const,
   /** The seals and what waits for one. */
@@ -966,6 +969,21 @@ export function useTokens(organizationId: string, enabled = true) {
   return useQuery({
     queryKey: [...queryKeys.tokens(organizationId), 'list'] as const,
     queryFn: () => api<Items<ApiToken>>('/organization/tokens', { organizationId }),
+    enabled,
+  })
+}
+
+/** The organization's security trail, newest first, one page at a time, for owners and admins. */
+export function useSecurityEvents(organizationId: string, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.securityEvents(organizationId),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: '50' })
+      if (pageParam !== null) params.set('cursor', pageParam)
+      return api<Page<SecurityEvent>>(`/organization/security-events?${params.toString()}`, { organizationId })
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
     enabled,
   })
 }

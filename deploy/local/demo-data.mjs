@@ -12,8 +12,8 @@
 // becomes a membership when its person signs in), wallets that exist answer 409, each entry and each hold has a
 // fixed idempotency key and is skipped when one with its description exists already, a hold is captured or
 // released only while it is still active, documents and keys are given only when missing, a price gets a new
-// version only when the one in force differs, each rail payment has a fixed end-to-end identifier (the rail
-// answers the same transfer again), a payment is returned only while it is completed and refunded only while it has
+// version only when the one in force differs, each rail payment has a fixed end-to-end identifier and is found by
+// it before it is sent, a payment is returned only while it is completed and refunded only while it has
 // no refund, each deposit at the bank has a fixed reference, destinations and payouts are found before they are
 // asked for, the bank's day is closed only while a demo payout waits for it, the webhook destination is found by
 // its address before it is created (its secret goes to the simulator's test receiver only when the receiver lacks one),
@@ -79,13 +79,18 @@ async function memberSession(email) {
   return call
 }
 
-/** The body of an answer with the wanted status; a 409 of the tolerated type means the record exists already. */
+/**
+ * The body of an answer with the wanted status; a 409 of the tolerated type means the record exists already. Any other
+ * answer stops the load, saying its status and, for a problem, its type and detail: never a record, which may name
+ * people.
+ */
 function expect(answer, wanted, tolerated) {
   if (answer.status === wanted) return answer.body
   if (tolerated !== undefined && answer.status === 409 && String(answer.body?.type ?? '').endsWith(`#${tolerated}`)) {
     return answer.body
   }
-  throw new Error(`the API answered ${answer.status} where ${wanted} was expected: ${JSON.stringify(answer.body)}`)
+  const problem = typeof answer.body?.type === 'string' ? `: ${answer.body.type} ${answer.body.detail ?? ''}` : ''
+  throw new Error(`the API answered ${answer.status} where ${wanted} was expected${problem}`)
 }
 
 async function organization(name) {
@@ -222,9 +227,15 @@ async function paymentKey(organizationId, wallet, type, value) {
 
 /**
  * Sends a payment from the rail's external participant, once per end-to-end identifier, waits until the rail
- * and the ledger are done with it, and returns the ledger's payment.
+ * and the ledger are done with it, and returns the ledger's payment. A payment the ledger already has under that
+ * identifier is returned as it is, and nothing is sent again: a wallet loaded before the examples moved to their
+ * ranges keeps its older key (ADR 151), which the API now shows masked when it is a document (ADR 180), so its order
+ * could not be sent again as it was.
  */
 async function railPayment(organizationId, endToEndId, order) {
+  const loaded = expect(await request('GET', '/payments?limit=200', { organization: organizationId }), 200).items
+    .find((item) => item.endToEndId === endToEndId && item.status !== 'accepted')
+  if (loaded !== undefined) return loaded
   let transfer = await simulator('POST', '/transfers', { ...order, endToEndId })
   for (let attempt = 0; transfer.status === 'pending' && attempt < 60; attempt++) {
     await pause(500)
@@ -309,7 +320,10 @@ async function main() {
     const bakeryWallet = await walletRecord(walletCompany, 'merchant', 'MER-0001', 'Panadería Demo Laureles')
     const hardwareWallet = await walletRecord(walletCompany, 'merchant', 'MER-0002', 'Ferretería Demo Belén')
     const formerWallet = await walletRecord(walletCompany, 'customer', 'CUS-0005', 'Sebastián Gil')
-    await holderDocument(walletCompany, camilaWallet, 'cc', '9990000001')
+    // The API shows a document masked: the payer types it whole, so the loader keeps its own copy. A wallet loaded
+    // before the examples moved to their ranges keeps its older document; its payment was sent then, and is found.
+    const camilaDocument = '9990000001'
+    await holderDocument(walletCompany, camilaWallet, 'cc', camilaDocument)
     await holderDocument(walletCompany, andresWallet, 'cc', '9990000002')
     await holderDocument(walletCompany, lauraWallet, 'cc', '9990000003')
     await holderDocument(walletCompany, julianWallet, 'pp', 'DEMO00004')
@@ -317,7 +331,7 @@ async function main() {
     await holderDocument(walletCompany, bakeryWallet, 'nit', '123456789-6')
     await holderDocument(walletCompany, hardwareWallet, 'nit', '987654321-7')
 
-    const camilaKey = await paymentKey(walletCompany, camilaWallet, 'document')
+    await paymentKey(walletCompany, camilaWallet, 'document')
     const andresKey = await paymentKey(walletCompany, andresWallet, 'mobile', '3995550102')
     await paymentKey(walletCompany, lauraWallet, 'email', 'laura.mejia@example.com')
     const hardwareKey = await paymentKey(walletCompany, hardwareWallet, 'alphanumeric')
@@ -339,7 +353,7 @@ async function main() {
     await railPayment(walletCompany, 'DEMOPAY0003', { qr: dynamicCode.content, payerName: 'Isabela Duque (synthetic payer)' })
     await railPayment(walletCompany, 'DEMOPAY0004', { key: { type: 'email', value: formerKey.value }, amount: cop(50_000),
       payerName: 'Samuel Betancur (synthetic payer)' })
-    const toReturn = await railPayment(walletCompany, 'DEMOPAY0005', { key: { type: 'document', value: camilaKey.value },
+    const toReturn = await railPayment(walletCompany, 'DEMOPAY0005', { key: { type: 'document', value: camilaDocument },
       amount: cop(95_000), payerName: 'Valeria Gaviria (synthetic payer)' })
     if (toReturn.status === 'completed') {
       expect(await request('POST', `/payments/${toReturn.id}/return`, { organization: walletCompany,
@@ -674,13 +688,17 @@ async function bankDeposit(participantId, amount, reference) {
   }
 }
 
-/** The wallet's active destination for that bank account, added once. */
+/**
+ * The wallet's active destination for that bank account, added once. The API shows the account's number masked, with
+ * its last four digits: each demo account of a bank ends in its own four.
+ */
 async function destination(organizationId, wallet, bankCode, accountType, accountNumber) {
   const listed = expect(await request('GET', `/wallets/${wallet.id}/payout-destinations`, { organization: organizationId }), 200)
-  const found = listed.items.find((item) => item.status === 'active' && item.bankCode === bankCode && item.accountNumber === accountNumber)
+  const found = listed.items.find((item) => item.status === 'active' && item.bankCode === bankCode &&
+    item.accountNumber.endsWith(accountNumber.slice(-4)))
   if (found !== undefined) return found
   return expect(await request('POST', `/wallets/${wallet.id}/payout-destinations`, { organization: organizationId,
-    key: `demo-destination-${wallet.holder.externalReference}-${bankCode}-${accountNumber}`,
+    key: `demo-destination-${wallet.holder.externalReference}-${bankCode}-${accountNumber.slice(-4)}`,
     body: { bankCode, accountType, accountNumber } }), 201)
 }
 
@@ -695,7 +713,7 @@ async function payout(organizationId, wallet, target, pesos) {
     .find((item) => item.destination?.id === target.id && item.amount === cop(pesos))
   if (found !== undefined) return found
   return expect(await request('POST', '/payouts', { organization: organizationId,
-    key: `demo-payout-${wallet.holder.externalReference}-${target.accountNumber}-${pesos}`,
+    key: `demo-payout-${wallet.holder.externalReference}-${target.id}-${pesos}`,
     body: { walletId: wallet.id, destinationId: target.id, amount: cop(pesos) } }), 201)
 }
 
@@ -756,7 +774,7 @@ async function payoutsAndRefunds(walletCompany, marketplace) {
     current = await payoutsIn('the bank answering the demo batches', first, ['paid', 'rejected', 'returned'])
   }
   // The payout to the account ending in 0090 was paid; the bank returns it at its next close.
-  const toReturn = current.find((item) => item.destination?.accountNumber === '4005550090')
+  const toReturn = current.find((item) => item.destination?.accountNumber?.endsWith('0090') === true)
   if (toReturn !== undefined && toReturn.status === 'paid') {
     await simulator('POST', '/bank/day-closes')
     await payoutsIn('the bank returning the demo payout', [[marketplace, toReturn]], ['returned'])

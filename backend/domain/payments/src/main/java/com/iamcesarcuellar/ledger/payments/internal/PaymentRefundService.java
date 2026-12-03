@@ -147,7 +147,7 @@ public class PaymentRefundService {
                     amount,
                     "COP",
                     properties.returnHold(),
-                    "Refund of the incoming payment from " + shorten(payment.debtorName()),
+                    "Refund of the incoming payment " + payment.inTheLedger(),
                     active.actorId(),
                     new Origin(Origin.PAYMENT_REFUND, refundId)));
             PaymentRefund created = new PaymentRefund(
@@ -208,7 +208,7 @@ public class PaymentRefundService {
                     pending.holdId(),
                     null,
                     List.of(new HoldDestination(clearing, pending.amount())),
-                    "Incoming payment refunded to " + shorten(payment.debtorName()),
+                    "Incoming payment " + payment.inTheLedger() + " refunded",
                     Actors.SYSTEM));
             refunds.completed(pending.id(), captured.captureEntryId(), now);
             events.refundChanged(
@@ -261,10 +261,5 @@ public class PaymentRefundService {
 
     private static String messageId() {
         return Ids.newId().toString().replace("-", "");
-    }
-
-    private static String shorten(String name) {
-        String text = name == null || name.isBlank() ? "an unnamed payer" : name.strip();
-        return text.length() > 120 ? text.substring(0, 120).strip() : text;
     }
 }

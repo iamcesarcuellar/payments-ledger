@@ -22,16 +22,19 @@ public class MembershipService {
     private final MembershipRepository memberships;
     private final OrganizationRepository organizations;
     private final ApiTokenService tokens;
+    private final SecurityTrailService trail;
     private final Clock clock;
 
     public MembershipService(
             MembershipRepository memberships,
             OrganizationRepository organizations,
             ApiTokenService tokens,
+            SecurityTrailService trail,
             Clock clock) {
         this.memberships = memberships;
         this.organizations = organizations;
         this.tokens = tokens;
+        this.trail = trail;
         this.clock = clock;
     }
 
@@ -59,6 +62,7 @@ public class MembershipService {
             if (membership.getRole() == Role.OWNER && isLastOwner(active)) {
                 throw IdentityProblems.lastOwner();
             }
+            trail.roleChanged(active, userId, role, membership.getRole());
             membership.changeRole(role, clock.instant());
         }
         return memberships.findMember(active.organizationId(), userId).orElseThrow(IdentityProblems::memberNotFound);
@@ -76,6 +80,7 @@ public class MembershipService {
             }
         }
         memberships.delete(membership);
+        trail.memberRemoved(active, userId, membership.getRole());
         // A token never does more than its creator, nor outlives their membership (ADR 101).
         tokens.revokeAllOf(active.organizationId(), userId, active.actorId());
     }

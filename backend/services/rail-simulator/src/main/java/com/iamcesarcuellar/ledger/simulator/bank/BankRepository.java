@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.simulator.bank;
 
+import com.iamcesarcuellar.ledger.common.privacy.Masks;
 import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -90,7 +91,31 @@ public class BankRepository {
             LocalDate decidedOn,
             LocalDate returnDueOn,
             String returnReason,
-            LocalDate returnedOn) {}
+            LocalDate returnedOn) {
+
+        /** The transaction as the bank's console shows it: the account and the creditor's document masked (ADR 180). */
+        public Transaction masked() {
+            return new Transaction(
+                    id,
+                    batchId,
+                    participantId,
+                    position,
+                    instructionId,
+                    endToEndId,
+                    amount,
+                    creditorBank,
+                    accountType,
+                    Masks.masked(accountNumber),
+                    creditorName,
+                    Masks.masked(creditorId),
+                    status,
+                    reason,
+                    decidedOn,
+                    returnDueOn,
+                    returnReason,
+                    returnedOn);
+        }
+    }
 
     /** A closed day and what its close did. */
     public record DayClose(

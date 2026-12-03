@@ -213,9 +213,13 @@ public final class StackScenario {
                                 JOIN payments.rail_keys k ON k.organization_id = p.organization_id
                                 WHERE p.participant_id = :id""")
                         .param("id", id)
-                        .query((rs, row) -> RailSignatures.keyBytes(box.open(
-                                rs.getString("signing_key"),
-                                "payments.rail_keys.signing_key:" + rs.getObject("organization_id", UUID.class))))
+                        .query((rs, row) -> {
+                            String key = box.open(
+                                    rs.getString("signing_key"),
+                                    "payments.rail_keys.signing_key:" + rs.getObject("organization_id", UUID.class));
+                            UsedSecrets.note(key);
+                            return RailSignatures.keyBytes(key);
+                        })
                         .optional(),
                 Duration.ofSeconds(30),
                 Clock.systemUTC());

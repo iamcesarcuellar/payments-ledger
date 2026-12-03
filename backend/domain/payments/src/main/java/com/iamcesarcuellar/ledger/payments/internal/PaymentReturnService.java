@@ -172,7 +172,7 @@ public class PaymentReturnService {
                             net,
                             "COP",
                             properties.returnHold(),
-                            "Return of the incoming payment from " + shorten(payment.debtorName()),
+                            "Return of the incoming payment " + payment.inTheLedger(),
                             active.actorId(),
                             new Origin(Origin.PAYMENT_RETURN, returnId)));
                     holdId = hold.id();
@@ -253,7 +253,7 @@ public class PaymentReturnService {
                         pending.holdId(),
                         null,
                         List.of(new HoldDestination(clearing, holdAmount(pending))),
-                        "Incoming payment returned to " + shorten(payment.debtorName()),
+                        "Incoming payment " + payment.inTheLedger() + " returned",
                         Actors.SYSTEM));
                 entryId = captured.captureEntryId();
             } else if (pending.fromStatus() == PaymentStatus.UNAPPLIED) {
@@ -261,7 +261,7 @@ public class PaymentReturnService {
                 Entry entry = ledger.record(new NewEntry(
                         organizationId,
                         EntryKind.PAYMENT_RETURN,
-                        "Incoming payment returned to " + shorten(payment.debtorName()) + ": the wallet was closed",
+                        "Incoming payment " + payment.inTheLedger() + " returned: the wallet was closed",
                         Actors.SYSTEM,
                         new Origin(Origin.PAYMENT_RETURN, pending.id()),
                         List.of(
@@ -319,7 +319,7 @@ public class PaymentReturnService {
         Entry entry = ledger.record(new NewEntry(
                 organizationId,
                 EntryKind.PAYMENT_RETURN,
-                "Charges given back with the return of the incoming payment from " + shorten(payment.debtorName()),
+                "Charges given back with the return of the incoming payment " + payment.inTheLedger(),
                 Actors.SYSTEM,
                 new Origin(Origin.PAYMENT_RETURN, pending.id()),
                 lines));
@@ -355,10 +355,5 @@ public class PaymentReturnService {
 
     private static String messageId() {
         return Ids.newId().toString().replace("-", "");
-    }
-
-    private static String shorten(String name) {
-        String text = name == null || name.isBlank() ? "an unnamed payer" : name.strip();
-        return text.length() > 120 ? text.substring(0, 120).strip() : text;
     }
 }

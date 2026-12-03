@@ -23,7 +23,7 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-contracts` | the OpenAPI document and the events' schemas against main's |
 | `make openapi` | writes [api/openapi.json](api/openapi.json) from what the API serves |
 | `make test-iso20022` | the rail's messages and the bank's files against the official ISO 20022 schemas, which a person downloads |
-| `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser |
+| `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser, and the check of the logs |
 | `make test-web-unit` | the panel's unit tests and their coverage, with no stack |
 | `make typecheck` | the panel's types: its code, its tests and its configuration |
 | `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links and the OpenAPI document |
@@ -106,6 +106,10 @@ and none restarts. Its phases, in order:
 7. The simulator is stopped while the ledger is asked to use it, and started again.
 8. Last, a record the broker refuses stops its lane until the cause is fixed, and the problem types that only the stack
    can provoke are provoked.
+9. The logs of every service are searched for every value the run used: the stack's secrets, the tokens, passwords,
+   cookies and once-shown secrets its tests noted, and the documents and accounts in its database. A value found fails
+   the run, named by its log and line, never by itself (ADR 179). `make test-web` ends with the same check, after the
+   panel's tests in a browser.
 
 The summary names the run's seed; `SEED=<number>` repeats the chaos's timings, and `STACK_ONLY=<phase>` runs one phase
 to look into it. The stack is removed at the end, also when a phase fails; every service's log and state, and the
@@ -162,6 +166,8 @@ only, with no stack. `PLAYWRIGHT_ARGS` passes arguments to Playwright, such as a
   under the panel's content security policy.
 - **The panel's security** (`web/e2e/security.spec.ts`): the headers of the panel's pages and of the API's answers
   through it, strict transport only over HTTPS, and the sample account named as synthetic only on a local stack.
+- **The logs** (ADR 179), last: the logs of every service of the stack are searched for every secret, cookie, document
+  and account the run used, as at the end of `make test-stack`.
 
 No test retries; a failure keeps its trace and report in `web/test-results`. The mechanical check measures, it does not
 judge: a screen can pass it and still read badly, and an automated accessibility check finds only part of what makes an

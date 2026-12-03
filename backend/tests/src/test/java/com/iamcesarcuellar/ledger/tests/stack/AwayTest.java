@@ -8,6 +8,7 @@ import com.iamcesarcuellar.ledger.testing.Keys;
 import com.iamcesarcuellar.ledger.testing.StackScenario;
 import com.iamcesarcuellar.ledger.testing.Synthetic;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
+import com.iamcesarcuellar.ledger.testing.UsedSecrets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -53,6 +54,13 @@ class AwayTest {
                     Keys.fresh());
             assertThat(key.status()).as(key.text()).isEqualTo(503);
             assertThat(key.problem()).isEqualTo("rail-unavailable");
+            // The panel's console resolving a document key, through the web server, with the rail away: the web
+            // server fails the request, and the check of the logs after the run looks for the document (ADR 179).
+            String document = Synthetic.document();
+            UsedSecrets.note(document);
+            Api.Reply resolved =
+                    Api.anonymous().get("/simulator/api/v1/directory/resolve?type=document&value=" + document);
+            assertThat(resolved.status()).as(resolved.text()).isIn(502, 504);
         } finally {
             Files.writeString(MARKS.resolve("away-done"), "done");
         }

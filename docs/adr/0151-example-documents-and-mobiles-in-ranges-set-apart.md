@@ -30,6 +30,6 @@ product's own rules already accept any mobile prefix from 300 to 399; nothing in
 
 - A match with a real person becomes unlikely, not impossible: the README says so, and says nothing more.
 - A development database loaded before this change keeps its old examples: the demo loader keeps the keys and documents
-  a wallet already has, and sends its payments to the value each key has, so it runs again without error and adds
-  nothing twice.
+  a wallet already has, and finds each payment it sent before by its end-to-end identifier instead of sending it
+  again, so it runs again without error and adds nothing twice.
 - Organizations' tax numbers (NIT) of the examples are not identity numbers of people and are left as they are.

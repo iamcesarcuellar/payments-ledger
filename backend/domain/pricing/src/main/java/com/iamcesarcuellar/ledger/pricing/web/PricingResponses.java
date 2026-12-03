@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.pricing.web;
 import com.iamcesarcuellar.ledger.accounts.DocumentType;
 import com.iamcesarcuellar.ledger.common.ids.ActorKind;
 import com.iamcesarcuellar.ledger.common.ids.Actors;
+import com.iamcesarcuellar.ledger.common.privacy.Masks;
 import com.iamcesarcuellar.ledger.pricing.PricingLimits;
 import com.iamcesarcuellar.ledger.pricing.Rail;
 import com.iamcesarcuellar.ledger.pricing.WithholdingTax;
@@ -245,6 +246,10 @@ public final class PricingResponses {
 
     public record SummaryAgentResponse(String legalName, String nit, String address, String city) {}
 
+    /**
+     * The merchant's document on its withholding summary: whole to whoever holds {@code personal.data.view}, since a
+     * certificate must name it, and masked to everyone else (ADR 180).
+     */
     public record SummaryDocumentResponse(DocumentType type, String number) {}
 
     public record SummaryMerchantResponse(UUID walletId, String name, SummaryDocumentResponse document) {}
@@ -287,8 +292,9 @@ public final class PricingResponses {
             List<SummaryLineResponse> lines,
             Instant generatedAt) {
 
-        static WithholdingSummaryResponse of(WithholdingSummary summary) {
+        static WithholdingSummaryResponse of(WithholdingSummary summary, boolean wholeDocument) {
             WithholdingAgent agent = summary.agent();
+            String number = summary.document().number();
             return new WithholdingSummaryResponse(
                     summary.year(),
                     agent.city(),
@@ -297,8 +303,7 @@ public final class PricingResponses {
                             summary.merchant().id(),
                             summary.merchant().holderName(),
                             new SummaryDocumentResponse(
-                                    summary.document().type(),
-                                    summary.document().number())),
+                                    summary.document().type(), wholeDocument ? number : Masks.masked(number))),
                     summary.currency(),
                     summary.paymentConcept(),
                     summary.payments(),

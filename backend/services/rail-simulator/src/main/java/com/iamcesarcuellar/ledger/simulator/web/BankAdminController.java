@@ -32,7 +32,9 @@ import org.springframework.web.bind.annotation.RestController;
  * The simulated bank's own API, for the panel's Simulator section and for the demo data: its business date and closing
  * the day, its clients' accounts with their balances, deposits, the files it received and published, its batches, its
  * directory and its faults. Like the rail's, it has no authentication: it is a tool for the local stack only, reached on
- * 127.0.0.1 and through the panel's own origin (ADR 34, 67).
+ * 127.0.0.1 and through the panel's own origin (ADR 34, 67). So it shows people's documents and accounts masked, and
+ * serves only the files it published: a batch file it received is whole in the ledger alone, with its permission (ADR
+ * 180).
  */
 @RestController
 @RequestMapping("/api/v1/bank")
@@ -186,10 +188,15 @@ public class BankAdminController {
                 .toList());
     }
 
-    /** A file's bytes, the same as when it was received or written. */
+    /**
+     * A published file's bytes, the same as when they were written. A batch file the bank received carries holders'
+     * documents and accounts: it is answered as no file of this console, and its whole copy is the ledger's.
+     */
     @GetMapping("/files/{fileId}/content")
     public ResponseEntity<byte[]> content(@PathVariable UUID fileId) {
-        BankRepository.File file = bank.file(fileId).orElseThrow(BankProblems::fileNotFound);
+        BankRepository.File file = bank.file(fileId)
+                .filter(found -> "published".equals(found.direction()))
+                .orElseThrow(BankProblems::fileNotFound);
         byte[] content = bank.content(fileId).orElseThrow(BankProblems::fileNotFound);
         return ResponseEntity.ok()
                 .headers(
@@ -206,7 +213,11 @@ public class BankAdminController {
     @GetMapping("/batches/{batchId}")
     public BatchView batch(@PathVariable UUID batchId) {
         BankRepository.Batch batch = bank.batch(batchId).orElseThrow(BankProblems::batchNotFound);
-        return new BatchView(batch, bank.transactionsOf(batchId));
+        return new BatchView(
+                batch,
+                bank.transactionsOf(batchId).stream()
+                        .map(BankRepository.Transaction::masked)
+                        .toList());
     }
 
     @GetMapping("/faults")

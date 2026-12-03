@@ -27,6 +27,11 @@ public enum Permission {
     WALLETS_VIEW,
     /** Create, close and reopen wallets. */
     WALLETS_MANAGE,
+    /**
+     * See a person's identity document whole where an answer must carry it whole: the merchant's document on the
+     * withholding certificate. Everywhere else documents and bank account numbers are masked, whoever asks (ADR 180).
+     */
+    PERSONAL_DATA_VIEW,
     /** See journal entries and the balances they produce. */
     ENTRIES_VIEW,
     /** Record manual journal entries and reverse entries. */
@@ -83,6 +88,11 @@ public enum Permission {
     TOKENS_VIEW,
     /** Create API tokens, whose secret is shown once, and revoke them. */
     TOKENS_MANAGE,
+    /**
+     * See the organization's security trail: sign-ins and their failures, waits, sign-outs, tokens, invitations, roles,
+     * removals and decisions on adjustments, with who, when and from which address (ADR 181).
+     */
+    SECURITY_VIEW,
     /** See and download the reports: an account's or a wallet's statement, the trial balance and a merchant's settlement. */
     REPORTS_VIEW,
     /** See the seals of the ledger: what each covers, its fingerprints, and how many entries wait for one. */

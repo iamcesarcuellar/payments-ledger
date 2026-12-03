@@ -177,6 +177,15 @@ public final class Api {
         }
 
         public Request body(Object value) {
+            if (value instanceof Map<?, ?> fields) {
+                fields.forEach((name, field) -> {
+                    if (name instanceof String text
+                            && text.toLowerCase(java.util.Locale.ROOT).contains("password")
+                            && field instanceof String password) {
+                        UsedSecrets.note(password);
+                    }
+                });
+            }
             if (value != null) {
                 this.body = value instanceof byte[] bytes
                         ? bytes
@@ -234,6 +243,7 @@ public final class Api {
                     .timeout(timeout)
                     .header("Accept", "application/json, application/problem+json, text/csv, application/xml");
             if (bearer != null) {
+                UsedSecrets.note(bearer);
                 builder.header("Authorization", "Bearer " + bearer);
             }
             // One copy of the jar for the whole request, taken under the lock an answer's cookies are kept under:
@@ -295,6 +305,10 @@ public final class Api {
             String type = response.headers().firstValue("Content-Type").orElse("");
             if (bytes.length > 0 && type.contains("json")) {
                 json = JSON.readTree(bytes);
+                // A secret an answer shows once: an API token's or a webhook's.
+                if (json.path("secret").isString()) {
+                    UsedSecrets.note(json.path("secret").asString());
+                }
             }
             Reply reply = new Reply(response.statusCode(), response.headers(), bytes, json);
             ProblemsSeen.record(reply);
@@ -338,6 +352,7 @@ public final class Api {
                 if (value.isEmpty() || expired) {
                     jar.remove(name);
                 } else {
+                    UsedSecrets.note(value);
                     jar.put(name, value);
                 }
             }

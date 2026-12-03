@@ -2,10 +2,13 @@ package com.iamcesarcuellar.ledger.tests.stack;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.iamcesarcuellar.ledger.common.privacy.Masks;
 import com.iamcesarcuellar.ledger.testing.Api;
 import com.iamcesarcuellar.ledger.testing.Await;
+import com.iamcesarcuellar.ledger.testing.Keys;
 import com.iamcesarcuellar.ledger.testing.Stack;
 import com.iamcesarcuellar.ledger.testing.StackScenario;
+import com.iamcesarcuellar.ledger.testing.Synthetic;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
 import com.iamcesarcuellar.ledger.testing.TestRun;
 import java.nio.charset.StandardCharsets;
@@ -437,6 +440,103 @@ class SimulatorTest {
         }
         Stack.simulator("PUT", "/api/v1/faults/slow_delivery", Map.of("mode", "off"))
                 .expect(200);
+        StackScenario.invariantsHold(organization.id);
+    }
+
+    /**
+     * The simulator's own API, which the panel's console reads through the web server, shows people's documents and
+     * accounts masked (ADR 180): a document key in its directory and in a resolution, a transfer's key and payer, and the
+     * holders of a batch the bank received; and it serves no file the bank received, which carries them whole.
+     */
+    @Test
+    void theSimulatorShowsDocumentsAndAccountsMaskedAndServesNoFileTheBankReceived() {
+        TestOrg organization = TestOrg.create();
+        Api api = organization.api();
+        TestOrg.Wallet customer = organization.wallet("customer");
+        String document = Synthetic.document();
+        api.put("/api/v1/wallets/" + customer.id() + "/holder/document", Map.of("type", "cc", "number", document))
+                .expect(200);
+        Api.Reply key = api.post(
+                        "/api/v1/wallets/" + customer.id() + "/payment-keys", Map.of("type", "document"), Keys.fresh())
+                .expect(201);
+        assertThat(key.string("/status")).as("the key, registered at the rail").isEqualTo("active");
+        String participant = StackScenario.participant(organization.id);
+        List<String> shown = new ArrayList<>();
+        shown.add(Stack.simulator("GET", "/api/v1/directory?participantId=" + participant, null)
+                .expect(200)
+                .text());
+        Api.Reply resolved = Stack.simulator("GET", "/api/v1/directory/resolve?type=document&value=" + document, null)
+                .expect(200);
+        shown.add(resolved.text());
+
+        String payerAccount = StackScenario.accountNumber();
+        Map<String, Object> order = new HashMap<>();
+        order.put("key", Map.of("type", "document", "value", document));
+        order.put("amount", 50_000);
+        order.put("payerName", "Synthetic payer");
+        order.put("payerAccount", payerAccount);
+        order.put(
+                "endToEndId",
+                "E2E"
+                        + UUID.randomUUID()
+                                .toString()
+                                .replace("-", "")
+                                .substring(0, 24)
+                                .toUpperCase(Locale.ROOT));
+        Api.Reply sent = Stack.simulator("POST", "/api/v1/transfers", order).expect(201);
+        shown.add(sent.text());
+        String transfer = sent.string("/id");
+        JsonNode ended = StackScenario.transferEnded(transfer);
+        assertThat(ended.path("status").asString(null)).as(ended.toString()).isEqualTo("settled");
+        shown.add(ended.toString());
+        shown.add(Stack.simulator("GET", "/api/v1/transfers?participantId=" + participant, null)
+                .expect(200)
+                .text());
+        JsonNode payment = StackScenario.paymentOf(api, transfer);
+        assertThat(payment.at("/payer/account").asString(null)).isEqualTo(Masks.masked(payerAccount));
+        assertThat(payment.at("/key/value").asString(null)).isEqualTo(Masks.masked(document));
+        shown.add(payment.toString());
+
+        SentBatch batch = sentBatch(organization, api);
+        Map<String, Object> destination =
+                Stack.jdbc().sql("""
+                        SELECT d.account_number, d.holder_document_number FROM payouts.payouts p
+                        JOIN payouts.destinations d ON d.id = p.destination_id WHERE p.id = :payout""").param("payout", batch.payout()).query().singleRow();
+        String account = (String) destination.get("account_number");
+        String holder = (String) destination.get("holder_document_number");
+        JsonNode received = Stack.simulator("GET", "/api/v1/bank/batches?participantId=" + participant, null)
+                .expect(200)
+                .at("/items/0");
+        Api.Reply atTheBank = Stack.simulator(
+                        "GET", "/api/v1/bank/batches/" + received.path("id").asString(), null)
+                .expect(200);
+        assertThat(atTheBank.at("/transactions/0/accountNumber").asString(null)).isEqualTo(Masks.masked(account));
+        assertThat(atTheBank.at("/transactions/0/creditorId").asString(null)).isEqualTo(Masks.masked(holder));
+        shown.add(atTheBank.text());
+        List<String> files = new ArrayList<>();
+        for (JsonNode file : Stack.simulator("GET", "/api/v1/bank/files?participantId=" + participant, null)
+                .expect(200)
+                .at("/items")) {
+            if ("received".equals(file.path("direction").asString(null))) {
+                Api.Reply content = Stack.simulator(
+                        "GET", "/api/v1/bank/files/" + file.path("id").asString() + "/content", null);
+                assertThat(content.status()).as(content.text()).isEqualTo(404);
+                assertThat(content.problem()).isEqualTo("bank-file-not-found");
+                files.add(file.path("id").asString());
+            }
+        }
+        assertThat(files).as("the batch file the bank received").hasSize(1);
+
+        assertThat(shown)
+                .allSatisfy(answer -> assertThat(answer)
+                        .doesNotContain(document)
+                        .doesNotContain(payerAccount)
+                        .doesNotContain(account)
+                        .doesNotContain(holder));
+        assertThat(String.join(" ", shown))
+                .contains(Masks.masked(document))
+                .contains(Masks.masked(payerAccount))
+                .contains(Masks.masked(account));
         StackScenario.invariantsHold(organization.id);
     }
 

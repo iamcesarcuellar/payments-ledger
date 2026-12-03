@@ -31,15 +31,4 @@ public interface ApiTokenRepository extends JpaRepository<ApiTokenEntity, UUID> 
             update ApiTokenEntity t set t.lastUsedAt = :now
             where t.id = :id and (t.lastUsedAt is null or t.lastUsedAt < :before)""")
     int touch(@Param("id") UUID id, @Param("now") Instant now, @Param("before") Instant before);
-
-    /** Revokes every token a member created in the organization that is not revoked yet. */
-    @Modifying
-    @Query("""
-            update ApiTokenEntity t set t.revokedAt = :now, t.revokedBy = :by
-            where t.organizationId = :organizationId and t.createdBy = :creator and t.revokedAt is null""")
-    int revokeAllOf(
-            @Param("organizationId") UUID organizationId,
-            @Param("creator") UUID creator,
-            @Param("by") UUID by,
-            @Param("now") Instant now);
 }

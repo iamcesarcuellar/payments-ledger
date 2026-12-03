@@ -187,7 +187,10 @@ services:
       POSTGRES_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger-local-only}
       TZ: UTC
       PGTZ: UTC
-    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC", "-c", "shared_buffers=128MB", "-c", "max_connections=60"]
+    # Each database logs its errors without their detail and without the statement that caused them: neither a refused
+    # row's values nor a statement's literals reach its log (ADR 179).
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC", "-c", "shared_buffers=128MB", "-c", "max_connections=60",
+              "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
@@ -434,7 +437,8 @@ services:
     # Durability is pointless for a database that lives in memory and is thrown away: no fsync and no full pages.
     command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC", "-c", "shared_buffers=192MB",
               "-c", "max_connections=200", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off",
-              "-c", "max_wal_size=256MB", "-c", "log_lock_waits=on", "-c", "ledger.environment=test"]
+              "-c", "max_wal_size=256MB", "-c", "log_lock_waits=on", "-c", "ledger.environment=test",
+              "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
     tmpfs:
       - /var/lib/postgresql:size=${LEDGER_TEST_DATABASE_SPACE:-1200m}
       - /var/run/postgresql
@@ -508,7 +512,8 @@ services:
     # data in memory; the WAL kept between checkpoints is bounded so that it does not fill that memory.
     command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC", "-c", "shared_buffers=128MB",
               "-c", "max_connections=200", "-c", "fsync=off", "-c", "full_page_writes=off", "-c", "max_wal_size=256MB",
-              "-c", "min_wal_size=64MB", "-c", "ledger.environment=stack"]
+              "-c", "min_wal_size=64MB", "-c", "ledger.environment=stack",
+              "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
     tmpfs:
       - /var/lib/postgresql:size=1536m
       - /var/run/postgresql

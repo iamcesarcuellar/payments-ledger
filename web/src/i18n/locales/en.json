@@ -63,6 +63,7 @@
     "reports": "Reports",
     "seals": "Seals",
     "tokens": "Tokens",
+    "security": "Security trail",
     "simulator": "Simulator"
   },
   "organizationSwitcher": {
@@ -1487,7 +1488,8 @@
           "late": "Held for the next close",
           "withheld": "Held until asked"
         },
-        "download": "Download"
+        "download": "Download",
+        "inTheLedger": "Whole in the batch, with the right to close batches"
       }
     },
     "send": {
@@ -1921,6 +1923,7 @@
     "name": "Name",
     "documentType": "Document",
     "documentNumber": "Number",
+    "documentMasked": "The number is masked: only owners, admins and tokens allowed to see personal data see it whole.",
     "year": "Taxable year",
     "city": "City where the withholdings were deposited",
     "concept": "Concept of the payments",
@@ -2680,6 +2683,7 @@
     "ownership": { "manage": "Manage the ownership" },
     "accounts": { "view": "See the chart of accounts", "manage": "Manage accounts" },
     "wallets": { "view": "See wallets", "manage": "Manage wallets" },
+    "personal": { "data": { "view": "See a merchant's document whole on its withholding summary" } },
     "entries": { "view": "See entries and movements", "record": "Record and reverse entries" },
     "holds": { "view": "See holds", "manage": "Place, capture and release holds" },
     "payments": { "view": "See payments and refunds", "return": "Return payments", "refund": "Refund payments" },
@@ -2695,8 +2699,11 @@
       "approve": "Approve or reject adjustments"
     },
     "tokens": { "view": "See API tokens", "manage": "Create and revoke API tokens" },
+    "security": { "view": "See the security trail" },
     "reports": { "view": "See and download reports" },
-    "seals": { "view": "See the seals", "manage": "Seal now and verify" }
+    "seals": { "view": "See the seals", "manage": "Seal now and verify" },
+    "invariants": { "view": "See the invariants and their failures", "evaluate": "Evaluate the invariants now" },
+    "dashboard": { "view": "See the dashboard" }
   },
   "tokenStatuses": {
     "active": "Active",
@@ -2750,6 +2757,45 @@
       "peopleOnly": "Never offered, because only a person signed in does them: {{scopes}}.",
       "submit": "Create token",
       "submitting": "Creating…"
+    }
+  },
+  "securityTrail": {
+    "title": "Security trail",
+    "description": "Sign-ins and their failures, the waits they imposed, sign-outs, API tokens, invitations, roles, removals and decisions on adjustments: who, when and from which address. No row of it ever changes or goes away.",
+    "note": "A person's sign-ins, sign-outs, failures and waits appear here while that person is a member. The address is the client's as the API saw it.",
+    "notAllowed": "Only owners and admins see this organization's security trail.",
+    "empty": "Nothing recorded yet.",
+    "nobody": "Nobody signed in",
+    "noAddress": "No address",
+    "invitation": "Invitation",
+    "adjustment": "Proposed adjustment",
+    "wait_one": "A wait of {{count}} second",
+    "wait_other": "A wait of {{count}} seconds",
+    "role": "As {{role}}",
+    "roleChange": "From {{previous}} to {{role}}",
+    "previousRole": "Was {{role}}",
+    "columns": {
+      "occurredAt": "When",
+      "event": "What",
+      "actor": "Who",
+      "concerns": "Whom or what",
+      "address": "From"
+    },
+    "kinds": {
+      "signed_in": "Signed in",
+      "sign_in_failed": "Sign-in failed",
+      "sign_in_wait_imposed": "Wait imposed on sign-ins",
+      "registration_wait_imposed": "Wait imposed on registrations",
+      "signed_out": "Signed out",
+      "token_created": "API token created",
+      "token_revoked": "API token revoked",
+      "member_invited": "Address invited",
+      "invitation_cancelled": "Invitation cancelled",
+      "invitation_accepted": "Invitation accepted",
+      "role_changed": "Role changed",
+      "member_removed": "Member removed",
+      "adjustment_approved": "Adjustment approved",
+      "adjustment_rejected": "Adjustment rejected"
     }
   },
   "reports": {

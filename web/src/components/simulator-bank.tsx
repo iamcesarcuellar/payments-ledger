@@ -363,10 +363,19 @@ function BankFiles({ participantId }: { participantId: string }) {
                   </div>
                 </td>
                 <td className="py-2.5 pr-6">
-                  <Button variant="ghost" size="sm" disabled={download.isPending} onClick={() => download.mutate(file)}>
-                    <Download className="size-4" aria-hidden />
-                    {t('simulator.bank.files.download')}
-                  </Button>
+                  {file.direction === 'received' ? (
+                    <span className="text-xs text-neutral-500">{t('simulator.bank.files.inTheLedger')}</span>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={download.isPending}
+                      onClick={() => download.mutate(file)}
+                    >
+                      <Download className="size-4" aria-hidden />
+                      {t('simulator.bank.files.download')}
+                    </Button>
+                  )}
                 </td>
               </tr>
             ))}

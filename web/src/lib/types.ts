@@ -12,6 +12,7 @@ export type Permission =
   | 'accounts.manage'
   | 'wallets.view'
   | 'wallets.manage'
+  | 'personal.data.view'
   | 'entries.view'
   | 'entries.record'
   | 'holds.view'
@@ -34,6 +35,7 @@ export type Permission =
   | 'reconciliation.approve'
   | 'tokens.view'
   | 'tokens.manage'
+  | 'security.view'
   | 'reports.view'
   | 'seals.view'
   | 'seals.manage'
@@ -1442,6 +1444,42 @@ export interface ApiToken {
 export interface TokenScopes {
   grantable: Permission[]
   peopleOnly: Permission[]
+}
+
+/** What a row of the security trail records. */
+export type SecurityEventKind =
+  | 'signed_in'
+  | 'sign_in_failed'
+  | 'sign_in_wait_imposed'
+  | 'registration_wait_imposed'
+  | 'signed_out'
+  | 'token_created'
+  | 'token_revoked'
+  | 'member_invited'
+  | 'invitation_cancelled'
+  | 'invitation_accepted'
+  | 'role_changed'
+  | 'member_removed'
+  | 'adjustment_approved'
+  | 'adjustment_rejected'
+
+/**
+ * A row of the organization's security trail: who acted (absent when nobody is known, as in a failed sign-in), the
+ * person it concerns, the token, invitation or adjustment it is about, the role given and the one before, the wait a
+ * failure imposed, and the client's address as the API saw it.
+ */
+export interface SecurityEvent {
+  id: string
+  kind: SecurityEventKind
+  occurredAt: string
+  actorId: string | null
+  actorKind: ActorKind | null
+  userId: string | null
+  subjectId: string | null
+  role: Role | null
+  previousRole: Role | null
+  waitSeconds: number | null
+  address: string | null
 }
 
 /** One of a report's equalities, with both of its sides. */

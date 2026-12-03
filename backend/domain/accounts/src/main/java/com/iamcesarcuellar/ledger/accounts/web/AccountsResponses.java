@@ -17,6 +17,7 @@ import com.iamcesarcuellar.ledger.accounts.internal.CurrencyRepository.CurrencyV
 import com.iamcesarcuellar.ledger.accounts.internal.HolderView;
 import com.iamcesarcuellar.ledger.accounts.internal.WalletService.WalletWithBalance;
 import com.iamcesarcuellar.ledger.accounts.internal.WalletView;
+import com.iamcesarcuellar.ledger.common.privacy.Masks;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -119,7 +120,10 @@ public final class AccountsResponses {
         }
     }
 
-    /** A holder's identity document; a NIT's number ends in a hyphen and its check digit. */
+    /**
+     * A holder's identity document. Its number is masked, whoever asks: four asterisks and its last characters (ADR 180);
+     * the withholding certificate is where it is whole.
+     */
     public record DocumentResponse(DocumentType type, String number) {}
 
     /** A wallet's holder; {@code document} is absent until one is given. */
@@ -135,7 +139,8 @@ public final class AccountsResponses {
                     view.document() == null
                             ? null
                             : new DocumentResponse(
-                                    view.document().type(), view.document().number()));
+                                    view.document().type(),
+                                    Masks.masked(view.document().number())));
         }
     }
 

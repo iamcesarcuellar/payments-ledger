@@ -16,8 +16,56 @@ API: each line below names the operation (method and path, or `components`) and 
 
 - POST /api/v1/organization/tokens the `scopes` request property's maxItems was set to `64`
 
-  Every list a request takes has a most (ADR 162). There are 36 permissions, so a token that names each once stays well
+  Every list a request takes has a most (ADR 162). There are 39 permissions, so a token that names each once stays well
   within it.
+
+- components `DocumentResponse` `number`, `PaymentKeyResponse` and `KeyResponse` `value` of a document key,
+  `PayerResponse` `account`, and `DestinationResponse` `accountNumber` and its holder's `documentNumber` are masked, in
+  every operation that answers them
+
+  Identity documents and bank accounts leave masked whoever asks, as `****` and their last characters (ADR 180): in the
+  wallets and their holders, the payment keys, the payments, the payout destinations and the payouts, replayed answers
+  included. The batch file for the bank and a key's QR code carry them whole, as before. oasdiff does not see it, since
+  no shape changes; it is declared because a client that reads the values would notice.
+
+- GET /api/v1/reports/withholding-summary the merchant's `document.number` is masked unless the reader holds
+  `personal.data.view`
+
+  The summary is where a merchant's document is needed whole, for its certificate; it is whole for owners and admins and
+  for a token granted the new permission (ADR 180).
+
+- The permissions' enum added the values `personal.data.view` and `security.view`, in every answer that lists
+  permissions, one line per answer as oasdiff names it:
+  - POST /api/v1/auth/login added the new `personal.data.view` enum value to the `organizations/items/permissions/items` response property for the response status `200`
+  - POST /api/v1/auth/login added the new `security.view` enum value to the `organizations/items/permissions/items` response property for the response status `200`
+  - POST /api/v1/auth/register added the new `personal.data.view` enum value to the `organizations/items/permissions/items` response property for the response status `200`
+  - POST /api/v1/auth/register added the new `security.view` enum value to the `organizations/items/permissions/items` response property for the response status `200`
+  - GET /api/v1/me added the new `personal.data.view` enum value to the `organizations/items/permissions/items` response property for the response status `200`
+  - GET /api/v1/me added the new `security.view` enum value to the `organizations/items/permissions/items` response property for the response status `200`
+  - GET /api/v1/organization added the new `personal.data.view` enum value to the `permissions/items` response property for the response status `200`
+  - GET /api/v1/organization added the new `security.view` enum value to the `permissions/items` response property for the response status `200`
+  - PATCH /api/v1/organization added the new `personal.data.view` enum value to the `permissions/items` response property for the response status `200`
+  - PATCH /api/v1/organization added the new `security.view` enum value to the `permissions/items` response property for the response status `200`
+  - GET /api/v1/organization/tokens/scopes added the new `personal.data.view` enum value to the `grantable/items` response property for the response status `200`
+  - GET /api/v1/organization/tokens/scopes added the new `personal.data.view` enum value to the `peopleOnly/items` response property for the response status `200`
+  - GET /api/v1/organization/tokens/scopes added the new `security.view` enum value to the `grantable/items` response property for the response status `200`
+  - GET /api/v1/organization/tokens/scopes added the new `security.view` enum value to the `peopleOnly/items` response property for the response status `200`
+  - GET /api/v1/organizations added the new `personal.data.view` enum value to the `items/items/permissions/items` response property for the response status `200`
+  - GET /api/v1/organizations added the new `security.view` enum value to the `items/items/permissions/items` response property for the response status `200`
+  - POST /api/v1/organizations added the new `personal.data.view` enum value to the `permissions/items` response property for the response status `200`
+  - POST /api/v1/organizations added the new `security.view` enum value to the `permissions/items` response property for the response status `200`
+
+  Two permissions: to see a merchant's document whole on its withholding summary, which a token may be granted, and to
+  read the security trail, which only a person holds (ADR 180, 181). A client that lists permissions meets two new
+  values; the document lists every permission in each list, so `security.view` shows among the values of `grantable`
+  too, though no token is ever granted it.
+
+- GET /api/v1/entries and the other operations that answer an entry's or a hold's `description`: the entries and holds
+  recorded for payments, refunds, returns and payouts name the payment by the rail's identifier and the destination by
+  its bank, no longer by the payer's or the holder's name
+
+  An entry never changes, so a person's name in it could never be corrected or erased (ADR 180). Entries recorded before
+  keep their descriptions. The `movement.recorded` event carries the same description.
 
 - GET /api/v1/webhooks/{webhookId}/deliveries/{deliveryId} an attempt's `outcome` value `unreachable` replaced the
   values `timeout` and `connection_error`, and its `durationMs` and `error` are null then

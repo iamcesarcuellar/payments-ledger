@@ -103,3 +103,29 @@ names it; a test named with a method covers that case alone.
 | --- | --- | --- | --- |
 | Every operation of the worker's management endpoint but its health asks for its operations token as a bearer token, compared in constant time; without it, or with another, `401 authentication-required` before the operation runs, in every worker of the stack. | `OperationsTokenFilter` | `WorkerOperationsTokenTest`, `OperationsTokenTest` | [178](../adr/0178-the-workers-operations-ask-for-a-token.md) |
 | A token shorter than 16 characters stops the worker's start, without naming it; the repository's example token stops it outside the local stack. | `OperationsTokenFilter`, `ExampleSecretsGuard` | `WorkerOperationsTokenTest`, `ExampleSecretsTest` | [178](../adr/0178-the-workers-operations-ask-for-a-token.md), [160](../adr/0160-example-secrets-stop-the-start-outside-the-local-stack.md) |
+
+## Logs
+
+| Control | Where | Test | Decision |
+| --- | --- | --- | --- |
+| The driver keeps the database's detail, where a refused row's values are told, out of its exceptions' messages, in every pool of every service and in every connection of the migration jobs. | `DatabaseErrorDetail`, `SchemaMigrations` | `DatabaseErrorDetailTest` | [179](../adr/0179-no-log-carries-a-secret-or-a-persons-data.md) |
+| Every database logs its errors without their detail, hint, query or context, and without the statement that failed. | `compose.yaml` | `ContainersTest.everyDatabaseLogsItsErrorsWithoutTheirDetailOrTheirStatement` | [179](../adr/0179-no-log-carries-a-secret-or-a-persons-data.md) |
+| The panel's web server's access log keeps no query, cookie or body of a request, and the route of the simulator's API, whose key resolutions carry a document in their query, logs only critical errors. | `web/nginx/nginx.conf` | `AwayTest` with the check of the logs | [179](../adr/0179-no-log-carries-a-secret-or-a-persons-data.md) |
+| After the end-to-end tests, the logs of every service of the stack under test carry none of the values the run used: the stack's secrets, the tokens, passwords, cookies and once-shown secrets of its tests, and the documents and accounts in its database. | `deploy/test/logs.sh`, `make test-stack`, `make test-web` | The check itself, which fails the run and names the log and line | [179](../adr/0179-no-log-carries-a-secret-or-a-persons-data.md) |
+
+## People's data
+
+| Control | Where | Test | Decision |
+| --- | --- | --- | --- |
+| Identity documents and bank accounts leave the API masked whoever asks, `****` and at most four last characters, never more than half of the value: holders' documents, document keys, payers' accounts, destinations' accounts and their holders' documents, in every answer and every replay of one. | `Masks`, the answers of accounts, payments and payouts | `PersonalDataTest.documentsAndAccountsLeaveMaskedWhoeverAsks`, `PersonalDataTest.aMaskShowsTheLastCharactersAtMostFourAndNeverHalf` | [180](../adr/0180-documents-and-accounts-leave-masked.md) |
+| A merchant's document is whole on its withholding summary only with `personal.data.view`; the batch file for the bank, whole, only with `payout.batches.close`. | `WithholdingSummaryController`, `BatchController` | `PersonalDataTest.theWithholdingSummaryCarriesTheDocumentWholeOnlyWithItsPermission`, `PersonalDataTest.documentsAndAccountsLeaveMaskedWhoeverAsks` | [180](../adr/0180-documents-and-accounts-leave-masked.md) |
+| The simulator's console shows documents and accounts masked, in its directory, its resolutions, its transfers and its bank's batches, and serves only the files its bank published. | `SimulatorViews`, `BankAdminController` | `SimulatorTest.theSimulatorShowsDocumentsAndAccountsMaskedAndServesNoFileTheBankReceived` | [180](../adr/0180-documents-and-accounts-leave-masked.md) |
+| The ledger's entries and holds name a payment by the rail's identifier and a destination by its bank, never a person. | `IncomingPayment.inTheLedger`, `PayoutService` | `PersonalDataTest.theLedgerNamesNoPerson` | [180](../adr/0180-documents-and-accounts-leave-masked.md) |
+
+## The security trail
+
+| Control | Where | Test | Decision |
+| --- | --- | --- | --- |
+| Sign-ins and their failures, the waits they imposed, sign-outs, tokens created and revoked, invitations sent, cancelled and accepted, roles changed, members removed and decisions on adjustments are kept with who, when and from which address, in the transaction of the change; a replayed write adds nothing. | `SecurityTrailService`, table `identity.security_events` | `SecurityTrailTest` | [181](../adr/0181-security-events-are-kept-in-a-trail-that-only-grows.md) |
+| No row of the trail is changed, deleted or truncated, by any role. | The triggers of `identity.security_events`, the grants of ledger_api | `IdentityCases` (inventory), `DatabaseRolesTest` | [181](../adr/0181-security-events-are-kept-in-a-trail-that-only-grows.md), [176](../adr/0176-each-service-connects-with-a-role-of-its-own.md) |
+| Only owners and admins read their organization's trail, in person; a token never holds `security.view`. | `SecurityEventController`, `RolePermissions` | `SecurityTrailTest.onlyOwnersAndAdminsReadTheTrailInPersonAndOnlyTheirOrganizations` | [181](../adr/0181-security-events-are-kept-in-a-trail-that-only-grows.md) |

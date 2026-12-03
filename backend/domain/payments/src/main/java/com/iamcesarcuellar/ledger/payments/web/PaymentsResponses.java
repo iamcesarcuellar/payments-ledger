@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.payments.web;
 import com.iamcesarcuellar.ledger.accounts.WalletSummary;
 import com.iamcesarcuellar.ledger.common.ids.ActorKind;
 import com.iamcesarcuellar.ledger.common.ids.Actors;
+import com.iamcesarcuellar.ledger.common.privacy.Masks;
 import com.iamcesarcuellar.ledger.payments.KeyStatus;
 import com.iamcesarcuellar.ledger.payments.KeyType;
 import com.iamcesarcuellar.ledger.payments.PaymentStatus;
@@ -30,11 +31,19 @@ public final class PaymentsResponses {
 
     private PaymentsResponses() {}
 
-    /** Who paid, as the rail delivered it: the payer's name and account, and the participant that sent the money. */
+    /**
+     * Who paid, as the rail delivered it: the payer's name and account, and the participant that sent the money. The
+     * account is masked, whoever asks (ADR 180).
+     */
     public record PayerResponse(String name, String account, String participant) {}
 
-    /** The key the payer paid to, as the rail delivered it. */
-    public record PaymentKeyResponse(String type, String value) {}
+    /** The key the payer paid to, as the rail delivered it; a document's value is masked, whoever asks (ADR 180). */
+    public record PaymentKeyResponse(String type, String value) {
+
+        static PaymentKeyResponse of(String type, String value) {
+            return new PaymentKeyResponse(type, KeyType.DOCUMENT.code().equals(type) ? Masks.masked(value) : value);
+        }
+    }
 
     /** The wallet a payment named; {@code holderName} is its holder's. */
     public record PaymentWalletResponse(UUID id, String holderName, UUID accountId, String accountCode) {
@@ -208,8 +217,9 @@ public final class PaymentsResponses {
                     payment.reason(),
                     payment.amount(),
                     payment.currency(),
-                    new PayerResponse(payment.debtorName(), payment.debtorAccount(), payment.debtorParticipant()),
-                    new PaymentKeyResponse(payment.keyType(), payment.keyValue()),
+                    new PayerResponse(
+                            payment.debtorName(), Masks.masked(payment.debtorAccount()), payment.debtorParticipant()),
+                    PaymentKeyResponse.of(payment.keyType(), payment.keyValue()),
                     payment.reference(),
                     PaymentWalletResponse.of(payment.walletId(), detail.wallet()),
                     payment.entryId(),
@@ -286,7 +296,10 @@ public final class PaymentsResponses {
 
     public record RefundListResponse(List<RefundResponse> items) {}
 
-    /** A payment key of a wallet; {@code refusal} says why the rail did not take it (taken, no_answer). */
+    /**
+     * A payment key of a wallet; {@code refusal} says why the rail did not take it (taken, no_answer). A document key's
+     * value is the holder's document, masked whoever asks (ADR 180); its QR code carries it whole, to be paid to.
+     */
     public record KeyResponse(
             UUID id,
             UUID walletId,
@@ -305,7 +318,7 @@ public final class PaymentsResponses {
                     key.id(),
                     key.walletId(),
                     key.type(),
-                    key.value(),
+                    key.type() == KeyType.DOCUMENT ? Masks.masked(key.value()) : key.value(),
                     key.status(),
                     key.createdAt(),
                     key.createdBy(),

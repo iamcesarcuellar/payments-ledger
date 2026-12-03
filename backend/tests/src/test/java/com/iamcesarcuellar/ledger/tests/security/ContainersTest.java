@@ -21,8 +21,9 @@ import org.yaml.snakeyaml.Yaml;
  * merges included: every service of the product (and every one of the stack under test) runs as a user without
  * privileges, on a read-only file system with a temporary space of its own, without capabilities, unable to gain
  * privileges and with a cap on its processes; publishes a port on 127.0.0.1 only, and no data service publishes one;
- * logs in to the database as its own role (ADR 176); and no container of the file mounts Docker's socket, runs
- * privileged or restarts by itself. A service that does not run this way is named here with its reason.
+ * logs in to the database as its own role (ADR 176); every database logs its errors without their detail and without
+ * the statement that caused them (ADR 179); and no container of the file mounts Docker's socket, runs privileged or
+ * restarts by itself. A service that does not run this way is named here with its reason.
  */
 @Tag("security")
 class ContainersTest {
@@ -149,6 +150,24 @@ class ContainersTest {
             }
         });
         assertThat(roles).as("the database roles of the services").containsExactlyInAnyOrderEntriesOf(DATABASE_ROLES);
+    }
+
+    @Test
+    void everyDatabaseLogsItsErrorsWithoutTheirDetailOrTheirStatement() {
+        Map<String, List<String>> databases = new TreeMap<>();
+        services.forEach((name, service) -> {
+            if (service.get("command") instanceof List<?> command
+                    && !command.isEmpty()
+                    && "postgres".equals(command.getFirst())) {
+                databases.put(name, command.stream().map(String::valueOf).toList());
+            }
+        });
+        assertThat(databases.keySet())
+                .as("the databases of the file")
+                .containsExactlyInAnyOrder("postgres", "test-database", "stack-database");
+        databases.forEach((name, command) -> assertThat(command)
+                .as(name + "'s command")
+                .contains("log_error_verbosity=terse", "log_min_error_statement=panic"));
     }
 
     @Test

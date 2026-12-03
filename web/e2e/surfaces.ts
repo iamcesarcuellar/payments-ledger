@@ -36,6 +36,7 @@ export const ROUTES = [
   'seals',
   'seals/:number',
   'tokens',
+  'security',
   'webhooks',
   'webhooks/:webhookId',
   'simulator',

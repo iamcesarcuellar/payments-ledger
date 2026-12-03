@@ -1,6 +1,7 @@
 package com.iamcesarcuellar.ledger.common.migrations;
 
 import com.iamcesarcuellar.ledger.common.secrets.SecretBox;
+import com.iamcesarcuellar.ledger.common.telemetry.DatabaseErrorDetail;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -21,7 +22,7 @@ import org.springframework.boot.logging.LoggingInitializationContext;
 import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.AbstractDataSource;
 
 /**
  * What a migration job does (ADR 176), shared by the ledger's and the simulator's. The job logs in as the database's
@@ -144,14 +145,19 @@ public final class SchemaMigrations {
     /**
      * Where Flyway takes its connections: the administrator's, each of which becomes the owner as it opens when
      * {@code asOwner}. Every connection, the one that keeps the history among them, so nothing of a migration is
-     * written with the administrator's rights.
+     * written with the administrator's rights; and every one opened as the job opens all of its own.
      */
     private static DataSource connections(Admin admin, boolean asOwner) {
-        return new DriverManagerDataSource(admin.url(), admin.user(), admin.password()) {
+        return new AbstractDataSource() {
             @Override
-            protected Connection getConnectionFromDriver(Properties properties) throws SQLException {
-                Connection connection = super.getConnectionFromDriver(properties);
+            public Connection getConnection() throws SQLException {
+                Connection connection = connect(admin);
                 return asOwner ? becomeOwner(connection) : connection;
+            }
+
+            @Override
+            public Connection getConnection(String user, String password) {
+                throw new UnsupportedOperationException("The migration job connects as its administrator only");
             }
         };
     }
@@ -277,7 +283,15 @@ public final class SchemaMigrations {
         return changed.size();
     }
 
+    /**
+     * Each connection of the job, its errors as the services' (ADR 179): without the values of the row the database
+     * refused.
+     */
     private static Connection connect(Admin admin) throws SQLException {
-        return DriverManager.getConnection(admin.url(), admin.user(), admin.password());
+        Properties properties = new Properties();
+        properties.setProperty("user", admin.user());
+        properties.setProperty("password", admin.password());
+        properties.setProperty(DatabaseErrorDetail.SETTING, "false");
+        return DriverManager.getConnection(admin.url(), properties);
     }
 }

@@ -320,16 +320,16 @@ public class PayoutService {
                 .orElseThrow(() -> new IllegalStateException("The chart has no " + purpose.code() + " account in COP"));
     }
 
-    /** How an entry names a destination: the holder and the bank (its code when the directory did not name it). */
+    /**
+     * How an entry names a destination: by its bank (its code when the directory did not name it), never by its holder
+     * nor its number, which stay with the destination and out of what the ledger never changes (ADR 180).
+     */
     static String destinationText(Destination destination) {
-        String holder = destination.holderName().length() > 100
-                ? destination.holderName().substring(0, 100).strip()
-                : destination.holderName();
         String bankText = destination.bankName() == null ? "bank " + destination.bankCode() : destination.bankName();
         if (bankText.length() > 60) {
             bankText = bankText.substring(0, 60).strip();
         }
-        return holder + " at " + bankText;
+        return "an account at " + bankText;
     }
 
     private Instant after(Instant earlier) {

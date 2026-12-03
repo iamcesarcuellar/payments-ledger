@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.reconciliation.internal;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
+import com.iamcesarcuellar.ledger.identity.SecurityTrail;
 import com.iamcesarcuellar.ledger.identity.TokenCreators;
 import com.iamcesarcuellar.ledger.ledger.Entry;
 import com.iamcesarcuellar.ledger.ledger.EntryKind;
@@ -61,7 +62,12 @@ public class ResolutionService {
     private final ObservationRegistry observations;
     private final Clock clock;
     private final ObjectProvider<TokenCreators> tokenCreators;
+    private final ObjectProvider<SecurityTrail> securityTrail;
 
+    /**
+     * The creators of tokens and the security trail are identity's, served by the API alone: the worker builds this
+     * service for what the system closes on its own, and decides nothing a person decides.
+     */
     public ResolutionService(
             ReconciliationParticipantRepository participants,
             DifferenceRepository differences,
@@ -73,8 +79,10 @@ public class ResolutionService {
             ReconciliationMetrics metrics,
             ObservationRegistry observations,
             Clock clock,
-            ObjectProvider<TokenCreators> tokenCreators) {
+            ObjectProvider<TokenCreators> tokenCreators,
+            ObjectProvider<SecurityTrail> securityTrail) {
         this.tokenCreators = tokenCreators;
+        this.securityTrail = securityTrail;
         this.participants = participants;
         this.differences = differences;
         this.resolutions = resolutions;
@@ -194,6 +202,7 @@ public class ResolutionService {
                             "adjusted",
                             stamp.plusMillis(1)));
                     events.approved(participant.clearingAccount(), resolution, entry.id(), active.actorId());
+                    securityTrail.getObject().adjustmentDecided(active, resolution.id(), true);
                     events.closed(
                             participant.clearingAccount(),
                             difference,
@@ -226,6 +235,7 @@ public class ResolutionService {
         differences.insertEvent(new HistoryEvent(
                 Ids.newId(now), resolution.differenceId(), "rejected", active.actorId(), resolution.id(), null, now));
         events.rejectedAdjustment(participant.clearingAccount(), resolution, active.actorId());
+        securityTrail.getObject().adjustmentDecided(active, resolution.id(), false);
         metrics.resolution(ResolutionRepository.REJECTED);
         return resolutions.find(active.organizationId(), resolution.id()).orElseThrow();
     }

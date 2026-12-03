@@ -109,6 +109,8 @@ class TableTest {
                             Map.of("id", "uuidv7()", "code", "'5000.FKTEST'", "currency", "'XXX'")),
             "bank.accounts.accounts_participant_id_fkey",
                     new Copy("true", Map.of("participant_id", "'999998'", "account_number", "'9999999998'")),
+            "identity.security_events.security_events_user_id_fkey",
+                    new Copy("kind = 'invitation_accepted'", Map.of("id", "pg_temp.id_like(id)", "user_id", NOTHING)),
             "payments.rail_participants.rail_participants_organization_id_fkey",
                     new Copy("true", Map.of("organization_id", NOTHING, "participant_id", "'999997'")),
             "payouts.batches.batches_organization_id_fkey",

@@ -1,5 +1,15 @@
 import { expect, test, type Page } from '@playwright/test'
-import { accountNumber, confirm, documentNumber, mobileNumber, open, personPage, signIn, unique } from './helpers'
+import {
+  accountNumber,
+  confirm,
+  documentNumber,
+  mobileNumber,
+  noteSecrets,
+  open,
+  personPage,
+  signIn,
+  unique,
+} from './helpers'
 
 /** How many payments the dashboard says were received today, in its activity table. */
 async function paymentsReceivedToday(page: Page): Promise<number> {
@@ -132,6 +142,7 @@ test('a token’s secret is shown once, when it is created', async ({ page }) =>
   const secret = page.getByText(/^plt_[A-Za-z0-9_-]{43}$/)
   await expect(secret).toBeVisible()
   const shown = await secret.textContent()
+  noteSecrets(shown)
   await page.reload()
   await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(1)
   await expect(page.getByText(shown ?? 'plt_')).toHaveCount(0)

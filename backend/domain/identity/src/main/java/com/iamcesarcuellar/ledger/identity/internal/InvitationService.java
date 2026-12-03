@@ -38,6 +38,7 @@ public class InvitationService {
     private final MembershipRepository memberships;
     private final OrganizationRepository organizations;
     private final UserRepository users;
+    private final SecurityTrailService trail;
     private final Clock clock;
 
     public InvitationService(
@@ -45,11 +46,13 @@ public class InvitationService {
             MembershipRepository memberships,
             OrganizationRepository organizations,
             UserRepository users,
+            SecurityTrailService trail,
             Clock clock) {
         this.invitations = invitations;
         this.memberships = memberships;
         this.organizations = organizations;
         this.users = users;
+        this.trail = trail;
         this.clock = clock;
     }
 
@@ -73,6 +76,7 @@ public class InvitationService {
         }
         InvitationEntity invitation = invitations.save(new InvitationEntity(
                 Ids.newId(), active.organizationId(), address, role, active.actorId(), clock.instant()));
+        trail.memberInvited(active, invitation.getId(), role);
         return InvitationView.of(invitation);
     }
 
@@ -98,6 +102,7 @@ public class InvitationService {
             active.require(Permission.OWNERSHIP_MANAGE);
         }
         invitation.cancel(clock.instant());
+        trail.invitationCancelled(active, invitationId, invitation.getRole());
     }
 
     /**
@@ -119,6 +124,7 @@ public class InvitationService {
                         Ids.newId(), invitation.getOrganizationId(), userId, invitation.getRole(), now));
             }
             invitation.accept(userId, now);
+            trail.invitationAccepted(invitation.getOrganizationId(), userId, invitation.getId(), invitation.getRole());
         }
     }
 

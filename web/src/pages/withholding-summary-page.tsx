@@ -122,6 +122,9 @@ function Summary({ organization, walletId, year }: { organization: Organization;
                 },
               ]}
             />
+            {organization.permissions.includes('personal.data.view') ? null : (
+              <p className="mt-2 text-xs text-neutral-500 print:hidden">{t('withholdingSummaryView.documentMasked')}</p>
+            )}
           </section>
         </div>
         <section className="mt-8">

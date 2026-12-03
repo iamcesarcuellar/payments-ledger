@@ -2,7 +2,10 @@ package com.iamcesarcuellar.ledger.tests.guarantees;
 
 import java.util.List;
 
-/** The guarantees of the identity schema: people, organizations, memberships, sessions and API tokens. */
+/**
+ * The guarantees of the identity schema: people, organizations, memberships, sessions, API tokens, invitations and the
+ * security trail.
+ */
 final class IdentityCases {
 
     private static final String NEW_ORGANIZATION = "'019b0000-0000-7000-8000-0000000c0001'";
@@ -15,6 +18,12 @@ final class IdentityCases {
     /** The organization's first owner: the oldest membership with that role. */
     private static final String FIRST_OWNER = "id = (SELECT min(m.id::text)::uuid FROM identity.memberships m "
             + "WHERE m.organization_id = ${org} AND m.role = 'owner')";
+
+    /** The scenario's rows of its security trail: a sign-in, a token created and an invitation sent. */
+    private static final String SIGNED_IN = "organization_id = ${org} AND kind = 'signed_in'";
+
+    private static final String TOKEN_CREATED = "organization_id = ${org} AND kind = 'token_created'";
+    private static final String INVITED = "organization_id = ${org} AND kind = 'member_invited'";
 
     private IdentityCases() {}
 
@@ -251,6 +260,94 @@ final class IdentityCases {
                                 "id",
                                 "uuidv7()",
                                 "cancelled_at",
-                                "NULL"));
+                                "NULL"),
+                Case.violates(
+                                "identity.security_events.security_events_id_is_v7",
+                                "a row whose identifier is a version 4")
+                        .copy("identity.security_events", SIGNED_IN, "id", "gen_random_uuid()"),
+                Case.violates("identity.security_events.security_events_kind_known", "a kind the trail does not keep")
+                        .copy("identity.security_events", SIGNED_IN, "id", "uuidv7()", "kind", "'password_read'"),
+                Case.violates("identity.security_events.security_events_role_known", "a role nobody holds")
+                        .copy("identity.security_events", INVITED, "id", "uuidv7()", "role", "'auditor'"),
+                Case.violates(
+                                "identity.security_events.security_events_previous_role_known",
+                                "a former role nobody holds")
+                        .copy("identity.security_events", INVITED, "id", "uuidv7()", "previous_role", "'auditor'"),
+                Case.violates("identity.security_events.security_events_wait_on_waits", "a wait of no seconds")
+                        .copy(
+                                "identity.security_events",
+                                SIGNED_IN,
+                                "id",
+                                "uuidv7()",
+                                "kind",
+                                "'sign_in_wait_imposed'",
+                                "actor_id",
+                                "NULL",
+                                "wait_seconds",
+                                "0"),
+                Case.violates("identity.security_events.security_events_wait_on_waits", "a wait without its seconds")
+                        .copy(
+                                "identity.security_events",
+                                SIGNED_IN,
+                                "id",
+                                "uuidv7()",
+                                "kind",
+                                "'registration_wait_imposed'",
+                                "actor_id",
+                                "NULL",
+                                "wait_seconds",
+                                "NULL"),
+                Case.accepts("identity.security_events.security_events_wait_on_waits", "a wait of one second")
+                        .copy(
+                                "identity.security_events",
+                                SIGNED_IN,
+                                "id",
+                                "uuidv7()",
+                                "kind",
+                                "'sign_in_wait_imposed'",
+                                "actor_id",
+                                "NULL",
+                                "wait_seconds",
+                                "1"),
+                Case.violates("identity.security_events.security_events_wait_on_waits", "a sign-in with a wait")
+                        .copy("identity.security_events", SIGNED_IN, "id", "uuidv7()", "wait_seconds", "30"),
+                Case.violates(
+                                "identity.security_events.security_events_organization_kinds",
+                                "a token created by nobody")
+                        .copy("identity.security_events", TOKEN_CREATED, "id", "uuidv7()", "actor_id", "NULL"),
+                Case.violates(
+                                "identity.security_events.security_events_organization_kinds",
+                                "a token created outside any organization")
+                        .copy("identity.security_events", TOKEN_CREATED, "id", "uuidv7()", "organization_id", "NULL"),
+                Case.violates(
+                                "identity.security_events.security_events_organization_kinds",
+                                "a role changed of nobody and nothing")
+                        .copy(
+                                "identity.security_events",
+                                INVITED,
+                                "id",
+                                "uuidv7()",
+                                "kind",
+                                "'role_changed'",
+                                "subject_id",
+                                "NULL",
+                                "user_id",
+                                "NULL"),
+                Case.violates("identity.security_events.security_events_person_kinds", "a sign-in of nobody")
+                        .copy("identity.security_events", SIGNED_IN, "id", "uuidv7()", "user_id", "NULL"),
+                Case.violates("identity.security_events.security_events_person_kinds", "a sign-in by someone else")
+                        .copy("identity.security_events", SIGNED_IN, "id", "uuidv7()", "actor_id", "uuidv7()"),
+                Case.violates("identity.security_events.security_events_insert_only", "a row changed")
+                        .update("identity.security_events", SIGNED_IN, "address = '192.0.2.1'")
+                        .saying("on identity.security_events refused")
+                        .state("23001"),
+                Case.violates("identity.security_events.security_events_insert_only", "a row deleted")
+                        .delete("identity.security_events", SIGNED_IN)
+                        .saying("on identity.security_events refused")
+                        .state("23001"),
+                Case.violates("identity.security_events.security_events_no_truncate", "the trail truncated")
+                        .truncate("identity.security_events")
+                        .saying("identity.security_events is never truncated")
+                        .state("23001"));
     }
 }

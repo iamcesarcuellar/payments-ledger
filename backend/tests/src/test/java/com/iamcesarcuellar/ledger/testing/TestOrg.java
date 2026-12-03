@@ -24,13 +24,15 @@ public final class TestOrg {
 
     public final UUID id;
     public final UUID ownerId;
+    private final String ownerEmail;
     private final Api owner;
     private final Map<String, UUID> systemAccounts = new LinkedHashMap<>();
     private Api api;
 
-    private TestOrg(UUID id, UUID ownerId, Api owner) {
+    private TestOrg(UUID id, UUID ownerId, String ownerEmail, Api owner) {
         this.id = id;
         this.ownerId = ownerId;
+        this.ownerEmail = ownerEmail;
         this.owner = owner;
     }
 
@@ -40,12 +42,27 @@ public final class TestOrg {
         Person person = Person.register("Test organization " + number + " "
                 + UUID.randomUUID().toString().substring(0, 8));
         return new TestOrg(
-                person.organizationId(), person.userId(), person.session().in(person.organizationId()));
+                person.organizationId(),
+                person.userId(),
+                person.email(),
+                person.session().in(person.organizationId()));
     }
 
     /** The owner's session, in this organization. */
     public Api owner() {
         return owner;
+    }
+
+    /**
+     * The owner signed in again, in this organization: a session of now, for a test that may run after others moved the
+     * tests' clock past the end of the first one.
+     */
+    public Api ownerSignedInAgain() {
+        Api browser = Api.anonymous();
+        browser.get("/api/v1/auth/csrf").expect(204);
+        browser.post("/api/v1/auth/login", Map.of("email", ownerEmail, "password", PASSWORD))
+                .expect(200);
+        return browser.in(id);
     }
 
     /** A system's client with every scope a token may hold, created once by the owner. */

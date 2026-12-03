@@ -2824,7 +2824,7 @@
           },
           "permissions" : {
             "items" : {
-              "enum" : [ "organization.view", "organization.rename", "members.view", "members.manage", "ownership.manage", "accounts.view", "accounts.manage", "wallets.view", "wallets.manage", "entries.view", "entries.record", "holds.view", "holds.manage", "payments.view", "payments.return", "payments.refund", "payouts.view", "payouts.request", "payout.batches.close", "keys.view", "keys.manage", "pricing.view", "pricing.manage", "webhooks.view", "webhooks.manage", "events.view", "reconciliation.view", "reconciliation.resolve", "reconciliation.approve", "tokens.view", "tokens.manage", "reports.view", "seals.view", "seals.manage", "invariants.view", "invariants.evaluate", "dashboard.view" ],
+              "enum" : [ "organization.view", "organization.rename", "members.view", "members.manage", "ownership.manage", "accounts.view", "accounts.manage", "wallets.view", "wallets.manage", "personal.data.view", "entries.view", "entries.record", "holds.view", "holds.manage", "payments.view", "payments.return", "payments.refund", "payouts.view", "payouts.request", "payout.batches.close", "keys.view", "keys.manage", "pricing.view", "pricing.manage", "webhooks.view", "webhooks.manage", "events.view", "reconciliation.view", "reconciliation.resolve", "reconciliation.approve", "tokens.view", "tokens.manage", "security.view", "reports.view", "seals.view", "seals.manage", "invariants.view", "invariants.evaluate", "dashboard.view" ],
               "type" : "string"
             },
             "type" : "array"
@@ -4133,6 +4133,68 @@
         },
         "type" : "object"
       },
+      "SecurityEventPageResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SecurityEventResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SecurityEventResponse" : {
+        "properties" : {
+          "actorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "actorKind" : {
+            "enum" : [ "person", "token", "system" ],
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "signed_in", "sign_in_failed", "sign_in_wait_imposed", "registration_wait_imposed", "signed_out", "token_created", "token_revoked", "member_invited", "invitation_cancelled", "invitation_accepted", "role_changed", "member_removed", "adjustment_approved", "adjustment_rejected" ],
+            "type" : "string"
+          },
+          "occurredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "previousRole" : {
+            "enum" : [ "owner", "admin", "operator", "viewer" ],
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "owner", "admin", "operator", "viewer" ],
+            "type" : "string"
+          },
+          "subjectId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "waitSeconds" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "SettlementResponse" : {
         "properties" : {
           "added" : {
@@ -4619,14 +4681,14 @@
         "properties" : {
           "grantable" : {
             "items" : {
-              "enum" : [ "organization.view", "organization.rename", "members.view", "members.manage", "ownership.manage", "accounts.view", "accounts.manage", "wallets.view", "wallets.manage", "entries.view", "entries.record", "holds.view", "holds.manage", "payments.view", "payments.return", "payments.refund", "payouts.view", "payouts.request", "payout.batches.close", "keys.view", "keys.manage", "pricing.view", "pricing.manage", "webhooks.view", "webhooks.manage", "events.view", "reconciliation.view", "reconciliation.resolve", "reconciliation.approve", "tokens.view", "tokens.manage", "reports.view", "seals.view", "seals.manage", "invariants.view", "invariants.evaluate", "dashboard.view" ],
+              "enum" : [ "organization.view", "organization.rename", "members.view", "members.manage", "ownership.manage", "accounts.view", "accounts.manage", "wallets.view", "wallets.manage", "personal.data.view", "entries.view", "entries.record", "holds.view", "holds.manage", "payments.view", "payments.return", "payments.refund", "payouts.view", "payouts.request", "payout.batches.close", "keys.view", "keys.manage", "pricing.view", "pricing.manage", "webhooks.view", "webhooks.manage", "events.view", "reconciliation.view", "reconciliation.resolve", "reconciliation.approve", "tokens.view", "tokens.manage", "security.view", "reports.view", "seals.view", "seals.manage", "invariants.view", "invariants.evaluate", "dashboard.view" ],
               "type" : "string"
             },
             "type" : "array"
           },
           "peopleOnly" : {
             "items" : {
-              "enum" : [ "organization.view", "organization.rename", "members.view", "members.manage", "ownership.manage", "accounts.view", "accounts.manage", "wallets.view", "wallets.manage", "entries.view", "entries.record", "holds.view", "holds.manage", "payments.view", "payments.return", "payments.refund", "payouts.view", "payouts.request", "payout.batches.close", "keys.view", "keys.manage", "pricing.view", "pricing.manage", "webhooks.view", "webhooks.manage", "events.view", "reconciliation.view", "reconciliation.resolve", "reconciliation.approve", "tokens.view", "tokens.manage", "reports.view", "seals.view", "seals.manage", "invariants.view", "invariants.evaluate", "dashboard.view" ],
+              "enum" : [ "organization.view", "organization.rename", "members.view", "members.manage", "ownership.manage", "accounts.view", "accounts.manage", "wallets.view", "wallets.manage", "personal.data.view", "entries.view", "entries.record", "holds.view", "holds.manage", "payments.view", "payments.return", "payments.refund", "payouts.view", "payouts.request", "payout.batches.close", "keys.view", "keys.manage", "pricing.view", "pricing.manage", "webhooks.view", "webhooks.manage", "events.view", "reconciliation.view", "reconciliation.resolve", "reconciliation.approve", "tokens.view", "tokens.manage", "security.view", "reports.view", "seals.view", "seals.manage", "invariants.view", "invariants.evaluate", "dashboard.view" ],
               "type" : "string"
             },
             "type" : "array"
@@ -5539,7 +5601,7 @@
     "/api/v1/accounts/{accountId}/movements" : {
       "get" : {
         "description" : "Requires the permission entries.view: with a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.",
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "in" : "path",
           "name" : "accountId",
@@ -5896,7 +5958,7 @@
     "/api/v1/currencies" : {
       "get" : {
         "description" : "Requires the permission accounts.view: with a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.",
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "description" : "The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found.",
           "in" : "header",
@@ -6914,7 +6976,7 @@
     "/api/v1/organization/members" : {
       "get" : {
         "description" : "Requires the permission members.view: with a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.",
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "description" : "The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found.",
           "in" : "header",
@@ -7030,6 +7092,56 @@
         "tags" : [ "Members" ],
         "x-also-permissions" : [ "ownership.manage" ],
         "x-permission" : "members.manage",
+        "x-person-only" : true
+      }
+    },
+    "/api/v1/organization/security-events" : {
+      "get" : {
+        "description" : "Requires the permission security.view, which only a person holds: an API token cannot call this.",
+        "operationId" : "list_12",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found.",
+          "in" : "header",
+          "name" : "Organization-Id",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SecurityEventPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "Security trail" ],
+        "x-permission" : "security.view",
         "x-person-only" : true
       }
     },
@@ -11414,6 +11526,9 @@
   }, {
     "description" : "The sealed ledger: what waits for a seal, the chain and its check.",
     "name" : "Seals"
+  }, {
+    "description" : "Sign-ins, waits, sign-outs, tokens, invitations, roles and decisions: who, when, from where.",
+    "name" : "Security trail"
   }, {
     "description" : "Registering, signing in and out of the panel, and its CSRF token.",
     "name" : "Session"

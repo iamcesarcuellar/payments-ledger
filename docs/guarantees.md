@@ -9,7 +9,7 @@ Besides these, every table is tried by table: each required column left empty, i
 | accounts | 5 | 50 | 75 |
 | bank | 9 | 47 | 78 |
 | common | 11 | 51 | 89 |
-| identity | 7 | 36 | 60 |
+| identity | 8 | 45 | 76 |
 | ledger | 11 | 98 | 178 |
 | payments | 6 | 84 | 146 |
 | payouts | 8 | 95 | 154 |
@@ -353,6 +353,20 @@ Besides these, every table is tried by table: each required column left empty, i
 | `organizations_name_length` | check | `CHECK (((char_length(name) >= 1) AND (char_length(name) <= 120)))` | 3 |
 | `organizations_name_trimmed` | check | `CHECK ((name = btrim(name)))` | 1 |
 | `organizations_have_an_owner` | trigger | `after insert, runs identity.check_organization_has_owner()` | 2 |
+
+### identity.security_events
+
+| Rule | Kind | What it says | Cases |
+| --- | --- | --- | --- |
+| `security_events_id_is_v7` | check | `CHECK ((NOT (uuid_extract_version(id) IS DISTINCT FROM 7)))` | 1 |
+| `security_events_kind_known` | check | `CHECK ((kind = ANY (ARRAY['signed_in'::text, 'sign_in_failed'::text, 'sign_in_wait_imposed'::text, 'registration_wait_imposed'::text, 'signed_out'::text, 'token_created'::text, 'token_revoked'::text, 'member_invited'::text, 'invitation_cancelled'::text, 'invitation_accepted'::text, 'role_changed'::text, 'member_removed'::text, 'adjustment_approved'::text, 'adjustment_rejected'::text])))` | 1 |
+| `security_events_organization_kinds` | check | `CHECK (((kind <> ALL (ARRAY['token_created'::text, 'token_revoked'::text, 'member_invited'::text, 'invitation_cancelled'::text, 'invitation_accepted'::text, 'role_changed'::text, 'member_removed'::text, 'adjustment_approved'::text, 'adjustment_rejected'::text])) OR ((organization_id IS NOT NULL) AND (actor_id IS NOT NULL) AND ((subject_id IS NOT NULL) OR (user_id IS NOT NULL)))))` | 3 |
+| `security_events_person_kinds` | check | `CHECK (((kind <> ALL (ARRAY['signed_in'::text, 'signed_out'::text])) OR ((user_id IS NOT NULL) AND (NOT (actor_id IS DISTINCT FROM user_id)))))` | 2 |
+| `security_events_previous_role_known` | check | `CHECK ((previous_role = ANY (ARRAY['owner'::text, 'admin'::text, 'operator'::text, 'viewer'::text])))` | 1 |
+| `security_events_role_known` | check | `CHECK ((role = ANY (ARRAY['owner'::text, 'admin'::text, 'operator'::text, 'viewer'::text])))` | 1 |
+| `security_events_wait_on_waits` | check | `CHECK ( CASE WHEN (kind = ANY (ARRAY['sign_in_wait_imposed'::text, 'registration_wait_imposed'::text])) THEN COALESCE((wait_seconds > 0), false) ELSE (wait_seconds IS NULL) END)` | 4 |
+| `security_events_insert_only` | trigger | `before delete or update, runs identity.refuse_change()` | 2 |
+| `security_events_no_truncate` | trigger | `before truncate, runs identity.refuse_truncate()` | 1 |
 
 ### identity.sessions
 

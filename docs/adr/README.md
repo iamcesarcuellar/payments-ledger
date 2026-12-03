@@ -184,3 +184,6 @@ supersedes the old one.
 | [176](0176-each-service-connects-with-a-role-of-its-own.md) | Each service connects with a role of its own, and the migrations run apart | Accepted |
 | [177](0177-containers-run-without-privileges-on-read-only-file-systems.md) | The containers run without privileges, on read-only file systems | Accepted |
 | [178](0178-the-workers-operations-ask-for-a-token.md) | The worker's operations ask for a token | Accepted |
+| [179](0179-no-log-carries-a-secret-or-a-persons-data.md) | No log carries a secret or a person's data | Accepted |
+| [180](0180-documents-and-accounts-leave-masked.md) | Documents and accounts leave masked | Accepted |
+| [181](0181-security-events-are-kept-in-a-trail-that-only-grows.md) | Security events are kept in a trail that only grows | Accepted |
