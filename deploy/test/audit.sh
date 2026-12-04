@@ -29,9 +29,14 @@ LEDGER_TEST_USER=${LEDGER_TEST_USER:-$(id -u):$(id -g)}
 export LEDGER_TEST_USER
 failed=""
 trivy="docker compose --profile checks run --rm check-trivy"
-# The images are read from files that docker save writes here: the tools never get the Docker socket.
+# The images are read from files that docker save writes here: the tools never get the Docker socket. They are large
+# (about 1.3 GB for the images of one run) and only this run reads them: they are removed when it ends, also when a
+# check failed or the run was stopped. The folder stays, the host user's, for the scanner's container to mount.
 saved=backend/tests/target/audit
 mkdir -p "$saved"
+trap 'rm -f "$saved"/*.tar' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # Writes an image to a file of the build folder, for Trivy to read as /audit/<name>.tar.
 save() {

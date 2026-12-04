@@ -174,6 +174,13 @@ $stack up --detach --wait $services
 say "  the stack under test is up: $(echo "$services" | wc -w) services"
 same=$(sh deploy/test/same-images.sh check "$marks/images.txt") || fail "the stack under test runs other images than this run built"
 say "  $same"
+# No service mounts a volume without a name: every folder its image declares as a volume is mounted by compose (a
+# volume of the project, a temporary space or a file), so that taking a stack down and up again leaves the same volumes
+# behind. The stacks share their services' mounts, the development stack's Kafka and this one's among them.
+unnamed=$(docker inspect --format '{{$service := .Name}}{{range .Mounts}}{{if eq .Type "volume"}}{{$service}} {{.Destination}} {{.Name}}{{println}}{{end}}{{end}}' \
+  $($stack ps --all --quiet $services) | awk 'NF && $3 !~ /^payments-ledger_/')
+[ -z "$unnamed" ] || fail "a service mounts a volume without a name, which stays behind when its container goes: $unnamed"
+say "  no service of the stack mounts a volume without a name"
 
 # 2. The demo data, twice: the second load changes nothing.
 fingerprint() {

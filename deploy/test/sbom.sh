@@ -44,6 +44,10 @@ runtime() {
 }
 
 mkdir -p "$out" "$saved"
+# The images' files are read by Trivy during this run only, and they are large: removed when it ends, however it ends.
+trap 'rm -f "$saved"/*.tar' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 rm -f "$out"/*.cdx.json "$out"/*.part
 docker compose build --quiet api worker simulator web
 for image in $images; do
