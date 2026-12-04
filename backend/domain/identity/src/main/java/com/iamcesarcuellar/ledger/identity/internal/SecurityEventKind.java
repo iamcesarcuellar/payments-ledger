@@ -19,6 +19,10 @@ public enum SecurityEventKind {
     REGISTRATION_WAIT_IMPOSED,
     /** A person signed out. */
     SIGNED_OUT,
+    /** A person changed their own password, giving the current one; their other sessions ended (ADR 205). */
+    PASSWORD_CHANGED,
+    /** A person signed in gave a current password that is not theirs, and their password did not change (ADR 205). */
+    PASSWORD_CHANGE_FAILED,
     /** A member created an API token. */
     TOKEN_CREATED,
     /** An API token was revoked, by a member or with its creator's removal. */

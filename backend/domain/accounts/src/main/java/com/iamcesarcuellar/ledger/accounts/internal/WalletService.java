@@ -10,6 +10,7 @@ import com.iamcesarcuellar.ledger.accounts.Balance;
 import com.iamcesarcuellar.ledger.accounts.BalanceConstraint;
 import com.iamcesarcuellar.ledger.accounts.HolderDocument;
 import com.iamcesarcuellar.ledger.accounts.HolderKind;
+import com.iamcesarcuellar.ledger.common.database.DatabaseRefusals;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
@@ -30,6 +31,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class WalletService {
+
+    /** The unique index of the documents of an organization's holders. */
+    static final String DOCUMENT_KEY = "holders_document_unique";
 
     private final WalletRepository wallets;
     private final HolderRepository holders;
@@ -123,8 +127,8 @@ public class WalletService {
                     Ids.newId(), request.holderKind(), request.holderName().strip(), reference, request.document());
             try {
                 holders.insert(organizationId, holder, now);
-            } catch (DuplicateKeyException sameDocumentAtOnce) {
-                throw AccountsProblems.holderDocumentTaken();
+            } catch (DuplicateKeyException refused) {
+                throw documentTakenOr(refused);
             }
         } else {
             if (holder.kind() != request.holderKind()) {
@@ -187,8 +191,8 @@ public class WalletService {
         }
         try {
             holders.setDocument(holder.id(), document, clock.instant());
-        } catch (DuplicateKeyException sameDocumentAtOnce) {
-            throw AccountsProblems.holderDocumentTaken();
+        } catch (DuplicateKeyException refused) {
+            throw documentTakenOr(refused);
         }
         return describe(active, wallets.find(organizationId, walletId).orElseThrow());
     }
@@ -244,5 +248,13 @@ public class WalletService {
                 .map(wallet -> new WalletWithBalance(
                         wallet, found.getOrDefault(wallet.account().id(), Balance.ZERO)))
                 .toList();
+    }
+
+    /**
+     * Another holder took the document at the same time: the problem that says so. A refusal by any other key is not
+     * that case and goes on as it is, an error of the server (ADR 206).
+     */
+    private static RuntimeException documentTakenOr(DuplicateKeyException refused) {
+        return DatabaseRefusals.by(refused, DOCUMENT_KEY) ? AccountsProblems.holderDocumentTaken() : refused;
     }
 }

@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.payouts.internal;
 
+import com.iamcesarcuellar.ledger.common.database.DatabaseRefusals;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.payouts.PayoutStatus;
 import com.iamcesarcuellar.ledger.payouts.bank.PayoutBank;
@@ -48,6 +49,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class BankExchange {
 
     private static final Logger log = LoggerFactory.getLogger(BankExchange.class);
+    /** The unique index that lets one copy of a bank's message be applied. */
+    static final String ONE_APPLIED = "bank_files_one_applied";
 
     private final BatchRepository batches;
     private final PayoutRepository payouts;
@@ -286,7 +289,12 @@ public class BankExchange {
         try {
             transactions.executeWithoutResult(status -> files.finish(file.id(), "applied", now()));
             metrics.fileTaken(file.fileType(), "applied");
-        } catch (DataIntegrityViolationException copyAppliedMeanwhile) {
+        } catch (DataIntegrityViolationException refused) {
+            // A copy of the same message was applied meanwhile; any other refusal is not this case, and the step logs
+            // the file as one that failed with an error of its own (ADR 138, 206).
+            if (!DatabaseRefusals.by(refused, ONE_APPLIED)) {
+                throw refused;
+            }
             transactions.executeWithoutResult(status -> files.finish(file.id(), "repeated", now()));
             metrics.fileTaken(file.fileType(), "repeated");
         }

@@ -6,8 +6,8 @@ import { open, signIn, unique, useOrganization, write } from './helpers'
  * own files, with no inline code, nothing from another origin and no frame of another page; types are never guessed; the
  * referrer and the browser's features are kept to what the panel needs; and strict transport is asked for only over
  * HTTPS, here or at a proxy in front that says so. The server does not name its version. The sign-in page names the
- * demo's sample account only on a local stack, as synthetic (ADR 160). And a value made of HTML is shown as the text it
- * is (ADR 169).
+ * demo's sample account only on a local stack, as synthetic (ADR 160), and a sample account keeps the demo's password
+ * (ADR 205). And a value made of HTML is shown as the text it is (ADR 169).
  */
 function header(answer: APIResponse, name: string): string | undefined {
   return answer.headersArray().find((item) => item.name.toLowerCase() === name.toLowerCase())?.value
@@ -77,6 +77,21 @@ test('the API’s answers through the panel carry the API’s own policy, once',
 
 // The panel inserts no HTML that comes from data (ADR 169): a name made of markup is shown as the text it is, and
 // nothing of it becomes an element or runs.
+test('a sample account keeps the demo’s password: the panel says why, and nothing changes', async ({ page }) => {
+  await signIn(page, 'viewer')
+  await open(page, '/password', 'Change your password')
+  const next = `a synthetic phrase ${unique('next')}`
+  await page.locator('#currentPassword').fill('password')
+  await page.locator('#newPassword').fill(next)
+  await page.locator('#newPasswordAgain').fill(next)
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(
+    page.getByText(
+      'The sample accounts keep the password the demo publishes. Register an account of your own to choose one.',
+    ),
+  ).toBeVisible()
+})
+
 test('a name made of HTML is shown as the text it is, and nothing of it runs', async ({ page }) => {
   await signIn(page, 'owner')
   const organization = await useOrganization(page, 'Demo Marketplace SAS')

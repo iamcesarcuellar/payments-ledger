@@ -59,6 +59,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class PostingService implements Ledger {
 
     private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
+    /** The unique index that lets an entry be reversed once. */
+    static final String REVERSED_ONCE = "entries_reversed_once";
 
     /** Where the lines of an entry, and each field of each line, are in the request that asked for it. */
     interface LinePointers {
@@ -150,8 +152,12 @@ public class PostingService implements Ledger {
                         null,
                         ENTRY_LINES,
                         null);
-            } catch (DuplicateKeyException reversedAtTheSameTime) {
-                throw LedgerProblems.entryAlreadyReversed(null);
+            } catch (DuplicateKeyException refused) {
+                // Reversed by another request at the same time; any other key is not this case (ADR 206).
+                if (REVERSED_ONCE.equals(LedgerSql.refusedConstraint(refused))) {
+                    throw LedgerProblems.entryAlreadyReversed(null);
+                }
+                throw refused;
             }
         });
     }

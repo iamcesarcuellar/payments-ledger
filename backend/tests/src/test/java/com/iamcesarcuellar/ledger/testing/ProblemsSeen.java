@@ -21,7 +21,8 @@ public final class ProblemsSeen {
 
     /**
      * The documented types that need the stack under test: the simulator's own answers (it runs as a service of its own
-     * there) and the ledger's answers when the simulated rail or bank does not answer at all.
+     * there), the ledger's answers when the simulated rail or bank does not answer at all, and the answer to a sample
+     * account of the demo data, which only a stack loads.
      */
     public static final Set<String> ONLY_IN_THE_STACK = Set.of(
             "bank-file-invalid",
@@ -41,7 +42,8 @@ public final class ProblemsSeen {
             "rail-key-not-resolved",
             "rail-end-to-end-id-reused",
             "rail-qr-code-invalid",
-            "bank-file-conflict");
+            "bank-file-conflict",
+            "sample-account");
 
     /**
      * The documented types no request of today's configuration can provoke, each with why. They stay documented, and a

@@ -1453,6 +1453,8 @@ export type SecurityEventKind =
   | 'sign_in_wait_imposed'
   | 'registration_wait_imposed'
   | 'signed_out'
+  | 'password_changed'
+  | 'password_change_failed'
   | 'token_created'
   | 'token_revoked'
   | 'member_invited'

@@ -534,6 +534,22 @@
         },
         "type" : "object"
       },
+      "ChangePasswordRequest" : {
+        "properties" : {
+          "currentPassword" : {
+            "maxLength" : 1024,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "newPassword" : {
+            "maxLength" : 1024,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "currentPassword", "newPassword" ],
+        "type" : "object"
+      },
       "ChangeRoleRequest" : {
         "properties" : {
           "role" : {
@@ -4165,7 +4181,7 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "signed_in", "sign_in_failed", "sign_in_wait_imposed", "registration_wait_imposed", "signed_out", "token_created", "token_revoked", "member_invited", "invitation_cancelled", "invitation_accepted", "role_changed", "member_removed", "adjustment_approved", "adjustment_rejected" ],
+            "enum" : [ "signed_in", "sign_in_failed", "sign_in_wait_imposed", "registration_wait_imposed", "signed_out", "password_changed", "password_change_failed", "token_created", "token_revoked", "member_invited", "invitation_cancelled", "invitation_accepted", "role_changed", "member_removed", "adjustment_approved", "adjustment_rejected" ],
             "type" : "string"
           },
           "occurredAt" : {
@@ -6719,6 +6735,32 @@
                 }
               }
             },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "Session" ],
+        "x-person-only" : true
+      }
+    },
+    "/api/v1/me/password" : {
+      "put" : {
+        "description" : "Only a person signed in to the panel calls this; an API token is answered 403 person-required.",
+        "operationId" : "changePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
             "description" : "OK"
           }
         },

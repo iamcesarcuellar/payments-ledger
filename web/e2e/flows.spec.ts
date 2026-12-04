@@ -27,7 +27,8 @@ async function paymentsReceivedToday(page: Page): Promise<number> {
  * The panel's critical paths, in a browser, against the stack under test with its demo data (ADR 146): signing in; a
  * wallet created; a payment received from the simulator and seen on the dashboard and in its trail; refunded; a payout
  * requested and its batch closed; an adjustment proposed by one person and approved by another; a token whose secret is
- * shown once; the ledger sealed and verified; and a viewer who sees no action they cannot do.
+ * shown once; the ledger sealed and verified; a viewer who sees no action they cannot do; and a person who changes their
+ * own password.
  */
 test.describe.configure({ mode: 'serial' })
 
@@ -190,4 +191,35 @@ test('a viewer sees no action they cannot do', async ({ page }) => {
   for (const button of ['Refund', 'Return']) {
     await expect(page.getByRole('button', { name: button, exact: true }), `${button} on a payment`).toHaveCount(0)
   }
+})
+
+test('a person changes their own password from the account menu, and signs in with the new one', async ({ page }) => {
+  const email = `${unique('person')}@example.test`
+  const first = `a synthetic phrase ${unique('first')}`
+  const next = `another synthetic phrase ${unique('next')}`
+  noteSecrets(first, next)
+  await page.goto('/register')
+  await page.locator('#displayName').fill('Synthetic person')
+  await page.locator('#email').fill(email)
+  await page.locator('#password').fill(first)
+  await page.locator('#organizationName').fill(unique('Synthetic organization'))
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeAttached()
+  await page.getByRole('button', { name: 'Account menu' }).click()
+  await page.getByRole('menuitem', { name: 'Change password' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Change your password' })).toBeVisible()
+  await page.locator('#currentPassword').fill('not the current password')
+  await page.locator('#newPassword').fill(next)
+  await page.locator('#newPasswordAgain').fill(next)
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.getByText('The current password is not correct. Your password did not change.')).toBeVisible()
+  await page.locator('#currentPassword').fill(first)
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.getByText('Your password was changed. Any other session of yours has ended.')).toBeVisible()
+  await page.getByRole('button', { name: 'Account menu' }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await page.locator('#email').fill(email)
+  await page.locator('#password').fill(next)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeAttached()
 })

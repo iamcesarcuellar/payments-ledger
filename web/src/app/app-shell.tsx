@@ -297,6 +297,10 @@ function UserMenu({ user }: { user: User }) {
             {t('userMenu.signedInAs', { email: user.email })}
           </DropdownMenu.Label>
           <DropdownMenu.Separator className={menuSeparatorClass} />
+          <DropdownMenu.Item className={menuItemClass} onSelect={() => void navigate('/password')}>
+            <KeyRound className="size-4" aria-hidden />
+            {t('userMenu.changePassword')}
+          </DropdownMenu.Item>
           <DropdownMenu.Item className={menuItemClass} disabled={signOut.isPending} onSelect={() => signOut.mutate()}>
             <LogOut className="size-4" aria-hidden />
             {t('userMenu.signOut')}

@@ -38,6 +38,17 @@ public final class IdentityRequests {
         }
     }
 
+    /** A signed-in person's own password: the one they have, and the one they choose (ADR 205). */
+    public record ChangePasswordRequest(
+            @NotBlank @Size(max = 1024) String currentPassword,
+            @NotBlank @Size(max = 1024) String newPassword) {
+
+        @Override
+        public String toString() {
+            return "ChangePasswordRequest[]";
+        }
+    }
+
     public record OrganizationNameRequest(
             @NotBlank @Size(max = 120) String name) {}
 

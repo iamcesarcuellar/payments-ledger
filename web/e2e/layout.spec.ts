@@ -289,6 +289,7 @@ async function addresses(page: Page, organization: string): Promise<Record<(type
     'webhooks/:webhookId': `/webhooks/${await first(page, organization, '/webhooks')}`,
     simulator: '/simulator',
     organization: '/organization',
+    password: '/password',
     'organizations/new': '/organizations/new',
     '*': '/a-page-the-panel-does-not-have',
   }
@@ -510,6 +511,8 @@ const READ_NOTHING: Record<string, string> = {
   '/register':
     'The registration form reads only the settings of sign-in, shows no state of that read and works without it.',
   'organizations/new': 'The form of a new organization reads nothing until it is sent.',
+  password:
+    'The form of a new password reads only the settings of sign-in, shows no state of that read and works without it.',
   '*': 'The page that is not found reads nothing.',
 }
 

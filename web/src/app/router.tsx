@@ -170,6 +170,10 @@ export const router = createBrowserRouter([
         ...page(() => import('@/pages/organization-page').then((module) => ({ Component: module.OrganizationPage }))),
       },
       {
+        path: 'password',
+        ...page(() => import('@/pages/password-page').then((module) => ({ Component: module.PasswordPage }))),
+      },
+      {
         path: 'organizations/new',
         ...page(() =>
           import('@/pages/new-organization-page').then((module) => ({ Component: module.NewOrganizationPage })),

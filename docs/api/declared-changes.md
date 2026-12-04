@@ -6,6 +6,22 @@ not declared here (ADR 142). An incompatible change of `/api/v1` is one an exist
 is a decision taken on purpose, with its date and its reason, before the first release or with a new version of the
 API: each line below names the operation (method and path, or `components`) and the change as oasdiff describes it.
 
+### 2026-12-04
+
+- GET /api/v1/organization/security-events added the new `password_changed` enum value to the `items/items/kind` response property for the response status `200`
+- GET /api/v1/organization/security-events added the new `password_change_failed` enum value to the `items/items/kind` response property for the response status `200`
+
+  A person now changes their own password (`PUT /api/v1/me/password`, ADR 205), and the security trail keeps each change
+  and each wrong current password, as it keeps sign-ins. A client that switches on every kind it knows meets two more.
+
+- Every operation that writes: a refusal of the database by a rule the operation does not expect is answered
+  `500 internal-error`
+
+  Registration, a token's creation, an account's creation, a holder's creation and document, and an entry's reversal
+  answered their own `409` for any refusal of the database of the same kind, whichever rule had refused. They answer it
+  now only when the rule that refused is the one the case is about; any other is an error of the server, logged and
+  counted (ADR 206). oasdiff does not see it, since no shape changes; it is declared because a client could notice.
+
 ### 2026-12-02
 
 - POST /api/v1/organization/members API removed without deprecation

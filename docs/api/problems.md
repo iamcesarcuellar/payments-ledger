@@ -31,6 +31,8 @@ member is a JSON Pointer into the request body, such as `#/lines/1/amount`.
 | [token-scope-not-held](#token-scope-not-held) | 403 | The creator of a token asks for a permission their role does not grant |
 | [own-proposal](#own-proposal) | 403 | Whoever proposed an adjustment does not approve or reject it |
 | [not-the-proposer](#not-the-proposer) | 403 | Only whoever proposed an adjustment withdraws it |
+| [current-password-incorrect](#current-password-incorrect) | 403 | The current password given to change it is wrong |
+| [sample-account](#sample-account) | 403 | A sample account of the local stack keeps the demo's password |
 | [organization-not-found](#organization-not-found) | 404 | No such organization is available to the caller |
 | [member-not-found](#member-not-found) | 404 | The user is not a member of the organization |
 | [invitation-not-found](#invitation-not-found) | 404 | No such open invitation in the organization |
@@ -236,6 +238,17 @@ The request is not allowed for the caller.
 The caller belongs to the organization, but their role does not grant the action; or an API token lacks the scope,
 its creator's role no longer grants it, or only a person may hold it. The `detail` says which, and the
 `permission` member names the missing permission.
+
+### current-password-incorrect
+
+`PUT /api/v1/me/password` was given a current password that is not the account's, and nothing changed. The session
+goes on. Each one counts as a failed sign-in of the account and of the address, so past a few the next attempt waits
+(`too-many-requests`), whether it is a sign-in or another change.
+
+### sample-account
+
+The demo's sample accounts, which exist only on a local stack, keep the password the demo publishes: the demo's data
+and its rehearsals sign in with it. An account of one's own can change its password.
 
 ### organization-not-found
 

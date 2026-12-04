@@ -11,6 +11,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,6 +63,24 @@ public class Attempts {
      */
     @Transactional
     public Optional<Duration> signInFailed(String email, String origin) {
+        Optional<Duration> wait = failedPassword(email, origin);
+        trail.signInFailed(email, wait);
+        return wait;
+    }
+
+    /**
+     * Counts a wrong current password, given by a person signed in who changes theirs (ADR 205), as a failed sign-in of
+     * the account and the origin: guessing it from a session is guessing a password. The trail keeps it as a failed
+     * change, with the wait it imposed; answers that wait, if any.
+     */
+    @Transactional
+    public Optional<Duration> passwordChangeFailed(UUID userId, String email, String origin) {
+        Optional<Duration> wait = failedPassword(email, origin);
+        trail.passwordChangeFailed(userId, wait);
+        return wait;
+    }
+
+    private Optional<Duration> failedPassword(String email, String origin) {
         IdentityProperties.SignIn rules = properties.signIn();
         Optional<Duration> account = count(
                 Kind.SIGN_IN_ACCOUNT,
@@ -77,9 +96,7 @@ public class Attempts {
                 rules.firstWait(),
                 rules.longestWait(),
                 rules.forgetAfter());
-        Optional<Duration> wait = longest(account, fromOrigin);
-        trail.signInFailed(email, wait);
-        return wait;
+        return longest(account, fromOrigin);
     }
 
     /** A successful sign-in forgets the account's failures; the origin's stay until they are old. */

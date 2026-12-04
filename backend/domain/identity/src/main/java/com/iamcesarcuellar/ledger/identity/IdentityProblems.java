@@ -12,6 +12,8 @@ public final class IdentityProblems {
 
     public static final String AUTHENTICATION_REQUIRED = "authentication-required";
     public static final String INVALID_CREDENTIALS = "invalid-credentials";
+    public static final String CURRENT_PASSWORD_INCORRECT = "current-password-incorrect";
+    public static final String SAMPLE_ACCOUNT = "sample-account";
     public static final String CSRF_TOKEN_INVALID = "csrf-token-invalid";
     public static final String ACCESS_DENIED = "access-denied";
     public static final String PERMISSION_DENIED = "permission-denied";
@@ -42,6 +44,30 @@ public final class IdentityProblems {
                 INVALID_CREDENTIALS,
                 "Invalid credentials",
                 "The email or the password is not correct.");
+    }
+
+    /**
+     * The password given as the current one is not the account's (ADR 205). A 403, not a 401: the session is still
+     * good, and a 401 would tell the panel that it ended.
+     */
+    public static ApiProblem currentPasswordIncorrect() {
+        return new ApiProblem(
+                HttpStatus.FORBIDDEN,
+                CURRENT_PASSWORD_INCORRECT,
+                "Current password incorrect",
+                "The current password given is not this account's. The password was not changed.");
+    }
+
+    /**
+     * A sample account of the local stack keeps the password the demo publishes (ADR 160, 205): the demo's data and its
+     * rehearsals sign in with it.
+     */
+    public static ApiProblem sampleAccount() {
+        return new ApiProblem(
+                HttpStatus.FORBIDDEN,
+                SAMPLE_ACCOUNT,
+                "Sample account",
+                "The sample accounts keep the password the demo publishes. Register an account of your own to choose one.");
     }
 
     public static ApiProblem passwordTooLong(int maxLength) {

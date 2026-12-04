@@ -1,6 +1,6 @@
 # 185. A second factor, other providers and password recovery wait
 
-- Status: accepted
+- Status: accepted; amended by [ADR 205](0205-a-person-changes-their-own-password.md)
 - Date: 2026-12-02
 
 ## Context

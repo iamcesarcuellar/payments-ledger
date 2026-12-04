@@ -41,6 +41,7 @@ export const ROUTES = [
   'webhooks/:webhookId',
   'simulator',
   'organization',
+  'password',
   'organizations/new',
   '*',
 ] as const

@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.simulator.bank;
 
+import com.iamcesarcuellar.ledger.common.database.DatabaseRefusals;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -23,6 +24,13 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 public class BankDesk {
+
+    /** The unique index that lets a participant's message be received once. */
+    static final String FILE_RECEIVED_ONCE = "files_received_once";
+    /** The unique constraint of a participant's batches by their message. */
+    static final String BATCH_MESSAGE_KEY = "batches_message_unique";
+    /** The unique constraint of a participant's deposits by their reference. */
+    static final String DEPOSIT_REFERENCE_KEY = "deposits_reference_unique";
 
     /** What the bank answers to a batch file: the file it keeps and the business date it arrived on. */
     public record Receipt(
@@ -113,7 +121,11 @@ public class BankDesk {
             });
             metrics.fileReceived(receipt.created() ? "received" : "repeated");
             return receipt;
-        } catch (DuplicateKeyException sameMessageAtOnce) {
+        } catch (DuplicateKeyException refused) {
+            // The same message, sent twice at once; any other key is not this case (ADR 206).
+            if (!DatabaseRefusals.by(refused, FILE_RECEIVED_ONCE) && !DatabaseRefusals.by(refused, BATCH_MESSAGE_KEY)) {
+                throw refused;
+            }
             Receipt receipt = transactions.execute(status ->
                     same(bank.receivedFile(participantId, batch.messageId()).orElseThrow(), sha256, batch));
             metrics.fileReceived("repeated");
@@ -195,7 +207,11 @@ public class BankDesk {
                 }
                 return existing(participantId, reference, amount);
             });
-        } catch (DuplicateKeyException sameAtOnce) {
+        } catch (DuplicateKeyException refused) {
+            // The same deposit, asked twice at once; any other key is not this case (ADR 206).
+            if (!DatabaseRefusals.by(refused, DEPOSIT_REFERENCE_KEY)) {
+                throw refused;
+            }
             return transactions.execute(status -> existing(participantId, reference, amount));
         }
     }

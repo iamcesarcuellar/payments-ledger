@@ -34,6 +34,12 @@ export function EmptyState({ children, action }: { children: ReactNode; action?:
   )
 }
 
+/**
+ * The refusals that are about what the caller may do: shown as a permission the role lacks. Any other 403 (a wrong
+ * current password, an adjustment its own proposer tries to approve) is said in its own words.
+ */
+const PERMISSION_PROBLEMS = new Set(['permission-denied', 'person-required', 'access-denied', 'token-scope-not-held'])
+
 /** A query or a mutation: a query can be tried again, a mutation is tried again by its own action. */
 interface Failed {
   error: unknown
@@ -44,7 +50,7 @@ export function ErrorState({ of, error, onRetry }: { of?: Failed; error?: unknow
   const { t } = useTranslation()
   const failure = of?.error ?? error
   const retry = onRetry ?? (of?.refetch === undefined ? undefined : () => void of.refetch?.())
-  if (failure instanceof ApiError && failure.status === 403) {
+  if (failure instanceof ApiError && failure.status === 403 && PERMISSION_PROBLEMS.has(failure.code)) {
     return <ForbiddenState error={failure} />
   }
   const title =

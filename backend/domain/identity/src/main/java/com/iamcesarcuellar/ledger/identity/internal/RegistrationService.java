@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.identity.internal;
 
+import com.iamcesarcuellar.ledger.common.database.DatabaseRefusals;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.identity.IdentityProblems;
 import java.time.Clock;
@@ -16,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class RegistrationService {
+
+    /** The unique index of the users' addresses. */
+    static final String EMAIL_KEY = "users_email_key";
 
     private final UserRepository users;
     private final OrganizationFounder founder;
@@ -41,8 +45,12 @@ public class RegistrationService {
                 Ids.newId(), normalizedEmail, displayName.strip(), passwordEncoder.encode(password), now);
         try {
             users.saveAndFlush(user);
-        } catch (DataIntegrityViolationException raceWithAnotherRegistration) {
-            throw IdentityProblems.emailAlreadyRegistered();
+        } catch (DataIntegrityViolationException refused) {
+            // Another registration of the same address, at the same time; any other refusal is not this case (ADR 206).
+            if (DatabaseRefusals.by(refused, EMAIL_KEY)) {
+                throw IdentityProblems.emailAlreadyRegistered();
+            }
+            throw refused;
         }
         founder.found(organizationName, user.getId(), now);
         return user.getId();

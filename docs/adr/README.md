@@ -190,7 +190,7 @@ supersedes the old one.
 | [182](0182-what-a-finding-breaks-and-how-an-exception-is-kept.md) | What a finding breaks, and how an exception is kept | Accepted |
 | [183](0183-a-passive-scan-of-the-stack-under-test.md) | A passive scan of the stack under test | Accepted |
 | [184](0184-row-level-security-is-not-in-this-version.md) | Row-level security is not in this version | Accepted |
-| [185](0185-a-second-factor-other-providers-and-password-recovery-wait.md) | A second factor, other providers and password recovery wait | Accepted |
+| [185](0185-a-second-factor-other-providers-and-password-recovery-wait.md) | A second factor, other providers and password recovery wait | Accepted; amended by 205 |
 | [186](0186-the-systems-health-stays-in-sight-of-every-role.md) | The system's health stays in sight of every role | Accepted |
 | [187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) | Image bases pinned by digest, patched by a new base | Accepted; amends 10 and 150 |
 | [188](0188-what-each-image-carries-and-what-it-leaves-out.md) | What each image carries, and what it leaves out | Accepted; amends 10 and 177 |
@@ -210,3 +210,5 @@ supersedes the old one.
 | [202](0202-the-network-policies-are-enforced-and-proven.md) | The network policies are enforced, and proven | Accepted |
 | [203](0203-the-clusters-commands-and-the-deployment-rehearsal.md) | The cluster's commands, and the deployment rehearsal | Accepted; amends 150 |
 | [204](0204-the-java-services-stay-on-javas-long-term-support-release.md) | The Java services stay on Java's long-term-support release | Accepted |
+| [205](0205-a-person-changes-their-own-password.md) | A person changes their own password | Accepted; amends 185 |
+| [206](0206-a-refusal-of-the-database-is-answered-for-the-rule-that-refused-it.md) | A refusal of the database is answered for the rule that refused it | Accepted |

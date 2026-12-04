@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.identity.internal;
 
+import com.iamcesarcuellar.ledger.common.database.DatabaseRefusals;
 import com.iamcesarcuellar.ledger.common.ids.Actors;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.common.problem.InvalidField;
@@ -59,6 +60,8 @@ public class ApiTokenService {
     private static final Pattern SECRET_FORMAT = Pattern.compile("plt_[A-Za-z0-9_-]{43}");
     private static final Duration MIN_LIFETIME = Duration.ofMinutes(1);
     private static final int MAX_SCOPES = 64;
+    /** The unique index of the names of an organization's live tokens. */
+    static final String LIVE_NAME_KEY = "api_tokens_live_name_key";
 
     private final SecureRandom random = new SecureRandom();
     private final ApiTokenRepository tokens;
@@ -153,8 +156,12 @@ public class ApiTokenService {
                 expiry);
         try {
             tokens.saveAndFlush(token);
-        } catch (DataIntegrityViolationException taken) {
-            throw IdentityProblems.tokenNameTaken(text);
+        } catch (DataIntegrityViolationException refused) {
+            // Another live token took the name at the same time; any other refusal is not this case (ADR 206).
+            if (DatabaseRefusals.by(refused, LIVE_NAME_KEY)) {
+                throw IdentityProblems.tokenNameTaken(text);
+            }
+            throw refused;
         }
         trail.tokenCreated(active, token.getId());
         count("ledger.identity.tokens.created", null);

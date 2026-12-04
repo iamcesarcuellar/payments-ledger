@@ -9,6 +9,7 @@ import com.iamcesarcuellar.ledger.accounts.Balance;
 import com.iamcesarcuellar.ledger.accounts.BalanceConstraint;
 import com.iamcesarcuellar.ledger.accounts.CurrencyBalance;
 import com.iamcesarcuellar.ledger.accounts.internal.CurrencyRepository.CurrencyView;
+import com.iamcesarcuellar.ledger.common.database.DatabaseRefusals;
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.common.problem.InvalidField;
@@ -35,6 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountService {
 
     private static final Pattern SEGMENT = Pattern.compile("[0-9A-Z]{1,12}");
+    /** The unique constraint of the codes of an organization's accounts. */
+    static final String CODE_KEY = "accounts_code_unique";
 
     private final AccountRepository accounts;
     private final AccountOpener opener;
@@ -150,8 +153,12 @@ public class AccountService {
                             AccountOrigin.CUSTOM,
                             null),
                     clock.instant());
-        } catch (DuplicateKeyException sameCodeAtTheSameTime) {
-            throw AccountsProblems.accountCodeTaken(code);
+        } catch (DuplicateKeyException refused) {
+            // Another account took the code at the same time; any other key is not this case (ADR 206).
+            if (DatabaseRefusals.by(refused, CODE_KEY)) {
+                throw AccountsProblems.accountCodeTaken(code);
+            }
+            throw refused;
         }
         metrics.accountsCreated(AccountOrigin.CUSTOM, 1);
         return describe(active, accounts.find(organizationId, id).orElseThrow());

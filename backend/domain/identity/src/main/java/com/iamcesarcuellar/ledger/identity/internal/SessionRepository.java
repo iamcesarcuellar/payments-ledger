@@ -24,4 +24,11 @@ public interface SessionRepository extends JpaRepository<SessionEntity, UUID> {
     @Modifying
     @Query("update SessionEntity s set s.revokedAt = :now where s.id = :id and s.revokedAt is null")
     int revoke(@Param("id") UUID id, @Param("now") Instant now);
+
+    /** Ends every live session of the person but the one kept (ADR 205). */
+    @Modifying
+    @Query("""
+            update SessionEntity s set s.revokedAt = :now
+            where s.userId = :userId and s.id <> :kept and s.revokedAt is null""")
+    int revokeOthers(@Param("userId") UUID userId, @Param("kept") UUID kept, @Param("now") Instant now);
 }

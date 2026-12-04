@@ -74,7 +74,19 @@
   "userMenu": {
     "label": "Account menu",
     "signedInAs": "Signed in as {{email}}",
+    "changePassword": "Change password",
     "signOut": "Sign out"
+  },
+  "password": {
+    "title": "Change your password",
+    "subtitle": "Give your current password, then the new one. Your other sessions end; this one goes on.",
+    "current": "Current password",
+    "new": "New password",
+    "again": "New password, again",
+    "mismatch": "The two new passwords are not the same.",
+    "submit": "Change password",
+    "submitting": "Changing password…",
+    "changed": "Your password was changed. Any other session of yours has ended."
   },
   "states": {
     "loading": "Loading…",
@@ -742,6 +754,8 @@
     "internal-error": "Something went wrong on our side. Please try again.",
     "authentication-required": "Your session has ended. Sign in again.",
     "invalid-credentials": "The email or the password is not correct.",
+    "current-password-incorrect": "The current password is not correct. Your password did not change.",
+    "sample-account": "The sample accounts keep the password the demo publishes. Register an account of your own to choose one.",
     "csrf-token-invalid": "The page was open for too long. Reload it and try again.",
     "access-denied": "You are not allowed to do that.",
     "permission-denied": "Your role in this organization does not allow that.",
@@ -2787,6 +2801,8 @@
       "sign_in_wait_imposed": "Wait imposed on sign-ins",
       "registration_wait_imposed": "Wait imposed on registrations",
       "signed_out": "Signed out",
+      "password_changed": "Password changed",
+      "password_change_failed": "Password change failed",
       "token_created": "API token created",
       "token_revoked": "API token revoked",
       "member_invited": "Address invited",

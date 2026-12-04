@@ -107,6 +107,22 @@ public class SecurityTrailService implements SecurityTrail {
         ofPerson(SecurityEventKind.SIGNED_OUT, userId, userId, null);
     }
 
+    /** A person changed their own password (ADR 205). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void passwordChanged(UUID userId) {
+        ofPerson(SecurityEventKind.PASSWORD_CHANGED, userId, userId, null);
+    }
+
+    /**
+     * A person signed in gave a current password that is not theirs, and the wait the failure imposed, if any: the
+     * failures are counted as failed sign-ins are (ADR 155, 205).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void passwordChangeFailed(UUID userId, Optional<Duration> wait) {
+        ofPerson(SecurityEventKind.PASSWORD_CHANGE_FAILED, userId, userId, null);
+        wait.ifPresent(imposed -> ofPerson(SecurityEventKind.SIGN_IN_WAIT_IMPOSED, null, userId, seconds(imposed)));
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public void tokenCreated(ActiveOrganization active, UUID tokenId) {
         write(new Row(
