@@ -1,0 +1,30 @@
+# Prometheus of the observability container, in place of the image's own (ADR 216): it takes the services' metrics over
+# OTLP, evaluates the objectives' rules and the alerts every 15 seconds (ADR 209, 212), and sends the alerts to
+# Alertmanager. Its data are kept 30 days, and never more than 1 GB (the container's arguments).
+global:
+  evaluation_interval: 15s
+  scrape_native_histograms: true
+
+rule_files:
+  - /otel-lgtm/rules/*.yaml
+  # The windows of the objectives: the operating ones, or the rehearsal's shorter ones (ADR 213).
+  - /otel-lgtm/windows.yaml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+otlp:
+  keep_identifying_resource_attributes: true
+  # The resource attributes that become labels (ADR 207): which service, which of its processes, where.
+  promote_resource_attributes:
+    - service.instance.id
+    - service.name
+    - service.namespace
+    - deployment.environment.name
+
+storage:
+  tsdb:
+    # Absorbs a push that arrives a little late, as after a pause of the network.
+    out_of_order_time_window: 10m

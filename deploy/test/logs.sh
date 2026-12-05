@@ -8,7 +8,9 @@
 #   - the tokens, passwords, cookies and once-shown secrets that the tests noted in the folder they were given.
 # A value is looked for as a whole word, when it has eight characters or more and is not a plain word, which would be
 # found in any text. The check names the log and the line where it found one, never the value, and fails if it found any.
-# Usage: sh deploy/test/logs.sh <folder of the services' logs> <folder of the values the tests noted>
+# Given the stack's observability container, it also searches what the services sent it as telemetry, kept there before
+# any sampling (ADR 215): every attribute of every span, every label of every metric and every log record.
+# Usage: sh deploy/test/logs.sh <folder of the services' logs> <folder of the values the tests noted> [<container>]
 # With LOGS_FROM=cluster it checks the logs of the local cluster's workloads instead (make test-cluster, ADR 203): the
 # secrets are read from the Secret those workloads take them from, the data from the cluster's database.
 set -eu
@@ -16,6 +18,7 @@ cd "$(dirname "$0")/../.."
 
 logs=$1
 noted=$2
+telemetry=${3:-}
 from=${LOGS_FROM:-stack}
 stack="docker compose --profile stack"
 services="stack-database stack-kafka stack-migrate stack-simulator-migrate stack-simulator stack-api stack-api-2 stack-worker stack-worker-webhooks stack-worker-reconciliation stack-web"
@@ -87,9 +90,53 @@ searched "$values.secrets" "$values.data" "$values.noted" > "$values"
 count="$(searched "$values.secrets" | wc -l | tr -d ' ') of the $from's secrets, $(searched "$values.noted" | wc -l | tr -d ' ') noted by its tests and $(searched "$values.data" | wc -l | tr -d ' ') documents and accounts in its database"
 
 found=$(grep -rnoFw -f "$values" "$logs" | awk -F: '{print "  " $1 ":" $2 ": a value the run used, of " length($3) " characters"}' || true)
+where="logs"
+if [ -n "$telemetry" ]; then
+  # The collector writes what it receives as it comes; each kind must hold something, or the search proves nothing.
+  files="/tmp/telemetry-traces.json /tmp/telemetry-metrics.json /tmp/telemetry-logs.json"
+  sizes=$(docker exec "$telemetry" wc -c $files) || { echo "The telemetry kept by $telemetry cannot be read." >&2; exit 1; }
+  if echo "$sizes" | awk '$2 != "total" && $1 == 0 { empty = 1 } END { exit !empty }'; then
+    echo "The telemetry kept before sampling has an empty kind: it would prove nothing: $sizes" >&2
+    exit 1
+  fi
+  sent=$(docker exec -i "$telemetry" grep -noFw -f /dev/stdin $files < "$values" \
+    | awk -F: '{print "  telemetry " $1 ":" $2 ": a value the run used, of " length($3) " characters"}' || true)
+  found=$(printf '%s\n%s\n' "$found" "$sent" | sed '/^$/d')
+  where="logs and telemetry ($(echo "$sizes" | awk '$2 == "total" { printf "%.0f MB of traces, metrics and logs before sampling", $1 / 1048576 }'))"
+fi
 if [ -n "$found" ]; then
-  echo "The $from's logs carry values the run used (ADR 179):"
+  echo "The $from's $where carry values the run used (ADR 179, 215):"
   echo "$found"
   exit 1
 fi
-echo "  the $from's logs carry none of the values the run used: $count"
+
+# 4. On the stack under test, every line the Java services wrote is one JSON object, and the trace's identifiers a line
+# carries are whole (ADR 9); every line of a consumer, written while it processes an event, carries them.
+shape=""
+if [ "$from" = stack ]; then
+  java=""
+  for service in stack-migrate stack-simulator-migrate stack-simulator stack-api stack-api-2 stack-worker \
+    stack-worker-webhooks stack-worker-reconciliation; do
+    [ ! -f "$logs/$service.log" ] || java="$java $logs/$service.log"
+  done
+  [ -n "$java" ] || { echo "The check of the logs found none of the Java services' logs in $logs." >&2; exit 1; }
+  # Each line is the service's name, then the time Docker noted when asked for it, then what the service wrote.
+  # shellcheck disable=SC2086
+  malformed=$(awk '
+    FNR == 1 { name = FILENAME; sub(/.*\//, "", name) }
+    { line = $0; sub(/^[^|]*\| /, "", line)
+      if (line ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[^ ]*Z /) sub(/^[^ ]* /, "", line) }
+    line !~ /^\{"@timestamp":"[^"]+",.*"message":".*\}$/ { print "  " name ":" FNR ": not one JSON object"; next }
+    line ~ /"traceId"/ && !(match(line, /"traceId":"[0-9a-f]+","spanId":"[0-9a-f]+"/) && RLENGTH == 72) {
+      print "  " name ":" FNR ": a trace or span identifier that is not whole"; next }
+    line ~ /"logger":"[^"]*\.events\.EventProcessor"/ && line !~ /"traceId"/ {
+      print "  " name ":" FNR ": a line of a consumer without its trace" }' $java | head -n 20)
+  if [ -n "$malformed" ]; then
+    echo "The Java services' logs are not each a JSON object with whole trace identifiers (ADR 9):"
+    echo "$malformed"
+    exit 1
+  fi
+  # shellcheck disable=SC2086
+  shape="; the Java services' $(cat $java | wc -l | tr -d ' ') lines are each a JSON object, and the $(cat $java | grep -c '"traceId"') written within a trace carry its identifiers, whole, every line of a consumer among them"
+fi
+echo "  the $from's $where carry none of the values the run used: $count$shape"

@@ -4,10 +4,14 @@ import com.iamcesarcuellar.ledger.common.events.ConsumedEvent;
 import com.iamcesarcuellar.ledger.common.events.Inbox;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
@@ -35,8 +39,19 @@ class EventProcessor {
         FAILED
     }
 
-    /** The outcome, and the failure when the event could not be applied. */
-    record Result(Outcome outcome, RuntimeException failure) {}
+    /** The outcome, the failure when the event could not be applied, and when the event was recorded, once read. */
+    record Result(Outcome outcome, RuntimeException failure, Instant occurredAt) {
+
+        Result(Outcome outcome, RuntimeException failure) {
+            this(outcome, failure, null);
+        }
+    }
+
+    /**
+     * The upper bounds of the delay's buckets, in seconds; the objective's threshold, thirty seconds, is one of them
+     * (ADR 209).
+     */
+    static final List<Double> DELAY_BUCKETS = List.of(1.0, 5.0, 10.0, 30.0, 60.0, 300.0);
 
     private final Inbox inbox;
     private final TransactionTemplate transactions;
@@ -121,7 +136,7 @@ class EventProcessor {
                         event.id(),
                         event.organizationId());
             }
-            return new Result(first ? Outcome.APPLIED : Outcome.DUPLICATE, null);
+            return new Result(first ? Outcome.APPLIED : Outcome.DUPLICATE, null, event.occurredAt());
         } catch (RuntimeException failed) {
             return new Result(Outcome.FAILED, failed);
         }
@@ -136,6 +151,26 @@ class EventProcessor {
                 .tag("outcome", outcome)
                 .register(meters)
                 .increment();
+    }
+
+    /**
+     * How long an event took from its recording, in the transaction that wrote it to the outbox, to its effect in this
+     * consumer: the relay's wait, Kafka and any retry included. A rebuild applies old events again on purpose and is not
+     * measured (ADR 209).
+     */
+    void delivered(ConsumerDefinition consumer, Instant occurredAt, Instant now) {
+        if (occurredAt == null) {
+            return;
+        }
+        Duration delay = Duration.between(occurredAt, now);
+        Timer.builder("ledger.events.delivery.delay")
+                .description("From an event's recording to its effect in a consumer, outside a rebuild")
+                .tag("consumer", consumer.name())
+                .serviceLevelObjectives(DELAY_BUCKETS.stream()
+                        .map(seconds -> Duration.ofMillis(Math.round(seconds * 1000)))
+                        .toArray(Duration[]::new))
+                .register(meters)
+                .record(delay.isNegative() ? Duration.ZERO : delay);
     }
 
     /** A consumer span that continues the trace of the record, when it carries one. */

@@ -25,7 +25,7 @@ export LOCALBIN
 .PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
-	test-iso20022 openapi \
+	test-iso20022 openapi test-alert-rules test-dashboards test-alerts \
 	test-web test-web-unit test-scan lint chart format coverage audit sbom ci-images-load ci-images-save \
 	cluster-tools cluster-up cluster-down test-cluster
 
@@ -102,12 +102,12 @@ typecheck: ## Type-check the panel, its tests and its configuration, in the pane
 	@$(COMPOSE) --profile checks run --rm web-tools sh -c \
 		'tsc -p tsconfig.app.json && tsc -p tsconfig.node.json && tsc -p tsconfig.tests.json'
 
-obs-up: ## Start the observability container (Grafana on http://127.0.0.1:8703) and export telemetry to it
+obs-up: ## Start the observability container and its Alertmanager (Grafana on http://127.0.0.1:8703) and export telemetry to them
 	LEDGER_TELEMETRY=true $(COMPOSE) $(OBSERVABILITY) up --detach --build --wait
-	@echo "Grafana http://127.0.0.1:8703"
+	@echo "Grafana http://127.0.0.1:8703 (dashboards in the folder Payments ledger; docs/operations/observability.md)"
 
-obs-down: ## Stop the observability container and switch telemetry export off
-	$(COMPOSE) $(OBSERVABILITY) rm --stop --force observability
+obs-down: ## Stop the observability container and its Alertmanager, keep their data, and switch telemetry export off
+	$(COMPOSE) $(OBSERVABILITY) rm --stop --force observability alertmanager
 	LEDGER_TELEMETRY=false $(COMPOSE) up --detach --wait
 
 # Every operation of the events, the seals and the invariants takes ON=cluster too. Each ends its answer with a new line
@@ -224,6 +224,18 @@ test-run:
 test-stack: ## Start the full stack under test (its own database, Kafka and volume), run its tests, kill pieces of it under load, and remove it
 	@sh deploy/test/stack.sh
 
+# The objectives, dashboards and alerts as code (docs/operations/observability.md, ADR 211 to 213). make test-stack runs
+# the first two checks; the rehearsal is long and runs only here, on a stack under test of its own.
+test-alert-rules: ## Check the observability settings without a stack: the collector's, Prometheus's rules, the alerts' tests with made-up series, Alertmanager's, Loki's and Tempo's
+	@sh deploy/test/observability.sh
+
+test-dashboards: ## Start a stack under test, load the demo data, and check every dashboard against it: titles, units, names that exist and data
+	@STACK_ONLY=dashboards sh deploy/test/stack.sh
+
+test-alerts: ## Rehearse the alerts on a stack under test: provoke each fault under load; each alert must fire, reach the local test receiver and resolve
+	@LEDGER_OBSERVABILITY_WINDOWS=rehearsal LEDGER_STACK_SETTINGS=deploy/observability/rehearsal.env \
+		STACK_ONLY=alerts,dashboards sh deploy/test/stack.sh
+
 # The contracts (docs/testing.md, ADR 142): what a branch publishes against what main publishes.
 test-contracts: ## Compare the OpenAPI document and the events' schemas with main's (CONTRACTS_BASE=<commit> for another base)
 	@sh deploy/test/contracts.sh
@@ -282,7 +294,7 @@ sbom: ## Write the inventory of components (CycloneDX) of each image and of the 
 cluster-tools: ## Download kind, kubectl and Terraform into LOCALBIN, each at its pinned version and checked against its published checksum
 	@sh deploy/cluster/tools.sh "$(LOCALBIN)"
 
-cluster-up: cluster-tools ## Bring up the local cluster with Terraform from this machine's images (make up builds them), and wait for every workload
+cluster-up: cluster-tools ## Bring up the local cluster with Terraform from this machine's images (make up builds them), and wait for every workload (CLUSTER_OBSERVABILITY=on with the observability inside it, CLUSTER_CPUS=<n> with a node of n processors)
 	@sh deploy/cluster/up.sh
 
 cluster-down: ## Destroy the local cluster with Terraform, its data with it, and check that nothing of it is left
@@ -290,7 +302,7 @@ cluster-down: ## Destroy the local cluster with Terraform, its data with it, and
 
 # The deployment rehearsal (docs/testing.md, ADR 203), as the CI runs it: from nothing to nothing, the destruction and
 # the check that nothing is left run last also when a check failed. The development stack must be down.
-test-cluster: cluster-tools ## Rehearse the deployment on a local cluster from nothing: build, create, load, apply, check, kill pieces, destroy
+test-cluster: cluster-tools ## Rehearse the deployment on a local cluster from nothing: build, create, load, apply, check, kill pieces, destroy (CLUSTER_OBSERVABILITY=on and CLUSTER_CPUS=4, as the CI runs it)
 	@sh deploy/test/cluster.sh
 
 # The CI's cache of the pinned images (ADR 150): IMAGES_CACHE is the folder the CI keeps between runs.

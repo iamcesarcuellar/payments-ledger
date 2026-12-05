@@ -54,6 +54,8 @@ management:
     enable:
       spring.security: false
   tracing:
+    # With export on, every span is recorded and the collector keeps what its tail sampling decides (ADR 210); with it
+    # off, TelemetryConfiguration records none, so that nothing is spent on spans nobody collects.
     sampling:
       probability: 1.0
     export:
@@ -65,16 +67,27 @@ management:
   logging:
     export:
       enabled: ${ledger.telemetry.export-enabled}
+  simple:
+    metrics:
+      export:
+        # With export off no registry takes the in-memory one's place: every meter is a no-op and nothing is spent on
+        # measures nobody reads (ADR 210). The panel's health reads the database, never a meter.
+        enabled: false
   otlp:
     metrics:
       export:
         enabled: ${ledger.telemetry.export-enabled}
         url: ${ledger.telemetry.otlp-endpoint}/v1/metrics
-        step: 15s
+        step: ${TELEMETRY_METRICS_STEP:15s}
+        # Durations in seconds, as the OpenTelemetry conventions name them (ADR 207).
+        base-time-unit: seconds
   opentelemetry:
     resource-attributes:
       "[service.namespace]": payments-ledger
-      "[deployment.environment.name]": local
+      "[deployment.environment.name]": ${ledger.environment:unnamed}
+      # One process, one instance: two replicas of a service must never write the same series (ADR 207). The container's
+      # host name on compose, the pod's name on Kubernetes.
+      "[service.instance.id]": ${HOSTNAME:${random.uuid}}
     tracing:
       export:
         otlp:

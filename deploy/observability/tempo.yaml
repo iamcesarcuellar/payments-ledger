@@ -1,0 +1,70 @@
+# Tempo of the observability container, in place of the image's own (ADR 216): the same local storage, with traces kept
+# three days, and no metrics generated from the spans, since the services measure themselves and a trace is sampled.
+# Six programs share the container's memory: Tempo keeps its heap near a fifth of it, holds at most 64 MB of traces
+# still open and takes in at most 15 MB a second. Past that it refuses the spans, which the collector then drops, and a
+# trace under such a load may be kept in part; the container is not killed (ADR 210, 216).
+memory:
+  automemlimit_enabled: true
+  automemlimit_ratio: 0.2
+
+# It reports nothing of its use to anyone.
+usage_report:
+  reporting_enabled: false
+
+server:
+  http_listen_port: 3200
+  grpc_listen_port: 9096
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "127.0.0.1:4417"
+        http:
+          endpoint: "127.0.0.1:4418"
+
+memberlist:
+  bind_addr: [127.0.0.1]
+  bind_port: 7947
+
+querier:
+  frontend_worker:
+    frontend_address: 127.0.0.1:9096
+
+# Tempo 3 names the retention twice: the scheduler plans the jobs and the worker removes the blocks.
+backend_scheduler:
+  local_work_path: /data/tempo/backend-scheduler
+  provider:
+    compaction:
+      compaction:
+        block_retention: 72h
+
+backend_worker:
+  compaction:
+    block_retention: 72h
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /data/tempo/wal
+    local:
+      path: /data/tempo/blocks
+
+# The traces still open and the blocks of the last minutes, written into the volume as the rest.
+live_store:
+  max_live_traces_bytes: 64000000
+  wal:
+    path: /data/tempo/live-store/traces
+  shutdown_marker_dir: /data/tempo/live-store/shutdown-marker
+
+block_builder:
+  wal:
+    path: /data/tempo/block-builder/traces
+
+overrides:
+  defaults:
+    ingestion:
+      rate_limit_bytes: 15000000
+      burst_size_bytes: 30000000

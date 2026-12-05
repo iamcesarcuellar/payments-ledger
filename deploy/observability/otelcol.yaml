@@ -1,0 +1,118 @@
+# The collector of the observability container, in place of the image's own (ADR 216). The services send OTLP over
+# HTTP; traces go through tail sampling to Tempo (ADR 210), metrics to Prometheus and logs to Loki. Alertmanager's
+# notifications come in over HTTP and are kept as logs in Loki: that is the local test receiver (ADR 214).
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+  webhookevent/alerts:
+    endpoint: 0.0.0.0:8088
+    path: /alerts
+    health_path: /alerts/health
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+    path: /ready
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  batch: {}
+  # A trace is kept whole or dropped whole, once its spans have had time to arrive; a decision is remembered, so that a
+  # span that comes later (the relay publishing after Kafka was away, a retry of a consumer) joins its trace.
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 20000
+    expected_new_traces_per_sec: 100
+    decision_cache:
+      sampled_cache_size: 100000
+      non_sampled_cache_size: 100000
+    policies:
+      - name: errors
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: slow
+        type: latency
+        latency:
+          threshold_ms: 500
+      # The operations that move money, as their objectives name them (ADR 209): these routes, by POST. An incoming
+      # payment's trace crosses the rail, the API, the outbox, Kafka and the worker, and is always kept.
+      - name: money-operations
+        type: and
+        and:
+          and_sub_policy:
+            - name: money-routes
+              type: string_attribute
+              string_attribute:
+                key: http.route
+                values:
+                  - /api/v1/entries
+                  - /api/v1/entries/{entryId}/reverse
+                  - /api/v1/holds
+                  - /api/v1/holds/{holdId}/capture
+                  - /api/v1/holds/{holdId}/release
+                  - /api/v1/payments/{paymentId}/refunds
+                  - /api/v1/payments/{paymentId}/return
+                  - /api/v1/payouts
+                  - /api/v1/payouts/{payoutId}/cancel
+                  - /rail/v1/transfers
+                  - /rail/v1/status-reports
+            - name: writes
+              type: string_attribute
+              string_attribute:
+                key: http.request.method
+                values: [POST]
+      - name: a-tenth-of-the-rest
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 10
+  resource/alerts:
+    attributes:
+      - key: service.name
+        value: alert-receiver
+        action: upsert
+      - key: service.namespace
+        value: payments-ledger
+        action: upsert
+
+exporters:
+  otlp_http/metrics:
+    endpoint: http://127.0.0.1:9090/api/v1/otlp
+    tls:
+      insecure: true
+  otlp_http/traces:
+    endpoint: http://127.0.0.1:4418
+    tls:
+      insecure: true
+  otlp_http/logs:
+    endpoint: http://127.0.0.1:3100/otlp
+    tls:
+      insecure: true
+
+service:
+  extensions: [health_check]
+  telemetry:
+    metrics:
+      level: none
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, tail_sampling, batch]
+      exporters: [otlp_http/traces]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http/metrics]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http/logs]
+    logs/alerts:
+      receivers: [webhookevent/alerts]
+      processors: [resource/alerts, batch]
+      exporters: [otlp_http/logs]

@@ -45,13 +45,38 @@ class ReconciliationJob {
         this.measureInterval = measureInterval;
     }
 
+    /**
+     * A run that could not read some organization's mailbox ends with that error in its observation, and so the system's
+     * health counts it as failed (ADR 116, 220): the rail did not answer, or the reading failed. The other mailboxes are
+     * read all the same, and the next run reads every one again.
+     */
     @Scheduled(
             initialDelayString = "${ledger.reconciliation.jobs.initial-delay:PT20S}",
             fixedDelayString = "${ledger.reconciliation.jobs.mailbox-interval:PT30S}")
     void readMailboxes() {
-        Observation.createNotStarted("ledger.reconciliation.mailboxes", observations)
-                .contextualName("read the rail's mailboxes")
-                .observe(() -> step("read the mailboxes", mailbox::pollAll));
+        Observation reading = Observation.createNotStarted("ledger.reconciliation.mailboxes", observations)
+                .contextualName("read the rail's mailboxes");
+        try {
+            reading.observe(() -> {
+                int unread = mailbox.pollAll();
+                if (unread > 0) {
+                    reading.error(new MailboxesUnread(unread));
+                }
+            });
+        } catch (RuntimeException failed) {
+            // The observation already ended with this error.
+            log.warn("Reconciliation could not read the mailboxes this time: {}", failed.getMessage());
+        }
+    }
+
+    /** Some mailbox of the rail was not read in a run; the system's health shows a failed run by this kind. */
+    static final class MailboxesUnread extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+
+        MailboxesUnread(int unread) {
+            super(unread + (unread == 1 ? " mailbox of the rail was" : " mailboxes of the rail were") + " not read");
+        }
     }
 
     @Scheduled(

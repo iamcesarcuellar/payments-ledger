@@ -11,6 +11,8 @@ x-base-images:
   postgres: &postgres-image postgres:18.7-alpine3.24
   kafka: &kafka-image apache/kafka:4.4.0
   observability: &observability-image grafana/otel-lgtm:0.41.1
+  # The alerts' router, beside the observability container (ADR 212, 216).
+  alertmanager: &alertmanager-image prom/alertmanager:v0.35.1
   # Tools of the tests and checks only, never part of a service.
   curl: &curl-image curlimages/curl:8.23.0
   oasdiff: &oasdiff-image tufin/oasdiff:v1.41.0
@@ -170,6 +172,12 @@ x-trusted-proxies: &trusted-proxies '10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|
 
 # The stack under test serves every client of its tests from one address, its runner's: the limits per address are
 # raised there, and their own tests show them in the tests' application (ADR 155, 156, 161).
+# What the stack under test's Java services add to their settings: nothing, unless make test-alerts names the
+# rehearsal's (deploy/observability/rehearsal.env, ADR 213): the same product, measured and judged sooner.
+x-stack-settings: &stack-settings
+  - path: ${LEDGER_STACK_SETTINGS:-/dev/null}
+    required: false
+
 x-stack-limits: &stack-limits
   LEDGER_IDENTITY_SIGNIN_ORIGINFREEFAILURES: "1000000"
   LEDGER_IDENTITY_REGISTRATION_ORIGINFREEATTEMPTS: "1000000"
@@ -349,10 +357,11 @@ services:
     tmpfs: *java-tmpfs
     restart: "no"
     stop_grace_period: *java-stop
-    # Under the chaos of make test-stack, 384 MB left its heap no room to grow (60 % of the limit is heap, and a JVM needs
-    # room beside it), so it has as much as a worker.
-    mem_limit: 512m
-    memswap_limit: 512m
+    # As much as the API and the workers: half of the limit is heap, and a JVM needs room beside it (ADR 221). Under the
+    # chaos of make test-stack, 384 MB left its heap no room to grow; with its telemetry exported, 512 MB were reached
+    # and it was killed.
+    mem_limit: 768m
+    memswap_limit: 768m
     # Its state lives in schemas of its own of the stack's PostgreSQL, which publishes no port (ADR 43).
     depends_on:
       postgres:
@@ -409,21 +418,80 @@ services:
       - ./deploy/local/demo-data.mjs:/demo/demo-data.mjs:ro
     command: ["node", "/demo/demo-data.mjs"]
 
-  # The one service that keeps the image's defaults (ADR 177): its all-in-one image starts its five programs as root and
-  # writes their data and settings inside its own folders. It is a development tool, behind its own profile, published on
-  # 127.0.0.1 only, never part of a stack under test, and taken down at the end of every session.
+  # The one service that keeps the image's defaults (ADR 177): its all-in-one image starts its programs as root and writes
+  # their data and settings inside its own folders. It is a development tool, behind its own profile, published on
+  # 127.0.0.1 only and taken down at the end of every session; the stack under test runs one of its own, which publishes
+  # nothing. Its programs take the repository's settings (deploy/observability, ADR 216): the collector's sampling,
+  # Prometheus's rules and alerts, Grafana's data sources and dashboards, and how long each keeps its data, in a volume.
   observability:
     image: *observability-image
     profiles: ["observability"]
     restart: "no"
-    mem_limit: 1536m
-    memswap_limit: 1536m
+    # Six programs share it, each bounded so that it refuses data rather than outgrow it: under the chaos of make
+    # test-stack they came to 1.68 GB together, as Docker counts it (ADR 216).
+    mem_limit: 2g
+    memswap_limit: 2g
     ports:
       - "127.0.0.1:8703:3000"
-    healthcheck:
+    environment: &observability-environment
+      # Metrics are kept 30 days and never more than 1 GB; traces 3 days and logs 7, by their own settings.
+      PROMETHEUS_EXTRA_ARGS: --storage.tsdb.retention.time=30d --storage.tsdb.retention.size=1GB
+      # No program of the container reports its use: Pyroscope, which the image always starts and nothing here uses, by
+      # the first switch; Tempo and Loki by their settings; Grafana below. Pyroscope keeps nothing either: by the second
+      # switch it no longer profiles itself into the volume.
+      PYROSCOPE_EXTRA_ARGS: -usage-stats.enabled=false -self-profiling.disable-push=true
+      # Whoever opens Grafana looks and explores, and saves nothing: the dashboards are the repository's (ADR 211). It
+      # asks nothing of the internet: no plugin is installed, no update looked for, no news or usage sent.
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_VIEWERS_CAN_EDIT: "true"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /otel-lgtm/dashboards/ledger-overview.json
+    volumes:
+      - ./deploy/observability/otelcol.yaml:/otel-lgtm/otelcol-config.yaml:ro
+      - ./deploy/observability/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
+      - ./deploy/observability/tempo.yaml:/otel-lgtm/tempo-config.yaml:ro
+      - ./deploy/observability/loki.yaml:/otel-lgtm/loki-config.yaml:ro
+      - ./deploy/observability/rules:/otel-lgtm/rules:ro
+      - ./deploy/observability/windows/operating.yaml:/otel-lgtm/windows.yaml:ro
+      - ./deploy/observability/grafana/provisioning/datasources:/otel-lgtm/grafana/conf/provisioning/datasources:ro
+      - ./deploy/observability/grafana/provisioning/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards:ro
+      - ./deploy/observability/grafana/dashboards:/otel-lgtm/dashboards:ro
+      - observability-data:/data
+    healthcheck: &observability-healthcheck
       interval: 10s
       start_period: 120s
       start_interval: 2s
+
+  # Alertmanager (ADR 212, 214): it groups Prometheus's alerts and sends each, firing and resolved, to the local test
+  # receiver, the observability container's collector, which keeps it as a log. It publishes nothing: Grafana shows it.
+  alertmanager:
+    image: *alertmanager-image
+    profiles: ["observability"]
+    <<: *hardened
+    user: "65534:65534"
+    tmpfs: &alertmanager-tmpfs
+      # What it silenced and what it sent, kept in memory only.
+      - /alertmanager:uid=65534,gid=65534,mode=0700,size=16m
+    restart: "no"
+    mem_limit: 64m
+    memswap_limit: 64m
+    command: &alertmanager-command
+      - --config.file=/etc/alertmanager/alertmanager.yaml
+      - --storage.path=/alertmanager
+      # A single instance: no cluster to gossip with.
+      - --cluster.listen-address=
+    volumes:
+      - ./deploy/observability/alertmanager.yaml:/etc/alertmanager/alertmanager.yaml:ro
+    healthcheck: &alertmanager-healthcheck
+      test: ["CMD", "wget", "--quiet", "--output-document=/dev/null", "http://127.0.0.1:9093/-/ready"]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
 
   # The test database (make test and its sets): another PostgreSQL instance, never the development one. Its data live in
   # memory and vanish with the container, which every run creates afresh; it publishes no port and joins only the tests'
@@ -492,6 +560,12 @@ services:
       - ./docs:/docs:ro
       # The stack's own description, whose rules for containers and ports a test checks (ADR 177).
       - ./compose.yaml:/compose/compose.yaml:ro
+      # The objectives, alerts and dashboards as code, and the targets their runbooks name, checked against their
+      # documents (ADR 209, 212).
+      - ./deploy/observability:/observability:ro
+      - ./Makefile:/compose/Makefile:ro
+      # The cluster's observability container, whose environment a test compares with this file's (ADR 217).
+      - ./deploy/terraform/modules/observability/main.tf:/compose/observability.tf:ro
       - ${LEDGER_MAVEN_CACHE:-maven-repository}:/maven
     networks: [tests]
     command: ["sh", "-c", "echo 'The tests run through make test and its sets (docs/testing.md).'"]
@@ -598,8 +672,8 @@ services:
     tmpfs: *java-tmpfs
     restart: "no"
     stop_grace_period: *java-stop
-    mem_limit: 512m
-    memswap_limit: 512m
+    mem_limit: 768m
+    memswap_limit: 768m
     depends_on:
       stack-database:
         condition: service_healthy
@@ -609,6 +683,7 @@ services:
       <<: [*java-environment, *simulator-database, *rail-secrets]
       # A transfer gets 8 seconds instead of 20, so that a test of the deadline waits less; never more than 20 (ADR 35).
       RAIL_TRANSFERTIMEOUT: PT8S
+    env_file: *stack-settings
     networks:
       stack:
         aliases: [simulator]
@@ -642,6 +717,7 @@ services:
       LEDGER_EVENTS_RELAY_HOLDLIMIT: PT15S
       # The bank's directory is asked for again after a second instead of ten minutes, so that a test sees the bank away.
       LEDGER_PAYOUTS_BANK_DIRECTORYTTL: PT1S
+    env_file: *stack-settings
     networks:
       stack:
         aliases: [api]
@@ -663,6 +739,7 @@ services:
       stack-api:
         condition: service_healthy
     environment: *stack-api-environment
+    env_file: *stack-settings
     networks:
       stack:
         aliases: [api]
@@ -696,6 +773,7 @@ services:
       LEDGER_EVENTS_CONSUMERS_NAMES: movements-projection
       # Shorter waits between the retry topics than the local stack's 5 s, 20 s and 1 min (ADR 77).
       LEDGER_EVENTS_CONSUMERS_RETRYDELAYS: PT1S,PT2S,PT3S
+    env_file: *stack-settings
     networks:
       stack:
         aliases: [worker]
@@ -720,6 +798,7 @@ services:
     environment:
       <<: *stack-worker-environment
       LEDGER_EVENTS_CONSUMERS_NAMES: webhooks
+    env_file: *stack-settings
     networks: [stack]
     healthcheck: *java-healthcheck
 
@@ -742,6 +821,7 @@ services:
     environment:
       <<: *stack-worker-environment
       LEDGER_EVENTS_CONSUMERS_NAMES: reconciliation-movements
+    env_file: *stack-settings
     networks: [stack]
     healthcheck: *java-healthcheck
 
@@ -764,6 +844,71 @@ services:
       scan:
         aliases: [web]
     # No health check, as the development stack's web server.
+
+  # The stack under test's own observability (ADR 216): the same image and settings as the development one, with the
+  # rehearsal's windows when make test-alerts runs (LEDGER_OBSERVABILITY_WINDOWS=rehearsal, ADR 213), and a copy of all
+  # the services send, before any sampling, for the check of what telemetry must not carry (ADR 215). Its data live in
+  # the container and go with it; it publishes nothing.
+  stack-observability:
+    image: *observability-image
+    profiles: ["stack"]
+    restart: "no"
+    mem_limit: 2g
+    memswap_limit: 2g
+    environment:
+      <<: *observability-environment
+      OTELCOL_EXTRA_ARGS: --config=file:/otel-lgtm/otelcol-dump.yaml
+    volumes:
+      - ./deploy/observability/otelcol.yaml:/otel-lgtm/otelcol-config.yaml:ro
+      - ./deploy/observability/otelcol-dump.yaml:/otel-lgtm/otelcol-dump.yaml:ro
+      - ./deploy/observability/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
+      - ./deploy/observability/tempo.yaml:/otel-lgtm/tempo-config.yaml:ro
+      - ./deploy/observability/loki.yaml:/otel-lgtm/loki-config.yaml:ro
+      - ./deploy/observability/rules:/otel-lgtm/rules:ro
+      - ./deploy/observability/windows/${LEDGER_OBSERVABILITY_WINDOWS:-operating}.yaml:/otel-lgtm/windows.yaml:ro
+      - ./deploy/observability/grafana/provisioning/datasources:/otel-lgtm/grafana/conf/provisioning/datasources:ro
+      - ./deploy/observability/grafana/provisioning/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards:ro
+      - ./deploy/observability/grafana/dashboards:/otel-lgtm/dashboards:ro
+    networks:
+      stack:
+        aliases: [observability]
+    healthcheck: *observability-healthcheck
+
+  # The mechanical check of the dashboards against the stack under test (ADR 211): Node's own HTTP client, no package.
+  stack-dashboards:
+    image: *node-image
+    profiles: ["stack"]
+    <<: *hardened
+    tmpfs: *node-tmpfs
+    restart: "no"
+    mem_limit: 128m
+    memswap_limit: 128m
+    user: node
+    environment:
+      GRAFANA: http://observability:3000
+      PROMETHEUS: http://observability:9090
+    volumes:
+      - ./deploy/test/dashboards.mjs:/check/dashboards.mjs:ro
+      - ./deploy/observability/grafana/dashboards:/dashboards:ro
+    networks: [stack]
+    command: ["node", "/check/dashboards.mjs"]
+
+  stack-alertmanager:
+    image: *alertmanager-image
+    profiles: ["stack"]
+    <<: *hardened
+    user: "65534:65534"
+    tmpfs: *alertmanager-tmpfs
+    restart: "no"
+    mem_limit: 64m
+    memswap_limit: 64m
+    command: *alertmanager-command
+    volumes:
+      - ./deploy/observability/alertmanager.yaml:/etc/alertmanager/alertmanager.yaml:ro
+    networks:
+      stack:
+        aliases: [alertmanager]
+    healthcheck: *alertmanager-healthcheck
 
   # The passive scan of the stack under test (make test-web and make test-scan, ADR 183): ZAP, from its bare image, runs
   # the plan of deploy/test/scan.yaml and reads the answers only. Its network reaches the panel's web server and nothing
@@ -1086,6 +1231,8 @@ networks:
 volumes:
   postgres-data:
   kafka-data:
+  # The observability container's metrics, traces, logs and Grafana's state, each kept for its own time (ADR 216).
+  observability-data:
   maven-repository:
   # The log of the stack's Kafka, removed with the stack.
   stack-kafka-data:

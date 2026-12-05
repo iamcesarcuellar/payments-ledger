@@ -33,11 +33,11 @@
         <!-- required: the run needs the test database, and checks it is the test one before the first test (ADR 124). -->
         <ledger.tests.database>required</ledger.tests.database>
         <!--
-            The sets make test leaves out, each run by a target of its own: the stack under test's (make test-stack, ADR 143),
-            the contracts against main's (make test-contracts, ADR 142) and the official ISO 20022 schemas' (make
-            test-iso20022, ADR 145).
+            The sets make test leaves out, each run by a target of its own: the stack under test's (make test-stack, ADR 143,
+            and its rehearsal of the alerts, make test-alerts, ADR 213), the contracts against main's (make test-contracts,
+            ADR 142) and the official ISO 20022 schemas' (make test-iso20022, ADR 145).
         -->
-        <ledger.tests.excluded>stack,stack-chaos,stack-away,stack-last,contracts,iso20022,openapi</ledger.tests.excluded>
+        <ledger.tests.excluded>stack,stack-chaos,stack-away,stack-last,stack-alerts,contracts,iso20022,openapi</ledger.tests.excluded>
         <!-- Where the run writes its summary; the stack's runs write one each. -->
         <ledger.tests.summary>${project.build.directory}/test-summary.txt</ledger.tests.summary>
         <!-- Whether every set of make test runs: only then are the problem types it provoked counted against the catalogue. -->

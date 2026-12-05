@@ -44,7 +44,11 @@ class ContainersTest {
             Map.entry(
                     "observability",
                     new Kept("its all-in-one image starts its programs as root and writes inside its own folders; a"
-                            + " development tool behind its own profile, never part of a stack under test")),
+                            + " tool behind its own profile, which no service of the product depends on")),
+            Map.entry(
+                    "stack-observability",
+                    new Kept("the same all-in-one image, for the stack under test: it receives the stack's telemetry"
+                            + " and keeps none of it after the run")),
             Map.entry(
                     "tests", new Kept("the tests' runner: Maven compiles and forks the tests' JVMs in its workspace")),
             Map.entry("stack-tests", new Kept("the stack's tests' runner, as the tests' runner")),

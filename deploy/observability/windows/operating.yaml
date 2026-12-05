@@ -1,0 +1,24 @@
+# The windows of the objectives in operation (ADR 209, 212): each error ratio sums what missed over what was judged, so
+# that a busy minute weighs more than a quiet one. The alerts compare the fast pair (1 hour and 5 minutes) and the slow
+# pair (6 hours and 30 minutes) with the budget; the objective's own window is 28 days. The rehearsal of the alerts
+# loads windows/rehearsal.yaml instead, with the same names (ADR 213).
+groups:
+  - name: windows
+    rules:
+      - record: slo:error_ratio:fast_short
+        expr: sum by (slo) (sum_over_time(slo:bad_events:rate1m[5m])) / sum by (slo) (sum_over_time(slo:events:rate1m[5m]))
+      - record: slo:error_ratio:fast_long
+        expr: sum by (slo) (sum_over_time(slo:bad_events:rate1m[1h])) / sum by (slo) (sum_over_time(slo:events:rate1m[1h]))
+      - record: slo:error_ratio:slow_short
+        expr: sum by (slo) (sum_over_time(slo:bad_events:rate1m[30m])) / sum by (slo) (sum_over_time(slo:events:rate1m[30m]))
+      - record: slo:error_ratio:slow_long
+        expr: sum by (slo) (sum_over_time(slo:bad_events:rate1m[6h])) / sum by (slo) (sum_over_time(slo:events:rate1m[6h]))
+
+  - name: budget
+    interval: 1m
+    rules:
+      - record: slo:error_ratio:objective_window
+        expr: sum by (slo) (sum_over_time(slo:bad_events:rate1m[28d])) / sum by (slo) (sum_over_time(slo:events:rate1m[28d]))
+      # The share of the error budget still left: 1 untouched, 0 spent, below 0 overspent.
+      - record: slo:error_budget:remaining
+        expr: 1 - slo:error_ratio:objective_window / on (slo) (1 - slo:objective)

@@ -1,30 +1,18 @@
 package com.iamcesarcuellar.ledger.api.health;
 
-import com.iamcesarcuellar.ledger.common.events.ConsumerLagStore;
-import com.iamcesarcuellar.ledger.common.events.ConsumerLagStore.PartitionLag;
-import com.iamcesarcuellar.ledger.common.events.EventCatalog;
-import com.iamcesarcuellar.ledger.common.events.OutboxStore;
-import com.iamcesarcuellar.ledger.common.events.OutboxStore.Status;
 import com.iamcesarcuellar.ledger.common.invariants.Invariant;
 import com.iamcesarcuellar.ledger.common.invariants.InvariantResult;
 import com.iamcesarcuellar.ledger.common.invariants.InvariantStatus;
 import com.iamcesarcuellar.ledger.common.invariants.InvariantStore;
-import com.iamcesarcuellar.ledger.common.jobs.JobStatusStore;
-import com.iamcesarcuellar.ledger.common.jobs.JobStatusStore.JobStatus;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.RequiresPermission;
-import com.iamcesarcuellar.ledger.ledger.projection.MovementProjection;
-import com.iamcesarcuellar.ledger.ledger.projection.MovementRepository.State;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -129,42 +117,14 @@ public class HealthController {
             List<JobResponse> jobs,
             InvariantsResponse invariants) {}
 
-    private final OutboxStore outbox;
-    private final ConsumerLagStore lags;
-    private final MovementProjection projection;
-    private final JobStatusStore jobs;
+    private final SystemHealth system;
     private final InvariantStore invariants;
     private final Clock clock;
-    private final ThresholdsResponse thresholds;
 
-    public HealthController(
-            OutboxStore outbox,
-            ConsumerLagStore lags,
-            MovementProjection projection,
-            JobStatusStore jobs,
-            InvariantStore invariants,
-            Clock clock,
-            @Value("${ledger.health.stale-after:PT1M}") Duration staleAfter,
-            @Value("${ledger.health.outbox.attention-age:PT30S}") Duration outboxAttention,
-            @Value("${ledger.health.outbox.bad-age:PT2M}") Duration outboxBad,
-            @Value("${ledger.health.consumers.attention-lag:100}") long consumerAttention,
-            @Value("${ledger.health.consumers.bad-lag:1000}") long consumerBad,
-            @Value("${ledger.health.jobs.attention-age:PT2M}") Duration jobAttention,
-            @Value("${ledger.health.jobs.bad-age:PT10M}") Duration jobBad) {
-        this.outbox = outbox;
-        this.lags = lags;
-        this.projection = projection;
-        this.jobs = jobs;
+    public HealthController(SystemHealth system, InvariantStore invariants, Clock clock) {
+        this.system = system;
         this.invariants = invariants;
         this.clock = clock;
-        this.thresholds = new ThresholdsResponse(
-                staleAfter.toSeconds(),
-                outboxAttention.toSeconds(),
-                outboxBad.toSeconds(),
-                consumerAttention,
-                consumerBad,
-                jobAttention.toSeconds(),
-                jobBad.toSeconds());
     }
 
     @GetMapping
@@ -173,110 +133,12 @@ public class HealthController {
     public HealthResponse health(ActiveOrganization active) {
         active.require(Permission.EVENTS_VIEW);
         Instant now = clock.instant();
+        SystemHealth.Parts parts = system.measure(now);
         List<String> states = new ArrayList<>();
-
-        Status waiting = outbox.status();
-        double outboxAge = age(waiting.oldestPendingAt(), now);
-        String outboxState = waiting.pending() == 0
-                ? "ok"
-                : outboxAge >= thresholds.outboxBadSeconds()
-                        ? "bad"
-                        : outboxAge >= thresholds.outboxAttentionSeconds() ? "attention" : "ok";
-        states.add(outboxState);
-        OutboxResponse outboxResponse =
-                new OutboxResponse(outboxState, waiting.pending(), waiting.oldestPendingAt(), outboxAge, now, false);
-
-        Map<String, List<PartitionLag>> byConsumer = new LinkedHashMap<>();
-        for (PartitionLag lag : lags.all()) {
-            byConsumer
-                    .computeIfAbsent(lag.consumer(), consumer -> new ArrayList<>())
-                    .add(lag);
-        }
-        List<ConsumerResponse> consumers = new ArrayList<>();
-        byConsumer.forEach((consumer, partitions) -> {
-            long lag = 0;
-            long retrying = 0;
-            long failed = 0;
-            Instant measuredAt = null;
-            for (PartitionLag partition : partitions) {
-                if (EventCatalog.topic(partition.topic()).isPresent()) {
-                    lag += partition.lag();
-                } else if (partition.topic().endsWith(".failed")) {
-                    failed += partition.lag();
-                } else {
-                    retrying += partition.lag();
-                }
-                if (measuredAt == null || partition.measuredAt().isBefore(measuredAt)) {
-                    measuredAt = partition.measuredAt();
-                }
-            }
-            boolean stale = stale(measuredAt, now);
-            String state = stale || failed > 0 || lag >= thresholds.consumerBadLag()
-                    ? "bad"
-                    : lag >= thresholds.consumerAttentionLag() || retrying > 0 ? "attention" : "ok";
-            states.add(state);
-            consumers.add(new ConsumerResponse(
-                    consumer,
-                    state,
-                    lag,
-                    retrying,
-                    failed,
-                    measuredAt,
-                    stale,
-                    partitions.stream()
-                            .map(partition -> new PartitionResponse(
-                                    partition.topic(),
-                                    partition.partition(),
-                                    partition.committedOffset(),
-                                    partition.endOffset(),
-                                    partition.lag()))
-                            .toList()));
-        });
-
-        State state = projection.state();
-        String projectionState = state.rebuilding() ? "attention" : "ok";
-        states.add(projectionState);
-        List<ProjectionResponse> projections = List.of(new ProjectionResponse(
-                "movements",
-                projectionState,
-                state.status(),
-                state.generation(),
-                state.rebuildStartedAt(),
-                state.rebuildFinishedAt(),
-                now));
-
-        List<JobResponse> jobResponses = new ArrayList<>();
-        for (JobStatus job : jobs.all()) {
-            boolean stale = stale(job.measuredAt(), now);
-            double pendingAge = job.pending() == 0 ? 0 : age(job.oldestPendingAt(), now);
-            double sinceSuccess = job.lastSucceededAt() == null ? Double.MAX_VALUE : age(job.lastSucceededAt(), now);
-            boolean failedLast = job.lastFailedAt() != null
-                    && (job.lastSucceededAt() == null || job.lastFailedAt().isAfter(job.lastSucceededAt()));
-            String jobState = stale
-                            || pendingAge >= thresholds.jobBadSeconds()
-                            || (job.enabled() && sinceSuccess >= thresholds.jobBadSeconds())
-                    ? "bad"
-                    : !job.enabled()
-                                    || failedLast
-                                    || pendingAge >= thresholds.jobAttentionSeconds()
-                                    || sinceSuccess >= thresholds.jobAttentionSeconds()
-                            ? "attention"
-                            : "ok";
-            states.add(jobState);
-            jobResponses.add(new JobResponse(
-                    job.job(),
-                    jobState,
-                    job.enabled(),
-                    job.lastSucceededAt(),
-                    job.lastFailedAt(),
-                    job.lastFailure(),
-                    job.pending(),
-                    job.oldestPendingAt(),
-                    pendingAge,
-                    job.details(),
-                    job.measuredAt(),
-                    stale));
-        }
+        states.add(parts.outbox().state());
+        parts.consumers().forEach(consumer -> states.add(consumer.state()));
+        parts.projections().forEach(projection -> states.add(projection.state()));
+        parts.jobs().forEach(job -> states.add(job.state()));
 
         InvariantsResponse invariantsResponse = null;
         if (active.can(Permission.INVARIANTS_VIEW)) {
@@ -310,14 +172,13 @@ public class HealthController {
 
         String overall = states.contains("bad") ? "bad" : states.contains("attention") ? "attention" : "ok";
         return new HealthResponse(
-                overall, now, thresholds, outboxResponse, consumers, projections, jobResponses, invariantsResponse);
-    }
-
-    private boolean stale(Instant measuredAt, Instant now) {
-        return measuredAt == null || age(measuredAt, now) > thresholds.staleAfterSeconds();
-    }
-
-    private static double age(Instant at, Instant now) {
-        return at == null ? 0 : Math.max(0, Duration.between(at, now).toMillis() / 1000.0);
+                overall,
+                now,
+                system.thresholds(),
+                parts.outbox(),
+                parts.consumers(),
+                parts.projections(),
+                parts.jobs(),
+                invariantsResponse);
     }
 }

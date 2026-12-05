@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.tests.edgecases;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.iamcesarcuellar.ledger.common.jobs.JobStatusMonitor;
 import com.iamcesarcuellar.ledger.identity.Role;
 import com.iamcesarcuellar.ledger.payments.KeyType;
 import com.iamcesarcuellar.ledger.simulator.messages.StatementMessages;
@@ -418,6 +419,41 @@ class WebhookAndReconciliationAnswersTest {
         assertThat(files(api, "?status=reconciled").size()).isEqualTo(1);
         assertThat(differences(api, "").size()).isZero();
         Invariants.hold(organization.id);
+    }
+
+    /**
+     * A run of the reconciliation's job in which the rail answers no read of one organization's mailbox is a failed run,
+     * told as MailboxesUnread by the system's health; the next run, answered, ends well again (ADR 220).
+     */
+    @Test
+    void aRunOfTheMailboxesTheRailLeavesUnansweredIsAFailedRun() {
+        TestOrg organization = TestOrg.create();
+        Api api = organization.api();
+        Scenario.mobileKey(api, organization.wallet("customer"));
+        JobStatusMonitor monitor = TestApplication.bean(JobStatusMonitor.class);
+        TestApplication.bean(TestSettlementFiles.class).silenceNextRead(participant(organization));
+        Jobs.readMailboxes();
+        monitor.measure();
+        JsonNode silent = mailboxJob(api);
+        assertThat(silent.get("lastFailure").asString()).isEqualTo("MailboxesUnread");
+        Instant failedAt = Instant.parse(silent.get("lastFailedAt").asString());
+        TestApplication.CLOCK.advance(Duration.ofSeconds(1));
+        Jobs.readMailboxes();
+        monitor.measure();
+        JsonNode answered = mailboxJob(api);
+        assertThat(Instant.parse(answered.get("lastSucceededAt").asString()))
+                .as("the next run, which the rail answered")
+                .isAfter(failedAt);
+        assertThat(Instant.parse(answered.get("lastFailedAt").asString())).isEqualTo(failedAt);
+    }
+
+    private static JsonNode mailboxJob(Api api) {
+        for (JsonNode job : api.get("/api/v1/health").expect(200).json().get("jobs")) {
+            if ("reconciliation-mailbox".equals(job.get("job").asString())) {
+                return job;
+            }
+        }
+        throw new AssertionError("The system's health shows no job reconciliation-mailbox");
     }
 
     /**

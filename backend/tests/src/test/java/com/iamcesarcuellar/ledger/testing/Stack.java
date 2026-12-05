@@ -97,6 +97,14 @@ public final class Stack {
         return jdbc;
     }
 
+    /**
+     * A read of the stack's own observability container (ADR 216): Prometheus on 9090, Tempo on 3200, Loki on 3100. The
+     * query goes as given, already encoded.
+     */
+    public static Api.Reply observability(int port, String pathAndQuery) {
+        return http("GET", "http://observability:" + port + pathAndQuery, null);
+    }
+
     /** A request to the simulator's own API, answered as the tests' client answers. */
     public static Api.Reply simulator(String method, String path, Object body) {
         return http(method, SIMULATOR + path, body == null ? null : Api.JSON.writeValueAsString(body));

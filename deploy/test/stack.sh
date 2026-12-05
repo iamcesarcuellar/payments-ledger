@@ -1,17 +1,27 @@
 #!/bin/sh
 # make test-stack (ADR 143): the full stack under test, with a database, a Kafka and a volume of its own, created afresh
 # for the run and removed at its end, also when the run fails. Its phases, in order:
-#   1. the images of the development stack are built and run again as the stack under test;
+#   0. the observability settings, without a stack: the collector's, Prometheus's rules and the alerts' tests (ADR 212);
+#   1. the images of the development stack are built and run again as the stack under test, with an observability
+#      container and an Alertmanager of its own, to which every service exports its telemetry (ADR 216);
 #   2. the demo data are loaded twice, and the second load must change nothing;
 #   3. the examples of the API guide run against it;
-#   4. the tests of the stack (whole paths of money, the events through Kafka, the contracts, the simulator);
+#   4. the tests of the stack (whole paths of money, the events through Kafka, the contracts, the simulator, one trace
+#      across the request, the database, the outbox, Kafka and the consumer); then every dashboard is checked against
+#      the stack: each panel with a title and a unit, each query naming only what exists and answering with data
+#      (ADR 211);
 #   5. under load, Kafka, each API instance (each relays the outbox) and the worker of each consumer are killed, one at
 #      a time and at moments drawn from the run's seed, and one relay is frozen past its hold on a lane; then the test
 #      checks that nothing was lost and nothing applied twice;
 #   6. make invariants over every organization of the stack, and over one;
 #   7. the simulator is stopped while a test checks what the ledger answers without it, and started again;
-#   8. last, a record the broker refuses stops its lane, and the problem types only the stack provokes are checked;
-#   9. the services' logs are searched for every secret, token, password, cookie, document and account the run used.
+#   8. last, a record the broker refuses stops its lane, and the problem types only the stack provokes are checked; and
+#      the series of the metrics are counted against their cap, each label against its own, and against the catalogue
+#      of signals (ADR 207);
+#   9. the services' logs, and every attribute, label and log the services sent as telemetry before any sampling, are
+#      searched for every secret, token, password, cookie, document and account the run used (ADR 179, 215).
+# The rehearsal of the alerts (make test-alerts, ADR 213) is a phase of its own, run only when named: after the demo,
+# each fault is provoked under load, and each alert must fire, reach the local test receiver and resolve.
 # SEED=<number> repeats the run's random choices; the summary prints the seed. It refuses to start while the development
 # stack runs: one stack at a time.
 set -eu
@@ -23,24 +33,30 @@ if [ -z "$SEED" ]; then
 fi
 LEDGER_TEST_USER=${LEDGER_TEST_USER:-$(id -u):$(id -g)}
 export LEDGER_TEST_USER
+# Every service of the stack under test exports its telemetry to the stack's own observability container.
+LEDGER_TELEMETRY=true
+export LEDGER_TELEMETRY
 
 stack="docker compose --profile stack"
 # The two migration jobs run once, before the services that need them, and end; they are listed to be removed too.
-services="stack-database stack-kafka stack-migrate stack-simulator-migrate stack-simulator stack-api stack-api-2 stack-worker stack-worker-webhooks stack-worker-reconciliation stack-web"
+services="stack-database stack-kafka stack-migrate stack-simulator-migrate stack-simulator stack-api stack-api-2 stack-worker stack-worker-webhooks stack-worker-reconciliation stack-web stack-observability stack-alertmanager"
 marks=backend/tests/target/stack
 summary=backend/tests/target/stack-summary.txt
 chaos_runner=payments-ledger-stack-chaos
 away_runner=payments-ledger-stack-away
+alerts_runner=payments-ledger-stack-alerts
 
 say() {
   printf '%s\n' "$*" | tee -a "$summary"
 }
 
 # Whether a phase runs: every one by default; STACK_ONLY=<phase>,<phase> runs only those, to look into one of them
-# (demo, guide, tests, chaos, invariants, away, last, logs). make test-stack and the CI run them all.
+# (rules, demo, guide, tests, dashboards, chaos, invariants, away, last, logs). make test-stack and the CI run them all.
+# The rehearsal of the alerts (alerts) runs only when named: make test-alerts.
 phase() {
   case ",${STACK_ONLY:-all}," in
-    *",all,"* | *",$1,"*) return 0 ;;
+    *",$1,"*) return 0 ;;
+    *",all,"*) [ "$1" != alerts ] ;;
     *) return 1 ;;
   esac
 }
@@ -105,19 +121,29 @@ maven() {
     -Dledger.tests.summary=/workspace/tests/target/stack/summary-"$1".txt
 }
 
+# The lines of figures a group's tests print go into the run's summary: Surefire keeps each test class's output in a
+# file of its own, written while the group ran.
+figures() {
+  find "$marks/../surefire-reports" -name '*-output.txt' -newer "$marks/group-$1.started" \
+    -exec grep -h -E '^(refused record|chaos load|trace|telemetry|alert rehearsal load):' {} + 2>/dev/null \
+    | sed 's/^/  /' | tee -a "$summary" || true
+}
+
 # Runs a group in the foreground; its summary goes into the run's summary whatever happened. The runner answers on the
 # stack's network by its service's name, stack-tests: the one receiver inside the stack its webhooks may reach, by name
 # (ADR 170). Groups in the background receive no webhook, and take no name.
 run_group() {
   status=0
+  touch "$marks/group-$1.started"
   $stack run --rm --no-deps --use-aliases stack-tests $(maven "$1") > "$marks/runner-$1.log" 2>&1 || status=$?
-  grep -E '^(refused record|chaos load):' "$marks/runner-$1.log" | sed 's/^/  /' | tee -a "$summary" || true
+  figures "$1"
   if [ -f "$marks/summary-$1.txt" ]; then cat "$marks/summary-$1.txt" >> "$summary"; fi
   [ "$status" -eq 0 ] || { cat "$marks/runner-$1.log"; fail "the group $1 of the stack's tests (see $marks/runner-$1.log)"; }
 }
 
 # Starts a group in the background, in a container of that name, for a phase the script drives.
 start_group() {
+  touch "$marks/group-$1.started"
   $stack run --detach --no-deps --name "$2" stack-tests $(maven "$1") >/dev/null
 }
 
@@ -126,7 +152,7 @@ finish_group() {
   status=$(docker wait "$2")
   docker logs "$2" > "$marks/runner-$1.log" 2>&1 || true
   docker rm --force "$2" >/dev/null 2>&1 || true
-  grep -E '^(refused record|chaos load):' "$marks/runner-$1.log" | sed 's/^/  /' | tee -a "$summary" || true
+  figures "$1"
   if [ -f "$marks/summary-$1.txt" ]; then cat "$marks/summary-$1.txt" >> "$summary"; fi
   [ "$status" -eq 0 ] || { cat "$marks/runner-$1.log"; fail "the group $1 of the stack's tests (see $marks/runner-$1.log)"; }
 }
@@ -143,7 +169,10 @@ remove() {
   for service in $services; do
     $stack logs --no-color --timestamps "$service" > "$marks/logs/$service.log" 2>&1 || true
   done
-  docker rm --force "$chaos_runner" "$away_runner" >/dev/null 2>&1 || true
+  docker rm --force "$chaos_runner" "$away_runner" "$alerts_runner" >/dev/null 2>&1 || true
+  # A rehearsal of the alerts stopped halfway may leave its stutter going and the database frozen.
+  if [ -f "$marks/rehearsal-load" ]; then touch "$marks/rehearsal-stutter-done"; fi
+  $stack unpause stack-database >/dev/null 2>&1 || true
   $stack rm --stop --force --volumes $services >/dev/null 2>&1 || true
   docker volume rm payments-ledger_stack-kafka-data >/dev/null 2>&1 || true
   # The secrets the tests noted for the check of the logs never stay with the run's marks.
@@ -166,6 +195,13 @@ mkdir -p "$marks"
 docker compose --profile test run --rm --no-deps --user 0:0 --entrypoint chown tests "$LEDGER_TEST_USER" /maven
 started=$(date +%s)
 say "payments-ledger stack tests: seed $SEED"
+
+# 0. The observability settings, without a stack.
+if phase rules; then
+  sh deploy/test/observability.sh > "$marks/observability-settings.log" 2>&1 \
+    || { cat "$marks/observability-settings.log"; fail "the observability settings (make test-alert-rules)"; }
+  tail -n 1 "$marks/observability-settings.log" | tee -a "$summary"
+fi
 
 # 1. The images, and the stack under test, which runs the very images this run built (ADR 188).
 docker compose build api worker simulator web
@@ -214,6 +250,19 @@ if phase tests; then
   COMPOSE_PROFILES=stack make --no-print-directory invariants WORKER_SERVICE=stack-worker > "$marks/invariants-paths.log" \
     || { cat "$marks/invariants-paths.log"; fail "make invariants after the paths"; }
   say "  make invariants passed after the paths, over the stack's $(psql_stack 'SELECT count(*) FROM identity.organizations') organizations"
+fi
+
+# The rehearsal of the alerts, only when named (make test-alerts): each fault under load, each alert fired, received and
+# resolved (deploy/test/alerts.sh).
+if phase alerts; then
+  . deploy/test/alerts.sh
+fi
+
+# Every dashboard against the stack, with what the demo and the tests left in it.
+if phase dashboards; then
+  $stack run --rm --no-deps stack-dashboards > "$marks/dashboards.log" 2>&1 \
+    || { cat "$marks/dashboards.log"; fail "the dashboards against the stack (see $marks/dashboards.log)"; }
+  tail -n 1 "$marks/dashboards.log" | tee -a "$summary"
 fi
 
 # 5. Each event, one effect: the chaos under load.
@@ -289,14 +338,15 @@ done
 same=$(sh deploy/test/same-images.sh check "$marks/images.txt") || fail "the stack under test ran other images than this run built"
 say "  at the end, $same"
 
-# 9. The services' logs, read before the stack is removed, carry none of the values the run used (ADR 179).
+# 9. The services' logs, read before the stack is removed, carry none of the values the run used (ADR 179), and neither
+# does what they sent as telemetry, kept before any sampling by the stack's observability container (ADR 215).
 if phase logs; then
   mkdir -p "$marks/logs"
   for service in $services; do
     $stack logs --no-color "$service" > "$marks/logs/$service.log" 2>&1 || true
   done
-  checked=$(sh deploy/test/logs.sh "$marks/logs" "$marks/secrets") \
-    || { echo "$checked"; fail "the stack's logs carry values the run used, or the check had nothing to look for"; }
+  checked=$(sh deploy/test/logs.sh "$marks/logs" "$marks/secrets" "$($stack ps --quiet stack-observability)") \
+    || { echo "$checked"; fail "the stack's logs or telemetry carry values the run used, or the check had nothing to look for"; }
   say "$checked"
 fi
 say "  the stack under test ran in $(( $(date +%s) - started )) s; it is removed now, with its volume"

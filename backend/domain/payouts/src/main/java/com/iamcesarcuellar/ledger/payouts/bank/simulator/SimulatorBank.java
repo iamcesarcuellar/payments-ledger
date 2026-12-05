@@ -19,6 +19,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -167,7 +168,8 @@ public class SimulatorBank implements PayoutBank {
         if (fileId == null || !fileId.matches("[0-9a-fA-F-]{36}")) {
             return null;
         }
-        Answer answer = signed(participantId, HttpMethod.GET, "/bank/v1/outbox/" + fileId, null, null);
+        Answer answer =
+                signed(participantId, HttpMethod.GET, "/bank/v1/outbox/{fileId}", Map.of("fileId", fileId), null, null);
         return answer == null || answer.status() != 200 ? null : answer.body();
     }
 
@@ -215,11 +217,27 @@ public class SimulatorBank implements PayoutBank {
      * request's signature; anything else is null, as if no answer had come.
      */
     private Answer signed(String participantId, HttpMethod method, String path, String contentType, byte[] body) {
+        return signed(participantId, method, path, Map.of(), contentType, body);
+    }
+
+    /**
+     * The address goes as a template and its values, so that the client's measurement names the template and never a
+     * file's identifier (ADR 207); the signature covers the address as sent.
+     */
+    private Answer signed(
+            String participantId,
+            HttpMethod method,
+            String template,
+            Map<String, String> values,
+            String contentType,
+            byte[] body) {
+        String path =
+                UriComponentsBuilder.fromPath(template).buildAndExpand(values).toUriString();
         byte[] payload = body == null ? new byte[0] : body;
         RailSignatures.Signature signature = signatures.signRequest(participantId, method.name(), path, payload);
         try {
             RestClient.RequestBodySpec request = client.method(method)
-                    .uri(path)
+                    .uri(template, values)
                     .header(RailSignatures.PARTICIPANT_HEADER, signature.participant())
                     .header(RailSignatures.TIMESTAMP_HEADER, signature.timestamp())
                     .header(RailSignatures.SIGNATURE_HEADER, signature.value());

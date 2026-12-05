@@ -154,6 +154,9 @@ class EventConsumer implements Runnable {
                 }
             }
             Result result = processor.process(definition, record);
+            if (result.outcome() == Outcome.APPLIED && rebuildTargets == null) {
+                processor.delivered(definition, result.occurredAt(), clock.instant());
+            }
             if (result.outcome() == Outcome.FAILED) {
                 try {
                     forward(record, stage, result.failure());

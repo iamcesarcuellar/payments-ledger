@@ -93,18 +93,26 @@ public class MailboxService {
         this.clock = clock;
     }
 
-    /** Reads the mailbox of every organization enrolled in the rail. */
-    public void pollAll() {
+    /**
+     * Reads the mailbox of every organization enrolled in the rail. Answers how many could not be read this time,
+     * because the rail did not answer or the reading failed; the next run reads them again.
+     */
+    public int pollAll() {
+        int unread = 0;
         for (Map.Entry<UUID, String> enrolled : railParticipants.enrolled().entrySet()) {
             try {
-                poll(enrolled.getKey(), enrolled.getValue());
+                if (!poll(enrolled.getKey(), enrolled.getValue()).answered()) {
+                    unread++;
+                }
             } catch (RuntimeException failed) {
+                unread++;
                 log.warn(
                         "The mailbox of organization {} could not be read this time: {}",
                         enrolled.getKey(),
                         failed.getMessage());
             }
         }
+        return unread;
     }
 
     /** Reads the organization's mailbox now; 409 not-a-rail-participant when it is no participant of the rail yet. */

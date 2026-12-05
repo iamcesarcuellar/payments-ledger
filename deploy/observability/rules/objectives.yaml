@@ -1,0 +1,99 @@
+# The product's objectives as Prometheus computes them (ADR 209). For each objective, slo:events:rate1m counts what it
+# judges and slo:bad_events:rate1m what missed, per second over the last minute; the windows file sums both over each
+# window (windows/operating.yaml, or the rehearsal's shorter ones). docs/operations/objectives.md says the same in words,
+# and ObservabilityAsCodeTest fails when the two differ.
+groups:
+  - name: objectives
+    rules:
+      # What each objective aims at: the share of good events over its window of 28 days.
+      - record: slo:objective
+        expr: vector(0.999)
+        labels:
+          slo: money-availability
+      - record: slo:objective
+        expr: vector(0.99)
+        labels:
+          slo: money-latency
+      - record: slo:objective
+        expr: vector(0.99)
+        labels:
+          slo: event-delivery
+      - record: slo:objective
+        expr: vector(0.995)
+        labels:
+          slo: event-backlog
+      - record: slo:objective
+        expr: vector(0.99)
+        labels:
+          slo: background-work
+
+  - name: indicators
+    rules:
+      # The requests of the operations that move money (ledger.common.telemetry.MoneyOperations: these routes, by POST),
+      # by status, and those answered within half a second.
+      - record: ledger:money_operations:rate1m
+        expr: >-
+          sum by (http_response_status_code) (rate(http_server_request_duration_seconds_count{http_request_method="POST",http_route=~"/api/v1/entries|/api/v1/entries/{entryId}/reverse|/api/v1/holds|/api/v1/holds/{holdId}/capture|/api/v1/holds/{holdId}/release|/api/v1/payments/{paymentId}/refunds|/api/v1/payments/{paymentId}/return|/api/v1/payouts|/api/v1/payouts/{payoutId}/cancel|/rail/v1/transfers|/rail/v1/status-reports"}[1m]))
+      - record: ledger:money_operations_within_threshold:rate1m
+        expr: >-
+          sum by (http_response_status_code) (rate(http_server_request_duration_seconds_bucket{le="0.5",http_request_method="POST",http_route=~"/api/v1/entries|/api/v1/entries/{entryId}/reverse|/api/v1/holds|/api/v1/holds/{holdId}/capture|/api/v1/holds/{holdId}/release|/api/v1/payments/{paymentId}/refunds|/api/v1/payments/{paymentId}/return|/api/v1/payouts|/api/v1/payouts/{payoutId}/cancel|/rail/v1/transfers|/rail/v1/status-reports"}[1m]))
+
+      # money-availability: of the operations that move money and were not refused for the caller's own error (4xx),
+      # those answered without an error of the server (5xx).
+      - record: slo:events:rate1m
+        expr: sum(ledger:money_operations:rate1m{http_response_status_code!~"4.."}) or vector(0)
+        labels:
+          slo: money-availability
+      - record: slo:bad_events:rate1m
+        expr: sum(ledger:money_operations:rate1m{http_response_status_code=~"5.."}) or vector(0)
+        labels:
+          slo: money-availability
+
+      # money-latency: of the operations that moved money (2xx), those answered within half a second.
+      - record: slo:events:rate1m
+        expr: sum(ledger:money_operations:rate1m{http_response_status_code=~"2.."}) or vector(0)
+        labels:
+          slo: money-latency
+      - record: slo:bad_events:rate1m
+        expr: >-
+          (sum(ledger:money_operations:rate1m{http_response_status_code=~"2.."})
+          - sum(ledger:money_operations_within_threshold:rate1m{http_response_status_code=~"2.."})) or vector(0)
+        labels:
+          slo: money-latency
+
+      # event-delivery: of the events a consumer applied, outside a rebuild, those applied within 30 seconds of the
+      # transaction that recorded them: the movements projection, the webhooks and the reconciliation's movements.
+      - record: slo:events:rate1m
+        expr: sum(rate(ledger_events_delivery_delay_seconds_count[1m])) or vector(0)
+        labels:
+          slo: event-delivery
+      - record: slo:bad_events:rate1m
+        expr: >-
+          (sum(rate(ledger_events_delivery_delay_seconds_count[1m]))
+          - sum(rate(ledger_events_delivery_delay_seconds_bucket{le="30"}[1m]))) or vector(0)
+        labels:
+          slo: event-delivery
+
+      # event-backlog: the share of the time, as the system's health measures it, in which the outbox and every
+      # consumer keep up: no part in attention or bad. A minute nobody measured is not judged.
+      - record: slo:events:rate1m
+        expr: max(ledger_health_state{part=~"outbox|consumer"}) * 0 + 1
+        labels:
+          slo: event-backlog
+      - record: slo:bad_events:rate1m
+        expr: max(ledger_health_state{part=~"outbox|consumer"}) >= bool 1
+        labels:
+          slo: event-backlog
+
+      # background-work: the share of the time in which every background job runs and is current (none bad: the
+      # reconciliation, the sealing, the invariants' evaluation, the expiries among them) and no invariant fails.
+      - record: slo:events:rate1m
+        expr: max(ledger_health_state{part="job"}) * 0 + 1
+        labels:
+          slo: background-work
+      - record: slo:bad_events:rate1m
+        expr: >-
+          clamp_max((max(ledger_health_state{part="job"}) >= bool 2)
+          + ((sum(ledger_invariants_failing) > bool 0) or vector(0)), 1)
+        labels:
+          slo: background-work
