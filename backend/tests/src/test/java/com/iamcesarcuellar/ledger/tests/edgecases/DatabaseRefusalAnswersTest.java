@@ -10,6 +10,8 @@ import com.iamcesarcuellar.ledger.testing.TestOrg;
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import io.micrometer.core.instrument.composite.CompositeMeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -134,22 +136,30 @@ class DatabaseRefusalAnswersTest {
 
     /**
      * The write is answered as an error of the server, with nothing of the database in it, and the server's errors count
-     * one more.
+     * one more. The tests' application exports nothing, so its registry keeps no measure (ADR 210): while the write is
+     * answered, a registry of the test's own is added to it, and keeps what the HTTP server measures. The tests run one
+     * at a time, so what it keeps is this write's.
      */
     private static void unexpected(Supplier<Api.Reply> write) {
-        long before = serverErrors();
-        Api.Reply reply = write.get();
+        CompositeMeterRegistry application = (CompositeMeterRegistry) TestApplication.bean(MeterRegistry.class);
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        application.add(meters);
+        Api.Reply reply;
+        try {
+            reply = write.get();
+        } finally {
+            application.remove(meters);
+        }
         assertThat(reply.status())
                 .as("refused by a rule nobody expects → " + reply.text())
                 .isEqualTo(500);
         assertThat(reply.problem()).isEqualTo("internal-error");
         assertThat(reply.text()).doesNotContain(RULE).doesNotContainIgnoringCase("duplicate");
-        assertThat(serverErrors()).as("the server's errors").isEqualTo(before + 1);
+        assertThat(serverErrors(meters)).as("the server's errors").isEqualTo(1);
     }
 
     /** The requests the API answered with 500, as its HTTP server's metric counts them. */
-    private static long serverErrors() {
-        MeterRegistry meters = TestApplication.bean(MeterRegistry.class);
+    private static long serverErrors(MeterRegistry meters) {
         long count = 0;
         for (Meter meter : meters.getMeters()) {
             String name = meter.getId().getName();
