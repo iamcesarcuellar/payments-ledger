@@ -4,7 +4,7 @@
 # those present: an image this project builds is built again by every run.
 #   images.sh save <folder>   writes each pinned image that is present into <folder> (a file already written is kept)
 #                             and removes the files of images compose.yaml no longer pins;
-#   images.sh load <folder>   loads every image written into <folder>.
+#   images.sh load <folder>   loads every image written into <folder>, all at once.
 set -eu
 cd "$(dirname "$0")/../.."
 
@@ -30,11 +30,17 @@ file_of() {
 }
 
 if [ "$action" = load ]; then
+  # All at once: Docker loads each image's layers on its own, and the largest no longer waits behind the others.
   loaded=0
+  loading=""
   for file in "$folder"/*.tar; do
     [ -f "$file" ] || continue
-    docker load --quiet --input "$file" >/dev/null
+    docker load --quiet --input "$file" >/dev/null &
+    loading="$loading $!:$(basename "$file")"
     loaded=$((loaded + 1))
+  done
+  for each in $loading; do
+    wait "${each%%:*}" || { echo "images: ${each#*:} could not be loaded from $folder" >&2; exit 1; }
   done
   echo "images: $loaded loaded from $folder"
   exit 0

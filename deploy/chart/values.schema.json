@@ -296,6 +296,19 @@
       "then": {
         "properties": { "telemetry": { "properties": { "otlpEndpoint": { "minLength": 1 } } } }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "telemetry": { "properties": { "enabled": { "const": true } } },
+          "networkPolicy": { "properties": { "enabled": { "const": true } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "networkPolicy": { "properties": { "telemetry": { "properties": { "to": { "minItems": 1 } } } } }
+        }
+      }
     }
   ],
   "$defs": {

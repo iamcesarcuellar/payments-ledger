@@ -60,3 +60,7 @@ echo "  Simulator  $panel/simulator"
 echo "  The certificate is signed by the environment's own authority ($authority): the browser warns once."
 echo "  Synthetic account, once make demo ON=cluster has loaded the demo data: demo@example.com, password: password"
 echo "  kubectl:   $KUBECTL --kubeconfig $KUBECONFIG --context $context --namespace $namespace get pods"
+if [ "$TF_VAR_observability" = true ]; then
+  echo "  Grafana    http://127.0.0.1:8703, while this runs (ADR 217):"
+  echo "             $KUBECTL --kubeconfig $KUBECONFIG --context $context --namespace observability port-forward --address 127.0.0.1 service/observability 8703:3000"
+fi

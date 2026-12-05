@@ -35,7 +35,8 @@ migration jobs, their service account and their network policy, which are hooks,
 
 On the local cluster, `make cluster-up` installs it with its example values, `deploy/chart/values-local.yaml` and
 `environment=local`, after creating the Secret they name, whose name ends in `-local-only` and is refused anywhere else
-([cluster](cluster.md)).
+([cluster](cluster.md)). With `CLUSTER_OBSERVABILITY=on` it also turns telemetry on, towards the observability
+container it brings up inside the cluster, whose collector it names as the peer of `networkPolicy.telemetry`.
 
 ## The values, beside compose
 
@@ -59,7 +60,7 @@ setting with no value of its own goes in the service's `environment` map, by com
 | `secrets.ledgerSealingKeys`, `secrets.railSealingKeys` | `LEDGER_SECRETS_KEYS`, `RAIL_SECRETS_KEYS` | the keys that seal the secrets the product reads back |
 | `secrets.workerOperationsToken` | `LEDGER_WORKER_OPERATIONSTOKEN` | the token of the worker's operations (ADR 178) |
 | `secrets.railSigningSecret` (optional) | `LEDGER_RAIL_SIGNING_SECRET` of the jobs | the rail's old signing root, which the jobs need only while a database keeps participants enrolled before each had a key of its own (ADR 174) |
-| `telemetry.enabled`, `telemetry.otlpEndpoint` | `TELEMETRY_EXPORT_ENABLED` (`make obs-up`), `TELEMETRY_OTLP_ENDPOINT` | whether and where the metrics, traces and logs leave by OTLP |
+| `telemetry.enabled`, `telemetry.otlpEndpoint` | `TELEMETRY_EXPORT_ENABLED` (`make obs-up`), `TELEMETRY_OTLP_ENDPOINT` | whether and where the metrics, traces and logs leave by OTLP; with telemetry on, `networkPolicy.telemetry.to` must name the collector's pods, the only peer they leave towards |
 | `rail.url`, `bank.url` | `LEDGER_PAYMENTS_RAIL_URL`, `LEDGER_PAYOUTS_BANK_URL` | the rail and the bank; the simulator's Service when it is deployed |
 | `rail.inboundUrl` | `LEDGER_PAYMENTS_RAIL_INBOUNDURL`; the simulator's `RAIL_PARTICIPANTHOSTS` | where the rail reaches the ledger; the API's Service by default |
 | `migrations.*` | the jobs `migrate` and `simulator-migrate` (256 MB each) | their resources, their attempts and their deadline |
@@ -71,8 +72,8 @@ setting with no value of its own goes in the service's `environment` map, by com
 | `worker.replicas`, `worker.resources` | one `worker` (`mem_limit: 768m`) | the workers' instances and their resources |
 | `web.replicas`, `web.resources` | one `web` (`mem_limit: 64m`) | the panel's web servers and their resources |
 | `web.resolver` | `resolver 127.0.0.11` (Docker's DNS) in `web/nginx/conf.d/upstreams.conf` | the cluster's DNS service, which the panel's web server asks for the API |
-| `simulator.enabled`, `simulator.resources` | `simulator` (`mem_limit: 512m`), always on the local stack | the simulated rail and bank, for a demonstration only |
-| `networkPolicy.*` | — (compose's networks) | who may talk to whom: the database's, Kafka's and the collector's peers, the panel's and the API's callers |
+| `simulator.enabled`, `simulator.resources` | `simulator` (`mem_limit: 768m`), always on the local stack | the simulated rail and bank, for a demonstration only |
+| `networkPolicy.*` | — (compose's networks) | who may talk to whom: the database's, Kafka's and the collector's peers (the collector's required with telemetry on), the panel's and the API's callers |
 | `clusterDomain` | — | the cluster's domain, for the panel's full name of the API's Service |
 
 The chart sets these too, as compose does: `TZ` (UTC), and `LEDGER_WEBHOOKS_INTERNALRECEIVERS`, the simulator's Service,

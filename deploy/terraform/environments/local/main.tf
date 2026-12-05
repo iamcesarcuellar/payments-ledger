@@ -1,8 +1,9 @@
 # The local environment (docs/operations/cluster.md, ADR 195 to 203): a kind cluster on this machine's Docker, the
 # images of this machine loaded into it, a namespace that admits only restricted pods, one PostgreSQL and one Kafka of
 # its own, the Secrets the chart names with the local stack's example values, an entrance over HTTPS with a certificate
-# of its own, and the product from its chart. Everything lives inside the cluster and dies with it. It is the only
-# environment that declares itself local (ADR 160).
+# of its own, and the product from its chart; when asked (var.observability), the observability container and its
+# Alertmanager in a namespace of their own, and the product's telemetry towards them (ADR 217). Everything lives inside
+# the cluster and dies with it. It is the only environment that declares itself local (ADR 160).
 #
 # Another environment would be another folder beside this one, with the same product and entrance modules and its own
 # cluster, database, Kafka, Secrets and certificate: none is written.
@@ -19,7 +20,7 @@ locals {
   # The images of the environment's dependencies, as x-base-images pins them, by the reference the node holds them
   # under (the tag; the loading checked the digest, ADR 200).
   pinned = {
-    for name in ["postgres", "kafka", "web-server"] :
+    for name in ["postgres", "kafka", "web-server", "observability", "alertmanager"] :
     name => split("@", regex("(?m)^  ${name}: &${name}-image (\\S+)$", local.compose)[0])[0]
   }
 
@@ -56,6 +57,11 @@ locals {
     for component in ["api", "worker"] :
     { "app.kubernetes.io/name" = local.product, "app.kubernetes.io/component" = component }
   ]
+  # The product's pods that send telemetry, the only ones the observability container's collector admits.
+  telemetry_clients = [
+    for component in ["api", "worker", "simulator"] :
+    { "app.kubernetes.io/name" = local.product, "app.kubernetes.io/component" = component }
+  ]
 }
 
 module "cluster" {
@@ -65,10 +71,11 @@ module "cluster" {
 }
 
 module "images" {
-  source     = "../../modules/loaded-images"
-  repository = var.repository
-  cluster_id = module.cluster.id
-  tag        = var.images_tag
+  source        = "../../modules/loaded-images"
+  repository    = var.repository
+  cluster_id    = module.cluster.id
+  tag           = var.images_tag
+  observability = var.observability
 }
 
 # The providers reach the cluster through the kubeconfig kind writes, once the cluster exists.
@@ -133,6 +140,19 @@ module "kafka" {
   logging    = file("${var.repository}/deploy/kafka/log4j2.yaml")
   clients    = local.kafka_clients
   depends_on = [module.images]
+}
+
+# The observability container and its Alertmanager, when asked (ADR 217): compose's, with the same images and settings,
+# in a namespace of their own, reached only by the product's pods that send telemetry.
+module "observability" {
+  source             = "../../modules/observability"
+  count              = var.observability ? 1 : 0
+  repository         = var.repository
+  image              = local.pinned["observability"]
+  alertmanager_image = local.pinned["alertmanager"]
+  clients_namespace  = kubernetes_namespace_v1.environment.metadata[0].name
+  clients            = local.telemetry_clients
+  depends_on         = [module.images]
 }
 
 # The entrance's certificate, signed by an authority of this environment's own: a browser that does not trust that
@@ -210,10 +230,29 @@ module "product" {
   namespace   = kubernetes_namespace_v1.environment.metadata[0].name
   chart       = "${var.repository}/deploy/chart"
   environment = "local"
-  values = [
-    file(local.values_file),
-    yamlencode({ images = { tag = module.images.tag } }),
-  ]
-  # The migration jobs need the database, the services need Kafka, and every pod needs its image.
-  depends_on = [module.postgresql, module.kafka, kubernetes_secret_v1.examples, module.images]
+  # With the observability container up, the services export their telemetry to its collector, which the chart's
+  # network policies name as the only peer it leaves towards.
+  values = concat(
+    [
+      file(local.values_file),
+      yamlencode({ images = { tag = module.images.tag } }),
+    ],
+    [
+      for observability in module.observability : yamlencode({
+        telemetry = { enabled = true, otlpEndpoint = observability.otlp_endpoint }
+        networkPolicy = {
+          telemetry = {
+            to = [{
+              namespaceSelector = { matchLabels = { "kubernetes.io/metadata.name" = observability.namespace } }
+              podSelector       = { matchLabels = observability.selector }
+            }]
+            ports = [4318]
+          }
+        }
+      })
+    ]
+  )
+  # The migration jobs need the database, the services need Kafka and, when it is up, the observability container's
+  # collector, and every pod needs its image.
+  depends_on = [module.postgresql, module.kafka, kubernetes_secret_v1.examples, module.images, module.observability]
 }

@@ -32,3 +32,13 @@ output "release" {
 output "images_tag" {
   value = module.images.tag
 }
+
+output "grafana" {
+  description = "The port-forward to Grafana on http://127.0.0.1:8703, as on compose, while the observability container is up; null when off."
+  value = one([
+    for observability in module.observability : join(" ", [
+      "kubectl --kubeconfig ${module.cluster.kubeconfig} --context ${module.cluster.context}",
+      "--namespace ${observability.namespace} port-forward --address 127.0.0.1 service/${observability.service} 8703:3000",
+    ])
+  ])
+}

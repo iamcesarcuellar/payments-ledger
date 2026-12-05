@@ -19,11 +19,14 @@
 #               cookies Secure under the __Host- prefix, no plain HTTP, the panel's forwarding of the simulator's API and
 #               of the API's paths, and the client's address as the API recorded it (the proxy it trusts), a forged
 #               X-Forwarded-For not travelling;
+#   telemetry   with the observability inside the cluster (CLUSTER_OBSERVABILITY=on, as the CI runs it, ADR 217): one
+#               trace of a movement goes from its request through the outbox and Kafka to its consumer, and every
+#               objective's series is computed from what the services sent; off, it says so;
 #   secrets     no manifest (the objects of the namespace and the release Helm keeps), ConfigMap or container's
 #               environment carries the value of a secret;
-#   policies    a pod that is none of the product's reaches the entrance, but neither PostgreSQL, Kafka nor the API; one
-#               with the worker's labels reaches PostgreSQL, Kafka and the simulator, but neither the API nor a private
-#               address on the webhooks' ports;
+#   policies    a pod that is none of the product's reaches the entrance, but neither PostgreSQL, Kafka, the API nor the
+#               observability's collector; one with the worker's labels reaches PostgreSQL, Kafka, the simulator and the
+#               collector, but neither the API nor a private address on the webhooks' ports;
 #   guard       the same chart and images, with the example secrets under a Secret of another name and an environment
 #               that is not local, never get ready, and say why (ADR 160);
 #   budgets     the disruption budgets hold: of the API's two pods, one is evicted, as a node's drain evicts it, and the
@@ -438,6 +441,92 @@ https() {
   echo "over HTTPS: strict transport on the panel and the API; both cookies Secure under __Host-, the session's HttpOnly; plain HTTP refused ($plain); the panel forwarding the simulator's API and the API's paths; the sign-in recorded from $seen, this machine, not from the forged 203.0.113.7"
 }
 
+# The observability inside the cluster (ADR 217), read through ports of this machine that kubectl forwards to its
+# Service: Tempo's API, then Prometheus's. A trace is looked for among the last movements a consumer applied (the demo's
+# and the guide's), until one is complete: the request to the API, the relay's publication and the worker's consumption.
+# Then the series of every objective. Each is asked for every five seconds, within a limit, and the failure names what
+# did not arrive.
+observability=observability
+telemetry() {
+  if [ "${TF_VAR_observability:-false}" != true ]; then
+    echo "the observability is off in this rehearsal (CLUSTER_OBSERVABILITY=on brings it up): nothing to check"
+    return 0
+  fi
+  mkdir -p "$reports/telemetry"
+  "$KUBECTL" --kubeconfig "$KUBECONFIG" --context "$context" --namespace "$observability" \
+    port-forward service/observability :3200 :9090 > "$reports/telemetry/forward.txt" 2>&1 &
+  forward=$!
+  tempo=""
+  prometheus=""
+  deadline=$(($(date +%s) + 20))
+  while { [ -z "$tempo" ] || [ -z "$prometheus" ]; } && [ "$(date +%s)" -lt "$deadline" ]; do
+    tempo=$(sed -n 's/^Forwarding from 127\.0\.0\.1:\([0-9]*\) -> 3200$/\1/p' "$reports/telemetry/forward.txt")
+    prometheus=$(sed -n 's/^Forwarding from 127\.0\.0\.1:\([0-9]*\) -> 9090$/\1/p' "$reports/telemetry/forward.txt")
+    [ -n "$tempo" ] && [ -n "$prometheus" ] || sleep 1
+  done
+  result=0
+  if [ -z "$tempo" ] || [ -z "$prometheus" ]; then
+    echo "kubectl did not forward the observability's Tempo and Prometheus in 20 s: $(cat "$reports/telemetry/forward.txt")"
+    result=1
+  fi
+  found=""
+  if [ "$result" -eq 0 ]; then
+    deadline=$(($(date +%s) + 120))
+    while [ -z "$found" ] && [ "$(date +%s)" -lt "$deadline" ]; do
+      for traceparent in $(psql_cluster -c "SELECT o.traceparent FROM common.outbox o
+          JOIN common.inbox i ON i.event_id = o.event_id AND i.consumer = 'movements-projection'
+          WHERE o.topic = 'ledger.movements.v1' AND o.traceparent IS NOT NULL ORDER BY i.processed_at DESC LIMIT 20"); do
+        trace=$(echo "$traceparent" | cut -d- -f2)
+        curl --silent --max-time 10 --output "$reports/telemetry/trace.json" "http://127.0.0.1:$tempo/api/v2/traces/$trace" \
+          || continue
+        if grep -q 'SPAN_KIND_SERVER' "$reports/telemetry/trace.json" \
+            && grep -q 'SPAN_KIND_PRODUCER' "$reports/telemetry/trace.json" \
+            && grep -q 'SPAN_KIND_CONSUMER' "$reports/telemetry/trace.json" \
+            && grep -q '"name":"publish ledger.movements.v1"' "$reports/telemetry/trace.json" \
+            && grep -q '"name":"process ledger.movements.v1"' "$reports/telemetry/trace.json" \
+            && grep -q '"stringValue":"ledger-api"' "$reports/telemetry/trace.json" \
+            && grep -q '"stringValue":"ledger-worker"' "$reports/telemetry/trace.json"; then
+          found=$trace
+          break
+        fi
+      done
+      [ -n "$found" ] || sleep 5
+    done
+    if [ -z "$found" ]; then
+      echo "No trace of the last movements the projection applied reached Tempo whole in 120 s: a request of the API, the relay's \"publish ledger.movements.v1\" and the worker's \"process ledger.movements.v1\"."
+      result=1
+    fi
+  fi
+  objectives=""
+  if [ "$result" -eq 0 ]; then
+    # Every objective's indicator is recorded, and the measures they are computed from all arrived: the requests that
+    # move money with their buckets, the delay of delivery, and the system's health.
+    deadline=$(($(date +%s) + 120))
+    missing=objectives
+    while [ -n "$missing" ] && [ "$(date +%s)" -lt "$deadline" ]; do
+      missing=""
+      for query in 'count(count by (slo) (slo:events:rate1m)) == 5' \
+          'count(http_server_request_duration_seconds_bucket{http_request_method="POST",le="0.5"}) > 0' \
+          'count(ledger_events_delivery_delay_seconds_bucket{le="30"}) > 0' \
+          'count(ledger_health_state{part="job"}) > 0'; do
+        answer=$(curl --silent --max-time 10 --get "http://127.0.0.1:$prometheus/api/v1/query" --data-urlencode "query=$query" || true)
+        echo "$answer" | grep -q '"result":\[{' || missing="$missing [$query]"
+      done
+      [ -z "$missing" ] || sleep 5
+    done
+    if [ -n "$missing" ]; then
+      echo "Prometheus in the cluster did not answer, in 120 s:$missing"
+      result=1
+    fi
+    objectives=$(curl --silent --max-time 10 --get "http://127.0.0.1:$prometheus/api/v1/query" \
+      --data-urlencode 'query=count by (slo) (slo:events:rate1m)' | grep -o '"slo":"[a-z-]*"' | cut -d'"' -f4 | tr '\n' ' ')
+  fi
+  kill "$forward" 2>/dev/null || true
+  wait "$forward" 2>/dev/null || true
+  [ "$result" -eq 0 ] || return 1
+  echo "inside the cluster: the trace $found went from a request to the API through the outbox and Kafka to the worker; the objectives recorded from what the services sent: $objectives"
+}
+
 secrets() {
   values=$(mktemp)
   manifests=$(mktemp)
@@ -580,24 +669,31 @@ EOF
 }
 
 policies() {
+  # With the observability inside the cluster, its collector too: only the product's services may send it telemetry.
+  collector=""
+  if [ "${TF_VAR_observability:-false}" = true ]; then
+    collector=observability.$observability.svc.cluster.local:4318
+  fi
+  # shellcheck disable=SC2086
   reach rehearsal-intruder "    app.kubernetes.io/name: rehearsal-intruder" \
-    entrance:8443 postgres:5432 kafka:9092 payments-ledger-api:8080
+    entrance:8443 postgres:5432 kafka:9092 payments-ledger-api:8080 $collector
   # A pod with the worker's labels, as its network policy selects it: its egress and the database's and Kafka's ingress.
+  # shellcheck disable=SC2086
   reach rehearsal-worker-alike "$(worker_labels)" postgres:5432 kafka:9092 payments-ledger-simulator:8080 \
-    payments-ledger-api:8080 kubernetes.default.svc.cluster.local:443
+    payments-ledger-api:8080 kubernetes.default.svc.cluster.local:443 $collector
   intruder=$(awk '{ printf "%s %s ", $1, $2 }' "$reports/rehearsal-intruder.txt")
   alike=$(awk '{ printf "%s %s ", $1, $2 }' "$reports/rehearsal-worker-alike.txt")
   result=0
-  if [ "$intruder" != "entrance:8443 open postgres:5432 closed kafka:9092 closed payments-ledger-api:8080 closed " ]; then
+  if [ "$intruder" != "entrance:8443 open postgres:5432 closed kafka:9092 closed payments-ledger-api:8080 closed ${collector:+$collector closed }" ]; then
     echo "A pod that is none of the product's reached what the network policies close, or did not reach the entrance."
     result=1
   fi
-  if [ "$alike" != "postgres:5432 open kafka:9092 open payments-ledger-simulator:8080 open payments-ledger-api:8080 closed kubernetes.default.svc.cluster.local:443 closed " ]; then
+  if [ "$alike" != "postgres:5432 open kafka:9092 open payments-ledger-simulator:8080 open payments-ledger-api:8080 closed kubernetes.default.svc.cluster.local:443 closed ${collector:+$collector open }" ]; then
     echo "A pod with the worker's labels did not reach what its policy opens, or reached what it closes."
     result=1
   fi
   [ "$result" -eq 0 ] || return 1
-  echo "the network policies are enforced: a pod that is none of the product's reached the entrance, but neither PostgreSQL, Kafka nor the API; one with the worker's labels reached PostgreSQL, Kafka and the simulator, but neither the API nor a private address on the webhooks' ports (the cluster's API server)"
+  echo "the network policies are enforced: a pod that is none of the product's reached the entrance, but neither PostgreSQL, Kafka, the API${collector:+ nor the observability's collector}; one with the worker's labels reached PostgreSQL, Kafka${collector:+, the collector} and the simulator, but neither the API nor a private address on the webhooks' ports (the cluster's API server)"
 }
 
 guard() {
@@ -762,10 +858,22 @@ down() {
   echo "nothing of the cluster is left: no container, network, volume or context; nothing written into ~/.kube, ~/.terraform.d, ~/.config or ~/.cache; Docker's networks and volumes as they were"
 }
 
+# When a check failed, the node's own runtime and kubelet, which load the images and start the pods: a failure before
+# any pod ran leaves no workload's log to read.
+node_journals() {
+  mkdir -p "$reports/node"
+  for unit in containerd kubelet; do
+    docker exec "$node" journalctl --unit "$unit" --no-pager --output short-iso > "$reports/node/$unit.log" 2>&1 || true
+  done
+}
+
 finish() {
   trap - EXIT INT TERM
   if [ -z "$collected" ] && cluster_exists; then
     collect_logs
+  fi
+  if [ -n "$failed" ] && cluster_exists; then
+    node_journals
   fi
   check down down
   rm -rf "$noted"
@@ -806,7 +914,7 @@ check images images
 [ -z "$failed" ] || exit 1
 check up up
 [ -z "$failed" ] || exit 1
-for name in order workloads roles replicas demo invariants guide https secrets policies guard budgets kills; do
+for name in order workloads roles replicas demo invariants guide https telemetry secrets policies guard budgets kills; do
   check "$name" "$name"
 done
 check logs logs

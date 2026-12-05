@@ -3,26 +3,36 @@
 # (deploy/terraform, ADR 197), and the check that nothing of it is left.
 #   cluster.sh create   creates the Docker network of its own, then the kind cluster on it (deploy/cluster/kind.yaml):
 #                       nothing if they exist already. The node does not start or restart by itself, and has a memory
-#                       limit; its anonymous volumes are noted, so that their removal can be checked.
+#                       limit; its anonymous volumes are noted, so that their removal can be checked. With CLUSTER_CPUS=<n>
+#                       the node gets n processors of this machine's time, and its kubelet offers the pods n, the rest
+#                       reserved, as on the CI's runner of four (ADR 219).
 #   cluster.sh delete   deletes the cluster with its volumes, then its network and its kubeconfig: nothing if they are
 #                       gone already.
 #   cluster.sh gone     fails if a container, a network, a volume or a kubeconfig's context of the cluster is left.
 #   cluster.sh tag      prints the tag the product's images take in the cluster: made of their identifiers, so that a
 #                       rebuilt image is a new tag and its pods are replaced.
-#   cluster.sh load <tag>
+#   cluster.sh load <tag> [observability]
 #                       loads into the node, from this machine's Docker (kind load docker-image), the four images of the
 #                       product, the ones make up and make test-stack build, under that tag, and the images of the
-#                       environment's dependencies (PostgreSQL, Kafka, the entrance's web server) under the references
-#                       compose.yaml pins; then checks that the node holds each one with the identifier it has here. An
-#                       image this machine does not have, or that is not the one compose.yaml pins, is named at once; one
-#                       the node has already is not copied again.
+#                       environment's dependencies (PostgreSQL, Kafka, the entrance's web server, and with observability
+#                       the observability container's and its Alertmanager's, the very ones compose runs, ADR 217) under
+#                       the references compose.yaml pins; then checks that the node holds each one with the identifier it
+#                       has here. An image this machine does not have, or that is not the one compose.yaml pins, is named
+#                       at once; one the node has already is not copied again.
 # One stack at a time: create refuses while a container of the compose project runs.
 set -eu
 cd "$(dirname "$0")/../.."
 . deploy/cluster/env.sh
 
-# The node's memory limit: the most the workloads' limits add up to, with the control plane, and a margin.
-node_memory=10g
+# The node's memory limit: the most the workloads' limits add up to, the observability's included (ADR 217), with the
+# control plane, and a margin.
+node_memory=12g
+# The node's processors, when CLUSTER_CPUS names them; all of this machine's otherwise.
+node_cpus=${CLUSTER_CPUS:-}
+case "$node_cpus" in
+  "" | [1-9] | [1-9][0-9]) ;;
+  *) echo "CLUSTER_CPUS is a number of processors, not $node_cpus." >&2; exit 1 ;;
+esac
 volumes=$CLUSTER_DIR/node-volumes.txt
 
 create() {
@@ -39,16 +49,28 @@ create() {
     echo "  cluster $cluster: already up"
   else
     started=$(date +%s)
-    KIND_EXPERIMENTAL_DOCKER_NETWORK=$network "$KIND" create cluster --config deploy/cluster/kind.yaml \
+    config=deploy/cluster/kind.yaml
+    if [ -n "$node_cpus" ]; then
+      # The kubelet offers the pods what is left of this machine's processors after its reservation: the CI's runner,
+      # with as many as the node is given, schedules the same requests (ADR 219).
+      reserved=$(( $(docker info --format '{{.NCPU}}') - node_cpus ))
+      [ "$reserved" -ge 0 ] || { echo "This machine has fewer processors than CLUSTER_CPUS=$node_cpus." >&2; exit 1; }
+      config=$CLUSTER_DIR/kind.yaml
+      awk -v reserved="$reserved" '{ print }
+        /^ *podPidsLimit:/ { indent = substr($0, 1, match($0, /[^ ]/) - 1)
+          print indent "systemReserved:"; print indent "  cpu: \"" reserved "\"" }' deploy/cluster/kind.yaml > "$config"
+    fi
+    KIND_EXPERIMENTAL_DOCKER_NETWORK=$network "$KIND" create cluster --config "$config" \
       --kubeconfig "$KUBECONFIG" --wait 180s
     echo "  cluster $cluster created in $(( $(date +%s) - started )) s"
   fi
   # kind starts its nodes again after a failure; no container of this project starts or restarts by itself (ADR 177).
-  docker update --restart=no --memory="$node_memory" --memory-swap="$node_memory" "$node" >/dev/null
+  docker update --restart=no --memory="$node_memory" --memory-swap="$node_memory" ${node_cpus:+--cpus="$node_cpus"} \
+    "$node" >/dev/null
   docker inspect --format '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name}}{{end}}{{end}}' "$node" \
     | sed '/^$/d' >> "$volumes"
   sort -u -o "$volumes" "$volumes"
-  echo "  node $node: restart no, memory $node_memory, $(wc -l < "$volumes" | tr -d ' ') anonymous volume(s) noted"
+  echo "  node $node: restart no, memory $node_memory${node_cpus:+, $node_cpus processors}, $(wc -l < "$volumes" | tr -d ' ') anonymous volume(s) noted"
 }
 
 delete() {
@@ -96,7 +118,11 @@ pinned() {
     inside && $1 == name ":" { print $3 }' compose.yaml
 }
 dependency_images() {
-  for name in postgres kafka web-server; do
+  names="postgres kafka web-server"
+  if [ "${1:-}" = observability ]; then
+    names="$names observability alertmanager"
+  fi
+  for name in $names; do
     reference=$(pinned "$name")
     [ -n "$reference" ] || { echo "compose.yaml pins no image named $name in x-base-images" >&2; exit 1; }
     echo "$reference"
@@ -119,22 +145,37 @@ tag() {
 }
 
 # Checks that the node holds an image under a reference, with the identifier it has in this machine's Docker.
+# Asked until the node's runtime answers with the image, within a minute: its view of the images follows the events of
+# the import, and right after a large one containerd may take longer to answer than crictl's own two seconds.
 on_node() {
   expected=$(docker image inspect --format '{{.Id}}' "$1")
-  held=$(docker exec "$node" crictl inspecti --output go-template --template '{{.status.id}}' "$2" 2>/dev/null) \
-    || { echo "The node does not hold the image $2 after loading it." >&2; exit 1; }
+  deadline=$(($(date +%s) + 60))
+  until held=$(docker exec "$node" crictl --timeout 20s inspecti --output go-template --template '{{.status.id}}' "$2" \
+      2>"$CLUSTER_DIR/crictl-answer.txt"); do
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      echo "The node does not hold the image $2 a minute after loading it: $(cat "$CLUSTER_DIR/crictl-answer.txt")" >&2
+      exit 1
+    fi
+    sleep 2
+  done
+  rm -f "$CLUSTER_DIR/crictl-answer.txt"
   [ "$held" = "$expected" ] \
     || { echo "The node holds another image under $2 ($held) than this machine's Docker ($expected)." >&2; exit 1; }
 }
 
 load() {
-  tag=${1:?usage: cluster.sh load <tag>}
+  tag=${1:?usage: cluster.sh load <tag> [observability]}
+  with=${2:-}
+  case "$with" in
+    "" | observability) ;;
+    *) echo "usage: cluster.sh load <tag> [observability]" >&2; exit 1 ;;
+  esac
   current=$(tag) || exit 1
   [ "$tag" = "$current" ] || { echo "The product's images changed since their tag $tag was drawn: draw it again." >&2; exit 1; }
   # Each dependency under the reference compose.yaml pins; one pinned by its digest too is loaded under its tag, once
   # this machine's image is checked to be that digest (docker save keeps no name for a digest).
   dependencies=""
-  for reference in $(dependency_images); do
+  for reference in $(dependency_images "$with"); do
     name=${reference%@*}
     if ! docker image inspect "$name" >/dev/null 2>&1; then
       # Not here under its tag: pulled, as compose pulls what it lacks, which downloads nothing this machine already

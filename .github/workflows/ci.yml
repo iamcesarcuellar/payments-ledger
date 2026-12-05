@@ -390,6 +390,10 @@ jobs:
           IMAGES_CACHE: ${{ runner.temp }}/images
       - name: make test-cluster
         run: make test-cluster
+        env:
+          # With the observability inside the cluster, on a node of the runner's four processors (ADR 217, 219).
+          CLUSTER_OBSERVABILITY: "on"
+          CLUSTER_CPUS: "4"
       - name: Keep the workloads' logs and the reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -123,9 +123,21 @@ tests:
   - it: refuses telemetry on without its collector
     set:
       telemetry.enabled: true
+      networkPolicy.telemetry.to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: collector
     asserts:
       - failedTemplate:
           errorPattern: "at '/telemetry/otlpEndpoint': minLength: got 0, want 1"
+
+  - it: refuses telemetry on without its collector's pods, which would let it leave towards any address
+    set:
+      telemetry.enabled: true
+      telemetry.otlpEndpoint: http://collector.observability.svc:4318
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/networkPolicy/telemetry/to': minItems: got 0, want 1"
 
   - it: refuses a consumer that runs in no worker
     set:

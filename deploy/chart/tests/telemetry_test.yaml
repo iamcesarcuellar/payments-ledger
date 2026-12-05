@@ -1,0 +1,161 @@
+suite: telemetry leaves the services only towards its collector
+templates:
+  - templates/api.yaml
+  - templates/worker.yaml
+  - templates/simulator.yaml
+  - templates/migrations.yaml
+  - templates/networkpolicies.yaml
+values:
+  - values/everything.yaml
+# The collector as the local environment names it: its pods, in a namespace of their own.
+set:
+  networkPolicy.telemetry.to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: observability
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: observability
+release:
+  name: payments-ledger
+  namespace: payments-ledger
+capabilities:
+  majorVersion: 1
+  minorVersion: 37
+tests:
+  - it: turns the export on in the API, the worker and the simulator, towards the collector named
+    documentSelector:
+      path: kind
+      value: Deployment
+      matchMany: true
+      skipEmptyTemplates: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TELEMETRY_EXPORT_ENABLED
+            value: "true"
+        template: templates/api.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TELEMETRY_OTLP_ENDPOINT
+            value: http://collector.observability.svc:4318
+        template: templates/api.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TELEMETRY_EXPORT_ENABLED
+            value: "true"
+        template: templates/worker.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TELEMETRY_OTLP_ENDPOINT
+            value: http://collector.observability.svc:4318
+        template: templates/worker.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TELEMETRY_EXPORT_ENABLED
+            value: "true"
+        template: templates/simulator.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TELEMETRY_OTLP_ENDPOINT
+            value: http://collector.observability.svc:4318
+        template: templates/simulator.yaml
+
+  - it: opens the collector's port from the API, the worker and the simulator towards the collector's pods alone
+    template: templates/networkpolicies.yaml
+    asserts:
+      - contains:
+          path: spec.egress
+          content:
+            ports:
+              - port: 4318
+                protocol: TCP
+            to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: observability
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: observability
+        documentSelector:
+          path: metadata.name
+          value: payments-ledger-api
+      - contains:
+          path: spec.egress
+          content:
+            ports:
+              - port: 4318
+                protocol: TCP
+            to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: observability
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: observability
+        documentSelector:
+          path: metadata.name
+          value: payments-ledger-worker
+      - contains:
+          path: spec.egress
+          content:
+            ports:
+              - port: 4318
+                protocol: TCP
+            to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: observability
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: observability
+        documentSelector:
+          path: metadata.name
+          value: payments-ledger-simulator
+
+  - it: opens no way to the collector from the panel's web server or the migration jobs, which send no telemetry
+    asserts:
+      - notContains:
+          path: spec.egress
+          content:
+            ports:
+              - port: 4318
+                protocol: TCP
+          any: true
+        template: templates/networkpolicies.yaml
+        documentSelector:
+          path: metadata.name
+          value: payments-ledger-web
+      - notContains:
+          path: spec.egress
+          content:
+            ports:
+              - port: 4318
+                protocol: TCP
+          any: true
+        template: templates/migrations.yaml
+        documentSelector:
+          path: kind
+          value: NetworkPolicy
+
+  # With telemetry off, network_test.yaml finds the webhooks' rule at index 4; the collector's comes before it.
+  - it: keeps the worker's way to public addresses for its webhooks, after the collector's rule
+    template: templates/networkpolicies.yaml
+    documentSelector:
+      path: metadata.name
+      value: payments-ledger-worker
+    asserts:
+      - equal:
+          path: spec.egress[4].ports
+          value:
+            - port: 4318
+              protocol: TCP
+      - contains:
+          path: spec.egress[5].to[0].ipBlock.except
+          content: 10.0.0.0/8

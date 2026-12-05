@@ -49,12 +49,19 @@ TF_CLI_CONFIG_FILE=$PWD/deploy/terraform/terraform.rc
 TF_IN_AUTOMATION=true
 TF_INPUT=false
 CHECKPOINT_DISABLE=1
-# The local environment's variables (deploy/terraform/environments/local/variables.tf).
+# The local environment's variables (deploy/terraform/environments/local/variables.tf). CLUSTER_OBSERVABILITY=on brings
+# the observability container and its Alertmanager up inside the cluster, and the product's telemetry towards them
+# (ADR 217); off by default.
 TF_VAR_repository=$PWD
 TF_VAR_cluster_dir=$CLUSTER_DIR
+case "${CLUSTER_OBSERVABILITY:-off}" in
+  on) TF_VAR_observability=true ;;
+  off) TF_VAR_observability=false ;;
+  *) echo "CLUSTER_OBSERVABILITY is on or off, not $CLUSTER_OBSERVABILITY." >&2; exit 1 ;;
+esac
 export MACHINE_HOME DOCKER_CONFIG HOME KUBECONFIG KUBECACHEDIR TMPDIR XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME \
   HELM_CONFIG_HOME HELM_CACHE_HOME HELM_DATA_HOME TF_DATA_DIR TF_PLUGIN_CACHE_DIR TF_CLI_CONFIG_FILE TF_IN_AUTOMATION \
-  TF_INPUT CHECKPOINT_DISABLE TF_VAR_repository TF_VAR_cluster_dir LOCALBIN CLUSTER_DIR
+  TF_INPUT CHECKPOINT_DISABLE TF_VAR_repository TF_VAR_cluster_dir TF_VAR_observability LOCALBIN CLUSTER_DIR
 mkdir -p "$HOME" "$KUBECACHEDIR" "$TMPDIR" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$HELM_CONFIG_HOME" \
   "$HELM_CACHE_HOME" "$HELM_DATA_HOME" "$TF_DATA_DIR" "$TF_PLUGIN_CACHE_DIR"
 

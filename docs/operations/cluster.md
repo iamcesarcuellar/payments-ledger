@@ -10,7 +10,8 @@ It is a local environment: one machine, synthetic data, nothing of a cloud.
 ## What it needs
 
 - Docker and `make`, as the development stack does, with `curl`, `sha256sum` and `unzip`, which download the tools.
-- Docker able to give the cluster's node its memory limit, 10 GB, and about 5 GB of disk (below).
+- Docker able to give the cluster's node its memory limit, 12 GB, and about 5 GB of disk, 10 GB with the observability
+  inside (below).
 - The development stack down (`make down`): one stack at a time. `make cluster-up` refuses while it runs, and the
   development stack should not be started while the cluster is up.
 - The product's images, as `make up` builds them: `make up` then `make down` (the images stay), or
@@ -51,14 +52,48 @@ It is a local environment: one machine, synthetic data, nothing of a cloud.
 `make test-cluster` does all of it from nothing to nothing, with its checks, as the CI does at every change
 ([testing](../testing.md)).
 
+## Observability in the cluster
+
+Off by default: the services export no telemetry and no alert is evaluated. `make cluster-up CLUSTER_OBSERVABILITY=on`,
+which sets the environment's `observability` variable (`TF_VAR_observability`), brings up the observability container
+and its Alertmanager inside the cluster, in a namespace of their own, `observability`, and turns the services'
+telemetry on towards its collector (ADR 217). A later `make cluster-up` without it takes both away and turns the
+telemetry off again.
+
+- **The same as compose's.** The images `compose.yaml` pins for the observability container and for Alertmanager are
+  loaded into the node from this machine's Docker, as every other image, and one this machine lacks is pulled first
+  ([ADR 200](../adr/0200-the-clusters-images-are-loaded-never-pulled.md)). The container gets compose's environment
+  and the files of `deploy/observability` at the paths compose mounts them: the collector's, Prometheus's, Tempo's and
+  Loki's settings, the rules and the operating windows, Grafana's data sources and the dashboards. Alertmanager runs
+  with compose's command and settings, and sends its notifications to the collector, as on compose.
+- **Its data** stay in the pod, in a folder of 2 GiB at most, within each program's own retention, and go with the pod.
+  The container takes 2 GiB of memory, as on compose, and Alertmanager 64 MiB.
+- **Its own Pod Security.** Its all-in-one image starts its programs as root and writes inside its own folders
+  ([ADR 177](../adr/0177-containers-run-without-privileges-on-read-only-file-systems.md)): its namespace enforces the
+  `baseline` level and warns of the `restricted` one. The container runs without capabilities and unable to gain
+  privileges; Alertmanager keeps to `restricted`, and so does the product's namespace.
+- **Terraform waits for both** by their probes before it installs or upgrades the chart.
+- **Grafana** is reached through a port-forward, from the repository's folder:
+  `bin/kubectl-v1.37.0 --kubeconfig target/cluster/kubeconfig --context kind-payments-ledger --namespace observability port-forward --address 127.0.0.1 service/observability 8703:3000`,
+  then <http://127.0.0.1:8703>, the same address as on compose, with the dashboards in the folder Payments ledger.
+  `make cluster-up` prints it at its end, and the environment's output `grafana` holds it while the container is up. Prometheus (9090), Tempo
+  (3200) and Loki (3100) are on the same Service, for a port-forward of their own.
+- **Who reaches whom**, by network policies ([ADR 202](../adr/0202-the-network-policies-are-enforced-and-proven.md)):
+  the collector's OTLP port, 4318, admits only the API, the worker and the simulator of the product's namespace, and its
+  receiver of notifications, 8088, only Alertmanager; Alertmanager admits only the observability container, on 9093.
+  Each reaches the cluster's DNS and the other, and nothing outside the cluster. The services send their telemetry to
+  the collector's pod alone: with telemetry on, the chart requires its collector named as the peer of their policies
+  (`networkPolicy.telemetry`, [chart](chart.md)). A port-forward crosses no network policy.
+
 ## Its footprint
 
-Measured once on the development laptop, with the product up and the demo data loaded:
+Measured on the development laptop, with the product up and the demo data loaded; with the observability, during the
+deployment rehearsal (`CLUSTER_OBSERVABILITY=on CLUSTER_CPUS=4 make test-cluster`), as Docker counts it:
 
 | What | How much | Until |
 | --- | --- | --- |
-| The node's memory | 3.8 GiB, of its limit of 10 GiB | `make cluster-down` |
-| The node's volume: the images loaded into it (3.3 GB), PostgreSQL's and Kafka's data | 3.4 GB | `make cluster-down` |
+| The node's memory | 3.8 GiB without the observability, measured once when its limit was 10 GiB; with it, up to 5.5 to 6.0 GiB of its limit of 12 GiB in three rehearsals | `make cluster-down` |
+| The node's volume: the images loaded into it (3.3 GB), PostgreSQL's and Kafka's data | 3.4 GB; 9.0 GB with the observability's image loaded too | `make cluster-down` |
 | The node's image, `kindest/node:v1.37.0` | 941 MB | removed by hand, as any image |
 | The tools and Terraform's providers, in `bin/` | 354 MB | removed by hand |
 | Terraform's state and working data, the kubeconfig, the tools' caches and the authority's certificate, in `target/cluster` | 12 MB | `make cluster-down` removes the state, the kubeconfig and the certificate; the rest is removed by hand |
@@ -75,7 +110,7 @@ Measured once on the development laptop, with the product up and the demo data l
     `make cluster-up` again.
 - **Port 8704 is taken**: kind cannot publish the entrance and the cluster is not created; free the port, then run
   `make cluster-down` and `make cluster-up`.
-- **Not enough memory**: the node's limit is 10 GB; on WSL, Docker's memory is the one WSL gives its machine.
+- **Not enough memory**: the node's limit is 12 GB; on WSL, Docker's memory is the one WSL gives its machine.
 - **An interrupted `make cluster-up`**, or anything a failed run left: `make cluster-down` removes it, also a cluster
   Terraform did not record, and checks that nothing is left. A state that names a cluster that is gone starts again
   empty at the next `make cluster-up`.
@@ -90,7 +125,7 @@ environment installs with `environment=local` and the images' tag.
 | Panel | <http://127.0.0.1:8701> | <https://payments-ledger.localhost:8704> |
 | API | <http://127.0.0.1:8700/api/v1> | <https://payments-ledger.localhost:8704/api/v1> |
 | Simulator | <http://127.0.0.1:8702/api/v1/transfers> | through the panel, under `/simulator/api/` |
-| Telemetry | `make obs-up` (Grafana on port 8703) | off (`telemetry.enabled`) |
+| Telemetry | `make obs-up` (Grafana on port 8703) | off; `make cluster-up CLUSTER_OBSERVABILITY=on` brings up the same observability container inside the cluster (Grafana on port 8703, by a port-forward) |
 | The environment | `LEDGER_ENVIRONMENT: local` | `environment=local`, set by the environment's Terraform |
 | The secrets | the defaults of `compose.yaml`, each ending in `-local-only` | the same values, in the Secret `payments-ledger-local-only` ([ADR 198](../adr/0198-the-local-state-and-the-example-secrets.md)) |
 | PostgreSQL | `postgres:5432`, one container, 60 connections | `postgres:5432`, one pod, 150 connections ([ADR 199](../adr/0199-one-postgresql-and-one-kafka-of-the-environments-own.md)) |

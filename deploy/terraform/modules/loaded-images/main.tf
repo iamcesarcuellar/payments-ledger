@@ -1,6 +1,7 @@
 # The images the local cluster runs, loaded into its node from this machine's Docker (ADR 200): the product's four, the
 # ones make up and make test-stack build, under a tag made of their identifiers, and the environment's PostgreSQL,
-# Kafka and web server under the references compose.yaml pins. Nothing is pulled from a registry: every workload of the
+# Kafka and web server, with the observability container's and Alertmanager's when the environment brings them up
+# (ADR 217), under the references compose.yaml pins. Nothing is pulled from a registry: every workload of the
 # environment asks for its image with the pull policy Never, and an image the node lacks is named before anything runs.
 
 variable "repository" {
@@ -23,12 +24,18 @@ variable "tag" {
   }
 }
 
+variable "observability" {
+  description = "Whether the observability container's and its Alertmanager's images are loaded as well."
+  type        = bool
+  default     = false
+}
+
 resource "terraform_data" "images" {
-  triggers_replace = [var.cluster_id, var.tag]
+  triggers_replace = [var.cluster_id, var.tag, var.observability]
   input            = var.tag
 
   provisioner "local-exec" {
-    command     = "sh deploy/cluster/cluster.sh load ${var.tag}"
+    command     = "sh deploy/cluster/cluster.sh load ${var.tag}${var.observability ? " observability" : ""}"
     working_dir = var.repository
   }
 }

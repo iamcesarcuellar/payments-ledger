@@ -14,3 +14,9 @@ variable "images_tag" {
   description = "The tag of the product's images in the node, as sh deploy/cluster/cluster.sh tag draws it."
   type        = string
 }
+
+variable "observability" {
+  description = "Brings up the observability container and its Alertmanager in the cluster, and turns the services' telemetry on towards it."
+  type        = bool
+  default     = false
+}

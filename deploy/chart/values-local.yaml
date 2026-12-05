@@ -1,10 +1,11 @@
 # The values of the local cluster (ADR 192, 197): the ones its environment installs the chart with
-# (deploy/terraform/environments/local), which adds only the images' tag and environment=local. The database and Kafka
-# under the names compose gives them, the environment's own; the simulator deployed; the images loaded into the node,
-# never pulled; the panel and the API behind the environment's HTTPS entrance; and the Secrets that hold the local
-# stack's examples (compose.yaml's), whose names end in -local-only like the examples themselves (ADR 160). The chart
-# draws and installs them only when told the environment is local, and refuses them, saying why, under any other
-# environment. Anywhere else, give values and Secrets of your own.
+# (deploy/terraform/environments/local), which adds only the images' tag and environment=local, and, with the
+# observability inside the cluster, the telemetry towards its collector and that collector as the peer of the telemetry's
+# network policy (ADR 217). The database and Kafka under the names compose gives them, the environment's own; the
+# simulator deployed; the images loaded into the node, never pulled; the panel and the API behind the environment's HTTPS
+# entrance; and the Secrets that hold the local stack's examples (compose.yaml's), whose names end in -local-only like
+# the examples themselves (ADR 160). The chart draws and installs them only when told the environment is local, and
+# refuses them, saying why, under any other environment. Anywhere else, give values and Secrets of your own.
 database:
   url: jdbc:postgresql://postgres:5432/ledger
   adminUser: ledger

@@ -171,10 +171,10 @@ simulator:
   resources:
     requests:
       cpu: 100m
-      memory: 512Mi
+      memory: 768Mi
     limits:
       cpu: "1"
-      memory: 512Mi
+      memory: 768Mi
   environment: {}
 
 # Who may talk to whom (ADR 190): every pod of the release refuses all traffic but what these rules open.
@@ -191,13 +191,15 @@ networkPolicy:
             k8s-app: kube-dns
     ports: [53]
   # Where the database, Kafka, the telemetry collector and a rail deployed elsewhere are, as lists of NetworkPolicy
-  # peers, and their ports. An empty list opens the ports towards any address.
+  # peers, and their ports. An empty list opens the ports towards any address (telemetry's excepted, below).
   database:
     to: []
     ports: [5432]
   kafka:
     to: []
     ports: [9092]
+  # Telemetry leaves only towards its collector: with telemetry.enabled and the policies on, its list must name the
+  # collector's pods, and the schema refuses it empty.
   telemetry:
     to: []
     ports: [4318]
