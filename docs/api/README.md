@@ -138,7 +138,7 @@ nothing; the same key with another request is `422 idempotency-key-reused`. Keys
 for the caller (the member, or the API token), and honoured for 24 hours.
 
 ```sh
-CAFE_ACCOUNT=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/wallets?q=Manila" | grep -o '"account":{"id":"[^"]*"' | head -1 | cut -d'"' -f6)
+CAFE_ACCOUNT=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/wallets?q=Manila" | grep -o '"account":{"id":"[^"]*"' | sed -n 1p | cut -d'"' -f6)
 KEY=guide-hold-$(date +%s)
 for attempt in 1 2; do
   curl -s -D - -o /dev/null -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H "Idempotency-Key: $KEY" \
@@ -231,7 +231,7 @@ adjustment (`reconciliation_resolution:…`). That origin type keeps an earlier 
 entries carry it. The panel draws them as T accounts; every figure is an integer of the API.
 
 ```sh
-PAYOUT=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/payouts?limit=1" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+PAYOUT=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/payouts?limit=1" | grep -o '"id":"[^"]*"' | sed -n 1p | cut -d'"' -f4)
 curl -s -H "Authorization: Bearer $TOKEN" "$API/entries/trail?origin=payout:$PAYOUT" | grep -o '"netEffect":.*'
 ```
 

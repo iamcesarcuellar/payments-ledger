@@ -21,6 +21,13 @@ awk -v dir="$work" '
   inside { print > file }
 ' "$guide"
 
+# A reader that stops before its input ends (head) leaves the command before it writing into a closed pipe, and the pipe
+# as a whole then fails (141) or not, as the processes happen to be scheduled. Every example reads its whole input.
+if grep -n -E '\|[[:space:]]*head([[:space:]]|$)' block-*.sh >&2; then
+  echo "An example of the API guide pipes into head, which fails at random under pipefail: sed -n 1p reads it all." >&2
+  exit 1
+fi
+
 # One script: the blocks in order, each after a marker, with the guide's own address of the local stack left out.
 {
   echo 'set -eu'
