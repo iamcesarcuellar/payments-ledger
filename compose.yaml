@@ -27,7 +27,7 @@ x-base-images:
   gitleaks: &gitleaks-image zricethezav/gitleaks:v8.30.1
   zap: &zap-image zaproxy/zap-bare:2.17.1
   # The browser of the panel's tests, with the version of @playwright/test that web/package.json pins.
-  browser: &browser-image mcr.microsoft.com/playwright:v1.65.1-noble
+  browser: &browser-image mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
 
 # Settings shared by the three Java services.
 x-java-environment: &java-environment
