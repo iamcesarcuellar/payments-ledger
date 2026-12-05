@@ -1,6 +1,6 @@
 # 9. Telemetry with Spring Boot's OpenTelemetry support, exported only when a collector runs
 
-- Status: accepted
+- Status: accepted; amended by [ADR 210](0210-sampling-at-the-collector-and-nothing-spent-with-export-off.md)
 - Date: 2026-11-26
 
 ## Context

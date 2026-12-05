@@ -14,7 +14,7 @@ supersedes the old one.
 | [6](0006-plain-sql-migrations.md) | Database migrations in plain SQL, run by the API at start-up | Accepted |
 | [7](0007-api-errors-problem-types.md) | API errors as RFC 9457 problems with documented types | Accepted |
 | [8](0008-active-organization.md) | One active organization per request, chosen by header | Accepted |
-| [9](0009-telemetry.md) | Telemetry with Spring Boot's OpenTelemetry support | Accepted |
+| [9](0009-telemetry.md) | Telemetry with Spring Boot's OpenTelemetry support | Accepted; amended by 210 |
 | [10](0010-container-images.md) | Container images: pinned slim bases, layered builds | Accepted; amended by 187 and 188 |
 | [11](0011-panel-stack.md) | Panel stack: React, Tailwind CSS with Radix, TanStack Query, i18next | Accepted |
 | [12](0012-demo-data.md) | Synthetic demo data loaded by an idempotent SQL script | Superseded by 17 |
@@ -182,7 +182,7 @@ supersedes the old one.
 | [174](0174-each-participant-brings-its-own-key-to-the-rail.md) | Each participant brings its own key to the rail | Accepted |
 | [175](0175-personal-data-is-not-encrypted-field-by-field.md) | Personal data is not encrypted field by field | Accepted |
 | [176](0176-each-service-connects-with-a-role-of-its-own.md) | Each service connects with a role of its own, and the migrations run apart | Accepted |
-| [177](0177-containers-run-without-privileges-on-read-only-file-systems.md) | The containers run without privileges, on read-only file systems | Accepted; amended by 188 |
+| [177](0177-containers-run-without-privileges-on-read-only-file-systems.md) | The containers run without privileges, on read-only file systems | Accepted; amended by 188 and 216 |
 | [178](0178-the-workers-operations-ask-for-a-token.md) | The worker's operations ask for a token | Accepted |
 | [179](0179-no-log-carries-a-secret-or-a-persons-data.md) | No log carries a secret or a person's data | Accepted |
 | [180](0180-documents-and-accounts-leave-masked.md) | Documents and accounts leave masked | Accepted |
@@ -193,14 +193,14 @@ supersedes the old one.
 | [185](0185-a-second-factor-other-providers-and-password-recovery-wait.md) | A second factor, other providers and password recovery wait | Accepted; amended by 205 |
 | [186](0186-the-systems-health-stays-in-sight-of-every-role.md) | The system's health stays in sight of every role | Accepted |
 | [187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) | Image bases pinned by digest, patched by a new base | Accepted; amends 10 and 150 |
-| [188](0188-what-each-image-carries-and-what-it-leaves-out.md) | What each image carries, and what it leaves out | Accepted; amends 10 and 177 |
+| [188](0188-what-each-image-carries-and-what-it-leaves-out.md) | What each image carries, and what it leaves out | Accepted; amends 10 and 177; amended by 221 |
 | [189](0189-an-inventory-of-components-checked-against-the-licences.md) | An inventory of components, checked against the licences | Accepted |
 | [190](0190-the-charts-shape-and-what-it-leaves-outside.md) | The chart's shape, and what it leaves outside | Accepted |
 | [191](0191-the-migration-is-a-step-of-its-own-in-the-chart.md) | The migration is a step of its own in the chart | Accepted |
 | [192](0192-the-charts-secrets-by-reference-and-its-example-values-local-only.md) | The chart's secrets by reference, and its example values local only | Accepted |
 | [193](0193-the-chart-is-checked-without-a-cluster.md) | The chart is checked without a cluster | Accepted; amended by 195 |
 | [194](0194-the-images-are-signed-and-attested-with-the-first-version.md) | The images are signed and attested with the first version | Accepted |
-| [195](0195-a-local-cluster-on-kind-with-one-node.md) | A local cluster on kind, with one node | Accepted; amends 193 |
+| [195](0195-a-local-cluster-on-kind-with-one-node.md) | A local cluster on kind, with one node | Accepted; amends 193; amended by 217 and 219 |
 | [196](0196-the-clusters-tools-downloaded-pinned-and-checked.md) | The cluster's tools, downloaded pinned and checked | Accepted |
 | [197](0197-the-local-environment-described-in-terraform.md) | The local environment described in Terraform | Accepted |
 | [198](0198-the-local-state-and-the-example-secrets.md) | The local state, and the example secrets | Accepted |
@@ -212,3 +212,18 @@ supersedes the old one.
 | [204](0204-the-java-services-stay-on-javas-long-term-support-release.md) | The Java services stay on Java's long-term-support release | Accepted |
 | [205](0205-a-person-changes-their-own-password.md) | A person changes their own password | Accepted; amends 185 |
 | [206](0206-a-refusal-of-the-database-is-answered-for-the-rule-that-refused-it.md) | A refusal of the database is answered for the rule that refused it | Accepted |
+| [207](0207-the-model-of-the-signals-names-units-labels-and-a-cap-on-series.md) | The model of the signals: names, units, labels and a cap on series | Accepted |
+| [208](0208-no-signal-by-organization.md) | No signal by organization | Accepted |
+| [209](0209-objectives-their-targets-and-their-windows.md) | Objectives, their targets and their windows | Accepted |
+| [210](0210-sampling-at-the-collector-and-nothing-spent-with-export-off.md) | Sampling at the collector, and nothing spent with export off | Accepted; amends 9 |
+| [211](0211-dashboards-as-code.md) | Dashboards as code | Accepted |
+| [212](0212-alerts-by-the-spending-of-the-budget-and-a-few-by-cause.md) | Alerts by the spending of the budget, and a few by cause | Accepted |
+| [213](0213-a-rehearsal-of-the-alerts-against-the-real-stack.md) | A rehearsal of the alerts against the real stack | Accepted |
+| [214](0214-a-local-test-receiver-for-the-notifications.md) | A local test receiver for the notifications | Accepted |
+| [215](0215-telemetry-without-personal-data.md) | Telemetry without personal data | Accepted |
+| [216](0216-the-observability-configured-from-the-repository-and-in-the-stack-under-test.md) | The observability configured from the repository, and in the stack under test | Accepted; amends 177 |
+| [217](0217-the-observability-inside-the-local-cluster.md) | The observability inside the local cluster, on demand | Accepted; amends 195 |
+| [218](0218-the-panel-and-the-dashboards-read-one-computation-of-health.md) | The panel and the dashboards read one computation of health | Accepted |
+| [219](0219-a-node-of-four-processors-for-the-rehearsal.md) | A node of four processors for the rehearsal | Accepted; amends 195 |
+| [220](0220-a-run-that-leaves-a-mailbox-unread-is-a-failed-run.md) | A run that leaves a mailbox unread is a failed run | Accepted |
+| [221](0221-a-services-heap-takes-half-of-its-containers-memory.md) | A service's heap takes half of its container's memory | Accepted; amends 188 |

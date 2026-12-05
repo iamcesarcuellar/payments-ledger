@@ -1,6 +1,6 @@
 # 195. A local cluster on kind, with one node
 
-- Status: accepted; amends [ADR 193](0193-the-chart-is-checked-without-a-cluster.md)
+- Status: accepted; amends [ADR 193](0193-the-chart-is-checked-without-a-cluster.md); amended by [ADR 217](0217-the-observability-inside-the-local-cluster.md) and [ADR 219](0219-a-node-of-four-processors-for-the-rehearsal.md)
 - Date: 2026-12-03
 
 ## Context

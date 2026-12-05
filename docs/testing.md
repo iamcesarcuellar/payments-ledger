@@ -19,8 +19,11 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-security` | the security controls, each with a test that fails if the control is taken away ([security](security/controls.md)) |
 | `make test-soak` | every set at the soak size: more generated cases, threads and rounds, and a longer limit before a test counts as hung |
 | `make guarantees-doc` | writes [guarantees.md](guarantees.md) from the inventory of the test database |
-| `make test-stack` | the full stack under test, with real Kafka: its paths, its chaos, and then it is removed |
-| `make test-cluster` | the deployment rehearsal on a local cluster, from nothing to nothing: the images built, the cluster created, the images loaded, Terraform applied, every check, pieces killed, everything destroyed and nothing left |
+| `make test-stack` | the full stack under test, with real Kafka and its own observability: its paths, a payment's trace, its chaos, the dashboards, the series and the telemetry, and then it is removed |
+| `make test-alert-rules` | the observability's settings and the alerts' rules against made-up series, with no stack |
+| `make test-dashboards` | a stack under test with the demo data, and every dashboard checked against it |
+| `make test-alerts` | the rehearsal of the alerts: on a stack under test under load, each alert's fault provoked, and each alert fired, received and resolved |
+| `make test-cluster` | the deployment rehearsal on a local cluster, from nothing to nothing: the images built, the cluster created, the images loaded, Terraform applied, every check, pieces killed, everything destroyed and nothing left (`CLUSTER_OBSERVABILITY=on` with the observability inside, `CLUSTER_CPUS=4` with the node the CI has) |
 | `make test-contracts` | the OpenAPI document and the events' schemas against main's |
 | `make openapi` | writes [api/openapi.json](api/openapi.json) from what the API serves |
 | `make test-iso20022` | the rail's messages and the bank's files against the official ISO 20022 schemas, which a person downloads |
@@ -35,8 +38,8 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make audit` | known vulnerabilities of the dependencies and of the images, binding licences, packages an image carries without their line in NOTICE, and secrets in the history and the files |
 | `make sbom` | writes the inventory of components of each image and of the repository (CycloneDX) into `target/sbom` |
 
-`make test-stack`, `make test-cluster`, `make test-web`, `make test-scan` and `make openapi` need the development stack
-down (`make down`): one stack at a time.
+`make test-stack`, `make test-dashboards`, `make test-alerts`, `make test-cluster`, `make test-web`, `make test-scan` and
+`make openapi` need the development stack down (`make down`, or `docker compose stop`): one stack at a time.
 
 `SEED=<number>` repeats a run's random choices; `TEST_ONLY=<class>` runs one test class. Every run ends with its
 summary, written by the tests themselves: the size and the seed; how many tests ran and how they ended, by set; how many
@@ -92,10 +95,12 @@ larger one and more room for its data.
 
 `make test-stack` (ADR 143) runs the development stack's images again as other containers, behind the compose profile
 `stack`: a database in memory, one Kafka node with a volume of its own, the simulator, two API instances that relay the
-same outbox, three workers (one per consumer of events, ADR 144) and the panel's server. They share a network of their
+same outbox, three workers (one per consumer of events, ADR 144), the panel's server, and an observability container
+and an Alertmanager of its own, to which every service exports its telemetry (ADR 216). They share a network of their
 own, where they answer to the development names; nothing is published on the host, every container has a memory limit
 and none restarts. Its phases, in order:
 
+0. The observability's settings and the alerts' rules, with no stack (`make test-alert-rules`, below).
 1. The images are built, and the stack starts on an empty database, which its two migration jobs migrate before the
    services start (ADR 176). Each container of the stack under test runs the very image this run built: the run keeps
    each image's identifier right after the build and compares every container's with it, at the start and again at
@@ -105,7 +110,12 @@ and none restarts. Its phases, in order:
 4. Its tests: whole paths of money through the rail and the bank, reconciled, sealed and verified; returns and refunds;
    the events in their topics, each valid against its schema and in each account's order; a projection rebuilt from
    its topic with the fingerprint it had; an event refused through its retries to its failed topic and reprocessed
-   once; the contracts that need the stack (below); the simulator's own answers and faults.
+   once; the contracts that need the stack (below); the simulator's own answers and faults. Among them, a payment's
+   trace (`TraceTest`, ADR 210): a real payment through the simulated rail, once as the relay sends its event at once
+   and once with its lane held so that a later event goes first, each found in the stack's Tempo with every span
+   required, the request, its statements and the row of the outbox, the relay's message and each consumer, each the
+   child of the one before; an exemplar of the money operations' measurement that leads to a trace; and the consumer's
+   log line, in Loki, with the trace's identifier. Then every dashboard is checked against the stack (below).
 5. The chaos: under load, Kafka, each API instance and the worker of each consumer are killed one at a time, at moments
    drawn from the run's seed, and one relay is frozen past its hold on a lane. Then every write must have been kept
    once, every event must be in its topic and valid, every consumer must have applied each event once, and every
@@ -113,15 +123,57 @@ and none restarts. Its phases, in order:
 6. `make invariants` over every organization, and over one.
 7. The simulator is stopped while the ledger is asked to use it, and started again.
 8. Last, a record the broker refuses stops its lane until the cause is fixed, and the problem types that only the stack
-   can provoke are provoked.
+   can provoke are provoked. Then the series (`SignalsTest`, ADR 207): what the services exported over the whole run
+   keeps to the cap of series per process and in all; every label is in the [catalogue of signals](operations/signals.md)
+   and takes on one metric no more values than the catalogue allows it; every metric exported is in the catalogue; and
+   every metric the catalogue names was exported, unless the catalogue says it appears on its first event, and then the
+   code still names it.
 9. The logs of every service are searched for every value the run used: the stack's secrets, the tokens, passwords,
-   cookies and once-shown secrets its tests noted, and the documents and accounts in its database. A value found fails
-   the run, named by its log and line, never by itself (ADR 179). `make test-web` ends with the same check, after the
-   panel's tests in a browser.
+   cookies and once-shown secrets its tests noted, and the documents and accounts in its database. So is everything the
+   services sent the observability container, kept before any sampling: every span with its attributes, every series
+   with its labels and every log record (ADR 215). A value found fails the run, named by its log and line, never by
+   itself (ADR 179). Every line the Java services wrote must be one JSON object whose trace identifiers, when it carries
+   them, are whole, and every line a consumer wrote while it processed an event must carry them (ADR 9). `make test-web`
+   ends with the same check of the logs, after the panel's tests in a browser.
 
 The summary names the run's seed; `SEED=<number>` repeats the chaos's timings, and `STACK_ONLY=<phase>` runs one phase
 to look into it. The stack is removed at the end, also when a phase fails; every service's log and state, and the
 memory each container used during the chaos, stay in `backend/tests/target/stack`.
+
+## The observability
+
+The objectives, the dashboards and the alerts are code ([observability](operations/observability.md)), and three
+commands test them; `make test-stack` runs the first two among its phases.
+
+- `make test-alert-rules` (ADR 212, 216), with no stack and no network, each by the program of its pinned image: the
+  collector's settings, with the copy the stack under test adds; Prometheus's settings and rules, with the operating
+  windows and with the rehearsal's; the alerts' tests with made-up series
+  (`deploy/observability/rules-tests/alerts-test.yaml`), in which every alert fires when its fault is there, stays quiet
+  when it is not, and stops once it ends; Alertmanager's settings; Loki's; and Tempo's, which has no check of its own
+  and is started with them: it must answer with its bound on open traces, nothing written outside `/data`, and no report
+  of its use.
+- `make test-dashboards` (ADR 211) starts a stack under test, loads the demo data and checks every dashboard against it
+  (`deploy/test/dashboards.mjs`): Grafana serves each one; every panel has a title, a description and a unit; every
+  query parses in Prometheus, names only metrics, labels and values of a label that Prometheus has, and answers with
+  data through Grafana. Right after the load, a series appears at its service's next export and a recording at
+  Prometheus's next evaluation, so the queries are asked again every five seconds until each holds, for three minutes
+  at most. It looks at no picture.
+- `make test-alerts` (ADR 213) is the rehearsal of the alerts, a phase of the stack under test that runs only when named
+  (`deploy/test/alerts.sh`). The stack runs with the rehearsal's windows, the same recordings over minutes instead of
+  hours, and with its services exporting every five seconds and judging their health by shorter thresholds
+  (`deploy/observability/windows/rehearsal.yaml` and `rehearsal.env`); the rules and the alerts are the operating ones.
+  Under a steady load of money operations (`AlertRehearsalLoadTest`), four rounds provoke faults with what the product
+  already has: the simulator stopped, an invariant broken in the test database, a consumer's drill and a seal's event
+  the topic refuses for its size; the three workers stopped, then started again with events waiting; the database
+  frozen under a surge of requests; and the database stuttering. Each alert a round names must fire within seven
+  minutes and its notification reach the local test receiver; once the round removes its faults, each must resolve,
+  and its resolution reach the receiver, before the next round starts with no alert active and every resolution at
+  the receiver (Alertmanager notifies an alert that fires again only once it has sent its resolution). Every alert of
+  `rules/alerts.yaml` must have fired. The table of the rehearsal, with each alert's fault and its times, ends the
+  summary and stays in `backend/tests/target/stack/alerts.txt`, and `make invariants` passes after it, in the worker's
+  container beside a worker that has just caught up with the load (ADR 221). The memory of every container at the end
+  of each round and before and after `make invariants` stays in `backend/tests/target/stack/logs/stats.txt`. It shows
+  what happened in the rehearsals made: the notifications reach a receiver on this machine, not a person.
 
 ## The deployment rehearsal
 
@@ -147,26 +199,32 @@ every workload waited for by its probes), and then checks, each check running ev
    API's paths (its resolver, and each Service by its full name; the latter through a port kubectl forwards, as the
    entrance sends those paths to the API itself), and the sign-in recorded from the machine's address, a forged
    `X-Forwarded-For` not travelling (the proxy the API trusts).
-9. `secrets`: no object of the namespace that is not a Secret (manifests, ConfigMaps, the containers' environments),
-   nor the release Helm keeps, carries the value of a secret.
-10. `policies`: the network policies are enforced. A pod that is none of the product's reaches the entrance, but
+9. `telemetry`, with `CLUSTER_OBSERVABILITY=on`, as the CI runs it (ADR 217): the observability inside the cluster
+   received a payment's whole trace (the API's request, the relay's message and the consumer, from the API and the
+   worker) and the signals of every objective (the money operations' latency buckets, the delivery delay, the jobs'
+   states, the five objectives recorded). Without it, the check says it was skipped.
+10. `secrets`: no object of the namespace that is not a Secret (manifests, ConfigMaps, the containers' environments),
+    nor the release Helm keeps, carries the value of a secret.
+11. `policies`: the network policies are enforced. A pod that is none of the product's reaches the entrance, but
     neither PostgreSQL, Kafka nor the API; one with the worker's labels reaches PostgreSQL, Kafka and the simulator,
-    but neither the API nor a private address on the webhooks' ports.
-11. `guard`: the same chart and images, with the example secrets under a Secret of another name and an environment
+    but neither the API nor a private address on the webhooks' ports. With the observability on, the worker's reaches
+    the collector's OTLP port and the outsider does not.
+12. `guard`: the same chart and images, with the example secrets under a Secret of another name and an environment
     that is not local, never get ready, and each says why (ADR 160).
-12. `budgets`: the disruption budgets hold. Of the API's two pods, one is evicted, as a node's drain evicts it, and
+13. `budgets`: the disruption budgets hold. Of the API's two pods, one is evicted, as a node's drain evicts it, and
     the other's eviction is refused while the first one is away.
-13. `kills`: one pod of each workload killed at once; each comes back by itself, the guide runs again through them,
+14. `kills`: one pod of each workload killed at once; each comes back by itself, the guide runs again through them,
     and every invariant holds, the movements projection matching the ledger: the worker's replicas applied no event
     twice.
-14. `logs`: the logs of every workload, saved into the reports, carry none of the values the run used (ADR 179).
+15. `logs`: the logs of every workload, saved into the reports, carry none of the values the run used (ADR 179).
 
 Last, also when a check failed or the run was interrupted, `down` destroys everything with `make cluster-down`'s
 command and checks that nothing of the cluster is left: no container, network, volume or context, Docker's networks
 and volumes as they were, nothing written into the machine's home. The summary is in
 `backend/tests/target/cluster-summary.txt`; each check's report and every workload's log, in
-`backend/tests/target/cluster`. `sh deploy/test/cluster.sh check <check>...` runs some checks against a cluster that
-is up, without bringing it up or down.
+`backend/tests/target/cluster`, and when a check failed, the node's own containerd and kubelet logs, in its `node`
+folder. `sh deploy/test/cluster.sh check <check>...` runs some checks against a cluster that is up, without bringing it
+up or down.
 
 Each of these pieces, taken away alone, makes the rehearsal fail, and says where:
 
