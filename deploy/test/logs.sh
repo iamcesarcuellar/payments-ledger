@@ -9,7 +9,9 @@
 # A value is looked for as a whole word, when it has eight characters or more and is not a plain word, which would be
 # found in any text. The check names the log and the line where it found one, never the value, and fails if it found any.
 # Given the stack's observability container, it also searches what the services sent it as telemetry, kept there before
-# any sampling (ADR 215): every attribute of every span, every label of every metric and every log record.
+# any sampling (ADR 215): every attribute of every span, every label of every metric and every log record. That copy is
+# protobuf, not text: there a value is looked for as its bytes, wherever they are, since the bytes around a string are
+# the encoding's own and may be letters or digits.
 # Usage: sh deploy/test/logs.sh <folder of the services' logs> <folder of the values the tests noted> [<container>]
 # With LOGS_FROM=cluster it checks the logs of the local cluster's workloads instead (make test-cluster, ADR 203): the
 # secrets are read from the Secret those workloads take them from, the data from the cluster's database.
@@ -93,14 +95,22 @@ found=$(grep -rnoFw -f "$values" "$logs" | awk -F: '{print "  " $1 ":" $2 ": a v
 where="logs"
 if [ -n "$telemetry" ]; then
   # The collector writes what it receives as it comes; each kind must hold something, or the search proves nothing.
-  files="/tmp/telemetry-traces.json /tmp/telemetry-metrics.json /tmp/telemetry-logs.json"
+  files="/tmp/telemetry-traces.binpb /tmp/telemetry-metrics.binpb /tmp/telemetry-logs.binpb"
   sizes=$(docker exec "$telemetry" wc -c $files) || { echo "The telemetry kept by $telemetry cannot be read." >&2; exit 1; }
   if echo "$sizes" | awk '$2 != "total" && $1 == 0 { empty = 1 } END { exit !empty }'; then
     echo "The telemetry kept before sampling has an empty kind: it would prove nothing: $sizes" >&2
     exit 1
   fi
-  sent=$(docker exec -i "$telemetry" grep -noFw -f /dev/stdin $files < "$values" \
-    | awk -F: '{print "  telemetry " $1 ":" $2 ": a value the run used, of " length($3) " characters"}' || true)
+  # The search must find what is meant to be there: the organizations' identifiers, which the consumers' log records
+  # name. One that finds none of them cannot read the copy, and would prove nothing.
+  known=$(query "SELECT id::text FROM identity.organizations" \
+    | docker exec -i "$telemetry" grep -acF -f /dev/stdin /tmp/telemetry-logs.binpb || true)
+  if [ "${known:-0}" -eq 0 ]; then
+    echo "The search of the telemetry found no organization's identifier in its log records: it cannot read the copy." >&2
+    exit 1
+  fi
+  sent=$(docker exec -i "$telemetry" grep -aboF -f /dev/stdin $files < "$values" \
+    | awk -F: '{print "  telemetry " $1 ", at byte " $2 ": a value the run used, of " length($3) " characters"}' || true)
   found=$(printf '%s\n%s\n' "$found" "$sent" | sed '/^$/d')
   where="logs and telemetry ($(echo "$sizes" | awk '$2 == "total" { printf "%.0f MB of traces, metrics and logs before sampling", $1 / 1048576 }'))"
 fi

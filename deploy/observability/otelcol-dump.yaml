@@ -1,13 +1,17 @@
 # Added to the collector of the stack under test only (ADR 215): everything the services send, before any sampling, is
-# also written as OTLP JSON into the container's /tmp, where the check of what telemetry must not carry reads it after
-# the tests (deploy/test/logs.sh). The files go with the container.
+# also written as OTLP protobuf into the container's /tmp, where the check of what telemetry must not carry reads it after
+# the tests (deploy/test/logs.sh). The files go with the container. Protobuf, not JSON: fewer bytes to encode, write and
+# search, and every string kept as the service sent it, never escaped.
 exporters:
   file/traces:
-    path: /tmp/telemetry-traces.json
+    path: /tmp/telemetry-traces.binpb
+    format: proto
   file/metrics:
-    path: /tmp/telemetry-metrics.json
+    path: /tmp/telemetry-metrics.binpb
+    format: proto
   file/logs:
-    path: /tmp/telemetry-logs.json
+    path: /tmp/telemetry-logs.binpb
+    format: proto
 
 service:
   pipelines:

@@ -130,9 +130,9 @@ and none restarts. Its phases, in order:
    code still names it.
 9. The logs of every service are searched for every value the run used: the stack's secrets, the tokens, passwords,
    cookies and once-shown secrets its tests noted, and the documents and accounts in its database. So is everything the
-   services sent the observability container, kept before any sampling: every span with its attributes, every series
-   with its labels and every log record (ADR 215). A value found fails the run, named by its log and line, never by
-   itself (ADR 179). Every line the Java services wrote must be one JSON object whose trace identifiers, when it carries
+   services sent the observability container, kept before any sampling as OTLP protobuf and searched as bytes: every
+   span with its attributes, every series with its labels and every log record (ADR 215). A value found fails the run,
+   named by its log and line, or its file and byte, never by itself (ADR 179). Every line the Java services wrote must be one JSON object whose trace identifiers, when it carries
    them, are whole, and every line a consumer wrote while it processed an event must carry them (ADR 9). `make test-web`
    ends with the same check of the logs, after the panel's tests in a browser.
 

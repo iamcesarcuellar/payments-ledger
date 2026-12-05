@@ -179,33 +179,43 @@ class EventsTest {
             }
         }
         Stack.awaitQuiet(StackScenario.WAIT);
+        Map<String, List<String>> written = new java.util.LinkedHashMap<>();
         for (TestOrg.Wallet wallet : wallets) {
-            List<String> written = Stack.jdbc()
+            List<String> events = Stack.jdbc()
                     .sql("""
                             SELECT event_id::text FROM common.outbox
                             WHERE topic = 'ledger.movements.v1' AND event_key = :key ORDER BY position""")
                     .param("key", wallet.accountId())
                     .query(String.class)
                     .list();
-            assertThat(written).as("the wallet's movements").hasSizeGreaterThan(10);
-            assertThat(firstAppearances(
-                            "ledger.movements.v1", wallet.accountId().toString()))
-                    .as("the topic's order of the wallet " + wallet.accountId() + "'s events")
-                    .isEqualTo(written);
+            assertThat(events).as("the wallet's movements").hasSizeGreaterThan(10);
+            written.put(wallet.accountId().toString(), events);
         }
+        // The topic, read once for every wallet, after their events in the outbox.
+        Map<String, List<String>> appeared = firstAppearances("ledger.movements.v1", written.keySet());
+        written.forEach((account, events) -> assertThat(appeared.getOrDefault(account, List.of()))
+                .as("the topic's order of the wallet " + account + "'s events")
+                .isEqualTo(events));
         StackScenario.invariantsHold(organization.id);
     }
 
-    /** The events of a key in a topic, each where it first appears (a copy that comes later is left out). */
-    static List<String> firstAppearances(String topic, String key) {
-        Set<String> seen = new LinkedHashSet<>();
+    /**
+     * For each of the keys, its events in the order they first appear in the topic (a copy that comes later is left
+     * out): the topic read once for them all.
+     */
+    static Map<String, List<String>> firstAppearances(String topic, Set<String> keys) {
+        Map<String, Set<String>> seen = new HashMap<>();
         for (Stack.TopicRecord record : Stack.topic(topic)) {
-            if (key.equals(record.key())) {
-                seen.add(record.headers()
-                        .getOrDefault("event-id", record.json().path("id").asString()));
+            if (keys.contains(record.key())) {
+                seen.computeIfAbsent(record.key(), ignored -> new LinkedHashSet<>())
+                        .add(record.headers()
+                                .getOrDefault(
+                                        "event-id", record.json().path("id").asString()));
             }
         }
-        return new ArrayList<>(seen);
+        Map<String, List<String>> appearances = new HashMap<>();
+        seen.forEach((key, events) -> appearances.put(key, new ArrayList<>(events)));
+        return appearances;
     }
 
     /** The identifiers of the events a topic holds. */

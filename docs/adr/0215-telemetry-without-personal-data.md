@@ -31,8 +31,15 @@ Option 2.
   with its labels, every log record. After the stack's tests, the check of the logs (`deploy/test/logs.sh`) searches
   those files with the same list it searches the logs with: the stack's secrets, the tokens, passwords, cookies and
   secrets the tests noted, and the documents and account numbers in the stack's database. It fails if it finds one, and
-  names the file and the line, never the value. Each of the three files must hold something, or the search would prove
-  nothing.
+  names the file and the place, never the value. Each of the three files must hold something, and the search must find
+  what is meant to be there, the organizations' identifiers that the consumers' log records name; otherwise it could
+  not read the files, and would prove nothing.
+- **The files are OTLP protobuf**, not JSON. JSON came to 2.1 GB in a run of the stack's tests, all of it encoded and
+  written by the collector while the services ran, on the CI's four processors; protobuf is fewer bytes to encode,
+  write and search, and keeps each string as the service sent it, where JSON escapes some characters and a value so
+  escaped would not be found. In protobuf the bytes around a string are the encoding's own and may be letters or
+  digits, so a value is looked for as its bytes, wherever they are, not as a word as in the logs: what a run might find
+  in excess is a value inside a longer one, never a value missed.
 
 ## Consequences
 

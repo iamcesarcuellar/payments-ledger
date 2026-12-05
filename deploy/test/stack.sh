@@ -125,7 +125,7 @@ maven() {
 # file of its own, written while the group ran.
 figures() {
   find "$marks/../surefire-reports" -name '*-output.txt' -newer "$marks/group-$1.started" \
-    -exec grep -h -E '^(refused record|chaos load|trace|telemetry|alert rehearsal load):' {} + 2>/dev/null \
+    -exec grep -h -E '^(refused record|chaos load|chaos checks[a-z ,]*|trace|telemetry|alert rehearsal load):' {} + 2>/dev/null \
     | sed 's/^/  /' | tee -a "$summary" || true
 }
 
@@ -196,15 +196,18 @@ docker compose --profile test run --rm --no-deps --user 0:0 --entrypoint chown t
 started=$(date +%s)
 say "payments-ledger stack tests: seed $SEED"
 
-# 0. The observability settings, without a stack.
+# 0. The observability settings, without a stack nor a network, checked while the images build: neither needs the other.
 if phase rules; then
-  sh deploy/test/observability.sh > "$marks/observability-settings.log" 2>&1 \
-    || { cat "$marks/observability-settings.log"; fail "the observability settings (make test-alert-rules)"; }
-  tail -n 1 "$marks/observability-settings.log" | tee -a "$summary"
+  sh deploy/test/observability.sh > "$marks/observability-settings.log" 2>&1 &
+  rules=$!
 fi
 
 # 1. The images, and the stack under test, which runs the very images this run built (ADR 188).
 docker compose build api worker simulator web
+if phase rules; then
+  wait "$rules" || { cat "$marks/observability-settings.log"; fail "the observability settings (make test-alert-rules)"; }
+  tail -n 1 "$marks/observability-settings.log" | tee -a "$summary"
+fi
 sh deploy/test/same-images.sh record "$marks/images.txt"
 $stack up --detach --wait $services
 say "  the stack under test is up: $(echo "$services" | wc -w) services"

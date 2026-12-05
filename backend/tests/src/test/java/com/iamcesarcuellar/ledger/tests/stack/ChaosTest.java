@@ -99,8 +99,12 @@ class ChaosTest {
         }
         System.out.println("chaos load: " + operations.get() + " operations, " + retried.get()
                 + " attempts sent again after a lost answer or a refused connection");
+        Steps steps =
+                new Steps(Files.getLastModifiedTime(MARKS.resolve("kills-done")).toInstant());
+        steps.took("the load stopping");
 
         Stack.awaitQuiet(Duration.ofMinutes(4));
+        steps.took("the stack quiet");
         everyWriteKeptOnce(loads);
         // The worker goes on producing events after the load (the bank's answers, the reconciliation): the events are
         // checked as of a cut, once everything written before it is published.
@@ -115,36 +119,75 @@ class ChaosTest {
                                 .query(Long.class)
                                 .single()
                         == 0);
+        steps.took("every write kept once and every event published");
         everyEventInItsTopicAndEachValid(started, cut);
+        steps.took("every event in its topic");
         everyEventAppliedOncePerConsumer(started, cut);
+        steps.took("every event applied once by each consumer");
+        Map<String, List<String>> published = new java.util.LinkedHashMap<>();
         for (Load load : loads) {
             FlowsTest.everyFactOnceInTheProjection(load.organization().id);
+            steps.took("each organization's projection");
             FlowsTest.everyEventOnceAsAVerifiedWebhook(load.organization().id, load.receiver());
+            steps.took("its webhooks");
             for (TestOrg.Wallet wallet : load.customers()) {
                 // The wallet's events written before the cut and published, in the outbox's order, which its topic
-                // keeps
-                // (read before the topic, so each of them is in it): the worker may write and commit more of them while
-                // this runs.
-                List<String> written = Stack.jdbc()
-                        .sql("""
-                                SELECT event_id::text FROM common.outbox
-                                WHERE topic = 'ledger.movements.v1' AND event_key = :key AND occurred_at < :cut
-                                  AND published_at IS NOT NULL
-                                ORDER BY position""")
-                        .param("key", wallet.accountId())
-                        .param("cut", java.sql.Timestamp.from(cut))
-                        .query(String.class)
-                        .list();
-                assertThat(EventsTest.firstAppearances(
-                                        "ledger.movements.v1",
-                                        wallet.accountId().toString())
-                                .stream()
-                                .filter(written::contains)
-                                .toList())
-                        .as("the order of the events of " + wallet.accountId())
-                        .isEqualTo(written);
+                // keeps. Every wallet's are read before the topic, so each of them is in it; the worker may write and
+                // commit more of them meanwhile.
+                published.put(
+                        wallet.accountId().toString(),
+                        Stack.jdbc()
+                                .sql("""
+                                        SELECT event_id::text FROM common.outbox
+                                        WHERE topic = 'ledger.movements.v1' AND event_key = :key AND occurred_at < :cut
+                                          AND published_at IS NOT NULL
+                                        ORDER BY position""")
+                                .param("key", wallet.accountId())
+                                .param("cut", java.sql.Timestamp.from(cut))
+                                .query(String.class)
+                                .list());
             }
+        }
+        // The topic, read once for every wallet, after their events in the outbox.
+        Map<String, List<String>> appeared = EventsTest.firstAppearances("ledger.movements.v1", published.keySet());
+        published.forEach((account, events) -> assertThat(appeared.getOrDefault(account, List.of()).stream()
+                        .filter(events::contains)
+                        .toList())
+                .as("the order of the events of " + account)
+                .isEqualTo(events));
+        steps.took("the wallets' order");
+        for (Load load : loads) {
             StackScenario.invariantsHold(load.organization().id);
+        }
+        steps.took("each organization's invariants");
+        System.out.println("chaos checks, after the last fault: " + steps);
+    }
+
+    /**
+     * How long each step after the last fault took, a step met once per organization summed over them: where the time
+     * of the run goes, in its summary.
+     */
+    private static final class Steps {
+
+        private final Map<String, Duration> took = new java.util.LinkedHashMap<>();
+        private Instant last;
+
+        Steps(Instant lastFault) {
+            this.last = lastFault;
+        }
+
+        void took(String step) {
+            Instant now = Instant.now();
+            took.merge(step, Duration.between(last, now), Duration::plus);
+            last = now;
+        }
+
+        @Override
+        public String toString() {
+            List<String> steps = new ArrayList<>();
+            took.forEach((step, duration) ->
+                    steps.add(String.format(java.util.Locale.ROOT, "%s %.1f s", step, duration.toMillis() / 1000.0)));
+            return String.join(", ", steps);
         }
     }
 
