@@ -1,0 +1,315 @@
+{
+  "uid": "ledger-events",
+  "title": "Events",
+  "description": "Do events arrive on time? The outbox, Kafka as the consumers see it, how long each event takes to be applied, and the movements projection.",
+  "tags": ["payments-ledger"],
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "timezone": "utc",
+  "schemaVersion": 41,
+  "version": 1,
+  "links": [
+    {"type": "dashboards", "title": "Dashboards", "tags": ["payments-ledger"], "asDropdown": false, "includeVars": false, "keepTime": true, "targetBlank": false, "icon": "external link", "tooltip": "", "url": ""}
+  ],
+  "annotations": {"list": []},
+  "templating": {"list": []},
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "State of the outbox, the consumers and the projection",
+      "description": "The state of the outbox, of each consumer and of the movements projection, as the system health screen shows it: ok, attention or bad.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 10, "x": 0, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "mappings": [{"type": "value", "options": {"0": {"text": "ok", "color": "green", "index": 0}, "1": {"text": "attention", "color": "yellow", "index": 1}, "2": {"text": "bad", "color": "red", "index": 2}}}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 2}]}
+        },
+        "overrides": []
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "textMode": "value_and_name", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max by (name) (ledger_health_state{part=\"outbox\"})", "legendFormat": "outbox", "range": false, "instant": true},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max by (name) (ledger_health_state{part=\"consumer\"})", "legendFormat": "consumer {{name}}", "range": false, "instant": true},
+        {"refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max by (name) (ledger_health_state{part=\"projection\"})", "legendFormat": "projection {{name}}", "range": false, "instant": true}
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Events waiting in the outbox",
+      "description": "Events recorded in the outbox that the relay has not yet published to Kafka.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 3, "x": 10, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]}
+        },
+        "overrides": []
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "none", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "textMode": "auto", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_events_outbox_pending)", "legendFormat": "events waiting", "range": false, "instant": true}
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Oldest event waiting in the outbox",
+      "description": "How long the oldest event in the outbox has waited to be published; the outbox turns to attention at 30 seconds and to bad at 2 minutes.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 4, "x": 13, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 30}, {"color": "red", "value": 120}]}
+        },
+        "overrides": []
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "textMode": "auto", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_events_outbox_oldest_age_seconds)", "legendFormat": "oldest event's age", "range": false, "instant": true}
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Outbox lanes stopped",
+      "description": "Outbox lanes stopped at an event the broker refused for good, with the events after it waiting; a lane stopped for a minute fires an alert.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 3, "x": 17, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "textMode": "auto", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_events_outbox_lanes_stopped)", "legendFormat": "lanes stopped", "range": false, "instant": true}
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Delivered within 30 seconds over the range",
+      "description": "The share of the events the consumers applied over the time range, outside a rebuild, within 30 seconds of the transaction that recorded them; the event-delivery objective asks for 99 %.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 4, "x": 20, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "color": {"mode": "thresholds"},
+          "mappings": [{"type": "special", "options": {"match": "nan", "result": {"text": "nothing judged yet", "index": 0}}}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "yellow", "value": 0.99}, {"color": "green", "value": 0.995}]}
+        },
+        "overrides": []
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "textMode": "auto", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "sum(increase(ledger_events_delivery_delay_seconds_bucket{le=\"30\"}[$__range])) / sum(increase(ledger_events_delivery_delay_seconds_count[$__range]))", "legendFormat": "within 30 s", "range": false, "instant": true}
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Outbox: events waiting and the oldest one's age",
+      "description": "Events the relay has not yet published to Kafka, and how long the oldest of them has waited, on the right axis.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 5},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 1, "fillOpacity": 0, "showPoints": "never", "spanNulls": false, "thresholdsStyle": {"mode": "off"}},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": [
+          {"matcher": {"id": "byFrameRefID", "options": "B"}, "properties": [{"id": "unit", "value": "s"}, {"id": "custom.axisPlacement", "value": "right"}]}
+        ]
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_events_outbox_pending)", "legendFormat": "events waiting", "range": true, "instant": false},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_events_outbox_oldest_age_seconds)", "legendFormat": "oldest event's age", "range": true, "instant": false}
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Consumer lag",
+      "description": "Events of the topics of facts each consumer has not read yet, from the offsets Kafka keeps; a consumer turns to attention at 100 and to bad at 1,000.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 1, "fillOpacity": 0, "showPoints": "never", "spanNulls": false, "thresholdsStyle": {"mode": "dashed"}},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 100}, {"color": "red", "value": 1000}]}
+        },
+        "overrides": []
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max by (consumer) (ledger_events_consumer_lag)", "legendFormat": "{{consumer}}", "range": true, "instant": false}
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Events retrying and failed, by consumer",
+      "description": "Events waiting in each consumer's retry topics, and events in its failed topic that were not reprocessed; a single failed event turns the consumer bad.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 13},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "stepAfter", "lineWidth": 1, "fillOpacity": 0, "showPoints": "never", "spanNulls": false, "thresholdsStyle": {"mode": "off"}},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": []
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max by (consumer) (ledger_events_consumer_retrying)", "legendFormat": "{{consumer}} retrying", "range": true, "instant": false},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max by (consumer) (ledger_events_consumer_failed)", "legendFormat": "{{consumer}} failed", "range": true, "instant": false}
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Delivery delay p50, p95 and p99, by consumer",
+      "description": "Time from the transaction that recorded an event to the moment each consumer applied it, at the 50th, 95th and 99th percentiles, estimated from buckets of 1, 5, 10, 30, 60 and 300 seconds.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 13},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 1, "fillOpacity": 0, "showPoints": "never", "spanNulls": false, "thresholdsStyle": {"mode": "dashed"}},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 30}]}
+        },
+        "overrides": []
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "histogram_quantile(0.5, sum by (le, consumer) (rate(ledger_events_delivery_delay_seconds_bucket[$__rate_interval])))", "legendFormat": "p50 {{consumer}}", "range": true, "instant": false},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "histogram_quantile(0.95, sum by (le, consumer) (rate(ledger_events_delivery_delay_seconds_bucket[$__rate_interval])))", "legendFormat": "p95 {{consumer}}", "range": true, "instant": false},
+        {"refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "histogram_quantile(0.99, sum by (le, consumer) (rate(ledger_events_delivery_delay_seconds_bucket[$__rate_interval])))", "legendFormat": "p99 {{consumer}}", "range": true, "instant": false}
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Share delivered within 30 seconds, by consumer",
+      "description": "The share of the events each consumer applied, outside a rebuild, within 30 seconds of the transaction that recorded them; the event-delivery objective asks for 99 %.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 21},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "max": 1,
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 1, "fillOpacity": 0, "showPoints": "never", "spanNulls": false, "thresholdsStyle": {"mode": "dashed"}},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 0.99}]}
+        },
+        "overrides": []
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "sum by (consumer) (rate(ledger_events_delivery_delay_seconds_bucket{le=\"30\"}[$__rate_interval])) / sum by (consumer) (rate(ledger_events_delivery_delay_seconds_count[$__rate_interval]))", "legendFormat": "{{consumer}}", "range": true, "instant": false}
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Events applied per second, by consumer",
+      "description": "Events each consumer applied per second, outside a rebuild.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 21},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "eps",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 1, "fillOpacity": 0, "showPoints": "never", "spanNulls": false, "thresholdsStyle": {"mode": "off"}},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": []
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "sum by (consumer) (rate(ledger_events_delivery_delay_seconds_count[$__rate_interval]))", "legendFormat": "{{consumer}}", "range": true, "instant": false}
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Longest recent delivery delay, by consumer",
+      "description": "The longest recent time from the transaction that recorded an event to the moment each consumer applied it.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 29},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 1, "fillOpacity": 0, "showPoints": "never", "spanNulls": false, "thresholdsStyle": {"mode": "dashed"}},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 30}]}
+        },
+        "overrides": []
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max by (consumer) (ledger_events_delivery_delay_max_seconds)", "legendFormat": "{{consumer}}", "range": true, "instant": false}
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Movements projection: lines missing and time behind",
+      "description": "Ledger lines the movements projection does not show yet, and the seconds since the oldest of them was recorded, on the right axis; both are zero when the projection is current.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 29},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 1, "fillOpacity": 0, "showPoints": "never", "spanNulls": false, "thresholdsStyle": {"mode": "off"}},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": [
+          {"matcher": {"id": "byFrameRefID", "options": "B"}, "properties": [{"id": "unit", "value": "s"}, {"id": "custom.axisPlacement", "value": "right"}]}
+        ]
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_projection_movements_missing)", "legendFormat": "lines missing", "range": true, "instant": false},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_projection_movements_behind_seconds)", "legendFormat": "time behind", "range": true, "instant": false}
+      ]
+    }
+  ]
+}

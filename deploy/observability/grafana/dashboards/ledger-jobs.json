@@ -1,0 +1,278 @@
+{
+  "uid": "ledger-jobs",
+  "title": "Background work",
+  "description": "Is what runs by itself current? The background jobs, the invariants, what waits for a job and how long, and the scheduled tasks.",
+  "tags": ["payments-ledger"],
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "timezone": "utc",
+  "schemaVersion": 41,
+  "version": 1,
+  "links": [
+    {"type": "dashboards", "title": "Dashboards", "tags": ["payments-ledger"], "asDropdown": false, "includeVars": false, "keepTime": true, "targetBlank": false, "icon": "external link", "tooltip": "", "url": ""}
+  ],
+  "annotations": {"list": []},
+  "templating": {"list": []},
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "State of each background job",
+      "description": "Whether each job that runs by itself has run recently and is current, as the system health screen shows it: ok, attention or bad.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 24, "x": 0, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "mappings": [{"type": "value", "options": {"0": {"text": "ok", "color": "green", "index": 0}, "1": {"text": "attention", "color": "yellow", "index": 1}, "2": {"text": "bad", "color": "red", "index": 2}}}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 2}]}
+        },
+        "overrides": []
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "textMode": "value_and_name", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max by (name) (ledger_health_state{part=\"job\"})", "legendFormat": "{{name}}", "range": false, "instant": true}
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "What must stay at zero",
+      "description": "Counts that stay at zero while the ledger is sound: invariants failing, organizations whose proof of balance leaves money unexplained, accounts whose balance folding stopped, and scheduled runs that ended in an error over the time range.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 5},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}
+        },
+        "overrides": [
+          {"matcher": {"id": "byFrameRefID", "options": "D"}, "properties": [{"id": "thresholds", "value": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}]}}]}
+        ]
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "horizontal", "textMode": "value_and_name", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "count(max by (invariant) (ledger_invariants_failing) > 0) or vector(0)", "legendFormat": "invariants failing", "range": false, "instant": true},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_reconciliation_unexplained_organizations)", "legendFormat": "organizations with money unexplained", "range": false, "instant": true},
+        {"refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_balances_folding_stopped)", "legendFormat": "accounts whose folding stopped", "range": false, "instant": true},
+        {"refId": "D", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "sum(increase(tasks_scheduled_execution_seconds_count{error!=\"none\"}[$__range])) or vector(0)", "legendFormat": "scheduled runs that failed", "range": false, "instant": true}
+      ]
+    },
+    {
+      "id": 3,
+      "type": "bargauge",
+      "title": "Organizations in which each invariant fails",
+      "description": "In how many organizations each of the ledger's invariants failed at its last evaluation.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 16, "x": 8, "y": 5},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "orientation": "horizontal", "displayMode": "basic", "valueMode": "color", "namePlacement": "left", "showUnfilled": true, "sizing": "auto", "minVizHeight": 10, "minVizWidth": 8, "maxVizHeight": 300},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max by (invariant) (ledger_invariants_failing)", "legendFormat": "{{invariant}}", "range": false, "instant": true}
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Work waiting now",
+      "description": "What waits for a background job now: entries to seal, holds past their expiry, accepted payments awaiting the rail, payout batches the bank has not acknowledged or not answered whole, bank returns waiting for their payout, settlement files to reconcile, and deltas of the hot accounts to fold into their balances.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 24, "x": 0, "y": 13},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]}
+        },
+        "overrides": []
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "none", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "textMode": "value_and_name", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_seals_entries_waiting)", "legendFormat": "entries to seal", "range": false, "instant": true},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_holds_expiry_pending)", "legendFormat": "holds past their expiry", "range": false, "instant": true},
+        {"refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_payments_incoming_awaiting)", "legendFormat": "payments awaiting the rail", "range": false, "instant": true},
+        {"refId": "D", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_payouts_batches_unsent)", "legendFormat": "payout batches not acknowledged", "range": false, "instant": true},
+        {"refId": "E", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_payouts_batches_unanswered)", "legendFormat": "payout batches not answered", "range": false, "instant": true},
+        {"refId": "F", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_payouts_returns_waiting)", "legendFormat": "bank returns waiting", "range": false, "instant": true},
+        {"refId": "G", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_reconciliation_files_waiting)", "legendFormat": "settlement files waiting", "range": false, "instant": true},
+        {"refId": "H", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_balances_deltas_pending)", "legendFormat": "balance deltas to fold", "range": false, "instant": true}
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Oldest item waiting",
+      "description": "How long the oldest item of each kind has waited; an open reconciliation difference waits for two people to approve its adjusting entry, so it may rightly be old.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 24, "x": 0, "y": 18},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]}
+        },
+        "overrides": []
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "none", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "textMode": "value_and_name", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_seals_entries_waiting_oldest_age_seconds)", "legendFormat": "entry to seal", "range": false, "instant": true},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_holds_expiry_oldest_age_seconds)", "legendFormat": "hold past its expiry", "range": false, "instant": true},
+        {"refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_payments_incoming_awaiting_oldest_age_seconds)", "legendFormat": "payment awaiting the rail", "range": false, "instant": true},
+        {"refId": "D", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_reconciliation_differences_oldest_age_seconds)", "legendFormat": "open reconciliation difference", "range": false, "instant": true},
+        {"refId": "E", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_balances_deltas_oldest_age_seconds)", "legendFormat": "balance delta to fold", "range": false, "instant": true}
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Work waiting over time",
+      "description": "How much work of each kind waited for a background job at each moment of the time range.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 23},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 1, "fillOpacity": 0, "showPoints": "never", "spanNulls": false, "thresholdsStyle": {"mode": "off"}},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": []
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_seals_entries_waiting)", "legendFormat": "entries to seal", "range": true, "instant": false},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_holds_expiry_pending)", "legendFormat": "holds past their expiry", "range": true, "instant": false},
+        {"refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_payments_incoming_awaiting)", "legendFormat": "payments awaiting the rail", "range": true, "instant": false},
+        {"refId": "D", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_payouts_batches_unsent)", "legendFormat": "payout batches not acknowledged", "range": true, "instant": false},
+        {"refId": "E", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_payouts_batches_unanswered)", "legendFormat": "payout batches not answered", "range": true, "instant": false},
+        {"refId": "F", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_payouts_returns_waiting)", "legendFormat": "bank returns waiting", "range": true, "instant": false},
+        {"refId": "G", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_reconciliation_files_waiting)", "legendFormat": "settlement files waiting", "range": true, "instant": false},
+        {"refId": "H", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_balances_deltas_pending)", "legendFormat": "balance deltas to fold", "range": true, "instant": false}
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Age of the oldest item waiting, over time",
+      "description": "How long the oldest item of each kind had waited at each moment of the time range.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 23},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 1, "fillOpacity": 0, "showPoints": "never", "spanNulls": false, "thresholdsStyle": {"mode": "off"}},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": []
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_seals_entries_waiting_oldest_age_seconds)", "legendFormat": "entry to seal", "range": true, "instant": false},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_holds_expiry_oldest_age_seconds)", "legendFormat": "hold past its expiry", "range": true, "instant": false},
+        {"refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_payments_incoming_awaiting_oldest_age_seconds)", "legendFormat": "payment awaiting the rail", "range": true, "instant": false},
+        {"refId": "D", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_reconciliation_differences_oldest_age_seconds)", "legendFormat": "open reconciliation difference", "range": true, "instant": false},
+        {"refId": "E", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max(ledger_balances_deltas_oldest_age_seconds)", "legendFormat": "balance delta to fold", "range": true, "instant": false}
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Balance deltas folded per second",
+      "description": "Deltas of the hot accounts folded into their materialized balances, per second.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 31},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 1, "fillOpacity": 0, "showPoints": "never", "spanNulls": false, "thresholdsStyle": {"mode": "off"}},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": []
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "sum(rate(ledger_balances_deltas_folded_total[$__rate_interval]))", "legendFormat": "deltas folded", "range": true, "instant": false}
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Average time of each scheduled task",
+      "description": "How long each scheduled task took on average, by the class and method that run it.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 31},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 1, "fillOpacity": 0, "showPoints": "never", "spanNulls": false, "thresholdsStyle": {"mode": "off"}},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": []
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "sum by (code_namespace, code_function) (rate(tasks_scheduled_execution_seconds_sum[$__rate_interval])) / sum by (code_namespace, code_function) (rate(tasks_scheduled_execution_seconds_count[$__rate_interval]))", "legendFormat": "{{code_namespace}}.{{code_function}}", "range": true, "instant": false}
+      ]
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Scheduled tasks over the range",
+      "description": "Each scheduled task over the time range: the service that ran it, how many times it ran, its average time and its longest run.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 39},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 3,
+          "color": {"mode": "thresholds"},
+          "mappings": [{"type": "special", "options": {"match": "nan", "result": {"text": "did not run", "index": 0}}}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+          "custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": false}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "service_name"}, "properties": [{"id": "displayName", "value": "Service"}]},
+          {"matcher": {"id": "byName", "options": "code_namespace"}, "properties": [{"id": "displayName", "value": "Class"}]},
+          {"matcher": {"id": "byName", "options": "code_function"}, "properties": [{"id": "displayName", "value": "Method"}]},
+          {"matcher": {"id": "byName", "options": "Value #A"}, "properties": [{"id": "displayName", "value": "Runs"}, {"id": "unit", "value": "short"}, {"id": "decimals", "value": 0}]},
+          {"matcher": {"id": "byName", "options": "Value #B"}, "properties": [{"id": "displayName", "value": "Average time"}]},
+          {"matcher": {"id": "byName", "options": "Value #C"}, "properties": [{"id": "displayName", "value": "Longest run"}]}
+        ]
+      },
+      "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false, "reducer": ["sum"], "countRows": false, "fields": ""}, "sortBy": [{"displayName": "Longest run", "desc": true}]},
+      "transformations": [
+        {"id": "merge", "options": {}},
+        {"id": "organize", "options": {"excludeByName": {"Time": true}, "indexByName": {"service_name": 0, "code_namespace": 1, "code_function": 2, "Value #A": 3, "Value #B": 4, "Value #C": 5}, "renameByName": {}}}
+      ],
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "sum by (service_name, code_namespace, code_function) (increase(tasks_scheduled_execution_seconds_count[$__range]))", "legendFormat": "{{code_namespace}}.{{code_function}}", "format": "table", "range": false, "instant": true},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "sum by (service_name, code_namespace, code_function) (increase(tasks_scheduled_execution_seconds_sum[$__range])) / sum by (service_name, code_namespace, code_function) (increase(tasks_scheduled_execution_seconds_count[$__range]))", "legendFormat": "{{code_namespace}}.{{code_function}}", "format": "table", "range": false, "instant": true},
+        {"refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}, "editorMode": "code", "expr": "max by (service_name, code_namespace, code_function) (max_over_time(tasks_scheduled_execution_max_seconds[$__range]))", "legendFormat": "{{code_namespace}}.{{code_function}}", "format": "table", "range": false, "instant": true}
+      ]
+    }
+  ]
+}

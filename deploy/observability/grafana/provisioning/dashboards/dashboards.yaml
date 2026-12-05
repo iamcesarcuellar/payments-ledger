@@ -1,0 +1,16 @@
+# The dashboards come from the repository at every start (ADR 211): a change made on the screen cannot be saved over
+# them, and one deleted there comes back.
+apiVersion: 1
+
+providers:
+  - name: payments-ledger
+    orgId: 1
+    folder: Payments ledger
+    folderUid: payments-ledger
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /otel-lgtm/dashboards
+      foldersFromFilesStructure: false
