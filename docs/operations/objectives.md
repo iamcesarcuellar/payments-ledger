@@ -8,9 +8,9 @@ below say what the product is measured against, never what it achieved.
 
 The rules live in [`deploy/observability/rules/objectives.yaml`](../../deploy/observability/rules/objectives.yaml) and
 the windows in [`deploy/observability/windows/operating.yaml`](../../deploy/observability/windows/operating.yaml); this
-page says the same in words, and `ObservabilityAsCodeTest` fails when the two disagree. The dashboard *Payments ledger
-— overview* shows each objective and the share of its budget left; the alerts that read them are in
-[alerts.md](alerts.md).
+page says the same in words, and `ObservabilityAsCodeTest` fails when the two disagree. The dashboard *Ledger overview*,
+in Grafana's folder Payments ledger, shows each objective and the share of its budget left; the alerts that read them
+are in [alerts.md](alerts.md).
 
 ## The objectives
 
