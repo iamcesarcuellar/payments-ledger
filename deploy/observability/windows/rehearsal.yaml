@@ -1,0 +1,22 @@
+# The windows of the objectives in the rehearsal of the alerts (ADR 213): the same recordings as windows/operating.yaml,
+# over minutes instead of hours, so that a fault provoked for a minute or two makes every alert fire and its end lets it
+# resolve within the rehearsal. The alerts that read them are the same rules as in operation.
+groups:
+  - name: windows
+    rules:
+      - record: slo:error_ratio:fast_short
+        expr: sum by (slo) (sum_over_time(slo:bad_events:rate1m[1m])) / sum by (slo) (sum_over_time(slo:events:rate1m[1m]))
+      - record: slo:error_ratio:fast_long
+        expr: sum by (slo) (sum_over_time(slo:bad_events:rate1m[3m])) / sum by (slo) (sum_over_time(slo:events:rate1m[3m]))
+      - record: slo:error_ratio:slow_short
+        expr: sum by (slo) (sum_over_time(slo:bad_events:rate1m[2m])) / sum by (slo) (sum_over_time(slo:events:rate1m[2m]))
+      - record: slo:error_ratio:slow_long
+        expr: sum by (slo) (sum_over_time(slo:bad_events:rate1m[6m])) / sum by (slo) (sum_over_time(slo:events:rate1m[6m]))
+
+  - name: budget
+    interval: 1m
+    rules:
+      - record: slo:error_ratio:objective_window
+        expr: sum by (slo) (sum_over_time(slo:bad_events:rate1m[30m])) / sum by (slo) (sum_over_time(slo:events:rate1m[30m]))
+      - record: slo:error_budget:remaining
+        expr: 1 - slo:error_ratio:objective_window / on (slo) (1 - slo:objective)

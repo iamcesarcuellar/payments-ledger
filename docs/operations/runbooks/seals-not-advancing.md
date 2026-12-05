@@ -1,0 +1,55 @@
+# Seals do not advance
+
+Alerts: `SealsNotAdvancing`
+
+Severity: warning.
+
+## What it means
+
+The worker seals, every 10 seconds, every organization's entries that no seal holds yet, up to 1000 entries per seal
+([ADR 106](../../adr/0106-seals-by-membership-not-by-ranges.md)). A seal is the evidence, later, that a sealed entry did
+not change. The alert fires once the system's health has held the job `sealing` bad for a minute: its oldest entry
+waiting for a seal has waited 10 minutes, it is switched on and has not finished well for 10 minutes, or its last
+measurement is older than a minute, so that the sealing is not measured.
+
+Nothing on the money path waits for a seal: entries are recorded as before. What grows is the stretch of the ledger not
+covered yet; a verification reports those entries as waiting, not as verified
+([ADR 109](../../adr/0109-what-the-verification-detects.md)).
+
+## How to confirm
+
+1. The panel's System health screen (<http://127.0.0.1:8701/health>): the job `sealing`, when it last finished well and
+   last failed (the class of the failure), the entries waiting and since when.
+2. `make seals` shows what waits for a seal over the whole ledger.
+3. In Explore, with Prometheus, the job's state (2 is bad) and the entries waiting:
+
+   ```
+   max(ledger_health_state{part="job", name="sealing"})
+   max(ledger_seals_entries_waiting)
+   ```
+
+   Grafana at <http://127.0.0.1:8703>, folder Payments ledger: Background work.
+4. The worker's warnings and errors, in Explore, with Loki: `{service_name="ledger-worker"} | severity_text =~ "WARN|ERROR"`.
+
+## What to do
+
+- **The worker is away**, and every job's measurement is old: `docker compose ps --all worker`; `make up` starts it.
+- **The job fails at each run**: its last failure and the worker's log say why. The database refuses a seal whose
+  entries do not match what it lists: that is a defect, to keep with its log line and its trace.
+- **The job is switched off** (`ledger.seals.sealing.enabled`): switch it on again; the entries that waited are sealed in
+  the next runs.
+- **A large backlog**: each run seals up to 1000 entries per organization; `make seals` shows it fall run after run.
+- Once seals advance again, `make seals-verify` checks every chain.
+
+## How to know it passed
+
+- The job `sealing` is ok on the System health screen, and the alert resolves at Prometheus's next evaluation.
+- `make seals` shows only what the last seconds recorded.
+- `make seals-verify` ends without an error.
+
+## What not to do
+
+- Do not write seals or sealed entries with SQL.
+- Do not switch the sealing off, or raise the health's thresholds, to quiet the alert, and do not turn the alert off.
+- Do not take an error of `make seals-verify` for a delay: a mismatch is an alteration, and
+  [An invariant fails](invariant-failing.md) says what to do.

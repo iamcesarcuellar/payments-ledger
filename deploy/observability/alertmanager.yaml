@@ -1,0 +1,15 @@
+# Alertmanager (ADR 212, 214): every alert goes to the local test receiver, the collector of the observability
+# container, which keeps each notification as a log in Loki, firing and resolved. An operator puts their own channel
+# here instead; docs/operations/alerts.md says how, and this repository builds none.
+route:
+  receiver: local-test-receiver
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 4h
+
+receivers:
+  - name: local-test-receiver
+    webhook_configs:
+      - url: http://observability:8088/alerts
+        send_resolved: true

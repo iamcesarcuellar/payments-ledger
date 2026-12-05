@@ -1,0 +1,391 @@
+# Tests of the alerts with made-up series (ADR 212), run by promtool (make test-alert-rules): every alert fires when
+# its fault is there, stays quiet when it is not, and stops once the fault ends. They load the operating windows.
+rule_files:
+  - ../rules/objectives.yaml
+  - ../rules/alerts.yaml
+  - ../windows/operating.yaml
+
+evaluation_interval: 15s
+
+tests:
+  # Ten requests a second of an entry, answered well; from the first hour on, two more a second end in a server error
+  # (17 %), for ten minutes. Requests refused for the caller's error never count.
+  - name: money availability, a strong fault for ten minutes
+    interval: 15s
+    input_series:
+      - series: http_server_request_duration_seconds_count{http_request_method="POST",http_route="/api/v1/entries",http_response_status_code="201"}
+        values: 0+150x480
+      - series: http_server_request_duration_seconds_count{http_request_method="POST",http_route="/api/v1/entries",http_response_status_code="409"}
+        values: 0+600x480
+      - series: http_server_request_duration_seconds_count{http_request_method="POST",http_route="/api/v1/entries",http_response_status_code="500"}
+        values: 0x240 0+30x40 1200x199
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: MoneyAvailabilityBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 59m
+        alertname: MoneyAvailabilityBudgetSlowBurn
+        exp_alerts: []
+      - eval_time: 1h9m
+        alertname: MoneyAvailabilityBudgetFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              slo: money-availability
+            exp_annotations: &money-availability-fast
+              summary: Operations that move money end in server errors fast enough to spend the 28-day budget in under two days.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/money-availability.md
+      - eval_time: 1h9m
+        alertname: MoneyAvailabilityBudgetSlowBurn
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              slo: money-availability
+            exp_annotations: &money-availability-slow
+              summary: Operations that move money end in server errors often enough to spend the 28-day budget in under five days.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/money-availability.md
+      # Ten minutes after the fault: the short windows are clean, so both stop though the long ones still hold it.
+      - eval_time: 1h50m
+        alertname: MoneyAvailabilityBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 1h50m
+        alertname: MoneyAvailabilityBudgetSlowBurn
+        exp_alerts: []
+
+  # One request in a hundred ends in a server error, all along: enough for the slow burn, not for the fast one. Reads
+  # that fail, even on a route of money, are no operation that moves money.
+  - name: money availability, a mild fault that lasts
+    interval: 15s
+    input_series:
+      - series: http_server_request_duration_seconds_count{http_request_method="POST",http_route="/rail/v1/transfers",http_response_status_code="200"}
+        values: 0+150x480
+      - series: http_server_request_duration_seconds_count{http_request_method="POST",http_route="/rail/v1/transfers",http_response_status_code="503"}
+        values: 0+1.5x480
+      - series: http_server_request_duration_seconds_count{http_request_method="POST",http_route="/api/v1/wallets",http_response_status_code="500"}
+        values: 0+150x480
+      - series: http_server_request_duration_seconds_count{http_request_method="GET",http_route="/api/v1/entries",http_response_status_code="500"}
+        values: 0+150x480
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: MoneyAvailabilityBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 2h
+        alertname: MoneyAvailabilityBudgetSlowBurn
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              slo: money-availability
+            exp_annotations: *money-availability-slow
+
+  # Ten payouts a second answered well; from the first hour on, half of them take longer than half a second.
+  - name: money latency, half the operations slow
+    interval: 15s
+    input_series:
+      - series: http_server_request_duration_seconds_count{http_request_method="POST",http_route="/api/v1/payouts",http_response_status_code="201"}
+        values: 0+150x480
+      - series: http_server_request_duration_seconds_bucket{http_request_method="POST",http_route="/api/v1/payouts",http_response_status_code="201",le="0.5"}
+        values: 0+150x240 36075+75x239
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: MoneyLatencyBudgetFastBurn
+        exp_alerts: []
+      # Ten minutes in, the hour holds 8 % slow ones: below the fast burn's 14.4 %.
+      - eval_time: 1h10m
+        alertname: MoneyLatencyBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 1h20m
+        alertname: MoneyLatencyBudgetFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              slo: money-latency
+            exp_annotations:
+              summary: Operations that move money take longer than half a second often enough to spend the 28-day budget in under two days.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/money-latency.md
+      - eval_time: 1h20m
+        alertname: MoneyLatencyBudgetSlowBurn
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              slo: money-latency
+            exp_annotations:
+              summary: Operations that move money take longer than half a second often enough to spend the 28-day budget in under five days.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/money-latency.md
+
+  # Five events a second applied by the projection; from the first hour on, every one later than 30 seconds, for
+  # fifteen minutes.
+  - name: event delivery, events late for fifteen minutes
+    interval: 15s
+    input_series:
+      - series: ledger_events_delivery_delay_seconds_count{consumer="movements-projection"}
+        values: 0+75x480
+      - series: ledger_events_delivery_delay_seconds_bucket{consumer="movements-projection",le="30"}
+        values: 0+75x240 18000x59 18075+75x179
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: EventDeliveryBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 1h12m
+        alertname: EventDeliveryBudgetFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              slo: event-delivery
+            exp_annotations:
+              summary: Events reach their consumers later than 30 seconds often enough to spend the 28-day budget in under two days.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/event-delivery.md
+      - eval_time: 1h12m
+        alertname: EventDeliveryBudgetSlowBurn
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              slo: event-delivery
+            exp_annotations:
+              summary: Events reach their consumers later than 30 seconds often enough to spend the 28-day budget in under five days.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/event-delivery.md
+      - eval_time: 1h50m
+        alertname: EventDeliveryBudgetFastBurn
+        exp_alerts: []
+
+  # The outbox keeps up for an hour, then waits in attention for ten minutes.
+  - name: event backlog, the outbox behind for ten minutes
+    interval: 15s
+    input_series:
+      - series: ledger_health_state{part="outbox",name="outbox"}
+        values: 0x240 1x40 0x199
+      - series: ledger_health_state{part="consumer",name="movements-projection"}
+        values: 0x480
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: EventBacklogBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 1h9m
+        alertname: EventBacklogBudgetFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              slo: event-backlog
+            exp_annotations:
+              summary: The outbox or a consumer falls behind long enough to spend the 28-day budget in under two days.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/event-backlog.md
+      - eval_time: 1h9m
+        alertname: EventBacklogBudgetSlowBurn
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              slo: event-backlog
+            exp_annotations:
+              summary: The outbox or a consumer falls behind long enough to spend the 28-day budget in under five days.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/event-backlog.md
+      # Forty minutes later the short windows are clean.
+      - eval_time: 1h50m
+        alertname: EventBacklogBudgetSlowBurn
+        exp_alerts: []
+
+  # A consumer behind for three minutes: the short windows see it, the fast pair's hour does not.
+  - name: event backlog, three minutes behind is no fast burn
+    interval: 15s
+    input_series:
+      - series: ledger_health_state{part="consumer",name="webhooks"}
+        values: 0x240 1x12 0x227
+    alert_rule_test:
+      - eval_time: 1h3m
+        alertname: EventBacklogBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 1h3m
+        alertname: EventBacklogBudgetSlowBurn
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              slo: event-backlog
+            exp_annotations:
+              summary: The outbox or a consumer falls behind long enough to spend the 28-day budget in under five days.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/event-backlog.md
+
+  # The sealing is bad for ten minutes from the first hour on: the objective burns, and its cause alert fires after a
+  # minute. A job in attention (switched off, or its last run failed) is no fault of the objective.
+  - name: background work, the sealing late
+    interval: 15s
+    input_series:
+      - series: ledger_health_state{part="job",name="sealing"}
+        values: 0x240 2x40 0x199
+      - series: ledger_health_state{part="job",name="payout-batches"}
+        values: 1x480
+      - series: ledger_invariants_failing{invariant="entries-balance"}
+        values: 0x480
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: BackgroundWorkBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 59m
+        alertname: SealsNotAdvancing
+        exp_alerts: []
+      - eval_time: 1h30s
+        alertname: SealsNotAdvancing
+        exp_alerts: []
+      - eval_time: 1h9m
+        alertname: SealsNotAdvancing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Entries wait for their seal longer than the system's health allows, or the sealing is not measured.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/seals-not-advancing.md
+      - eval_time: 1h10m
+        alertname: BackgroundWorkBudgetFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              slo: background-work
+            exp_annotations: &background-work-fast
+              summary: A background job is late or an invariant fails long enough to spend the 28-day budget in under two days.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/background-work.md
+      - eval_time: 1h10m
+        alertname: BackgroundWorkBudgetSlowBurn
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              slo: background-work
+            exp_annotations:
+              summary: A background job is late or an invariant fails long enough to spend the 28-day budget in under five days.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/background-work.md
+      - eval_time: 1h12m
+        alertname: SealsNotAdvancing
+        exp_alerts: []
+
+  # An invariant fails for ten minutes: its alert fires at once, and the objective burns.
+  - name: background work, an invariant fails
+    interval: 15s
+    input_series:
+      - series: ledger_health_state{part="job",name="invariant-evaluation"}
+        values: 0x480
+      - series: ledger_invariants_failing{invariant="entries-balance"}
+        values: 0x240 1x40 0x199
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: InvariantFailing
+        exp_alerts: []
+      - eval_time: 1h1m
+        alertname: InvariantFailing
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              invariant: entries-balance
+            exp_annotations:
+              summary: A rule the ledger must always keep fails for at least one organization.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/invariant-failing.md
+      - eval_time: 1h10m
+        alertname: BackgroundWorkBudgetFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              slo: background-work
+            exp_annotations: *background-work-fast
+      - eval_time: 1h12m
+        alertname: InvariantFailing
+        exp_alerts: []
+
+  - name: the outbox's lane stopped, for more than a minute
+    interval: 15s
+    input_series:
+      - series: ledger_events_outbox_lanes_stopped{service_name="ledger-api"}
+        values: 0x4 1x8 0x8
+    alert_rule_test:
+      - eval_time: 1m30s
+        alertname: OutboxLaneStopped
+        exp_alerts: []
+      - eval_time: 2m15s
+        alertname: OutboxLaneStopped
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: A lane of the outbox stopped at an event Kafka refused for good, and the events after it wait.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/outbox-lane-stopped.md
+      - eval_time: 4m
+        alertname: OutboxLaneStopped
+        exp_alerts: []
+
+  - name: a consumer refuses events, for more than a minute
+    interval: 15s
+    input_series:
+      - series: ledger_events_consumer_failed{consumer="webhooks",service_name="ledger-worker"}
+        values: 0x4 3x8 0x8
+      - series: ledger_events_consumer_failed{consumer="movements-projection",service_name="ledger-worker"}
+        values: 0x20
+    alert_rule_test:
+      - eval_time: 1m30s
+        alertname: ConsumerRefusingEvents
+        exp_alerts: []
+      - eval_time: 2m15s
+        alertname: ConsumerRefusingEvents
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              consumer: webhooks
+            exp_annotations:
+              summary: A consumer could not apply some events after every retry, and they wait in its failed topic.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/consumer-refusing-events.md
+      - eval_time: 4m
+        alertname: ConsumerRefusingEvents
+        exp_alerts: []
+
+  - name: the database's connections taken, for more than a minute
+    interval: 15s
+    input_series:
+      - series: hikaricp_connections_pending{service_name="ledger-api",pool="HikariPool-1"}
+        values: 0x4 12x8 0x8
+      - series: hikaricp_connections_pending{service_name="ledger-worker",pool="HikariPool-1"}
+        values: 0 3 0x18
+    alert_rule_test:
+      - eval_time: 1m30s
+        alertname: DatabaseConnectionsExhausted
+        exp_alerts: []
+      - eval_time: 2m15s
+        alertname: DatabaseConnectionsExhausted
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              service_name: ledger-api
+            exp_annotations:
+              summary: Requests of a service wait for a connection to the database, because every connection of its pool is taken.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/database-connections-exhausted.md
+      - eval_time: 4m
+        alertname: DatabaseConnectionsExhausted
+        exp_alerts: []
+
+  - name: the reconciliation late, and in attention only
+    interval: 15s
+    input_series:
+      - series: ledger_health_state{part="job",name="reconciliation-mailbox"}
+        values: 1x4 2x8 0x8
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ReconciliationNotRunning
+        exp_alerts: []
+      - eval_time: 2m15s
+        alertname: ReconciliationNotRunning
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: The rail's settlement files are not read and reconciled in time, or the reconciliation is not measured.
+              runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/reconciliation-not-running.md
+      - eval_time: 4m
+        alertname: ReconciliationNotRunning
+        exp_alerts: []
+
+  # The share of the budget left: 0.1 % of the operations failed over the window, which is the whole budget.
+  - name: the budget left
+    interval: 15s
+    input_series:
+      - series: http_server_request_duration_seconds_count{http_request_method="POST",http_route="/api/v1/holds",http_response_status_code="201"}
+        values: 0+249.75x480
+      - series: http_server_request_duration_seconds_count{http_request_method="POST",http_route="/api/v1/holds",http_response_status_code="500"}
+        values: 0+0.25x480
+    promql_expr_test:
+      - expr: round(slo:error_budget:remaining{slo="money-availability"}, 0.01)
+        eval_time: 2h
+        exp_samples:
+          - labels: '{slo="money-availability"}'
+            value: 0

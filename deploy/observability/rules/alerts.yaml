@@ -1,0 +1,153 @@
+# The alerts (ADR 212). Those that call someone come from the objectives: the error budget burning fast (critical: at
+# this pace a 28-day budget is gone in under two days) or slowly (warning: in under five), each judged over a long and a
+# short window, so that it fires soon and stops soon after the fault ends. A few more name a cause the product already
+# knows. Each says its severity, what it means in one sentence and where its runbook is; ObservabilityAsCodeTest fails
+# on an alert without a runbook or a runbook without an alert. The same rules run in operation and in the rehearsal;
+# only the windows they read change (ADR 213).
+groups:
+  - name: objectives
+    rules:
+      - alert: MoneyAvailabilityBudgetFastBurn
+        expr: >-
+          slo:error_ratio:fast_long{slo="money-availability"} > on (slo) 14.4 * (1 - slo:objective)
+          and slo:error_ratio:fast_short{slo="money-availability"} > on (slo) 14.4 * (1 - slo:objective)
+        labels:
+          severity: critical
+        annotations:
+          summary: Operations that move money end in server errors fast enough to spend the 28-day budget in under two days.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/money-availability.md
+      - alert: MoneyAvailabilityBudgetSlowBurn
+        expr: >-
+          slo:error_ratio:slow_long{slo="money-availability"} > on (slo) 6 * (1 - slo:objective)
+          and slo:error_ratio:slow_short{slo="money-availability"} > on (slo) 6 * (1 - slo:objective)
+        labels:
+          severity: warning
+        annotations:
+          summary: Operations that move money end in server errors often enough to spend the 28-day budget in under five days.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/money-availability.md
+
+      - alert: MoneyLatencyBudgetFastBurn
+        expr: >-
+          slo:error_ratio:fast_long{slo="money-latency"} > on (slo) 14.4 * (1 - slo:objective)
+          and slo:error_ratio:fast_short{slo="money-latency"} > on (slo) 14.4 * (1 - slo:objective)
+        labels:
+          severity: critical
+        annotations:
+          summary: Operations that move money take longer than half a second often enough to spend the 28-day budget in under two days.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/money-latency.md
+      - alert: MoneyLatencyBudgetSlowBurn
+        expr: >-
+          slo:error_ratio:slow_long{slo="money-latency"} > on (slo) 6 * (1 - slo:objective)
+          and slo:error_ratio:slow_short{slo="money-latency"} > on (slo) 6 * (1 - slo:objective)
+        labels:
+          severity: warning
+        annotations:
+          summary: Operations that move money take longer than half a second often enough to spend the 28-day budget in under five days.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/money-latency.md
+
+      - alert: EventDeliveryBudgetFastBurn
+        expr: >-
+          slo:error_ratio:fast_long{slo="event-delivery"} > on (slo) 14.4 * (1 - slo:objective)
+          and slo:error_ratio:fast_short{slo="event-delivery"} > on (slo) 14.4 * (1 - slo:objective)
+        labels:
+          severity: critical
+        annotations:
+          summary: Events reach their consumers later than 30 seconds often enough to spend the 28-day budget in under two days.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/event-delivery.md
+      - alert: EventDeliveryBudgetSlowBurn
+        expr: >-
+          slo:error_ratio:slow_long{slo="event-delivery"} > on (slo) 6 * (1 - slo:objective)
+          and slo:error_ratio:slow_short{slo="event-delivery"} > on (slo) 6 * (1 - slo:objective)
+        labels:
+          severity: warning
+        annotations:
+          summary: Events reach their consumers later than 30 seconds often enough to spend the 28-day budget in under five days.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/event-delivery.md
+
+      - alert: EventBacklogBudgetFastBurn
+        expr: >-
+          slo:error_ratio:fast_long{slo="event-backlog"} > on (slo) 14.4 * (1 - slo:objective)
+          and slo:error_ratio:fast_short{slo="event-backlog"} > on (slo) 14.4 * (1 - slo:objective)
+        labels:
+          severity: critical
+        annotations:
+          summary: The outbox or a consumer falls behind long enough to spend the 28-day budget in under two days.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/event-backlog.md
+      - alert: EventBacklogBudgetSlowBurn
+        expr: >-
+          slo:error_ratio:slow_long{slo="event-backlog"} > on (slo) 6 * (1 - slo:objective)
+          and slo:error_ratio:slow_short{slo="event-backlog"} > on (slo) 6 * (1 - slo:objective)
+        labels:
+          severity: warning
+        annotations:
+          summary: The outbox or a consumer falls behind long enough to spend the 28-day budget in under five days.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/event-backlog.md
+
+      - alert: BackgroundWorkBudgetFastBurn
+        expr: >-
+          slo:error_ratio:fast_long{slo="background-work"} > on (slo) 14.4 * (1 - slo:objective)
+          and slo:error_ratio:fast_short{slo="background-work"} > on (slo) 14.4 * (1 - slo:objective)
+        labels:
+          severity: critical
+        annotations:
+          summary: A background job is late or an invariant fails long enough to spend the 28-day budget in under two days.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/background-work.md
+      - alert: BackgroundWorkBudgetSlowBurn
+        expr: >-
+          slo:error_ratio:slow_long{slo="background-work"} > on (slo) 6 * (1 - slo:objective)
+          and slo:error_ratio:slow_short{slo="background-work"} > on (slo) 6 * (1 - slo:objective)
+        labels:
+          severity: warning
+        annotations:
+          summary: A background job is late or an invariant fails long enough to spend the 28-day budget in under five days.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/background-work.md
+
+  - name: causes
+    rules:
+      - alert: OutboxLaneStopped
+        expr: max(ledger_events_outbox_lanes_stopped) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: A lane of the outbox stopped at an event Kafka refused for good, and the events after it wait.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/outbox-lane-stopped.md
+      - alert: ConsumerRefusingEvents
+        expr: max by (consumer) (ledger_events_consumer_failed) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: A consumer could not apply some events after every retry, and they wait in its failed topic.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/consumer-refusing-events.md
+      - alert: DatabaseConnectionsExhausted
+        expr: max by (service_name) (hikaricp_connections_pending) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Requests of a service wait for a connection to the database, because every connection of its pool is taken.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/database-connections-exhausted.md
+      - alert: InvariantFailing
+        expr: max by (invariant) (ledger_invariants_failing) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: A rule the ledger must always keep fails for at least one organization.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/invariant-failing.md
+      - alert: SealsNotAdvancing
+        expr: max(ledger_health_state{part="job",name="sealing"}) >= 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Entries wait for their seal longer than the system's health allows, or the sealing is not measured.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/seals-not-advancing.md
+      - alert: ReconciliationNotRunning
+        expr: max(ledger_health_state{part="job",name="reconciliation-mailbox"}) >= 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: The rail's settlement files are not read and reconciled in time, or the reconciliation is not measured.
+          runbook_url: https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/operations/runbooks/reconciliation-not-running.md
