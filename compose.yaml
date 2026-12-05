@@ -717,6 +717,9 @@ services:
       LEDGER_EVENTS_RELAY_HOLDLIMIT: PT15S
       # The bank's directory is asked for again after a second instead of ten minutes, so that a test sees the bank away.
       LEDGER_PAYOUTS_BANK_DIRECTORYTTL: PT1S
+      # An evaluation of the invariants that a killed process left claimed is taken again after a minute instead of five
+      # (ADR 223), so that the checks after the chaos, which kills every worker, do not wait for it.
+      LEDGER_INVARIANTS_LEASE: PT1M
     env_file: *stack-settings
     networks:
       stack:
@@ -773,6 +776,8 @@ services:
       LEDGER_EVENTS_CONSUMERS_NAMES: movements-projection
       # Shorter waits between the retry topics than the local stack's 5 s, 20 s and 1 min (ADR 77).
       LEDGER_EVENTS_CONSUMERS_RETRYDELAYS: PT1S,PT2S,PT3S
+      # As the API's: an evaluation of the invariants a killed worker left claimed is taken again after a minute.
+      LEDGER_INVARIANTS_LEASE: PT1M
     env_file: *stack-settings
     networks:
       stack:

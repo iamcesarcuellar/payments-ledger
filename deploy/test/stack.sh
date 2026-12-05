@@ -161,18 +161,31 @@ psql_stack() {
   $stack exec -T stack-database psql --quiet --username=ledger --dbname=ledger -At -c "$1"
 }
 
+# Every service's log into the run's marks, all read at once; --timestamps adds the time Docker noted to each line.
+keep_logs() {
+  mkdir -p "$marks/logs"
+  reading=""
+  for service in $services; do
+    $stack logs --no-color ${1:+"$1"} "$service" > "$marks/logs/$service.log" 2>&1 &
+    reading="$reading $!"
+  done
+  # shellcheck disable=SC2086
+  wait $reading || true
+}
+
 remove() {
   # The services' logs and states stay with the run's marks, for whoever looks into a failure (the CI keeps them as
   # artifacts).
   mkdir -p "$marks/logs"
   states > "$marks/logs/states.txt" 2>&1 || true
-  for service in $services; do
-    $stack logs --no-color --timestamps "$service" > "$marks/logs/$service.log" 2>&1 || true
-  done
+  keep_logs --timestamps
   docker rm --force "$chaos_runner" "$away_runner" "$alerts_runner" >/dev/null 2>&1 || true
   # A rehearsal of the alerts stopped halfway may leave its stutter going and the database frozen.
   if [ -f "$marks/rehearsal-load" ]; then touch "$marks/rehearsal-stutter-done"; fi
   $stack unpause stack-database >/dev/null 2>&1 || true
+  # Killed before they are removed: nothing of the stack under test is kept but its logs, and stopping each service
+  # would wait for it to close.
+  $stack kill $services >/dev/null 2>&1 || true
   $stack rm --stop --force --volumes $services >/dev/null 2>&1 || true
   docker volume rm payments-ledger_stack-kafka-data >/dev/null 2>&1 || true
   # The secrets the tests noted for the check of the logs never stay with the run's marks.
@@ -197,6 +210,8 @@ started=$(date +%s)
 say "payments-ledger stack tests: seed $SEED"
 
 # 0. The observability settings, without a stack nor a network, checked while the images build: neither needs the other.
+# The first check that runs the observability image pulls it when this machine lacks it, as the CI's stack job does
+# (ADR 222), so that it is pulled while the images build too.
 if phase rules; then
   sh deploy/test/observability.sh > "$marks/observability-settings.log" 2>&1 &
   rules=$!
@@ -344,10 +359,7 @@ say "  at the end, $same"
 # 9. The services' logs, read before the stack is removed, carry none of the values the run used (ADR 179), and neither
 # does what they sent as telemetry, kept before any sampling by the stack's observability container (ADR 215).
 if phase logs; then
-  mkdir -p "$marks/logs"
-  for service in $services; do
-    $stack logs --no-color "$service" > "$marks/logs/$service.log" 2>&1 || true
-  done
+  keep_logs
   checked=$(sh deploy/test/logs.sh "$marks/logs" "$marks/secrets" "$($stack ps --quiet stack-observability)") \
     || { echo "$checked"; fail "the stack's logs or telemetry carry values the run used, or the check had nothing to look for"; }
   say "$checked"

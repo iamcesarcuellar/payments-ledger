@@ -1,6 +1,6 @@
 # 150. The CI runs the repository's make targets, and guards the way to main
 
-- Status: accepted
+- Status: accepted; amended by [ADR 187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md), [ADR 203](0203-the-clusters-commands-and-the-deployment-rehearsal.md) and [ADR 222](0222-the-stack-job-pulls-the-observability-image.md)
 - Date: 2026-12-01
 
 ## Context

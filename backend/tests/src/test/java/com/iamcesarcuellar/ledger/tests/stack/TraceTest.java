@@ -48,10 +48,14 @@ class TraceTest {
         TestOrg.Wallet merchant = FlowsTest.merchant(organization);
         String key = StackScenario.mobileKey(api, merchant);
 
-        // At once: the relay sends the merchant's movement as soon as the payment is written.
+        // At once: the relay sends the merchant's movement as soon as the payment is written. Its trace is looked for
+        // in Tempo after the second payment's, while the collector waits to decide on both.
         StackScenario.pay(api, key, 25_000);
         Written atOnce = movementOf(organization.id, merchant.accountId());
-        List<Span> first = chain(atOnce, "at once");
+        Await.until(
+                "the payment's movement sent at once, before its lane is held",
+                StackScenario.WAIT,
+                () -> publishedAt(atOnce.eventId()).isPresent());
 
         // Later: the merchant's lane is held while the payment is written, and a later event of another lane goes
         // first.
@@ -86,6 +90,7 @@ class TraceTest {
                     .isEmpty();
             holder.commit();
         }
+        List<Span> first = chain(atOnce, "at once");
         List<Span> second = chain(later, "later");
         long overtaken = ChronoUnit.NANOS.between(Instant.EPOCH, overtakenAt.toInstant());
         assertThat(second.stream()
@@ -149,8 +154,8 @@ class TraceTest {
         spans.forEach(span -> byId.put(span.id(), span));
 
         // A payment's trace holds more than one request of the rail to the API (the order, then its status): the one
-        // that
-        // matters is the request the event was written in, the nearest of the API's requests above the writing span.
+        // that matters is the request the event was written in, the nearest of the API's requests above the writing
+        // span.
         assertThat(byId)
                 .as("the span that wrote the event, named by its traceparent")
                 .containsKey(writer);

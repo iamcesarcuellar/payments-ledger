@@ -120,7 +120,7 @@ supersedes the old one.
 | [112](0112-the-permission-of-each-operation.md) | The permission of each operation, told by an annotation and shown in the OpenAPI document | Accepted; amended by 113 |
 | [113](0113-the-permission-before-the-content.md) | The permission an operation declares is checked before its content is read | Accepted; amends 112 |
 | [114](0114-the-names-of-the-api.md) | The names of the API follow one vocabulary | Accepted; amends 41, 56, 61 and 85; amended by 140 |
-| [115](0115-invariants.md) | Invariants: one list, checked by each module in a read-only snapshot, three outcomes | Accepted |
+| [115](0115-invariants.md) | Invariants: one list, checked by each module in a read-only snapshot, three outcomes | Accepted; amended by 223 |
 | [116](0116-the-health-of-the-system.md) | The system's health: counts and ages of the whole system, measured by the worker, with states by thresholds | Accepted; amends 85 |
 | [117](0117-the-dashboard.md) | The dashboard: three reads, each figure from the ledger or its projection, days in the cutoffs' time zone | Accepted |
 | [118](0118-t-accounts-and-the-trail.md) | T accounts from the API, and the trail of an operation by the entries' origins | Accepted |
@@ -155,7 +155,7 @@ supersedes the old one.
 | [147](0147-the-interface-is-checked-by-measuring-the-dom.md) | The interface is checked by measuring the DOM, at four widths | Accepted |
 | [148](0148-static-analysis-every-warning-is-an-error.md) | Static analysis: every warning is an error, and a suppression says why | Accepted |
 | [149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md) | Coverage is measured on every test run, and only the money core has thresholds | Accepted |
-| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 187 and 203 |
+| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 187, 203 and 222 |
 | [151](0151-example-documents-and-mobiles-in-ranges-set-apart.md) | Example documents and mobile numbers keep to ranges set apart from people's | Accepted |
 | [152](0152-postgresql-19-waits-until-after-the-first-version.md) | PostgreSQL 19 waits until after the first version | Accepted |
 | [153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md) | The messages are checked against the official ISO 20022 schemas by hand | Accepted; amends 145 |
@@ -227,3 +227,5 @@ supersedes the old one.
 | [219](0219-a-node-of-four-processors-for-the-rehearsal.md) | A node of four processors for the rehearsal | Accepted; amends 195 |
 | [220](0220-a-run-that-leaves-a-mailbox-unread-is-a-failed-run.md) | A run that leaves a mailbox unread is a failed run | Accepted |
 | [221](0221-a-services-heap-takes-half-of-its-containers-memory.md) | A service's heap takes half of its container's memory | Accepted; amends 188 |
+| [222](0222-the-stack-job-pulls-the-observability-image.md) | The stack's job pulls the observability image instead of keeping it | Accepted; amends 150 |
+| [223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md) | The stack under test takes an abandoned evaluation of the invariants after a minute | Accepted; amends 115 |

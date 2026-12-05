@@ -164,10 +164,13 @@ jobs:
           path: ${{ runner.temp }}/images
           key: images-${{ github.job }}-${{ hashFiles('compose.yaml') }}
           restore-keys: images-${{ github.job }}-
+      # The observability image is left out of this job's images (ADR 222): the stack's run pulls it while it builds the
+      # images, where restoring and loading its 2.8 GB from the cache came before the run could start.
       - name: make ci-images-load
         run: make ci-images-load
         env:
           IMAGES_CACHE: ${{ runner.temp }}/images
+          IMAGES_LEAVE_OUT: observability
       - name: make test-stack
         run: make test-stack
         env:
@@ -183,6 +186,7 @@ jobs:
         run: make ci-images-save
         env:
           IMAGES_CACHE: ${{ runner.temp }}/images
+          IMAGES_LEAVE_OUT: observability
       - if: success() && steps.images.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

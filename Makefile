@@ -307,8 +307,8 @@ test-cluster: cluster-tools ## Rehearse the deployment on a local cluster from n
 
 # The CI's cache of the pinned images (ADR 150): IMAGES_CACHE is the folder the CI keeps between runs.
 IMAGES_CACHE ?=
-ci-images-load: ## Load the pinned images written into IMAGES_CACHE=<folder>
+ci-images-load: ## Load the pinned images written into IMAGES_CACHE=<folder>, but those IMAGES_LEAVE_OUT=<name>,... names
 	@sh deploy/ci/images.sh load "$(IMAGES_CACHE)"
 
-ci-images-save: ## Write each pinned image that is present into IMAGES_CACHE=<folder>, for the CI to keep
+ci-images-save: ## Write each pinned image that is present into IMAGES_CACHE=<folder>, for the CI to keep (IMAGES_LEAVE_OUT too)
 	@sh deploy/ci/images.sh save "$(IMAGES_CACHE)"

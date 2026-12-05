@@ -119,7 +119,8 @@ and none restarts. Its phases, in order:
 5. The chaos: under load, Kafka, each API instance and the worker of each consumer are killed one at a time, at moments
    drawn from the run's seed, and one relay is frozen past its hold on a lane. Then every write must have been kept
    once, every event must be in its topic and valid, every consumer must have applied each event once, and every
-   organization's invariants must hold.
+   organization's invariants must hold; an evaluation a killed worker left claimed is taken again after a minute in
+   the stack under test (ADR 223). The run's summary says how long each of those checks took after the last fault.
 6. `make invariants` over every organization, and over one.
 7. The simulator is stopped while the ledger is asked to use it, and started again.
 8. Last, a record the broker refuses stops its lane until the cause is fixed, and the problem types that only the stack
@@ -382,7 +383,8 @@ its jobs runs one make target, as above: `make lint`, `make coverage`, `make tes
 main), `make test-web`, `make audit` and `make test-cluster`. The jobs run side by side, each within its own time limit,
 with read access to the repository only and no secret. Between runs, the CI keeps Maven's repository and the images
 `compose.yaml` pins (`make ci-images-save` writes them to a folder, one file each, and `make ci-images-load` loads them
-back). When a job fails, it keeps its reports for five days as artifacts of the run: the tests' reports, the stack's
+back), but for the observability image in the full stack's job, whose run pulls it while it builds the images (ADR
+222). When a job fails, it keeps its reports for five days as artifacts of the run: the tests' reports, the stack's
 logs, the contracts' reports and the browser's traces. The deployment rehearsal keeps the workloads' logs and its
 reports with every run, passed or failed. GitHub's code analysis of the Java
 and the TypeScript runs in a workflow of its own (`codeql.yml`), and the check against the official ISO 20022 schemas in
