@@ -26,9 +26,9 @@ spec:
     - Ingress
     - Egress
 ---
-# The API: reached by the panel's web server{{ if $values.simulator.enabled }}, by the simulator (the rail's messages){{ end }} and by the peers of
-# networkPolicy.apiFrom; it reaches the DNS service, the database, Kafka, the rail and the bank, and the telemetry
-# collector when there is one.
+# The API: reached by the panel's web server{{ if $values.simulator.enabled }}, by the simulator (the rail's messages){{ end }}{{ if include "payments-ledger.blueGreen" . }}, by the checks' test traffic
+# while a change lasts (ADR 228){{ end }} and by the peers of networkPolicy.apiFrom; it reaches the DNS service, the database,
+# Kafka, the rail and the bank, and the telemetry collector when there is one.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -52,6 +52,11 @@ spec:
         - podSelector:
             matchLabels:
               {{- $simulator | nindent 14 }}
+        {{- end }}
+        {{- if include "payments-ledger.blueGreen" . }}
+        - podSelector:
+            matchLabels:
+              {{- include "payments-ledger.selectorLabels" (dict "root" . "component" "version-checks") | nindent 14 }}
         {{- end }}
         {{- with $network.apiFrom }}
         {{- toYaml . | nindent 8 }}

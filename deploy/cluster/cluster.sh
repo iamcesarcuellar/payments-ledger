@@ -11,14 +11,20 @@
 #   cluster.sh gone     fails if a container, a network, a volume or a kubeconfig's context of the cluster is left.
 #   cluster.sh tag      prints the tag the product's images take in the cluster: made of their identifiers, so that a
 #                       rebuilt image is a new tag and its pods are replaced.
-#   cluster.sh load <tag> [observability]
+#   cluster.sh held <tag>
+#                       fails unless the node holds the product's four images under that tag: a version loaded before.
+#   cluster.sh load <tag> [observability|blue-green]
 #                       loads into the node, from this machine's Docker (kind load docker-image), the four images of the
 #                       product, the ones make up and make test-stack build, under that tag, and the images of the
-#                       environment's dependencies (PostgreSQL, Kafka, the entrance's web server, and with observability
-#                       the observability container's and its Alertmanager's, the very ones compose runs, ADR 217) under
-#                       the references compose.yaml pins; then checks that the node holds each one with the identifier it
-#                       has here. An image this machine does not have, or that is not the one compose.yaml pins, is named
-#                       at once; one the node has already is not copied again.
+#                       environment's dependencies (PostgreSQL, Kafka, the entrance's web server, with observability
+#                       the observability container's and its Alertmanager's, the very ones compose runs, ADR 217, and
+#                       with blue-green those and Argo Rollouts' controller and the version checks' curl, ADR 226, 228)
+#                       under the references compose.yaml pins; then checks that the node holds each one with the
+#                       identifier it has here. An image this machine does not have, or that is not the one compose.yaml
+#                       pins, is named at once; one the node has already is not copied again, and a product's image it
+#                       holds under another tag is only named again there.
+# The product's images are the ones tagged latest, which make up and make test-stack build, or the ones tagged
+# CLUSTER_IMAGES names: a version the rehearsal of the changes of version builds (deploy/test/versions.sh, ADR 233).
 # One stack at a time: create refuses while a container of the compose project runs.
 set -eu
 cd "$(dirname "$0")/../.."
@@ -110,18 +116,15 @@ gone() {
 }
 
 product_images="payments-ledger-api payments-ledger-worker payments-ledger-simulator payments-ledger-web"
+source=${CLUSTER_IMAGES:-latest}
 
 # The images compose.yaml pins for the environment's dependencies, by their names there.
-pinned() {
-  awk -v name="$1" '/^x-base-images:/ { inside = 1; next }
-    inside && /^[^ #]/ { exit }
-    inside && $1 == name ":" { print $3 }' compose.yaml
-}
 dependency_images() {
   names="postgres kafka web-server"
-  if [ "${1:-}" = observability ]; then
-    names="$names observability alertmanager"
-  fi
+  case "${1:-}" in
+    observability) names="$names observability alertmanager" ;;
+    blue-green) names="$names observability alertmanager rollouts curl" ;;
+  esac
   for name in $names; do
     reference=$(pinned "$name")
     [ -n "$reference" ] || { echo "compose.yaml pins no image named $name in x-base-images" >&2; exit 1; }
@@ -137,11 +140,20 @@ missing() {
 tag() {
   ids=""
   for image in $product_images; do
-    id=$(docker image inspect --format '{{.Id}}' "$image:latest" 2>/dev/null) \
-      || missing "$image:latest" "build it with make up (or make test-stack)."
+    id=$(docker image inspect --format '{{.Id}}' "$image:$source" 2>/dev/null) \
+      || missing "$image:$source" "build it with make up (or make test-stack)."
     ids="$ids $id"
   done
   echo "local-$(echo "$ids" | sha256sum | cut -c1-12)"
+}
+
+# The reference the node's runtime gives an image: under its registry's host when it names one, Docker Hub's otherwise.
+node_reference() {
+  case "${1%%/*}" in
+    "$1") echo "docker.io/library/$1" ;;
+    *.* | *:* | localhost) echo "$1" ;;
+    *) echo "docker.io/$1" ;;
+  esac
 }
 
 # Checks that the node holds an image under a reference, with the identifier it has in this machine's Docker.
@@ -163,15 +175,29 @@ on_node() {
     || { echo "The node holds another image under $2 ($held) than this machine's Docker ($expected)." >&2; exit 1; }
 }
 
+# Whether the node holds the product's four images under that tag: a version loaded before, which a change of version
+# may go back to without this machine's images (ADR 234).
+held() {
+  for image in $product_images; do
+    docker exec "$node" crictl --timeout 20s inspecti "docker.io/library/$image:$1" >/dev/null 2>&1 || return 1
+  done
+}
+
 load() {
-  tag=${1:?usage: cluster.sh load <tag> [observability]}
+  tag=${1:?usage: cluster.sh load <tag> [observability|blue-green]}
   with=${2:-}
   case "$with" in
-    "" | observability) ;;
-    *) echo "usage: cluster.sh load <tag> [observability]" >&2; exit 1 ;;
+    "" | observability | blue-green) ;;
+    *) echo "usage: cluster.sh load <tag> [observability|blue-green]" >&2; exit 1 ;;
   esac
-  current=$(tag) || exit 1
-  [ "$tag" = "$current" ] || { echo "The product's images changed since their tag $tag was drawn: draw it again." >&2; exit 1; }
+  # A version the node holds whole already, as the one a change of version goes back to, is not loaded again: this
+  # machine may have rebuilt its images since (ADR 234).
+  held_whole=true
+  held "$tag" || held_whole=false
+  if [ "$held_whole" = false ]; then
+    current=$(tag) || exit 1
+    [ "$tag" = "$current" ] || { echo "The product's images changed since their tag $tag was drawn: draw it again." >&2; exit 1; }
+  fi
   # Each dependency under the reference compose.yaml pins; one pinned by its digest too is loaded under its tag, once
   # this machine's image is checked to be that digest (docker save keeps no name for a digest).
   dependencies=""
@@ -194,10 +220,22 @@ load() {
     esac
     dependencies="$dependencies $name"
   done
+  # A product's image the node holds already under another tag, as when only some services of a version changed, is
+  # named again there, under the new tag: nothing is copied.
   tagged=""
+  renamed=0
   for image in $product_images; do
-    docker tag "$image:latest" "$image:$tag"
-    tagged="$tagged $image:$tag"
+    [ "$held_whole" = false ] || break
+    id=$(docker image inspect --format '{{.Id}}' "$image:$source")
+    held=$(docker exec "$node" crictl --timeout 20s inspecti --output go-template \
+      --template '{{range .status.repoTags}}{{println .}}{{end}}' "$id" 2>/dev/null | head -n 1) || held=""
+    if [ -n "$held" ]; then
+      docker exec "$node" ctr --namespace k8s.io images tag --force "$held" "docker.io/library/$image:$tag" >/dev/null
+      renamed=$((renamed + 1))
+    else
+      docker tag "$image:$source" "$image:$tag"
+      tagged="$tagged $image:$tag"
+    fi
   done
   status=0
   # shellcheck disable=SC2086
@@ -205,11 +243,14 @@ load() {
   # The tags were only for the copy: this machine keeps its images under their own names alone.
   for image in $tagged; do docker image rm "$image" >/dev/null; done
   [ "$status" -eq 0 ] || exit "$status"
-  for image in $product_images; do on_node "$image:latest" "docker.io/library/$image:$tag"; done
-  for name in $dependencies; do
-    case "$name" in */*) on_node "$name" "docker.io/$name" ;; *) on_node "$name" "docker.io/library/$name" ;; esac
-  done
-  echo "  images in the node, as this machine has them: $(echo "$tagged $dependencies" | wc -w | tr -d ' ')"
+  if [ "$held_whole" = false ]; then
+    for image in $product_images; do on_node "$image:$source" "docker.io/library/$image:$tag"; done
+  fi
+  for name in $dependencies; do on_node "$name" "$(node_reference "$name")"; done
+  if [ "$held_whole" = true ]; then
+    echo "  the product's images of $tag: in the node already, as loaded before"
+  fi
+  echo "  images in the node, as this machine has them: $(echo "$tagged $dependencies" | wc -w | tr -d ' ') copied, $renamed named again"
 }
 
 case "${1:-}" in
@@ -217,6 +258,7 @@ case "${1:-}" in
   delete) delete ;;
   gone) gone ;;
   tag) tag ;;
+  held) held "${2:?usage: cluster.sh held <tag>}" ;;
   load) shift; load "$@" ;;
-  *) echo "usage: cluster.sh create|delete|gone|tag|load <tag>" >&2; exit 2 ;;
+  *) echo "usage: cluster.sh create|delete|gone|tag|held <tag>|load <tag>" >&2; exit 2 ;;
 esac

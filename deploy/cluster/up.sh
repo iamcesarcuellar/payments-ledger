@@ -29,6 +29,31 @@ if terraform state list 2>/dev/null | grep -qx 'module.cluster.terraform_data.cl
   rm -f "$TF_STATE" "$TF_STATE.backup"
 fi
 
+# A cluster that is up keeps its form. In the blue-green form it keeps the windows of its analyses unless they are named,
+# and the version it serves: there a version changes by make cluster-change alone, which follows the change and its
+# analyses (ADR 234); an apply of other images here would start a change that nobody follows.
+if cluster_exists && kubectl --namespace "$namespace" get rollout.argoproj.io payments-ledger-api >/dev/null 2>&1; then
+  if [ "${CLUSTER_BLUE_GREEN:-on}" != on ] || [ "${CLUSTER_OBSERVABILITY:-on}" != on ]; then
+    echo "The cluster that is up runs the blue-green form, with the observability: it keeps both. make cluster-down, then" \
+      "make cluster-up, brings up another form." >&2
+    exit 1
+  fi
+  TF_VAR_blue_green=true
+  TF_VAR_observability=true
+  [ -n "${CLUSTER_ANALYSIS:-}" ] || TF_VAR_analysis=$(terraform output -raw analysis)
+  serving=$(terraform output -raw images_tag)
+  if [ "$serving" != "$TF_VAR_images_tag" ]; then
+    echo "  this machine's images are the version $TF_VAR_images_tag, and the cluster goes on serving $serving: make" \
+      "cluster-change changes to it"
+    TF_VAR_images_tag=$serving
+  fi
+  export TF_VAR_blue_green TF_VAR_observability TF_VAR_analysis TF_VAR_images_tag
+elif cluster_exists && [ "$TF_VAR_blue_green" = true ]; then
+  echo "The cluster that is up runs the default form: it keeps it. make cluster-down, then make cluster-up" \
+    "CLUSTER_BLUE_GREEN=on, brings up the blue-green form." >&2
+  exit 1
+fi
+
 rm -f "$CLUSTER_DIR/failure.txt"
 "$TERRAFORM" -chdir="$environment" apply -input=false -auto-approve -compact-warnings -no-color &
 apply=$!
@@ -63,4 +88,8 @@ echo "  kubectl:   $KUBECTL --kubeconfig $KUBECONFIG --context $context --namesp
 if [ "$TF_VAR_observability" = true ]; then
   echo "  Grafana    http://127.0.0.1:8703, while this runs (ADR 217):"
   echo "             $KUBECTL --kubeconfig $KUBECONFIG --context $context --namespace observability port-forward --address 127.0.0.1 service/observability 8703:3000"
+fi
+if [ "$TF_VAR_blue_green" = true ]; then
+  echo "  Versions   blue-green, with the $TF_VAR_analysis windows of the analyses: make cluster-versions says which"
+  echo "             serves; make cluster-change changes to this machine's images (docs/operations/versions.md)"
 fi

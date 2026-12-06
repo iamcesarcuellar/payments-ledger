@@ -225,17 +225,90 @@ preStop:
     seconds: 10
 {{- end -}}
 
-{{/* Spreading the pods of a workload over the cluster's nodes, as far as there are nodes; called with the workload's
-selector labels. */}}
+{{/* Spreading the pods of a workload over the cluster's nodes, as far as there are nodes, each version's pods on their
+own (the label of the version's ReplicaSet: a Deployment's, or a Rollout's in the blue-green form); called with (dict
+"root" $ "selector" <the workload's selector labels>). */}}
 {{- define "payments-ledger.spread" -}}
 - maxSkew: 1
   topologyKey: kubernetes.io/hostname
   whenUnsatisfiable: ScheduleAnyway
   labelSelector:
     matchLabels:
-      {{- . | nindent 6 }}
+      {{- .selector | nindent 6 }}
   matchLabelKeys:
-    - pod-template-hash
+    - {{ ternary "rollouts-pod-template-hash" "pod-template-hash" (eq (include "payments-ledger.blueGreen" .root) "true") }}
+{{- end -}}
+
+{{/* Whether the services change version blue-green (versionChange.strategy, ADR 225): "true", or nothing. */}}
+{{- define "payments-ledger.blueGreen" -}}
+{{- if eq .Values.versionChange.strategy "blueGreen" -}}true{{- end -}}
+{{- end -}}
+
+{{/* The kind of a service's workload: a Deployment, or in the blue-green form a Rollout of Argo Rollouts (ADR 226), whose
+pods are the same. */}}
+{{- define "payments-ledger.workloadKind" -}}
+{{- if include "payments-ledger.blueGreen" . -}}
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+{{- else -}}
+apiVersion: apps/v1
+kind: Deployment
+{{- end -}}
+{{- end -}}
+
+{{/* How a new version of a service's pods takes the place of the running one; called with (dict "root" $ "rolling" <the
+Deployment's strategy, as YAML> "active" <the Service that sends it its traffic> "preview" <the Service of the new
+version alone, or ""> "analysis" <whether the analyses decide the switch>). The default form replaces the pods by the
+Deployment's strategy. The blue-green form (ADR 225) brings the new version up beside the one that serves, one replica
+until it takes the traffic, and switches the Service at once: the API by itself once the analysis before holds (ADR 228),
+with the old version kept until the analysis after holds and given the traffic back if it breaks; the others when the
+change command promotes them, after the API's change held (ADR 231). A version that makes no progress for ten minutes is
+retired; the API's analysis before runs inside that time (its pods come up, then it measures), so a longer window before
+lengthens it: never less than the window and five minutes. */}}
+{{- define "payments-ledger.versionStrategy" -}}
+{{- $fullname := include "payments-ledger.fullname" .root -}}
+{{- if include "payments-ledger.blueGreen" .root -}}
+progressDeadlineSeconds: {{ max 600 (add (int .root.Values.versionChange.blueGreen.beforeSeconds) 300) }}
+progressDeadlineAbort: true
+strategy:
+  blueGreen:
+    activeService: {{ .active }}
+    {{- with .preview }}
+    previewService: {{ . }}
+    {{- end }}
+    previewReplicaCount: 1
+    {{- if .analysis }}
+    autoPromotionEnabled: true
+    prePromotionAnalysis:
+      templates:
+        - templateName: {{ $fullname }}-before
+      args:
+        - name: hash
+          valueFrom:
+            podTemplateHashValue: Latest
+    postPromotionAnalysis:
+      templates:
+        - templateName: {{ $fullname }}-after
+      args:
+        - name: hash
+          valueFrom:
+            podTemplateHashValue: Latest
+    {{- else }}
+    autoPromotionEnabled: false
+    {{- end }}
+{{- else -}}
+strategy:
+  {{- .rolling | nindent 2 }}
+{{- end -}}
+{{- end -}}
+
+{{/* The Deployment's strategy of the services that run side by side: one new pod at a time, none away before it is
+ready. */}}
+{{- define "payments-ledger.oneAtATime" -}}
+type: RollingUpdate
+rollingUpdate:
+  maxUnavailable: 0
+  maxSurge: 1
 {{- end -}}
 
 {{/* A rule of egress towards a destination of the values ({to, ports}): its ports, towards its peers, or towards any

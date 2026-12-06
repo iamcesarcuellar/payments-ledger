@@ -20,9 +20,9 @@ data:
   simulator.conf: |
     {{- $simulator | nindent 4 }}
 ---
-# The panel (compose's web): its files, served by nginx, which forwards /api to the API.
-apiVersion: apps/v1
-kind: Deployment
+# The panel (compose's web): its files, served by nginx, which forwards /api to the API. In the blue-green form its new
+# version takes the traffic only once the API's change held: a panel never talks to an older API (ADR 231).
+{{ include "payments-ledger.workloadKind" . }}
 metadata:
   namespace: {{ $.Release.Namespace }}
   name: {{ $fullname }}-web
@@ -31,11 +31,7 @@ metadata:
 spec:
   replicas: {{ $values.web.replicas }}
   revisionHistoryLimit: 3
-  strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 0
-      maxSurge: 1
+  {{- include "payments-ledger.versionStrategy" (dict "root" . "rolling" (include "payments-ledger.oneAtATime" .) "active" (printf "%s-web" $fullname) "preview" "" "analysis" false) | nindent 2 }}
   selector:
     matchLabels:
       {{- $selector | nindent 6 }}
@@ -60,7 +56,7 @@ spec:
       # nginx stops on the image's stop signal (SIGQUIT) once its open requests end.
       terminationGracePeriodSeconds: 30
       topologySpreadConstraints:
-        {{- include "payments-ledger.spread" $selector | nindent 8 }}
+        {{- include "payments-ledger.spread" (dict "root" . "selector" $selector) | nindent 8 }}
       containers:
         - name: web
           image: {{ include "payments-ledger.image" (dict "root" . "image" $values.images.web) | quote }}

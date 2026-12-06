@@ -1,0 +1,97 @@
+# The controller of the changes of version (ADR 226): Argo Rollouts, installed from the chart its project publishes, as
+# make cluster-tools downloads it and checks it against its published digest (deploy/cluster/tools.env), with its
+# definitions (Rollout, AnalysisTemplate, AnalysisRun and the others), in a namespace of its own that admits only
+# restricted pods. One replica, its image the one compose.yaml pins, already in the node, its logs in JSON; no
+# dashboard, no notification configured, and none of the roles its chart offers for traffic routers and for the
+# cluster's own roles, which this environment does not use.
+
+terraform {
+  required_providers {
+    helm = {
+      source = "hashicorp/helm"
+    }
+    kubernetes = {
+      source = "hashicorp/kubernetes"
+    }
+  }
+}
+
+variable "chart" {
+  description = "Argo Rollouts' chart: the archive make cluster-tools downloaded and checked."
+  type        = string
+
+  validation {
+    condition     = can(regex("argo-rollouts-[0-9.]+\\.tgz$", var.chart)) && fileexists(var.chart)
+    error_message = "Argo Rollouts' chart is not there: run make cluster-tools."
+  }
+}
+
+variable "image" {
+  description = "The controller's image, as compose.yaml pins it (registry/repository:tag), already in the node."
+  type        = string
+}
+
+locals {
+  namespace  = "argo-rollouts"
+  release    = "argo-rollouts"
+  repository = split(":", var.image)[0]
+  # The labels of the controller's pods, by which the observability's network policy admits it to Prometheus: the
+  # controller of this release, no other pod of its namespace.
+  selector = {
+    "app.kubernetes.io/name"      = "argo-rollouts"
+    "app.kubernetes.io/instance"  = local.release
+    "app.kubernetes.io/component" = "rollouts-controller"
+  }
+}
+
+resource "kubernetes_namespace_v1" "rollouts" {
+  metadata {
+    name = local.namespace
+    labels = {
+      "pod-security.kubernetes.io/enforce"         = "restricted"
+      "pod-security.kubernetes.io/enforce-version" = "v1.37"
+      "pod-security.kubernetes.io/warn"            = "restricted"
+      "pod-security.kubernetes.io/audit"           = "restricted"
+    }
+  }
+}
+
+resource "helm_release" "rollouts" {
+  name             = local.release
+  namespace        = kubernetes_namespace_v1.rollouts.metadata[0].name
+  create_namespace = false
+  chart            = var.chart
+  values = [yamlencode({
+    installCRDs                 = true
+    keepCRDs                    = false
+    createClusterAggregateRoles = false
+    providerRBAC                = { enabled = false }
+    dashboard                   = { enabled = false }
+    controller = {
+      replicas = 1
+      image = {
+        registry   = split("/", local.repository)[0]
+        repository = join("/", slice(split("/", local.repository), 1, length(split("/", local.repository))))
+        tag        = split(":", var.image)[1]
+        pullPolicy = "Never"
+      }
+      logging = { format = "json" }
+      resources = {
+        requests = { cpu = "25m", memory = "192Mi" }
+        limits   = { cpu = "500m", memory = "192Mi" }
+      }
+      metrics = { enabled = false }
+    }
+  })]
+  wait    = true
+  timeout = 300
+}
+
+output "namespace" {
+  value = kubernetes_namespace_v1.rollouts.metadata[0].name
+}
+
+output "selector" {
+  description = "The labels of the controller's pods."
+  value       = local.selector
+}

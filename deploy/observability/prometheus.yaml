@@ -17,11 +17,13 @@ alerting:
 
 otlp:
   keep_identifying_resource_attributes: true
-  # The resource attributes that become labels (ADR 207): which service, which of its processes, where.
+  # The resource attributes that become labels (ADR 207): which service, which of its processes, which version of it
+  # (ADR 232), where.
   promote_resource_attributes:
     - service.instance.id
     - service.name
     - service.namespace
+    - service.version
     - deployment.environment.name
 
 storage:

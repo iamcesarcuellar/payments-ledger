@@ -26,6 +26,11 @@ logging:
   structured:
     format:
       console: ecs
+    # The standard output names the same version as the telemetry's resource: the commit the image was built from (ADR
+    # 232), not the jar's own version.
+    ecs:
+      service:
+        version: ${LEDGER_REVISION:unknown}
   level:
     root: INFO
     org.apache.kafka: WARN
@@ -84,6 +89,9 @@ management:
   opentelemetry:
     resource-attributes:
       "[service.namespace]": payments-ledger
+      # The commit the image was built from (its LEDGER_REVISION): which version emitted a signal, while two run at once
+      # during a change of version (ADR 232). One value per process, so it adds no series of its own.
+      "[service.version]": ${LEDGER_REVISION:unknown}
       "[deployment.environment.name]": ${ledger.environment:unnamed}
       # One process, one instance: two replicas of a service must never write the same series (ADR 207). The container's
       # host name on compose, the pod's name on Kubernetes.

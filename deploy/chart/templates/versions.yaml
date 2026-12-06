@@ -1,0 +1,235 @@
+{{- if include "payments-ledger.blueGreen" . -}}
+{{- include "payments-ledger.validate" . -}}
+{{- $fullname := include "payments-ledger.fullname" . -}}
+{{- $values := .Values -}}
+{{- $blueGreen := $values.versionChange.blueGreen -}}
+{{- $component := dict "root" . "component" "version-checks" -}}
+{{- $selector := include "payments-ledger.selectorLabels" $component -}}
+{{- $api := include "payments-ledger.selectorLabels" (dict "root" . "component" "api") -}}
+{{- $secret := $blueGreen.checks.secret | default (printf "%s-version-checks" $fullname) -}}
+{{- $seconds := int $blueGreen.beforeSeconds -}}
+{{- /* The analysis before measures once, after the test traffic and the half minute its last measures take to reach
+Prometheus, over all of that time. */ -}}
+{{- $settle := add $seconds 30 -}}
+{{- $interval := int $blueGreen.after.intervalSeconds -}}
+{{- $window := int $blueGreen.after.windowSeconds -}}
+{{- /* The operations that move money, as the objectives judge them (ledger.common.telemetry.MoneyOperations: these
+routes, by POST; deploy/observability/rules/objectives.yaml), and the new version's API pods: the Rollout's ReplicaSet of
+the version's pod template, whose pods are named after it and are the instances their telemetry names. */ -}}
+{{- $money := `http_request_method="POST",http_route=~"/api/v1/entries|/api/v1/entries/{entryId}/reverse|/api/v1/holds|/api/v1/holds/{holdId}/capture|/api/v1/holds/{holdId}/release|/api/v1/payments/{paymentId}/refunds|/api/v1/payments/{paymentId}/return|/api/v1/payouts|/api/v1/payouts/{payoutId}/cancel|/rail/v1/transfers|/rail/v1/status-reports"` -}}
+{{- $pods := printf `instance=~"%s-api-{{args.hash}}-.*"` $fullname -}}
+{{- /* Each indicator's threshold: the error ratio that burns the objective's budget 14.4 times as fast as it lasts, the
+rate at which the alerts page (deploy/observability/rules/alerts.yaml), the same in operation and in the rehearsal. */ -}}
+{{- $burn := dict "money-availability" "0.0144" "money-latency" "0.144" "event-delivery" "0.144" "event-backlog" "0.072" "background-work" "0.144" -}}
+# The test traffic of the analysis before the switch (ADR 228): small entries in COP, in an organization of the checks'
+# own, sent to the new version's API through its preview Service, which no entrance reaches. The indicators judge the
+# answers; the checks fail only when they cannot run: their token or their accounts refused.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-version-checks
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+data:
+  checks.sh: |
+    set -eu
+    pause=$(awk -v n="$PER_SECOND" 'BEGIN { printf "%.3f", 1 / n }')
+    body="{\"description\":\"Version check\",\"lines\":[{\"accountId\":\"$DEBIT\",\"side\":\"debit\",\"amount\":100,\"currency\":\"COP\"},{\"accountId\":\"$CREDIT\",\"side\":\"credit\",\"amount\":100,\"currency\":\"COP\"}]}"
+    end=$(( $(date +%s) + DURATION ))
+    answered=0
+    refused=0
+    failed=0
+    while [ "$(date +%s)" -lt "$end" ]; do
+      code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 \
+        --header "Authorization: Bearer $TOKEN" --header 'Content-Type: application/json' \
+        --header "Idempotency-Key: \"version-check-$(cat /proc/sys/kernel/random/uuid)\"" --data "$body" \
+        "$API/api/v1/entries" || true)
+      case "$code" in
+        2??) answered=$((answered + 1)) ;;
+        4??) refused=$((refused + 1)) ;;
+        *) failed=$((failed + 1)) ;;
+      esac
+      sleep "$pause"
+    done
+    echo "version checks against $API for $DURATION s: $answered answered, $failed failed or not answered, $refused refused"
+    if [ "$refused" -gt 0 ]; then
+      echo "The checks' token or accounts were refused, so the indicators judge nothing. The new version may be the one refusing them; if it is not, delete the Secret {{ $secret }} and the next change of version makes them again (docs/operations/versions.md)." >&2
+      exit 1
+    fi
+{{- if $values.networkPolicy.enabled }}
+---
+# The checks reach the API's pods and the DNS service, and nothing reaches them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-version-checks
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- $selector | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    {{- include "payments-ledger.dnsEgress" $values.networkPolicy.dns | nindent 4 }}
+    - ports:
+        - port: 8080
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              {{- $api | nindent 14 }}
+{{- end }}
+---
+# The analysis before the switch (ADR 228): while the new version gets the checks' test traffic, and no other, the money
+# indicators of its own API pods, and the event indicators of the whole system, which its worker already consumes for
+# (ADR 230). One that breaks retires the new version, and the one that serves never knew. A money indicator with nothing
+# measured breaks too: the new version must show it holds.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-before
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  args:
+    - name: hash
+  metrics:
+    - name: test-traffic
+      provider:
+        job:
+          metadata:
+            labels:
+              {{- include "payments-ledger.labels" $component | nindent 14 }}
+          spec:
+            backoffLimit: 0
+            activeDeadlineSeconds: {{ add $seconds 120 }}
+            template:
+              metadata:
+                labels:
+                  {{- include "payments-ledger.labels" $component | nindent 18 }}
+              spec:
+                restartPolicy: Never
+                automountServiceAccountToken: false
+                enableServiceLinks: false
+                securityContext:
+                  {{- include "payments-ledger.podSecurityContext" (dict "user" 100) | nindent 18 }}
+                containers:
+                  - name: checks
+                    image: {{ $blueGreen.checks.image | quote }}
+                    imagePullPolicy: {{ $values.images.pullPolicy }}
+                    command: ["sh", "/checks/checks.sh"]
+                    env:
+                      - name: API
+                        value: http://{{ $fullname }}-api-preview:8080
+                      - name: DURATION
+                        value: {{ $seconds | quote }}
+                      - name: PER_SECOND
+                        value: {{ $blueGreen.checks.perSecond | int | quote }}
+                      {{- range $key := list "token" "debit" "credit" }}
+                      - name: {{ upper $key }}
+                        valueFrom:
+                          secretKeyRef:
+                            name: {{ $secret }}
+                            key: {{ $key }}
+                      {{- end }}
+                    resources:
+                      {{- toYaml $blueGreen.checks.resources | nindent 22 }}
+                    securityContext:
+                      {{- include "payments-ledger.securityContext" . | nindent 22 }}
+                    volumeMounts:
+                      - name: checks
+                        mountPath: /checks
+                        readOnly: true
+                volumes:
+                  - name: checks
+                    configMap:
+                      name: {{ $fullname }}-version-checks
+    - name: money-availability
+      initialDelay: {{ $settle }}s
+      count: 1
+      successCondition: "len(result) == 1 && !isNaN(result[0]) && result[0] <= {{ index $burn "money-availability" }}"
+      provider:
+        prometheus:
+          address: {{ $blueGreen.prometheus }}
+          query: >-
+            (sum(rate(http_server_request_duration_seconds_count{ {{- $money }},http_response_status_code=~"5..",{{ $pods }}}[{{ $settle }}s])) or vector(0))
+            / sum(rate(http_server_request_duration_seconds_count{ {{- $money }},http_response_status_code!~"4..",{{ $pods }}}[{{ $settle }}s]))
+    - name: money-latency
+      initialDelay: {{ $settle }}s
+      count: 1
+      successCondition: "len(result) == 1 && !isNaN(result[0]) && result[0] <= {{ index $burn "money-latency" }}"
+      provider:
+        prometheus:
+          address: {{ $blueGreen.prometheus }}
+          query: >-
+            1 - sum(rate(http_server_request_duration_seconds_bucket{le="0.5",{{ $money }},http_response_status_code=~"2..",{{ $pods }}}[{{ $settle }}s]))
+            / sum(rate(http_server_request_duration_seconds_count{ {{- $money }},http_response_status_code=~"2..",{{ $pods }}}[{{ $settle }}s]))
+    {{- range $slo := list "event-delivery" "event-backlog" "background-work" }}
+    - name: {{ $slo }}
+      initialDelay: {{ $settle }}s
+      count: 1
+      successCondition: "len(result) == 0 || isNaN(result[0]) || result[0] <= {{ index $burn $slo }}"
+      provider:
+        prometheus:
+          address: {{ $blueGreen.prometheus }}
+          query: >-
+            sum_over_time(slo:bad_events:rate1m{slo="{{ $slo }}"}[{{ $settle }}s])
+            / sum_over_time(slo:events:rate1m{slo="{{ $slo }}"}[{{ $settle }}s])
+    {{- end }}
+---
+# The analysis after the switch (ADR 228): the same indicators while the new version serves, every interval over the
+# window before it. The first measurement that breaks one gives the traffic back to the version kept beside it. With no
+# traffic there is nothing to judge, and the indicator holds.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $fullname }}-after
+  labels:
+    {{- include "payments-ledger.labels" $component | nindent 4 }}
+spec:
+  args:
+    - name: hash
+  metrics:
+    - name: money-availability
+      interval: {{ $interval }}s
+      count: {{ int $blueGreen.after.count }}
+      failureLimit: 0
+      successCondition: "len(result) == 0 || isNaN(result[0]) || result[0] <= {{ index $burn "money-availability" }}"
+      provider:
+        prometheus:
+          address: {{ $blueGreen.prometheus }}
+          query: >-
+            (sum(rate(http_server_request_duration_seconds_count{ {{- $money }},http_response_status_code=~"5..",{{ $pods }}}[{{ $window }}s])) or vector(0))
+            / sum(rate(http_server_request_duration_seconds_count{ {{- $money }},http_response_status_code!~"4..",{{ $pods }}}[{{ $window }}s]))
+    - name: money-latency
+      interval: {{ $interval }}s
+      count: {{ int $blueGreen.after.count }}
+      failureLimit: 0
+      successCondition: "len(result) == 0 || isNaN(result[0]) || result[0] <= {{ index $burn "money-latency" }}"
+      provider:
+        prometheus:
+          address: {{ $blueGreen.prometheus }}
+          query: >-
+            1 - sum(rate(http_server_request_duration_seconds_bucket{le="0.5",{{ $money }},http_response_status_code=~"2..",{{ $pods }}}[{{ $window }}s]))
+            / sum(rate(http_server_request_duration_seconds_count{ {{- $money }},http_response_status_code=~"2..",{{ $pods }}}[{{ $window }}s]))
+    {{- range $slo := list "event-delivery" "event-backlog" "background-work" }}
+    - name: {{ $slo }}
+      interval: {{ $interval }}s
+      count: {{ int $blueGreen.after.count }}
+      failureLimit: 0
+      successCondition: "len(result) == 0 || isNaN(result[0]) || result[0] <= {{ index $burn $slo }}"
+      provider:
+        prometheus:
+          address: {{ $blueGreen.prometheus }}
+          query: >-
+            sum_over_time(slo:bad_events:rate1m{slo="{{ $slo }}"}[{{ $window }}s])
+            / sum_over_time(slo:events:rate1m{slo="{{ $slo }}"}[{{ $window }}s])
+    {{- end }}
+{{- end }}

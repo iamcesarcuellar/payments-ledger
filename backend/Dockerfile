@@ -128,6 +128,9 @@ ENTRYPOINT ["java", "-XX:MaxRAMPercentage=50", "-XX:InitialRAMPercentage=25", "-
 ARG SERVICE
 ARG REVISION=unknown
 ARG VERSION=unreleased
+# The commit is also the version the service reports in its signals (service.version, ADR 232), which tells the two
+# versions apart while both run during a change of version.
+ENV LEDGER_REVISION=${REVISION}
 LABEL org.opencontainers.image.title="${SERVICE}" \
       org.opencontainers.image.description="The ${SERVICE} service of payments-ledger, a double-entry ledger and payments engine" \
       org.opencontainers.image.source="https://github.com/iamcesarcuellar/payments-ledger" \

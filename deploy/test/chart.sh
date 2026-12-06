@@ -4,11 +4,13 @@
 #   - lint: the chart's shape (helm lint --strict, a warning is an error) with the values of each case;
 #   - schema: the values of each case against values.schema.json, which every drawing applies, and the drawing of each
 #     case into the build folder: the values by default with only what the chart requires (tests/values/required.yaml),
-#     everything on (tests/values/everything.yaml), and the example of a local cluster (values-local.yaml, with
-#     environment=local);
+#     everything on (tests/values/everything.yaml), the example of a local cluster (values-local.yaml, with
+#     environment=local), and everything on in the blue-green form of the changes of version (tests/values/blue-green.yaml
+#     over everything.yaml, ADR 225);
 #   - kubernetes: every manifest drawn, against the schemas of Kubernetes 1.37.0, the version the local cluster runs
 #     (ADR 195), strict (kubeconform: a field the schema does not know is an error), read from one commit of their
-#     published repository;
+#     published repository. Argo Rollouts' kinds (Rollout, AnalysisTemplate) have no schema there: the chart's own tests
+#     check them, and make test-versions has the cluster's API server check them against their definitions, strictly;
 #   - templates: the chart's own tests of its templates (helm-unittest, tests/*_test.yaml): with the values by default,
 #     with everything on, and with invalid values, which it must refuse, naming them;
 #   - security: a review of good practices over every manifest drawn (Trivy's checks of Kubernetes), every finding fixed
@@ -22,7 +24,7 @@ export LEDGER_TEST_USER
 chart=${1:-deploy/chart}
 kubernetes=1.37.0
 schemas=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1
-cases="required everything local"
+cases="required everything local blue-green"
 failed=""
 work=target/chart/work
 drawn=target/chart/drawn
@@ -38,6 +40,7 @@ helm() {
 values() {
   case "$1" in
     local) echo "--values /repository/$chart/values-local.yaml --set environment=local" ;;
+    blue-green) echo "--values /repository/$chart/tests/values/everything.yaml --values /repository/$chart/tests/values/blue-green.yaml" ;;
     *) echo "--values /repository/$chart/tests/values/$1.yaml" ;;
   esac
 }
@@ -81,7 +84,7 @@ kubernetes() {
   set -- "$drawn"/*.yaml
   [ -f "$1" ] || { echo "   nothing drawn to validate" >&2; return 1; }
   docker compose --profile checks run --rm -T check-kubeconform -strict -summary -output text \
-    -kubernetes-version "$kubernetes" -cache /schemas \
+    -kubernetes-version "$kubernetes" -cache /schemas -skip Rollout,AnalysisTemplate \
     -schema-location "$schemas/{{.NormalizedKubernetesVersion}}-standalone{{.StrictSuffix}}/{{.ResourceKind}}{{.KindSuffix}}.json" \
     "$@"
 }

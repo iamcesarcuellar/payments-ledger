@@ -33,6 +33,11 @@ output "images_tag" {
   value = module.images.tag
 }
 
+output "analysis" {
+  description = "The windows of the analyses of the changes of version the cluster was brought up with (ADR 228): a change keeps them."
+  value       = var.analysis
+}
+
 output "grafana" {
   description = "The port-forward to Grafana on http://127.0.0.1:8703, as on compose, while the observability container is up; null when off."
   value = one([

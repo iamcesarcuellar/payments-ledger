@@ -2,8 +2,10 @@
 # images of this machine loaded into it, a namespace that admits only restricted pods, one PostgreSQL and one Kafka of
 # its own, the Secrets the chart names with the local stack's example values, an entrance over HTTPS with a certificate
 # of its own, and the product from its chart; when asked (var.observability), the observability container and its
-# Alertmanager in a namespace of their own, and the product's telemetry towards them (ADR 217). Everything lives inside
-# the cluster and dies with it. It is the only environment that declares itself local (ADR 160).
+# Alertmanager in a namespace of their own, and the product's telemetry towards them (ADR 217); and when asked
+# (var.blue_green), Argo Rollouts' controller and the product in the blue-green form of the changes of version, analysed
+# against that Prometheus (ADR 225, 226, 228). Everything lives inside the cluster and dies with it. It is the only
+# environment that declares itself local (ADR 160).
 #
 # Another environment would be another folder beside this one, with the same product and entrance modules and its own
 # cluster, database, Kafka, Secrets and certificate: none is written.
@@ -20,7 +22,7 @@ locals {
   # The images of the environment's dependencies, as x-base-images pins them, by the reference the node holds them
   # under (the tag; the loading checked the digest, ADR 200).
   pinned = {
-    for name in ["postgres", "kafka", "web-server", "observability", "alertmanager"] :
+    for name in ["postgres", "kafka", "web-server", "observability", "alertmanager", "rollouts", "curl"] :
     name => split("@", regex("(?m)^  ${name}: &${name}-image (\\S+)$", local.compose)[0])[0]
   }
 
@@ -46,6 +48,20 @@ locals {
   values_file = "${var.repository}/deploy/chart/values-local.yaml"
   values      = yamldecode(file(local.values_file))
   secret_name = local.values.secrets.databaseAdminPassword.name
+
+  # In the blue-green form, one instance of each service, the worker's consumers all in one (ADR 225): two versions run
+  # at once during a change, and their peak stays within the node's 12 GB, below the default form's own.
+  values_blue_green = merge(local.values, {
+    api    = merge(local.values.api, { replicas = 1 })
+    web    = merge(try(local.values.web, {}), { replicas = 1 })
+    worker = merge(local.values.worker, { replicas = 1, consumers = [], groups = {} })
+  })
+  # The analyses' windows (ADR 228): the chart's own, or the rehearsal's shorter ones (make test-versions), with the same
+  # indicators and thresholds, as the alerts' rehearsal windows are (ADR 213).
+  analysis_windows = {
+    operating = {}
+    rehearsal = { beforeSeconds = 60, after = { intervalSeconds = 15, windowSeconds = 60, count = 6 } }
+  }
 
   # The product's pods, as the chart labels them, that connect to the database and to Kafka.
   product = "payments-ledger"
@@ -76,6 +92,7 @@ module "images" {
   cluster_id    = module.cluster.id
   tag           = var.images_tag
   observability = var.observability
+  blue_green    = var.blue_green
 }
 
 # The providers reach the cluster through the kubeconfig kind writes, once the cluster exists.
@@ -152,7 +169,18 @@ module "observability" {
   alertmanager_image = local.pinned["alertmanager"]
   clients_namespace  = kubernetes_namespace_v1.environment.metadata[0].name
   clients            = local.telemetry_clients
+  # Argo Rollouts' controller asks Prometheus the analyses' indicators (ADR 228): it alone, on Prometheus's port.
+  prometheus_readers = [for rollouts in module.rollouts : { namespace = rollouts.namespace, labels = rollouts.selector }]
   depends_on         = [module.images]
+}
+
+# The controller of the changes of version, in the blue-green form (ADR 226).
+module "rollouts" {
+  source     = "../../modules/rollouts"
+  count      = var.blue_green ? 1 : 0
+  chart      = var.rollouts_chart
+  image      = local.pinned["rollouts"]
+  depends_on = [module.images]
 }
 
 # The entrance's certificate, signed by an authority of this environment's own: a browser that does not trust that
@@ -228,14 +256,27 @@ module "entrance" {
 module "product" {
   source      = "../../modules/product"
   namespace   = kubernetes_namespace_v1.environment.metadata[0].name
-  chart       = "${var.repository}/deploy/chart"
+  chart       = coalesce(var.chart, "${var.repository}/deploy/chart")
   environment = "local"
   # With the observability container up, the services export their telemetry to its collector, which the chart's
-  # network policies name as the only peer it leaves towards.
+  # network policies name as the only peer it leaves towards. In the blue-green form, the services are Rollouts whose
+  # API is analysed before and after it takes the traffic, against the observability's Prometheus (ADR 225, 228).
   values = concat(
     [
-      file(local.values_file),
+      var.blue_green ? yamlencode(local.values_blue_green) : file(local.values_file),
       yamlencode({ images = { tag = module.images.tag } }),
+    ],
+    [
+      # The checks' test traffic runs with the curl image compose.yaml pins and the node holds, never the chart's default.
+      for observability in module.observability : yamlencode({
+        versionChange = {
+          strategy = "blueGreen"
+          blueGreen = merge(
+            { prometheus = observability.prometheus_url, checks = { image = local.pinned["curl"] } },
+            local.analysis_windows[var.analysis],
+          )
+        }
+      }) if var.blue_green
     ],
     [
       for observability in module.observability : yamlencode({
@@ -253,6 +294,8 @@ module "product" {
     ]
   )
   # The migration jobs need the database, the services need Kafka and, when it is up, the observability container's
-  # collector, and every pod needs its image.
-  depends_on = [module.postgresql, module.kafka, kubernetes_secret_v1.examples, module.images, module.observability]
+  # collector, every pod needs its image, and a Rollout needs the controller's definitions.
+  depends_on = [
+    module.postgresql, module.kafka, kubernetes_secret_v1.examples, module.images, module.observability, module.rollouts,
+  ]
 }

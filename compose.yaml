@@ -13,6 +13,8 @@ x-base-images:
   observability: &observability-image grafana/otel-lgtm:0.41.1
   # The alerts' router, beside the observability container (ADR 212, 216).
   alertmanager: &alertmanager-image prom/alertmanager:v0.35.1
+  # The controller of the changes of version on the local cluster, Argo Rollouts (ADR 226): no service of compose runs it.
+  rollouts: &rollouts-image quay.io/argoproj/argo-rollouts:v1.10.2@sha256:2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf
   # Tools of the tests and checks only, never part of a service.
   curl: &curl-image curlimages/curl:8.23.0
   oasdiff: &oasdiff-image tufin/oasdiff:v1.41.0
@@ -1221,6 +1223,29 @@ services:
     working_dir: /out
     volumes:
       - ./backend/tests/target/iso20022:/out
+
+  # The versions the rehearsal of the changes of version builds and removes (make test-versions, ADR 233): this
+  # machine's API image with the rehearsal's agent (deploy/test/versions), under a tag that says so. Only built, never
+  # run by compose: the rehearsal loads it into the local cluster.
+  rehearsal-version:
+    build:
+      context: ./deploy/test/versions
+      args:
+        BASE_IMAGE: payments-ledger-api:latest
+        JDK_IMAGE: *java-jdk-image
+        FAULT: ${LEDGER_REHEARSAL_FAULT:-none}
+        MIGRATION: ${LEDGER_REHEARSAL_MIGRATION:-none}
+        LAST_MIGRATION: ${LEDGER_REHEARSAL_LAST_MIGRATION:-0}
+        REVISION: ${LEDGER_REHEARSAL_REVISION:-rehearsal-${LEDGER_REHEARSAL_CASE:-good}}
+    image: payments-ledger-api:rehearsal-${LEDGER_REHEARSAL_CASE:-good}
+    profiles: ["rehearsal"]
+    <<: *hardened
+    user: *java-user
+    tmpfs: *java-tmpfs
+    restart: "no"
+    mem_limit: 768m
+    memswap_limit: 768m
+    network_mode: none
 
 networks:
   # Only the tests and their database. The development stack stays on the default network, out of the tests' reach.

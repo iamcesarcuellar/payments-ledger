@@ -59,9 +59,29 @@ case "${CLUSTER_OBSERVABILITY:-off}" in
   off) TF_VAR_observability=false ;;
   *) echo "CLUSTER_OBSERVABILITY is on or off, not $CLUSTER_OBSERVABILITY." >&2; exit 1 ;;
 esac
+# CLUSTER_BLUE_GREEN=on installs Argo Rollouts' controller, from the chart make cluster-tools downloads, and the product
+# in the blue-green form of the changes of version (ADR 225, 226), whose analyses ask the observability's Prometheus:
+# the observability comes up with it. CLUSTER_ANALYSIS=rehearsal shortens the analyses' windows, as make test-versions
+# runs them (ADR 228); their indicators and thresholds stay the same.
+case "${CLUSTER_BLUE_GREEN:-off}" in
+  on)
+    [ "${CLUSTER_OBSERVABILITY:-on}" = on ] \
+      || { echo "CLUSTER_BLUE_GREEN=on needs the observability, whose Prometheus its analyses ask: leave CLUSTER_OBSERVABILITY out or on." >&2; exit 1; }
+    TF_VAR_observability=true
+    TF_VAR_blue_green=true
+    ;;
+  off) TF_VAR_blue_green=false ;;
+  *) echo "CLUSTER_BLUE_GREEN is on or off, not $CLUSTER_BLUE_GREEN." >&2; exit 1 ;;
+esac
+case "${CLUSTER_ANALYSIS:-operating}" in
+  operating | rehearsal) TF_VAR_analysis=${CLUSTER_ANALYSIS:-operating} ;;
+  *) echo "CLUSTER_ANALYSIS is operating or rehearsal, not $CLUSTER_ANALYSIS." >&2; exit 1 ;;
+esac
+TF_VAR_rollouts_chart=$LOCALBIN/argo-rollouts-$ARGO_ROLLOUTS_CHART_VERSION.tgz
 export MACHINE_HOME DOCKER_CONFIG HOME KUBECONFIG KUBECACHEDIR TMPDIR XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME \
   HELM_CONFIG_HOME HELM_CACHE_HOME HELM_DATA_HOME TF_DATA_DIR TF_PLUGIN_CACHE_DIR TF_CLI_CONFIG_FILE TF_IN_AUTOMATION \
-  TF_INPUT CHECKPOINT_DISABLE TF_VAR_repository TF_VAR_cluster_dir TF_VAR_observability LOCALBIN CLUSTER_DIR
+  TF_INPUT CHECKPOINT_DISABLE TF_VAR_repository TF_VAR_cluster_dir TF_VAR_observability TF_VAR_blue_green TF_VAR_analysis \
+  TF_VAR_rollouts_chart LOCALBIN CLUSTER_DIR
 mkdir -p "$HOME" "$KUBECACHEDIR" "$TMPDIR" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$HELM_CONFIG_HOME" \
   "$HELM_CACHE_HOME" "$HELM_DATA_HOME" "$TF_DATA_DIR" "$TF_PLUGIN_CACHE_DIR"
 
@@ -84,9 +104,31 @@ cluster_exists() {
   "$KIND" get clusters 2>/dev/null | grep -qx "$cluster"
 }
 
+# The image compose.yaml pins under that name in x-base-images.
+pinned() {
+  awk -v name="$1" '/^x-base-images:/ { inside = 1; next }
+    inside && /^[^ #]/ { exit }
+    inside && $1 == name ":" { print $3 }' compose.yaml
+}
+
+# The entrance under the name the node has on the cluster's Docker network, which its certificate carries for the
+# containers there.
+entrance_url() {
+  echo "https://$node:$node_port"
+}
+
+# A one-off container on the cluster's network, hardened as compose's: read-only, no capability, a memory limit, gone
+# when it ends.
+one_off() {
+  docker run --rm --network "$network" --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+    --pids-limit 512 --restart no --label "com.iamcesarcuellar.ledger.cluster=$cluster" "$@"
+}
+
 # The tools must be there (make cluster-tools); a missing one is named.
 require_tools() {
   for tool in "$KIND" "$KUBECTL" "$TERRAFORM"; do
     [ -x "$tool" ] || { echo "$(basename "$tool") is not in $LOCALBIN: run make cluster-tools." >&2; exit 1; }
   done
+  [ "$TF_VAR_blue_green" = false ] || [ -f "$TF_VAR_rollouts_chart" ] \
+    || { echo "$(basename "$TF_VAR_rollouts_chart") is not in $LOCALBIN: run make cluster-tools." >&2; exit 1; }
 }

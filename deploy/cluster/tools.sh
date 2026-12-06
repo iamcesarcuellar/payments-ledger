@@ -1,8 +1,8 @@
 #!/bin/sh
-# make cluster-tools (ADR 196): kind, kubectl and Terraform, downloaded as the Kubernetes projects do: each from the file
-# its project publishes, at the version deploy/cluster/tools.env pins, checked against the SHA-256 written there, into a
-# folder of programs (LOCALBIN, bin/ in the repository by default, which git ignores), under a name that carries its
-# version. A program already there is left as it is: another project pointing at the same folder reuses it. A download
+# make cluster-tools (ADR 196): kind, kubectl, Terraform and Argo Rollouts' chart (ADR 226), downloaded as the Kubernetes
+# projects do: each from the file its project publishes, at the version deploy/cluster/tools.env pins, checked against
+# the SHA-256 written there, into a folder of programs (LOCALBIN, bin/ in the repository by default, which git ignores),
+# under a name that carries its version. A program already there is left as it is: another project pointing at the same folder reuses it. A download
 # whose checksum differs is removed and the command fails. Nothing is installed in the system, nothing is written outside
 # that folder, and no other program is run but curl, sha256sum and unzip.
 # Usage: sh deploy/cluster/tools.sh <folder>
@@ -66,4 +66,14 @@ else
   mv "$terraform.part" "$terraform"
   echo "  $(basename "$terraform"): downloaded from $url, checksum $TERRAFORM_SHA256"
 fi
-echo "cluster tools: kind $KIND_VERSION, kubectl $KUBECTL_VERSION and Terraform $TERRAFORM_VERSION in $folder"
+# Argo Rollouts' chart, as its project publishes it: the archive itself, which Terraform installs (ADR 226).
+rollouts="$folder/argo-rollouts-$ARGO_ROLLOUTS_CHART_VERSION.tgz"
+if [ -f "$rollouts" ]; then
+  echo "  $(basename "$rollouts"): already in $folder"
+else
+  url="https://github.com/argoproj/argo-helm/releases/download/argo-rollouts-$ARGO_ROLLOUTS_CHART_VERSION/argo-rollouts-$ARGO_ROLLOUTS_CHART_VERSION.tgz"
+  fetch "$url" "$rollouts.part" "$ARGO_ROLLOUTS_CHART_SHA256"
+  mv "$rollouts.part" "$rollouts"
+  echo "  $(basename "$rollouts"): downloaded from $url, checksum $ARGO_ROLLOUTS_CHART_SHA256"
+fi
+echo "cluster tools: kind $KIND_VERSION, kubectl $KUBECTL_VERSION, Terraform $TERRAFORM_VERSION and Argo Rollouts' chart $ARGO_ROLLOUTS_CHART_VERSION in $folder"

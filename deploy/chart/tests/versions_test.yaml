@@ -1,0 +1,408 @@
+suite: the blue-green form of the changes of version, with the same pods as the default form
+templates:
+  - templates/api.yaml
+  - templates/worker.yaml
+  - templates/web.yaml
+  - templates/simulator.yaml
+  - templates/versions.yaml
+  - templates/networkpolicies.yaml
+values:
+  - values/everything.yaml
+  - values/blue-green.yaml
+release:
+  name: payments-ledger
+  namespace: payments-ledger
+capabilities:
+  majorVersion: 1
+  minorVersion: 37
+tests:
+  - it: makes every service a Rollout and none a Deployment
+    asserts:
+      - containsDocument:
+          kind: Rollout
+          apiVersion: argoproj.io/v1alpha1
+          name: payments-ledger-api
+          any: true
+        template: templates/api.yaml
+      - containsDocument:
+          kind: Rollout
+          apiVersion: argoproj.io/v1alpha1
+          name: payments-ledger-worker
+          any: true
+        template: templates/worker.yaml
+      - containsDocument:
+          kind: Rollout
+          apiVersion: argoproj.io/v1alpha1
+          name: payments-ledger-worker-webhooks
+          any: true
+        template: templates/worker.yaml
+      - containsDocument:
+          kind: Rollout
+          apiVersion: argoproj.io/v1alpha1
+          name: payments-ledger-web
+          any: true
+        template: templates/web.yaml
+      - containsDocument:
+          kind: Rollout
+          apiVersion: argoproj.io/v1alpha1
+          name: payments-ledger-simulator
+          any: true
+        template: templates/simulator.yaml
+      - containsDocument:
+          kind: Deployment
+          apiVersion: apps/v1
+          name: payments-ledger-api
+          any: true
+        not: true
+        template: templates/api.yaml
+      - hasDocuments:
+          count: 4
+        template: templates/api.yaml
+
+  - it: keeps the default form when the strategy is rolling, with no definition of Argo Rollouts
+    set:
+      versionChange.strategy: rolling
+    asserts:
+      - containsDocument:
+          kind: Deployment
+          apiVersion: apps/v1
+          name: payments-ledger-api
+          any: true
+        template: templates/api.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/versions.yaml
+      - hasDocuments:
+          count: 3
+        template: templates/api.yaml
+
+  - it: gives every Rollout's container its probes, its limits and nothing more than it needs
+    documentSelector:
+      path: kind
+      value: Rollout
+      matchMany: true
+      skipEmptyTemplates: true
+    asserts:
+      - exists:
+          path: spec.template.spec.containers[0].startupProbe
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+      - exists:
+          path: spec.template.spec.containers[0].resources.limits.cpu
+      - exists:
+          path: spec.template.spec.containers[0].resources.limits.memory
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+      - equal:
+          path: spec.template.spec.securityContext.seccompProfile.type
+          value: RuntimeDefault
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - exists:
+          path: spec.template.spec.containers[0].lifecycle.preStop.sleep.seconds
+
+  - it: spreads each version's pods by the label of the Rollout's ReplicaSet
+    documentSelector:
+      path: kind
+      value: Rollout
+      matchMany: true
+      skipEmptyTemplates: true
+    asserts:
+      - equal:
+          path: spec.template.spec.topologySpreadConstraints[0].matchLabelKeys
+          value: [rollouts-pod-template-hash]
+        template: templates/api.yaml
+      - equal:
+          path: spec.template.spec.topologySpreadConstraints[0].matchLabelKeys
+          value: [rollouts-pod-template-hash]
+        template: templates/worker.yaml
+
+  - it: switches the API's traffic by itself once the analysis before holds, and analyses it after
+    documentSelector:
+      path: kind
+      value: Rollout
+    template: templates/api.yaml
+    asserts:
+      - equal:
+          path: spec.strategy.blueGreen.activeService
+          value: payments-ledger-api
+      - equal:
+          path: spec.strategy.blueGreen.previewService
+          value: payments-ledger-api-preview
+      - equal:
+          path: spec.strategy.blueGreen.autoPromotionEnabled
+          value: true
+      - equal:
+          path: spec.strategy.blueGreen.previewReplicaCount
+          value: 1
+      - equal:
+          path: spec.strategy.blueGreen.prePromotionAnalysis.templates[0].templateName
+          value: payments-ledger-before
+      - equal:
+          path: spec.strategy.blueGreen.postPromotionAnalysis.templates[0].templateName
+          value: payments-ledger-after
+      - equal:
+          path: spec.strategy.blueGreen.prePromotionAnalysis.args[0].valueFrom.podTemplateHashValue
+          value: Latest
+      - notExists:
+          path: spec.strategy.blueGreen.scaleDownDelaySeconds
+      - equal:
+          path: spec.progressDeadlineSeconds
+          value: 600
+      - equal:
+          path: spec.progressDeadlineAbort
+          value: true
+
+  - it: lengthens the deadline of a change with a longer window before, so that it never cuts the analysis short
+    set:
+      versionChange.blueGreen.beforeSeconds: 900
+    documentSelector:
+      path: kind
+      value: Rollout
+    template: templates/api.yaml
+    asserts:
+      - equal:
+          path: spec.progressDeadlineSeconds
+          value: 1200
+
+  - it: lets the worker, the panel and the simulator wait for the change command
+    documentSelector:
+      path: kind
+      value: Rollout
+      matchMany: true
+      skipEmptyTemplates: true
+    asserts:
+      - equal:
+          path: spec.strategy.blueGreen.autoPromotionEnabled
+          value: false
+        template: templates/worker.yaml
+      - equal:
+          path: spec.strategy.blueGreen.autoPromotionEnabled
+          value: false
+        template: templates/web.yaml
+      - equal:
+          path: spec.strategy.blueGreen.autoPromotionEnabled
+          value: false
+        template: templates/simulator.yaml
+      - notExists:
+          path: spec.strategy.blueGreen.prePromotionAnalysis
+        template: templates/web.yaml
+
+  - it: gives the new API a Service of its own and each worker a headless one to switch
+    asserts:
+      - containsDocument:
+          kind: Service
+          apiVersion: v1
+          name: payments-ledger-api-preview
+          any: true
+        template: templates/api.yaml
+      - containsDocument:
+          kind: Service
+          apiVersion: v1
+          name: payments-ledger-worker-reconciliation
+          any: true
+        template: templates/worker.yaml
+      # The worker's documents, group by group in their names' order: its Rollout, its Service and its budget.
+      - equal:
+          path: kind
+          value: Service
+        documentIndex: 4
+        template: templates/worker.yaml
+      - equal:
+          path: spec.clusterIP
+          value: None
+        documentIndex: 4
+        template: templates/worker.yaml
+      - notExists:
+          path: spec.ports
+        documentIndex: 4
+        template: templates/worker.yaml
+
+  - it: measures the objectives' indicators before the switch on the new API alone, with the alerts' thresholds
+    documentSelector:
+      path: metadata.name
+      value: payments-ledger-before
+    template: templates/versions.yaml
+    asserts:
+      - equal:
+          path: spec.metrics[0].name
+          value: test-traffic
+      - equal:
+          path: spec.metrics[0].provider.job.spec.template.spec.containers[0].env[0].value
+          value: http://payments-ledger-api-preview:8080
+      - equal:
+          path: spec.metrics[1].name
+          value: money-availability
+      - matchRegex:
+          path: spec.metrics[1].provider.prometheus.query
+          pattern: 'instance=~"payments-ledger-api-\{\{args.hash\}\}-\.\*"'
+      - matchRegex:
+          path: spec.metrics[1].successCondition
+          pattern: '^len\(result\) == 1 && !isNaN\(result\[0\]\) && result\[0\] <= 0.0144$'
+      - matchRegex:
+          path: spec.metrics[2].successCondition
+          pattern: '<= 0.144$'
+      - equal:
+          path: spec.metrics[1].initialDelay
+          value: 330s
+      - equal:
+          path: spec.metrics[3].name
+          value: event-delivery
+      - matchRegex:
+          path: spec.metrics[4].successCondition
+          pattern: '<= 0.072$'
+      - equal:
+          path: spec.metrics[5].name
+          value: background-work
+
+  - it: runs the checks' test traffic as a pod that needs nothing more than it gets
+    documentSelector:
+      path: metadata.name
+      value: payments-ledger-before
+    template: templates/versions.yaml
+    asserts:
+      - equal:
+          path: spec.metrics[0].provider.job.spec.template.spec.automountServiceAccountToken
+          value: false
+      - equal:
+          path: spec.metrics[0].provider.job.spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.metrics[0].provider.job.spec.template.spec.securityContext.runAsUser
+          value: 100
+      - equal:
+          path: spec.metrics[0].provider.job.spec.template.spec.containers[0].resources.limits.memory
+          value: 32Mi
+      - equal:
+          path: spec.metrics[0].provider.job.spec.template.metadata.labels["app.kubernetes.io/component"]
+          value: version-checks
+
+  - it: measures after the switch every interval, and gives the traffic back at the first that breaks
+    documentSelector:
+      path: metadata.name
+      value: payments-ledger-after
+    template: templates/versions.yaml
+    asserts:
+      - equal:
+          path: spec.metrics[0].interval
+          value: 60s
+      - equal:
+          path: spec.metrics[0].count
+          value: 10
+      - equal:
+          path: spec.metrics[0].failureLimit
+          value: 0
+      - matchRegex:
+          path: spec.metrics[0].provider.prometheus.query
+          pattern: '\[300s\]'
+      - matchRegex:
+          path: spec.metrics[0].successCondition
+          pattern: '^len\(result\) == 0 \|\| isNaN\(result\[0\]\) \|\| result\[0\] <= 0.0144$'
+
+  - it: shortens the analyses' windows by configuration, with the same indicators and thresholds
+    set:
+      versionChange.blueGreen.beforeSeconds: 60
+      versionChange.blueGreen.after.intervalSeconds: 15
+      versionChange.blueGreen.after.windowSeconds: 60
+    asserts:
+      - equal:
+          path: spec.metrics[1].initialDelay
+          value: 90s
+        documentSelector:
+          path: metadata.name
+          value: payments-ledger-before
+        template: templates/versions.yaml
+      - matchRegex:
+          path: spec.metrics[1].successCondition
+          pattern: '<= 0.0144$'
+        documentSelector:
+          path: metadata.name
+          value: payments-ledger-before
+        template: templates/versions.yaml
+      - equal:
+          path: spec.metrics[0].interval
+          value: 15s
+        documentSelector:
+          path: metadata.name
+          value: payments-ledger-after
+        template: templates/versions.yaml
+      - matchRegex:
+          path: spec.metrics[0].provider.prometheus.query
+          pattern: '\[60s\]'
+        documentSelector:
+          path: metadata.name
+          value: payments-ledger-after
+        template: templates/versions.yaml
+      - matchRegex:
+          path: spec.metrics[0].successCondition
+          pattern: '<= 0.0144$'
+        documentSelector:
+          path: metadata.name
+          value: payments-ledger-after
+        template: templates/versions.yaml
+
+  - it: lets the checks reach the API's pods, and nothing reach them
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: payments-ledger
+                app.kubernetes.io/instance: payments-ledger
+                app.kubernetes.io/component: version-checks
+        documentSelector:
+          path: metadata.name
+          value: payments-ledger-api
+        template: templates/networkpolicies.yaml
+      # The template's documents: the checks' script, their network policy and the two analyses.
+      - equal:
+          path: kind
+          value: NetworkPolicy
+        documentIndex: 1
+        template: templates/versions.yaml
+      - notExists:
+          path: spec.ingress
+        documentIndex: 1
+        template: templates/versions.yaml
+      - equal:
+          path: spec.egress[1].to[0].podSelector.matchLabels["app.kubernetes.io/component"]
+          value: api
+        documentIndex: 1
+        template: templates/versions.yaml
+
+  - it: refuses the blue-green form without a Prometheus to ask
+    set:
+      versionChange.blueGreen.prometheus: ""
+    template: templates/api.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/versionChange/blueGreen/prometheus'"
+
+  - it: refuses the blue-green form without the services' telemetry
+    set:
+      telemetry.enabled: false
+    template: templates/api.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/telemetry/enabled'"
+
+  - it: refuses a strategy it does not know
+    set:
+      versionChange.strategy: canary
+    template: templates/api.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/versionChange/strategy'"

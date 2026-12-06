@@ -42,6 +42,11 @@
 # up or down. The reports go to backend/tests/target/cluster, the summary to backend/tests/target/cluster-summary.txt.
 set -u
 cd "$(dirname "$0")/../.."
+# The default form, with the images its first check builds, whatever the shell exported: the blue-green form has its own
+# rehearsal (make test-versions, ADR 233).
+CLUSTER_BLUE_GREEN=off
+export CLUSTER_BLUE_GREEN
+unset CLUSTER_IMAGES CLUSTER_ANALYSIS
 . deploy/cluster/env.sh
 
 LEDGER_TEST_USER=${LEDGER_TEST_USER:-$(id -u):$(id -g)}
@@ -70,20 +75,9 @@ psql_cluster() {
   ns exec -i postgresql-0 --container postgresql -- psql --quiet --username=ledger --dbname=ledger -At "$@"
 }
 
-# An image compose.yaml pins, as compose names it, and as the node holds it: without its digest (ADR 200).
-pinned() {
-  awk -v name="$1" '/^x-base-images:/ { inside = 1; next }
-    inside && /^[^ #]/ { exit }
-    inside && $1 == name ":" { print $3 }' compose.yaml
-}
+# An image compose.yaml pins (pinned, deploy/cluster/env.sh) as the node holds it: without its digest (ADR 200).
 in_node() {
   pinned "$1" | sed 's/@.*//'
-}
-
-# A one-off container on the cluster's network, hardened as compose's tools, gone when it ends.
-one_off() {
-  docker run --rm --network "$network" --read-only --cap-drop ALL --security-opt no-new-privileges:true \
-    --pids-limit 512 --restart no --label "com.iamcesarcuellar.ledger.cluster=$cluster" "$@"
 }
 
 # Runs a check with -e, its output into its report, its last line into the summary, with how long it took.

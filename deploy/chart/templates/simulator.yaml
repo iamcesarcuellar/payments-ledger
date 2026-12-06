@@ -5,10 +5,10 @@
 {{- $selector := include "payments-ledger.selectorLabels" $component -}}
 {{- $values := .Values -}}
 # The simulated rail and bank (compose's simulator), for a demonstration only: it connects to no real rail, bank or
-# institution, and its data is synthetic. One instance, which no test has run more of. It starts after its migration
-# job, which runs after the ledger's (ADR 191).
-apiVersion: apps/v1
-kind: Deployment
+# institution, and its data is synthetic. One instance, which no test has run more of: replaced by stopping it first. It
+# starts after its migration job, which runs after the ledger's (ADR 191). In the blue-green form the new version waits
+# beside it, with no traffic, until the API's change held, and takes its place at once (ADR 225).
+{{ include "payments-ledger.workloadKind" . }}
 metadata:
   namespace: {{ $.Release.Namespace }}
   name: {{ $fullname }}-simulator
@@ -19,8 +19,7 @@ metadata:
 spec:
   replicas: 1
   revisionHistoryLimit: 3
-  strategy:
-    type: Recreate
+  {{- include "payments-ledger.versionStrategy" (dict "root" . "rolling" "type: Recreate" "active" (printf "%s-simulator" $fullname) "preview" "" "analysis" false) | nindent 2 }}
   selector:
     matchLabels:
       {{- $selector | nindent 6 }}

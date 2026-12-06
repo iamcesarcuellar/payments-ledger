@@ -43,6 +43,20 @@ variable "clients" {
   }
 }
 
+variable "prometheus_readers" {
+  description = "The pods that ask Prometheus, each by its namespace's name and its labels (the controller of the changes of version, ADR 228): Prometheus's port opens to them alone; none by default."
+  type = list(object({
+    namespace = string
+    labels    = map(string)
+  }))
+  default = []
+
+  validation {
+    condition     = alltrue([for reader in var.prometheus_readers : length(reader.labels) > 0])
+    error_message = "Name each pod that asks Prometheus by its labels: a rule that names none admits the whole namespace."
+  }
+}
+
 locals {
   namespace = "observability"
   # The repository's settings of the observability container: the files compose.yaml mounts into it.
@@ -222,9 +236,10 @@ resource "kubernetes_service_v1" "alertmanager" {
   }
 }
 
-# The collector admits the telemetry of the product's services only, on OTLP's port, and Alertmanager's notifications
-# on their own; nothing else reaches the pod (kubectl port-forward, the way to Grafana and the others, crosses no
-# network policy). It reaches the cluster's DNS and Alertmanager, and nothing outside the cluster.
+# The collector admits the telemetry of the product's services only, on OTLP's port, Alertmanager's notifications on
+# their own, and Prometheus's questions from the pods var.prometheus_readers names, on its port, when there are any;
+# nothing else reaches the pod (kubectl port-forward, the way to Grafana and the others, crosses no network policy). It
+# reaches the cluster's DNS and Alertmanager, and nothing outside the cluster.
 resource "kubernetes_network_policy_v1" "observability" {
   metadata {
     name      = "observability"
@@ -262,6 +277,26 @@ resource "kubernetes_network_policy_v1" "observability" {
       ports {
         protocol = "TCP"
         port     = "8088"
+      }
+    }
+    dynamic "ingress" {
+      for_each = length(var.prometheus_readers) > 0 ? [var.prometheus_readers] : []
+      content {
+        dynamic "from" {
+          for_each = ingress.value
+          content {
+            namespace_selector {
+              match_labels = { "kubernetes.io/metadata.name" = from.value.namespace }
+            }
+            pod_selector {
+              match_labels = from.value.labels
+            }
+          }
+        }
+        ports {
+          protocol = "TCP"
+          port     = tostring(local.ports.prometheus)
+        }
       }
     }
     egress {
@@ -658,4 +693,9 @@ output "otlp_endpoint" {
 output "selector" {
   description = "The observability container's pod labels, by which the product's network policies name the collector."
   value       = local.selector
+}
+
+output "prometheus_url" {
+  description = "Prometheus's address inside the cluster, for the pods var.prometheus_readers names."
+  value       = "http://${kubernetes_service_v1.observability.metadata[0].name}.${kubernetes_namespace_v1.observability.metadata[0].name}.svc.cluster.local:${local.ports.prometheus}"
 }

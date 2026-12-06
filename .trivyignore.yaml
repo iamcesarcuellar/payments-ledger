@@ -9,6 +9,14 @@ misconfigurations:
       the chart takes the registry it is given (images.registry), pinned by digest when one is given, and its tests
       name the registry the release flow would publish to.
     expired_at: 2027-03-01
+  - id: KSV-01010
+    paths:
+      - blue-green.yaml
+    statement: >-
+      The version checks' script (deploy/chart/templates/versions.yaml, ADR 228) names the Idempotency-Key header that
+      every write of the API carries, and reads its token and accounts from its environment, which a Secret fills: the
+      ConfigMap holds no secret value.
+    expired_at: 2027-03-01
 
 licenses:
   - id: LGPL-2.1-only

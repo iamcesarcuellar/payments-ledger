@@ -20,3 +20,37 @@ variable "observability" {
   type        = bool
   default     = false
 }
+
+variable "blue_green" {
+  description = "Installs Argo Rollouts' controller and the product in the blue-green form of the changes of version, analysed against the observability's Prometheus (ADR 225, 226)."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.blue_green || var.observability
+    error_message = "The blue-green form needs the observability, whose Prometheus its analyses ask."
+  }
+}
+
+variable "chart" {
+  description = "The product's chart: the repository's own unless named. The rehearsal of the changes of version names a copy it changes, to show that each of its checks bites (make test-versions VERSIONS_BITE=..., ADR 233)."
+  type        = string
+  default     = null
+}
+
+variable "analysis" {
+  description = "The analyses' windows: operating, or the rehearsal's shorter ones (make test-versions, ADR 228)."
+  type        = string
+  default     = "operating"
+
+  validation {
+    condition     = contains(["operating", "rehearsal"], var.analysis)
+    error_message = "The analyses' windows are operating or rehearsal."
+  }
+}
+
+variable "rollouts_chart" {
+  description = "Argo Rollouts' chart, as make cluster-tools downloads and checks it (deploy/cluster/tools.env)."
+  type        = string
+  default     = ""
+}

@@ -90,6 +90,44 @@ telemetry:
   enabled: false
   otlpEndpoint: ""
 
+# How a new version of the services takes the place of the one that serves (docs/operations/versions.md, ADR 225).
+#   rolling    each service is a Deployment whose pods are replaced one at a time, with nothing measured: the default,
+#              which needs nothing else in the cluster.
+#   blueGreen  each service is a Rollout of Argo Rollouts, whose controller and definitions must be in the cluster (ADR
+#              226). The new version comes up complete beside the one that serves; its API gets test traffic only, through
+#              a Service of its own inside the cluster, while the objectives' indicators are measured on it; it takes the
+#              traffic at once if they hold, and gives it back by itself if they break in the window after (ADR 228). The
+#              worker, the panel and the simulator change when make cluster-change promotes them, once the API's change
+#              held (ADR 231). It needs the services' telemetry and a Prometheus that receives it.
+versionChange:
+  strategy: rolling
+  blueGreen:
+    # The Prometheus the analyses ask, by its URL.
+    prometheus: ""
+    # The analysis before the switch: the checks send test traffic to the new version's API for this many seconds, and
+    # the indicators are measured over that time.
+    beforeSeconds: 300
+    # The analysis after the switch: the indicators measured every intervalSeconds over the last windowSeconds, count
+    # times; the first measurement that breaks one gives the traffic back.
+    after:
+      intervalSeconds: 60
+      windowSeconds: 300
+      count: 10
+    # The checks' test traffic: small entries in COP between two accounts of an organization of their own, perSecond,
+    # with the token and the accounts the Secret named here holds (keys token, debit and credit; make cluster-change
+    # creates it through the API; <release>-version-checks when empty), from this image.
+    checks:
+      perSecond: 2
+      secret: ""
+      image: curlimages/curl:8.23.0
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          cpu: 200m
+          memory: 32Mi
+
 # The simulated rail and bank the API and the worker call: the simulator this chart deploys when simulator.enabled, or
 # one deployed elsewhere, named here. inboundUrl is where the rail delivers its messages for this ledger: the API's
 # Service when empty.
@@ -135,12 +173,12 @@ api:
   environment: {}
 
 # The worker (compose's worker): the consumers of events, the reconciliation, the sealing and the other jobs. Its
-# consumers may be split into groups, each a Deployment of its own, as the stack under test runs them; every consumer
-# must run in one at least. An empty consumers list runs every consumer.
+# consumers may be split into groups, each a workload of its own (a Deployment, or a Rollout in the blue-green form), as
+# the stack under test runs them; every consumer must run in one at least. An empty consumers list runs every consumer.
 worker:
   replicas: 1
   consumers: []
-  # name: {replicas: 1, consumers: [webhooks]}, each a Deployment named <release>-worker-<name>.
+  # name: {replicas: 1, consumers: [webhooks]}, each a Deployment (or a Rollout) named <release>-worker-<name>.
   groups: {}
   resources:
     requests:

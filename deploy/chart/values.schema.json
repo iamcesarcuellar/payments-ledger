@@ -13,6 +13,7 @@
     "sealing",
     "secrets",
     "telemetry",
+    "versionChange",
     "rail",
     "bank",
     "migrations",
@@ -147,6 +148,45 @@
       "properties": {
         "enabled": { "type": "boolean" },
         "otlpEndpoint": { "$ref": "#/$defs/optionalUrl" }
+      }
+    },
+    "versionChange": {
+      "description": "How a new version takes the place of the one that serves (ADR 225): rolling Deployments, or blue-green Rollouts with their analyses (Argo Rollouts' controller in the cluster).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "blueGreen"],
+      "properties": {
+        "strategy": { "enum": ["rolling", "blueGreen"] },
+        "blueGreen": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["prometheus", "beforeSeconds", "after", "checks"],
+          "properties": {
+            "prometheus": { "$ref": "#/$defs/optionalUrl" },
+            "beforeSeconds": { "type": "integer", "minimum": 30, "maximum": 3600 },
+            "after": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["intervalSeconds", "windowSeconds", "count"],
+              "properties": {
+                "intervalSeconds": { "type": "integer", "minimum": 10, "maximum": 3600 },
+                "windowSeconds": { "type": "integer", "minimum": 30, "maximum": 3600 },
+                "count": { "type": "integer", "minimum": 1, "maximum": 100 }
+              }
+            },
+            "checks": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["perSecond", "secret", "image", "resources"],
+              "properties": {
+                "perSecond": { "type": "integer", "minimum": 1, "maximum": 10 },
+                "secret": { "anyOf": [{ "const": "" }, { "$ref": "#/$defs/objectName" }] },
+                "image": { "type": "string", "minLength": 1 },
+                "resources": { "$ref": "#/$defs/resources" }
+              }
+            }
+          }
+        }
       }
     },
     "rail": {
@@ -307,6 +347,17 @@
       "then": {
         "properties": {
           "networkPolicy": { "properties": { "telemetry": { "properties": { "to": { "minItems": 1 } } } } }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "versionChange": { "properties": { "strategy": { "const": "blueGreen" } } } }
+      },
+      "then": {
+        "properties": {
+          "telemetry": { "properties": { "enabled": { "const": true } } },
+          "versionChange": { "properties": { "blueGreen": { "properties": { "prometheus": { "minLength": 1 } } } } }
         }
       }
     }
