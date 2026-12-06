@@ -68,6 +68,18 @@ The short window of each pair makes an alert resolve soon after the fault ends; 
 waking anyone. What is left of each budget over its 28 days is recorded as `slo:error_budget:remaining`: 1 untouched,
 0 spent, below 0 overspent.
 
+## During a change of version
+
+The same indicators decide a change of version on the local cluster's blue-green form
+([versions](versions.md), [ADR 228](../adr/0228-what-the-analyses-measure-and-their-thresholds.md)). Before the switch
+the money indicators are measured on the new version's API alone, with the checks' test traffic, and after it with the
+entrance's traffic; the events' indicators and the background work, for the whole system. A version fails an analysis
+when an indicator's ratio is over the fast spending's line, 14.4 times the budget's ratio, over the analysis' window:
+the line a page wakes someone at is the one a new version must not reach. A version that spends its budget slower than
+that passes, and the slow spending's alert is what sees it, in hours. Every series carries the version that emitted it,
+`service_version` ([ADR 232](../adr/0232-the-signals-name-the-version-that-emits-them.md)), so a dashboard can tell the
+two versions apart while both run.
+
 ## In the rehearsal of the alerts
 
 `make test-alerts` runs the same rules and alerts on a stack under test with windows of minutes instead of hours

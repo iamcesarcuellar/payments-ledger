@@ -1,6 +1,6 @@
 # 203. The cluster's commands, and the deployment rehearsal
 
-- Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
+- Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md); amended by [ADR 234](0234-the-commands-of-the-changes-of-version.md)
 - Date: 2026-12-03
 
 ## Context

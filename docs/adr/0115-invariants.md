@@ -1,6 +1,6 @@
 # 115. Invariants: one list, checked by each module in a read-only snapshot, three outcomes
 
-- Status: accepted; amended by [ADR 223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md)
+- Status: accepted; amended by [ADR 223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md) and [ADR 229](0229-a-stopping-process-releases-its-claims.md)
 - Date: 2026-11-27
 
 ## Context

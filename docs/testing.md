@@ -24,7 +24,9 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-dashboards` | a stack under test with the demo data, and every dashboard checked against it |
 | `make test-alerts` | the rehearsal of the alerts: on a stack under test under load, each alert's fault provoked, and each alert fired, received and resolved |
 | `make test-cluster` | the deployment rehearsal on a local cluster, from nothing to nothing: the images built, the cluster created, the images loaded, Terraform applied, every check, pieces killed, everything destroyed and nothing left (`CLUSTER_OBSERVABILITY=on` with the observability inside, `CLUSTER_CPUS=4` with the node the CI has) |
+| `make test-versions` | the rehearsal of the changes of version on a local cluster in the blue-green form, from nothing to nothing, under a steady load through the entrance: a good change with a migration, a version broken from birth, one that breaks once it serves (`VERSIONS_CASE`, `VERSIONS_BITE` and `VERSIONS_HALFWAY` for one case, one bite or one change that cannot go on, on a cluster that is up) |
 | `make test-contracts` | the OpenAPI document and the events' schemas against main's |
+| `make test-previous` | the version before's smoke tests against this version's schema, when a migration changed (`PREVIOUS=<commit>`, `origin/main` by default) |
 | `make openapi` | writes [api/openapi.json](api/openapi.json) from what the API serves |
 | `make test-iso20022` | the rail's messages and the bank's files against the official ISO 20022 schemas, which a person downloads |
 | `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser, the passive scan and the check of the logs |
@@ -38,8 +40,9 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make audit` | known vulnerabilities of the dependencies and of the images, binding licences, packages an image carries without their line in NOTICE, and secrets in the history and the files |
 | `make sbom` | writes the inventory of components of each image and of the repository (CycloneDX) into `target/sbom` |
 
-`make test-stack`, `make test-dashboards`, `make test-alerts`, `make test-cluster`, `make test-web`, `make test-scan` and
-`make openapi` need the development stack down (`make down`, or `docker compose stop`): one stack at a time.
+`make test-stack`, `make test-dashboards`, `make test-alerts`, `make test-cluster`, `make test-versions`,
+`make test-web`, `make test-scan` and `make openapi` need the development stack down (`make down`, or
+`docker compose stop`): one stack at a time.
 
 `SEED=<number>` repeats a run's random choices; `TEST_ONLY=<class>` runs one test class. Every run ends with its
 summary, written by the tests themselves: the size and the seed; how many tests ran and how they ended, by set; how many
@@ -54,6 +57,10 @@ during the run; any deadlock fails the run.
 - Guarantee tests show that the database refuses every violation that was tried.
 - The deployment rehearsal shows that the chart installs and runs on one local cluster of one node, with one
   PostgreSQL and one Kafka of the environment's own: not that it runs anywhere else, nor under load.
+- The rehearsal of the changes of version shows what happened in its own runs, on one local cluster of one node with
+  one replica per service, under its load: its figures are measures of those runs, not promises.
+- `make test-previous` shows that the version before's smoke tests pass on the new schema: not that every future
+  migration is compatible, nor what those tests do not reach.
 
 Edge-case tests show the one case each was written for.
 
@@ -238,6 +245,56 @@ Each of these pieces, taken away alone, makes the rehearsal fail, and says where
 | An image's load into the node | `up`: the pod that cannot start, named with its image, within seconds |
 | The cluster's network's removal | `down`: the network the cluster left, named |
 
+## The changes of version
+
+`make test-versions` (ADR 233) rehearses the changes of version of the blue-green form
+([versions](operations/versions.md)) on a local cluster, from nothing to nothing. It builds the images as `make up`
+does and the rehearsal's versions (`deploy/test/versions`: this machine's API image with an agent that brings a fault
+the local environment alone lets switch on, and a migration of its own), brings the cluster up in the blue-green form
+with the analyses' short windows, loads the demo data and starts a steady load of operations that move money through
+the entrance, which runs until the end. `policies` checks first that only Argo Rollouts' controller reaches the
+observability's Prometheus. Then one change per case, each with its checks:
+
+- (a) a good version with a migration that only widens the schema. `a-switch`: the change held, both analyses passed
+  and every service switched. `a-panel`: with the API switched and the panel not yet, a session opened through the
+  panel of the version before reads every published read through it, now answered by the new API, as before, and
+  writes once. `a-single`: meanwhile, `make projection-rebuild ON=cluster` refuses to run. `a-requests`: no operation of
+  the load failed. `a-schema`: from the migration to the switch, the version before answered the entrance on the new
+  schema with no server error.
+- (b) a version whose operations each take a second. `b-change`: the analysis before failed on the money's latency,
+  and the version before serves. `b-entrance`: the broken API answered no request of the entrance, by what each
+  version's pods recorded. `b-requests`: no operation of the load failed. `b-worker`: what the broken version's worker
+  applied while it lived, beside the serving one (ADR 230), and that it was gone after the change was undone.
+- (c) a version that answers 503 to every POST through the entrance, and well to the checks' own. `c-change`: the analysis before passed, the
+  traffic switched, the analysis after failed, and the traffic went back by itself. `c-detection`: how long until it
+  was seen and until the traffic was back, how many operations of the load failed meanwhile, and none before or after
+  (the command looks every 2 s, so the time the broken version served is taken 3 s wider at each end).
+
+After each case, with the load paused: `standstill` (nothing it sent on its way), `invariants` (every invariant of every
+organization, the movements projection matching the ledger line by line) and `events` (no event in the outbox or behind
+in a group, none put aside, and, by worker and version, how many each applied and how many it found applied already:
+none twice). What the load's last operations set off goes on for a few seconds after its pause, as the bank's answers
+to a batch of payouts: `events` asks the outbox until it is empty, then Kafka until every group has caught up, a minute
+at most each. The node's memory and the product's series are sampled during each change. Last, also when a check
+failed, `down` destroys everything and checks that nothing is left.
+
+`VERSIONS_CASES` names the cases (`a b c` by default; the CI runs `b`, ADR 235). On a cluster that is up in the
+blue-green form with the rehearsal's windows, `VERSIONS_CASE=a|b|c` runs one case with a load of its own and leaves the
+cluster as it found it; `VERSIONS_HALFWAY=migration|controller|image` runs a change that cannot go on (its migration
+fails, the controller is away, one of its images is missing) and requires it to end with 2, say what happened, and
+leave the version before serving with its schema as it was. The summary is in
+`backend/tests/target/versions-summary.txt`, each check's report and each change's output in
+`backend/tests/target/versions`.
+
+Each defence, taken away alone with `VERSIONS_BITE`, makes its check fail:
+
+| Taken away | Caught by |
+| --- | --- |
+| The analysis before (`no-before`) | `b-change`: the broken version took the traffic; `b-entrance`: it answered the entrance |
+| The analysis after (`no-after`) | `c-change`: the change ended as held, and the traffic did not go back; `c-detection` |
+| An indicator, the money's latency measured as always met (`always-true`) | `b-change`: both analyses passed the slow version; `b-entrance`: it answered the entrance; `b-worker`: its worker serves |
+| The rule of the migrations, a migration that renames a column the version before writes (`migration`) | `a-schema`: the version before answered the entrance with server errors on the new schema; and every check of case (a) that needs the change to hold |
+
 ## The contracts
 
 `make test-contracts` (ADR 142) compares what the branch publishes with what main publishes: the OpenAPI document with
@@ -254,6 +311,14 @@ and each version of the events' schemas, which may only gain optional fields unl
   answered one the catalogue does not have; and the catalogue and the code must name the same types.
 - Both examples of verification in [events/webhooks.md](events/webhooks.md) are run against a real delivery.
 - An architecture test keeps each module within its boundaries and each module's SQL within its own schema.
+
+`make test-previous` (ADR 227) keeps the rule of the migrations: each one leaves the version before working, since a
+change of version runs it while that version serves. When a file of the migrations changed since the version before,
+it creates a test database, brings it to this version's schema with this version's migration jobs
+(`ThisVersionSchemaTest`), and runs on it the version before's own smoke tests, from its own commit: every operation that
+moves money, the chart of accounts, holds, pricing, payments, payouts, webhooks, reconciliation, tokens and reports.
+The version before is `PREVIOUS`: `origin/main` on a branch, and on main the commit main was at before the push. When
+no migration changed between them, nothing runs. Its summary is `target/previous/backend/tests/target/previous-summary.txt`.
 
 ## The official ISO 20022 schemas
 
@@ -380,13 +445,15 @@ vulnerable without any change here.
 
 `.github/workflows/ci.yml` (ADR 150) runs on every push to any branch, on every pull request and by hand, and each of
 its jobs runs one make target, as above: `make lint`, `make coverage`, `make test-stack`, `make test-contracts` (against
-main), `make test-web`, `make audit` and `make test-cluster`. The jobs run side by side, each within its own time limit,
-with read access to the repository only and no secret. Between runs, the CI keeps Maven's repository and the images
-`compose.yaml` pins (`make ci-images-save` writes them to a folder, one file each, and `make ci-images-load` loads them
-back), but for the observability image in the full stack's job, whose run pulls it while it builds the images (ADR
-222). When a job fails, it keeps its reports for five days as artifacts of the run: the tests' reports, the stack's
-logs, the contracts' reports and the browser's traces. The deployment rehearsal keeps the workloads' logs and its
-reports with every run, passed or failed. GitHub's code analysis of the Java
+main) with `make test-previous`, `make test-web`, `make audit`, `make test-cluster` and `make test-versions` (the case
+of a version broken from birth, ADR 235). The jobs run side by side, each within its own time limit, with read access
+to the repository only and no secret. Between runs, the CI keeps Maven's repository and the images `compose.yaml` pins
+(`make ci-images-save` writes them to a folder, one file each, and `make ci-images-load` loads them back), but for the
+observability image in the full stack's job, whose run pulls it while it builds the images (ADR 222); only main's runs
+write them, every run reads them (ADR 224). When a job fails, it keeps its reports for five days as artifacts of the
+run: the tests' reports, the stack's logs, the contracts' reports and the browser's traces. The jobs that run a stack
+or a cluster keep their summary, with the time of each step, with every run that was not cancelled, passed or failed:
+the full stack's, the panel's, and the two rehearsals', with their reports and the workloads' logs. GitHub's code analysis of the Java
 and the TypeScript runs in a workflow of its own (`codeql.yml`), and the check against the official ISO 20022 schemas in
 another (`iso20022.yml`), by hand only; main does not require that one. The audit's job keeps the inventories of
 components it wrote for thirty days. The release of a version's images (`release.yml`, ADR 194) runs by hand only, on

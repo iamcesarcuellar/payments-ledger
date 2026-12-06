@@ -41,6 +41,9 @@ Two jobs and the invariants have alerts of their own, which fire sooner and name
 
 ## What to do
 
+- **A change of version just held**, on the local cluster's blue-green form (`make cluster-versions`), and the jobs or
+  an invariant went bad with it: go back by hand, `make cluster-change VERSION=<the version before>`
+  ([versions](../versions.md)), then look into the new version by its signals, which carry `service_version`.
 - **Every job is bad at once, with old measurements**: the worker is away, or cannot reach the database.
   `docker compose ps --all worker postgres` and `docker compose logs --since=15m worker`; `make up` starts what stopped.
 - **The jobs that talk to the rail or the bank are bad** (settling payments, returns and refunds, payout batches, the

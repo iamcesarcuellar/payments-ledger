@@ -46,6 +46,10 @@ take turns on its balance, so a burst on one wallet queues by design.
 
 ## What to do
 
+- **A change of version just held**, on the local cluster's blue-green form (`make cluster-versions`): its analysis
+  after lets through a version that is slow less often than the fast burn's line. Go back by hand,
+  `make cluster-change VERSION=<the version before>` ([versions](../versions.md)), then look into the new version by
+  its signals, which carry `service_version`.
 - **The rail is slow**: refunds and returns wait for it. See whether a slowness fault is switched on in the panel's
   Simulator section, and switch off one nobody meant; `docker compose logs --since=15m simulator` shows what the
   simulator logged.

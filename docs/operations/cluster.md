@@ -20,8 +20,8 @@ It is a local environment: one machine, synthetic data, nothing of a cloud.
 
 ## Step by step
 
-1. `make cluster-up`. The first time, `make cluster-tools` downloads kind, kubectl and Terraform into `bin/`, each at
-   its pinned version and checked against the checksum its project publishes
+1. `make cluster-up`. The first time, `make cluster-tools` downloads kind, kubectl, Terraform and Argo Rollouts' chart
+   into `bin/`, each at its pinned version and checked against the checksum its project publishes
    ([ADR 196](../adr/0196-the-clusters-tools-downloaded-pinned-and-checked.md)); nothing is installed in the system and
    nothing written into the home folder. Then Terraform creates the cluster on a Docker network of its own, loads the
    images into its node ([ADR 200](../adr/0200-the-clusters-images-are-loaded-never-pulled.md)), creates the namespace,
@@ -39,18 +39,32 @@ It is a local environment: one machine, synthetic data, nothing of a cloud.
    address. For curl: `export CURL_CA_BUNDLE=target/cluster/authority.crt`, from the repository's folder.
 4. The operations of the development stack take `ON=cluster`: `make invariants`, `make events`, `make seals`,
    `make seals-verify`, `make projection-fingerprint`, `make reprocess-failed`, `make drill-on` and `make drill-off`
-   run in the cluster's own pods, `make logs ON=cluster` follows every pod's logs and `make ps ON=cluster` lists them.
-   `make projection-rebuild ON=cluster` runs only where the movements projection's worker has one replica, and says
-   how to scale it to one and back.
+   run in the cluster's own pods, each naming the pod and the version it runs in; `make logs ON=cluster` follows every
+   pod's logs and `make ps ON=cluster` lists them. `make projection-rebuild ON=cluster` runs only where the movements
+   projection's worker has one replica, and says how to scale it to one and back; in the blue-green form it refuses
+   while a change of version is under way ([versions](versions.md)).
 5. kubectl, as the end of `make cluster-up` prints it:
    `bin/kubectl-v1.37.0 --kubeconfig target/cluster/kubeconfig --context kind-payments-ledger --namespace payments-ledger get pods`.
 6. A change to the product: build its images again (`make up`, then `make down`) and run `make cluster-up` again. The
-   images are loaded under a new tag, and the chart is upgraded: the migrations run again before the new pods.
+   images are loaded under a new tag, and the chart is upgraded: the migrations run again before the new pods. In the
+   blue-green form (below) a version changes only by `make cluster-change`; `make cluster-up` keeps the version that
+   serves, the form and the windows of the analyses.
 7. `make cluster-down` destroys everything with Terraform, the cluster last and its data with it, then checks that
    nothing of it is left: no container, network, volume or kubeconfig context. It is harmless when nothing is up.
 
 `make test-cluster` does all of it from nothing to nothing, with its checks, as the CI does at every change
 ([testing](../testing.md)).
+
+## Two versions at once
+
+`make cluster-up CLUSTER_BLUE_GREEN=on` brings the cluster up in the blue-green form of the chart, with the
+observability inside it, whose Prometheus the analyses read, and Argo Rollouts' controller in a namespace of its own
+([ADR 225](../adr/0225-versions-change-blue-green-not-by-percentages.md),
+[ADR 226](../adr/0226-argo-rollouts-as-the-controller-of-the-changes.md)). Each service runs one replica there, so
+that two versions fit the node during a change. `CLUSTER_ANALYSIS=rehearsal` gives the analyses their short windows,
+for a rehearsal; the operating ones are the default. A cluster that is up keeps its form, its windows and the version
+it serves: another form means `make cluster-down` first. [Versions](versions.md) says how a version changes, what
+you see, and how to go back.
 
 ## Observability in the cluster
 
@@ -81,6 +95,9 @@ telemetry off again.
 - **Who reaches whom**, by network policies ([ADR 202](../adr/0202-the-network-policies-are-enforced-and-proven.md)):
   the collector's OTLP port, 4318, admits only the API, the worker and the simulator of the product's namespace, and its
   receiver of notifications, 8088, only Alertmanager; Alertmanager admits only the observability container, on 9093.
+  In the blue-green form, Prometheus's port, 9090, admits Argo Rollouts' controller alone, whose analyses read it
+  ([ADR 228](../adr/0228-what-the-analyses-measure-and-their-thresholds.md)); the rehearsal of the changes of version
+  checks that a pod with no business there does not reach it.
   Each reaches the cluster's DNS and the other, and nothing outside the cluster. The services send their telemetry to
   the collector's pod alone: with telemetry on, the chart requires its collector named as the peer of their policies
   (`networkPolicy.telemetry`, [chart](chart.md)). A port-forward crosses no network policy.
@@ -92,7 +109,8 @@ deployment rehearsal (`CLUSTER_OBSERVABILITY=on CLUSTER_CPUS=4 make test-cluster
 
 | What | How much | Until |
 | --- | --- | --- |
-| The node's memory | 3.8 GiB without the observability, measured once when its limit was 10 GiB; with it, up to 5.5 to 6.0 GiB of its limit of 12 GiB in three rehearsals | `make cluster-down` |
+| The node's memory | 3.8 GiB without the observability, measured once when its limit was 10 GiB; with it, up to 5.5 to 6.0 GiB of its limit of 12 GiB in three rehearsals; in the blue-green form, with two versions up at the peak of a change, at most 5.3 GiB in the rehearsal of the changes of version | `make cluster-down` |
+| Argo Rollouts' controller, in the blue-green form | its image, 135 MB, loaded into the node, and 192 MiB of memory at most; the checks' image, curl, 24 MB | `make cluster-down` |
 | The node's volume: the images loaded into it (3.3 GB), PostgreSQL's and Kafka's data | 3.4 GB; 9.0 GB with the observability's image loaded too | `make cluster-down` |
 | The node's image, `kindest/node:v1.37.0` | 941 MB | removed by hand, as any image |
 | The tools and Terraform's providers, in `bin/` | 354 MB | removed by hand |

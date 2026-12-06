@@ -47,6 +47,10 @@ nothing and records nothing, so this objective does not see it: `docker compose 
 
 ## What to do
 
+- **A change of version just held**, on the local cluster's blue-green form (`make cluster-versions`): its analysis
+  after lets through a version that fails slower than the fast burn's line. Go back by hand,
+  `make cluster-change VERSION=<the version before>` ([versions](../versions.md)), then look into the new version by
+  its signals, which carry `service_version`.
 - **`rail-unavailable`**, on refunds and returns: the simulator did not answer in time. See whether it runs and what it
   logged (`docker compose ps --all simulator`, `docker compose logs --since=15m simulator`), and whether a fault is
   switched on in the panel's Simulator section (slowness, a lost response); switch off one nobody meant. A stopped

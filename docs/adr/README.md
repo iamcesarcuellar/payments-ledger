@@ -21,7 +21,7 @@ supersedes the old one.
 | [13](0013-explicit-sql-on-the-money-path.md) | Explicit SQL on the money path, Spring Data JPA for administrative data | Accepted |
 | [14](0014-chart-of-accounts-model.md) | Chart of accounts: five classes, groups and posting accounts, system purposes, reserved codes | Accepted |
 | [15](0015-wallets-are-ledger-accounts.md) | Wallets are ledger accounts, numbered by a per-organization counter | Accepted |
-| [16](0016-starter-chart-with-the-organization.md) | The starter chart is written with the organization; a versioned catalogue upgrades old charts | Accepted |
+| [16](0016-starter-chart-with-the-organization.md) | The starter chart is written with the organization; a versioned catalogue upgrades old charts | Accepted; amended by 236 |
 | [17](0017-demo-data-through-the-api.md) | Demo data: people by SQL, everything with ledger rules through the API | Superseded by 20 |
 | [18](0018-cursor-pagination.md) | Cursor pagination and trigram search for long lists | Accepted |
 | [19](0019-starter-chart-codes-follow-no-official-catalogue.md) | The starter chart's codes follow no official catalogue | Accepted |
@@ -120,7 +120,7 @@ supersedes the old one.
 | [112](0112-the-permission-of-each-operation.md) | The permission of each operation, told by an annotation and shown in the OpenAPI document | Accepted; amended by 113 |
 | [113](0113-the-permission-before-the-content.md) | The permission an operation declares is checked before its content is read | Accepted; amends 112 |
 | [114](0114-the-names-of-the-api.md) | The names of the API follow one vocabulary | Accepted; amends 41, 56, 61 and 85; amended by 140 |
-| [115](0115-invariants.md) | Invariants: one list, checked by each module in a read-only snapshot, three outcomes | Accepted; amended by 223 |
+| [115](0115-invariants.md) | Invariants: one list, checked by each module in a read-only snapshot, three outcomes | Accepted; amended by 223 and 229 |
 | [116](0116-the-health-of-the-system.md) | The system's health: counts and ages of the whole system, measured by the worker, with states by thresholds | Accepted; amends 85 |
 | [117](0117-the-dashboard.md) | The dashboard: three reads, each figure from the ledger or its projection, days in the cutoffs' time zone | Accepted |
 | [118](0118-t-accounts-and-the-trail.md) | T accounts from the API, and the trail of an operation by the entries' origins | Accepted |
@@ -155,7 +155,7 @@ supersedes the old one.
 | [147](0147-the-interface-is-checked-by-measuring-the-dom.md) | The interface is checked by measuring the DOM, at four widths | Accepted |
 | [148](0148-static-analysis-every-warning-is-an-error.md) | Static analysis: every warning is an error, and a suppression says why | Accepted |
 | [149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md) | Coverage is measured on every test run, and only the money core has thresholds | Accepted |
-| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 187, 203 and 222 |
+| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 187, 203, 222, 224 and 235 |
 | [151](0151-example-documents-and-mobiles-in-ranges-set-apart.md) | Example documents and mobile numbers keep to ranges set apart from people's | Accepted |
 | [152](0152-postgresql-19-waits-until-after-the-first-version.md) | PostgreSQL 19 waits until after the first version | Accepted |
 | [153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md) | The messages are checked against the official ISO 20022 schemas by hand | Accepted; amends 145 |
@@ -195,7 +195,7 @@ supersedes the old one.
 | [187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) | Image bases pinned by digest, patched by a new base | Accepted; amends 10 and 150 |
 | [188](0188-what-each-image-carries-and-what-it-leaves-out.md) | What each image carries, and what it leaves out | Accepted; amends 10 and 177; amended by 221 |
 | [189](0189-an-inventory-of-components-checked-against-the-licences.md) | An inventory of components, checked against the licences | Accepted |
-| [190](0190-the-charts-shape-and-what-it-leaves-outside.md) | The chart's shape, and what it leaves outside | Accepted |
+| [190](0190-the-charts-shape-and-what-it-leaves-outside.md) | The chart's shape, and what it leaves outside | Accepted; amended by 225 |
 | [191](0191-the-migration-is-a-step-of-its-own-in-the-chart.md) | The migration is a step of its own in the chart | Accepted |
 | [192](0192-the-charts-secrets-by-reference-and-its-example-values-local-only.md) | The chart's secrets by reference, and its example values local only | Accepted |
 | [193](0193-the-chart-is-checked-without-a-cluster.md) | The chart is checked without a cluster | Accepted; amended by 195 |
@@ -208,11 +208,11 @@ supersedes the old one.
 | [200](0200-the-clusters-images-are-loaded-never-pulled.md) | The cluster's images are loaded, never pulled | Accepted |
 | [201](0201-an-https-entrance-of-the-environments-own.md) | An HTTPS entrance of the environment's own | Accepted |
 | [202](0202-the-network-policies-are-enforced-and-proven.md) | The network policies are enforced, and proven | Accepted |
-| [203](0203-the-clusters-commands-and-the-deployment-rehearsal.md) | The cluster's commands, and the deployment rehearsal | Accepted; amends 150 |
+| [203](0203-the-clusters-commands-and-the-deployment-rehearsal.md) | The cluster's commands, and the deployment rehearsal | Accepted; amends 150; amended by 234 |
 | [204](0204-the-java-services-stay-on-javas-long-term-support-release.md) | The Java services stay on Java's long-term-support release | Accepted |
 | [205](0205-a-person-changes-their-own-password.md) | A person changes their own password | Accepted; amends 185 |
 | [206](0206-a-refusal-of-the-database-is-answered-for-the-rule-that-refused-it.md) | A refusal of the database is answered for the rule that refused it | Accepted |
-| [207](0207-the-model-of-the-signals-names-units-labels-and-a-cap-on-series.md) | The model of the signals: names, units, labels and a cap on series | Accepted |
+| [207](0207-the-model-of-the-signals-names-units-labels-and-a-cap-on-series.md) | The model of the signals: names, units, labels and a cap on series | Accepted; amended by 232 |
 | [208](0208-no-signal-by-organization.md) | No signal by organization | Accepted |
 | [209](0209-objectives-their-targets-and-their-windows.md) | Objectives, their targets and their windows | Accepted |
 | [210](0210-sampling-at-the-collector-and-nothing-spent-with-export-off.md) | Sampling at the collector, and nothing spent with export off | Accepted; amends 9 |
@@ -229,3 +229,16 @@ supersedes the old one.
 | [221](0221-a-services-heap-takes-half-of-its-containers-memory.md) | A service's heap takes half of its container's memory | Accepted; amends 188 |
 | [222](0222-the-stack-job-pulls-the-observability-image.md) | The stack's job pulls the observability image instead of keeping it | Accepted; amends 150 |
 | [223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md) | The stack under test takes an abandoned evaluation of the invariants after a minute | Accepted; amends 115 |
+| [224](0224-only-mains-runs-write-the-ci-caches.md) | Only main's runs write the CI's caches | Accepted; amends 150 |
+| [225](0225-versions-change-blue-green-not-by-percentages.md) | Versions change blue-green, not by percentages | Accepted; amends 190 |
+| [226](0226-argo-rollouts-as-the-controller-of-the-changes.md) | Argo Rollouts as the controller of the changes of version | Accepted |
+| [227](0227-every-migration-leaves-the-version-before-working.md) | Every migration leaves the version before working, and a check requires it | Accepted |
+| [228](0228-what-the-analyses-measure-and-their-thresholds.md) | What the analyses of a change measure, with which traffic and which thresholds | Accepted |
+| [229](0229-a-stopping-process-releases-its-claims.md) | A process that stops releases the evaluations it claimed | Accepted; amends 115 |
+| [230](0230-the-new-worker-consumes-from-birth.md) | The new version's worker consumes from birth | Accepted |
+| [231](0231-the-api-changes-first-then-the-panel.md) | The API changes first; the panel, the worker and the simulator after it held | Accepted |
+| [232](0232-the-signals-name-the-version-that-emits-them.md) | The signals name the version that emits them | Accepted; amends 207 |
+| [233](0233-the-rehearsals-fault-and-its-checks.md) | The rehearsal of the changes of version, its broken versions and its bites | Accepted |
+| [234](0234-the-commands-of-the-changes-of-version.md) | The commands of the changes of version, and what Terraform declares | Accepted; amends 203 |
+| [235](0235-the-ci-rehearses-the-changes-of-version.md) | The CI rehearses the changes of version in a job of its own | Accepted; amends 150 |
+| [236](0236-the-chart-upgrader-runs-every-minute.md) | The charts' upgrade runs every minute, not only when the API starts | Accepted; amends 16 |

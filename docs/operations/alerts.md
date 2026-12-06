@@ -35,6 +35,10 @@ nothing leaves it, and no person is told.
 | `SealsNotAdvancing` | warning | Entries wait for their seal longer than the system's health allows, or the sealing is not measured. | [Seals do not advance](runbooks/seals-not-advancing.md) |
 | `ReconciliationNotRunning` | warning | The rail's settlement files are not read and reconciled in time, or the reconciliation is not measured. | [Reconciliation does not run](runbooks/reconciliation-not-running.md) |
 
+On the local cluster's blue-green form, the same indicators decide each change of version, at the fast burn's line
+([versions](versions.md)): an alert that fires soon after a change has held points at the new version first, and each
+runbook of an objective says how to go back by hand.
+
 ## How they are built
 
 ### From the objectives

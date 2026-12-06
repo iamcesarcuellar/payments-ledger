@@ -643,6 +643,17 @@ and waits there until code that knows the version reprocesses it.
 All three run in the worker. Each one marks every event in its inbox in the same transaction as the effect, and commits its
 offsets by hand once that transaction has committed (ADR 76). An event of a type it does not take is skipped.
 
+During a change of version on the local cluster's blue-green form, the workers of both versions run at once in the same
+groups and share the partitions, and both versions' APIs publish through the same outbox
+([ADR 230](../adr/0230-the-new-worker-consumes-from-birth.md)). The inbox is the same table for both, so an event has
+one effect whichever worker takes it, also when a rebalance hands its partition to the other version after one took it
+and before it committed. A worker stopped with its notice sends Kafka its leave
+([ADR 229](../adr/0229-a-stopping-process-releases-its-claims.md)); an event it applied after its last commit may be
+delivered again to the worker that takes its partition, which finds it applied already. The rehearsal of the changes of
+version counts, by worker and version, the events each applied and the ones it found applied already: none was applied
+twice in its runs, and in the last two the serving worker found one and then two applied already, delivered again
+while the version before stopped.
+
 **The movements projection** holds what follows from the set of events it received, not from their order (ADR 79): a
 movement is kept under its entry and line, and balances are added up when they are read. A copy, a late event or one
 out of order leaves it as if every event had arrived once, in order. `make projection-rebuild` deletes it and reads

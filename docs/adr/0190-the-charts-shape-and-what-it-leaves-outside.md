@@ -1,6 +1,6 @@
 # 190. The chart's shape, and what it leaves outside
 
-- Status: accepted
+- Status: accepted; amended by [ADR 225](0225-versions-change-blue-green-not-by-percentages.md)
 - Date: 2026-12-03
 
 ## Context

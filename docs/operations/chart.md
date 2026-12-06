@@ -1,14 +1,18 @@
 # The chart
 
 [deploy/chart](../../deploy/chart) holds the product's Helm chart for a Kubernetes cluster: the API, the worker (as
-one Deployment or split by its consumers), the panel and, only when asked, the simulator, with the migration of the
+one workload or split by its consumers), the panel and, only when asked, the simulator, with the migration of the
 database as a step before them ([ADR 190](../adr/0190-the-charts-shape-and-what-it-leaves-outside.md),
 [ADR 191](../adr/0191-the-migration-is-a-step-of-its-own-in-the-chart.md)). PostgreSQL and Kafka are not in it: the
-chart takes where they are.
+chart takes where they are. Its workloads are Deployments, replaced one pod at a time; in the blue-green form, a value,
+they are Argo Rollouts' Rollouts, and a new version comes up beside the one that serves
+([two versions at once](#two-versions-at-once)).
 
-The chart is validated without a cluster: `make chart` (and `make lint`) draws it with three sets of values and checks
-every manifest against the schemas of Kubernetes 1.37.0, runs the chart's own tests and reviews the manifests' security
-([ADR 193](../adr/0193-the-chart-is-checked-without-a-cluster.md)). It is also installed on a local cluster of one node
+The chart is validated without a cluster: `make chart` (and `make lint`) draws it with four sets of values (the
+required ones, everything on, the local cluster's example, and everything on in the blue-green form) and checks every
+manifest against the schemas of Kubernetes 1.37.0, runs the chart's own tests and reviews the manifests' security
+([ADR 193](../adr/0193-the-chart-is-checked-without-a-cluster.md)). A Rollout and an AnalysisTemplate have no schema
+offline: kubeconform skips those two kinds, and the chart's tests assert their fields. It is also installed on a local cluster of one node
 ([cluster](cluster.md)), and `make test-cluster` rehearses that install from nothing at every change, in the CI
 ([ADR 203](../adr/0203-the-clusters-commands-and-the-deployment-rehearsal.md)): the migrations before the services,
 every workload ready within its limits, the network policies enforced, the disruption budgets holding, the worker's
@@ -75,6 +79,11 @@ setting with no value of its own goes in the service's `environment` map, by com
 | `simulator.enabled`, `simulator.resources` | `simulator` (`mem_limit: 768m`), always on the local stack | the simulated rail and bank, for a demonstration only |
 | `networkPolicy.*` | — (compose's networks) | who may talk to whom: the database's, Kafka's and the collector's peers (the collector's required with telemetry on), the panel's and the API's callers |
 | `clusterDomain` | — | the cluster's domain, for the panel's full name of the API's Service |
+| `versionChange.strategy` | — | `rolling` (Deployments, one pod at a time; the default) or `blueGreen` (Rollouts of Argo Rollouts, which must be installed) |
+| `versionChange.blueGreen.prometheus` | — | the Prometheus the analyses ask, by its URL; required in the blue-green form |
+| `versionChange.blueGreen.beforeSeconds` | — | how long the checks' test traffic runs against the new version before the switch (300) |
+| `versionChange.blueGreen.after.*` | — | the analysis after the switch: every `intervalSeconds` (60) over the last `windowSeconds` (300), `count` times (10) |
+| `versionChange.blueGreen.checks.*` | — | the test traffic: entries a second (`perSecond`, 2), the Secret with its token and accounts, its image and resources |
 
 The chart sets these too, as compose does: `TZ` (UTC), and `LEDGER_WEBHOOKS_INTERNALRECEIVERS`, the simulator's Service,
 only on a local cluster with the simulator (compose: `simulator,stack-tests`).
@@ -83,18 +92,46 @@ Compose's hardening (`x-hardened`) is each container's security context ([ADR 17
 `read_only` is a read-only root file system, with `/tmp` in memory (compose's `tmpfs`); `cap_drop: [ALL]` drops every
 capability; `no-new-privileges` forbids escalation; `user` is the image's user, by number; and the runtime's default
 system-call profile. Compose's `pids_limit` has no field in a pod: it is the kubelet's `podPidsLimit`. Compose's
-`restart: "no"` has no equivalent either: a Deployment's pods are restarted by the cluster.
+`restart: "no"` has no equivalent either: a Deployment's or a Rollout's pods are restarted by the cluster.
+
+## Two versions at once
+
+With `versionChange.strategy: blueGreen` ([ADR 225](../adr/0225-versions-change-blue-green-not-by-percentages.md),
+[ADR 226](../adr/0226-argo-rollouts-as-the-controller-of-the-changes.md)) the API, the worker, the panel and the
+simulator are Rollouts with the same pods, probes, limits, security contexts and network policies as the Deployments.
+A new version comes up whole beside the one that serves:
+
+- The API's Service, `payments-ledger-api`, keeps the version that serves; `payments-ledger-api-preview` reaches the
+  new one, and no entrance does.
+- Before the switch, a Job of the analysis sends test traffic to the preview Service, and the analysis measures the five
+  indicators of the objectives in Prometheus; if one breaks, the change is undone. After the switch the same
+  indicators are measured during a window, and the traffic goes back by itself if one breaks
+  ([ADR 228](../adr/0228-what-the-analyses-measure-and-their-thresholds.md)).
+- The API switches on its own; the worker, the panel and the simulator wait, their new pods beside the old, until they
+  are promoted once the API's change has held ([ADR 231](../adr/0231-the-api-changes-first-then-the-panel.md)).
+- The new worker is the exception to "nothing before it is measured": it consumes real events from birth, in the same
+  consumer groups as the worker that serves, before any analysis has ended, and its effects are real; the inbox keeps
+  each event to one effect whichever worker applies it
+  ([ADR 230](../adr/0230-the-new-worker-consumes-from-birth.md)). That no user's request reaches a version before it
+  is measured holds for the API.
+
+The disruption budgets and the spread across nodes are the same as in the rolling form, and as untried: the local
+cluster has one node, and its blue-green form runs one replica per service. On the local cluster the changes are
+commands of their own ([versions](versions.md)).
 
 ## Rotating a secret
 
 Change the Secret, then run an upgrade: its migration job sets the roles' passwords and seals again under the active
 key. A new active key (`sealing.*`) is a value, so the services' pods are replaced with it; a Secret changed alone is
 not seen by pods already running, which read it at their start: restart them after the upgrade
-(`kubectl rollout restart deployment --namespace payments-ledger`).
+(`kubectl rollout restart deployment --namespace payments-ledger`; in the blue-green form, each Rollout with
+`kubectl patch rollout.argoproj.io <name> --namespace payments-ledger --type merge --patch '{"spec":{"restartAt":"<now, RFC 3339>"}}'`,
+which replaces its pods one at a time without a change of version).
 
-## What comes later
+## What stays outside
 
-The chart leaves room for metrics and traces in a cluster, and for two versions at once with a switch of traffic,
-without building them; [ADR 190](../adr/0190-the-charts-shape-and-what-it-leaves-outside.md) says where each one hooks
-in. The entrance with TLS is the environment's, not the chart's: the local cluster's is
-[ADR 201](../adr/0201-an-https-entrance-of-the-environments-own.md).
+The entrance with TLS, the observability that receives the telemetry and the controller of the changes of version are
+the environment's, not the chart's ([ADR 190](../adr/0190-the-charts-shape-and-what-it-leaves-outside.md)): the local
+cluster's are [ADR 201](../adr/0201-an-https-entrance-of-the-environments-own.md),
+[ADR 217](../adr/0217-the-observability-inside-the-local-cluster.md) and
+[ADR 226](../adr/0226-argo-rollouts-as-the-controller-of-the-changes.md).

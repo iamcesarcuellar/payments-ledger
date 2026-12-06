@@ -1,6 +1,6 @@
 # 207. The model of the signals: names, units, labels and a cap on series
 
-- Status: accepted
+- Status: accepted; amended by [ADR 232](0232-the-signals-name-the-version-that-emits-them.md)
 - Date: 2026-12-04
 
 ## Context

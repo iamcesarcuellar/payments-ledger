@@ -38,6 +38,10 @@ catches up, and this budget burns meanwhile. That is the cost of a rebuild, not 
 
 ## What to do
 
+- **A change of version is under way or just held**, on the local cluster's blue-green form (`make cluster-versions`):
+  the workers of both versions share the consumer groups while it lasts, and each switch moves partitions. A backlog
+  that stays after the change has ended points at the new worker: go back by hand,
+  `make cluster-change VERSION=<the version before>` ([versions](../versions.md)).
 - **The outbox waits**:
   - Kafka is away: `docker compose ps --all kafka`; `make up` starts it, and the relay publishes what waited, in order.
   - A lane stopped: [A lane of the outbox stopped](outbox-lane-stopped.md).

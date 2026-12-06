@@ -52,6 +52,10 @@ reaches its third retry is late.
 
 ## What to do
 
+- **A change of version is under way or just held**, on the local cluster's blue-green form (`make cluster-versions`):
+  the workers of both versions share the consumer groups while it lasts, and each switch moves partitions. A delay that
+  stays after the change has ended points at the new worker: go back by hand,
+  `make cluster-change VERSION=<the version before>` ([versions](../versions.md)).
 - **Kafka is away**: `docker compose ps --all kafka` and `docker compose logs --since=15m kafka`; a stopped broker starts
   again with `make up`. The relay and the consumers go on by themselves once it answers: their logs say "The relay
   publishes the outbox again" and "consumes again". The events waited in the outbox, and none is lost.

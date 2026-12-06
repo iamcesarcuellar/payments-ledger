@@ -85,6 +85,7 @@ This table lists every label key a metric of the services may carry. At most is 
 | `service_instance_id` | 50 | Resource attribute service.instance.id, on every series: the process's host name (its container's or its pod's), or a random identifier when it has none. Each process of each service is one value. Restarts in a cluster add new values until the retention drops them. |
 | `service_name` | 3 | Resource attribute service.name, on every series: ledger-api, ledger-worker or rail-simulator. |
 | `service_namespace` | 1 | Resource attribute service.namespace, on every series: payments-ledger. |
+| `service_version` | 4 | Resource attribute service.version, on every series: the commit the service's image was built from (unknown when the image was built without one). One value per process, so it adds no series of its own. Two run at once only during a change of version, the one serving and the one waiting (ADR 232), and each change adds a value that stays until the retention drops it: four is what the rehearsal of the changes of version (make test-versions) leaves in one Prometheus, its first version and three new ones. |
 | `setting` | 7 | On ledger.pricing.changes: which pricing setting changed. |
 | `state` | 4 | On spring.data.repository.invocations: the invocation's state. On ledger.payouts.bank.status.queries: what the bank said about a batch. |
 | `status` | 20 | On http.client.requests: the answer's status code, or CLIENT_ERROR or IO_ERROR when there was none (20 is an estimate). On ledger.payouts.steps: the payout's status. On ledger.invariants.results: holds, not_evaluable or fails. |
@@ -123,7 +124,7 @@ There is one row per instrument:
 
 - Type is counter, gauge, timer or histogram.
 - Unit is the declared unit: s, By, {event} or 1. It is — when the instrument has none, or has one outside that list (see the notes below the table).
-- Labels lists the instrument's own labels. The resource labels are on every series and are not repeated: service_name, service_namespace, service_instance_id, deployment_environment_name, job and instance.
+- Labels lists the instrument's own labels. The resource labels are on every series and are not repeated: service_name, service_namespace, service_instance_id, service_version, deployment_environment_name, job and instance.
 - Emitted by names the class that registers the instrument and the services that emit it.
 - Read by names the objectives, the alerts and the dashboards that read the instrument, or says nobody yet.
 
@@ -185,7 +186,7 @@ There is one row per instrument:
 | `jvm.threads.live` | gauge | — | — | Micrometer's JVM metrics, ledger-api, ledger-worker and rail-simulator | dashboards |
 | `jvm.threads.peak` | gauge | — | — | Micrometer's JVM metrics, ledger-api, ledger-worker and rail-simulator | nobody yet |
 | `jvm.threads.started` | counter | — | — | Micrometer's JVM metrics, ledger-api, ledger-worker and rail-simulator | nobody yet |
-| `ledger.accounts.chart.upgrade` | timer | s | `error`, `le` | ChartUpgrader, ledger-api, once at each start | nobody yet |
+| `ledger.accounts.chart.upgrade` | timer | s | `error`, `le` | ChartUpgrader, ledger-api, at each start, then every minute (ADR 236) | nobody yet |
 | `ledger.accounts.created` | counter | — | `origin` | AccountsMetrics, ledger-api (appears on its first event) | nobody yet |
 | `ledger.accounts.wallets.created` | counter | — | `currency`, `holder_kind` | AccountsMetrics, ledger-api (appears on its first event) | nobody yet |
 | `ledger.balances.deltas.folded` | counter | — | — | BalanceFolder, ledger-worker | dashboards |
@@ -436,7 +437,7 @@ Sampling:
 ## Logs
 
 - **Standard output.** Every service writes one JSON object per line to standard output, in Spring Boot's ECS structured format. It does so always, whether the profile is on or off.
-  - Fields: `@timestamp`, `log.level`, `log.logger`, `process.pid`, `process.thread.name`, `service.name`, `service.version` (when the build records one), `message` and `ecs.version`.
+  - Fields: `@timestamp`, `log.level`, `log.logger`, `process.pid`, `process.thread.name`, `service.name`, `service.version` (the commit the image was built from, as in the telemetry's resource: `unknown` outside an image), `message` and `ecs.version`.
   - When an exception is logged, also `error.type`, `error.message` and `error.stack_trace`.
   - `traceId` and `spanId` while a span is in scope, export on or off. They are the same identifiers the spans carry, so a log line leads to its trace.
   - No other context, key-value pairs or markers are added.
@@ -468,3 +469,6 @@ At most 2,500 series at once from one process, and 12,000 from the whole stack u
 counts them at the end of `make test-stack`, after every other test of the stack, chaos included, and checks each label
 against its bound above. Measured once on the development machine: 3,544 series over the whole run, 3,502 of them still
 at its end from six processes, the most from one process 931. That is what one run produced, not what any run must.
+During a change of version both versions' processes export at once, each with its own `service_version`: the rehearsal
+of the changes of version samples the series of the cluster's Prometheus while each change lasts, and measured at most
+2,502 at once from the product, 959 from one process, in the good change of its last run on the development machine.
