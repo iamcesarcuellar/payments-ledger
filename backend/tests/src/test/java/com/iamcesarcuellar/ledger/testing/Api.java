@@ -1,18 +1,27 @@
 package com.iamcesarcuellar.ledger.testing;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateFactory;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManagerFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -25,11 +34,42 @@ public final class Api {
 
     public static final JsonMapper JSON = JsonMapper.builder().build();
 
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-            .version(HttpClient.Version.HTTP_1_1)
-            .connectTimeout(Duration.ofSeconds(10))
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .build();
+    private static final HttpClient HTTP =
+            client().followRedirects(HttpClient.Redirect.NEVER).build();
+
+    /**
+     * The tests' HTTP client: HTTP/1.1, ten seconds to connect, and, when the run names the certificate of an authority
+     * ({@code -Dledger.tests.authority}, a PEM file), only that authority trusted over HTTPS: the local cluster's entrance
+     * answers with a certificate its environment signed (ADR 201).
+     */
+    static HttpClient.Builder client() {
+        HttpClient.Builder builder =
+                HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(10));
+        String authority = System.getProperty("ledger.tests.authority", "");
+        if (!authority.isBlank()) {
+            builder.sslContext(trusting(Path.of(authority.strip())));
+        }
+        return builder;
+    }
+
+    private static SSLContext trusting(Path pem) {
+        try (InputStream certificates = Files.newInputStream(pem)) {
+            KeyStore store = KeyStore.getInstance(KeyStore.getDefaultType());
+            store.load(null, null);
+            int index = 0;
+            for (Certificate certificate :
+                    CertificateFactory.getInstance("X.509").generateCertificates(certificates)) {
+                store.setCertificateEntry("authority-" + index++, certificate);
+            }
+            TrustManagerFactory trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            trust.init(store);
+            SSLContext context = SSLContext.getInstance("TLS");
+            context.init(null, trust.getTrustManagers(), null);
+            return context;
+        } catch (IOException | GeneralSecurityException unreadable) {
+            throw new IllegalStateException("The authority in " + pem + " cannot be trusted", unreadable);
+        }
+    }
 
     /** An answer: its status, its headers and its body, read as JSON when it is JSON. */
     public record Reply(int status, HttpHeaders headers, byte[] bytes, JsonNode json) {

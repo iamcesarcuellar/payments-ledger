@@ -52,11 +52,16 @@ public final class Stack {
         }
     }
 
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-            .version(HttpClient.Version.HTTP_1_1)
-            .connectTimeout(Duration.ofSeconds(10))
-            .build();
-    private static final String SIMULATOR = "http://simulator:8080";
+    private static final HttpClient HTTP = Api.client().build();
+    /**
+     * The simulator's own API: the stack's simulator by its name, or what the run names ({@code -Dledger.tests.simulator}):
+     * the local cluster's, through its panel's /simulator, for the load of the rehearsal of a change of version.
+     */
+    private static final String SIMULATOR =
+            System.getProperty("ledger.tests.simulator", "").isBlank()
+                    ? "http://simulator:8080"
+                    : System.getProperty("ledger.tests.simulator").strip();
+
     private static final String KAFKA = "kafka:9092";
     private static volatile JdbcClient jdbc;
 
@@ -65,6 +70,14 @@ public final class Stack {
     /** Whether this run tests the stack (make test-stack sets the API's address). */
     public static boolean running() {
         return !System.getProperty("ledger.tests.api", "").isBlank();
+    }
+
+    /**
+     * Whether this run reaches the stack's own database: the stack under test's runs do; the load of the rehearsal of a
+     * change of version ({@code -Dledger.tests.database=cluster}) reaches the local cluster through its entrance only.
+     */
+    public static boolean withDatabase() {
+        return running() && "stack".equals(System.getProperty("ledger.tests.database"));
     }
 
     /** The stack's database, after the guard: a few pooled connections that call themselves the stack's tests. */

@@ -38,9 +38,10 @@ trap 'rm -f "$saved"/*.tar' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Writes an image to a file of the build folder, for Trivy to read as /audit/<name>.tar.
+# Writes an image to a file of the build folder, for Trivy to read as /audit/<name>.tar: the tag compose builds, alone,
+# never the other tags of the same name (a rehearsal's versions, make test-versions).
 save() {
-  docker save --output "$saved/$1.tar" "$1"
+  docker save --output "$saved/$1.tar" "$1:latest"
 }
 
 check() {

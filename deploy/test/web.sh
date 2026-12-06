@@ -7,6 +7,7 @@
 # cookie, document and account the run used (ADR 179).
 # PLAYWRIGHT_ARGS passes arguments to Playwright (a file, --grep). It refuses to start while the development stack runs.
 # make test-scan runs the scan alone (LEDGER_WEB_SCAN_ONLY=true): the stack, its demo data, the scan and the logs.
+# The time of each step goes into web/test-results/summary.txt, which the CI keeps on every run, green included.
 set -eu
 cd "$(dirname "$0")/../.."
 
@@ -18,6 +19,9 @@ PLAYWRIGHT_ARGS=${PLAYWRIGHT_ARGS:-}
 scan_only=${LEDGER_WEB_SCAN_ONLY:-false}
 # What the browser's tests and the scan note for the check of the logs; never kept with the run's results.
 noted=web/test-results/secrets
+summary=web/test-results/summary.txt
+began=$(date +%s)
+stack_made=false
 
 remove() {
   $stack rm --stop --force --volumes $services >/dev/null 2>&1 || true
@@ -25,10 +29,39 @@ remove() {
   rm -rf "$noted"
 }
 
+# Each step's heading; the time of the step that ends goes into the summary.
+step_name=""
+step_began=$began
+step() {
+  step_now=$(date +%s)
+  [ -z "$step_name" ] || printf '[%s s] %s%s\n' "$((step_now - step_began))" "$step_name" "${2:-}" >> "$summary"
+  step_name=$1
+  step_began=$step_now
+  [ -z "$1" ] || echo "== $1"
+}
+
+# At the end, whatever happened: the last step's time and the run's, then the stack under test removed, if it was made.
+finish() {
+  status=$?
+  if [ "$status" -eq 0 ]; then
+    step ""
+    printf 'make test-web: passed in %s s\n' "$(($(date +%s) - began))" >> "$summary"
+  else
+    step "" ", where it failed"
+    printf 'make test-web: failed (%s) after %s s\n' "$status" "$(($(date +%s) - began))" >> "$summary"
+  fi
+  [ "$stack_made" = false ] || remove
+}
+
 rm -rf web/test-results web/coverage
+mkdir -p web/test-results
+# Removed also when the run is interrupted or stopped: the exit runs the removal.
+trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 if [ "$scan_only" != "true" ]; then
+  step "the panel's unit tests"
   docker compose --profile checks build --quiet web-tools
-  echo "== the panel's unit tests"
   docker compose --profile checks run --rm web-tools vitest run --coverage --configLoader runner
 fi
 
@@ -37,17 +70,14 @@ if [ "${LEDGER_WEB_UNIT_ONLY:-false}" = "true" ]; then
 fi
 
 if [ -n "$(docker compose ps --quiet --status running postgres kafka api worker simulator web 2>/dev/null)" ]; then
+  step "the development stack's check"
   echo "The development stack is running: make down first. One stack at a time." >&2
   exit 1
 fi
-# Removed also when the run is interrupted or stopped: the exit runs the removal.
-trap remove EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+stack_made=true
 remove
-echo "== the stack under test, with its demo data"
+step "the stack under test, with its demo data"
 # It runs the very images this run built (ADR 188).
-mkdir -p web/test-results
 docker compose build api worker simulator web
 sh deploy/test/same-images.sh record web/test-results/images.txt
 $stack up --detach --wait $services
@@ -56,19 +86,19 @@ $stack exec -T stack-database psql --quiet --username=ledger --dbname=ledger < d
 $stack run --rm stack-demo
 
 if [ "$scan_only" != "true" ]; then
-  echo "== the panel in a browser, against the stack under test"
+  step "the panel in a browser, against the stack under test"
   $stack build --quiet web-browser
   # shellcheck disable=SC2086
   $stack run --rm --no-deps -e LEDGER_NOTED_SECRETS="/deps/$noted" web-browser playwright test $PLAYWRIGHT_ARGS
 fi
 
-echo "== a passive scan of the stack under test"
+step "a passive scan of the stack under test"
 # The password the scan sends with a refused sign-in is one more value no log may carry.
 mkdir -p "$noted"
 sed -n 's/.*"password":"\([^"]*\)".*/\1/p' deploy/test/scan.yaml > "$noted/scan.txt"
 $stack run --rm --no-deps stack-scan
 
-echo "== the images, and the stack's logs"
+step "the images, and the stack's logs"
 sh deploy/test/same-images.sh check web/test-results/images.txt
 mkdir -p web/test-results/logs
 for service in $services; do

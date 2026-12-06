@@ -50,6 +50,17 @@ say() {
   printf '%s\n' "$*" | tee -a "$summary"
 }
 
+# How long each step of the run took, into its summary, which the CI keeps on every run, green included: the time of the
+# step that ends, then the one that begins.
+step_name=""
+step_began=0
+step() {
+  step_now=$(date +%s)
+  [ -z "$step_name" ] || say "  [$((step_now - step_began)) s] $step_name${2:-}"
+  step_name=$1
+  step_began=$step_now
+}
+
 # Whether a phase runs: every one by default; STACK_ONLY=<phase>,<phase> runs only those, to look into one of them
 # (rules, demo, guide, tests, dashboards, chaos, invariants, away, last, logs). make test-stack and the CI run them all.
 # The rehearsal of the alerts (alerts) runs only when named: make test-alerts.
@@ -63,6 +74,7 @@ phase() {
 
 fail() {
   say "  FAILED: $*"
+  step "" ", where it failed"
   exit 1
 }
 
@@ -208,6 +220,7 @@ mkdir -p "$marks"
 docker compose --profile test run --rm --no-deps --user 0:0 --entrypoint chown tests "$LEDGER_TEST_USER" /maven
 started=$(date +%s)
 say "payments-ledger stack tests: seed $SEED"
+step "the images built and the stack under test up, the observability's settings checked meanwhile"
 
 # 0. The observability settings, without a stack nor a network, checked while the images build: neither needs the other.
 # The first check that runs the observability image pulls it when this machine lacks it, as the CI's stack job does
@@ -244,6 +257,7 @@ load_demo() {
   $stack exec -T stack-database psql --quiet --username=ledger --dbname=ledger < deploy/local/demo-data.sql
   $stack run --rm stack-demo > "$marks/demo-$1.log" 2>&1 || { cat "$marks/demo-$1.log"; fail "make demo's loader, run $1"; }
 }
+step "the demo data"
 load_demo 1
 first=$(fingerprint)
 if phase demo; then
@@ -255,12 +269,14 @@ fi
 
 # 3. The examples of the API guide.
 if phase guide; then
+  step "the API guide's examples"
   $stack run --rm stack-guide > "$marks/api-guide.log" 2>&1 || { cat "$marks/api-guide.log"; fail "the API guide's examples"; }
   tail -n 1 "$marks/api-guide.log" | sed 's/^/  /' | tee -a "$summary"
 fi
 
 # 4. The tests of the stack.
 if phase tests; then
+  step "the stack's tests, then make invariants"
   run_group stack
   measure "the stack's tests done"
   all_running "during the stack's tests"
@@ -273,11 +289,13 @@ fi
 # The rehearsal of the alerts, only when named (make test-alerts): each fault under load, each alert fired, received and
 # resolved (deploy/test/alerts.sh).
 if phase alerts; then
+  step "the rehearsal of the alerts"
   . deploy/test/alerts.sh
 fi
 
 # Every dashboard against the stack, with what the demo and the tests left in it.
 if phase dashboards; then
+  step "the dashboards"
   $stack run --rm --no-deps stack-dashboards > "$marks/dashboards.log" 2>&1 \
     || { cat "$marks/dashboards.log"; fail "the dashboards against the stack (see $marks/dashboards.log)"; }
   tail -n 1 "$marks/dashboards.log" | tee -a "$summary"
@@ -285,6 +303,7 @@ fi
 
 # 5. Each event, one effect: the chaos under load.
 if phase chaos; then
+  step "the chaos under load"
   start_group stack-chaos "$chaos_runner"
   await_mark load-started 900 "$chaos_runner"
   measure "load started"
@@ -312,6 +331,7 @@ fi
 
 # 6. make invariants over every organization of the stack, and over one.
 if phase invariants; then
+  step "make invariants"
   COMPOSE_PROFILES=stack make --no-print-directory invariants WORKER_SERVICE=stack-worker > "$marks/invariants-all.log" \
     || { cat "$marks/invariants-all.log"; fail "make invariants over the stack"; }
   one=$(psql_stack "SELECT id FROM identity.organizations WHERE name = 'Demo Marketplace SAS'")
@@ -322,6 +342,7 @@ fi
 
 # 7. The simulator away.
 if phase away; then
+  step "the simulator away"
   start_group stack-away "$away_runner"
   await_mark away-ready 900 "$away_runner"
   $stack stop stack-simulator >/dev/null
@@ -335,12 +356,14 @@ fi
 
 # 8. Last: a record the broker refuses, and the problem types only the stack provokes.
 if phase last; then
+  step "the last tests"
   run_group stack-last
   all_running "during the last tests"
 fi
 
 # Each group of tests that ran says how many deadlocks the stack's database counted, and none did (ADR 126). Phases
 # that start no group, as with STACK_ONLY=demo,logs, have no count to read.
+step "the deadlocks, the images, the logs and the telemetry checked"
 ran=""
 if phase tests; then ran="$ran stack"; fi
 if phase chaos; then ran="$ran stack-chaos"; fi
@@ -364,4 +387,5 @@ if phase logs; then
     || { echo "$checked"; fail "the stack's logs or telemetry carry values the run used, or the check had nothing to look for"; }
   say "$checked"
 fi
+step ""
 say "  the stack under test ran in $(( $(date +%s) - started )) s; it is removed now, with its volume"

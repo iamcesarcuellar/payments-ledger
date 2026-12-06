@@ -7,9 +7,14 @@ import com.iamcesarcuellar.ledger.testing.Keys;
 import com.iamcesarcuellar.ledger.testing.StackScenario;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
 import com.iamcesarcuellar.ledger.testing.TestRun;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,7 +24,10 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.Tag;
@@ -35,19 +43,31 @@ import org.junit.jupiter.api.Timeout;
  * first mark names a wallet's account for the rehearsal's own steps. While the rehearsal's surge
  * mark exists, four times as many threads send at once: more requests than an API instance has connections to its
  * database. It fails only if nothing it sent was answered well.
+ *
+ * <p>The same load runs through the local cluster's entrance during the rehearsal of a change of version (make
+ * test-versions), with fewer threads ({@code -Dledger.tests.rehearsal.steady}), within the rate an API token is allowed
+ * there. Every second it writes what it has counted so far into the marks' folder (rehearsal-figures), with how many
+ * threads are in the middle of an operation, and every answer with a server error and every operation without an
+ * answer into rehearsal-failures, with its instant: the rehearsal reads them to count what failed during each change.
+ * While its pause mark exists (rehearsal-pause), no thread starts an operation: once the figures say none is busy, the
+ * rehearsal evaluates the invariants on a ledger that stands still, and takes the mark away.
  */
 @Tag("stack-alerts")
 class AlertRehearsalLoadTest {
 
     private static final Path MARKS =
             Path.of(System.getProperty("ledger.tests.marks", "/workspace/tests/target/stack"));
-    private static final int STEADY = 12;
-    private static final int SURGE = 48;
+    private static final int STEADY = Integer.getInteger("ledger.tests.rehearsal.steady", 12);
+    private static final int SURGE = Math.max(STEADY, 48);
 
     private final AtomicLong answered = new AtomicLong();
     private final AtomicLong refused = new AtomicLong();
     private final AtomicLong failed = new AtomicLong();
     private final AtomicLong lost = new AtomicLong();
+    /** The threads that may be in the middle of an operation: counted before each looks at the pause mark. */
+    private final AtomicInteger busy = new AtomicInteger();
+
+    private final Object failures = new Object();
 
     private record Load(
             Api api,
@@ -65,7 +85,9 @@ class AlertRehearsalLoadTest {
                 MARKS.resolve("rehearsal-load"),
                 "account=" + load.customers().getFirst().accountId() + "\n");
         Random random = new Random(TestRun.seed());
-        try (ExecutorService pool = Executors.newFixedThreadPool(SURGE)) {
+        try (ScheduledExecutorService figures = Executors.newSingleThreadScheduledExecutor();
+                ExecutorService pool = Executors.newFixedThreadPool(SURGE)) {
+            ScheduledFuture<?> writing = figures.scheduleAtFixedRate(this::writeFigures, 0, 1, TimeUnit.SECONDS);
             List<Future<?>> running = new ArrayList<>();
             for (int thread = 0; thread < SURGE; thread++) {
                 long seed = random.nextLong();
@@ -73,8 +95,14 @@ class AlertRehearsalLoadTest {
                 running.add(pool.submit(() -> {
                     Random own = new Random(seed);
                     while (!Files.exists(MARKS.resolve("rehearsal-done"))) {
-                        if (always || Files.exists(MARKS.resolve("rehearsal-surge"))) {
-                            operate(load, own);
+                        busy.incrementAndGet();
+                        try {
+                            if (!Files.exists(MARKS.resolve("rehearsal-pause"))
+                                    && (always || Files.exists(MARKS.resolve("rehearsal-surge")))) {
+                                operate(load, own);
+                            }
+                        } finally {
+                            busy.decrementAndGet();
                         }
                         // About four operations a second per thread: a steady flow the objectives can judge.
                         LockSupport.parkNanos(Duration.ofMillis(250).toNanos());
@@ -85,7 +113,10 @@ class AlertRehearsalLoadTest {
             for (Future<?> thread : running) {
                 thread.get();
             }
+            writing.cancel(false);
+            figures.shutdown();
         }
+        writeFigures();
         System.out.println("alert rehearsal load: " + answered.get() + " operations answered well, " + refused.get()
                 + " refused for the caller, " + failed.get() + " answered with a server error, " + lost.get()
                 + " without an answer");
@@ -205,16 +236,54 @@ class AlertRehearsalLoadTest {
         } catch (RuntimeException | AssertionError away) {
             // A lost answer, a refused connection, or the rail or the bank refusing an order while a fault lasts.
             lost.incrementAndGet();
+            String reason =
+                    String.valueOf(away.getMessage()).lines().findFirst().orElse("");
+            note("lost", away.getClass().getSimpleName() + " " + reason.substring(0, Math.min(reason.length(), 160)));
         }
     }
 
     private void count(Api.Reply reply) {
         if (reply.status() >= 500) {
             failed.incrementAndGet();
+            note("failed", reply.status() + " " + reply.problem());
         } else if (reply.status() >= 400) {
             refused.incrementAndGet();
         } else {
             answered.incrementAndGet();
+        }
+    }
+
+    /** What the load has counted so far, replaced at once so that a reader never sees half of it. */
+    private void writeFigures() {
+        String figures = "at=" + Instant.now().toEpochMilli() + " answered=" + answered.get() + " refused="
+                + refused.get() + " failed=" + failed.get() + " lost=" + lost.get() + " busy=" + busy.get() + "\n";
+        try {
+            Path next = MARKS.resolve("rehearsal-figures.next");
+            Files.writeString(next, figures, StandardCharsets.UTF_8);
+            Files.move(
+                    next,
+                    MARKS.resolve("rehearsal-figures"),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException unwritable) {
+            System.out.println("alert rehearsal load: its figures could not be written: " + unwritable.getMessage());
+        }
+    }
+
+    /** An operation that failed or got no answer, with its instant in milliseconds, one line each. */
+    private void note(String outcome, String detail) {
+        String line = Instant.now().toEpochMilli() + " " + outcome + " " + detail.replace('\n', ' ') + "\n";
+        synchronized (failures) {
+            try {
+                Files.writeString(
+                        MARKS.resolve("rehearsal-failures"),
+                        line,
+                        StandardCharsets.UTF_8,
+                        StandardOpenOption.CREATE,
+                        StandardOpenOption.APPEND);
+            } catch (IOException unwritable) {
+                System.out.println("alert rehearsal load: a failure could not be noted: " + unwritable.getMessage());
+            }
         }
     }
 }

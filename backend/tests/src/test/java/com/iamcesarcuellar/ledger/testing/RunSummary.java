@@ -138,7 +138,7 @@ public class RunSummary implements TestExecutionListener {
         if (TestRun.needsDatabase()) {
             lines.add("  the test database counted " + databaseDeadlocks() + " deadlocks");
         }
-        if (Stack.running()) {
+        if (Stack.withDatabase()) {
             lines.add("  the stack's database counted "
                     + Stack.jdbc()
                             .sql("SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()")

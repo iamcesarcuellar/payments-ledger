@@ -51,7 +51,8 @@ trap 'exit 143' TERM
 rm -f "$out"/*.cdx.json "$out"/*.part
 docker compose build --quiet api worker simulator web
 for image in $images; do
-  docker save --output "$saved/$image.tar" "$image"
+  # The tag compose builds, alone: never the other tags of the same name (a rehearsal's versions, make test-versions).
+  docker save --output "$saved/$image.tar" "$image:latest"
   $trivy image --input "/audit/$image.tar" --format cyclonedx --offline-scan --quiet > "$out/$image.part"
   component=$(runtime "$image")
   if [ -n "$component" ]; then
