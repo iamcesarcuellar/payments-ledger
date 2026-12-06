@@ -31,7 +31,10 @@ backend's tests is kept as well with every run of the core's job, passed or fail
 
 ## Consequences
 
-- Two runs are compared by the steps' times divided by their runners' measures; a difference left after that is the
-  code's.
+- Two runs are compared when their runners measured alike: a large difference left between those is the code's. The
+  times of unlike runners are not divided by their measures, because not every step waits for the processor: the images'
+  build waits for downloads too, and the chaos for pauses that its seed draws.
+- The runners are unlike, indeed. In the first run that took the measures (the CI's, on 2026-12-06) the fixed count took
+  1.5 s in three of the long jobs, on one model of processor, and 2.5 s in the fourth, on another.
 - Each long run takes a few seconds more.
 - The count measures processors only: a runner with a slow disk or a slow network shows in Kafka's start, if at all.
