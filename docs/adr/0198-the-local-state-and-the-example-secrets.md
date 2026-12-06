@@ -1,6 +1,6 @@
 # 198. The local state, and the example secrets
 
-- Status: accepted
+- Status: accepted; amended by [ADR 240](0240-in-the-cloud-the-same-chart-on-managed-services.md)
 - Date: 2026-12-03
 
 ## Context

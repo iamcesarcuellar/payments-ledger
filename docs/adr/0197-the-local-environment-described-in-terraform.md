@@ -1,6 +1,6 @@
 # 197. The local environment described in Terraform
 
-- Status: accepted
+- Status: accepted; amended by [ADR 240](0240-in-the-cloud-the-same-chart-on-managed-services.md) and [ADR 253](0253-the-cloud-is-tested-without-an-account.md)
 - Date: 2026-12-03
 
 ## Context

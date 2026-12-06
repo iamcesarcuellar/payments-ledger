@@ -113,7 +113,7 @@ deployment rehearsal (`CLUSTER_OBSERVABILITY=on CLUSTER_CPUS=4 make test-cluster
 | Argo Rollouts' controller, in the blue-green form | its image, 135 MB, loaded into the node, and 192 MiB of memory at most; the checks' image, curl, 24 MB | `make cluster-down` |
 | The node's volume: the images loaded into it (3.3 GB), PostgreSQL's and Kafka's data | 3.4 GB; 9.0 GB with the observability's image loaded too | `make cluster-down` |
 | The node's image, `kindest/node:v1.37.0` | 941 MB | removed by hand, as any image |
-| The tools and Terraform's providers, in `bin/` | 354 MB | removed by hand |
+| The tools and Terraform's providers, in `bin/` | 354 MB; 1.1 GB once the checks of the [cloud environment](cloud.md) have downloaded its provider | removed by hand |
 | Terraform's state and working data, the kubeconfig, the tools' caches and the authority's certificate, in `target/cluster` | 12 MB | `make cluster-down` removes the state, the kubeconfig and the certificate; the rest is removed by hand |
 
 ## If it does not start

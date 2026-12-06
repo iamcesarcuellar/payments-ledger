@@ -33,8 +33,11 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-web-unit` | the panel's unit tests and their coverage, with no stack |
 | `make test-scan` | the passive scan of the stack under test alone, then the check of its logs |
 | `make typecheck` | the panel's types: its code, its tests and its configuration |
-| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart and the local environment's Terraform |
+| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart, the Terraform of both environments, and the cloud environment's tests and cost |
 | `make chart` | the chart's checks alone, without a cluster: its shape, its values against its schema, every manifest it draws against Kubernetes' schemas, its own tests and a review of good practices of security |
+| `make cloud-test` | the [cloud environment](operations/cloud.md)'s tests, with no account and no network: every module and the whole, with a simulated provider and the values of each size, the rules its plan keeps, and that nothing the repository runs names a credential of a cloud |
+| `make cloud-bites` | whether those tests bite: each thing that protects the cloud environment taken away on a copy of its code, one at a time, and its check seen to fail |
+| `make cloud-cost` | writes what each size of the cloud environment would cost into [its document](operations/cloud-cost.md); `make cloud-prices` takes AWS's public prices again |
 | `make format` | writes the format of the Java sources and of the panel |
 | `make coverage` | every set of `make test` and the panel's unit tests, with their coverage; writes the README's table and fails below the money core's thresholds |
 | `make audit` | known vulnerabilities of the dependencies and of the images, binding licences, packages an image carries without their line in NOTICE, and secrets in the history and the files |
@@ -62,6 +65,8 @@ during the run; any deadlock fails the run. The time of each class, the longest 
   one replica per service, under its load: its figures are measures of those runs, not promises.
 - `make test-previous` shows that the version before's smoke tests pass on the new schema: not that every future
   migration is compatible, nor what those tests do not reach.
+- The cloud environment's tests show what its code would ask AWS for, not that AWS would give it, nor that it would
+  work: it has never been applied.
 
 Edge-case tests show the one case each was written for.
 
@@ -383,19 +388,23 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
   by its digest, and named as `compose.yaml`'s `x-base-images` names it, ADR 187), `compose` (`docker compose config`
   over every profile), `workflows` (actionlint), `links` (lychee: the repository's own links and their anchors, without
   the network) and `openapi` (Spectral's rules for OpenAPI, over `docs/api/openapi.json`).
-- `chart` (`make chart` runs it alone, ADR 193): the chart in `deploy/chart`, without a cluster, drawn with three sets
-  of values (the least a deployment must give, every feature on, and the local cluster's example). `lint`: `helm lint
-  --strict`; `schema`: each set drawn, which checks it against `values.schema.json`; `kubernetes`: every manifest drawn
+- `chart` (`make chart` runs it alone, ADR 193): the chart in `deploy/chart`, without a cluster, drawn with four sets
+  of values (the least a deployment must give, every feature on, the local cluster's example, and every feature on in the
+  blue-green form). `lint`: `helm lint --strict`; `schema`: each set drawn, which checks it against `values.schema.json`; `kubernetes`: every manifest drawn
   against the schemas of Kubernetes 1.37.0, the version the local cluster runs (kubeconform, strict); `templates`: the chart's own tests of its templates
   (helm-unittest, `deploy/chart/tests`), with its default values, with everything on and with invalid values, each
   refused with the message that names it; `security`: Trivy's review of good practices over every manifest drawn.
   Helm and helm-unittest run from an image of the project built from the archives their projects publish, each
   checked against its checksum (`deploy/chart-tools`); the schemas are read from one commit of their public repository
   and kept under `target/chart`. `sh deploy/test/chart.sh <folder>` checks a copy of the chart instead.
-- `terraform` (ADR 197): the local environment's Terraform in `deploy/terraform`, without a cluster. `format`:
-  `terraform fmt -check`; `validate`: the environment and its modules with the providers its lock file pins; `security`:
-  Trivy's review of misconfigurations; `opentofu`: OpenTofu's own validation of a copy, without the lock file, from an
-  image of the project built from OpenTofu's published one (`deploy/opentofu`).
+- `terraform` (ADR 197, 253): the Terraform of both environments, the local cluster's and the cloud's, in
+  `deploy/terraform`, without a cluster and without an account. `format`: `terraform fmt -check`; `validate`: each
+  environment and its modules with the providers its lock file pins; `security`: Trivy's review of misconfigurations,
+  the cloud's with the values of each size; `opentofu`: OpenTofu's own validation of a copy, without the lock files, from
+  an image of the project built from OpenTofu's published one (`deploy/opentofu`).
+- `cloud` (ADR 253, 254): what `make cloud-test` checks, in a container with no network, and that the document of
+  [what the cloud would cost](operations/cloud-cost.md) says what the code and the saved prices come to. It warns, without
+  failing, when the prices are more than 180 days old.
 
 A warning is fixed in the code. A suppression carries its reason beside it, and ADR 148 lists every one.
 

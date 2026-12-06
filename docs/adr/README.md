@@ -202,8 +202,8 @@ supersedes the old one.
 | [194](0194-the-images-are-signed-and-attested-with-the-first-version.md) | The images are signed and attested with the first version | Accepted |
 | [195](0195-a-local-cluster-on-kind-with-one-node.md) | A local cluster on kind, with one node | Accepted; amends 193; amended by 217 and 219 |
 | [196](0196-the-clusters-tools-downloaded-pinned-and-checked.md) | The cluster's tools, downloaded pinned and checked | Accepted |
-| [197](0197-the-local-environment-described-in-terraform.md) | The local environment described in Terraform | Accepted |
-| [198](0198-the-local-state-and-the-example-secrets.md) | The local state, and the example secrets | Accepted |
+| [197](0197-the-local-environment-described-in-terraform.md) | The local environment described in Terraform | Accepted; amended by 240 and 253 |
+| [198](0198-the-local-state-and-the-example-secrets.md) | The local state, and the example secrets | Accepted; amended by 240 |
 | [199](0199-one-postgresql-and-one-kafka-of-the-environments-own.md) | One PostgreSQL and one Kafka of the environment's own | Accepted |
 | [200](0200-the-clusters-images-are-loaded-never-pulled.md) | The cluster's images are loaded, never pulled | Accepted |
 | [201](0201-an-https-entrance-of-the-environments-own.md) | An HTTPS entrance of the environment's own | Accepted |
@@ -245,3 +245,19 @@ supersedes the old one.
 | [237](0237-the-long-runs-note-the-runners-own-speed.md) | The long runs note the runner's own speed | Accepted |
 | [238](0238-kafka-over-tls-with-a-user-by-configuration.md) | Kafka over TLS with a user, by configuration | Accepted; amends 190 |
 | [239](0239-the-migrations-need-no-superuser.md) | The migrations need no superuser | Accepted; amends 176 |
+| [240](0240-in-the-cloud-the-same-chart-on-managed-services.md) | In the cloud, the same chart on managed services | Accepted; amends 197 and 198 |
+| [241](0241-the-region-is-ohio.md) | The region is Ohio | Accepted |
+| [242](0242-a-network-with-one-way-in.md) | A network with one way in | Accepted |
+| [243](0243-postgresql-from-rds.md) | PostgreSQL from RDS | Accepted |
+| [244](0244-kafka-from-msk-at-an-older-version.md) | Kafka from MSK, at an older version | Accepted |
+| [245](0245-the-secrets-stay-out-of-the-code-and-the-state.md) | The secrets stay out of the code and the state | Accepted |
+| [246](0246-the-images-come-from-the-accounts-registry.md) | The images come from the account's registry | Accepted |
+| [247](0247-the-way-in-is-a-network-load-balancer.md) | The way in is a network load balancer | Accepted |
+| [248](0248-the-observability-in-the-cloud-is-the-same.md) | The observability in the cloud is the same | Accepted |
+| [249](0249-the-clouds-state-in-a-bucket-of-the-account.md) | The cloud's state in a bucket of the account | Accepted |
+| [250](0250-the-copies-and-the-goals-of-a-recovery.md) | The copies, and the goals of a recovery | Accepted |
+| [251](0251-two-sizes-by-their-values-alone.md) | Two sizes, by their values alone | Accepted |
+| [252](0252-each-identity-may-do-the-least-it-needs.md) | Each identity may do the least it needs | Accepted |
+| [253](0253-the-cloud-is-tested-without-an-account.md) | The cloud is tested without an account | Accepted; amends 197 |
+| [254](0254-the-cost-from-the-plan-and-public-prices.md) | The cost, from the plan and public prices | Accepted |
+| [255](0255-what-belongs-to-the-account.md) | What belongs to the account | Accepted |

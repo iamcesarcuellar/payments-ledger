@@ -18,9 +18,11 @@ the code, its dependencies, the images it builds, its compose file and its CI.
 
 [docs/security](docs/security/README.md) holds the threat model, each control with the test that fails when the control
 is taken away, and what the product keeps about people. The threat model also lists what it does not cover, and what
-whoever runs the product must add: TLS, the custody of the keys and the watch over attacks. The chart's network rules
-and the signing of the images are written, but no cluster has enforced the first and no image has been signed yet. The simulated rail's and bank's own consoles have no authentication on purpose: they are tools of
-the local stack, not part of the product.
+whoever runs the product must add: TLS, the custody of the keys and the watch over attacks. How the first two would be
+in AWS is [described as code](docs/operations/cloud.md), which has never been applied. The chart's network rules are
+enforced on the local cluster; the signing of the images is written, and no image has been signed yet. The simulated
+rail's and bank's own consoles have no authentication on purpose: they are tools of the local stack and of a
+demonstration, not part of the product.
 
 How a finding of the dependencies, the images or the scan of the stack is handled, and when one breaks the CI, is in
 [ADR 182](docs/adr/0182-what-a-finding-breaks-and-how-an-exception-is-kept.md).

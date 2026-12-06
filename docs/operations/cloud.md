@@ -1,0 +1,145 @@
+# The cloud
+
+[deploy/terraform/environments/aws](../../deploy/terraform/environments/aws) describes, as Terraform code, how the product
+would live in AWS. The code is validated, tested with a simulated provider and reviewed for security at every change, and
+its cost is [estimated](cloud-cost.md) with AWS's public list prices of one day.
+
+**It has never been applied: no resource was created and no account was used.** Everything below is a design. What the
+checks show of it, and what they do not, is said piece by piece.
+
+- [What the product asks of a cloud](#what-the-product-asks-of-a-cloud), and who gives it
+- [The design](#the-design), decision by decision
+- [The code](#the-code): its modules, its two sizes, and what the chart receives
+- [What is checked](#what-is-checked), and how to run it
+- [What is not shown](#what-is-not-shown)
+- [The first deployment](cloud-deployment.md), step by step, and [what it would cost](cloud-cost.md)
+
+## What the product asks of a cloud
+
+Taken from `compose.yaml`, the chart and the local environment. The last two columns are what can be known without an
+account, and what cannot.
+
+| What it needs | On the laptop | In AWS | Shown without an account | Not shown |
+| --- | --- | --- | --- | --- |
+| Somewhere to run its services | containers of compose, or a cluster of one node | EKS, with two or three nodes, in as many zones | the nodes are private, encrypted and in every zone; the chart gets everything it asks for | that it starts, how long it takes and how much it bears |
+| PostgreSQL | one container of 18.7 | RDS, 18.7 | encrypted, private, over TLS alone, copied; the migrations run with an administrator that is no superuser | that AWS accepts the machine; that the second machine takes over |
+| Kafka | one broker of 4.4.0 | MSK, 4.2, with two or three brokers | encrypted, private, only over TLS and with a user; how many replicas each event has | that the product's clients talk to 4.2, over TLS and with a user; that a broker can be lost |
+| Its secrets, and the keys that seal | examples of `compose.yaml`, refused outside the laptop | Secrets Manager, KMS and the cluster's Secrets | each one the chart reads is there, encrypted; none is in the code or in a plan | that they are written and read, and that changing one works |
+| A way in, with TLS | a web server on port 8704, with a certificate of its own | a load balancer with AWS's certificate, in front of the same web server | 443 alone, from whoever is allowed, with the TLS versions written; every connection recorded | that the certificate is issued and a browser arrives |
+| A name | `payments-ledger.localhost` | a record in a zone of the account's | the record points to the load balancer | that the name is somebody's |
+| Its images | Docker's, loaded into the node | ECR, the account's registry | tags written once, scanned and encrypted; the product's images by their digest | copying them: none has been published yet |
+| Something to watch it with | the observability container | the same one, inside the cluster; CloudWatch and a bucket for what AWS's services say | the same module, with the same dashboards and rules; every log encrypted, with an end | how much it holds with real traffic |
+| Copies | none: a volume of Docker's | the database's, every night and every five minutes | they are on, encrypted, for the days written; in production they outlive the database | restoring one, and how long that takes |
+| Where Terraform keeps its state | a file in the build folder | a bucket of the account's, with a lock | the code declares it; no secret would be in it | the bucket |
+| Changing its version | blue-green on the local cluster, judged by the objectives' indicators | the same, with the same chart and the same controller | the chart draws the same Rollouts and analyses, with the cloud's Prometheus and images | a change of version there |
+
+## The design
+
+| What | Decided | Why |
+| --- | --- | --- |
+| The shape | the same chart on EKS, with PostgreSQL from RDS and Kafka from MSK | [ADR 240](../adr/0240-in-the-cloud-the-same-chart-on-managed-services.md) |
+| The region | Ohio, `us-east-2`: the nearest to Colombia by the times looked up, at the lowest price | [ADR 241](../adr/0241-the-region-is-ohio.md) |
+| The network | in each zone a public subnet, a private one for the nodes and one for the data, which has no way out; one way in | [ADR 242](../adr/0242-a-network-with-one-way-in.md) |
+| PostgreSQL | 18.7, the laptop's own version | [ADR 243](../adr/0243-postgresql-from-rds.md) |
+| Kafka | 4.2, the newest MSK offers; the laptop runs 4.4.0 | [ADR 244](../adr/0244-kafka-from-msk-at-an-older-version.md) |
+| The secrets and the keys | drawn by AWS, kept by Secrets Manager, written into the cluster by Terraform without passing through its state | [ADR 245](../adr/0245-the-secrets-stay-out-of-the-code-and-the-state.md) |
+| The images | copied to the account's registry; the product's, by their digest | [ADR 246](../adr/0246-the-images-come-from-the-accounts-registry.md) |
+| The way in | a network load balancer with AWS's certificate, and TLS again as far as the nodes | [ADR 247](../adr/0247-the-way-in-is-a-network-load-balancer.md) |
+| The observability | the repository's own, inside the cluster | [ADR 248](../adr/0248-the-observability-in-the-cloud-is-the-same.md) |
+| Terraform's state | in a bucket made by hand, locked while somebody applies | [ADR 249](../adr/0249-the-clouds-state-in-a-bucket-of-the-account.md) |
+| The copies | 35 days in production; the goals of a recovery are goals, never measured | [ADR 250](../adr/0250-the-copies-and-the-goals-of-a-recovery.md) |
+| The sizes | two, one for a demonstration and one for production, told apart by their values | [ADR 251](../adr/0251-two-sizes-by-their-values-alone.md) |
+| The identities | none for the product's pods; the least for the rest | [ADR 252](../adr/0252-each-identity-may-do-the-least-it-needs.md) |
+| The tests | with a simulated provider, and rules over the whole plan | [ADR 253](../adr/0253-the-cloud-is-tested-without-an-account.md) |
+| The cost | what the plan holds, by the public prices | [ADR 254](../adr/0254-the-cost-from-the-plan-and-public-prices.md) |
+| What is left out | what belongs to the account and not to the product | [ADR 255](../adr/0255-what-belongs-to-the-account.md) |
+
+## The code
+
+`environments/aws` puts these modules together, all in [deploy/terraform/modules](../../deploy/terraform/modules):
+
+| Module | What it describes |
+| --- | --- |
+| `aws-key` | a key that encrypts, which turns every year and names each thing that may be done with it: one for the data, one for the secrets and one for the logs |
+| `aws-logs` | where every log goes, encrypted and with an end: CloudWatch's groups, and a closed bucket |
+| `aws-network` | the VPC, its subnets, its ways out and the record of every connection |
+| `aws-registry` | a repository for each image |
+| `aws-secrets` | the secrets, drawn by AWS |
+| `aws-cluster` | EKS, its nodes, its add-ons and who operates it |
+| `aws-database` | RDS |
+| `aws-kafka` | MSK and its users |
+| `aws-entrance` | the load balancer, its certificate and the name |
+| `aws-workloads` | what runs inside the cluster, once there is a release: the namespace, its Secrets, and the local environment's own modules, `product` (which installs the chart), `entrance`, `observability` and `rollouts` |
+
+**The variables** have no defaults: whatever costs money is written in the file of its size,
+[small.tfvars](../../deploy/terraform/environments/aws/examples/small.tfvars) or
+[production.tfvars](../../deploy/terraform/environments/aws/examples/production.tfvars).
+[ADR 251](../adr/0251-two-sizes-by-their-values-alone.md) puts the two side by side. Every resource of AWS carries the
+tags `Product` and `Environment`.
+
+**What the chart receives** is the output `chart_values`: the images by their digests, the database's address with the
+authority that signs its certificate, Kafka's brokers with the user of each service, the sealing keys in use, the
+references to the Secrets, where the telemetry goes, the blue-green form and the peers of the network policies. The
+output `chart_objects` names the Secret and the ConfigMap the chart finds ready. A test draws the chart with both, and
+fails if it asks for something they do not give.
+
+The other outputs are for whoever deploys: where the panel is (`url`), the load balancer's own name (`load_balancer`),
+the cluster's name (`cluster`), where each image goes (`repositories`), and Kafka's brokers (`kafka_brokers`).
+
+## What is checked
+
+None of this needs an account, a credential or, once Terraform and its providers are downloaded, a network; only
+`make cloud-prices` downloads something more.
+
+| Command | What it does |
+| --- | --- |
+| `make cloud-test` | every test of the modules and of the whole, with the values of each size; the rules over each size's plan; and that nothing the repository runs names a credential of a cloud |
+| `make cloud-bites` | takes away, one at a time and on a copy, the encryption, the closed doors, the least permissions, the copies and the rest, and checks that the check that guards each one fails |
+| `make cloud-cost` | calculates what each size would cost, and writes it in [its document](cloud-cost.md) |
+| `make cloud-prices` | takes AWS's public prices again: some 300 MB of lists, which ask for no account |
+| `make lint` | at every change: what `make cloud-test` does, that the cost's document says what the code does, and the Terraform of both environments, with its format, its validation, Trivy's review of its security and OpenTofu's validation of a copy |
+
+On the development laptop, on 2026-12-06, the first takes 17 s, the second 80 and the cost a few.
+
+`make cloud-test` says how many tests of each module passed, and names the guarantee of one that does not (`the database
+is encrypted`, `a database without copies is refused`). Then come the rules that hold for everything in the plan:
+
+- every resource says its product and its environment;
+- no permission has a wildcard;
+- nothing is reached but as it is written;
+- nothing but the way in and the way out has a public address;
+- everything that is kept is encrypted;
+- no secret is in the plan.
+
+**That no account is used** is checked, too. The tests run in a container with no network, where Terraform gets no
+variable of whoever runs it. In every file the repository runs (its code, its commands and the CI's workflows), a search
+fails at the name of a credential's variable, a profile, a cloud's own program or a secret. Only documents may name
+them, as [the one of the first deployment](cloud-deployment.md) does.
+
+## What is not shown
+
+A plan says what the code would ask AWS for. It does not say that AWS would give it, nor that it would work:
+
+- **That it starts.** Nothing of it has run: how long it takes to create, how much it bears and what AWS refuses are
+  unknown. Four things are for the first deployment to confirm: that `db.t4g.small` runs PostgreSQL 18, MSK's version
+  `4.2.x.kraft`, how the database says who connects (`log_connections`), and the versions of EKS's add-ons, which are
+  AWS's choice.
+- **A version of Kafka older than the laptop's**, over TLS and with a user: no test has connected the product to one.
+- **What happens when something fails.** It is spread across three zones by design, and nobody has exercised it: no zone
+  has failed, no broker has been lost, no copy has been restored. After a restore, Kafka would be ahead of the database,
+  and what to do then is not decided ([ADR 250](../adr/0250-the-copies-and-the-goals-of-a-recovery.md)).
+- **The network policies**, which EKS's network plugin would enforce. The ones proven are the same, on the local cluster,
+  by another plugin.
+
+And these are limits of the design itself:
+
+- Inside the network, from the entrance to the panel and the API, the requests travel over plain HTTP, as on the local
+  cluster.
+- The simulated rail and bank are in both sizes, because there are no others. Their own API asks nobody who they are, and
+  whoever can open the panel reaches it: the addresses in `clients` are what keeps the rest out.
+- There is no web firewall in front, and nobody watches for attacks.
+- The observability's history lasts as long as its pod, and its alerts reach nobody until somebody names a receiver.
+- A secret that changes reaches the services when they restart, which is done by hand; and so is changing the nodes for
+  others with a newer system.
+- The copies are in the same region. Another one standing by is on the roadmap.
+- What AWS's own policies allow is AWS's to say: they have wildcards that the product's have not.

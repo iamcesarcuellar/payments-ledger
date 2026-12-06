@@ -132,8 +132,13 @@ Each boundary lists its threats with the control that exists, the test that cove
 This repository runs on a laptop. Whoever runs it for real must add, at least: TLS on every connection (browser, API,
 database, broker), with certificates they manage; custody of keys and secrets in a service of their own, out of
 environment files, and their rotation, the keys that seal the secrets included; network policies between the
-services, enforced by their cluster (the chart's, [ADR 190](../adr/0190-the-charts-shape-and-what-it-leaves-outside.md),
-have not been enforced by any cluster yet); monitoring and alerts on the security events the product records; the
-signing of the images they run, until the first version publishes signed ones
+services, enforced by their cluster (the chart's are enforced on the local one,
+[ADR 202](../adr/0202-the-network-policies-are-enforced-and-proven.md)); monitoring and alerts on the security events the
+product records; the signing of the images they run, until the first version publishes signed ones
 ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)); backups and
 their encryption at rest; and a review of this model against their own deployment.
+
+The [cloud environment](../operations/cloud.md) describes as code how some of this would be in AWS: TLS from the browser
+to the nodes, to the database and to Kafka, the secrets and the keys in AWS's services for them, and the database's
+copies, encrypted. It has never been applied. It leaves out the watch over attacks, a web firewall and TLS between the
+pods, and what belongs to the account ([ADR 255](../adr/0255-what-belongs-to-the-account.md)).

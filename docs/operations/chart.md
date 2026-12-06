@@ -137,4 +137,5 @@ The entrance with TLS, the observability that receives the telemetry and the con
 the environment's, not the chart's ([ADR 190](../adr/0190-the-charts-shape-and-what-it-leaves-outside.md)): the local
 cluster's are [ADR 201](../adr/0201-an-https-entrance-of-the-environments-own.md),
 [ADR 217](../adr/0217-the-observability-inside-the-local-cluster.md) and
-[ADR 226](../adr/0226-argo-rollouts-as-the-controller-of-the-changes.md).
+[ADR 226](../adr/0226-argo-rollouts-as-the-controller-of-the-changes.md). The [cloud environment](cloud.md), which is
+described and has never been applied, uses the same three, behind a load balancer.
