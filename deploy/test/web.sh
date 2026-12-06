@@ -59,6 +59,9 @@ mkdir -p web/test-results
 trap finish EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+# The machine's own speed, before anything else runs on it, and Kafka's first start below, into the summary of a run that
+# brings a stack up (ADR 237).
+[ "${LEDGER_WEB_UNIT_ONLY:-false}" = "true" ] || sh deploy/test/runner.sh | tee -a "$summary"
 if [ "$scan_only" != "true" ]; then
   step "the panel's unit tests"
   docker compose --profile checks build --quiet web-tools
@@ -81,6 +84,9 @@ step "the stack under test, with its demo data"
 docker compose build api worker simulator web
 sh deploy/test/same-images.sh record web/test-results/images.txt
 $stack up --detach --wait $services
+kafka=$($stack ps --quiet stack-kafka)
+docker logs --timestamps "$kafka" 2>&1 \
+  | sh deploy/test/runner.sh kafka "$(docker inspect --format '{{.State.StartedAt}}' "$kafka")" | tee -a "$summary"
 sh deploy/test/same-images.sh check web/test-results/images.txt
 $stack exec -T stack-database psql --quiet --username=ledger --dbname=ledger < deploy/local/demo-data.sql
 $stack run --rm stack-demo

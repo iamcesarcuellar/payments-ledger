@@ -206,6 +206,7 @@ guarantees-doc: ## Write docs/guarantees.md from the inventory of the test datab
 
 test-run:
 	@rm -f $(TEST_SUMMARY)
+	@mkdir -p backend/tests/target && touch backend/tests/target/test-run.started
 	@$(TEST_COMPOSE) run --rm --no-deps --user 0:0 --entrypoint chown tests $(LEDGER_TEST_USER) /maven
 	@if [ "$(TEST_DATABASE)" = required ]; then \
 		$(TEST_COMPOSE) up --detach --wait --force-recreate test-database >/dev/null 2>&1 \
@@ -213,6 +214,7 @@ test-run:
 	@status=0; $(TEST_COMPOSE) run --rm --no-deps tests $(TEST_MAVEN) || status=$$?; \
 	$(TEST_COMPOSE) rm --stop --force --volumes test-database >/dev/null 2>&1; \
 	if [ -f $(TEST_SUMMARY) ]; then cat $(TEST_SUMMARY); else echo "No summary: the run stopped before its tests."; fi; \
+	sh deploy/test/class-times.sh backend/tests/target/test-run.started; \
 	if [ "$(TEST_DATABASE)" = required ] && [ -f $(TEST_SUMMARY) ] && ! grep -q 'counted 0 deadlocks' $(TEST_SUMMARY); then \
 		echo "The test database counted deadlocks: a concurrency defect (ADR 126)." >&2; status=1; fi; \
 	if [ -f $(TEST_SUMMARY) ] && grep -q 'problem types never provoked' $(TEST_SUMMARY); then \

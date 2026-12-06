@@ -1226,6 +1226,8 @@ machine_state > "$reports/machine-before.txt"
 trap whole_finish EXIT
 trap 'exit 130' INT TERM
 say "The rehearsal of the changes of version on the local cluster, from nothing (cases: $cases):"
+# The machine's own speed, before anything else runs on it, and Kafka's first start below (ADR 237).
+say "  $(sh deploy/test/runner.sh)"
 names=""
 for each in $cases; do names="$names $(name_of_case "$each")"; done
 check images images
@@ -1238,6 +1240,8 @@ check up up
 touch "$reports/up.ended"
 wait "$compiling" || true
 [ -z "$failed" ] || exit 1
+say "  $(ns logs kafka-0 --timestamps 2>/dev/null | sh deploy/test/runner.sh kafka \
+  "$(ns get pod kafka-0 --output 'jsonpath={.status.containerStatuses[0].state.running.startedAt}')")"
 check demo demo
 check load start_load
 [ -z "$failed" ] || exit 1

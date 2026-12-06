@@ -134,6 +134,16 @@ jobs:
         with:
           path: ${{ runner.temp }}/images
           key: ${{ steps.images.outputs.cache-primary-key }}
+      - name: Keep the tests' summary, with the time of each class
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: core-summary
+          path: |
+            backend/tests/target/test-summary.txt
+            backend/tests/target/test-times.txt
+          retention-days: 5
+          if-no-files-found: ignore
       - name: Keep the tests' reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

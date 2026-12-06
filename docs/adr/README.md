@@ -242,3 +242,4 @@ supersedes the old one.
 | [234](0234-the-commands-of-the-changes-of-version.md) | The commands of the changes of version, and what Terraform declares | Accepted; amends 203 |
 | [235](0235-the-ci-rehearses-the-changes-of-version.md) | The CI rehearses the changes of version in a job of its own | Accepted; amends 150 |
 | [236](0236-the-chart-upgrader-runs-every-minute.md) | The charts' upgrade runs every minute, not only when the API starts | Accepted; amends 16 |
+| [237](0237-the-long-runs-note-the-runners-own-speed.md) | The long runs note the runner's own speed | Accepted |

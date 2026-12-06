@@ -220,6 +220,8 @@ mkdir -p "$marks"
 docker compose --profile test run --rm --no-deps --user 0:0 --entrypoint chown tests "$LEDGER_TEST_USER" /maven
 started=$(date +%s)
 say "payments-ledger stack tests: seed $SEED"
+# The machine's own speed, before anything else runs on it, and Kafka's first start below (ADR 237).
+say "  $(sh deploy/test/runner.sh)"
 step "the images built and the stack under test up, the observability's settings checked meanwhile"
 
 # 0. The observability settings, without a stack nor a network, checked while the images build: neither needs the other.
@@ -239,6 +241,9 @@ fi
 sh deploy/test/same-images.sh record "$marks/images.txt"
 $stack up --detach --wait $services
 say "  the stack under test is up: $(echo "$services" | wc -w) services"
+kafka=$($stack ps --quiet stack-kafka)
+say "  $(docker logs --timestamps "$kafka" 2>&1 \
+  | sh deploy/test/runner.sh kafka "$(docker inspect --format '{{.State.StartedAt}}' "$kafka")")"
 same=$(sh deploy/test/same-images.sh check "$marks/images.txt") || fail "the stack under test runs other images than this run built"
 say "  $same"
 # No service mounts a volume without a name: every folder its image declares as a volume is mounted by compose (a

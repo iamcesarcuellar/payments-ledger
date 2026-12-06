@@ -48,7 +48,8 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 summary, written by the tests themselves: the size and the seed; how many tests ran and how they ended, by set; how many
 properties were checked and how many cases each generated, valid and invalid; and each concurrency scenario with its
 threads, operations and rounds. Its last line is the count of deadlocks that PostgreSQL recorded for the test database
-during the run; any deadlock fails the run.
+during the run; any deadlock fails the run. The time of each class, the longest first, is in
+`backend/tests/target/test-times.txt`.
 
 ## What each set can claim
 
@@ -453,7 +454,10 @@ observability image in the full stack's job, whose run pulls it while it builds 
 write them, every run reads them (ADR 224). When a job fails, it keeps its reports for five days as artifacts of the
 run: the tests' reports, the stack's logs, the contracts' reports and the browser's traces. The jobs that run a stack
 or a cluster keep their summary, with the time of each step, with every run that was not cancelled, passed or failed:
-the full stack's, the panel's, and the two rehearsals', with their reports and the workloads' logs. GitHub's code analysis of the Java
+the full stack's, the panel's, and the two rehearsals', with their reports and the workloads' logs. Each of those
+summaries begins with the runner's own speed, measured by what does not depend on the product's code (a fixed count in
+the shell, and Kafka's first start): two runs are compared by it before a difference between their times is read as the
+code's (ADR 237). The core's job keeps the time of each class of tests the same way. GitHub's code analysis of the Java
 and the TypeScript runs in a workflow of its own (`codeql.yml`), and the check against the official ISO 20022 schemas in
 another (`iso20022.yml`), by hand only; main does not require that one. The audit's job keeps the inventories of
 components it wrote for thirty days. The release of a version's images (`release.yml`, ADR 194) runs by hand only, on

@@ -904,10 +904,14 @@ machine_state > "$reports/machine-before.txt"
 trap finish EXIT
 trap 'exit 130' INT TERM
 say "The deployment rehearsal on the local cluster, from nothing (kind $KIND_VERSION, Kubernetes $kubernetes, Terraform $TERRAFORM_VERSION):"
+# The machine's own speed, before anything else runs on it, and Kafka's first start below (ADR 237).
+say "  $(sh deploy/test/runner.sh)"
 check images images
 [ -z "$failed" ] || exit 1
 check up up
 [ -z "$failed" ] || exit 1
+say "  $(ns logs kafka-0 --timestamps 2>/dev/null | sh deploy/test/runner.sh kafka \
+  "$(ns get pod kafka-0 --output 'jsonpath={.status.containerStatuses[0].state.running.startedAt}')")"
 for name in order workloads roles replicas demo invariants guide https telemetry secrets policies guard budgets kills; do
   check "$name" "$name"
 done
