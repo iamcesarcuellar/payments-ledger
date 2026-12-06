@@ -11,11 +11,13 @@
 #   - the chart (deploy/test/chart.sh, ADR 193): its shape, its values against its schema, every manifest it draws
 #     against the schemas of the Kubernetes version it is validated for, its own tests of its templates, and a review of
 #     good practices of security, without a cluster;
-#   - the local environment's Terraform (deploy/test/terraform.sh, ADR 197): its format, its validation with the
-#     providers its lock file names, Trivy's review of its settings and OpenTofu's validation of a copy, without a
-#     cluster.
+#   - the Terraform of the local environment and of the cloud's (deploy/test/terraform.sh, ADR 197): its format, its
+#     validation with the providers its lock files name, Trivy's review of its settings and OpenTofu's validation of a
+#     copy, without a cluster and without an account;
+#   - the cloud's environment (deploy/cloud/cloud.sh, ADR 253): its tests with a simulated provider and the rules its plan
+#     keeps, and that nothing the repository runs names a credential of a cloud, with no network.
 # LINT_ONLY=<check>,<check> runs some of them (java, format, panel, dockerfiles, compose, workflows, links, openapi,
-# chart, terraform).
+# chart, terraform, cloud).
 set -u
 cd "$(dirname "$0")/../.."
 
@@ -119,6 +121,7 @@ check links links
 check openapi openapi
 check chart chart
 check terraform sh deploy/test/terraform.sh
+check cloud sh deploy/cloud/cloud.sh lint
 
 if [ -n "$failed" ]; then
   echo "make lint: findings in:$failed" >&2

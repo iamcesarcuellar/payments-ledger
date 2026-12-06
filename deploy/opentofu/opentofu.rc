@@ -1,0 +1,12 @@
+# Where OpenTofu takes the providers from when it validates a copy of the Terraform (make lint, ADR 197, 253): from its own
+# registry, but for the one of AWS, which weighs more than all the others together and which Terraform has already
+# downloaded: the same version of it, in a folder the container sees (check-opentofu in compose.yaml).
+provider_installation {
+  filesystem_mirror {
+    path    = "/providers"
+    include = ["registry.opentofu.org/hashicorp/aws"]
+  }
+  direct {
+    exclude = ["registry.opentofu.org/hashicorp/aws"]
+  }
+}

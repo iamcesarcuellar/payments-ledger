@@ -1152,8 +1152,9 @@ services:
       - .:/repository:ro
       - ./target/chart/schemas:/schemas
 
-  # OpenTofu over a copy of the local environment's Terraform in the build folder (make lint, ADR 197), with the
-  # providers its own registry publishes, kept beside the copy: the repository's lock file is neither read nor written.
+  # OpenTofu over a copy of both environments' Terraform in the build folder (make lint, ADR 197), with the providers its
+  # own registry publishes, kept beside the copy: the repository's lock files are neither read nor written. The provider of
+  # AWS, which is large, is the one Terraform downloaded into LOCALBIN (deploy/opentofu/opentofu.rc).
   check-opentofu:
     build:
       context: ./deploy/opentofu
@@ -1167,15 +1168,37 @@ services:
     tmpfs:
       - /tmp
     restart: "no"
-    mem_limit: 512m
-    memswap_limit: 512m
+    mem_limit: 1536m
+    memswap_limit: 1536m
     networks: [downloads]
     environment:
       TF_PLUGIN_CACHE_DIR: /work/providers
-      TF_DATA_DIR: /work/data
+      TF_DATA_DIR: /work/data/local
     working_dir: /work/copy/environments/local
     volumes:
       - ./target/terraform/opentofu:/work
+      - ${LOCALBIN:-./bin}/terraform-providers/registry.terraform.io/hashicorp/aws:/providers/registry.opentofu.org/hashicorp/aws:ro
+
+  # The cloud environment's checks (make cloud-test, cloud-bites, cloud-cost and cloud-prices, and make lint; ADR 253, 254):
+  # the repository's own scripts (deploy/cloud), which run Terraform from LOCALBIN with the providers beside it. It has no
+  # network and no variable of the machine's: nothing that runs here can reach an account, or be one.
+  check-cloud:
+    image: *node-image
+    profiles: ["checks"]
+    <<: *hardened
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    tmpfs:
+      - /tmp
+    restart: "no"
+    mem_limit: 2g
+    memswap_limit: 2g
+    network_mode: none
+    entrypoint: ["node"]
+    working_dir: /repository
+    volumes:
+      - .:/repository:ro
+      - ${LOCALBIN:-./bin}:/programs:ro
+      - ./target/cloud:/work
 
   # The checks of make audit (ADR 150). Trivy downloads its database of vulnerabilities when it runs (public, no
   # account) and keeps it in a volume of the project; it reads the repository read-only, the poms of the dependencies

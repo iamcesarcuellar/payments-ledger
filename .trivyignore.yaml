@@ -17,6 +17,43 @@ misconfigurations:
       every write of the API carries, and reads its token and accounts from its environment, which a Secret fills: the
       ConfigMap holds no secret value.
     expired_at: 2027-03-01
+  # The cloud environment's Terraform, which has never been applied (docs/operations/cloud.md).
+  - id: AWS-0040
+    paths:
+      - modules/aws-cluster/main.tf
+    statement: >-
+      The control plane answers outside the VPC so that the people who operate it, and Terraform, reach it without a
+      network of their own into the VPC, which would cost more than the demonstration it is for; only from the addresses
+      the environment names, which its tests check are never everybody's, and only with a role it names (ADR 252).
+    expired_at: 2027-03-01
+  - id: AWS-0041
+    paths:
+      - modules/aws-cluster/main.tf
+    statement: >-
+      The addresses the control plane answers to are the operators', a value of the environment: Trivy sees a block that
+      is not private and calls it public. The module refuses a block larger than a /16, and its tests that of everybody.
+    expired_at: 2027-03-01
+  - id: AWS-0053
+    paths:
+      - modules/aws-entrance/main.tf
+    statement: >-
+      The load balancer is the way in from outside, the only one (ADR 247): over TLS alone, and from the addresses the
+      environment names.
+    expired_at: 2027-03-01
+  - id: AWS-0176
+    paths:
+      - modules/aws-database/main.tf
+    statement: >-
+      The services enter the database with a role and a password each, as on the local stacks (ADR 176): an identity of
+      AWS for it would need code of AWS in the product, and the product runs anywhere (ADR 240).
+    expired_at: 2027-03-01
+  - id: AWS-0089
+    paths:
+      - modules/aws-logs/main.tf
+    statement: >-
+      The bucket is where the records of the others go: to record who reads it would need a second bucket, whose readers
+      nobody would record. The account's own trail, which is not the product's, records them (docs/operations/cloud.md).
+    expired_at: 2027-03-01
 
 licenses:
   - id: LGPL-2.1-only

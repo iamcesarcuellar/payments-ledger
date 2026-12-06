@@ -27,7 +27,8 @@ export LOCALBIN
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi test-alert-rules test-dashboards test-alerts test-previous \
 	test-web test-web-unit test-scan lint chart format coverage audit sbom ci-images-load ci-images-save \
-	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions
+	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions \
+	cloud-test cloud-bites
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
 # runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
@@ -269,7 +270,7 @@ test-scan: ## Scan the stack under test passively with ZAP, as make test-web doe
 	@LEDGER_WEB_SCAN_ONLY=true sh deploy/test/web.sh
 
 # The static checks (docs/testing.md, ADR 148): every warning is an error, and the CI runs this same target.
-lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart and the local environment's Terraform (LINT_ONLY=<check>,... for some)
+lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some)
 	@sh deploy/test/lint.sh
 
 # The chart's checks alone (ADR 193), as make lint runs them: without a cluster, each tool pinned in a container.
@@ -327,6 +328,14 @@ test-cluster: cluster-tools ## Rehearse the deployment on a local cluster from n
 # (VERSIONS_CASE), one bite (VERSIONS_BITE) or one change that cannot go on (VERSIONS_HALFWAY), the cluster left as it was.
 test-versions: cluster-tools ## Rehearse the changes of version on a local cluster from nothing, under load: to a good version, to one broken from birth, to one that breaks once it serves (VERSIONS_CASE=a|b|c for one case on the cluster that is up, VERSIONS_BITE=no-before|no-after|always-true|migration to show a check bites, VERSIONS_HALFWAY=migration|controller|image for a change that cannot go on)
 	@sh deploy/test/versions.sh
+
+# The cloud environment (docs/operations/cloud.md, ADR 240 to 255): described and never applied. Its checks use no account
+# and no credential, and run with no network (deploy/cloud/cloud.sh); make lint runs the first.
+cloud-test: ## Test the cloud environment without an account: every module and the whole, with a simulated provider and each size's values, and the rules its plan keeps
+	@sh deploy/cloud/cloud.sh test
+
+cloud-bites: ## Take away what protects the cloud environment, one thing at a time on a copy of its code, and check that the test that guards it fails
+	@sh deploy/cloud/cloud.sh bites
 
 # The CI's cache of the pinned images (ADR 150): IMAGES_CACHE is the folder the CI keeps between runs.
 IMAGES_CACHE ?=

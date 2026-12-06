@@ -17,7 +17,9 @@ FROM scratch
 LABEL com.iamcesarcuellar.ledger.stage="tools"
 COPY --from=certificates /rootfs/ /
 COPY --from=opentofu /usr/local/bin/tofu /usr/local/bin/tofu
+COPY opentofu.rc /etc/opentofu.rc
 ENV HOME=/tmp \
+    TF_CLI_CONFIG_FILE=/etc/opentofu.rc \
     TF_IN_AUTOMATION=true \
     CHECKPOINT_DISABLE=1
 ENTRYPOINT ["/usr/local/bin/tofu"]
