@@ -1,6 +1,6 @@
 # 176. Each service connects with a role of its own, and the migrations run apart
 
-- Status: accepted; amends [ADR 32](0032-migration-history-in-public.md) and [ADR 43](0043-simulator-state.md)
+- Status: accepted; amends [ADR 32](0032-migration-history-in-public.md) and [ADR 43](0043-simulator-state.md); amended by [ADR 239](0239-the-migrations-need-no-superuser.md)
 - Date: 2026-12-02
 
 ## Context

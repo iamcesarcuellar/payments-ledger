@@ -68,6 +68,9 @@ spec:
               value: {{ include "payments-ledger.bankUrl" . | quote }}
             - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
               value: {{ $values.kafka.bootstrapServers | quote }}
+            {{- with include "payments-ledger.kafkaSecurity" (dict "root" . "user" $values.kafka.apiUser "secret" $values.secrets.apiKafkaPassword) }}
+            {{- . | nindent 12 }}
+            {{- end }}
             - name: LEDGER_EVENTS_RELAY_REPLICATIONFACTOR
               value: {{ $values.kafka.replicationFactor | quote }}
             - name: LEDGER_EVENTS_RELAY_MININSYNCREPLICAS
@@ -85,12 +88,18 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            {{- with include "payments-ledger.databaseAuthorityMount" . }}
+            {{- . | nindent 12 }}
+            {{- end }}
       volumes:
         # Tomcat's and the JVM's temporary files, in memory (compose's tmpfs).
         - name: tmp
           emptyDir:
             medium: Memory
             sizeLimit: 64Mi
+        {{- with include "payments-ledger.databaseAuthorityVolume" . }}
+        {{- . | nindent 8 }}
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service

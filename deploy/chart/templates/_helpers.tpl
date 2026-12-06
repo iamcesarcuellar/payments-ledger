@@ -117,8 +117,8 @@ already refused a value misspelled, of the wrong type or missing (values.schema.
 {{- end -}}
 {{- end -}}
 {{- $owned := dict
-  "api" (list "TZ" "LEDGER_ENVIRONMENT" "LEDGER_WEBHOOKS_INTERNALRECEIVERS" "TELEMETRY_EXPORT_ENABLED" "TELEMETRY_OTLP_ENDPOINT" "SPRING_DATASOURCE_URL" "SPRING_DATASOURCE_USERNAME" "LEDGER_SECRETS_ACTIVEKEY" "LEDGER_IDENTITY_SESSION_COOKIE_SECURE" "LEDGER_TRUSTED_PROXIES" "LEDGER_PAYMENTS_RAIL_URL" "LEDGER_PAYMENTS_RAIL_INBOUNDURL" "LEDGER_PAYOUTS_BANK_URL" "SPRING_KAFKA_BOOTSTRAP_SERVERS" "LEDGER_EVENTS_RELAY_REPLICATIONFACTOR" "LEDGER_EVENTS_RELAY_MININSYNCREPLICAS")
-  "worker" (list "TZ" "LEDGER_ENVIRONMENT" "LEDGER_WEBHOOKS_INTERNALRECEIVERS" "TELEMETRY_EXPORT_ENABLED" "TELEMETRY_OTLP_ENDPOINT" "SPRING_DATASOURCE_URL" "SPRING_DATASOURCE_USERNAME" "LEDGER_SECRETS_ACTIVEKEY" "LEDGER_PAYMENTS_RAIL_URL" "LEDGER_PAYMENTS_RAIL_INBOUNDURL" "LEDGER_PAYOUTS_BANK_URL" "SPRING_KAFKA_BOOTSTRAP_SERVERS" "LEDGER_EVENTS_CONSUMERS_REPLICATIONFACTOR" "LEDGER_EVENTS_CONSUMERS_NAMES")
+  "api" (list "TZ" "LEDGER_ENVIRONMENT" "LEDGER_WEBHOOKS_INTERNALRECEIVERS" "TELEMETRY_EXPORT_ENABLED" "TELEMETRY_OTLP_ENDPOINT" "SPRING_DATASOURCE_URL" "SPRING_DATASOURCE_USERNAME" "LEDGER_SECRETS_ACTIVEKEY" "LEDGER_IDENTITY_SESSION_COOKIE_SECURE" "LEDGER_TRUSTED_PROXIES" "LEDGER_PAYMENTS_RAIL_URL" "LEDGER_PAYMENTS_RAIL_INBOUNDURL" "LEDGER_PAYOUTS_BANK_URL" "SPRING_KAFKA_BOOTSTRAP_SERVERS" "LEDGER_KAFKA_PROTOCOL" "LEDGER_KAFKA_USER" "LEDGER_EVENTS_RELAY_REPLICATIONFACTOR" "LEDGER_EVENTS_RELAY_MININSYNCREPLICAS")
+  "worker" (list "TZ" "LEDGER_ENVIRONMENT" "LEDGER_WEBHOOKS_INTERNALRECEIVERS" "TELEMETRY_EXPORT_ENABLED" "TELEMETRY_OTLP_ENDPOINT" "SPRING_DATASOURCE_URL" "SPRING_DATASOURCE_USERNAME" "LEDGER_SECRETS_ACTIVEKEY" "LEDGER_PAYMENTS_RAIL_URL" "LEDGER_PAYMENTS_RAIL_INBOUNDURL" "LEDGER_PAYOUTS_BANK_URL" "SPRING_KAFKA_BOOTSTRAP_SERVERS" "LEDGER_KAFKA_PROTOCOL" "LEDGER_KAFKA_USER" "LEDGER_EVENTS_CONSUMERS_REPLICATIONFACTOR" "LEDGER_EVENTS_CONSUMERS_NAMES")
   "simulator" (list "TZ" "LEDGER_ENVIRONMENT" "LEDGER_WEBHOOKS_INTERNALRECEIVERS" "TELEMETRY_EXPORT_ENABLED" "TELEMETRY_OTLP_ENDPOINT" "SPRING_DATASOURCE_URL" "SPRING_DATASOURCE_USERNAME" "RAIL_SECRETS_ACTIVEKEY" "RAIL_PARTICIPANTHOSTS" "RAIL_WEBHOOKRECEIVERSURL")
 -}}
 {{- range $workload, $names := $owned -}}
@@ -137,6 +137,41 @@ already refused a value misspelled, of the wrong type or missing (values.schema.
     secretKeyRef:
       name: {{ .secret.name }}
       key: {{ .secret.key }}
+{{- end -}}
+
+{{/* How the API or the worker reaches Kafka over TLS with a user of its own (kafka.protocol, ADR 238); nothing in the
+clear. Called with (dict "root" $ "user" <its user> "secret" <the reference to its password>). */}}
+{{- define "payments-ledger.kafkaSecurity" -}}
+{{- if eq .root.Values.kafka.protocol "SASL_SSL" -}}
+- name: LEDGER_KAFKA_PROTOCOL
+  value: SASL_SSL
+- name: LEDGER_KAFKA_USER
+  value: {{ .user | quote }}
+{{ include "payments-ledger.secretEnv" (dict "name" "LEDGER_KAFKA_PASSWORD" "secret" .secret) }}
+{{- end -}}
+{{- end -}}
+
+{{/* The authority that signs the database's certificate, when a ConfigMap holds it (database.authority): the volume, and
+where the database's URL finds it. */}}
+{{- define "payments-ledger.databaseAuthorityMount" -}}
+{{- if .Values.database.authority.configMap -}}
+- name: database-authority
+  mountPath: /etc/payments-ledger/database
+  readOnly: true
+{{- end -}}
+{{- end -}}
+
+{{- define "payments-ledger.databaseAuthorityVolume" -}}
+{{- with .Values.database.authority -}}
+{{- if .configMap -}}
+- name: database-authority
+  configMap:
+    name: {{ .configMap }}
+    items:
+      - key: {{ .key }}
+        path: {{ .key }}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 
 {{/* The settings every Java service shares (compose's x-java-environment). */}}

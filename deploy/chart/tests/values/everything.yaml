@@ -21,13 +21,19 @@ images:
     digest: sha256:4444444444444444444444444444444444444444444444444444444444444444
 
 database:
-  url: jdbc:postgresql://ledger-database.data.svc:5432/ledger?sslmode=verify-full
+  url: jdbc:postgresql://ledger-database.data.svc:5432/ledger?sslmode=verify-full&sslrootcert=/etc/payments-ledger/database/ca.pem
   adminUser: ledger_admin
+  authority:
+    configMap: ledger-database-authority
+    key: ca.pem
 
 kafka:
-  bootstrapServers: kafka-0.kafka.data.svc:9092,kafka-1.kafka.data.svc:9092,kafka-2.kafka.data.svc:9092
+  bootstrapServers: kafka-0.kafka.data.svc:9096,kafka-1.kafka.data.svc:9096,kafka-2.kafka.data.svc:9096
   replicationFactor: 3
   minInsyncReplicas: 2
+  protocol: SASL_SSL
+  apiUser: ledger-api
+  workerUser: ledger-worker
 
 sealing:
   ledgerActiveKey: "2026-12"
@@ -55,6 +61,12 @@ secrets:
   workerOperationsToken:
     name: ledger-worker-operations
     key: token
+  apiKafkaPassword:
+    name: ledger-kafka-api
+    key: password
+  workerKafkaPassword:
+    name: ledger-kafka-worker
+    key: password
   railSigningSecret:
     name: ledger-rail-signing
     key: secret
@@ -108,7 +120,7 @@ networkPolicy:
       - namespaceSelector:
           matchLabels:
             kubernetes.io/metadata.name: data
-    ports: [9092]
+    ports: [9096]
   telemetry:
     to:
       - namespaceSelector:

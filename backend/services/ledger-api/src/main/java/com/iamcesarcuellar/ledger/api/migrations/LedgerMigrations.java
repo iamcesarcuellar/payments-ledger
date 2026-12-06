@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.api.migrations;
 import com.iamcesarcuellar.ledger.common.environment.ExampleSecretsGuard;
 import com.iamcesarcuellar.ledger.common.migrations.SchemaMigrations;
 import com.iamcesarcuellar.ledger.common.migrations.SchemaMigrations.Admin;
+import com.iamcesarcuellar.ledger.common.migrations.SchemaMigrations.OwnerMigration;
 import com.iamcesarcuellar.ledger.common.secrets.SecretBox;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -27,7 +28,8 @@ public final class LedgerMigrations {
     private static final Logger log = LoggerFactory.getLogger(LedgerMigrations.class);
 
     /** The migration that creates the owner: the ones before it run as the administrator (ADR 176). */
-    public static final String OWNER_FROM = "40";
+    private static final OwnerMigration OWNER_FROM =
+            new OwnerMigration("40", "39", "db/migration/V040__database_roles.sql");
 
     private LedgerMigrations() {}
 

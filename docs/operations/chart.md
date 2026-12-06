@@ -54,8 +54,10 @@ setting with no value of its own goes in the service's `environment` map, by com
 | `images.registry`, `images.tag`, `images.<image>.repository`, `images.<image>.digest` | `image: payments-ledger-api` (and the others), built on the laptop | the image of each workload: `registry/repository:tag@digest`; the tag defaults to the chart's `appVersion` |
 | `images.pullPolicy`, `images.pullSecrets` | — | how the cluster pulls them |
 | `database.url` | `SPRING_DATASOURCE_URL`, `LEDGER_DB_URL` | the JDBC URL of the database, for the services and the migration jobs |
-| `database.adminUser` | `LEDGER_DB_ADMIN_USER` | the administrator the migration jobs connect as |
+| `database.adminUser` | `LEDGER_DB_ADMIN_USER` | the administrator the migration jobs connect as; it need not be a superuser ([ADR 239](../adr/0239-the-migrations-need-no-superuser.md)) |
+| `database.authority` (optional) | — | the ConfigMap, and its key, with the authority that signs the database's certificate, mounted at `/etc/payments-ledger/database/<key>` for a URL that checks it (`?sslmode=verify-full&sslrootcert=...`) |
 | `kafka.bootstrapServers` | `SPRING_KAFKA_BOOTSTRAP_SERVERS` | Kafka's brokers |
+| `kafka.protocol`, `kafka.apiUser`, `kafka.workerUser` | — (in the clear) | how the API and the worker reach the brokers: `PLAINTEXT` by default, or `SASL_SSL`, over TLS with a user each ([ADR 238](../adr/0238-kafka-over-tls-with-a-user-by-configuration.md)) |
 | `kafka.replicationFactor` | `LEDGER_EVENTS_RELAY_REPLICATIONFACTOR`, `LEDGER_EVENTS_CONSUMERS_REPLICATIONFACTOR` (1 on the local stack) | the replicas of the topics the services create |
 | `kafka.minInsyncReplicas` | `LEDGER_EVENTS_RELAY_MININSYNCREPLICAS` (1) | the replicas that acknowledge each event |
 | `sealing.ledgerActiveKey`, `sealing.railActiveKey` | `LEDGER_SECRETS_ACTIVEKEY`, `RAIL_SECRETS_ACTIVEKEY` | the key that seals new secrets (ADR 173, 174) |
@@ -63,6 +65,7 @@ setting with no value of its own goes in the service's `environment` map, by com
 | `secrets.apiDatabasePassword`, `secrets.workerDatabasePassword`, `secrets.simulatorDatabasePassword` | `SPRING_DATASOURCE_PASSWORD` of each service; `LEDGER_DB_API_PASSWORD`, `LEDGER_DB_WORKER_PASSWORD`, `LEDGER_DB_SIMULATOR_PASSWORD` of the jobs | each service's role's password, which the jobs set (ADR 176) |
 | `secrets.ledgerSealingKeys`, `secrets.railSealingKeys` | `LEDGER_SECRETS_KEYS`, `RAIL_SECRETS_KEYS` | the keys that seal the secrets the product reads back |
 | `secrets.workerOperationsToken` | `LEDGER_WORKER_OPERATIONSTOKEN` | the token of the worker's operations (ADR 178) |
+| `secrets.apiKafkaPassword`, `secrets.workerKafkaPassword` (with `SASL_SSL`) | — | the API's and the worker's passwords in Kafka |
 | `secrets.railSigningSecret` (optional) | `LEDGER_RAIL_SIGNING_SECRET` of the jobs | the rail's old signing root, which the jobs need only while a database keeps participants enrolled before each had a key of its own (ADR 174) |
 | `telemetry.enabled`, `telemetry.otlpEndpoint` | `TELEMETRY_EXPORT_ENABLED` (`make obs-up`), `TELEMETRY_OTLP_ENDPOINT` | whether and where the metrics, traces and logs leave by OTLP; with telemetry on, `networkPolicy.telemetry.to` must name the collector's pods, the only peer they leave towards |
 | `rail.url`, `bank.url` | `LEDGER_PAYMENTS_RAIL_URL`, `LEDGER_PAYOUTS_BANK_URL` | the rail and the bank; the simulator's Service when it is deployed |

@@ -75,11 +75,17 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            {{- with include "payments-ledger.databaseAuthorityMount" . }}
+            {{- . | nindent 12 }}
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir:
             medium: Memory
             sizeLimit: 64Mi
+        {{- with include "payments-ledger.databaseAuthorityVolume" . }}
+        {{- . | nindent 8 }}
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service

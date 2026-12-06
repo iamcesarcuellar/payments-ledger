@@ -120,6 +120,24 @@ tests:
       - failedTemplate:
           errorPattern: "at '/secrets/(simulatorDatabasePassword|railSealingKeys)/name': minLength: got 0, want 1"
 
+  - it: refuses Kafka over TLS without its users
+    set:
+      kafka.protocol: SASL_SSL
+      secrets.apiKafkaPassword.name: ledger-kafka
+      secrets.workerKafkaPassword.name: ledger-kafka
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/kafka/(apiUser|workerUser)': minLength: got 0, want 1"
+
+  - it: refuses Kafka over TLS without its users' Secrets
+    set:
+      kafka.protocol: SASL_SSL
+      kafka.apiUser: ledger-api
+      kafka.workerUser: ledger-worker
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/secrets/(apiKafkaPassword|workerKafkaPassword)/name': minLength: got 0, want 1"
+
   - it: refuses telemetry on without its collector
     set:
       telemetry.enabled: true

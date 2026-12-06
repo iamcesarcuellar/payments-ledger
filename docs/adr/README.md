@@ -181,7 +181,7 @@ supersedes the old one.
 | [173](0173-secrets-the-product-reads-back-are-sealed-by-the-application.md) | The secrets the product reads back are sealed by the application | Accepted |
 | [174](0174-each-participant-brings-its-own-key-to-the-rail.md) | Each participant brings its own key to the rail | Accepted |
 | [175](0175-personal-data-is-not-encrypted-field-by-field.md) | Personal data is not encrypted field by field | Accepted |
-| [176](0176-each-service-connects-with-a-role-of-its-own.md) | Each service connects with a role of its own, and the migrations run apart | Accepted |
+| [176](0176-each-service-connects-with-a-role-of-its-own.md) | Each service connects with a role of its own, and the migrations run apart | Accepted; amends 32 and 43; amended by 239 |
 | [177](0177-containers-run-without-privileges-on-read-only-file-systems.md) | The containers run without privileges, on read-only file systems | Accepted; amended by 188 and 216 |
 | [178](0178-the-workers-operations-ask-for-a-token.md) | The worker's operations ask for a token | Accepted |
 | [179](0179-no-log-carries-a-secret-or-a-persons-data.md) | No log carries a secret or a person's data | Accepted |
@@ -195,7 +195,7 @@ supersedes the old one.
 | [187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) | Image bases pinned by digest, patched by a new base | Accepted; amends 10 and 150 |
 | [188](0188-what-each-image-carries-and-what-it-leaves-out.md) | What each image carries, and what it leaves out | Accepted; amends 10 and 177; amended by 221 |
 | [189](0189-an-inventory-of-components-checked-against-the-licences.md) | An inventory of components, checked against the licences | Accepted |
-| [190](0190-the-charts-shape-and-what-it-leaves-outside.md) | The chart's shape, and what it leaves outside | Accepted; amended by 225 |
+| [190](0190-the-charts-shape-and-what-it-leaves-outside.md) | The chart's shape, and what it leaves outside | Accepted; amended by 225 and 238 |
 | [191](0191-the-migration-is-a-step-of-its-own-in-the-chart.md) | The migration is a step of its own in the chart | Accepted |
 | [192](0192-the-charts-secrets-by-reference-and-its-example-values-local-only.md) | The chart's secrets by reference, and its example values local only | Accepted |
 | [193](0193-the-chart-is-checked-without-a-cluster.md) | The chart is checked without a cluster | Accepted; amended by 195 |
@@ -243,3 +243,5 @@ supersedes the old one.
 | [235](0235-the-ci-rehearses-the-changes-of-version.md) | The CI rehearses the changes of version in a job of its own | Accepted; amends 150 |
 | [236](0236-the-chart-upgrader-runs-every-minute.md) | The charts' upgrade runs every minute, not only when the API starts | Accepted; amends 16 |
 | [237](0237-the-long-runs-note-the-runners-own-speed.md) | The long runs note the runner's own speed | Accepted |
+| [238](0238-kafka-over-tls-with-a-user-by-configuration.md) | Kafka over TLS with a user, by configuration | Accepted; amends 190 |
+| [239](0239-the-migrations-need-no-superuser.md) | The migrations need no superuser | Accepted; amends 176 |

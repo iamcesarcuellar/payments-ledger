@@ -69,8 +69,18 @@
     "database": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["url", "adminUser"],
+      "required": ["url", "adminUser", "authority"],
       "properties": {
+        "authority": {
+          "description": "The ConfigMap with the authority that signs the database's certificate; an empty name for none.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["configMap", "key"],
+          "properties": {
+            "configMap": { "anyOf": [{ "const": "" }, { "$ref": "#/$defs/objectName" }] },
+            "key": { "type": "string", "minLength": 1, "maxLength": 253, "pattern": "^[-._a-zA-Z0-9]+$" }
+          }
+        },
         "url": {
           "description": "The database's JDBC URL, as SPRING_DATASOURCE_URL and LEDGER_DB_URL take it.",
           "type": "string",
@@ -87,7 +97,7 @@
     "kafka": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["bootstrapServers", "replicationFactor", "minInsyncReplicas"],
+      "required": ["bootstrapServers", "replicationFactor", "minInsyncReplicas", "protocol", "apiUser", "workerUser"],
       "properties": {
         "bootstrapServers": {
           "description": "SPRING_KAFKA_BOOTSTRAP_SERVERS: host:port, separated by commas.",
@@ -95,7 +105,13 @@
           "pattern": "^[A-Za-z0-9.-]+:[0-9]+(,[A-Za-z0-9.-]+:[0-9]+)*$"
         },
         "replicationFactor": { "type": "integer", "minimum": 1 },
-        "minInsyncReplicas": { "type": "integer", "minimum": 1 }
+        "minInsyncReplicas": { "type": "integer", "minimum": 1 },
+        "protocol": {
+          "description": "How the API and the worker reach the brokers (ADR 238): in the clear, or over TLS with a user each.",
+          "enum": ["PLAINTEXT", "SASL_SSL"]
+        },
+        "apiUser": { "$ref": "#/$defs/kafkaUser" },
+        "workerUser": { "$ref": "#/$defs/kafkaUser" }
       }
     },
     "sealing": {
@@ -128,6 +144,8 @@
         "ledgerSealingKeys",
         "railSealingKeys",
         "workerOperationsToken",
+        "apiKafkaPassword",
+        "workerKafkaPassword",
         "railSigningSecret"
       ],
       "properties": {
@@ -138,6 +156,8 @@
         "ledgerSealingKeys": { "$ref": "#/$defs/requiredSecret" },
         "railSealingKeys": { "$ref": "#/$defs/secret" },
         "workerOperationsToken": { "$ref": "#/$defs/requiredSecret" },
+        "apiKafkaPassword": { "$ref": "#/$defs/secret" },
+        "workerKafkaPassword": { "$ref": "#/$defs/secret" },
         "railSigningSecret": { "$ref": "#/$defs/secret" }
       }
     },
@@ -331,6 +351,22 @@
     },
     {
       "if": {
+        "properties": { "kafka": { "properties": { "protocol": { "const": "SASL_SSL" } } } }
+      },
+      "then": {
+        "properties": {
+          "kafka": { "properties": { "apiUser": { "minLength": 1 }, "workerUser": { "minLength": 1 } } },
+          "secrets": {
+            "properties": {
+              "apiKafkaPassword": { "properties": { "name": { "minLength": 1 } } },
+              "workerKafkaPassword": { "properties": { "name": { "minLength": 1 } } }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
         "properties": { "telemetry": { "properties": { "enabled": { "const": true } } } }
       },
       "then": {
@@ -404,6 +440,11 @@
           "pattern": "^[-._a-zA-Z0-9]+$"
         }
       }
+    },
+    "kafkaUser": {
+      "description": "A service's user in Kafka, with SASL_SSL; empty for none.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]*$"
     },
     "requiredSecret": {
       "$ref": "#/$defs/secret",

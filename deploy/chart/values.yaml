@@ -36,6 +36,12 @@ clusterDomain: cluster.local
 database:
   url: ""
   adminUser: ""
+  # The authority that signs the database's certificate, for a URL that checks it (sslmode=verify-full): a ConfigMap that
+  # already exists in the release's namespace, and the key inside it, mounted into the services and the jobs where the
+  # URL names it (sslrootcert=/etc/payments-ledger/database/<key>). An empty name mounts nothing.
+  authority:
+    configMap: ""
+    key: authority.pem
 
 # Kafka, outside the chart: where its brokers are, and how many copies the topics the services declare keep (the
 # relay's topics of facts, and the consumers' retry and failed topics), and how many must have each write.
@@ -43,6 +49,12 @@ kafka:
   bootstrapServers: ""
   replicationFactor: 1
   minInsyncReplicas: 1
+  # How the API and the worker reach the brokers (ADR 238): PLAINTEXT, in the clear, for brokers on a network of their
+  # own; or SASL_SSL, over TLS with a user and a password for each of the two (SCRAM-SHA-512), as a managed Kafka asks.
+  # The passwords come from Secrets (secrets.apiKafkaPassword and secrets.workerKafkaPassword).
+  protocol: PLAINTEXT
+  apiUser: ""
+  workerUser: ""
 
 # Which key of each set seals the secrets read back whole (ADR 173): the ledger's, and the simulator's when it is
 # deployed. The keys themselves come from Secrets (secrets.ledgerSealingKeys and secrets.railSealingKeys).
@@ -79,6 +91,13 @@ secrets:
   workerOperationsToken:
     name: ""
     key: worker-operations-token
+  # The API's and the worker's passwords in Kafka, with kafka.protocol SASL_SSL.
+  apiKafkaPassword:
+    name: ""
+    key: api-kafka-password
+  workerKafkaPassword:
+    name: ""
+    key: worker-kafka-password
   # The old signing root of the participants enrolled before each had a key of its own (ADR 174), for both jobs, only
   # while a database still has such participants: a new one needs none, and a job that needs it fails and says so.
   railSigningSecret:

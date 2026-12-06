@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.worker.events;
 
+import com.iamcesarcuellar.ledger.common.events.KafkaSecurity;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
@@ -23,6 +24,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param replicationFactor replicas of the retry and failed topics the worker declares
  * @param drills            whether the drill faults may be switched on (the local stack only)
  * @param names             the consumers this worker runs, by name; every one when empty (ADR 144)
+ * @param security          how the brokers are reached: in the clear unless it says otherwise (ADR 238)
  */
 @ConfigurationProperties("ledger.events.consumers")
 public record ConsumerSettings(
@@ -32,7 +34,8 @@ public record ConsumerSettings(
         Duration lagInterval,
         Short replicationFactor,
         Boolean drills,
-        List<String> names) {
+        List<String> names,
+        KafkaSecurity security) {
 
     public ConsumerSettings {
         bootstrapServers = bootstrapServers == null || bootstrapServers.isBlank() ? "localhost:9092" : bootstrapServers;
@@ -49,6 +52,7 @@ public record ConsumerSettings(
                         .map(String::strip)
                         .filter(name -> !name.isEmpty())
                         .toList();
+        security = security == null ? KafkaSecurity.NONE : security;
     }
 
     /** Whether this worker runs the consumer of that name. */
@@ -69,6 +73,7 @@ public record ConsumerSettings(
         config.put(ConsumerConfig.RECONNECT_BACKOFF_MAX_MS_CONFIG, 10_000);
         config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, ByteArrayDeserializer.class);
         config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ByteArrayDeserializer.class);
+        config.putAll(security.clientSettings());
         return config;
     }
 
@@ -86,6 +91,7 @@ public record ConsumerSettings(
         config.put(ProducerConfig.RECONNECT_BACKOFF_MAX_MS_CONFIG, 10_000);
         config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class);
         config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class);
+        config.putAll(security.clientSettings());
         return config;
     }
 
@@ -96,6 +102,7 @@ public record ConsumerSettings(
         config.put("request.timeout.ms", 5_000);
         config.put("default.api.timeout.ms", 10_000);
         config.put("reconnect.backoff.max.ms", 10_000);
+        config.putAll(security.clientSettings());
         return config;
     }
 }

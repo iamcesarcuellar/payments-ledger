@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.api.events;
 
+import com.iamcesarcuellar.ledger.common.events.KafkaSecurity;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -31,6 +32,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param measureInterval    how often the outbox's pending events are counted for the gauges
  * @param replicationFactor  replicas of each topic the relay declares
  * @param minInsyncReplicas  replicas that must have an event before Kafka confirms it
+ * @param security           how the brokers are reached: in the clear unless it says otherwise (ADR 238)
  */
 @ConfigurationProperties("ledger.events.relay")
 public record RelaySettings(
@@ -44,7 +46,8 @@ public record RelaySettings(
         Duration maxBackoff,
         Duration measureInterval,
         Short replicationFactor,
-        Integer minInsyncReplicas) {
+        Integer minInsyncReplicas,
+        KafkaSecurity security) {
 
     /** How long one request to Kafka may take before the producer retries it. */
     static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
@@ -63,6 +66,7 @@ public record RelaySettings(
         measureInterval = measureInterval == null ? Duration.ofSeconds(5) : measureInterval;
         replicationFactor = replicationFactor == null ? 1 : replicationFactor;
         minInsyncReplicas = minInsyncReplicas == null ? 1 : minInsyncReplicas;
+        security = security == null ? KafkaSecurity.NONE : security;
         if (confirmLimit.compareTo(REQUEST_TIMEOUT) < 0) {
             throw new IllegalStateException(
                     "ledger.events.relay.confirm-limit must be at least the producer's request timeout ("
@@ -99,6 +103,7 @@ public record RelaySettings(
         config.put(ProducerConfig.RECONNECT_BACKOFF_MAX_MS_CONFIG, 10_000);
         config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class);
         config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class);
+        config.putAll(security.clientSettings());
         return new KafkaProducer<>(config);
     }
 
@@ -109,6 +114,7 @@ public record RelaySettings(
         config.put("request.timeout.ms", 5_000);
         config.put("default.api.timeout.ms", 10_000);
         config.put("reconnect.backoff.max.ms", 10_000);
+        config.putAll(security.clientSettings());
         return config;
     }
 }

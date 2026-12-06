@@ -2,6 +2,9 @@ package com.iamcesarcuellar.ledger.common.migrations;
 
 import com.iamcesarcuellar.ledger.common.secrets.SecretBox;
 import com.iamcesarcuellar.ledger.common.telemetry.DatabaseErrorDetail;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -9,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.function.Function;
@@ -22,7 +26,12 @@ import org.springframework.boot.logging.LoggingInitializationContext;
 import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.EncodedResource;
 import org.springframework.jdbc.datasource.AbstractDataSource;
+import org.springframework.jdbc.datasource.init.ScriptUtils;
 
 /**
  * What a migration job does (ADR 176), shared by the ledger's and the simulator's. The job logs in as the database's
@@ -62,6 +71,37 @@ public final class SchemaMigrations {
     private static final String RAIL_HISTORY_TO_OWNER =
             "ALTER TABLE IF EXISTS rail.flyway_schema_history OWNER TO " + OWNER;
 
+    /** The attributes of a role that the database lets a superuser alone say, whether to give them or to deny them. */
+    private static final List<String> SUPERUSERS_ONLY = List.of("NOSUPERUSER", "NOREPLICATION", "NOBYPASSRLS");
+
+    /** The product's roles that hold what {@link #SUPERUSERS_ONLY} denies. */
+    private static final String ROLES_WITH_MORE = "SELECT rolname FROM pg_roles WHERE rolname IN ('" + OWNER
+            + "', 'ledger_api', 'ledger_worker', 'rail_simulator') AND (rolsuper OR rolreplication OR rolbypassrls)"
+            + " ORDER BY rolname";
+
+    /**
+     * The migration of a set that prepares the owner.
+     *
+     * @param version  its version
+     * @param previous the version of the migration before it
+     * @param resource its file on the class path
+     */
+    public record OwnerMigration(String version, String previous, String resource) {
+
+        /** Its own text, without those attributes of the roles. */
+        Resource without(List<String> attributes) {
+            try {
+                String text = new ClassPathResource(resource).getContentAsString(StandardCharsets.UTF_8);
+                for (String attribute : attributes) {
+                    text = text.replace(" " + attribute, "");
+                }
+                return new ByteArrayResource(text.getBytes(StandardCharsets.UTF_8), resource);
+            } catch (IOException unreadable) {
+                throw new UncheckedIOException(unreadable);
+            }
+        }
+    }
+
     /** How a job logs in: as the administrator of the database. */
     public record Admin(String url, String user, String password) {
 
@@ -95,7 +135,7 @@ public final class SchemaMigrations {
      * the owner is not prepared in the database: up to that migration as the administrator, and the rest as the owner.
      * A set without such a migration needs the owner prepared.
      */
-    public static int migrate(Admin admin, History history, String ownerFrom, JavaMigration... javaMigrations)
+    public static int migrate(Admin admin, History history, OwnerMigration ownerFrom, JavaMigration... javaMigrations)
             throws SQLException {
         int ran = 0;
         if (!ownerPrepared(admin)) {
@@ -103,14 +143,65 @@ public final class SchemaMigrations {
                 throw new IllegalStateException("The role " + OWNER + " is not prepared in this database: the ledger's"
                         + " migrations, which prepare it, run before the simulator's");
             }
-            ran += configure(admin, history, false, javaMigrations)
-                    .target(ownerFrom)
-                    .load()
-                    .migrate()
-                    .migrationsExecuted;
+            ran += superuser(admin)
+                    ? migrateTo(ownerFrom.version(), admin, history, javaMigrations)
+                    : migrateWithoutSuperuser(ownerFrom, admin, history, javaMigrations);
         }
         historyToOwner(admin, history);
         return ran + configure(admin, history, true, javaMigrations).load().migrate().migrationsExecuted;
+    }
+
+    private static int migrateTo(String version, Admin admin, History history, JavaMigration... javaMigrations) {
+        return configure(admin, history, false, javaMigrations)
+                .target(version)
+                .load()
+                .migrate()
+                .migrationsExecuted;
+    }
+
+    /**
+     * The first pass of an administrator that is not a superuser, as a managed database gives (ADR 239). The migration
+     * that prepares the owner says every attribute of every role, and the database lets a superuser alone say three of
+     * them ({@link #SUPERUSERS_ONLY}), even to say that a role has none: so its own text runs without those three, which
+     * the roles are then checked not to have. Flyway records it first, with its version and its checksum as anywhere
+     * else and without running it: if the job stops in between, the owner is not prepared and the next job comes back
+     * here.
+     */
+    private static int migrateWithoutSuperuser(
+            OwnerMigration migration, Admin admin, History history, JavaMigration... javaMigrations)
+            throws SQLException {
+        int ran = migrateTo(migration.previous(), admin, history, javaMigrations);
+        configure(admin, history, false, javaMigrations)
+                .target(migration.version())
+                .skipExecutingMigrations(true)
+                .load()
+                .migrate();
+        try (Connection connection = connect(admin);
+                Statement statement = connection.createStatement()) {
+            connection.setAutoCommit(false);
+            // The administrator becomes and gives what belongs to the roles it creates, as a superuser may on its own.
+            statement.execute("SET LOCAL createrole_self_grant = 'set, inherit'");
+            ScriptUtils.executeSqlScript(
+                    connection,
+                    new EncodedResource(migration.without(SUPERUSERS_ONLY), StandardCharsets.UTF_8),
+                    false,
+                    false,
+                    ScriptUtils.DEFAULT_COMMENT_PREFIX,
+                    ScriptUtils.EOF_STATEMENT_SEPARATOR,
+                    ScriptUtils.DEFAULT_BLOCK_COMMENT_START_DELIMITER,
+                    ScriptUtils.DEFAULT_BLOCK_COMMENT_END_DELIMITER);
+            statement.execute("GRANT CREATE ON SCHEMA public TO " + OWNER);
+            statement.execute(LEDGER_HISTORY_TO_OWNER);
+            statement.execute("REVOKE CREATE ON SCHEMA public FROM " + OWNER);
+            try (ResultSet role = statement.executeQuery(ROLES_WITH_MORE)) {
+                if (role.next()) {
+                    throw new IllegalStateException("The database role " + role.getString(1) + " was already there with"
+                            + " rights that only a superuser may take away: take them away, or drop it");
+                }
+            }
+            connection.commit();
+        }
+        return ran + 1;
     }
 
     private static void historyToOwner(Admin admin, History history) throws SQLException {
@@ -166,6 +257,15 @@ public final class SchemaMigrations {
         try (Connection connection = connect(admin);
                 Statement statement = connection.createStatement();
                 ResultSet row = statement.executeQuery(OWNER_PREPARED)) {
+            row.next();
+            return row.getBoolean(1);
+        }
+    }
+
+    private static boolean superuser(Admin admin) throws SQLException {
+        try (Connection connection = connect(admin);
+                Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("SELECT rolsuper FROM pg_roles WHERE rolname = current_user")) {
             row.next();
             return row.getBoolean(1);
         }

@@ -77,6 +77,9 @@ spec:
               value: {{ include "payments-ledger.bankUrl" $root | quote }}
             - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
               value: {{ $values.kafka.bootstrapServers | quote }}
+            {{- with include "payments-ledger.kafkaSecurity" (dict "root" $root "user" $values.kafka.workerUser "secret" $values.secrets.workerKafkaPassword) }}
+            {{- . | nindent 12 }}
+            {{- end }}
             - name: LEDGER_EVENTS_CONSUMERS_REPLICATIONFACTOR
               value: {{ $values.kafka.replicationFactor | quote }}
             {{- with $group.consumers }}
@@ -96,11 +99,17 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            {{- with include "payments-ledger.databaseAuthorityMount" $root }}
+            {{- . | nindent 12 }}
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir:
             medium: Memory
             sizeLimit: 64Mi
+        {{- with include "payments-ledger.databaseAuthorityVolume" $root }}
+        {{- . | nindent 8 }}
+        {{- end }}
 {{- if include "payments-ledger.blueGreen" $root }}
 ---
 # The Service a Rollout switches from one version to the other: headless and with no port, for the worker publishes

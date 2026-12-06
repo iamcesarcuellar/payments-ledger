@@ -131,7 +131,8 @@ class RelayLaneStopTest {
                 Duration.ofSeconds(1),
                 Duration.ofSeconds(5),
                 (short) 1,
-                1);
+                1,
+                null);
         OutboxRelay relay = new OutboxRelay(
                 TestApplication.bean(OutboxStore.class),
                 settings,

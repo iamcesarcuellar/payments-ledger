@@ -131,7 +131,8 @@ class RelaysConcurrencyTest {
                     Duration.ofSeconds(1),
                     Duration.ofSeconds(5),
                     (short) 1,
-                    1);
+                    1,
+                    null);
             List<OutboxRelay> running = new ArrayList<>();
             for (int index = 0; index < relays; index++) {
                 long seed = TestRun.seed() + round * 100L + index;
