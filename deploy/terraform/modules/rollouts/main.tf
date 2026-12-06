@@ -1,9 +1,9 @@
 # The controller of the changes of version (ADR 226): Argo Rollouts, installed from the chart its project publishes, as
 # make cluster-tools downloads it and checks it against its published digest (deploy/cluster/tools.env), with its
 # definitions (Rollout, AnalysisTemplate, AnalysisRun and the others), in a namespace of its own that admits only
-# restricted pods. One replica, its image the one compose.yaml pins, already in the node, its logs in JSON; no
-# dashboard, no notification configured, and none of the roles its chart offers for traffic routers and for the
-# cluster's own roles, which this environment does not use.
+# restricted pods. One replica, its image the one compose.yaml pins, its logs in JSON; no dashboard, no notification
+# configured, and none of the roles its chart offers for traffic routers and for the cluster's own roles, which no
+# environment uses.
 
 terraform {
   required_providers {
@@ -27,8 +27,24 @@ variable "chart" {
 }
 
 variable "image" {
-  description = "The controller's image, as compose.yaml pins it (registry/repository:tag), already in the node."
+  description = "The controller's image, by its tag: as compose.yaml pins it, already in the node, or as the cluster's registry has it."
   type        = string
+
+  validation {
+    condition     = can(regex("^[^\\s@:/]+/[^\\s@:]+:[^\\s@:/]+$", var.image))
+    error_message = "Name the image by its registry and its tag: registry/repository:tag."
+  }
+}
+
+variable "pull_policy" {
+  description = "When the nodes pull the image: never, as the local cluster's, which holds it, or if they do not have it."
+  type        = string
+  default     = "Never"
+
+  validation {
+    condition     = contains(["Never", "IfNotPresent"], var.pull_policy)
+    error_message = "The image is pulled Never or IfNotPresent."
+  }
 }
 
 locals {
@@ -73,7 +89,7 @@ resource "helm_release" "rollouts" {
         registry   = split("/", local.repository)[0]
         repository = join("/", slice(split("/", local.repository), 1, length(split("/", local.repository))))
         tag        = split(":", var.image)[1]
-        pullPolicy = "Never"
+        pullPolicy = var.pull_policy
       }
       logging = { format = "json" }
       resources = {

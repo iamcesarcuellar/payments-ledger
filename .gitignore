@@ -19,3 +19,9 @@ web/test-results/
 
 # Local environment overrides
 .env
+
+# The values of an environment somebody deploys in the cloud: the repository keeps only the examples
+deploy/terraform/environments/aws/*.tfvars
+deploy/terraform/environments/aws/*.hcl
+deploy/terraform/environments/aws/*.pem
+!deploy/terraform/environments/aws/.terraform.lock.hcl

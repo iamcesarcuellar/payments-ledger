@@ -31,3 +31,7 @@ regexes = ['''^c3ludGhldGljLWtleS1vZi10aGUtdGVzdHMtMzJieXQ$''', '''^synthetic-ke
 [[allowlists]]
 description = "The name of a variable of compose.yaml, not a value: the local environment's Terraform names, for each key of the chart's Secret, the variable whose default it reads (ADR 198)"
 regexes = ['''^"LEDGER_DB_PASSWORD"$''']
+
+[[allowlists]]
+description = "The names of Kafka's users, not their passwords: the cloud environment's Terraform names, for each password the chart reads, whose it is (ADR 245)"
+regexes = ['''^"ledger-(api|worker)"$''']

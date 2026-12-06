@@ -7,8 +7,9 @@
 # against that Prometheus (ADR 225, 226, 228). Everything lives inside the cluster and dies with it. It is the only
 # environment that declares itself local (ADR 160).
 #
-# Another environment would be another folder beside this one, with the same product and entrance modules and its own
-# cluster, database, Kafka, Secrets and certificate: none is written.
+# Another environment is another folder beside this one, with the same product, entrance, observability and rollouts
+# modules and its own cluster, database, Kafka, Secrets and certificate: the cloud's (environments/aws), described and
+# never applied.
 
 locals {
   namespace = "payments-ledger"

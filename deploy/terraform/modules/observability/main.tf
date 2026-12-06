@@ -1,9 +1,9 @@
-# The observability container inside the local cluster, when the environment asks for it (ADR 217): compose.yaml's
-# observability service, the same all-in-one image with the same environment and the same settings, rules, windows and
-# dashboards (deploy/observability, ADR 216) at the same paths, and Alertmanager beside it, as compose runs it. Both live
-# in a namespace of their own: the image starts its programs as root and writes inside its own folders, which the
-# product's namespace, restricted, refuses. Only the product's services reach the collector, and Grafana is reached only
-# through kubectl port-forward. A tool of the local environment, off by default, which no service of the product needs.
+# The observability container inside a cluster (ADR 217): compose.yaml's observability service, the same all-in-one image
+# with the same environment and the same settings, rules, windows and dashboards (deploy/observability, ADR 216) at the
+# same paths, and Alertmanager beside it, as compose runs it. Both live in a namespace of their own: the image starts its
+# programs as root and writes inside its own folders, which the product's namespace, restricted, refuses. Only the
+# product's services reach the collector, and Grafana is reached only through kubectl port-forward. The local cluster
+# brings it up when asked; the cloud's always, for the changes of version ask its Prometheus (ADR 248).
 
 terraform {
   required_providers {
@@ -16,21 +16,52 @@ terraform {
 variable "repository" {
   description = "The repository's root, whose deploy/observability holds the settings, the rules and the dashboards."
   type        = string
+
+  validation {
+    condition     = fileexists("${var.repository}/deploy/observability/otelcol.yaml")
+    error_message = "The observability's settings are not under that folder: name the repository's root."
+  }
 }
 
 variable "image" {
-  description = "The observability container's image, as compose.yaml pins it, already in the node."
+  description = "The observability container's image, by its tag: as compose.yaml pins it, already in the node, or as the cluster's registry has it."
   type        = string
+
+  validation {
+    condition     = can(regex("^[^\\s@]+:[^\\s@:/]+$", var.image))
+    error_message = "Name the image by its tag: registry/repository:tag."
+  }
 }
 
 variable "alertmanager_image" {
-  description = "Alertmanager's image, as compose.yaml pins it, already in the node."
+  description = "Alertmanager's image, by its tag: as compose.yaml pins it, already in the node, or as the cluster's registry has it."
   type        = string
+
+  validation {
+    condition     = can(regex("^[^\\s@]+:[^\\s@:/]+$", var.alertmanager_image))
+    error_message = "Name the image by its tag: registry/repository:tag."
+  }
+}
+
+variable "pull_policy" {
+  description = "When the nodes pull both images: never, as the local cluster's, which holds them, or if they do not have them."
+  type        = string
+  default     = "Never"
+
+  validation {
+    condition     = contains(["Never", "IfNotPresent"], var.pull_policy)
+    error_message = "The images are pulled Never or IfNotPresent."
+  }
 }
 
 variable "clients_namespace" {
   description = "The product's namespace, where the pods that send telemetry run."
   type        = string
+
+  validation {
+    condition     = length(var.clients_namespace) > 0
+    error_message = "Name the namespace of the pods that send telemetry."
+  }
 }
 
 variable "clients" {
@@ -424,7 +455,7 @@ resource "kubernetes_deployment_v1" "observability" {
         container {
           name              = "observability"
           image             = var.image
-          image_pull_policy = "Never"
+          image_pull_policy = var.pull_policy
           dynamic "port" {
             for_each = local.ports
             content {
@@ -592,7 +623,7 @@ resource "kubernetes_deployment_v1" "alertmanager" {
         container {
           name              = "alertmanager"
           image             = var.alertmanager_image
-          image_pull_policy = "Never"
+          image_pull_policy = var.pull_policy
           # compose's command: its settings, its state in the folder below, and a single instance, with no cluster to
           # gossip with.
           args = [
