@@ -29,8 +29,8 @@ before, and `blueGreen` makes the API, the worker, the panel and the simulator R
 contexts and network policies. The local environment brings it up with `make cluster-up CLUSTER_BLUE_GREEN=on`.
 
 In the local environment's blue-green form every service runs one replica, and the worker one pod with all its
-consumers: two whole versions must fit the node during a change. Measured at the peak of a change, the node used
-5.3 GiB of its 12.
+consumers: two whole versions must fit the node during a change. Measured at the peak of a change, the node used at
+most 5.3 GiB of its 12 in the rehearsal's runs on the development laptop, and 5.7 GiB in the CI's first run.
 
 ## Consequences
 

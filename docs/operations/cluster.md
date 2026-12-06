@@ -109,7 +109,7 @@ deployment rehearsal (`CLUSTER_OBSERVABILITY=on CLUSTER_CPUS=4 make test-cluster
 
 | What | How much | Until |
 | --- | --- | --- |
-| The node's memory | 3.8 GiB without the observability, measured once when its limit was 10 GiB; with it, up to 5.5 to 6.0 GiB of its limit of 12 GiB in three rehearsals; in the blue-green form, with two versions up at the peak of a change, at most 5.3 GiB in the rehearsal of the changes of version | `make cluster-down` |
+| The node's memory | 3.8 GiB without the observability, measured once when its limit was 10 GiB; with it, up to 5.5 to 6.0 GiB of its limit of 12 GiB in three rehearsals; in the blue-green form, with two versions up at the peak of a change, at most 5.3 GiB in the runs of the rehearsal of the changes of version on the development laptop, and 5.7 GiB in the CI's first run | `make cluster-down` |
 | Argo Rollouts' controller, in the blue-green form | its image, 135 MB, loaded into the node, and 192 MiB of memory at most; the checks' image, curl, 24 MB | `make cluster-down` |
 | The node's volume: the images loaded into it (3.3 GB), PostgreSQL's and Kafka's data | 3.4 GB; 9.0 GB with the observability's image loaded too | `make cluster-down` |
 | The node's image, `kindest/node:v1.37.0` | 941 MB | removed by hand, as any image |

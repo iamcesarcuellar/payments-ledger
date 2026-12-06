@@ -71,8 +71,8 @@ Prometheus and Grafana): during a change two values run at once
 | 1 | an analysis did not pass: before the switch, the new version never served the entrance; after it, the traffic went back by itself. The command shows what each analysis said, then Terraform applies the version before again, so that what it declares is what runs | the version before, as before the change |
 | 2 | the change could not go on, or was refused before it began: what happened and what to do are its last lines | the version before, unless the last lines say otherwise |
 
-After an undone change, the new version's pods stay a little longer (42 s in the rehearsal), then go; its worker
-consumes until they do.
+After an undone change, the new version's pods stay a little longer (41 to 43 s in the rehearsal's runs), then go;
+its worker consumes until they do.
 
 ## Going back by hand
 
