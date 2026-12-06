@@ -198,6 +198,14 @@ jobs:
         with:
           path: ${{ runner.temp }}/images
           key: ${{ steps.images.outputs.cache-primary-key }}
+      - name: Keep the stack's summary, with each step's time
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stack-summary
+          path: backend/tests/target/stack-summary.txt
+          retention-days: 5
+          if-no-files-found: ignore
       - name: Keep the stack's logs and reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -245,6 +253,13 @@ jobs:
         run: make test-contracts CONTRACTS_BASE=origin/main
         env:
           LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
+      # The previous version's smoke tests against this commit's schema (ADR 227): the previous version is main on a
+      # branch, and on main the commit main was at before this push, the one that served until this change.
+      - name: make test-previous
+        run: make test-previous
+        env:
+          LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
+          PREVIOUS: ${{ github.ref == 'refs/heads/main' && github.event.before || 'origin/main' }}
       - if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -269,6 +284,9 @@ jobs:
           path: |
             backend/tests/target/contracts
             backend/tests/target/surefire-reports
+            backend/tests/target/previous
+            target/previous/backend/tests/target/surefire-reports
+            target/previous/backend/tests/target/previous-summary.txt
           retention-days: 5
           if-no-files-found: ignore
 
@@ -305,6 +323,14 @@ jobs:
         with:
           path: ${{ runner.temp }}/images
           key: ${{ steps.images.outputs.cache-primary-key }}
+      - name: Keep the panel's summary, with each step's time
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: panel-summary
+          path: web/test-results/summary.txt
+          retention-days: 5
+          if-no-files-found: ignore
       - name: Keep the browser's traces and reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -426,3 +452,53 @@ jobs:
         with:
           path: ${{ runner.temp }}/images
           key: ${{ steps.images.outputs.cache-primary-key }}
+
+  # The rehearsal of the changes of version (ADR 233, 235), in parallel with the others: the case of a version broken
+  # from birth, the one that fits before Full stack ends; the good change and the return after the switch run on the
+  # development machine with the whole rehearsal.
+  versions:
+    name: Version change rehearsal on a local cluster
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Read, never written: the full stack's Maven repository, for the rehearsal's load, and the deployment rehearsal's
+      # images (ADR 224).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven
+          key: maven-stack-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-${{ github.run_id }}
+          restore-keys: |
+            maven-stack-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-
+            maven-stack-
+            maven-
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/images
+          key: images-cluster-${{ hashFiles('compose.yaml') }}
+          restore-keys: images-cluster-
+      - name: make ci-images-load
+        run: make ci-images-load
+        env:
+          IMAGES_CACHE: ${{ runner.temp }}/images
+      - name: make test-versions
+        run: make test-versions
+        env:
+          # On a node of the runner's four processors (ADR 219).
+          CLUSTER_CPUS: "4"
+          VERSIONS_CASES: b
+          LEDGER_MAVEN_CACHE: ${{ runner.temp }}/maven
+      - name: Keep the rehearsal's summary, with each step's time, and its reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: versions-reports
+          path: |
+            backend/tests/target/versions
+            backend/tests/target/versions-summary.txt
+          retention-days: 5
+          if-no-files-found: ignore

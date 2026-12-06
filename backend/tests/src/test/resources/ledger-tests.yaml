@@ -65,6 +65,8 @@ ledger:
     active-key: tests-1
   accounts:
     upgrade-charts-at-start: true
+    # Seconds, not the API's minute: a chart left behind is caught up while a test waits for it (ChartCaughtUpTest).
+    upgrade-charts-every: PT2S
   identity:
     rate-limits:
       # The tests release thousands of requests of one session or one token at once, and ask again every few

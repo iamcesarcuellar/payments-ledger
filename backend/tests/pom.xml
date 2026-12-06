@@ -35,9 +35,10 @@
         <!--
             The sets make test leaves out, each run by a target of its own: the stack under test's (make test-stack, ADR 143,
             and its rehearsal of the alerts, make test-alerts, ADR 213), the contracts against main's (make test-contracts,
-            ADR 142) and the official ISO 20022 schemas' (make test-iso20022, ADR 145).
+            ADR 142), the official ISO 20022 schemas' (make test-iso20022, ADR 145) and this version's schema for the
+            previous version's tests (make test-previous, ADR 227).
         -->
-        <ledger.tests.excluded>stack,stack-chaos,stack-away,stack-last,stack-alerts,contracts,iso20022,openapi</ledger.tests.excluded>
+        <ledger.tests.excluded>stack,stack-chaos,stack-away,stack-last,stack-alerts,contracts,iso20022,openapi,previous</ledger.tests.excluded>
         <!-- Where the run writes its summary; the stack's runs write one each. -->
         <ledger.tests.summary>${project.build.directory}/test-summary.txt</ledger.tests.summary>
         <!-- Whether every set of make test runs: only then are the problem types it provoked counted against the catalogue. -->
@@ -48,6 +49,14 @@
         <ledger.tests.docs>/docs</ledger.tests.docs>
         <!-- Where a run of the stack and make test-stack leave each other their marks. -->
         <ledger.tests.marks>${project.build.directory}/stack</ledger.tests.marks>
+        <!--
+            The local cluster's, for the load of the rehearsal of a change of version (make test-versions): the authority
+            its entrance's certificate is signed by (a PEM file), the simulator's API through the panel, and how many
+            threads send at once. Empty: the stack under test's simulator, and twelve threads.
+        -->
+        <ledger.tests.authority></ledger.tests.authority>
+        <ledger.tests.simulator></ledger.tests.simulator>
+        <ledger.tests.rehearsal.steady></ledger.tests.rehearsal.steady>
         <maven.install.skip>true</maven.install.skip>
         <maven.deploy.skip>true</maven.deploy.skip>
         <!-- What JaCoCo's agent adds to the tests' JVM under make coverage (ADR 149); nothing otherwise. -->
@@ -178,6 +187,9 @@
                         <ledger.tests.api>${ledger.tests.api}</ledger.tests.api>
                         <ledger.tests.docs>${ledger.tests.docs}</ledger.tests.docs>
                         <ledger.tests.marks>${ledger.tests.marks}</ledger.tests.marks>
+                        <ledger.tests.authority>${ledger.tests.authority}</ledger.tests.authority>
+                        <ledger.tests.simulator>${ledger.tests.simulator}</ledger.tests.simulator>
+                        <ledger.tests.rehearsal.steady>${ledger.tests.rehearsal.steady}</ledger.tests.rehearsal.steady>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>

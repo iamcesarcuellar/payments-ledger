@@ -102,6 +102,15 @@ public final class TestApplication {
     }
 
     /**
+     * The test database migrated to this version's schema, and nothing started: what make test-previous does before the
+     * previous version's tests run against it (ADR 227).
+     */
+    public static synchronized void schemaOnly() {
+        TestDatabase.verify();
+        migrate();
+    }
+
+    /**
      * What the two migration jobs do, in their order (ADR 176), then the tests' application role: a member of the API's
      * role and of the worker's, with their rights and none of its own.
      */

@@ -17,11 +17,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.locks.LockSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -81,6 +83,15 @@ public class InvariantEvaluator {
     private final Clock clock;
     private final ExecutorService background = Executors.newVirtualThreadPerTaskExecutor();
 
+    /**
+     * How long the shutdown waits for the evaluations this process runs before it releases their claims (ADR 229):
+     * little of the room a stopping instance has, which its web server and its consumers share.
+     */
+    static final Duration SHUTDOWN_WAIT = Duration.ofSeconds(5);
+
+    /** The evaluations this process is running, by organization, with what asked for each. */
+    private final Map<UUID, Trigger> evaluating = new ConcurrentHashMap<>();
+
     public InvariantEvaluator(
             List<InvariantCheck> parts,
             InvariantStore store,
@@ -123,6 +134,7 @@ public class InvariantEvaluator {
             count(trigger, "busy");
             return new Busy(organizationId, running.get().since(), running.get().trigger());
         }
+        evaluating.put(organizationId, trigger);
         boolean released = false;
         try {
             long position = writes.execute(status -> store.newestPosition());
@@ -143,9 +155,49 @@ public class InvariantEvaluator {
             count(trigger, done.failing() ? "fails" : "holds");
             return done;
         } finally {
+            evaluating.remove(organizationId, trigger);
             if (!released) {
                 writes.executeWithoutResult(status -> store.release(organizationId, null, null, trigger.code(), null));
                 count(trigger, "error");
+            }
+        }
+    }
+
+    /**
+     * At shutdown, while the database is still open (Spring calls it as it destroys this bean, before the connections
+     * it uses): waits a moment for the evaluations this process runs, then releases the claim of each one still running.
+     * Without it, an instance that stops in the middle of an evaluation, as the version a change replaces does, leaves
+     * the organization claimed until the lease runs out, five minutes (ADR 229).
+     */
+    public void close() {
+        releaseRunning(SHUTDOWN_WAIT);
+        background.shutdownNow();
+    }
+
+    /**
+     * Waits at most {@code wait} for the evaluations this process runs, then releases the claim of each one still
+     * running, which goes on until the process ends. Another instance may evaluate the organization at once: two
+     * evaluations at once are allowed (ADR 223).
+     */
+    public void releaseRunning(Duration wait) {
+        long deadline = System.nanoTime() + wait.toNanos();
+        while (!evaluating.isEmpty() && deadline - System.nanoTime() > 0) {
+            LockSupport.parkNanos(Duration.ofMillis(50).toNanos());
+        }
+        for (Map.Entry<UUID, Trigger> evaluation : Map.copyOf(evaluating).entrySet()) {
+            try {
+                writes.executeWithoutResult(status -> store.release(
+                        evaluation.getKey(), null, null, evaluation.getValue().code(), null));
+                log.warn(
+                        "The evaluation of the invariants of organization {} was still running at shutdown: its claim is"
+                                + " released, and another instance may evaluate the organization at once",
+                        evaluation.getKey());
+            } catch (RuntimeException failed) {
+                log.error(
+                        "The claim of the evaluation of the invariants of organization {} could not be released at"
+                                + " shutdown, and is taken again when its lease runs out: {}",
+                        evaluation.getKey(),
+                        failed.toString());
             }
         }
     }

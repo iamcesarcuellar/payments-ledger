@@ -14,9 +14,9 @@ export LEDGER_TELEMETRY
 LEDGER_REVISION ?= $(shell git rev-parse HEAD 2>/dev/null)$(shell git diff --quiet HEAD -- 2>/dev/null || echo -dirty)
 export LEDGER_REVISION
 
-# The local cluster's tools (ADR 196): kind, kubectl and Terraform at the versions deploy/cluster/tools.env pins, each
-# under its version in LOCALBIN (bin/ by default, which git ignores). Another project may point LOCALBIN at the same
-# folder and reuse a program of the same version without downloading it again.
+# The local cluster's tools (ADR 196, 226): kind, kubectl, Terraform and Argo Rollouts' chart at the versions
+# deploy/cluster/tools.env pins, each under its version in LOCALBIN (bin/ by default, which git ignores). Another project
+# may point LOCALBIN at the same folder and reuse a program of the same version without downloading it again.
 include deploy/cluster/tools.env
 LOCALBIN ?= $(CURDIR)/bin
 export LOCALBIN
@@ -25,9 +25,9 @@ export LOCALBIN
 .PHONY: help up down clean logs ps demo typecheck obs-up obs-down events projection-rebuild projection-fingerprint \
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
-	test-iso20022 openapi test-alert-rules test-dashboards test-alerts \
+	test-iso20022 openapi test-alert-rules test-dashboards test-alerts test-previous \
 	test-web test-web-unit test-scan lint chart format coverage audit sbom ci-images-load ci-images-save \
-	cluster-tools cluster-up cluster-down test-cluster
+	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
 # runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
@@ -72,6 +72,8 @@ down: ## Stop and remove every container of the project (data volumes are kept)
 
 clean: ## Remove the project's containers, volumes and built images (shared base images stay)
 	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) $(STACK) down --volumes --rmi local --remove-orphans
+	@docker image ls --format '{{.Repository}}:{{.Tag}}' --filter 'reference=payments-ledger-*:rehearsal-*' \
+		| xargs -r docker image rm >/dev/null
 
 logs: ## Follow the logs of every running service (ON=cluster: of every pod of the local cluster)
 ifeq ($(ON),cluster)
@@ -240,6 +242,11 @@ test-alerts: ## Rehearse the alerts on a stack under test: provoke each fault un
 test-contracts: ## Compare the OpenAPI document and the events' schemas with main's (CONTRACTS_BASE=<commit> for another base)
 	@sh deploy/test/contracts.sh
 
+# The rule of the migrations (ADR 227): the version that keeps serving during a change of version works on the schema
+# of the new one. Runs only when a migration changed since the previous version.
+test-previous: ## Run the previous version's smoke tests against this version's schema (PREVIOUS=<commit>, origin/main by default)
+	@sh deploy/test/previous.sh
+
 # The official ISO 20022 schemas are downloaded when this runs, never copied into the repository (ADR 145).
 test-iso20022: ## Validate the rail's messages and the bank's files against the official ISO 20022 schemas a person downloaded (ISO20022_SCHEMAS=<folder>)
 	@sh deploy/test/iso20022.sh
@@ -291,19 +298,33 @@ sbom: ## Write the inventory of components (CycloneDX) of each image and of the 
 
 # The local cluster (docs/operations/cluster.md, ADR 195 to 203): kind on this machine's Docker, one node on a network
 # of its own, everything it publishes on 127.0.0.1. One stack at a time: the development stack must be down (make down).
-cluster-tools: ## Download kind, kubectl and Terraform into LOCALBIN, each at its pinned version and checked against its published checksum
+cluster-tools: ## Download kind, kubectl, Terraform and Argo Rollouts' chart into LOCALBIN, each at its pinned version and checked against its published checksum
 	@sh deploy/cluster/tools.sh "$(LOCALBIN)"
 
-cluster-up: cluster-tools ## Bring up the local cluster with Terraform from this machine's images (make up builds them), and wait for every workload (CLUSTER_OBSERVABILITY=on with the observability inside it, CLUSTER_CPUS=<n> with a node of n processors)
+cluster-up: cluster-tools ## Bring up the local cluster with Terraform from this machine's images (make up builds them), and wait for every workload (CLUSTER_OBSERVABILITY=on with the observability inside it, CLUSTER_BLUE_GREEN=on in the blue-green form of the changes of version, CLUSTER_ANALYSIS=rehearsal with its analyses' short windows, CLUSTER_CPUS=<n> with a node of n processors)
 	@sh deploy/cluster/up.sh
 
 cluster-down: ## Destroy the local cluster with Terraform, its data with it, and check that nothing of it is left
 	@sh deploy/cluster/down.sh
 
+# The changes of version in the blue-green form (docs/operations/versions.md, ADR 225 to 234): the cluster brought up
+# with CLUSTER_BLUE_GREEN=on.
+cluster-change: ## Change the local cluster to this machine's images, blue-green: the new version analysed before and after it takes the traffic, which goes back by itself if an indicator breaks
+	@sh deploy/cluster/versions.sh change
+
+cluster-versions: ## Say which version the local cluster serves, which one waits, and what each analysis of the API said
+	@sh deploy/cluster/versions.sh status
+
 # The deployment rehearsal (docs/testing.md, ADR 203), as the CI runs it: from nothing to nothing, the destruction and
 # the check that nothing is left run last also when a check failed. The development stack must be down.
 test-cluster: cluster-tools ## Rehearse the deployment on a local cluster from nothing: build, create, load, apply, check, kill pieces, destroy (CLUSTER_OBSERVABILITY=on and CLUSTER_CPUS=4, as the CI runs it)
 	@sh deploy/test/cluster.sh
+
+# The rehearsal of the changes of version (docs/testing.md, ADR 233), as the CI runs it: from nothing to nothing, under a
+# steady load through the entrance. On a cluster that is up in the blue-green form with the rehearsal's windows, one case
+# (VERSIONS_CASE), one bite (VERSIONS_BITE) or one change that cannot go on (VERSIONS_HALFWAY), the cluster left as it was.
+test-versions: cluster-tools ## Rehearse the changes of version on a local cluster from nothing, under load: to a good version, to one broken from birth, to one that breaks once it serves (VERSIONS_CASE=a|b|c for one case on the cluster that is up, VERSIONS_BITE=no-before|no-after|always-true|migration to show a check bites, VERSIONS_HALFWAY=migration|controller|image for a change that cannot go on)
+	@sh deploy/test/versions.sh
 
 # The CI's cache of the pinned images (ADR 150): IMAGES_CACHE is the folder the CI keeps between runs.
 IMAGES_CACHE ?=
