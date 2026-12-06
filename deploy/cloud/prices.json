@@ -1,0 +1,312 @@
+{
+  "taken": "2026-12-06",
+  "region": "us-east-2",
+  "lists": {
+    "AWSDataTransfer": {
+      "published": "2026-11-19",
+      "address": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261119105841/us-east-2/index.csv"
+    },
+    "AWSELB": {
+      "published": "2026-11-25",
+      "address": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/20261125185832/us-east-2/index.csv"
+    },
+    "AWSSecretsManager": {
+      "published": "2026-11-25",
+      "address": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSSecretsManager/20261125150145/us-east-2/index.csv"
+    },
+    "AmazonCloudWatch": {
+      "published": "2026-11-25",
+      "address": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261125150240/us-east-2/index.csv"
+    },
+    "AmazonEC2": {
+      "published": "2026-12-03",
+      "address": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261203190139/us-east-2/index.csv"
+    },
+    "AmazonECR": {
+      "published": "2026-12-03",
+      "address": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECR/20261203144204/us-east-2/index.csv"
+    },
+    "AmazonEKS": {
+      "published": "2026-11-11",
+      "address": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEKS/20261111153557/us-east-2/index.csv"
+    },
+    "AmazonMSK": {
+      "published": "2026-11-26",
+      "address": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMSK/20261126175202/us-east-2/index.csv"
+    },
+    "AmazonRDS": {
+      "published": "2026-12-02",
+      "address": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/20261202142257/us-east-2/index.csv"
+    },
+    "AmazonS3": {
+      "published": "2026-11-29",
+      "address": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261129213300/us-east-2/index.csv"
+    },
+    "AmazonVPC": {
+      "published": "2026-12-04",
+      "address": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261204192521/us-east-2/index.csv"
+    },
+    "awskms": {
+      "published": "2026-11-25",
+      "address": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awskms/20261125150214/us-east-2/index.csv"
+    }
+  },
+  "prices": {
+    "AWSDataTransfer USE2-DataTransfer-Out-Bytes": {
+      "usd": 0.09,
+      "unit": "GB",
+      "says": "$0.090 per GB - first 10 TB / month data transfer out beyond the global free tier",
+      "sku": "36H7S3NU9B7S3UT5",
+      "since": "2026-11-01",
+      "list": "AWSDataTransfer"
+    },
+    "AWSDataTransfer USE2-DataTransfer-Regional-Bytes": {
+      "usd": 0.01,
+      "unit": "GB",
+      "says": "$0.010 per GB - regional data transfer - in/out/between EC2 AZs or using elastic IPs or ELB",
+      "sku": "KF338J7FCKZPUBD9",
+      "since": "2026-11-01",
+      "list": "AWSDataTransfer"
+    },
+    "AWSELB USE2-LCUUsage LoadBalancing:Network": {
+      "usd": 0.006,
+      "unit": "unit-hours",
+      "says": "$0.006 per used Network load balancer capacity unit-hour (or partial hour)",
+      "sku": "VTUM5CZJCDUE9B8E",
+      "since": "2026-11-01",
+      "list": "AWSELB"
+    },
+    "AWSELB USE2-LoadBalancerUsage LoadBalancing:Network": {
+      "usd": 0.0225,
+      "unit": "hours",
+      "says": "$0.0225 per Network LoadBalancer-hour (or partial hour)",
+      "sku": "3KH8NB2MDHMS75NZ",
+      "since": "2026-11-01",
+      "list": "AWSELB"
+    },
+    "AWSSecretsManager USE2-AWSSecretsManager-Secrets": {
+      "usd": 0.4,
+      "unit": "secrets",
+      "says": "$0.40 per Secret",
+      "sku": "HHK3AZN6HN5CFDJM",
+      "since": "2026-11-01",
+      "list": "AWSSecretsManager"
+    },
+    "AWSSecretsManager USE2-AWSSecretsManagerAPIRequest": {
+      "usd": 0.000005,
+      "unit": "requests",
+      "says": "$0.05 per 10000 API Requests",
+      "sku": "DYZUZWKV5HMGF5A9",
+      "since": "2026-11-01",
+      "list": "AWSSecretsManager"
+    },
+    "AmazonCloudWatch USE2-DataProcessing-Bytes PutLogEvents": {
+      "usd": 0.5,
+      "unit": "GB",
+      "says": "$0.50 per GB custom log data ingested in Standard log class - US East (Ohio)",
+      "sku": "5T6Z6V26DSR7SZ49",
+      "since": "2026-11-01",
+      "list": "AmazonCloudWatch"
+    },
+    "AmazonCloudWatch USE2-S3-Egress-Bytes": {
+      "usd": 0.25,
+      "unit": "GB",
+      "says": "$0.25 per GB of log data delivered to S3 for the first 10TB - US East (Ohio)",
+      "sku": "VW63FJNAFNQC3CRB",
+      "since": "2026-11-01",
+      "list": "AmazonCloudWatch"
+    },
+    "AmazonCloudWatch USE2-TimedStorage-ByteHrs": {
+      "usd": 0.03,
+      "unit": "GB a month",
+      "says": "$0.03 per GB-mo of log storage - US East (Ohio)",
+      "sku": "X7X4WD4A95NDR9U5",
+      "since": "2026-11-01",
+      "list": "AmazonCloudWatch"
+    },
+    "AmazonEC2 USE2-BoxUsage:m7i.large RunInstances": {
+      "usd": 0.1008,
+      "unit": "hours",
+      "says": "$0.1008 per On Demand Linux m7i.large Instance Hour",
+      "sku": "WA4AUYC2JRQGFNQX",
+      "since": "2026-12-01",
+      "list": "AmazonEC2"
+    },
+    "AmazonEC2 USE2-BoxUsage:m8g.large RunInstances": {
+      "usd": 0.08976,
+      "unit": "hours",
+      "says": "$0.08976 per On Demand Linux m8g.large Instance Hour",
+      "sku": "NQUWUTG4EKJ4D8JB",
+      "since": "2026-12-01",
+      "list": "AmazonEC2"
+    },
+    "AmazonEC2 USE2-BoxUsage:t3.large RunInstances": {
+      "usd": 0.0832,
+      "unit": "hours",
+      "says": "$0.0832 per On Demand Linux t3.large Instance Hour",
+      "sku": "GY4EP95U8PKCRZ58",
+      "since": "2026-12-01",
+      "list": "AmazonEC2"
+    },
+    "AmazonEC2 USE2-BoxUsage:t3.medium RunInstances": {
+      "usd": 0.0416,
+      "unit": "hours",
+      "says": "$0.0416 per On Demand Linux t3.medium Instance Hour",
+      "sku": "YR3MEJZD3USM8NC3",
+      "since": "2026-12-01",
+      "list": "AmazonEC2"
+    },
+    "AmazonEC2 USE2-CPUCredits:t3 T3CPUCredits": {
+      "usd": 0.05,
+      "unit": "processor-hours",
+      "says": "$0.05 per vCPU-Hour of T3 CPU Credits",
+      "sku": "TVJERZGSSJPBSSVM",
+      "since": "2026-12-01",
+      "list": "AmazonEC2"
+    },
+    "AmazonEC2 USE2-EBS:VolumeUsage.gp3": {
+      "usd": 0.08,
+      "unit": "GB a month",
+      "says": "$0.08 per GB-month of General Purpose (gp3) provisioned storage - US East (Ohio)",
+      "sku": "M6UGCCQ3CDJQAA37",
+      "since": "2026-12-01",
+      "list": "AmazonEC2"
+    },
+    "AmazonEC2 USE2-NatGateway-Bytes NatGateway": {
+      "usd": 0.045,
+      "unit": "GB",
+      "says": "$0.045 per GB Data Processed by NAT Gateways",
+      "sku": "G4MQY9GDKJ9HD52T",
+      "since": "2026-12-01",
+      "list": "AmazonEC2"
+    },
+    "AmazonEC2 USE2-NatGateway-Hours NatGateway": {
+      "usd": 0.045,
+      "unit": "hours",
+      "says": "$0.045 per NAT Gateway Hour",
+      "sku": "SRB9S9CM9RDPW97X",
+      "since": "2026-12-01",
+      "list": "AmazonEC2"
+    },
+    "AmazonECR USE2-TimedStorage-ByteHrs": {
+      "usd": 0.1,
+      "unit": "GB a month",
+      "says": "$0.10 per GB-month of data storage",
+      "sku": "NA4VZMZUEQGMXP2Y",
+      "since": "2026-12-01",
+      "list": "AmazonECR"
+    },
+    "AmazonEKS USE2-AmazonEKS-Hours:perCluster CreateOperation": {
+      "usd": 0.1,
+      "unit": "hours",
+      "says": "Amazon EKS cluster usage in US East (Ohio)",
+      "sku": "SQ9N99HNC768KCKN",
+      "since": "2026-11-01",
+      "list": "AmazonEKS"
+    },
+    "AmazonMSK USE2-Kafka.Storage.GP2 RunVolume": {
+      "usd": 0.1,
+      "unit": "GB a month",
+      "says": "$0.10 per GB-Mo for storage in US East (Ohio)",
+      "sku": "85MD2N76SV79HAP8",
+      "since": "2026-11-01",
+      "list": "AmazonMSK"
+    },
+    "AmazonMSK USE2-Kafka.m7g.large RunBroker": {
+      "usd": 0.204,
+      "unit": "hours",
+      "says": "$0.204 per broker hour for Kafka.m7g.large in US East (Ohio)",
+      "sku": "BNJKTT3RDUCWQ4RQ",
+      "since": "2026-11-01",
+      "list": "AmazonMSK"
+    },
+    "AmazonMSK USE2-Kafka.t3.small RunBroker": {
+      "usd": 0.0456,
+      "unit": "hours",
+      "says": "$0.0456 per broker hour for Kafka.t3.small in US East (Ohio)",
+      "sku": "NXRXQS4RQR3WWD66",
+      "since": "2026-11-01",
+      "list": "AmazonMSK"
+    },
+    "AmazonRDS USE2-InstanceUsage:db.m9g.large CreateDBInstance:0014": {
+      "usd": 0.183,
+      "unit": "hours",
+      "says": "USD 0.183 per RDS db.m9g.large Single-AZ instance hour (or partial hour) running PostgreSQL",
+      "sku": "GVUZQQF4MT3CQG95",
+      "since": "2026-11-01",
+      "list": "AmazonRDS"
+    },
+    "AmazonRDS USE2-InstanceUsage:db.t4g.small CreateDBInstance:0014": {
+      "usd": 0.032,
+      "unit": "hours",
+      "says": "$ 0.032 per RDS db.t4g.small Single-AZ instance hour (or partial hour) running PostgreSQL",
+      "sku": "JBDFT6PN9ME2D9FK",
+      "since": "2026-11-01",
+      "list": "AmazonRDS"
+    },
+    "AmazonRDS USE2-Multi-AZUsage:db.m9g.large CreateDBInstance:0014": {
+      "usd": 0.366,
+      "unit": "hours",
+      "says": "USD 0.366 per RDS db.m9g.large Multi-AZ instance hour (or partial hour) running PostgreSQL",
+      "sku": "GVNK5JSSTP26W5EV",
+      "since": "2026-11-01",
+      "list": "AmazonRDS"
+    },
+    "AmazonRDS USE2-RDS:ChargedBackupUsage CreateDBInstance:0014": {
+      "usd": 0.095,
+      "unit": "GB a month",
+      "says": "$0.095 per additional GB-month of backup storage exceeding free allocation running PostgreSQL",
+      "sku": "HQRQUXJ6DAN3XS6X",
+      "since": "2026-11-01",
+      "list": "AmazonRDS"
+    },
+    "AmazonRDS USE2-RDS:GP3-Storage CreateDBInstance:0014": {
+      "usd": 0.115,
+      "unit": "GB a month",
+      "says": "$0.115 per GB-month of provisioned GP3 storage running PostgreSQL",
+      "sku": "JQQGK6D789TWJF8B",
+      "since": "2026-11-01",
+      "list": "AmazonRDS"
+    },
+    "AmazonRDS USE2-RDS:Multi-AZ-GP3-Storage CreateDBInstance:0014": {
+      "usd": 0.23,
+      "unit": "GB a month",
+      "says": "$0.23 per GB-month of provisioned GP3 storage for Multi-AZ deployments running PostgreSQL",
+      "sku": "CV3XZCH8KVNFGA7S",
+      "since": "2026-11-01",
+      "list": "AmazonRDS"
+    },
+    "AmazonS3 USE2-TimedStorage-ByteHrs": {
+      "usd": 0.023,
+      "unit": "GB a month",
+      "says": "$0.023 per GB - first 50 TB / month of storage used",
+      "sku": "YPGKVRB2EKTVDJDT",
+      "since": "2026-11-01",
+      "list": "AmazonS3"
+    },
+    "AmazonVPC USE2-PublicIPv4:InUseAddress": {
+      "usd": 0.005,
+      "unit": "hours",
+      "says": "$0.005 per In-use public IPv4 address per hour",
+      "sku": "8HFJK44D9234XNWA",
+      "since": "2026-12-01",
+      "list": "AmazonVPC"
+    },
+    "awskms us-east-2-KMS-Keys": {
+      "usd": 1,
+      "unit": "keys",
+      "says": "$1 per customer managed KMS key version in US East (Ohio)",
+      "sku": "FEMX7ZQ4DJ6QE2KP",
+      "since": "2026-11-01",
+      "list": "awskms"
+    },
+    "awskms us-east-2-KMS-Requests": {
+      "usd": 0.000003,
+      "unit": "requests",
+      "says": "$0.03 per 10000 KMS requests in US East (Ohio)",
+      "sku": "9XXHSZC4PS7S6AY2",
+      "since": "2026-11-01",
+      "list": "awskms"
+    }
+  }
+}

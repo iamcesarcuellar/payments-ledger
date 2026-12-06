@@ -5,6 +5,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { named } from './account.mjs'
+import { cost, differences, old } from './cost.mjs'
 import { rules, shape, variables } from './rules.mjs'
 import { Environment } from './terraform.mjs'
 
@@ -16,8 +17,8 @@ const module = (name) => `deploy/terraform/modules/aws-${name}/main.tf`
 const added = (file, text) => ({ file, from: /$(?![\s\S])/, to: () => `\n${text}\n` })
 
 // What is taken away, where, and what must fail: a run of a file of tests, a rule of the whole plan, the shape of the
-// variables, or the search for a cloud's credentials. A run fails because something it asserts is not so; where Terraform
-// or Helm refuse the change before that, what they must say.
+// variables, the search for a cloud's credentials, or the cost. A run fails because something it asserts is not so; where
+// Terraform or Helm refuse the change before that, what they must say.
 const bites = [
   ["the database's encryption", { file: module('database'), from: 'storage_encrypted = true', to: 'storage_encrypted = false' }, { test: 'database', run: 'the_database_is_encrypted' }],
   ["the database's TLS", { file: module('database'), from: '"rds.force_ssl"\n    value = "1"', to: '"rds.force_ssl"\n    value = "0"' }, { test: 'database', run: 'the_database_is_encrypted' }],
@@ -92,6 +93,10 @@ const bites = [
   ["the workflows with no secret of a cloud", added('.github/workflows/ci.yml', 'env:\n  CLOUD: ${{ secrets.CLOUD_KEY }}'), { account: 'names a secret' }],
   ["the commands with no profile of a cloud", { file: 'deploy/cloud/apply.sh', from: null, to: ['export AWS', 'PROFILE=demo\n'].join('_') }, { account: "names a cloud's credential variable" }],
   ["the code with no profile of a cloud", { file: `${aws}/main.tf`, from: '  region              = var.region\n', to: '  region              = var.region\n  profile             = "demo"\n' }, { account: 'names an identity of a provider' }],
+
+  ["the cost of what there is", { file: `${aws}/examples/small.tfvars`, from: 'count       = 2', to: 'count       = 3' }, { costs: 'the cost the document says' }],
+  ["the cost of every resource", added(`${aws}/main.tf`, 'resource "aws_ebs_volume" "more" {\n  availability_zone = "us-east-2a"\n  size              = 1\n  encrypted         = true\n  tags              = local.tags\n}'), { costs: 'the cost the document says' }],
+  ["the prices of these days", { file: 'deploy/cloud/prices.json', from: /"taken": "[0-9-]+"/, to: () => '"taken": "2026-01-01"' }, { costs: 'the age of the prices' }],
 ]
 
 // Changes a file of the copy, and gives how to put it back.
@@ -110,8 +115,13 @@ function change({ file, from, to }) {
 }
 
 // What the check that guards it says, or nothing when it does not fail.
-async function bitten(environment, file, { test, run: name, refused, rule, account }) {
+async function bitten(environment, file, { test, run: name, refused, rule, account, costs }) {
   if (account) return named(root, [file]).find((found) => found.endsWith(account))
+  if (costs === 'the age of the prices') return old(root, new Date())
+  if (costs) {
+    const tables = await cost(root, environment).then(({ tables }) => tables, (error) => error.message)
+    return typeof tables === 'string' ? tables : differences(root, tables)[0]
+  }
   if (rule === shape) return variables(root)[0]
   if (rule) return rules[rule](await environment.plan('production'))[0]
   const { runs } = await environment.test('production', [test])
@@ -123,7 +133,7 @@ async function bitten(environment, file, { test, run: name, refused, rule, accou
 
 const started = Date.now()
 rmSync('/work/bites', { recursive: true, force: true })
-for (const part of ['deploy', '.github', 'compose.yaml']) cpSync(`/repository/${part}`, `${root}/${part}`, { recursive: true })
+for (const part of ['deploy', '.github', 'compose.yaml', 'docs/operations']) cpSync(`/repository/${part}`, `${root}/${part}`, { recursive: true })
 const environment = new Environment(root, '/work/bites/data')
 await environment.init()
 
@@ -132,7 +142,7 @@ for (const [what, changed, guard] of bites) {
   const back = change(changed)
   try {
     const said = await bitten(environment, changed.file, guard)
-    const check = guard.account ? 'the search for credentials' : (guard.rule ?? `${guard.test}: ${guard.run ?? 'Terraform refuses it'}`)
+    const check = guard.account ? 'the search for credentials' : (guard.costs ?? guard.rule ?? `${guard.test}: ${guard.run ?? 'Terraform refuses it'}`)
     if (said === undefined) missed += 1
     console.log(`   ${said === undefined ? 'DID NOT BITE' : 'taken away'}: ${what}\n      ${check}\n      ${said ?? 'it did not fail'}`)
   } finally {

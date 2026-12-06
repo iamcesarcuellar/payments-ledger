@@ -28,7 +28,7 @@ export LOCALBIN
 	test-iso20022 openapi test-alert-rules test-dashboards test-alerts test-previous \
 	test-web test-web-unit test-scan lint chart format coverage audit sbom ci-images-load ci-images-save \
 	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions \
-	cloud-test cloud-bites
+	cloud-test cloud-bites cloud-cost cloud-prices
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
 # runs them in the stack under test's worker (WORKER_SERVICE=stack-worker, with COMPOSE_PROFILES=stack).
@@ -329,13 +329,20 @@ test-cluster: cluster-tools ## Rehearse the deployment on a local cluster from n
 test-versions: cluster-tools ## Rehearse the changes of version on a local cluster from nothing, under load: to a good version, to one broken from birth, to one that breaks once it serves (VERSIONS_CASE=a|b|c for one case on the cluster that is up, VERSIONS_BITE=no-before|no-after|always-true|migration to show a check bites, VERSIONS_HALFWAY=migration|controller|image for a change that cannot go on)
 	@sh deploy/test/versions.sh
 
-# The cloud environment (docs/operations/cloud.md, ADR 240 to 255): described and never applied. Its checks use no account
-# and no credential, and run with no network (deploy/cloud/cloud.sh); make lint runs the first.
+# The cloud environment (docs/operations/cloud.md, ADR 240 to 255): described and never applied. Its checks and its cost use
+# no account and no credential, and run with no network (deploy/cloud/cloud.sh); make lint runs the first, and checks the
+# cost.
 cloud-test: ## Test the cloud environment without an account: every module and the whole, with a simulated provider and each size's values, and the rules its plan keeps
 	@sh deploy/cloud/cloud.sh test
 
 cloud-bites: ## Take away what protects the cloud environment, one thing at a time on a copy of its code, and check that the test that guards it fails
 	@sh deploy/cloud/cloud.sh bites
+
+cloud-cost: ## Calculate what each size of the cloud environment would cost, from its plan and the saved public prices, and write it into docs/operations/cloud-cost.md
+	@sh deploy/cloud/cloud.sh cost
+
+cloud-prices: ## Take the public prices of AWS again (its lists, which ask for no account, are about 300 MB), for make cloud-cost
+	@sh deploy/cloud/cloud.sh prices
 
 # The CI's cache of the pinned images (ADR 150): IMAGES_CACHE is the folder the CI keeps between runs.
 IMAGES_CACHE ?=

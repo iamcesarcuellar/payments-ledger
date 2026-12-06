@@ -1,0 +1,100 @@
+{
+  "hours": {
+    "what": "The time it is on",
+    "unit": "hours",
+    "small": 730,
+    "production": 730,
+    "why": "The whole month: a year's hours, by twelve."
+  },
+  "internet": {
+    "what": "Sent to the internet",
+    "unit": "GB",
+    "small": 10,
+    "production": 100,
+    "why": "The small one, a few people looking at the panel. The production one, a payment a second, day and night (2.6 million), with some 40 kB of answers and webhooks for each."
+  },
+  "nat": {
+    "what": "Through the NAT gateways",
+    "unit": "GB",
+    "small": 10,
+    "production": 50,
+    "why": "The webhooks, and what the nodes ask AWS's own services; the images' layers do not go that way."
+  },
+  "zones": {
+    "what": "From one zone to another",
+    "unit": "GB",
+    "small": 50,
+    "production": 500,
+    "why": "What the services, the database, Kafka and the observability say to each other across zones. It is charged where it leaves and again where it arrives."
+  },
+  "balancer": {
+    "what": "The load balancer's capacity units, on average",
+    "unit": "",
+    "small": 0.1,
+    "production": 1,
+    "why": "A unit is 50 new TLS connections a second, 3,000 open ones or a gigabyte an hour, whichever is more."
+  },
+  "burst": {
+    "what": "The nodes' processors above the share a t3 has",
+    "unit": "processor-hours",
+    "small": 50,
+    "production": 0,
+    "why": "The Java services starting, and two versions at once. The production one's machines have their processors whole."
+  },
+  "copies": {
+    "what": "The database's copies, beyond its disk's size",
+    "unit": "GB",
+    "small": 0,
+    "production": 100,
+    "why": "As much as the disk's size is kept at no charge; 35 days of changes are taken to need as much again."
+  },
+  "clusterLogs": {
+    "what": "The control plane's logs",
+    "unit": "GB",
+    "small": 15,
+    "production": 30,
+    "why": "All five kinds, the audit among them, which is most of it."
+  },
+  "databaseLogs": {
+    "what": "The database's logs",
+    "unit": "GB",
+    "small": 1,
+    "production": 10,
+    "why": "The connections, the slow statements and the errors."
+  },
+  "kafkaLogs": {
+    "what": "Kafka's logs",
+    "unit": "GB",
+    "small": 1,
+    "production": 5,
+    "why": "What its brokers say of themselves; the events are not there."
+  },
+  "records": {
+    "what": "The record of the network's connections",
+    "unit": "GB",
+    "small": 5,
+    "production": 50,
+    "why": "A line for each connection, every ten minutes, whether it was accepted or not."
+  },
+  "images": {
+    "what": "The images kept",
+    "unit": "GB",
+    "small": 5,
+    "production": 10,
+    "why": "The tools' and a few versions of the product's."
+  },
+  "keyRequests": {
+    "what": "Requests to the keys",
+    "unit": "requests",
+    "small": 100000,
+    "production": 1000000,
+    "why": "Each time something encrypted is opened: a disk, a Secret, a file of logs."
+  },
+  "secretRequests": {
+    "what": "Requests to the secrets",
+    "unit": "requests",
+    "small": 10000,
+    "production": 10000,
+    "why": "Terraform at each change, and Kafka for its users."
+  }
+}
