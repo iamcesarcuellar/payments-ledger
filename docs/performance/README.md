@@ -195,11 +195,13 @@ first, so it stays as it is.
 
 <!-- given: 200 transfers -->
 
-An organization's own accounts take part in almost every operation: its bank account, the rail's clearing account, the
+An organization's system accounts take part in almost every operation: its bank account, the rail's clearing account, the
 income from fees. If each entry updated their balance, every entry of the organization would wait for the one before. So
 they carry no limit, no entry touches their balance, and a job folds into it what the entries leave beside
 ([ADR 22](../adr/0022-balances-and-hot-accounts.md)). A customer's wallet may not go below zero: each transfer of that
 wallet locks its balance until it commits, and they do wait for each other.
+
+![On the left, a wallet, which may not go below zero: its entries go one by one, each waiting its turn to change the balance. On the right, a system account, such as the income from fees, which has no such limit: its entries leave an amount each, none waits, and a job adds the amounts to the balance afterwards.](../drawings/hot-account.svg)
 
 The same 200 transfers a second for a minute, over three sets of accounts:
 
@@ -320,7 +322,7 @@ What follows grows over the years, or with the size of an organization. These ru
 at the size at which it would matter, and it stays as it is until a measure asks for more:
 
 - **What adds up a history every time it is read**: a page of an account's movements, the total of a group of accounts, a
-  statement, a trial balance, a merchant's certificate, and the reconciliation of the rail's clearing account.
+  statement, a trial balance, a merchant's withholding summary, and the reconciliation of the rail's clearing account.
 - **What looks at a whole ledger every time it runs**: the search for what is not sealed yet and for the lines the
   projection lacks, the verification of the seals, and the evaluation of the invariants, which reads an organization's
   history in one transaction and keeps a part of it in memory.

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 276" width="720" height="276" role="img" aria-labelledby="title desc">
+  <title id="title">An event that arrives twice has one effect</title>
+  <desc id="desc">The first time event 7 arrives, one transaction writes it in the consumer's inbox and adds its movement of 100,000. When event 7 arrives again, the inbox already has it, and nothing happens.</desc>
+  <style>
+    text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #191919 }
+    .title { font-size: 15px; font-weight: 600 }
+    .soft { font-size: 12px; fill: #666666 }
+    .surface { fill: #ffffff }
+    .box rect { fill: #f4f4f4; stroke: #c2c2c2 }
+    .box.effect rect { fill: #257de0; stroke: #257de0 }
+    .box.effect text { fill: #ffffff; font-weight: 600 }
+    .box.none rect { fill: none; stroke-dasharray: 4 4 }
+    .box.none text { fill: #666666 }
+    .around { fill: none; stroke: #c2c2c2; stroke-dasharray: 4 4 }
+    .line { fill: none; stroke: #8c8c8c; stroke-width: 1.5 }
+    .head { fill: #8c8c8c }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #efefef }
+      .soft { fill: #9c9c9c }
+      .surface { fill: #191919 }
+      .box rect { fill: #242424; stroke: #474747 }
+      .box.effect rect { fill: #338ced; stroke: #338ced }
+      .box.effect text { fill: #191919 }
+      .box.none rect { fill: none }
+      .box.none text { fill: #9c9c9c }
+      .around { stroke: #474747 }
+      .line { stroke: #7a7a7a }
+      .head { fill: #7a7a7a }
+    }
+  </style>
+  <rect class="surface" width="720" height="276" rx="6"/>
+  <text class="title" x="24" y="32">An event that arrives twice has one effect</text>
+  <text class="soft" x="24" y="52">What a consumer does with an event, and with the same event again</text>
+
+  <g class="box"><rect x="24" y="98" width="132" height="40" rx="6"/><text x="90" y="122" text-anchor="middle">event 7</text></g>
+  <path class="line" d="M156 118H190"/><path class="head" d="M188 113l10 5-10 5z"/>
+  <rect class="around" x="198" y="74" width="498" height="80" rx="6"/>
+  <text class="soft" x="212" y="91">one transaction</text>
+  <g class="box"><rect x="212" y="100" width="220" height="40" rx="6"/><text x="322" y="124" text-anchor="middle">inbox: event 7, written</text></g>
+  <path class="line" d="M432 120H454"/><path class="head" d="M452 115l10 5-10 5z"/>
+  <g class="box effect"><rect x="462" y="100" width="220" height="40" rx="6"/><text x="572" y="124" text-anchor="middle">the movement: + 100,000</text></g>
+
+  <g class="box"><rect x="24" y="196" width="132" height="40" rx="6"/><text x="90" y="220" text-anchor="middle">event 7, again</text></g>
+  <path class="line" d="M156 216H190"/><path class="head" d="M188 211l10 5-10 5z"/>
+  <rect class="around" x="198" y="172" width="498" height="80" rx="6"/>
+  <text class="soft" x="212" y="189">one transaction</text>
+  <g class="box"><rect x="212" y="198" width="220" height="40" rx="6"/><text x="322" y="222" text-anchor="middle">inbox: event 7, already there</text></g>
+  <path class="line" d="M432 218H454"/><path class="head" d="M452 213l10 5-10 5z"/>
+  <g class="box none"><rect x="462" y="198" width="220" height="40" rx="6"/><text x="572" y="222" text-anchor="middle">nothing</text></g>
+</svg>

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 386" width="720" height="386" role="img" aria-labelledby="title desc">
+  <title id="title">Two lists of the same operations, and the five ways they can differ</title>
+  <desc id="desc">On the left, what the ledger says; on the right, what the rail's settlement file says. A, 50,000 on both sides: they match. B, only in the file: missing in the ledger. C, only in the ledger: missing in the rail. D, 10,000 in the ledger and 10,500 in the file: amount mismatch. E, once in the ledger and twice in the file: duplicate. F, missing until a later file, when it was already adjusted: late.</desc>
+  <style>
+    text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #191919 }
+    .title { font-size: 15px; font-weight: 600 }
+    .name { font-weight: 600 }
+    .soft { font-size: 12px; fill: #666666 }
+    .accent { font-weight: 600; fill: #257de0 }
+    .surface { fill: #ffffff }
+    .box rect { fill: #f4f4f4; stroke: #c2c2c2 }
+    .none { fill: none; stroke: #c2c2c2; stroke-dasharray: 4 4 }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #efefef }
+      .soft { fill: #9c9c9c }
+      .accent { fill: #338ced }
+      .surface { fill: #191919 }
+      .box rect { fill: #242424; stroke: #474747 }
+      .none { stroke: #474747 }
+    }
+  </style>
+  <rect class="surface" width="720" height="386" rx="6"/>
+  <text class="title" x="24" y="32">Two lists of the same operations, and the five ways they can differ</text>
+  <text class="name" x="132" y="68" text-anchor="middle">What the ledger says</text>
+  <text class="name" x="588" y="68" text-anchor="middle">What the rail's file says</text>
+
+  <g class="box"><rect x="24" y="84" width="216" height="34" rx="6"/><text x="132" y="106" text-anchor="middle">A, 50,000</text></g>
+  <text class="soft" x="360" y="106" text-anchor="middle">they match</text>
+  <g class="box"><rect x="480" y="84" width="216" height="34" rx="6"/><text x="588" y="106" text-anchor="middle">A, 50,000</text></g>
+
+  <rect class="none" x="24" y="132" width="216" height="34" rx="6"/>
+  <text class="accent" x="360" y="154" text-anchor="middle">missing in the ledger</text>
+  <g class="box"><rect x="480" y="132" width="216" height="34" rx="6"/><text x="588" y="154" text-anchor="middle">B, 30,000</text></g>
+
+  <g class="box"><rect x="24" y="180" width="216" height="34" rx="6"/><text x="132" y="202" text-anchor="middle">C, 20,000</text></g>
+  <text class="accent" x="360" y="202" text-anchor="middle">missing in the rail</text>
+  <rect class="none" x="480" y="180" width="216" height="34" rx="6"/>
+
+  <g class="box"><rect x="24" y="228" width="216" height="34" rx="6"/><text x="132" y="250" text-anchor="middle">D, 10,000</text></g>
+  <text class="accent" x="360" y="250" text-anchor="middle">amount mismatch</text>
+  <g class="box"><rect x="480" y="228" width="216" height="34" rx="6"/><text x="588" y="250" text-anchor="middle">D, 10,500</text></g>
+
+  <g class="box"><rect x="24" y="276" width="216" height="34" rx="6"/><text x="132" y="298" text-anchor="middle">E, 40,000</text></g>
+  <text class="accent" x="360" y="298" text-anchor="middle">duplicate</text>
+  <g class="box"><rect x="480" y="276" width="104" height="34" rx="6"/><text x="532" y="298" text-anchor="middle">E, 40,000</text></g>
+  <g class="box"><rect x="592" y="276" width="104" height="34" rx="6"/><text x="644" y="298" text-anchor="middle">E, 40,000</text></g>
+
+  <g class="box"><rect x="24" y="324" width="216" height="34" rx="6"/><text x="132" y="346" text-anchor="middle">F, 15,000, adjusted by then</text></g>
+  <text class="accent" x="360" y="346" text-anchor="middle">late</text>
+  <g class="box"><rect x="480" y="324" width="216" height="34" rx="6"/><text x="588" y="346" text-anchor="middle">F, 15,000, in a later file</text></g>
+</svg>

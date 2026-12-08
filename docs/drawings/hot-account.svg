@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 290" width="720" height="290" role="img" aria-labelledby="title desc">
+  <title id="title">An account that is in every operation, without a queue</title>
+  <desc id="desc">On the left, a wallet, which may not go below zero: three entries go one by one, and each waits for the one before to change the balance. On the right, a system account, such as the income from fees, which has no such limit: three entries at once leave an amount each, none waits, and a job adds the amounts to the balance afterwards.</desc>
+  <style>
+    text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #191919 }
+    .title { font-size: 15px; font-weight: 600 }
+    .name { font-weight: 600 }
+    .soft { font-size: 12px; fill: #666666 }
+    .surface { fill: #ffffff }
+    .box rect { fill: #f4f4f4; stroke: #c2c2c2 }
+    .box.balance rect { fill: #257de0; stroke: #257de0 }
+    .box.balance text { fill: #ffffff; font-weight: 600 }
+    .line { fill: none; stroke: #8c8c8c; stroke-width: 1.5 }
+    .head { fill: #8c8c8c }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #efefef }
+      .soft { fill: #9c9c9c }
+      .surface { fill: #191919 }
+      .box rect { fill: #242424; stroke: #474747 }
+      .box.balance rect { fill: #338ced; stroke: #338ced }
+      .box.balance text { fill: #191919 }
+      .line { stroke: #7a7a7a }
+      .head { fill: #7a7a7a }
+    }
+  </style>
+  <rect class="surface" width="720" height="290" rx="6"/>
+  <text class="title" x="24" y="32">An account that is in every operation, without a queue</text>
+
+  <text class="name" x="24" y="72">A wallet may not go below zero</text>
+  <text class="soft" x="24" y="92">Its entries go one by one: each waits its turn</text>
+  <g class="box"><rect x="24" y="156" width="64" height="36" rx="6"/><text x="56" y="179" text-anchor="middle">entry 3</text></g>
+  <path class="line" d="M88 174H94"/><path class="head" d="M92 169l8 5-8 5z"/>
+  <g class="box"><rect x="100" y="156" width="64" height="36" rx="6"/><text x="132" y="179" text-anchor="middle">entry 2</text></g>
+  <path class="line" d="M164 174H170"/><path class="head" d="M168 169l8 5-8 5z"/>
+  <g class="box"><rect x="176" y="156" width="64" height="36" rx="6"/><text x="208" y="179" text-anchor="middle">entry 1</text></g>
+  <path class="line" d="M240 174H250"/><path class="head" d="M248 169l8 5-8 5z"/>
+  <g class="box balance"><rect x="256" y="148" width="80" height="52" rx="6"/><text x="296" y="179" text-anchor="middle">balance</text></g>
+
+  <text class="name" x="376" y="72">A system account has no such limit</text>
+  <text class="soft" x="376" y="92">Its entries leave their amounts: none waits</text>
+  <g class="box"><rect x="376" y="108" width="72" height="36" rx="6"/><text x="412" y="131" text-anchor="middle">entry 1</text></g>
+  <path class="line" d="M448 126H462"/><path class="head" d="M460 121l8 5-8 5z"/>
+  <g class="box"><rect x="468" y="108" width="72" height="36" rx="6"/><text x="504" y="131" text-anchor="middle">+ 2,700</text></g>
+  <g class="box"><rect x="376" y="156" width="72" height="36" rx="6"/><text x="412" y="179" text-anchor="middle">entry 2</text></g>
+  <path class="line" d="M448 174H462"/><path class="head" d="M460 169l8 5-8 5z"/>
+  <g class="box"><rect x="468" y="156" width="72" height="36" rx="6"/><text x="504" y="179" text-anchor="middle">+ 1,900</text></g>
+  <g class="box"><rect x="376" y="204" width="72" height="36" rx="6"/><text x="412" y="227" text-anchor="middle">entry 3</text></g>
+  <path class="line" d="M448 222H462"/><path class="head" d="M460 217l8 5-8 5z"/>
+  <g class="box"><rect x="468" y="204" width="72" height="36" rx="6"/><text x="504" y="227" text-anchor="middle">+ 800</text></g>
+  <path class="line" d="M540 126H574V222H540M540 174H608"/><path class="head" d="M606 169l8 5-8 5z"/>
+  <g class="box balance"><rect x="616" y="148" width="80" height="52" rx="6"/><text x="656" y="179" text-anchor="middle">balance</text></g>
+  <text class="soft" x="696" y="264" text-anchor="end">a job adds the amounts to it afterwards</text>
+</svg>

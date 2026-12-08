@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 384" width="720" height="384" role="img" aria-labelledby="title desc">
+  <title id="title">A payment of COP 200,000, in T accounts</title>
+  <desc id="desc">One entry. The rail's clearing account, 1100, is debited 200,000. The merchant's wallet is credited 200,000 and debited a fee of 2,700, its VAT of 513 and a withholding of 3,000: it keeps 193,787. Fee income, 4100, is credited 2,700; VAT payable, 2400, 513; withholdings payable, 2500, 3,000. Debits and credits are 206,213 each.</desc>
+  <style>
+    text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #191919 }
+    .title { font-size: 15px; font-weight: 600 }
+    .name { font-weight: 600 }
+    .soft { font-size: 12px; fill: #666666 }
+    .accent { font-weight: 600; fill: #257de0 }
+    .surface { fill: #ffffff }
+    .line { stroke: #8c8c8c; stroke-width: 1.5 }
+    .thin { stroke: #c2c2c2 }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #efefef }
+      .soft { fill: #9c9c9c }
+      .accent { fill: #338ced }
+      .surface { fill: #191919 }
+      .line { stroke: #7a7a7a }
+      .thin { stroke: #474747 }
+    }
+  </style>
+  <rect class="surface" width="720" height="384" rx="6"/>
+  <text class="title" x="24" y="32">A payment of COP 200,000, in T accounts</text>
+  <text class="soft" x="24" y="52">Example rates: a fee of 1.2 % plus 300, VAT of 19 % on the fee, a withholding of 1.5 %</text>
+
+  <text class="name" x="184" y="94" text-anchor="middle">1100 Instant-payment rail clearing</text>
+  <path class="line" d="M24 106H344M184 106V206" fill="none"/>
+  <text class="soft" x="104" y="126" text-anchor="middle">debit</text>
+  <text class="soft" x="264" y="126" text-anchor="middle">credit</text>
+  <text x="32" y="150">the payment</text>
+  <text x="172" y="150" text-anchor="end">200,000</text>
+
+  <text class="name" x="536" y="94" text-anchor="middle">The merchant's wallet</text>
+  <path class="line" d="M376 106H696M536 106V206" fill="none"/>
+  <text class="soft" x="456" y="126" text-anchor="middle">debit</text>
+  <text class="soft" x="616" y="126" text-anchor="middle">credit</text>
+  <text x="384" y="150">the fee</text>
+  <text x="524" y="150" text-anchor="end">2,700</text>
+  <text x="384" y="174">VAT on it</text>
+  <text x="524" y="174" text-anchor="end">513</text>
+  <text x="384" y="198">withholding</text>
+  <text x="524" y="198" text-anchor="end">3,000</text>
+  <text x="548" y="150">the payment</text>
+  <text x="688" y="150" text-anchor="end">200,000</text>
+  <path class="thin" d="M548 178H688" fill="none"/>
+  <text class="accent" x="548" y="198">it keeps</text>
+  <text class="accent" x="688" y="198" text-anchor="end">193,787</text>
+
+  <text class="name" x="128" y="250" text-anchor="middle">4100 Fee income</text>
+  <path class="line" d="M24 262H232M128 262V314" fill="none"/>
+  <text class="soft" x="76" y="282" text-anchor="middle">debit</text>
+  <text class="soft" x="180" y="282" text-anchor="middle">credit</text>
+  <text x="224" y="306" text-anchor="end">2,700</text>
+
+  <text class="name" x="360" y="250" text-anchor="middle">2400 VAT payable</text>
+  <path class="line" d="M256 262H464M360 262V314" fill="none"/>
+  <text class="soft" x="308" y="282" text-anchor="middle">debit</text>
+  <text class="soft" x="412" y="282" text-anchor="middle">credit</text>
+  <text x="456" y="306" text-anchor="end">513</text>
+
+  <text class="name" x="592" y="250" text-anchor="middle">2500 Withholdings payable</text>
+  <path class="line" d="M488 262H696M592 262V314" fill="none"/>
+  <text class="soft" x="540" y="282" text-anchor="middle">debit</text>
+  <text class="soft" x="644" y="282" text-anchor="middle">credit</text>
+  <text x="688" y="306" text-anchor="end">3,000</text>
+
+  <text x="24" y="358">One entry: debits of 206,213 and credits of 206,213. The database refuses one that does not balance.</text>
+</svg>

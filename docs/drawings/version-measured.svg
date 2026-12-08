@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 388" width="720" height="388" role="img" aria-labelledby="title desc">
+  <title id="title">A new version is measured before it receives the requests</title>
+  <desc id="desc">Three changes of version. In the first, the version before answers everybody while the new one, beside it, answers only test traffic and is measured; it holds, all the requests switch to it at once, it is measured again, and the version before is kept until it holds. In the second, the new version breaks while it only has test traffic: it is retired, and everybody's requests never left the version before. In the third, it breaks once it serves: the requests go back to the version before by themselves.</desc>
+  <style>
+    text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #191919 }
+    .title { font-size: 15px; font-weight: 600 }
+    .name { font-size: 13px; font-weight: 600 }
+    .soft { fill: #666666 }
+    .surface { fill: #ffffff }
+    .box rect { fill: #257de0 }
+    .box text { fill: #ffffff; font-weight: 600 }
+    .box.test rect, .box.kept rect { fill: none; stroke: #8c8c8c }
+    .box.kept rect { stroke-dasharray: 4 4 }
+    .box.test text, .box.kept text { fill: #666666; font-weight: 400 }
+    .line { fill: none; stroke: #8c8c8c; stroke-width: 1.5 }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #efefef }
+      .soft { fill: #9c9c9c }
+      .surface { fill: #191919 }
+      .box rect { fill: #338ced }
+      .box text { fill: #191919 }
+      .box.test rect, .box.kept rect { stroke: #7a7a7a }
+      .box.test text, .box.kept text { fill: #9c9c9c }
+      .line { stroke: #7a7a7a }
+    }
+  </style>
+  <rect class="surface" width="720" height="388" rx="6"/>
+  <text class="title" x="24" y="32">A new version is measured before it receives the requests</text>
+  <text class="soft" x="24" y="52">In time, from left to right: who answers what</text>
+
+  <text class="name" x="24" y="86">It holds</text>
+  <text class="soft" x="24" y="114">version before</text>
+  <g class="box"><rect x="136" y="98" width="284" height="24" rx="4"/><text x="278" y="114" text-anchor="middle">everybody's requests</text></g>
+  <g class="box kept"><rect x="424" y="98" width="272" height="24" rx="4"/><text x="560" y="114" text-anchor="middle">kept until the new one holds</text></g>
+  <text class="soft" x="24" y="144">new version</text>
+  <g class="box test"><rect x="236" y="128" width="180" height="24" rx="4"/><text x="326" y="144" text-anchor="middle">test traffic, measured</text></g>
+  <g class="box"><rect x="424" y="128" width="272" height="24" rx="4"/><text x="560" y="144" text-anchor="middle">everybody's requests, measured</text></g>
+
+  <text class="name" x="24" y="196">It breaks before it serves</text>
+  <text class="soft" x="24" y="224">version before</text>
+  <g class="box"><rect x="136" y="208" width="560" height="24" rx="4"/><text x="416" y="224" text-anchor="middle">everybody's requests</text></g>
+  <text class="soft" x="24" y="254">new version</text>
+  <g class="box test"><rect x="236" y="238" width="180" height="24" rx="4"/><text x="326" y="254" text-anchor="middle">test traffic, measured</text></g>
+  <path class="line" d="M426 244l12 12m0-12l-12 12"/>
+  <text class="soft" x="448" y="254">retired</text>
+
+  <text class="name" x="24" y="306">It breaks once it serves</text>
+  <text class="soft" x="24" y="334">version before</text>
+  <g class="box"><rect x="136" y="318" width="284" height="24" rx="4"/><text x="278" y="334" text-anchor="middle">everybody's requests</text></g>
+  <g class="box kept"><rect x="424" y="318" width="104" height="24" rx="4"/><text x="476" y="334" text-anchor="middle">kept</text></g>
+  <g class="box"><rect x="532" y="318" width="164" height="24" rx="4"/><text x="614" y="334" text-anchor="middle">everybody's requests</text></g>
+  <text class="soft" x="24" y="364">new version</text>
+  <g class="box test"><rect x="236" y="348" width="180" height="24" rx="4"/><text x="326" y="364" text-anchor="middle">test traffic, measured</text></g>
+  <g class="box"><rect x="424" y="348" width="104" height="24" rx="4"/><text x="476" y="364" text-anchor="middle">measured</text></g>
+  <path class="line" d="M538 354l12 12m0-12l-12 12"/>
+  <text class="soft" x="560" y="364">retired</text>
+</svg>

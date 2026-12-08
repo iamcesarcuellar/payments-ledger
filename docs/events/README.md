@@ -21,6 +21,8 @@ applied, written in the same transaction as the effect, so a copy finds its mark
 therefore has one effect in each consumer. "Exactly once" is not a delivery guarantee here: copies do arrive, and the
 inboxes absorb them.
 
+![An event that arrives twice has one effect. The first time, one transaction writes event 7 in the consumer's inbox and adds its movement of 100,000. When event 7 arrives again, the inbox already has it, and nothing happens.](../drawings/one-effect.svg)
+
 ## The envelope
 
 | Field | Type | Meaning |

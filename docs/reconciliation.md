@@ -25,8 +25,9 @@ next, never in both and never in neither.
 
 Each close writes, for every participant of the ledger, the file of that date, and leaves it in the participant's
 mailbox; a participant that settled nothing gets its file too, so its numbers have no gaps. The file is a camt.053.001.08
-(BankToCustomerStatement) of ISO 20022, built by this repository's code from the public definitions: it follows the
-structure of the standard and is validated against the official schema only when a person downloads it. It is the statement of the participant's position for the day, not a deferred net
+(BankToCustomerStatement) of ISO 20022, built by this repository's code from the public definitions: it takes the
+structure of the standard, and is validated against the official schema only when a person downloads that schema and runs
+`make test-iso20022` with it. It is the statement of the participant's position for the day, not a deferred net
 settlement. It carries:
 
 - a message identifier, a number per participant (from 1, without gaps) and the date;
@@ -138,6 +139,8 @@ organization's position at the rail: a credit of the file and a debit of 1100 ad
 
 A classification of this product (ADR 93):
 
+![Two lists side by side, what the ledger says and what the rail's file says. A, 50,000 in both: they match. B, only in the file: missing in the ledger. C, only in the ledger: missing in the rail. D, 10,000 in the ledger and 10,500 in the file: amount mismatch. E, once in the ledger and twice in the file: duplicate. F, in a later file, when the ledger had already adjusted it: late.](drawings/two-lists.svg)
+
 | Type | When | Amount |
 | --- | --- | --- |
 | `missing_in_ledger` | A line of a file that no line of 1100 answers | What the file says |
@@ -190,7 +193,8 @@ balance of 1100 in the ledger = closing balance of the last reconciled file + in
 
 In transit is what the ledger recorded in 1100 after that file's cut and is not matched yet; each open difference counts
 with its sign. What the equality leaves over is not one more difference: it is **unexplained**, shown with its amount on
-the panel, measured by the worker every 10 seconds in the gauge `ledger.reconciliation.unexplained`, and it must be zero;
+the panel, measured by the worker every 10 seconds in the gauge `ledger.reconciliation.unexplained`, and it must be zero.
+A line committed late, with an instant before the cut, shows there until the worker's next run, a few seconds later;
 anything else is a defect of the product. Each reconciled file keeps its photo: the balances at that moment, the lines
 matched and the differences opened by type.
 
