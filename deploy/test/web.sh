@@ -3,8 +3,9 @@
 # container, which needs no stack. Then its tests in a browser: Chromium in the pinned browser image, against the stack
 # under test with its demo data, created afresh and removed at the end: the critical paths, the interface's edge cases,
 # and the mechanical check of every route, dialog and state at four widths, with its automatic accessibility check.
-# Then a passive scan of the same stack with ZAP (ADR 183). Last, the stack's logs are searched for every secret,
-# cookie, document and account the run used (ADR 179).
+# Then a passive scan of the same stack with ZAP (ADR 183), and a small load, to see that the load's commands run
+# (deploy/load/load.sh, ADR 268). Last, the stack's logs are searched for every secret, cookie, document and account the run
+# used (ADR 179).
 # PLAYWRIGHT_ARGS passes arguments to Playwright (a file, --grep). It refuses to start while the development stack runs.
 # make test-scan runs the scan alone (LEDGER_WEB_SCAN_ONLY=true): the stack, its demo data, the scan and the logs.
 # The time of each step goes into web/test-results/summary.txt, which the CI keeps on every run, green included.
@@ -103,6 +104,17 @@ step "a passive scan of the stack under test"
 mkdir -p "$noted"
 sed -n 's/.*"password":"\([^"]*\)".*/\1/p' deploy/test/scan.yaml > "$noted/scan.txt"
 $stack run --rm --no-deps stack-scan
+
+if [ "$scan_only" != "true" ]; then
+  step "a small load, to see that the load's commands run"
+  small=0
+  LOAD_RUN=test-web sh deploy/load/load.sh trial || small=$?
+  # What it saw, but for k6's own summary, which holds the tokens of the load's organizations.
+  rm -f target/load/test-web/trial/k6.json
+  mkdir -p web/test-results/load
+  cp target/load/test-web/trial/* target/load/trial.txt web/test-results/load/ || true
+  [ "$small" -eq 0 ] || exit "$small"
+fi
 
 step "the images, and the stack's logs"
 sh deploy/test/same-images.sh check web/test-results/images.txt

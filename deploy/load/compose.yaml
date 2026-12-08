@@ -21,8 +21,8 @@ services:
     environment:
       OTELCOL_EXTRA_ARGS: ""
 
-  # Where each JVM leaves what the run asked it for (LEDGER_STACK_JAVA_OPTIONS): the log of its garbage collector and, when
-  # the run profiles it, its flight recording.
+  # Where each JVM leaves what the run asked it for (load.sh): the log of its garbage collector and, when the run profiles
+  # it, its flight recording.
   stack-api:
     volumes: [./target/load/jvm/stack-api:/diagnostics]
   stack-api-2:

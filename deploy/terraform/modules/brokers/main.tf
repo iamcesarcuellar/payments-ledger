@@ -53,10 +53,11 @@ resource "helm_release" "kafka" {
     version = regex("[0-9.]+$", var.image)
     clients = var.clients
     brokers = {
+      # 1 GiB at most: with 768 MiB, the kernel killed a broker whose JVM had taken 374 MiB beside its heap.
       heap = "384m"
       resources = {
         requests = { cpu = "100m", memory = "768Mi" }
-        limits   = { cpu = "1", memory = "768Mi" }
+        limits   = { cpu = "1", memory = "1Gi" }
       }
     }
     controllers = {

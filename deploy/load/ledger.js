@@ -10,6 +10,7 @@
 //   LOAD_TIMEOUT  how long a client waits for an answer (k6's own minute, by default), and LOAD_PATIENCE, how many seconds
 //                 of unanswered requests k6 may keep waiting at once before it offers no more;
 //   LOAD_LEDGER   the summary of a run that prepared the organizations, to use them again instead of making new ones;
+//   LOAD_WEBHOOKS on, for each organization to have its events told to a test receiver of the simulator's;
 //   MONEY_*       the product's objectives, read from the rules Prometheus evaluates (deploy/observability/rules).
 
 import http from 'k6/http'
@@ -184,7 +185,20 @@ function organization(number) {
     ).json()
     return { wallet: wallet.id, destination: destination.id }
   })
+  if (__ENV.LOAD_WEBHOOKS === 'on') webhook(ledger)
   return ledger
+}
+
+/** A destination for the organization's webhooks of every type: a test receiver of the simulator's, with its secret. */
+function webhook(ledger) {
+  const name = `load-${ledger.id.slice(-12)}`
+  const eventTypes = expect(get(ledger, '/api/v1/webhooks/event-types'), 200)
+    .json()
+    .items.map(({ type }) => type)
+  const body = { url: `http://simulator:8080/webhooks/${name}`, description: 'A test receiver', eventTypes }
+  const { secret } = expect(post(ledger, '/api/v1/webhooks', body, `${RUN}:webhook:${name}`), 201).json()
+  const receiver = `${SIMULATOR}/api/v1/webhook-receivers/${name}`
+  expect(http.put(receiver, JSON.stringify({ secret }), { headers: { 'Content-Type': 'application/json' } }), 200)
 }
 
 function wallets(ledger, kind, count) {

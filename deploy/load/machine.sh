@@ -75,7 +75,7 @@ share=$(awk -v used="$((after - before))" -v nanoseconds="$(($(date +%s%N) - at)
 cat << EOF
 {
   "taken": $(text "$(date -u +%Y-%m-%dT%H:%M:%SZ)"),
-  "commit": $(text "$(git rev-parse HEAD)$(git diff --quiet HEAD -- || echo ' with changes not committed')"),
+  "commit": $(text "$(git rev-parse HEAD)$(git diff --quiet HEAD -- . ':(exclude)docs' ':(exclude)*.md' || echo ' with changes not committed')"),
   "processor": {
     "model": $(text "$(field 'model name')"),
     "cores": $(text "$(field 'cpu cores')"),

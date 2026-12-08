@@ -183,11 +183,6 @@ x-stack-settings: &stack-settings
   - path: ${LEDGER_STACK_SETTINGS:-/dev/null}
     required: false
 
-# What they add to the JVM's options: a JVM that dies of a fault of its own writes its report into its container's log,
-# which a run keeps, and not into its temporary space, which goes with the container.
-x-stack-java: &stack-java
-  JDK_JAVA_OPTIONS: ${LEDGER_STACK_JAVA_OPTIONS:--XX:+ErrorFileToStderr}
-
 # The stack under test serves every client of its tests from one address, its runner's: the limits per address are
 # raised there, and their own tests show them in the tests' application (ADR 155, 156, 161).
 x-stack-limits: &stack-limits
@@ -692,7 +687,7 @@ services:
       stack-simulator-migrate:
         condition: service_completed_successfully
     environment:
-      <<: [*java-environment, *stack-java, *simulator-database, *rail-secrets]
+      <<: [*java-environment, *simulator-database, *rail-secrets]
       # A transfer gets 8 seconds instead of 20, so that a test of the deadline waits less; never more than 20 (ADR 35).
       RAIL_TRANSFERTIMEOUT: PT8S
     env_file: *stack-settings
@@ -718,7 +713,7 @@ services:
       stack-migrate:
         condition: service_completed_successfully
     environment: &stack-api-environment
-      <<: [*java-environment, *stack-java, *api-database, *ledger-secrets, *stack-limits]
+      <<: [*java-environment, *api-database, *ledger-secrets, *stack-limits]
       LEDGER_IDENTITY_SESSION_COOKIE_SECURE: "false"
       LEDGER_TRUSTED_PROXIES: *trusted-proxies
       LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
@@ -779,7 +774,7 @@ services:
       stack-api:
         condition: service_healthy
     environment: &stack-worker-environment
-      <<: [*java-environment, *stack-java, *worker-database, *ledger-secrets, *worker-operations]
+      <<: [*java-environment, *worker-database, *ledger-secrets, *worker-operations]
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
       LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
@@ -1148,6 +1143,21 @@ services:
     working_dir: /repository
     volumes:
       - .:/repository:ro
+
+  # The figures of the documents against the data of the measures (deploy/load/document.mjs, ADR 258). make figures, which
+  # writes them, mounts the documents to be written.
+  check-figures:
+    image: *node-image
+    profiles: ["checks"]
+    restart: "no"
+    mem_limit: 512m
+    memswap_limit: 512m
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    network_mode: none
+    working_dir: /repository
+    volumes:
+      - .:/repository:ro
+    command: ["node", "deploy/load/document.mjs", "--check"]
 
   check-spectral:
     image: *spectral-image

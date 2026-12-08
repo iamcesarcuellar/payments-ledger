@@ -12,6 +12,8 @@
 #                        replica and no change of version is under way: a rebuild of the projection runs in one replica,
 #                        while another (a second replica, or the other version's worker during a change) would go on
 #                        applying events to it.
+#   operate.sh pods <consumer|->
+#                        names the ready pods of that worker.
 #   operate.sh demo      loads the synthetic demo data, as make demo does: the people by SQL in the database's pod, the
 #                        rest through the API, by the demo's script in a one-off container on the cluster's network,
 #                        over the entrance's HTTPS. Safe to repeat.
@@ -130,9 +132,10 @@ case "${1:-}" in
   worker) shift; worker "$@" ;;
   workers) shift; workers "$@" ;;
   single) shift; single "$@" ;;
+  pods) worker_pods "${2:--}" ;;
   demo) demo ;;
   logs) kubectl --namespace "$namespace" logs --all-containers --prefix --follow --tail 200 --max-log-requests 30 \
           --selector 'app.kubernetes.io/name' ;;
   ps) kubectl --namespace "$namespace" get pods --output wide ;;
-  *) echo "usage: operate.sh worker|workers|single <consumer> <command>... | demo | logs | ps" >&2; exit 2 ;;
+  *) echo "usage: operate.sh worker|workers|single <consumer> <command>... | pods <consumer> | demo | logs | ps" >&2; exit 2 ;;
 esac

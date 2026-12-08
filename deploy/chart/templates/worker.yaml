@@ -128,8 +128,7 @@ spec:
     {{- $selector | nindent 4 }}
 {{- end }}
 ---
-# At most one instance of the group away at a time, when the cluster drains a node (configuration no cluster has tried
-# yet).
+# At most one instance of the group away at a time, when the cluster drains a node (as the experiment drain does, ADR 266).
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:

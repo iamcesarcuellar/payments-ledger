@@ -27,9 +27,9 @@ export LOCALBIN
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi test-alert-rules test-dashboards test-alerts test-previous \
 	test-web test-web-unit test-scan lint chart format coverage audit sbom ci-images-load ci-images-save \
-	load load-up load-run load-down machine benchmarks \
+	load load-up load-run load-down load-profile machine figures benchmarks \
 	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions \
-	chaos chaos-up chaos-run chaos-bite chaos-down \
+	chaos chaos-up chaos-run chaos-bite chaos-down chaos-restore \
 	cloud-test cloud-bites cloud-cost cloud-prices
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
@@ -303,7 +303,7 @@ sbom: ## Write the inventory of components (CycloneDX) of each image and of the 
 
 # The load (docs/performance/README.md, ADR 256 to 258): k6 against the stack under test, with a durable database, and
 # what it measured in target/load. The development stack must be down (docker compose stop): one stack at a time.
-load: ## Run every scenario of the load from nothing to nothing (about 35 minutes): sustained, spike, hot and spread accounts, and steps until an objective breaks
+load: ## Run every scenario of the load from nothing to nothing (about 25 minutes): sustained, spike, hot and spread accounts, and steps until an objective breaks
 	@sh deploy/load/load.sh all
 
 load-up: ## Bring up the stack the load runs against, from this machine's sources, and leave it up (LOAD_TELEMETRY=off without telemetry, LOAD_PROFILE=on with flight recordings)
@@ -315,8 +315,16 @@ load-run: ## Run one scenario of the load on the stack that is up, or bring it u
 load-down: ## Remove the stack of the load, with its data (what it measured stays in target/load)
 	@sh deploy/load/load.sh down
 
+load-profile: ## Say where the API's processor time goes at a step of the load, and the time of the consumer that writes the movements, from flight recordings, from nothing to nothing (PROFILE_RATE=<requests a second>, 600 by default)
+	@PROFILE_RATE="$(PROFILE_RATE)" sh deploy/load/profile.sh
+
 machine: ## The sheet of this machine, as each run of the load or of the chaos keeps it
 	@sh deploy/load/machine.sh
+
+# The documents of the measures (ADR 258): what their figures and charts say comes from docs/performance/data alone, and make
+# lint checks that it does.
+figures: ## Write the documents' figures and charts from the data kept of the measures (KEEP="<set> <folder of target>..." keeps a run's first, as the set load, before, profile, benchmarks, chaos or restore)
+	@LEDGER_TEST_USER=$$(id -u):$$(id -g) KEEP="$(KEEP)" sh deploy/load/figures.sh
 
 # The core in the JVM (docs/performance/README.md, ADR 259): JMH, in the tests' container, into target/benchmarks.
 benchmarks: ## Measure with JMH what the money path does inside the process, each figure with its error (about 6 minutes; BENCHMARKS=<regex> for some of them)
@@ -343,7 +351,7 @@ cluster-versions: ## Say which version the local cluster serves, which one waits
 
 # The chaos experiments (docs/operations/chaos.md, ADR 266): pieces of the cluster taken away under load, and the product
 # checked after each. What each saw is in target/chaos.
-chaos: ## Run every chaos experiment from nothing to nothing, with three nodes and a Kafka of three brokers (about 40 minutes), and both bites
+chaos: ## Run every chaos experiment from nothing to nothing, with three nodes and a Kafka of three brokers (about 35 minutes), and both bites
 	@sh deploy/chaos/chaos.sh all
 
 chaos-up: ## Bring up the cluster the chaos experiments need: three nodes, a Kafka of three brokers, the form of the changes of version
@@ -357,6 +365,9 @@ chaos-bite: ## Lower one of the things that keep an event confirmed, and show th
 
 chaos-down: ## Destroy the cluster of the chaos experiments
 	@sh deploy/chaos/chaos.sh down
+
+chaos-restore: ## Take the load's database back to a copy of it, with Kafka where it was, and see what notices and what puts it right (its data is then only good for make load-down)
+	@sh deploy/load/load.sh restore
 
 # The deployment rehearsal (docs/testing.md, ADR 203), as the CI runs it: from nothing to nothing, the destruction and
 # the check that nothing is left run last also when a check failed. The development stack must be down.

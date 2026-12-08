@@ -2,7 +2,8 @@
 # What each container uses, second by second, as the kernel counts it in the container's control group: the processor
 # time and how long it was kept waiting for one, the memory, the processes and the disk. It asks nothing of Docker while
 # it watches, so it barely weighs on what it measures, and goes on until it is stopped. A container that stops and starts
-# again is read again from then on, its counters from zero.
+# again is read again from then on, its counters from zero. With each sample goes how long the machine had been up, in
+# seconds, which tells when its clock jumped (clock.mjs).
 # Usage: sh deploy/load/watch.sh <file of lines "container control-group"> <file it writes, in CSV>
 set -eu
 LC_ALL=C
@@ -32,11 +33,12 @@ exec awk -v list="$1" '
     }
     close(list)
     # "own" is the memory of its own, shared memory included; "cache", the files it read that the kernel keeps.
-    print "at,container,cpu_usec,throttled_usec,cpu_waiting_usec,memory,own,cache,processes,read_bytes,written_bytes"
+    print "at,container,cpu_usec,throttled_usec,cpu_waiting_usec,memory,own,cache,processes,read_bytes,written_bytes,uptime"
     clock = "date +%s%3N"
     while (1) {
       clock | getline at
       close(clock)
+      uptime = only("/proc/uptime")
       for (i = 1; i <= count; i++) {
         read(folder[i] "/cpu.stat", cpu)
         if (!("usage_usec" in cpu)) continue
@@ -56,9 +58,9 @@ exec awk -v list="$1" '
           }
         }
         close(folder[i] "/io.stat")
-        printf "%s,%s,%s,%s,%d,%d,%s,%s,%d,%d,%d\n", at, name[i], cpu["usage_usec"], cpu["throttled_usec"] + 0, waiting,
+        printf "%s,%s,%s,%s,%d,%d,%s,%s,%d,%d,%d,%.2f\n", at, name[i], cpu["usage_usec"], cpu["throttled_usec"] + 0, waiting,
           only(folder[i] "/memory.current"), memory["anon"] + memory["shmem"], memory["file"] - memory["shmem"],
-          only(folder[i] "/pids.current"), input, output
+          only(folder[i] "/pids.current"), input, output, uptime
       }
       fflush()
       if (system("sleep 1") != 0) exit

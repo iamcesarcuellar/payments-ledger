@@ -275,9 +275,10 @@
                                         One check is off, and why (ADR 148): ArrayRecordComponent. The records that hold an
                                         array carry bytes from one call to the next (a file, a message, a body, a hash); none
                                         of them is a value whose equality the code relies on, and copying the bytes into a
-                                        type of its own would only cost.
+                                        type of its own would only cost. Code that a tool writes is not judged; JMH's, which
+                                        does not mark its own as such, is named by its folder (ADR 259).
                                     -->
-                                    <arg>-Xplugin:ErrorProne -XepDisableWarningsInGeneratedCode -Xep:ArrayRecordComponent:OFF</arg>
+                                    <arg>-Xplugin:ErrorProne -XepDisableWarningsInGeneratedCode -XepExcludedPaths:.*/jmh_generated/.* -Xep:ArrayRecordComponent:OFF</arg>
                                 </compilerArgs>
                                 <annotationProcessorPaths>
                                     <path>

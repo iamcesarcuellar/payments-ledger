@@ -51,6 +51,8 @@ class EventConsumer implements Runnable {
     private static final Logger log = LoggerFactory.getLogger(EventConsumer.class);
     private static final Set<String> FORWARD_HEADERS =
             Set.of("retry-step", "retry-due-at", "failure-reason", "failed-at", "failed-by");
+    /** How long a consumer that was told to stop waits for Kafka to take its last commit. */
+    private static final Duration LAST_COMMIT = Duration.ofSeconds(5);
 
     private final ConsumerDefinition definition;
     private final ConsumerSettings settings;
@@ -192,14 +194,14 @@ class EventConsumer implements Runnable {
 
     /**
      * Commits that the partition was read up to that offset. A stop that wakes the consumer up meanwhile lets it commit
-     * first: what was applied is not read again by the next instance (ADR 267).
+     * first, within a moment: what was applied is not read again by the next instance (ADR 267).
      */
     private static void commit(KafkaConsumer<byte[], byte[]> consumer, TopicPartition partition, long next) {
         Map<TopicPartition, OffsetAndMetadata> done = Map.of(partition, new OffsetAndMetadata(next));
         try {
             consumer.commitSync(done);
         } catch (WakeupException stopping) {
-            consumer.commitSync(done);
+            consumer.commitSync(done, LAST_COMMIT);
             throw stopping;
         }
     }

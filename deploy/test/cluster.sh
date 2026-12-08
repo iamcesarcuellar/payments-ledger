@@ -34,6 +34,9 @@
 #   kills       one pod of each workload killed at once: each comes back by itself, the guide runs again through them,
 #               and every invariant holds, the movements projection matching the ledger: the worker's replicas applied
 #               no event twice;
+#   chaos       one of the chaos experiments, small, to see that their commands run (deploy/chaos/chaos.sh, ADR 268): an
+#               instance of the API killed with its relay under a little load through the entrance, after which the money
+#               is whole, and every event Kafka confirmed is in it and had one effect;
 #   logs        every workload's logs, saved into the reports' folder, carry none of the values the run used (ADR 179);
 #   down        everything destroyed, and nothing of the cluster left: no container, network, volume or context, Docker's
 #               networks and volumes as they were, and nothing written into this machine's home. It runs last, also
@@ -820,6 +823,16 @@ kills() {
   echo "$(echo "$victims" | wc -l | tr -d ' ') pods killed at once, one of each workload: each came back by itself, all ready again in $back s; the guide's examples ran again through them; every invariant holds, the movements projection matching the ledger line by line: the worker's replicas applied no event twice"
 }
 
+chaos() {
+  result=0
+  CHAOS_RUN=rehearsal CHAOS_RATE=10 CHAOS_SECONDS=40 sh deploy/chaos/chaos.sh run relay || result=$?
+  # What it saw, but for k6's own summary, which holds the tokens of the load's organizations.
+  rm -f "$CLUSTER_DIR"/chaos-ledger-*.json target/chaos/rehearsal/relay/k6.json
+  mkdir -p "$reports/chaos"
+  cp target/chaos/rehearsal/relay/* "$reports/chaos/" || true
+  return "$result"
+}
+
 logs() {
   collect_logs
   LOGS_FROM=cluster sh deploy/test/logs.sh "$reports/logs" "$noted"
@@ -912,7 +925,7 @@ check up up
 [ -z "$failed" ] || exit 1
 say "  $(ns logs kafka-0 --timestamps 2>/dev/null | sh deploy/test/runner.sh kafka \
   "$(ns get pod kafka-0 --output 'jsonpath={.status.containerStatuses[0].state.running.startedAt}')")"
-for name in order workloads roles replicas demo invariants guide https telemetry secrets policies guard budgets kills; do
+for name in order workloads roles replicas demo invariants guide https telemetry secrets policies guard budgets kills chaos; do
   check "$name" "$name"
 done
 check logs logs

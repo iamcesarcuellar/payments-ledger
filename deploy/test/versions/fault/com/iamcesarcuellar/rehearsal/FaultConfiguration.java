@@ -27,6 +27,8 @@ import org.springframework.core.env.Environment;
  *   <li>{@code entrance}: every write that arrives through the entrance, over HTTPS, is answered 503 at once, so that the
  *       version passes the analysis before the switch, whose test traffic arrives over the cluster's own HTTP, and
  *       breaks the availability of the operations that move money as soon as the entrance's traffic reaches it;
+ *   <li>{@code acks}: the relay's producer waits for one broker's confirmation only, which the agent changes in its code
+ *       ({@link FaultAgent}), for the chaos's bite of that name;
  *   <li>{@code none}: no fault, for a good version that only brings a migration of its own.
  * </ul>
  *
@@ -67,8 +69,9 @@ public class FaultConfiguration {
                 }
                 chain.doFilter(request, response);
             };
-            case "none" -> FaultConfiguration::through;
-            default -> throw new IllegalStateException("LEDGER_REHEARSAL_FAULT is slow, entrance or none, not " + fault);
+            case "acks", "none" -> FaultConfiguration::through;
+            default -> throw new IllegalStateException(
+                    "LEDGER_REHEARSAL_FAULT is slow, entrance, acks or none, not " + fault);
         };
     }
 

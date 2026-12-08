@@ -7,7 +7,7 @@
 \pset tuples_only on
 \pset fieldsep ','
 SET application_name = 'load-watch';
-SELECT round(extract(epoch FROM clock_timestamp()) * 1000), kind, name, value
+SELECT round(extract(epoch FROM statement_timestamp()) * 1000), kind, name, value
 FROM (
     SELECT 'session' AS kind, usename || ' ' || state AS name, count(*)::numeric AS value
     FROM pg_stat_activity

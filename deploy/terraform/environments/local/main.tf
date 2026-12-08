@@ -299,7 +299,9 @@ module "product" {
   # network policies name as the only peer it leaves towards. In the blue-green form, the services are Rollouts whose
   # API is analysed before and after it takes the traffic, against the observability's Prometheus (ADR 225, 228). With
   # three brokers, Kafka's address is theirs, with the user of each service and the authority they trust for it (ADR 265),
-  # and its topics keep three copies, two of them at least with each event acknowledged (ADR 262).
+  # and its topics keep three copies, two of them at least with each event acknowledged (ADR 262). On their three nodes the
+  # pods reserve what they take, and not all they may: two nodes hold both versions of a change while the third is emptied
+  # (ADR 264).
   values = concat(
     [
       var.blue_green ? yamlencode(local.values_blue_green) : file(local.values_file),
@@ -319,8 +321,15 @@ module "product" {
           apiKafkaPassword    = { name = brokers.users.api, key = "password" }
           workerKafkaPassword = { name = brokers.users.worker, key = "password" }
         }
-        api           = { environment = { LEDGER_KAFKA_AUTHORITY = brokers.authority } }
-        worker        = { environment = { LEDGER_KAFKA_AUTHORITY = brokers.authority } }
+        api = {
+          environment = { LEDGER_KAFKA_AUTHORITY = brokers.authority }
+          resources   = { requests = { memory = "512Mi" } }
+        }
+        worker = {
+          environment = { LEDGER_KAFKA_AUTHORITY = brokers.authority }
+          resources   = { requests = { memory = "512Mi" } }
+        }
+        simulator     = { resources = { requests = { memory = "384Mi" } } }
         networkPolicy = { kafka = { to = [{ podSelector = { matchLabels = brokers.selector } }], ports = [9093] } }
       })
     ],

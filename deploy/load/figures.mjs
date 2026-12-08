@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { createGunzip } from 'node:zlib'
+import { clockOf } from './clock.mjs'
 
 const folder = process.argv[2]
 if (folder === undefined) {
@@ -16,6 +17,9 @@ const PROMETHEUS = process.env.PROMETHEUS ?? 'http://observability:9090'
 const run = JSON.parse(readFileSync(`${folder}/run.json`, 'utf8'))
 const machine = JSON.parse(readFileSync(`${folder}/machine.json`, 'utf8'))
 const k6 = JSON.parse(readFileSync(`${folder}/k6.json`, 'utf8'))
+// Every instant below is the clock's without its jumps, but for what Prometheus is asked: its own are the clock's.
+const clock = clockOf(`${folder}/containers.csv`)
+const caughtUp = clock.steady(run.caughtUp)
 
 const round = (value, digits = 2) => (Number.isFinite(value) ? Number(value.toFixed(digits)) : null)
 
@@ -49,6 +53,7 @@ function latency(values, seconds) {
 
 // 1. What the clients saw: each request, as k6 noted it.
 let header
+let firstSent = Infinity
 const requests = []
 const outcomes = {}
 const dropped = {}
@@ -61,9 +66,12 @@ for await (const row of rows('raw.csv.gz')) {
   if (metric === 'http_req_duration') {
     const kind = /(?:^|&)kind=([a-z]+)/.exec(row[header.extra_tags] ?? '')?.[1]
     if (kind === undefined) continue // the run's preparation
-    const at = Number(row[header.timestamp])
-    const took = Number(row[header.metric_value])
-    requests.push({ at, took, kind, name: row[header.name], scenario: row[header.scenario], status: Number(row[header.status] || 0) })
+    const ended = Number(row[header.timestamp])
+    const sent = ended - Number(row[header.metric_value])
+    firstSent = Math.min(firstSent, sent)
+    // k6 times a request by the clock, and what it jumped meanwhile is not the answer's.
+    const took = Number(row[header.metric_value]) - clock.jumped(sent, ended)
+    requests.push({ at: clock.steady(ended), took, kind, name: row[header.name], scenario: row[header.scenario], status: Number(row[header.status] || 0) })
   } else if (metric === 'dropped_iterations') {
     dropped[row[header.scenario]] = (dropped[row[header.scenario]] ?? 0) + Number(row[header.metric_value])
   } else if (metric.startsWith('operations_')) {
@@ -117,7 +125,7 @@ for await (const row of rows('containers.csv')) {
     index === 1 ? field : Number(field),
   )
   const seen = (containers[name] ??= { samples: [], memory: 0, anonymous: 0, processes: 0 })
-  seen.samples.push({ at, cpu, throttled, waiting, read, written })
+  seen.samples.push({ at: clock.steady(at), cpu, throttled, waiting, read, written })
   // The load's own time, and what follows until its events are applied.
   seen.memory = Math.max(seen.memory, memory)
   seen.anonymous = Math.max(seen.anonymous, anonymous)
@@ -146,8 +154,8 @@ const usage = Object.entries(containers).map(([name, seen]) => {
 const sampled = new Map()
 const counters = {}
 for await (const [at, kind, name, value] of rows('database.csv')) {
-  const instant = Number(at)
-  if (!(instant >= from && instant <= run.caughtUp)) continue
+  const instant = clock.steady(Number(at))
+  if (!(instant >= from && instant <= caughtUp)) continue
   if (!sampled.has(instant)) sampled.set(instant, { session: {}, wait: {}, backlog: {} })
   if (kind === 'counter') {
     if (instant <= to) (counters[name] ??= []).push([instant, Number(value)])
@@ -182,10 +190,6 @@ const backlog = {}
 for (const [, sample] of sampled) {
   for (const [name, value] of Object.entries(sample.backlog)) backlog[name] = Math.max(backlog[name] ?? 0, value)
 }
-// The sessions that wait, at an instant, for the WAL to reach the disk: the one that takes it there, and those whose turn
-// comes after.
-const waitingForTheWal = ({ wait }) =>
-  Object.entries(wait).reduce((all, [name, value]) => (/:(WALWrite|WalSync)$/.test(name) ? all + value : all), 0)
 const database = {
   connections: Object.fromEntries(
     Object.entries(byRole).map(([role, { all, busy }]) => [
@@ -199,7 +203,6 @@ const database = {
   walMiBPerSecond: round(grew('walBytes') / 1048576 / counted, 2),
   walSyncsPerSecond: round(grew('walSyncs') / counted, 0),
   walSyncMs: round(grew('walSyncMs') / grew('walSyncs'), 2),
-  waitingForTheWalMax: Math.max(0, ...during.map(waitingForTheWal)),
   pagesFromMemory: round(grew('blocksHit') / (grew('blocksHit') + grew('blocksRead')), 4),
   // What the active sessions were seen at, as a share of all the times one was seen.
   activity: Object.entries(waits)
@@ -219,8 +222,8 @@ for (const service of existsSync(logs) ? readdirSync(logs) : []) {
   for (const line of readFileSync(log, 'utf8').split('\n')) {
     const found = /^\[([^\]]+)\].*Pause (Young|Full).* ([0-9.]+)ms$/.exec(line)
     if (found === null) continue
-    const at = Date.parse(found[1].replace(/([+-]\d\d)(\d\d)$/, '$1:$2'))
-    if (at < from || at > run.caughtUp) continue
+    const at = clock.steady(Date.parse(found[1].replace(/([+-]\d\d)(\d\d)$/, '$1:$2')))
+    if (at < from || at > caughtUp) continue
     pauses.push(Number(found[3]))
     if (found[2] === 'Full') full++
   }
@@ -230,7 +233,7 @@ for (const service of existsSync(logs) ? readdirSync(logs) : []) {
     full,
     p99Ms: round(percentile(sorted, 0.99), 1),
     maxMs: round(sorted.at(-1) ?? NaN, 1),
-    shareOfTime: round(pauses.reduce((total, pause) => total + pause, 0) / (run.caughtUp - from), 5),
+    shareOfTime: round(pauses.reduce((total, pause) => total + pause, 0) / (caughtUp - from), 5),
   }
 }
 
@@ -248,7 +251,7 @@ async function growth(query) {
   return (await ask(query, finish)).map(({ metric, value }) => ({ metric, value: Number(value[1]) - (before.get(key(metric)) ?? 0) }))
 }
 const total = (series) => series.reduce((all, { value }) => all + value, 0)
-const start = from / 1000 - 1
+const start = firstSent / 1000 - 1
 const finish = run.caughtUp / 1000 + 20
 const within = `${Math.ceil(finish - start)}s`
 
@@ -296,7 +299,6 @@ if (run.telemetry === 'on') {
       within: Object.fromEntries(Object.entries(bounds).map(([le, value]) => [le, Math.round(value)])),
       consumed,
       published: Math.round(total(await growth('ledger_events_outbox_published_total'))),
-      republished: Math.round(total(await growth('ledger_events_outbox_republished_total'))),
     },
     pool: {
       pendingMax: await worst(`max by (service_instance_id) (max_over_time(hikaricp_connections_pending{service_name="ledger-api"}[${within}]))`),
@@ -340,6 +342,7 @@ const figures = {
   ...run,
   commit: machine.commit,
   window: { from: new Date(from).toISOString(), to: new Date(to).toISOString(), seconds: round(seconds, 1) },
+  clock: clock.says,
   requests: {
     count: requests.length,
     perSecond: round(requests.length / seconds, 1),
@@ -359,7 +362,7 @@ const figures = {
   outcomes,
   objectives,
   thresholdsBroken: broken,
-  caughtUpSeconds: round((run.caughtUp - to) / 1000, 1),
+  caughtUpSeconds: round((caughtUp - to) / 1000, 1),
   backlogMax: backlog,
   containers: usage,
   collector,
@@ -369,10 +372,6 @@ const figures = {
   series: {
     columns: ['second', 'answered', 'failed', 'p50', 'p99'],
     money: series(),
-    databaseColumns: ['second', 'waitingForTheWal', 'outbox'],
-    database: [...sampled]
-      .filter(([at]) => at <= to)
-      .map(([at, sample]) => [Math.floor((at - from) / 1000), waitingForTheWal(sample), sample.backlog.outbox ?? 0]),
   },
   raw: Object.fromEntries(
     ['raw.csv.gz', 'containers.csv', 'database.csv'].map((name) => [name, createHash('sha256').update(readFileSync(`${folder}/${name}`)).digest('hex')]),

@@ -7,6 +7,11 @@
 #                             steps. After each, it waits until every event has been applied, checks the product
 #                             (deploy/load/checks.sql and make invariants), and says what the run measured;
 #   load.sh all               brings it up, runs every scenario, and removes it, also when one fails;
+#   load.sh trial             a small load on the stack under test that is up, whichever command brought it up, to see that
+#                             the load's commands run and that the product's checks hold after it: make test-web runs it,
+#                             the CI with it (ADR 268). What it measures is worth nothing, and is judged by nothing;
+#   load.sh restore           on the stack that is up, or brings it up first, takes the database back to a copy of it
+#                             (deploy/chaos/restore.sh): its data is then only good to be removed;
 #   load.sh down              removes it, with its data.
 # A scenario fails when it breaks one of the product's objectives, when a check of the product fails, or when the run
 # could not offer the load it was asked for. The steps raise the load until an objective breaks, which is what they look
@@ -31,6 +36,8 @@ ACCOUNTS_RATE=${ACCOUNTS_RATE:-200}
 ACCOUNTS_SECONDS=${ACCOUNTS_SECONDS:-60}
 STEPS=${STEPS:-100 200 300 400 600 800 1000}
 STEP_SECONDS=${STEP_SECONDS:-60}
+TRIAL_RATE=${TRIAL_RATE:-10}
+TRIAL_SECONDS=${TRIAL_SECONDS:-15}
 # How long the events of a run may take to be applied after it, in seconds.
 QUIET_SECONDS=${QUIET_SECONDS:-600}
 
@@ -66,6 +73,8 @@ now() {
 psql_load() {
   $compose exec -T stack-database psql --quiet --username=ledger --dbname=ledger --set=ON_ERROR_STOP=1 -At "$@"
 }
+
+. deploy/load/checks.sh
 
 # An objective's target, and the time money-latency and event-delivery give, as Prometheus's rules say them.
 objective() {
@@ -234,10 +243,8 @@ quiet() {
 
 # The product after the load: the ledger's own lines, then its invariants, each of them evaluated and held.
 check() {
-  psql_load < deploy/load/checks.sql > "$1/checks.txt"
-  broken=$(awk -F '|' '$2 != 0 { printf "%s%s: %s", (n++ ? "; " : ""), $1, $2 }' "$1/checks.txt")
+  broken=$(checked psql_load "$began" "$1/checks.txt" "$QUIET_SECONDS")
   [ -z "$broken" ] || fail "the product's checks: $broken"
-  [ "$(wc -l < "$1/checks.txt")" -ge 9 ] || fail "the product's checks did not all run (see $1/checks.txt)"
   # A rule waits while what it reads is on its way: asked again until every one of them can be evaluated.
   deadline=$(($(date +%s) + QUIET_SECONDS))
   until COMPOSE_PROFILES=stack make --no-print-directory invariants WORKER_SERVICE=stack-worker > "$1/invariants.json" 2>&1 \
@@ -260,13 +267,15 @@ measure() {
   mkdir -p "$folder"
   say "$name:"
   sh deploy/load/machine.sh > "$folder/machine.json"
-  psql_load -c "SELECT pg_stat_statements_reset()" >/dev/null
+  # What the statements cost, which only the load's own database counts.
+  counted=$(psql_load -c "SELECT count(*) FROM pg_extension WHERE extname = 'pg_stat_statements'")
+  [ "$counted" = 0 ] || psql_load -c "SELECT pg_stat_statements_reset()" >/dev/null
   began=$(now)
   k6 "$folder" "$script" "$limit" "LOAD_RUN=$LOAD_RUN-$name" "$@"
   ended=$(now)
   caught_up=$(quiet "$began") || { stop_watching; exit 1; }
   stop_watching
-  psql_load -F "$(printf '\t')" -c "SELECT calls, round(total_exec_time), round(mean_exec_time::numeric, 3), rows, regexp_replace(query, '\s+', ' ', 'g')
+  [ "$counted" = 0 ] || psql_load -F "$(printf '\t')" -c "SELECT calls, round(total_exec_time), round(mean_exec_time::numeric, 3), rows, regexp_replace(query, '\s+', ' ', 'g')
     FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 40" > "$folder/statements.tsv"
   check "$folder"
   cat > "$folder/run.json" << EOF
@@ -313,14 +322,32 @@ scenario() {
   esac
 }
 
+trial() {
+  [ ! -f "$results/jvm.yaml" ] || fail "the load's own stack is up: load.sh run <scenario>"
+  mkdir -p "$results"
+  trap 'stop_watching; docker rm --force "$runner" >/dev/null 2>&1 || true; rm -f "$results/jvm.yaml"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  echo "services: {}" > "$results/jvm.yaml"
+  [ -n "$($compose ps --quiet --status running stack-api-2 2>/dev/null)" ] || fail "no stack under test is up"
+  LOAD_TELEMETRY=off
+  QUIET_SECONDS=120
+  measure trial sustained.js 180 LOAD_ORGANIZATIONS=1 LOAD_CUSTOMERS=10 "LOAD_RATE=$TRIAL_RATE" "LOAD_DURATION=${TRIAL_SECONDS}s" \
+    > "$results/trial.txt"
+  say "  the load's commands run: $TRIAL_RATE requests a second for $TRIAL_SECONDS s, and the product's checks hold"
+}
+
 case "${1:-}" in
   up) up ;;
   down) down ;;
   run)
     is_up || up
-    trap 'stop_watching' EXIT
+    trap 'stop_watching; docker rm --force "$runner" >/dev/null 2>&1 || true' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
     scenario "${2:?usage: load.sh run <scenario>}"
     ;;
+  trial) trial ;;
   all)
     trap 'stop_watching; down' EXIT
     trap 'exit 130' INT
@@ -338,8 +365,14 @@ case "${1:-}" in
     [ -z "$failed" ] || fail "the load's whole set took $took; what failed:$failed"
     say "The load's whole set passed in $took"
     ;;
+  restore)
+    is_up || up
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    . deploy/chaos/restore.sh
+    ;;
   *)
-    echo "usage: load.sh up | run <sustained|spike|accounts|steps> | all | down" >&2
+    echo "usage: load.sh up | run <sustained|spike|accounts|steps> | all | trial | restore | down" >&2
     exit 2
     ;;
 esac
