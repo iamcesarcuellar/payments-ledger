@@ -10,3 +10,37 @@
 
 Nothing in these documents is a certification or a claim of conformance with any standard. The product runs against
 simulators with synthetic data; what a real operator must add is listed at the end of the threat model.
+
+## What there is
+
+Each with a test that fails when it is taken away:
+
+- **Signing in**: growing waits after failed sign-ins; invitations; long passwords that are not common ones; a password changed
+  only by whoever gives the current one, which ends their other sessions; sessions that end on the server; strict cookies and a
+  CSRF header.
+- **The API**: requests counted per session, token and address; bounded bodies; errors that tell nothing of the inside.
+- **The browser**: a content security policy on the panel and the API.
+- **Webhooks** that never point inside a network, but for the receivers that a local stack or the tests name.
+- **Secrets**: the ones the product reads back kept sealed, under keys that can be rotated.
+- **The database**: a role of its own for each service, which owns nothing.
+- **The containers**: no privileges, on read-only file systems.
+- **People's data**: documents and bank accounts masked in the API's answers, whole only where the work needs them (a merchant's
+  withholding summary, with a permission of its own, the batch file for the bank and a key's QR code); and logs, and the telemetry
+  of the stack under test, searched for the secrets, documents and accounts a test run used
+  ([which ones](../testing.md#the-full-stack-under-test)).
+- **A trail** of security events, for owners and admins.
+- **The CI** stops on a known vulnerability of high or critical severity, a binding licence, a secret in the history or an alert of a
+  passive scan of the stack.
+
+## What there is not
+
+- A second factor, sign-in through another provider and password recovery
+  ([ADR 185](../adr/0185-a-second-factor-other-providers-and-password-recovery-wait.md)).
+- Row-level security in the database ([ADR 184](../adr/0184-row-level-security-is-not-in-this-version.md)).
+- TLS beyond the local cluster's entrance, and beyond a Kafka that is configured for it: it is for whoever runs the product to add,
+  with the custody of the keys and the watch over attacks. How the first two would be in AWS is
+  [described as code](../operations/cloud.md), never applied.
+- Signed images: the signing is written, but no image has been signed or published yet.
+
+The chart's network rules are enforced on the local cluster, whose rehearsal proves them
+([ADR 202](../adr/0202-the-network-policies-are-enforced-and-proven.md)).

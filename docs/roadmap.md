@@ -1,0 +1,51 @@
+# Roadmap
+
+What the product does not do, and what it would take. None of it has a date, and none of it is promised.
+
+## Left out of version 1
+
+- **Currency conversion.** Entries balance in each currency, and nothing turns one into another.
+- **Credit**, with instalments, daily interest and arrears.
+- **Cards**, with authorization, capture, chargebacks and disputes.
+- **Risk**: limits and rules, with a queue for a person to review.
+- **For merchants**: a portal of their own, client SDKs and a sandbox.
+- **The monthly close**, and basic statements.
+- **For a larger size**: partitioned ledger tables, read replicas, stream aggregates and a standby region.
+
+Two more things are left out, and are not on the roadmap: customer due diligence and the prevention of money laundering, and a real
+connection to any rail, bank or institution.
+
+## Named, and not done yet
+
+- **A fee on payouts.** Fee income (4100) receives only the fee on the payments that come in.
+- **What the rail and the bank charge the organization.** The starter chart has accounts for it, rail costs (5100) and bank costs
+  (5200 in COP, 5201 in USD), which receive nothing.
+- **API tokens** have no automatic rotation.
+- **Signing in** is with a password alone. A second factor, signing in through another provider and recovering a password by e-mail
+  need services or flows that this version does not run: an e-mail sender, an identity provider, the enrolment and the recovery of a
+  device. So does confirming an address, which would stop registration from telling whether one is taken
+  ([ADR 185](adr/0185-a-second-factor-other-providers-and-password-recovery-wait.md)).
+- **Reports** are not made in the background, in PDF or on a schedule.
+- **Seals** carry no digital signature, no third party's timestamp and no external anchor.
+
+## Known limits, and what would lift them
+
+**The invariants read each organization's whole history at every evaluation.** As the ledger grows, they would check each sealed lot
+once and keep its result, evaluate only what came after the last point checked, and run on a read replica.
+
+**What gives way first under load is the consumer that writes the movements.** It is one thread, which under the heaviest load tried
+hardly ever runs out of events: it waits for the database's answers, for its commits and for Kafka, one after another
+([what gave way first](performance/README.md#what-gave-way-first)). It would go further with one statement for the movements of a whole
+read, where today each line of an entry is an `INSERT` of its own; or with several threads, each with some of the partitions.
+
+**After the database is restored from a copy, two things rest on a person** who follows
+[the procedure](operations/restore.md#what-to-do) ([ADR 269](adr/0269-after-the-database-goes-back.md)):
+
+- The events of what the ledger lost are marked in the consumers' inboxes, which a rebuild by replay empties. So no projection may be
+  rebuilt from then on. Those marks would have to live in a table that a rebuild leaves alone and that every inbox reads.
+- A worker that starts on the restored database would cut again, in another batch, the payouts whose batch the copy does not have, and
+  the bank would pay them twice. The product would have to notice that its database went back, and hold the batches by itself.
+
+[What happened when it was tried](operations/restore.md#what-happened) shows the first, without the procedure and with it
+(`make chaos-restore`). The second [was not exercised](operations/restore.md#what-was-not-exercised): no batch went to the bank in that
+run.

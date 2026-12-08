@@ -3,8 +3,11 @@
 The backend's tests live in `backend/tests`, a Maven module of their own that only the profile `tests` builds; the
 services' images never compile it (ADR 123). Most of them drive the API and run the worker's jobs in one JVM, against a
 test database that `make` creates empty for every run and removes at the end (ADR 124, 130); the tests of the full
-stack drive the real services in containers (ADR 143). Nothing runs on the host: Maven and the JDK run in the project's
-pinned JDK image, as the host's user, with the dependencies kept in a volume of the project.
+stack drive the real services in containers (ADR 143). Maven and the JDK run in the project's pinned JDK image, as the
+host's user, with the dependencies kept in a volume of the project: none of them touches the development stack's data.
+
+The other checks run in containers of the project too, on a laptop as in the CI, but for the programs of the local cluster
+(kind, kubectl and Terraform), which run from `bin/`.
 
 ## Running them
 
@@ -29,22 +32,24 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make benchmarks` | the core of the money path, call by call, with JMH |
 | `make chaos` | the chaos experiments on a local cluster of three nodes with three Kafka brokers, from nothing to nothing, and whether they would notice ([chaos](operations/chaos.md)) |
 | `make chaos-restore` | the database back to a copy of it while Kafka stays where it was, and the procedure that recovers it ([after the database goes back](operations/restore.md)) |
-| `make figures` | writes the figures and the charts of those documents from the data kept of the runs |
+| `make figures` | writes the figures and the charts of those documents, and the front page's, from the data kept of the runs |
+| `make diagrams` | writes the documents' diagrams that come from the code ([architecture](architecture.md)) |
 | `make test-contracts` | the OpenAPI document and the events' schemas against main's |
 | `make test-previous` | the version before's smoke tests against this version's schema, when a migration changed (`PREVIOUS=<commit>`, `origin/main` by default) |
 | `make openapi` | writes [api/openapi.json](api/openapi.json) from what the API serves |
 | `make test-iso20022` | the rail's messages and the bank's files against the official ISO 20022 schemas, which a person downloads |
-| `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser, the passive scan, a small load and the check of the logs |
+| `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser, the documents' diagrams and pictures, the passive scan, a small load and the check of the logs |
 | `make test-web-unit` | the panel's unit tests and their coverage, with no stack |
 | `make test-scan` | the passive scan of the stack under test alone, then the check of its logs |
+| `make test-documents` | the documents' diagrams and pictures alone, in the browser, with no stack |
 | `make typecheck` | the panel's types: its code, its tests and its configuration |
-| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart, the Terraform of both environments, the cloud environment's tests and cost, and the measured figures of the documents |
+| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart, the Terraform of both environments, the cloud environment's tests and cost, the measured figures of the documents, their diagrams and the front page |
 | `make chart` | the chart's checks alone, without a cluster: its shape, its values against its schema, every manifest it draws against Kubernetes' schemas, its own tests and a review of good practices of security |
 | `make cloud-test` | the [cloud environment](operations/cloud.md)'s tests, with no account and no network: every module and the whole, with a simulated provider and the values of each size, the rules its plan keeps, and that nothing the repository runs names a credential of a cloud |
 | `make cloud-bites` | whether those tests bite: each thing that protects the cloud environment taken away on a copy of its code, one at a time, and its check seen to fail |
 | `make cloud-cost` | writes what each size of the cloud environment would cost into [its document](operations/cloud-cost.md); `make cloud-prices` takes AWS's public prices again |
 | `make format` | writes the format of the Java sources and of the panel |
-| `make coverage` | every set of `make test` and the panel's unit tests, with their coverage; writes the README's table and fails below the money core's thresholds |
+| `make coverage` | every set of `make test` and the panel's unit tests, with their coverage; writes [the table below](#coverage) and the front page's line, and fails below the money core's thresholds |
 | `make audit` | known vulnerabilities of the dependencies and of the images, binding licences, packages an image carries without their line in NOTICE, and secrets in the history and the files |
 | `make sbom` | writes the inventory of components of each image and of the repository (CycloneDX) into `target/sbom` |
 
@@ -64,6 +69,8 @@ during the run; any deadlock fails the run. The time of each class, the longest 
 - Property tests explore randomly generated cases and are not exhaustive.
 - Concurrency tests show that the defect did not appear in the runs made, not that it is impossible.
 - Guarantee tests show that the database refuses every violation that was tried.
+- The full stack's tests, with their chaos, and the rehearsal of the alerts show what happened in the runs made.
+- `make test-contracts` shows that what was published did not change in an incompatible way that is not declared.
 - The deployment rehearsal shows that the chart installs and runs on one local cluster of one node, with one
   PostgreSQL and one Kafka of the environment's own: not that it runs anywhere else, nor how much load it bears.
 - The rehearsal of the changes of version shows what happened in its own runs, on one local cluster of one node with
@@ -105,7 +112,8 @@ larger one and more room for its data.
 - **Guarantees** (ADR 128). The inventory reads every constraint and trigger from the migrated test database. Each one
   has at least one case that breaks it in a transaction rolled back afterwards, and checks that the refusal came from
   that rule and from no other; edges that must be accepted are tried too. Required columns, primary keys and foreign keys
-  of one column are tried for every table. The inventory test fails when a rule has no case.
+  of one column are tried for every table. The inventory test fails when a rule has no case. [guarantees.md](guarantees.md)
+  lists the rules that have a name, and says how the rest are tried.
 - **Concurrency** (ADR 126). Each round releases its threads behind one gate; after each round the scenario checks its
   outcome, that no answer was a 5xx, and the organization's invariants.
 - **A point of failure** (ADR 127). A request can ask for its database connection to be cut at a chosen statement or at
@@ -153,7 +161,8 @@ and none restarts. Its phases, in order:
    cookies and once-shown secrets its tests noted, and the documents and accounts in its database. So is everything the
    services sent the observability container, kept before any sampling as OTLP protobuf and searched as bytes: every
    span with its attributes, every series with its labels and every log record (ADR 215). A value found fails the run,
-   named by its log and line, or its file and byte, never by itself (ADR 179). Every line the Java services wrote must be one JSON object whose trace identifiers, when it carries
+   named by its log and line, or its file and byte, never by itself (ADR 179). Values of fewer than eight characters and
+   plain words are not looked for: they would be found everywhere. Every line the Java services wrote must be one JSON object whose trace identifiers, when it carries
    them, are whole, and every line a consumer wrote while it processed an event must carry them (ADR 9). `make test-web`
    ends with the same check of the logs, after the panel's tests in a browser.
 
@@ -385,6 +394,10 @@ only, with no stack. `PLAYWRIGHT_ARGS` passes arguments to Playwright, such as a
   that it runs, with the checks of the money after it. Nothing judges how long anything took.
 - **The logs** (ADR 179), last: the logs of every service of the stack are searched for every secret, cookie, document
   and account the run used, as at the end of `make test-stack`.
+- **The documents** (`web/e2e/documents.spec.ts`, ADR 274), which need no stack (`make test-documents` runs them alone):
+  every diagram of the documents is drawn, in both themes, and fits in a column of text; and in every drawing and chart, in
+  both themes, the box of each text is measured: none comes out of its canvas, out of the box it was put in, or lies on
+  another.
 
 No test retries; a failure keeps its trace and report in `web/test-results`. The mechanical check measures, it does not
 judge: a screen can pass it and still read badly, and an automated accessibility check finds only part of what makes an
@@ -423,21 +436,49 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
   [what the cloud would cost](operations/cloud-cost.md) says what the code and the saved prices come to. It warns, without
   failing, when the prices are more than 180 days old.
 - `figures` (ADR 258): every figure and chart of the documents of [the measures](performance/README.md) is the one that
-  the data kept of the runs give, and their prose holds no other number.
+  the data kept of the runs give, and their prose holds no other number, but what they say was given; the front page's,
+  too.
+- `diagrams` (ADR 273): the documents' diagrams that come from the code are what the code gives today
+  (`make diagrams` writes them), and every name that the others use is where they say it comes from.
+- `front-page` (ADR 272): the make targets that the documents name, but for the decisions, exist, and so do the addresses
+  and the ports that the front page names; every number of the front page is in a paragraph, an item or a row that links
+  where it comes from; every picture of the documents has its text; the front page is read in five minutes; and the drawings
+  are light, run nothing and have their dark theme.
 
 A warning is fixed in the code. A suppression carries its reason beside it, and ADR 148 lists every one.
 
 ## Coverage
 
 `make coverage` (ADR 149) runs every set of `make test` with JaCoCo's agent in the one JVM of the tests, then the
-panel's unit tests with Vitest's coverage, and writes the README's table from both: the lines and branches of each
-module of the backend, of the whole backend and of the panel's unit tests. The money core (ledger, payments, payouts,
-pricing and reconciliation) has thresholds in `deploy/test/coverage-thresholds.txt`, and `make coverage` fails when one
-of its modules measures below its own. After a run, JaCoCo's report, module by module and line by line, is in
+panel's unit tests with Vitest's coverage, and writes from both the table below: the lines and branches of each module of
+the backend, of the whole backend and of the panel's unit tests. On the front page it writes the money core's total. Only the
+money core (ledger, payments, payouts, pricing and reconciliation) has thresholds, of lines and of branches, in
+[coverage-thresholds.txt](../deploy/test/coverage-thresholds.txt), and `make coverage` fails when one of its modules
+measures below its own. After a run, JaCoCo's report, module by module and line by line, is in
 `backend/tests/target/site/jacoco-aggregate/index.html`.
 
 Coverage says which lines and branches the tests ran, not that the tests checked what they do. The tests of the full
-stack and the panel's tests in a browser run the services in containers of their own and are not measured.
+stack and the panel's tests in a browser run the services in containers of their own and are not measured; the panel's row
+counts its unit tests only.
+
+<!-- coverage:start -->
+| Part | Lines | Branches | Threshold (lines / branches) |
+| --- | ---: | ---: | --- |
+| ledger (money core) | 93.6 % | 76.5 % | 90 % / 75 % |
+| payments (money core) | 92.0 % | 74.0 % | 90 % / 70 % |
+| payouts (money core) | 91.5 % | 71.7 % | 90 % / 70 % |
+| pricing (money core) | 99.3 % | 92.1 % | 95 % / 90 % |
+| reconciliation (money core) | 92.7 % | 73.3 % | 90 % / 70 % |
+| accounts | 97.6 % | 89.1 % | none |
+| common | 86.8 % | 70.6 % | none |
+| identity | 96.1 % | 79.7 % | none |
+| ledger-api | 76.9 % | 66.9 % | none |
+| ledger-worker | 25.2 % | 22.1 % | none |
+| rail-simulator | 20.4 % | 15.2 % | none |
+| webhooks | 93.1 % | 74.4 % | none |
+| backend, every module | 78.0 % | 62.6 % | none |
+| panel, its unit tests | 3.7 % | 2.7 % | none |
+<!-- coverage:end -->
 
 ## Dependencies, licences, secrets and images
 
@@ -497,6 +538,10 @@ version's images (`release.yml`, ADR 194) runs by hand only, on the tag of a ver
 
 A change reaches main only after the CI passes on its branch, and main moves by fast-forward to it.
 
+What takes long or judges a machine runs by hand alone: the rehearsal of the alerts; the cloud environment's bites; two of the
+three changes of version; and the load, the benchmarks, the chaos and the database that goes back, of which the CI only runs a
+small load and a short experiment, to see that the commands work (ADR 268).
+
 ## Adding a test
 
 - A rule of the database: add its case to the schema's class in `tests/guarantees` (`IdentityCases`, `LedgerCases` and
@@ -515,7 +560,8 @@ A change reaches main only after the CI passes on its branch, and main moves by 
 
 JUnit and AssertJ, in the versions Spring Boot's parent manages; json-schema-validator, for the events' schemas;
 ArchUnit, for the boundaries of the modules; and Spring's test support, whose stand-ins of a request try a security
-filter alone. The panel's: Vitest, Playwright and axe-core. The static checks and the
+filter alone. The panel's: Vitest, Playwright and axe-core, and Mermaid's small edition, which draws the documents'
+diagrams in the tests' browser. The static checks and the
 coverage: Error Prone, Spotless with palantir-java-format and JaCoCo, downloaded by Maven; ESLint, typescript-eslint and
 Prettier, with the panel's tools; and hadolint, actionlint, lychee and Spectral, as images. The chart's: Helm 4.3.2 and
 helm-unittest 1.3.0, in the project's own image of them (`deploy/chart-tools`, where a new version changes its URL and

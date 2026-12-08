@@ -1,8 +1,9 @@
 #!/bin/sh
 # make coverage, its last step (docs/testing.md, ADR 149): reads what JaCoCo measured over every set of the backend's
-# tests and what Vitest measured over the panel's unit tests, writes the table into the README between its two markers,
-# and fails when a module of the money core measures below its threshold in lines or in branches. The thresholds are in
-# deploy/test/coverage-thresholds.txt; only the core has them, and the rest is measured and published without one.
+# tests and what Vitest measured over the panel's unit tests, writes the table into docs/testing.md and the money core's
+# total into the README, each between its two markers, and fails when a module of the money core measures below its
+# threshold in lines or in branches. The thresholds are in deploy/test/coverage-thresholds.txt; only the core has them, and
+# the rest is measured and published without one.
 set -eu
 cd "$(dirname "$0")/../.."
 # The figures are written with a decimal point whatever the machine's language.
@@ -12,11 +13,12 @@ export LC_ALL
 backend=backend/tests/target/site/jacoco-aggregate/jacoco.csv
 panel=web/coverage/coverage-summary.json
 thresholds=deploy/test/coverage-thresholds.txt
+document=docs/testing.md
 readme=README.md
 # The money core (ADR 149): each of its modules has its thresholds, and only they have one.
 core="ledger payments payouts pricing reconciliation"
 
-for file in "$backend" "$panel" "$thresholds" "$readme"; do
+for file in "$backend" "$panel" "$thresholds" "$document" "$readme"; do
   if [ ! -f "$file" ]; then
     echo "make coverage: $file is missing (make coverage measures before this step)." >&2
     exit 1
@@ -25,8 +27,9 @@ done
 
 measured=$(mktemp)
 table=$(mktemp)
+total=$(mktemp)
 rewritten=$(mktemp)
-trap 'rm -f "$measured" "$table" "$rewritten"' EXIT
+trap 'rm -f "$measured" "$table" "$total" "$rewritten"' EXIT
 
 # One line per module of the backend: its name, lines covered, lines, branches covered, branches. JaCoCo's aggregate
 # report names each module after the report, as tests/<module>.
@@ -69,10 +72,11 @@ panel_counts=$(awk '{ text = text $0 }
   exit 1
 }
 
-# The table and the console's report. Exits with 2 when the thresholds or the measures are not what they must be (the
-# README is then left as it is), with 1 when a module of the core is below its threshold, and with 0 otherwise.
+# The table, the core's total and the console's report. Exits with 2 when the thresholds or the measures are not what they
+# must be (the documents are then left as they are), with 1 when a module of the core is below its threshold, and with 0
+# otherwise.
 status=0
-awk -v core="$core" -v panel="$panel_counts" -v table="$table" -v thresholdsFile="$thresholds" '
+awk -v core="$core" -v panel="$panel_counts" -v table="$table" -v total="$total" -v thresholdsFile="$thresholds" '
   function percent(covered, all) {
     if (all == 0) return "n/a"
     return sprintf("%.1f %%", int(covered * 1000 / all) / 10)
@@ -145,7 +149,13 @@ awk -v core="$core" -v panel="$panel_counts" -v table="$table" -v thresholdsFile
     for (i = 1; i <= cores; i++) {
       name = coreList[i]
       row(name, name " (money core)", coveredLines[name], lines[name], coveredBranches[name], branches[name])
+      coreCoveredLines += coveredLines[name]
+      coreLines += lines[name]
+      coreCoveredBranches += coveredBranches[name]
+      coreBranches += branches[name]
     }
+    printf "Of the code that moves money, the tests run %s of the lines and %s of the branches\n", percent(coreCoveredLines, coreLines), percent(coreCoveredBranches, coreBranches) > total
+    print "([module by module](docs/testing.md#coverage))." > total
     for (i = 1; i <= count; i++) {
       name = modules[i]
       if (!(name in isCore)) row(name, name, coveredLines[name], lines[name], coveredBranches[name], branches[name])
@@ -161,29 +171,31 @@ if [ "$status" -gt 1 ]; then
   exit "$status"
 fi
 
-# The README between its markers, which must be there once each; the rest of it stays as it is.
-written=0
-awk -v table="$table" '
-  $0 == "<!-- coverage:start -->" {
-    print
-    while ((getline line < table) > 0) print line
-    inside = 1
-    starts++
-    next
-  }
-  $0 == "<!-- coverage:end -->" {
-    inside = 0
-    ends++
-  }
-  !inside { print }
-  END { if (starts != 1 || ends != 1) exit 1 }
-' "$readme" >"$rewritten" || written=$?
-if [ "$written" -ne 0 ]; then
-  echo "make coverage: $readme must hold <!-- coverage:start --> and <!-- coverage:end --> once each." >&2
-  exit 1
-fi
-cat "$rewritten" >"$readme"
-echo "README.md: the coverage table is written."
+# What a file holds, into a document between its two markers, which must be there once each; the rest of it stays as it is.
+between_markers() {
+  if ! awk -v text="$2" '
+    $0 == "<!-- coverage:start -->" {
+      print
+      while ((getline line < text) > 0) print line
+      inside = 1
+      starts++
+      next
+    }
+    $0 == "<!-- coverage:end -->" {
+      inside = 0
+      ends++
+    }
+    !inside { print }
+    END { if (starts != 1 || ends != 1) exit 1 }
+  ' "$1" >"$rewritten"; then
+    echo "make coverage: $1 must hold <!-- coverage:start --> and <!-- coverage:end --> once each." >&2
+    exit 1
+  fi
+  cat "$rewritten" >"$1"
+}
+between_markers "$document" "$table"
+between_markers "$readme" "$total"
+echo "$document has the coverage's table, and $readme the money core's total."
 
 if [ "$status" -ne 0 ]; then
   echo "make coverage: a module of the money core is below its threshold (deploy/test/coverage-thresholds.txt)." >&2

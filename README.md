@@ -1,111 +1,185 @@
 # payments-ledger
 
-A double-entry ledger and payments engine for a wallet or marketplace in Colombia, API first: balanced, immutable journal entries; balances that never go overdrawn under concurrency; instant payments and bank payouts; fees with their taxes; every fact published as an event; and a daily reconciliation.
+[![CI](https://github.com/iamcesarcuellar/payments-ledger/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/iamcesarcuellar/payments-ledger/actions/workflows/ci.yml)
 
-**Status: in development.** No version has been published yet; there is no 1.0.0. The instant-payment rail and the bank are simulators inside this repository, nothing connects to a real rail, bank or institution, and all the data is synthetic. Every change goes through the [CI](.github/workflows/ci.yml) before it reaches main; how it is tested is under [Test it](#test-it).
+A ledger and payments engine for a wallet or a marketplace in Colombia. It records every movement of money as a balanced entry that
+never changes, takes instant payments, pays out to bank accounts, charges fees and their taxes, publishes what happens as events, and
+reconciles each day against the payment rail's settlement file. Java, PostgreSQL and Kafka, with a web panel in React.
 
-What runs today: three Java services (API, worker and rail simulator), the React panel, PostgreSQL and Kafka, sign-in, organizations with roles whose members join by invitation, each organization's chart of accounts in COP and USD (a starter chart of the product's own, not Colombia's PUC or any official catalogue), customer and merchant wallets as ledger accounts with their holders' identity documents, manual journal entries and their reversals, holds that set money aside until they are captured (all or part, once), released or expire, balances whose available part (balance minus what is held) the database keeps from going negative, idempotent writes through the `Idempotency-Key` header, and OpenTelemetry traces, metrics and logs. Incoming payments arrive through the simulated instant-payment rail: wallets take payment keys and QR codes, the ledger accepts or rejects each order in seconds, credits the wallet only when the rail confirms that it settled, and returns a payment when asked; each message of the rail has one effect, however often it arrives. Merchants pay on the payments they receive what their organization sets: a fee per rail (with an exception per merchant), the VAT on the fee and the withholdings the organization decides to apply, each rate configurable and versioned, every charge written for good with its payment and its entry; a release schedule can keep a merchant's money apart until its date; a return gives the payer the whole amount and undoes the charges; and each merchant has a withholding summary per year (not a certificate: it carries no signature). The demo data uses example rates; which taxes and withholdings apply is each organization's own tax decision. A payment can also be refunded in parts, through the rail, up to its amount: the refund comes from the wallet's available balance and leaves the charges as they were (a product decision, see ADR 65). Wallets in COP send money to bank accounts: a payout leaves the wallet when it is requested, travels in a batch whose file is built once and kept with its SHA-256, and the simulated bank pays it, rejects it with its reason, or returns it after paying it, each answer applied once however often it arrives; the batches are cut at a cutoff (by default Monday to Friday at 15:00, Colombia's time) or by hand, and the cutoff, the limits of a payout and the length of an account number are rules of this product. Every day the simulated rail closes, the ledger takes the rail's settlement file of each organization from its mailbox, once however often it arrives, and reconciles it against the rail clearing account (1100), not against a table of operations: each line of the file is matched with the lines of the account by the rail's reference, and each difference gets one of five types (missing in the ledger, missing in the rail, amount mismatch, duplicate, late) and is resolved by an adjusting entry that the difference fixes and that one member proposes and another approves; the database refuses that they be the same person. A proof of balance holds at every moment: the account's balance equals the last file's closing balance, plus what is in transit, minus the open differences, and anything left over is shown as unexplained, which must be zero (see [docs/reconciliation.md](docs/reconciliation.md)).
+**It has never run in production.** No version has been published yet, the rail and the bank are simulated, the data is synthetic, and
+its cloud environment was never created ([what it is not](#what-it-is-not)).
 
-Every fact leaves as an event: each line of an entry, each change of a hold, each step of a payment, a return, a refund and a payout, and each fact of the reconciliation is written into an outbox in the same transaction as the fact, and a relay publishes it to Apache Kafka 4.4.0 (KRaft mode, a single node on the local stack), one topic per kind of fact, keyed by account. Delivery is at least once, from the outbox to Kafka and from Kafka to each consumer; consumers keep an inbox, so each event has one effect in each of them. Order is guaranteed per key (the account) within a topic; it is not guaranteed between topics or between accounts, nor, for the system accounts that entries do not lock, between simultaneous entries (see [docs/events](docs/events/README.md)). The API keeps taking money while Kafka is away: events wait in the outbox. The worker keeps a projection of every account's movements, read through the API with the balance after each movement and the summary of a period, and rebuilt from the start of its topic with the same fingerprint; a third consumer keeps the lines of each organization's rail clearing account for the reconciliation; and it delivers webhooks of payments, returns, refunds, payouts and reconciliation, signed with each destination's secret, retried with growing waits, at least once and in no particular order, so a receiver must be idempotent by the event's identifier. A destination's address must resolve to public addresses only, when it is created and again at each attempt (inside the network, only a receiver the local stack names is reached), and each destination's secret is kept sealed.
+## Five things to look at
 
-Systems use the same API with API tokens of their organization: bearer credentials with scopes, of this product's own (not OAuth nor any other authorization standard). An owner or an admin creates one in person, with a name, scopes they hold themselves and an optional expiry; its secret is shown once and the database keeps only its SHA-256. A token acts only within its organization, never does more than its scopes nor more than its creator can do, never holds what only a person does (managing members and ownership, managing tokens, approving or rejecting a reconciliation adjustment), and what it does is recorded in its own name. Requests are counted per session, per token and per address, and past their count the API answers `429` with the seconds to wait (ADR 161). The ledger has three reports, in JSON and CSV: an account's or a wallet's statement, read from the movements projection and complete only once its period has ended and the projection holds it; the trial balance, read from the ledger in one snapshot, whose three equalities it shows with their numbers; and a merchant's settlement, whose opening balance, plus what it adds, minus what it subtracts, is the wallet's balance in the ledger. They are management reports made with the product's example chart, not financial statements, certificates or reports for any authority. And the ledger is sealed in lots: every entry ends in one seal of its organization and only in one, each seal keeps the SHA-256 of its entries and a fingerprint chained to the one before, and each seal also leaves as an event of a topic that never expires. Sealing leaves evidence of alteration: it shows later that a sealed entry did not change. It does not prevent changing it, it is not a digital signature, it carries no third party's timestamp nor any external anchor, and it does not detect someone who controls the database, rewrites the whole chain and is not faced with a copy of the last fingerprint. The API guide is in [docs/api](docs/api/README.md).
+<!-- given: 200 transfers; 99 out -->
 
-The product also checks its own rules: nine invariants, such as every entry balancing, every balance being the sum of its lines, what is held being the active holds, one event for every fact, the projection matching the ledger once it has caught up, and every operation that moves money having its entry. Each rule holds, fails with its numbers and some identifiers, or cannot be evaluated now, with the reason. They are checks the product makes on its own data: they detect an inconsistency, they do not prevent it (the database's constraints and the way the ledger writes do) and they do not repair it. That they hold says the ledger is consistent with itself; that it matches what happened outside is what the reconciliation says. A failure is kept with the instant it began and the instant it recovered. The worker evaluates the organizations with new activity, and again those with a rule that does not hold yet; owners and admins evaluate now from the panel or the API; `make invariants` evaluates the whole database (see [docs/invariants.md](docs/invariants.md)). The system's health shows the outbox, the consumers, the projections and every background job with when each was measured and a state by thresholds of this local stack; those are counts and ages of the whole system, never another organization's data. The panel's first page is the organization's dashboard: its position by purpose of the chart, the accounting equation and an indicator of customer funds (what is owed to customers against the money at the rail and at the bank), all from the ledger, and the activity of today and the last seven and thirty days from the movements projection, with what asks for attention. It is a management view made with the example chart, not a financial statement. Entries also read as T accounts, and every operation shows its trail: its entries in order, each in T accounts, and their net effect on every account.
+1. **Not a peso more, not a peso less.** The database itself refuses an entry that does not balance, or a wallet below zero
+   ([its rules](docs/guarantees.md)). In a run that killed the database under load, the API answered <!-- figure: chaos/database kept -->2,515<!-- end --> operations: all of
+   them were in the ledger, with no duplicates ([the experiment](docs/operations/chaos.md#database)).
+2. **Each event, one effect.** In a run that killed two of three Kafka brokers under load, Kafka ended up with <!-- figure: chaos/brokers repeated.extraRecords -->4<!-- end -->
+   duplicate events, and each event was still applied once ([the experiment](docs/operations/chaos.md#brokers)).
+3. **Reconciliation finds every planted difference.** A test generates days of payments and plants differences of five types in their
+   settlement files. The product must find those and no others, and leave zero pesos unexplained
+   ([the test](backend/tests/src/test/java/com/iamcesarcuellar/ledger/tests/properties/ReconciliationPropertyTest.java),
+   [how it works](docs/reconciliation.md)).
+4. **A version that fails its test gets no outside traffic.** Versions change blue-green, on Kubernetes: the new one is measured with
+   test traffic first. On every push, [the CI](.github/workflows/ci.yml) deploys one that is broken on purpose, and checks that it
+   answered zero requests from outside ([how a new version takes over](docs/operations/versions.md)).
+5. **Measured, even with one account in every transfer.** With 200 transfers a second through the organization's bank account, 99 out of
+   every hundred took at most <!-- figure: load/accounts scenarios.system.p99 -->19.6<!-- end --> ms. Through one customer's wallet, which each transfer has to lock, the same share took at
+   most <!-- figure: load/accounts scenarios.wallet.p99 -->1,090.2<!-- end --> ms ([why](docs/performance/README.md#hot-accounts-and-why-they-do-not-stop-the-rest)).
 
-## Run it
+## See it run
 
-You need Docker with Compose and `make`. `make demo` builds and starts the stack and loads the demo data through the API from a one-off container (safe to repeat); `make down` stops everything; `make obs-up` adds the observability container, Grafana with the product's dashboards and alerts, and turns the telemetry on, and `make obs-down` removes it ([docs/operations/observability.md](docs/operations/observability.md)).
+You need Docker, with Compose, and `make`:
 
-- Panel: <http://127.0.0.1:8701>. Sign in as `demo@example.com`, `admin@example.com`, `operator@example.com` or `viewer@example.com`; the password is `password`. They are synthetic sample accounts that only a local stack may hold: anywhere else the API refuses to start while they exist (ADR 160). The walk below goes through the menu group by group. Demo Marketplace SAS has three reconciled days: the first with no difference, the second with one difference of each kind put by the simulator (the amount mismatch resolved, the duplicate waiting for its approval, the rest open), and the third, whose late line closed its difference on its own. One demo payout is left requested so that its batch can be closed from the panel (the worker also cuts at the cutoff), Demo Marketplace SAS sends its payments and payouts to the simulator's test receiver and has a read-only API token, `demo-backoffice`, whose secret was never kept, and both demo organizations end with their invariants evaluated.
-- API: <http://127.0.0.1:8700/api/v1> (OpenAPI document at `/api/v1/openapi`) · Simulator: <http://127.0.0.1:8702/api/v1/transfers> · Grafana: <http://127.0.0.1:8703>
-- The events: `make events` shows the consumers and the movements projection; `make projection-rebuild` rebuilds the projection from the start of its topic and `make projection-fingerprint` prints its fingerprint; `make reprocess-failed CONSUMER=webhooks` (or `movements-projection`, or `reconciliation-movements`) applies once what a consumer's failed topic holds; `make drill-on CONSUMER=...` and `make drill-off CONSUMER=...` make a consumer refuse events on purpose, on the local stack only. The catalogue of events is in [docs/events](docs/events/README.md), and how to verify a webhook in [docs/events/webhooks.md](docs/events/webhooks.md). The seals: `make seals` shows what waits for a seal; `make seals-verify` recomputes every chain (`ORGANIZATION=<id>` for one), prints the first seal of each that does not match and what changed, is missing or is extra, and ends with an error if anything does not match. The invariants: `make invariants` evaluates every organization of the database (`ORGANIZATION=<id>` for one), prints the rules that fail or cannot be evaluated now with their numbers, and ends with an error if a rule fails.
+```sh
+git clone https://github.com/iamcesarcuellar/payments-ledger.git
+cd payments-ledger
+make demo
+```
 
-A Helm chart for a Kubernetes cluster is in [deploy/chart](deploy/chart) ([docs/operations/chart.md](docs/operations/chart.md)). It is validated without a cluster: drawn with its values, every manifest passes the schemas of Kubernetes 1.37 (`make chart`). The product also runs on a local Kubernetes cluster that Terraform creates on this machine (`make cluster-up`, and `make cluster-down` to remove it: [docs/operations/cluster.md](docs/operations/cluster.md)), with the observability container inside it on demand, and the CI rehearses that deployment at every change, the observability included (`make test-cluster`).
+The first time takes longer, because it downloads and builds everything. Then open the panel at <http://127.0.0.1:8701>, and sign in as
+`demo@example.com` with the password `password`. Start with **Entries**, where each entry can also be shown as T accounts, and
+**Reconciliation**, which has a day with a difference of each kind. `make down` stops everything.
 
-In the chart's blue-green form, on that local cluster, a new version comes up whole beside the one that serves and takes the entrance's traffic only after the objectives' indicators held on it, measured with test traffic through a Service no entrance reaches; if one breaks after the switch, the traffic goes back to the version before by itself. Argo Rollouts makes the switch, and one command makes a change (`make cluster-change`, [docs/operations/versions.md](docs/operations/versions.md)). That no user's request reaches a version before it is measured holds for the API: the new version's worker consumes real events from its start, beside the one that serves, before any analysis ends, each event still having one effect. Every migration must leave the version before working, and a check runs the version before's smoke tests on the new schema at every change (`make test-previous`). `make test-versions` rehearses the changes from nothing to nothing, on one node with one replica per service, under a steady load of operations that move money through the entrance. In its last run on the development laptop, with the node held to four processors as the CI's runner has: a good version with a migration took the traffic and none of the load's 4,658 operations during the change failed, the version before having answered 1,654 of the entrance's requests on the new schema with no server error; a version broken from birth answered none of the entrance's requests, by what each version recorded, its analysis failing on the money's latency after 90 s; and a version that broke once it served was caught by the analysis after the switch, the traffic back on the version before 31 s after the switch, with 372 of the load's operations failed in that time and none before or after. Every invariant held after each case and no event was applied twice. The CI runs the case broken from birth at every change. These figures are measures of that rehearsal, on that environment, and promise nothing elsewhere: real traffic was not tried, and of a change with several nodes there is [one experiment](docs/operations/chaos.md#drain).
+More: [the local stack](docs/local-stack.md) and [a walk through the panel](docs/panel.md).
 
-The objectives of the service, the dashboards and the alerts are code in this repository, tested against the stack ([docs/operations/observability.md](docs/operations/observability.md)): five objectives, each with its indicator, its target, its window and its error budget ([objectives](docs/operations/objectives.md)); six dashboards, one question each; and sixteen alerts, ten from the spending of the objectives' budgets and six from known causes, each with its runbook ([alerts](docs/operations/alerts.md)). The targets are goals: the product has had no real traffic to measure them against. The notifications go to a local test receiver on this machine, never to a person.
+<!-- given: 127.0.0.1; 8701 -->
 
-[The product is measured](docs/performance/README.md) on one laptop, by commands anyone can repeat. On <!-- figure: load/machine taken day -->2026-12-08<!-- end -->, with <!-- figure: load/machine processor.logical -->24<!-- end --> logical processors and simulators in the place of the rail and the bank, five minutes at 100 requests a second had half of the transfers answered within <!-- figure: load/sustained operations.transfer.p50 -->6.8<!-- end --> ms and 99 of each 100 within <!-- figure: load/sustained operations.transfer.p99 -->14.9<!-- end --> ms, and <!-- figure: load/sustained requests.failed -->0<!-- end --> of <!-- figure: load/sustained requests.count -->30,005<!-- end --> requests failed. What gave way first, as the load went up step by step, was the single thread that writes the movements from the ledger's events. [Six experiments](docs/operations/chaos.md) take away, under load, a Kafka broker of three, then two, an instance of the API, the worker, the database and a node in the middle of a change of version: in the runs made, the ledger balanced, no balance was below what it may be, no event that Kafka had confirmed was lost and each had one effect. They are measures of that machine's runs, not promises.
+## What it is not
 
-How the product would live in AWS is described as Terraform code ([deploy/terraform/environments/aws](deploy/terraform/environments/aws), [docs/operations/cloud.md](docs/operations/cloud.md)): the same chart, changes of version and observability on a managed Kubernetes, with a managed PostgreSQL and a managed Kafka, in two sizes that differ only in their values, a small one for a demonstration and a production one, spread across three zones by design, never exercised. That code is validated, tested with a simulated provider and reviewed for security at every change, with no account and no credential (`make cloud-test`, and `make lint` with the rest), and [what it would cost](docs/operations/cloud-cost.md) is estimated with the public list prices of one day. It has never been applied: no resource was created and no account was used.
+- **Not in production.** It has never run there, nor served real traffic.
+- **Not connected to anything.** The rail is modelled on the public architecture of Bre-B, the instant-payment system of Colombia's
+  central bank, the Banco de la República. Nothing here connects to either of them or to any institution, and the Bre-B seal is not
+  used ([what is simulated](docs/simulators.md)).
+- **Not in the cloud.** Its AWS environment is written as code that was never applied: no resource was created, and no account was
+  used ([the design](docs/operations/cloud.md)).
+- **Not complete.** There is no currency conversion, credit, cards or risk rules ([the roadmap](docs/roadmap.md)), and no second
+  factor or password recovery ([security](docs/security/README.md#what-there-is-not)).
 
-## Test it
+## Architecture
 
-`make test` runs every test of the backend against a test database of its own, created empty for the run and removed at its end, on a network the development stack does not share; the development data is never touched. `make test-unit`, `make test-guarantees`, `make test-properties`, `make test-concurrency`, `make test-edge-cases` and `make test-security` run one set each, and `make test-soak` runs every set with more cases and rounds. Each run ends with its summary: the seed (`SEED=<number>` repeats it), the tests by set, the cases each property generated and the threads, operations and rounds of each concurrency scenario. Property tests explore randomly generated cases and are not exhaustive; concurrency tests show that the defect did not appear in the runs made, not that it is impossible; guarantee tests show that the database refuses every violation that was tried. How they work is in [docs/testing.md](docs/testing.md), and every rule the database keeps is in [docs/guarantees.md](docs/guarantees.md).
+Every movement of money is written with its events, in one PostgreSQL transaction. A relay in the API sends them to Kafka, and the
+worker applies them. While Kafka is down, the API keeps moving money.
 
-Every other check also runs in containers of the project, the same on a laptop and in the CI:
+<!-- diagram: pieces -->
 
-- `make test-stack` starts the full stack under test, with real Kafka and a database and a volume of its own, and removes it at the end: whole paths of money through the API, every event through Kafka, the API guide's examples, and Kafka, the relays and each consumer killed under load, after which the test checks that no fact was lost and none was applied twice. It also follows a payment's trace from its request through the outbox and Kafka to its consumers, checks every dashboard against the stack, and counts the series the services exported against their cap and the catalogue of signals. It shows what happened in the runs made.
-- `make test-alert-rules` checks the observability's settings and the alerts' rules against made-up series; `make test-dashboards` checks every dashboard against a stack under test loaded with the demo data; and `make test-alerts` rehearses the alerts on a stack under test under load: it provokes each alert's fault and checks that the alert fires, reaches the local test receiver and resolves once the fault ends. It shows that each alert did so in the rehearsals made.
-- `make test-contracts` compares the OpenAPI document and the events' schemas with main's: it shows that what was published did not change in an incompatible way that is not declared. `make test-previous` runs the version before's smoke tests on this version's schema when a migration changed: it shows that they pass there, not that every future migration is compatible.
-- `make test-cluster` deploys the chart on a local cluster from nothing and checks it, and `make test-versions` rehearses the changes of version on it under load: a good change with a migration, a version broken from birth, one that breaks once it serves, and each defence taken away to see its check fail. They show what happened in the runs made, on one node.
-- `make test-web` runs the panel's unit tests, then the panel in a real browser against the stack under test: its critical paths, its edge cases, one test each, and the mechanical check, which shows that nothing comes out of its box on the screens, dialogs and widths it walks. On each of them, the automated accessibility check (axe) finds no issue of serious or critical impact. Then ZAP scans the same stack passively, reading what it answers without attacking it (`make test-scan` runs that scan alone), and both `make test-stack` and `make test-web` end by searching the stack's logs for every secret, document and account the run used, `make test-stack` also in the traces, metrics and log records the services sent as telemetry.
-- `make load` puts the product under load, `make benchmarks` measures its core and `make chaos` takes pieces of it away on a cluster of three nodes with three Kafka brokers, each from nothing to nothing, with the checks of the money at the end ([docs/performance](docs/performance/README.md), [chaos](docs/operations/chaos.md)). The CI only runs a small load and a short experiment, to see that the commands work.
-- `make cloud-test` tests the cloud environment's code with a simulated provider, and `make cloud-bites` takes away what protects it, one thing at a time, to see its check fail. They show what the code would ask AWS for, not that AWS would give it, nor that it would work.
-- `make lint` runs every static check, each warning an error; `make audit` looks for known vulnerabilities in the dependencies and the images, for binding licences and for secrets in the history; and `make coverage` writes the table below.
+```mermaid
+flowchart TB
+  web["web<br/>the panel, in React"]
+  api["ledger-api<br/>the HTTP API, and the relay of the events"]
+  worker["ledger-worker<br/>the event consumers, and the scheduled work"]
+  simulator["rail-simulator<br/>a payment rail and a bank, both simulated"]
+  postgres[("PostgreSQL")]
+  kafka[["Kafka"]]
+  web -->|"HTTP"| api
+  web -->|"the simulator's controls"| simulator
+  api <-->|"payment messages, signed"| simulator
+  simulator <-->|"bank files, settlement files"| worker
+  api -->|"the events, relayed"| kafka
+  kafka -->|"the events"| worker
+  api -->|"entries, with their events"| postgres
+  worker -->|"each event's effect, and entries of its own"| postgres
+  simulator -->|"schemas of its own"| postgres
+```
 
-`make test-stack`, `make test-dashboards`, `make test-alerts`, `make test-cluster`, `make test-versions`, `make test-web`, `make test-scan`, `make load` and `make chaos` need the development stack down (`make down`): one stack at a time.
+<!-- /diagram -->
 
-### Coverage
+This diagram is generated from the code, and the CI fails when it is out of date. The same goes for those of the modules, the Kafka
+topics and the states of a payment, in [the architecture](docs/architecture.md). Why it is built this way:
+[the decisions](docs/adr/README.md).
 
-`make coverage` runs every set of `make test` with JaCoCo's agent in the one JVM where they run, then the panel's unit tests with Vitest's coverage, and writes the table below. Only the money core (ledger, payments, payouts, pricing and reconciliation) has thresholds, of lines and of branches, in [deploy/test/coverage-thresholds.txt](deploy/test/coverage-thresholds.txt), and `make coverage` fails when one of its modules measures below its own. The tests of the full stack and the panel's tests in a browser run the services in containers of their own and are not measured; the panel's row counts its unit tests only.
+## How money moves
+
+By double entry. One payment to a merchant creates this entry, with example fee and tax rates:
+
+<!-- given: 1100; 4100; 2400; 2500; 200,000; 200,000 and; 2,700; 513 and; 3,000; 193,787; 206,213 each -->
+
+![One entry, in T accounts. The rail's clearing account (1100) is debited 200,000. The merchant's wallet is credited 200,000 and debited a fee of 2,700, its VAT of 513 and a withholding of 3,000: it keeps 193,787. Fee income (4100), VAT payable (2400) and withholdings payable (2500) are credited with those three. Debits and credits are 206,213 each.](docs/drawings/payment-in-t-accounts.svg)
+
+And this is the path of that payment, from the rail's message to its last effect:
+
+<!-- names:
+backend/pom.xml: ledger-api, ledger-worker
+backend/common/src/main/java/com/iamcesarcuellar/ledger/common/telemetry/MoneyOperations.java: /rail/v1/transfers, /rail/v1/status-reports
+backend/domain/payments/src/main/java/com/iamcesarcuellar/ledger/payments/web/RailEndpoints.java: pacs.008, pacs.002
+-->
+
+```mermaid
+sequenceDiagram
+  participant rail as The rail, simulated
+  participant api as ledger-api
+  participant kafka as Kafka
+  participant worker as ledger-worker
+  rail->>api: /rail/v1/transfers<br/>pacs.008: a payment
+  Note over api: one transaction:<br/>the payment, accepted
+  api-->>rail: pacs.002: accepted
+  rail->>api: /rail/v1/status-reports<br/>pacs.002: it settled
+  Note over api: one transaction:<br/>the entry, the payment<br/>completed, and their events
+  api->>kafka: the events, sent again<br/>until Kafka confirms them
+  kafka->>worker: each event,<br/>at least once
+  Note over worker: one transaction:<br/>the event is marked, and<br/>has its effect, once
+```
+
+## What it guarantees, and how each thing is checked
+
+| What | What enforces it | What checks it |
+| --- | --- | --- |
+| An entry balances, and never changes | the database | `make test-guarantees` tries to break each [rule](docs/guarantees.md) |
+| A wallet never goes below zero | the database | `make test-concurrency` sends many operations at once |
+| A request sent again within a day moves its money once | the API, by the request's idempotency key | `make test-properties` generates the cases |
+| A change to a sealed entry is detected | a hash chain | `make seals-verify`, with [its limits](docs/adr/0109-what-the-verification-detects.md) |
+| An event has one effect in each consumer | the consumer's inbox | `make test-stack` kills Kafka, the API and the workers under load |
+| The API and the events make no undeclared breaking change | the CI | `make test-contracts` compares them with main's |
+| Each [security control](docs/security/controls.md) is there | the product | a test that fails without it, most of them in `make test-security` |
+
+The tests show what happened in their runs, not that nothing else can happen
+([what each can claim](docs/testing.md#what-each-set-can-claim)).
 
 <!-- coverage:start -->
-| Part | Lines | Branches | Threshold (lines / branches) |
-| --- | ---: | ---: | --- |
-| ledger (money core) | 93.6 % | 76.5 % | 90 % / 75 % |
-| payments (money core) | 92.0 % | 74.0 % | 90 % / 70 % |
-| payouts (money core) | 91.5 % | 71.7 % | 90 % / 70 % |
-| pricing (money core) | 99.3 % | 92.1 % | 95 % / 90 % |
-| reconciliation (money core) | 92.7 % | 73.3 % | 90 % / 70 % |
-| accounts | 97.6 % | 89.1 % | none |
-| common | 86.8 % | 70.6 % | none |
-| identity | 96.1 % | 80.2 % | none |
-| ledger-api | 76.9 % | 66.9 % | none |
-| ledger-worker | 25.2 % | 22.1 % | none |
-| rail-simulator | 20.4 % | 15.2 % | none |
-| webhooks | 93.1 % | 74.4 % | none |
-| backend, every module | 78.0 % | 62.7 % | none |
-| panel, its unit tests | 3.7 % | 2.7 % | none |
+Of the code that moves money, the tests run 93.1 % of the lines and 75.6 % of the branches
+([module by module](docs/testing.md#coverage)).
 <!-- coverage:end -->
 
-## A walk through the panel
+## How it is operated
 
-The menu has its groups in this order, and each entry shows only to whoever may see it.
+- **On Kubernetes.** `make cluster-up` creates a cluster on this machine with Terraform, and installs the Helm chart
+  ([the local cluster](docs/operations/cluster.md)).
+- **A new version** takes over with one command, on a cluster in the blue-green form, and rolls back by itself when an indicator fails
+  ([changes of version](docs/operations/versions.md)).
+- **Monitored** with five [service-level objectives](docs/operations/objectives.md), six dashboards and sixteen
+  [alerts](docs/operations/alerts.md), each alert with its runbook ([observability](docs/operations/observability.md)).
+- **In the cloud**, only [designed](docs/operations/cloud.md) and [costed](docs/operations/cloud-cost.md).
 
-- **Overview.** The dashboard: what asks for attention (open differences, adjustments waiting for approval, late payouts, disabled webhook destinations and failed deliveries, failing invariants, entries waiting long for a seal, tokens about to expire), then, by currency, the position, the accounting equation and the customer-funds indicator from the ledger, and the activity of today, the last seven and the last thirty days from the movements projection, with a chart by hour and by day. Every figure links to the screen that shows it.
-- **Ledger.** Accounts (the chart with the balance of every account and group), Wallets (each customer's and merchant's balance, held and available, with its keys, payouts, statement and, for merchants, settlement and pricing), Entries (filtered by account, kind, operation, period and who recorded it; each entry as a table or as T accounts, with its operation, its reversal and its seal), Holds and Seals (what waits for a seal, the chain, sealing now and verifying it).
-- **Money in and out.** Payments (what the simulated rail delivered, with returns, refunds and the trail of each payment), Payouts (requests, batches and the bank's answers, with each payout's trail) and Pricing (fees, VAT, withholdings and the release schedule).
-- **Control.** Reconciliation (the proof of balance, the settlement files and the differences, with their adjustments to propose and approve), Reports (the trial balance) and System health (the organization's invariants, with evaluating now for owners and admins and the history of failures, and the whole system's outbox, consumers, projections and background jobs).
-- **Integrations.** Webhooks (destinations and their deliveries) and Tokens (owners and admins create, list and revoke API tokens).
-- **Organization.** Its name, its members with their roles, and the security trail, which owners and admins read: sign-ins, their failures and waits, sign-outs, tokens, invitations, roles, members and the decisions on reconciliation adjustments, each with who acted and when.
-- **Simulated rail and bank**, apart at the bottom of the menu: not part of the product. It sends payments to the demo wallets' keys and QR codes, switches the rail's and the bank's faults, closes the rail's settlement day and asks for differences in a settlement file, closes the bank's business day, deposits at the bank, and shows what the webhook test receiver got.
+## What was measured
 
-## Security
+<!-- given: 100 requests; 400 requests; 600 a -->
 
-What there is, each control with a test that fails when the control is taken away ([docs/security](docs/security/README.md)): a threat model with what each boundary does not cover; growing waits after failed sign-ins, invitations, long passwords that are not common ones, a password changed only by whoever gives the current one, which ends their other sessions, sessions that end on the server, strict cookies and a CSRF header; requests counted per session, token and address, bounded bodies, and errors that tell nothing of the inside; a content security policy on the panel and the API; webhooks that never point inside a network; the secrets the product reads back kept sealed, under keys that can be rotated; a database role of its own for each service, which owns nothing; containers without privileges on read-only file systems; documents and bank accounts masked in the API's answers, whole only where the work needs them (a merchant's withholding summary, with a permission of its own, the batch file for the bank and a key's QR code); logs, and the telemetry of the stack under test, searched for every secret, document and account a test run used; a trail of security events for owners and admins; and a CI that stops on a known vulnerability of high or critical severity, a binding licence, a secret in the history or an alert of a passive scan of the stack.
+On [one laptop](docs/performance/README.md#the-machine), on <!-- figure: load/machine taken day -->2026-12-08<!-- end -->. Another machine would give other figures.
 
-What there is not: a second factor, sign-in through another provider and password recovery ([ADR 185](docs/adr/0185-a-second-factor-other-providers-and-password-recovery-wait.md)), and row-level security in the database ([ADR 184](docs/adr/0184-row-level-security-is-not-in-this-version.md)). Beyond the local cluster's entrance, TLS is for whoever runs the product to add, with the custody of the keys and the watch over attacks; how the first two would be in AWS is [described as code](docs/operations/cloud.md), never applied. The chart's network rules are enforced on the local cluster, whose rehearsal proves them ([ADR 202](docs/adr/0202-the-network-policies-are-enforced-and-proven.md)); the signing of the images is written, but no image has been signed or published yet. Nothing here is a certification or a claim of conformance with any standard. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) says.
+| What was done | What happened |
+| --- | --- |
+| Five minutes at 100 requests a second | Half of the transfers took at most <!-- figure: load/sustained operations.transfer.p50 -->6.8<!-- end --> ms, and 99 out of every hundred at most <!-- figure: load/sustained operations.transfer.p99 -->14.9<!-- end --> ms; <!-- figure: load/sustained requests.failed -->0<!-- end --> of <!-- figure: load/sustained requests.count -->30,005<!-- end --> requests [failed](docs/performance/README.md#the-scenarios) |
+| A minute at 400 requests a second | 99 out of every hundred transfers took at most <!-- figure: load/steps-400 operations.transfer.p99 -->63<!-- end --> ms, and all five objectives were met. At 600 a second, [one was missed](docs/performance/README.md#what-gave-way-first) |
+| The database, killed | No operation was answered for <!-- figure: chaos/database clients.gap.seconds -->3.6<!-- end --> s, and [all that the API had answered were in the ledger](docs/operations/chaos.md#database) |
+| The only worker, killed | Its events waited <!-- figure: chaos/consumer events.worstAppliedSeconds -->16.8<!-- end --> s at most, and [each was applied once](docs/operations/chaos.md#consumer) |
 
-## Roadmap
+`make load` and `make chaos` measure it again.
 
-What the starter chart already names but nothing does yet: a fee on payouts (fee income, 4100, receives only the fee on incoming payments), and what the rail and the bank charge the organization: rail costs (5100) and bank costs (5200 in COP, 5201 in USD) receive nothing. API tokens have no automatic rotation yet; a person signs in with a password alone, since a second factor, signing in through another provider and recovering a password by e-mail all need services or flows the first version does not run (an e-mail sender, an identity provider, enrolment and recovery of a device), and so does confirming an address, which would stop registration from telling whether one is taken ([ADR 185](docs/adr/0185-a-second-factor-other-providers-and-password-recovery-wait.md)); reports are not made in the background, in PDF or on a schedule; and seals carry no digital signature, no third party's timestamp and no external anchor. The invariants read each organization's whole history at every evaluation; as the ledger grows, they would check each sealed lot once and keep its result, evaluate only what came after the last checked point, and run on a read replica. Version 1 leaves out, as a written roadmap, currency conversion, credit, cards, risk rules, a merchant portal and client SDKs, and the monthly close.
+## Find your way
 
-## What is simulated
+| To | Read |
+| --- | --- |
+| evaluate it | [what it does](docs/product.md), [its architecture](docs/architecture.md), [how it is tested](docs/testing.md) |
+| use its API | [the guide](docs/api/README.md), [the events](docs/events/README.md), [the webhooks](docs/events/webhooks.md) |
+| operate it | [the local cluster](docs/operations/cluster.md), [the alerts](docs/operations/alerts.md) |
+| understand a decision | [the decisions](docs/adr/README.md) |
 
-The instant-payment rail, the bank and the receiver of webhooks used on the local stack are simulators that live in this repository. Every organization, person, document, key and figure is synthetic; nothing connects to any bank, payment rail or institution, and nothing is deployed anywhere. The example identity numbers (of the demo, the tests and the guides) have ten digits and start with 999, above the numbers issued to people so far, and the example mobile numbers start with 399, the prefix that Colombia's numbering plan keeps for tests: that makes a match with a real person unlikely, not impossible ([ADR 151](docs/adr/0151-example-documents-and-mobiles-in-ranges-set-apart.md)). Decisions are recorded in [docs/adr](docs/adr/README.md). MIT licensed: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+The whole map is in [the documents' index](docs/README.md). The code is in [backend](backend) (Java), [web](web) (the panel) and
+[deploy](deploy) (the Helm chart, the Terraform, the observability, and the load and chaos tests).
 
-### The simulated instant-payment rail
+## License and security
 
-The rail is modelled on the public architecture of Bre-B, the interoperable instant-payment system of the Banco de la República, operating since 6 October 2025: a centralized key directory (DICE) and an operational mechanism for settlement (MOL), which settles each order gross and in real time with central bank money. Like Bre-B, it knows five kinds of key (the identity document's number, the mobile number, the email address, an alphanumeric identifier that starts with @ and the code of a merchant's establishment), shows the payer the payee's masked name before confirming, gives a transfer 20 seconds at most and caps it at 1,000 UVB, COP 12,110,000 in 2026 (the UVB of 2026 is COP 12,110 by Resolución 3488 de 2025 of the Ministerio de Hacienda y Crédito Público). Sources: banrep.gov.co, its frequently asked questions on Bre-B and the technical document "Bre-B: Sistema de Pagos Inmediatos Interoperado de Colombia" (February 2026).
-
-It is a simulator of this repository and nothing more: it does not implement Bre-B's technical annexes, connects to nothing real and does not use the Bre-B seal. Its messages take the structure of ISO 20022 (pacs.008, pacs.002, pacs.004 and pacs.028) in versions the simulator chose; nothing here claims that Bre-B uses those messages or versions, and no official schema file is part of the repository. The messages follow the structure of the standard; they are validated against the official schemas only when a person downloads those schemas and runs `make test-iso20022` with them ([ADR 153](docs/adr/0153-the-official-iso-20022-schemas-are-checked-by-hand.md)). Its QR codes take the structure of EMV QRCPS in merchant-presented mode (EMV® is a registered trademark in the U.S. and other countries and an unregistered trademark elsewhere. The EMV trademark is owned by EMVCo, LLC.) with an identifier of the simulator's own: real payment apps cannot read them, and the panel says so where they are shown. Its own API has no authentication: it is a tool for the local stack only. See [ADR 34](docs/adr/0034-the-simulated-rail.md).
-
-The simulated rail also has a settlement date of its own, which moves one calendar day each time the day is closed by hand from the panel or its API (it models no hours and no holidays). Each close leaves every participant a settlement file: the statement of its position for that date, with a line per transfer it received and per return it sent. The file is this simulator's own: it comes from no real system and every piece of its data is synthetic. It follows the structure of ISO 20022, a camt.053.001.08 (BankToCustomerStatement) built from the public definitions, and is validated against the official schema only when a person downloads it. The simulator can put differences in a participant's next file on purpose (lines omitted, phantom, altered, duplicated or late) and lists every one it put. See [ADR 88](docs/adr/0088-the-rail-settlement-day-and-its-file.md) and [ADR 97](docs/adr/0097-differences-the-simulator-puts-on-purpose.md).
-
-### The simulated bank
-
-The bank that pays the payouts is, like the rail, a simulator of this repository, inside the same simulator service: it connects to no bank and no clearing house, and every piece of its data is synthetic. Its destination banks are fictitious, as their names say: 9001 Banco Simulado Uno, 9002 Banco Simulado Dos and 9003 Cooperativa Simulada Tres. A batch rail answers later than an instant one: the simulated bank answers each batch when its business day is closed, Monday to Friday, by hand from the panel or its own API; it models no holidays. Its decisions depend only on the data, so each outcome can be reached on purpose: a destination bank outside its directory, or an account number ending in 0001, 0004 or 0006, is rejected; an organization's account at the bank without enough balance rejects what does not fit; an account ending in 0090 is paid and returned at the next close. Its faults delay a report by one close, publish it twice, publish it only when asked, or return what was paid.
-
-Its files follow ISO 20022: the batch is a pain.001.001.09 (CustomerCreditTransferInitiation), the status report a pain.002.001.10 (CustomerPaymentStatusReport) and the return of a payout already paid a camt.054.001.08 (BankToCustomerDebitCreditNotification). They are written and read by this repository's own code from the public definitions, follow the structure of the standard, and are validated against the official schemas only when a person downloads them. The reasons are external codes of ISO 20022, with the meaning ISO gives them: AC01 (incorrect account number), AC04 (closed account), AC06 (blocked account), AM04 (insufficient funds), RC01 (incorrect bank identifier) and MS03 (reason not specified); in the reports, ACSC is paid and RJCT is rejected. Like the rail's, its own API has no authentication. See [ADR 63](docs/adr/0063-the-simulated-bank-day.md) and [ADR 67](docs/adr/0067-the-simulated-bank.md).
+[MIT](LICENSE); what comes from third parties is in [NOTICE](NOTICE). Report a vulnerability privately, as [SECURITY.md](SECURITY.md)
+says.

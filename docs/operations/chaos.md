@@ -133,8 +133,9 @@ partitions for it until its session expired, 45 seconds by default, longer than 
 
 PostgreSQL is killed, and starts again from its log. For <!-- figure: chaos/database clients.gap.seconds -->3.6<!-- end --> s
 no operation was answered; most requests waited for it and were answered then, and <!-- figure: chaos/database clients.failedAttempts -->9<!-- end --> attempts failed and
-were sent again. What an operation had committed was there after the fall, and what it had not was not: no key moved its
-money twice.
+were sent again. What an operation had committed was there after the fall, and what it had not was not: the ledger had the
+operations that the API had answered, <!-- figure: chaos/database kept -->2,515<!-- end -->, and no key moved its money twice. The
+others of the table are payments, which the simulated rail answers.
 
 ![The experiment database, second by second](../performance/charts/chaos-database.svg)
 

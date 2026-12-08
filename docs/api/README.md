@@ -53,8 +53,8 @@ request takes has a most, which the OpenAPI document gives. An operation reads o
 ### Creating a token
 
 Owners and admins create tokens in the panel (Tokens) or through the API, in person. The secret is `plt_` and 43
-characters; it is shown once, in the answer that creates the token, and the server keeps only its SHA-256. A repetition
-of the creation with the same `Idempotency-Key` answers the same token without its secret.
+characters; it is shown once, in the answer that creates the token, and the server keeps only its SHA-256 and its first 12
+characters. A repetition of the creation with the same `Idempotency-Key` answers the same token without its secret.
 
 ```sh
 # Sign in as the demo owner, with the CSRF token that the session's writes echo.
