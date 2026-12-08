@@ -1,10 +1,12 @@
-# GitHub's code analysis (ADR 150), apart from the CI: the Java of the backend and the TypeScript of the panel, read
-# without building them, on every change to main, on every pull request and once a week.
+# GitHub's code analysis (ADR 150, 271), apart from the CI: the Java of the backend and the TypeScript of the panel, read
+# without building them, on every push to a branch, on every pull request and once a week. What it finds on a branch is
+# read, and fixed, before main moves to it. Dependabot's branches are analysed by their pull request: in a push of
+# Dependabot's, the token may not keep the results.
 name: Code analysis
 
 on:
   push:
-    branches: [main]
+    branches: ["**", "!dependabot/**"]
   pull_request:
   schedule:
     - cron: "17 6 * * 1"

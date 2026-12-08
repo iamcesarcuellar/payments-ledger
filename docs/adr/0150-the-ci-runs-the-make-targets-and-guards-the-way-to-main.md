@@ -1,6 +1,6 @@
 # 150. The CI runs the repository's make targets, and guards the way to main
 
-- Status: accepted; amended by [ADR 187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md), [ADR 203](0203-the-clusters-commands-and-the-deployment-rehearsal.md), [ADR 222](0222-the-stack-job-pulls-the-observability-image.md), [ADR 224](0224-only-mains-runs-write-the-ci-caches.md) and [ADR 235](0235-the-ci-rehearses-the-changes-of-version.md)
+- Status: accepted; amended by [ADR 187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md), [ADR 203](0203-the-clusters-commands-and-the-deployment-rehearsal.md), [ADR 222](0222-the-stack-job-pulls-the-observability-image.md), [ADR 224](0224-only-mains-runs-write-the-ci-caches.md), [ADR 235](0235-the-ci-rehearses-the-changes-of-version.md) and [ADR 271](0271-the-code-analysis-runs-on-every-branch.md)
 - Date: 2026-12-01
 
 ## Context

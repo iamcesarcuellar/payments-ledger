@@ -155,7 +155,7 @@ supersedes the old one.
 | [147](0147-the-interface-is-checked-by-measuring-the-dom.md) | The interface is checked by measuring the DOM, at four widths | Accepted |
 | [148](0148-static-analysis-every-warning-is-an-error.md) | Static analysis: every warning is an error, and a suppression says why | Accepted |
 | [149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md) | Coverage is measured on every test run, and only the money core has thresholds | Accepted |
-| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 187, 203, 222, 224 and 235 |
+| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 187, 203, 222, 224, 235 and 271 |
 | [151](0151-example-documents-and-mobiles-in-ranges-set-apart.md) | Example documents and mobile numbers keep to ranges set apart from people's | Accepted |
 | [152](0152-postgresql-19-waits-until-after-the-first-version.md) | PostgreSQL 19 waits until after the first version | Accepted |
 | [153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md) | The messages are checked against the official ISO 20022 schemas by hand | Accepted; amends 145 |
@@ -276,3 +276,4 @@ supersedes the old one.
 | [268](0268-what-the-ci-runs-of-the-measures.md) | What the CI runs of the measures | Accepted |
 | [269](0269-after-the-database-goes-back.md) | What is done when the database goes back | Accepted; amends 250 |
 | [270](0270-a-consumer-that-dies-gives-up-its-partitions-after-15-seconds.md) | A consumer that dies gives up its partitions after 15 seconds | Accepted; amends 76 |
+| [271](0271-the-code-analysis-runs-on-every-branch.md) | The code analysis runs on every branch | Accepted; amends 150 |
