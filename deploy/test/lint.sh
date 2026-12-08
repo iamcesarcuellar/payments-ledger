@@ -48,12 +48,12 @@ maven_folder() {
 
 java() {
   maven_folder && docker compose --profile test run --rm --no-deps tests ./mvnw --batch-mode --no-transfer-progress \
-    --quiet -P analysis,tests clean test-compile -Dledger.tests.database=none
+    --quiet -P analysis,tests,benchmarks clean test-compile -Dledger.tests.database=none
 }
 
 java_format() {
   maven_folder && docker compose --profile test run --rm --no-deps tests ./mvnw --batch-mode --no-transfer-progress \
-    --quiet -P tests spotless:check
+    --quiet -P tests,benchmarks spotless:check
 }
 
 panel() {

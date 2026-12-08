@@ -27,8 +27,9 @@ export LOCALBIN
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi test-alert-rules test-dashboards test-alerts test-previous \
 	test-web test-web-unit test-scan lint chart format coverage audit sbom ci-images-load ci-images-save \
-	load load-up load-run load-down machine \
+	load load-up load-run load-down machine benchmarks \
 	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions \
+	chaos chaos-up chaos-run chaos-bite chaos-down \
 	cloud-test cloud-bites cloud-cost cloud-prices
 
 # The operations of the events run inside the worker's container, on its management endpoint (ADR 83). make test-stack
@@ -287,8 +288,8 @@ coverage: ## Measure the coverage of every backend test and of the panel's unit 
 
 format: ## Write the format of the Java sources (palantir-java-format) and of the panel (Prettier)
 	@$(TEST_COMPOSE) run --rm --no-deps --user 0:0 --entrypoint chown tests $(LEDGER_TEST_USER) /maven
-	@$(COMPOSE) --profile test run --rm --no-deps tests ./mvnw --batch-mode --no-transfer-progress --quiet -P tests \
-		spotless:apply
+	@$(COMPOSE) --profile test run --rm --no-deps tests ./mvnw --batch-mode --no-transfer-progress --quiet \
+		-P tests,benchmarks spotless:apply
 	@$(COMPOSE) --profile checks build --quiet web-tools
 	@$(COMPOSE) --profile checks run --rm web-tools prettier --write --log-level warn .
 
@@ -317,12 +318,16 @@ load-down: ## Remove the stack of the load, with its data (what it measured stay
 machine: ## The sheet of this machine, as each run of the load or of the chaos keeps it
 	@sh deploy/load/machine.sh
 
+# The core in the JVM (docs/performance/README.md, ADR 259): JMH, in the tests' container, into target/benchmarks.
+benchmarks: ## Measure with JMH what the money path does inside the process, each figure with its error (about 6 minutes; BENCHMARKS=<regex> for some of them)
+	@BENCHMARKS="$(BENCHMARKS)" BENCHMARK_OPTIONS="$(BENCHMARK_OPTIONS)" sh deploy/load/benchmarks.sh
+
 # The local cluster (docs/operations/cluster.md, ADR 195 to 203): kind on this machine's Docker, one node on a network
 # of its own, everything it publishes on 127.0.0.1. One stack at a time: the development stack must be down (make down).
-cluster-tools: ## Download kind, kubectl, Terraform and Argo Rollouts' chart into LOCALBIN, each at its pinned version and checked against its published checksum
+cluster-tools: ## Download kind, kubectl, Terraform and the charts of Argo Rollouts and of Strimzi into LOCALBIN, each at its pinned version and checked against its published checksum
 	@sh deploy/cluster/tools.sh "$(LOCALBIN)"
 
-cluster-up: cluster-tools ## Bring up the local cluster with Terraform from this machine's images (make up builds them), and wait for every workload (CLUSTER_OBSERVABILITY=on with the observability inside it, CLUSTER_BLUE_GREEN=on in the blue-green form of the changes of version, CLUSTER_ANALYSIS=rehearsal with its analyses' short windows, CLUSTER_CPUS=<n> with a node of n processors)
+cluster-up: cluster-tools ## Bring up the local cluster with Terraform from this machine's images (make up builds them), and wait for every workload (CLUSTER_OBSERVABILITY=on with the observability inside it, CLUSTER_BLUE_GREEN=on in the blue-green form of the changes of version, CLUSTER_ANALYSIS=rehearsal with its analyses' short windows, CLUSTER_CPUS=<n> with a node of n processors, CLUSTER_NODES=3 with three nodes and a Kafka of three brokers)
 	@sh deploy/cluster/up.sh
 
 cluster-down: ## Destroy the local cluster with Terraform, its data with it, and check that nothing of it is left
@@ -335,6 +340,23 @@ cluster-change: ## Change the local cluster to this machine's images, blue-green
 
 cluster-versions: ## Say which version the local cluster serves, which one waits, and what each analysis of the API said
 	@sh deploy/cluster/versions.sh status
+
+# The chaos experiments (docs/operations/chaos.md, ADR 266): pieces of the cluster taken away under load, and the product
+# checked after each. What each saw is in target/chaos.
+chaos: ## Run every chaos experiment from nothing to nothing, with three nodes and a Kafka of three brokers (about 40 minutes), and both bites
+	@sh deploy/chaos/chaos.sh all
+
+chaos-up: ## Bring up the cluster the chaos experiments need: three nodes, a Kafka of three brokers, the form of the changes of version
+	@sh deploy/chaos/chaos.sh up
+
+chaos-run: ## Run one chaos experiment on the cluster that is up (EXPERIMENT=leader|brokers|relay|consumer|database|drain)
+	@sh deploy/chaos/chaos.sh run "$(EXPERIMENT)"
+
+chaos-bite: ## Lower one of the things that keep an event confirmed, and show the experiment that notices (BITE=replicas|acks; acks leaves the cluster's data broken)
+	@sh deploy/chaos/chaos.sh bite "$(BITE)"
+
+chaos-down: ## Destroy the cluster of the chaos experiments
+	@sh deploy/chaos/chaos.sh down
 
 # The deployment rehearsal (docs/testing.md, ADR 203), as the CI runs it: from nothing to nothing, the destruction and
 # the check that nothing is left run last also when a check failed. The development stack must be down.
