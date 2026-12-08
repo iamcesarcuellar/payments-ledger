@@ -51,10 +51,19 @@ springdoc:
   api-docs:
     enabled: false
 
+# Warnings and errors only, and the start of their stack traces: a line for each event written and each one applied, as
+# the services log, and whole traces of the errors a test provokes by the hundred, made the report of one long test
+# hundreds of megabytes. The defaults imported above set the root's level, and win over this file's: each logger is named.
 logging:
+  structured:
+    json:
+      stacktrace:
+        max-length: 1500
   level:
-    root: WARN
-    org.springframework.boot.autoconfigure: WARN
+    com.iamcesarcuellar.ledger: WARN
+    com.zaxxer.hikari: WARN
+    org.springframework: WARN
+    org.apache: WARN
 
 ledger:
   # The tests may use the repository's example secrets (ADR 160).

@@ -172,14 +172,19 @@ x-migration-job: &migration-job
 # one of them (ADR 155).
 x-trusted-proxies: &trusted-proxies '10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}'
 
-# The stack under test serves every client of its tests from one address, its runner's: the limits per address are
-# raised there, and their own tests show them in the tests' application (ADR 155, 156, 161).
 # What the stack under test's Java services add to their settings: nothing, unless make test-alerts names the
 # rehearsal's (deploy/observability/rehearsal.env, ADR 213): the same product, measured and judged sooner.
 x-stack-settings: &stack-settings
   - path: ${LEDGER_STACK_SETTINGS:-/dev/null}
     required: false
 
+# What they add to the JVM's options: a JVM that dies of a fault of its own writes its report into its container's log,
+# which a run keeps, and not into its temporary space, which goes with the container.
+x-stack-java: &stack-java
+  JDK_JAVA_OPTIONS: ${LEDGER_STACK_JAVA_OPTIONS:--XX:+ErrorFileToStderr}
+
+# The stack under test serves every client of its tests from one address, its runner's: the limits per address are
+# raised there, and their own tests show them in the tests' application (ADR 155, 156, 161).
 x-stack-limits: &stack-limits
   LEDGER_IDENTITY_SIGNIN_ORIGINFREEFAILURES: "1000000"
   LEDGER_IDENTITY_REGISTRATION_ORIGINFREEATTEMPTS: "1000000"
@@ -682,7 +687,7 @@ services:
       stack-simulator-migrate:
         condition: service_completed_successfully
     environment:
-      <<: [*java-environment, *simulator-database, *rail-secrets]
+      <<: [*java-environment, *stack-java, *simulator-database, *rail-secrets]
       # A transfer gets 8 seconds instead of 20, so that a test of the deadline waits less; never more than 20 (ADR 35).
       RAIL_TRANSFERTIMEOUT: PT8S
     env_file: *stack-settings
@@ -708,7 +713,7 @@ services:
       stack-migrate:
         condition: service_completed_successfully
     environment: &stack-api-environment
-      <<: [*java-environment, *api-database, *ledger-secrets, *stack-limits]
+      <<: [*java-environment, *stack-java, *api-database, *ledger-secrets, *stack-limits]
       LEDGER_IDENTITY_SESSION_COOKIE_SECURE: "false"
       LEDGER_TRUSTED_PROXIES: *trusted-proxies
       LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
@@ -769,7 +774,7 @@ services:
       stack-api:
         condition: service_healthy
     environment: &stack-worker-environment
-      <<: [*java-environment, *worker-database, *ledger-secrets, *worker-operations]
+      <<: [*java-environment, *stack-java, *worker-database, *ledger-secrets, *worker-operations]
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       LEDGER_PAYMENTS_RAIL_URL: http://simulator:8080
       LEDGER_PAYMENTS_RAIL_INBOUNDURL: http://api:8080/rail/v1
