@@ -7,21 +7,16 @@
 //   node deploy/load/document.mjs --check               writes nothing, and fails when a document or a chart is not what the
 //                                                       data give, or when a document says a figure of its own.
 // In a document, <!-- figure: load/sustained money.p99 -->14<!-- end --> is one figure, by its file and its path in it, and
-// <!-- figures: steps --> ... <!-- end figures --> is a table. Any other number in the documents of the measures must be in
-// one of their <!-- given: ... --> lists: what a run was told to do, or a setting, never what it measured.
+// <!-- figures: steps --> ... <!-- end figures --> is a table. Any other number in these documents must be in one of their
+// <!-- given: ... --> lists: what a run was told to do, or a setting, never what it measured. The coverage, between its own
+// marks, is make coverage's to write.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { columns, lines, rows, timeline } from './charts.mjs'
 
 const DATA = 'docs/performance/data'
 const CHARTS = 'docs/performance/charts'
-// Each document, and whether it is one of the measures: one where every number comes from the data or is given.
-const DOCUMENTS = {
-  'docs/performance/README.md': true,
-  'docs/performance/jvm.md': true,
-  'docs/operations/chaos.md': true,
-  'docs/operations/restore.md': true,
-  'README.md': false,
-}
+// The documents of the measures, and the front page: every number in them comes from the data, or is given.
+const DOCUMENTS = ['docs/performance/README.md', 'docs/performance/jvm.md', 'docs/operations/chaos.md', 'docs/operations/restore.md', 'README.md']
 
 // --- what is kept of the runs -------------------------------------------------------------------------------------------
 
@@ -562,8 +557,8 @@ const TABLE = /<!-- figures: (\S+) -->[\s\S]*?<!-- end figures -->/g
 /** A document with what the data say in each of its places. */
 function filled(source, wrong) {
   if (/<!-- (?:figures?:|end)/.test(source.replace(FIGURE, '').replace(TABLE, ''))) wrong('one of its places for a figure is not whole')
-  // Markdown takes a line that begins with a comment for a block of its own, and the sentence breaks there.
-  for (const [line] of source.matchAll(/^[ >*-]*<!-- figure: .*$/gm)) wrong(`a line begins with the place of a figure: ${line.trim()}`)
+  // Markdown takes a line, or an item of a list, that begins with a comment for a block of its own, and the sentence breaks there.
+  for (const [line] of source.matchAll(/^[ >]*(?:(?:[*+-]|\d+[.)]) +)*<!-- figure: .*$/gm)) wrong(`a line begins with the place of a figure: ${line.trim()}`)
   return source
     .replace(FIGURE, (whole, file, path, format) => {
       const value = existsSync(`${DATA}/${file}.json`) ? at(kept(file), path) : undefined
@@ -588,6 +583,7 @@ function ownNumbers(source) {
   const given = new Set([...source.matchAll(/<!-- given: ([\s\S]*?) -->/g)].flatMap(([, list]) => list.split(';').map((one) => one.trim().replace(/\s+/g, ' '))))
   const prose = source
     .replace(/^ {0,3}```[\s\S]*?^ {0,3}```/gm, '')
+    .replace(/^<!-- coverage:start -->$[\s\S]*?^<!-- coverage:end -->$/gm, ' ')
     .replace(FIGURE, '')
     .replace(TABLE, '')
     // A space in its place: what is on its two sides must not join into another comment, or another number.
@@ -598,7 +594,7 @@ function ownNumbers(source) {
     .replace(/^\d+\. /gm, '')
     .replace(/\s+/g, ' ')
   // A number, with the word after it when it has one: "35 %". "Two" is a word, and "p99" or "SHA-256" a name.
-  return [...prose.matchAll(/(?<![\w.,]|[A-Za-z]-)\d(?:[\d.,]*\d)?/g)]
+  return [...prose.matchAll(/(?<![\w.,]|[A-Z]-)\d(?:[\d.,]*\d)?/g)]
     .map(({ 0: found, index }) => [found, /^ ?(%|[A-Za-zµ]+)/.exec(prose.slice(index + found.length))?.[1]])
     .map(([found, word]) => (word === undefined ? found : `${found} ${word}`))
     .filter((own) => !given.has(own))
@@ -611,10 +607,10 @@ if (command === 'keep' && rest.length >= 2) {
 } else if (command === undefined || command === '--check') {
   const check = command === '--check'
   const problems = []
-  for (const [file, ofMeasures] of Object.entries(DOCUMENTS)) {
+  for (const file of DOCUMENTS) {
     const source = readFileSync(file, 'utf8')
     const result = filled(source, (problem) => problems.push(`${file}: ${problem}`))
-    if (ofMeasures) for (const own of ownNumbers(result)) problems.push(`${file} says "${own}", which is neither from the data nor given`)
+    for (const own of ownNumbers(result)) problems.push(`${file} says "${own}", which is neither from the data nor given`)
     if (result === source) continue
     if (check) problems.push(`${file} does not say what the data give (make figures)`)
     else writeFileSync(file, result)
@@ -627,9 +623,10 @@ if (command === 'keep' && rest.length >= 2) {
     if (check) problems.push(`${file} is not what the data give (make figures)`)
     else writeFileSync(file, drawn)
   }
+  for (const file of readdirSync(CHARTS)) if (!(file.replace('.svg', '') in CHART)) problems.push(`${CHARTS}/${file} is a chart that nothing draws`)
   for (const problem of problems) console.error(problem)
   if (problems.length > 0) process.exit(1)
-  console.log(`${Object.keys(DOCUMENTS).length} documents and ${Object.keys(CHART).length} charts say what the data give`)
+  console.log(`${DOCUMENTS.length} documents and ${Object.keys(CHART).length} charts say what the data give`)
 } else {
   console.error('usage: node deploy/load/document.mjs [--check | keep <set> <folder>...]')
   process.exit(2)

@@ -26,8 +26,8 @@ export LOCALBIN
 	reprocess-failed drill-on drill-off seals seals-verify invariants test test-unit test-guarantees test-properties \
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi test-alert-rules test-dashboards test-alerts test-previous \
-	test-web test-web-unit test-scan lint chart format coverage audit sbom ci-images-load ci-images-save \
-	load load-up load-run load-down load-profile machine figures benchmarks \
+	test-web test-web-unit test-scan test-documents lint chart format coverage audit sbom ci-images-load ci-images-save \
+	load load-up load-run load-down load-profile machine figures diagrams benchmarks \
 	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions \
 	chaos chaos-up chaos-run chaos-bite chaos-down chaos-restore \
 	cloud-test cloud-bites cloud-cost cloud-prices
@@ -64,7 +64,7 @@ CONSUMER ?= movements-projection
 BEFORE ?= all
 
 help: ## List the available targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-24s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-24s %s\n", $$1, $$2}'
 
 up: ## Build the images, start the stack and wait until every service is healthy
 	$(COMPOSE) up --detach --build --wait
@@ -133,7 +133,7 @@ reprocess-failed: ## Apply once what a consumer's failed topic holds (CONSUMER=m
 	@$(WORKER_OPERATION) --post-data='{}' $(WORKER_ENDPOINT)/reprocess/$(CONSUMER)/all; code=$$?; echo; exit $$code
 
 drill-on drill-off: WORKER_CONSUMER = $(CONSUMER)
-drill-on: ## Make a consumer refuse events on purpose, local stack only (CONSUMER=..., ORGANIZATION=<id> to narrow it)
+drill-on: ## Make a consumer refuse events on purpose, on the local stack and the local cluster only (CONSUMER=..., ORGANIZATION=<id> to narrow it)
 	@$(WORKERS_EXEC) $(WORKER_JAVA) --post-data='{}' $(WORKER_ENDPOINT)/drill/$(CONSUMER)/$(or $(ORGANIZATION),on); code=$$?; echo; exit $$code
 
 drill-off: ## Switch a consumer's drill off (CONSUMER=...)
@@ -261,7 +261,7 @@ openapi: ## Write docs/api/openapi.json from what the API serves (an API and a d
 
 # The panel's tests (docs/testing.md, ADR 146, 147): unit tests in its tools' container, then the browser against the
 # stack under test. The development stack must be down (make down).
-test-web: ## Run the panel's unit tests, then its paths, edge cases and mechanical check in a browser against the stack under test
+test-web: ## Run the panel's unit tests, then its paths, edge cases and mechanical check in a browser against the stack under test, and the documents' pictures
 	@sh deploy/test/web.sh
 
 test-web-unit: ## Run the panel's unit tests and their coverage only (no stack)
@@ -271,8 +271,13 @@ test-web-unit: ## Run the panel's unit tests and their coverage only (no stack)
 test-scan: ## Scan the stack under test passively with ZAP, as make test-web does after its browser, then check its logs
 	@LEDGER_WEB_SCAN_ONLY=true sh deploy/test/web.sh
 
+# What the documents show (docs/testing.md, ADR 274): make test-web draws it and measures it with the rest; this, alone.
+test-documents: ## Draw every diagram of the documents in the browser, and measure the texts of their drawings and charts, as make test-web does (no stack)
+	@$(COMPOSE) $(STACK) build --quiet web-browser
+	@$(COMPOSE) $(STACK) run --rm --no-deps web-browser playwright test documents
+
 # The static checks (docs/testing.md, ADR 148): every warning is an error, and the CI runs this same target.
-lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some)
+lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the documents' figures and diagrams, the front page, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some)
 	@sh deploy/test/lint.sh
 
 # The chart's checks alone (ADR 193), as make lint runs them: without a cluster, each tool pinned in a container.
@@ -280,8 +285,9 @@ chart: ## Check the chart without a cluster: its shape, its values against its s
 	@LINT_ONLY=chart sh deploy/test/lint.sh
 
 # The coverage (docs/testing.md, ADR 149): every set of the backend's tests with JaCoCo's agent, then the panel's unit
-# tests, then the README's table written from both; the money core's thresholds are in deploy/test/coverage-thresholds.txt.
-coverage: ## Measure the coverage of every backend test and of the panel's unit tests, write it into the README, and fail when the money core is below its threshold
+# tests, then docs/testing.md's table, written from both, and the README's line, the money core's total; the core's
+# thresholds are in deploy/test/coverage-thresholds.txt.
+coverage: ## Measure the coverage of every backend test and of the panel's unit tests, write it into docs/testing.md and the README, and fail when the money core is below its threshold
 	@$(MAKE) --no-print-directory test-run TEST_COVERAGE=true
 	@$(MAKE) --no-print-directory test-web-unit
 	@sh deploy/test/coverage.sh
@@ -325,6 +331,10 @@ machine: ## The sheet of this machine, as each run of the load or of the chaos k
 # lint checks that it does.
 figures: ## Write the documents' figures and charts from the data kept of the measures (KEEP="<set> <folder of target>..." keeps a run's first, as the set load, before, profile, benchmarks, chaos or restore)
 	@LEDGER_TEST_USER=$$(id -u):$$(id -g) KEEP="$(KEEP)" sh deploy/load/figures.sh
+
+# The documents' diagrams (docs/architecture.md, ADR 273): make lint checks that they are what the code gives.
+diagrams: ## Write the documents' diagrams that come from the code: the pieces deployed, the modules, the topics, and the states of a payment and of a payout
+	@sh deploy/docs/diagrams.sh
 
 # The core in the JVM (docs/performance/README.md, ADR 259): JMH, in the tests' container, into target/benchmarks.
 benchmarks: ## Measure with JMH what the money path does inside the process, each figure with its error (about 6 minutes; BENCHMARKS=<regex> for some of them)

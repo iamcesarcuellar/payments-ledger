@@ -7,12 +7,50 @@ its cost is [estimated](cloud-cost.md) with AWS's public list prices of one day.
 **It has never been applied: no resource was created and no account was used.** Everything below is a design. What the
 checks show of it, and what they do not, is said piece by piece.
 
+- [The design in a diagram](#in-a-diagram)
 - [What the product asks of a cloud](#what-the-product-asks-of-a-cloud), and who gives it
 - [The design](#the-design), decision by decision
 - [The code](#the-code): its modules, its two sizes, and what the chart receives
 - [What is checked](#what-is-checked), and how to run it
 - [What is not shown](#what-is-not-shown)
 - [The first deployment](cloud-deployment.md), step by step, and [what it would cost](cloud-cost.md)
+
+## In a diagram
+
+Where each part would be, and the one way in for whoever uses it; whoever operates the cluster would also reach EKS's own
+address, from the addresses allowed (`operators.cidrs`). None of it exists: each box names the module of
+[the code](#the-code) that describes it.
+
+<!-- names:
+deploy/terraform/modules: aws-cluster, aws-database, aws-entrance, aws-kafka, aws-key, aws-logs, aws-network, aws-registry, aws-secrets, aws-workloads
+-->
+
+```mermaid
+flowchart TB
+  people(["Whoever is allowed, by address"])
+  subgraph network ["aws-network"]
+    subgraph public ["Public subnets"]
+      entrance["aws-entrance<br/>a load balancer, with TLS"]
+    end
+    subgraph private ["Private subnets"]
+      nodes["aws-cluster, aws-workloads<br/>EKS, with the chart and the observability"]
+    end
+    subgraph data ["Subnets for the data, with no way out"]
+      database[("aws-database<br/>PostgreSQL, from RDS")]
+      kafka[["aws-kafka<br/>Kafka, from MSK"]]
+    end
+  end
+  registry["aws-registry<br/>the images"]
+  secrets["aws-secrets, aws-key<br/>the secrets, and the keys that encrypt"]
+  logs["aws-logs<br/>what AWS's services say"]
+  people -->|"HTTPS"| entrance
+  entrance -->|"TLS again"| nodes
+  nodes -->|"TLS"| database
+  nodes -->|"TLS, and a user for each service"| kafka
+  registry -.-> nodes
+  secrets -.-> nodes
+  network -.-> logs
+```
 
 ## What the product asks of a cloud
 

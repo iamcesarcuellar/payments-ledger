@@ -1070,7 +1070,7 @@ services:
       - ./web:/deps/web
 
   # The browser of the panel's tests: Chromium in the pinned image, on the stack under test's network, where the panel is
-  # http://web:8080 (make test-web).
+  # http://web:8080 (make test-web). It also draws the documents' diagrams and measures their pictures (ADR 274).
   web-browser:
     build:
       context: ./web
@@ -1090,6 +1090,8 @@ services:
       PATH: /deps/node_modules/.bin:/usr/local/bin:/usr/bin:/bin
     volumes:
       - ./web:/deps/web
+      - ./docs:/deps/docs:ro
+      - ./README.md:/deps/README.md:ro
     networks: [stack]
 
   # The checks' tools (make test-contracts and the other checks, here and in the CI): one-off containers of pinned
@@ -1160,6 +1162,22 @@ services:
     volumes:
       - .:/repository:ro
     command: ["node", "deploy/load/document.mjs", "--check"]
+
+  # The documents' diagrams and the front page (deploy/docs, ADR 272, 273). make diagrams, which writes the ones that come from
+  # the code, mounts the documents to be written.
+  check-documents:
+    image: *node-image
+    profiles: ["checks"]
+    <<: *hardened
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    tmpfs: *node-tmpfs
+    restart: "no"
+    mem_limit: 512m
+    memswap_limit: 512m
+    network_mode: none
+    working_dir: /repository
+    volumes:
+      - .:/repository:ro
 
   check-spectral:
     image: *spectral-image
