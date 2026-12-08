@@ -43,7 +43,7 @@ function namesOf(set) {
 
 /** JSON, indented, with each list of numbers in one line. */
 function written(value) {
-  const numbers = /\[\s+((?:(?:-?[\d.e+-]+|null),?\s+)+)\]/g
+  const numbers = /\[\s+((?:(?:[\d.e+-]+|null),?\s+)+)\]/g
   return `${JSON.stringify(value, null, 1).replace(numbers, (_, list) => `[${list.replace(/\s+/g, '')}]`)}\n`
 }
 
@@ -590,7 +590,8 @@ function ownNumbers(source) {
     .replace(/^ {0,3}```[\s\S]*?^ {0,3}```/gm, '')
     .replace(FIGURE, '')
     .replace(TABLE, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
+    // A space in its place: what is on its two sides must not join into another comment, or another number.
+    .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/`[^`]*`/g, '')
     .replace(/\]\([^)]*\)/g, ']')
     .replace(/\bADRs? \d+(?:(?:, | and | to )\d+)*/g, '')
