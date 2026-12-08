@@ -16,8 +16,8 @@ offline: kubeconform skips those two kinds, and the chart's tests assert their f
 ([cluster](cluster.md)), and `make test-cluster` rehearses that install from nothing at every change, in the CI
 ([ADR 203](../adr/0203-the-clusters-commands-and-the-deployment-rehearsal.md)): the migrations before the services,
 every workload ready within its limits, the network policies enforced, the disruption budgets holding, the worker's
-replicas sharing their consumers' partitions. The spread across nodes it sets is configuration that no cluster has put
-to the test: the local cluster has one node.
+replicas sharing their consumers' partitions. The spread across nodes that it sets is put to the test on the same machine
+alone, by the [chaos experiments](chaos.md), whose cluster has three.
 
 ## What an install needs
 
@@ -118,8 +118,9 @@ A new version comes up whole beside the one that serves:
   ([ADR 230](../adr/0230-the-new-worker-consumes-from-birth.md)). That no user's request reaches a version before it
   is measured holds for the API.
 
-The disruption budgets and the spread across nodes are the same as in the rolling form, and as untried: the local
-cluster has one node, and its blue-green form runs one replica per service. On the local cluster the changes are
+The disruption budgets and the spread across nodes are the same as in the rolling form. On one node the local cluster's
+blue-green form runs one replica per service, which puts neither to the test; on three, two of the API and of the panel,
+and [one chaos experiment](chaos.md#drain) empties a node in the middle of a change. On the local cluster the changes are
 commands of their own ([versions](versions.md)).
 
 ## Rotating a secret

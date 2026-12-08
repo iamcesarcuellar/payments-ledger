@@ -211,8 +211,12 @@ one out, raise the revision and apply.
 **The database, back to a moment before**, after a mistake ([ADR 250](../adr/0250-the-copies-and-the-goals-of-a-recovery.md)):
 stop the product (`release = null`, and apply); have RDS restore it to that moment, which makes another database; give the
 new one the old one's name; and have Terraform forget the old one and adopt the new one (`tf state rm`, `tf import`). A
-plan with no changes says it is the one; then, the release again. Kafka will hold events of what the database lost:
-evaluate the invariants on the System health screen before anybody uses it, and do not rebuild a projection.
+plan with no changes says it is the one. Then, the release again, with the payouts held: `LEDGER_PAYOUTS_JOBS_ENABLED=false`
+in the chart's `worker.environment`, which the module `aws-workloads` leaves empty. A worker that starts without it cuts
+again the batches that the database lost, and the bank pays them twice. Kafka will hold events of what the database lost,
+and its consumers will be past some that they had not applied: [after the database goes back](restore.md) says what to do,
+exercised on a laptop. Evaluate the invariants on the System health screen before anybody uses it, and do not rebuild a
+projection.
 
 **The nodes' system.** `aws eks update-nodegroup-version` changes them for others, one at a time.
 
@@ -250,7 +254,7 @@ And what changes:
 | Where | a container that is a node, on a laptop | machines of AWS's, in two or three zones |
 | What it says it is (`environment`) | `local`: the example secrets are accepted | its own name: they stop the start |
 | PostgreSQL | a pod, in the clear, with a superuser | RDS, over TLS, its certificate checked, with an administrator that is none |
-| Kafka | a pod of 4.4.0, in the clear, one replica | MSK at 4.2, over TLS and with users, two or three replicas |
+| Kafka | a pod of 4.4.0, in the clear, one replica; on three nodes, three pods of 4.2, over TLS and with users, three replicas | MSK at 4.2, over TLS and with users, two or three replicas |
 | The secrets | the examples of `compose.yaml`, also in Terraform's state | drawn by AWS, in Secrets Manager, in no state |
 | The images | this machine's, loaded into the node | the account's registry's; the product's, by their digests |
 | The way in | port 8704 of this machine, with a certificate nobody else trusts | port 443 of a load balancer, with AWS's certificate |

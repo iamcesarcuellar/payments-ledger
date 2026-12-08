@@ -1,0 +1,109 @@
+{
+ "taken": "2026-12-08T00:53:35Z",
+ "commit": "e75159ca097635091d47dcea31f4d84ba2ed256b with changes not committed",
+ "processor": {
+  "model": "Intel(R) Core(TM) i9-14900HX",
+  "cores": "12",
+  "logical": 24
+ },
+ "memory": {
+  "totalMiB": 24030,
+  "availableMiB": 19416,
+  "swapMiB": 8192
+ },
+ "disk": {
+  "device": "/dev/sdd",
+  "filesystem": "ext4",
+  "sizeGiB": 1006,
+  "freeGiB": 737
+ },
+ "system": {
+  "name": "Ubuntu 24.04.4 LTS",
+  "kernel": "6.6.87.1-microsoft-standard-WSL2",
+  "virtual": "WSL 2, a virtual machine of Windows: its disk is a file there",
+  "load": "4.59 3.48 2.58"
+ },
+ "docker": {
+  "version": "29.1.3",
+  "storage": "overlay2",
+  "processors": 24,
+  "memoryMiB": 24030
+ },
+ "otherContainers": {
+  "running": 3,
+  "memoryMiB": 92,
+  "processors": 0
+ },
+ "containers": [
+  {
+   "name": "payments-ledger-stack-alertmanager-1",
+   "image": "prom/alertmanager:v0.35.1",
+   "memoryMiB": 64,
+   "processors": 0,
+   "processes": 512
+  },
+  {
+   "name": "payments-ledger-stack-api-1",
+   "image": "payments-ledger-api",
+   "memoryMiB": 768,
+   "processors": 0,
+   "processes": 512
+  },
+  {
+   "name": "payments-ledger-stack-api-2-1",
+   "image": "payments-ledger-api",
+   "memoryMiB": 768,
+   "processors": 0,
+   "processes": 512
+  },
+  {
+   "name": "payments-ledger-stack-database-1",
+   "image": "postgres:18.7-alpine3.24",
+   "memoryMiB": 2560,
+   "processors": 0,
+   "processes": 512
+  },
+  {
+   "name": "payments-ledger-stack-kafka-1",
+   "image": "apache/kafka:4.4.0",
+   "memoryMiB": 768,
+   "processors": 0,
+   "processes": 512
+  },
+  {
+   "name": "payments-ledger-stack-observability-1",
+   "image": "grafana/otel-lgtm:0.41.1",
+   "memoryMiB": 2048,
+   "processors": 0,
+   "processes": 0
+  },
+  {
+   "name": "payments-ledger-stack-simulator-1",
+   "image": "payments-ledger-simulator",
+   "memoryMiB": 768,
+   "processors": 0,
+   "processes": 512
+  },
+  {
+   "name": "payments-ledger-stack-worker-1",
+   "image": "payments-ledger-worker",
+   "memoryMiB": 768,
+   "processors": 0,
+   "processes": 512
+  },
+  {
+   "name": "payments-ledger-stack-worker-reconciliation-1",
+   "image": "payments-ledger-worker",
+   "memoryMiB": 768,
+   "processors": 0,
+   "processes": 512
+  },
+  {
+   "name": "payments-ledger-stack-worker-webhooks-1",
+   "image": "payments-ledger-worker",
+   "memoryMiB": 768,
+   "processors": 0,
+   "processes": 512
+  }
+ ]
+}

@@ -79,9 +79,9 @@ supersedes the old one.
 | [71](0071-event-catalogue-topics-and-keys.md) | One topic per kind of fact, keyed by account, and what order holds | Accepted |
 | [72](0072-a-cut-batches-what-it-sees.md) | A cut makes one batch of the payouts it sees when it begins | Accepted; amends 61 |
 | [73](0073-batch-files-need-the-close-permission.md) | A batch's file is downloaded with the permission that closes batches | Accepted |
-| [74](0074-the-relay-keeps-the-order-of-each-key.md) | The relay keeps each key's order: lanes held while published, the confirmed prefix marked | Accepted; amended by 87 and 137 |
+| [74](0074-the-relay-keeps-the-order-of-each-key.md) | The relay keeps each key's order: lanes held while published, the confirmed prefix marked | Accepted; amended by 87, 137 and 267 |
 | [75](0075-the-api-does-not-depend-on-kafka.md) | The API does not depend on Kafka | Accepted |
-| [76](0076-consumers-with-an-inbox-and-manual-commits.md) | Consumers apply each event once: an inbox in the effect's transaction, offsets committed by hand | Accepted |
+| [76](0076-consumers-with-an-inbox-and-manual-commits.md) | Consumers apply each event once: an inbox in the effect's transaction, offsets committed by hand | Accepted; amended by 260, 267 and 270 |
 | [77](0077-retry-topics-and-a-failed-topic.md) | Retry topics with growing waits, a failed topic with the reason, and a reprocess operation | Accepted |
 | [78](0078-fact-topics-never-expire-projections-rebuilt-by-replay.md) | Topics of facts never expire, and projections are rebuilt by reading them again | Accepted |
 | [79](0079-the-movements-projection.md) | The movements projection: keyed rows, balances added up when read, freshness checked against the ledger, and a fingerprint | Accepted |
@@ -200,11 +200,11 @@ supersedes the old one.
 | [192](0192-the-charts-secrets-by-reference-and-its-example-values-local-only.md) | The chart's secrets by reference, and its example values local only | Accepted |
 | [193](0193-the-chart-is-checked-without-a-cluster.md) | The chart is checked without a cluster | Accepted; amended by 195 |
 | [194](0194-the-images-are-signed-and-attested-with-the-first-version.md) | The images are signed and attested with the first version | Accepted |
-| [195](0195-a-local-cluster-on-kind-with-one-node.md) | A local cluster on kind, with one node | Accepted; amends 193; amended by 217 and 219 |
+| [195](0195-a-local-cluster-on-kind-with-one-node.md) | A local cluster on kind, with one node | Accepted; amends 193; amended by 217, 219 and 264 |
 | [196](0196-the-clusters-tools-downloaded-pinned-and-checked.md) | The cluster's tools, downloaded pinned and checked | Accepted |
 | [197](0197-the-local-environment-described-in-terraform.md) | The local environment described in Terraform | Accepted; amended by 240 and 253 |
 | [198](0198-the-local-state-and-the-example-secrets.md) | The local state, and the example secrets | Accepted; amended by 240 |
-| [199](0199-one-postgresql-and-one-kafka-of-the-environments-own.md) | One PostgreSQL and one Kafka of the environment's own | Accepted |
+| [199](0199-one-postgresql-and-one-kafka-of-the-environments-own.md) | One PostgreSQL and one Kafka of the environment's own | Accepted; amended by 262 |
 | [200](0200-the-clusters-images-are-loaded-never-pulled.md) | The cluster's images are loaded, never pulled | Accepted |
 | [201](0201-an-https-entrance-of-the-environments-own.md) | An HTTPS entrance of the environment's own | Accepted |
 | [202](0202-the-network-policies-are-enforced-and-proven.md) | The network policies are enforced, and proven | Accepted |
@@ -226,7 +226,7 @@ supersedes the old one.
 | [218](0218-the-panel-and-the-dashboards-read-one-computation-of-health.md) | The panel and the dashboards read one computation of health | Accepted |
 | [219](0219-a-node-of-four-processors-for-the-rehearsal.md) | A node of four processors for the rehearsal | Accepted; amends 195 |
 | [220](0220-a-run-that-leaves-a-mailbox-unread-is-a-failed-run.md) | A run that leaves a mailbox unread is a failed run | Accepted |
-| [221](0221-a-services-heap-takes-half-of-its-containers-memory.md) | A service's heap takes half of its container's memory | Accepted; amends 188 |
+| [221](0221-a-services-heap-takes-half-of-its-containers-memory.md) | A service's heap takes half of its container's memory | Accepted; amends 188; amended by 261 |
 | [222](0222-the-stack-job-pulls-the-observability-image.md) | The stack's job pulls the observability image instead of keeping it | Accepted; amends 150 |
 | [223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md) | The stack under test takes an abandoned evaluation of the invariants after a minute | Accepted; amends 115 |
 | [224](0224-only-mains-runs-write-the-ci-caches.md) | Only main's runs write the CI's caches | Accepted; amends 150 |
@@ -243,7 +243,7 @@ supersedes the old one.
 | [235](0235-the-ci-rehearses-the-changes-of-version.md) | The CI rehearses the changes of version in a job of its own | Accepted; amends 150 |
 | [236](0236-the-chart-upgrader-runs-every-minute.md) | The charts' upgrade runs every minute, not only when the API starts | Accepted; amends 16 |
 | [237](0237-the-long-runs-note-the-runners-own-speed.md) | The long runs note the runner's own speed | Accepted |
-| [238](0238-kafka-over-tls-with-a-user-by-configuration.md) | Kafka over TLS with a user, by configuration | Accepted; amends 190 |
+| [238](0238-kafka-over-tls-with-a-user-by-configuration.md) | Kafka over TLS with a user, by configuration | Accepted; amends 190; amended by 265 |
 | [239](0239-the-migrations-need-no-superuser.md) | The migrations need no superuser | Accepted; amends 176 |
 | [240](0240-in-the-cloud-the-same-chart-on-managed-services.md) | In the cloud, the same chart on managed services | Accepted; amends 197 and 198 |
 | [241](0241-the-region-is-ohio.md) | The region is Ohio | Accepted |
@@ -255,9 +255,24 @@ supersedes the old one.
 | [247](0247-the-way-in-is-a-network-load-balancer.md) | The way in is a network load balancer | Accepted |
 | [248](0248-the-observability-in-the-cloud-is-the-same.md) | The observability in the cloud is the same | Accepted |
 | [249](0249-the-clouds-state-in-a-bucket-of-the-account.md) | The cloud's state in a bucket of the account | Accepted |
-| [250](0250-the-copies-and-the-goals-of-a-recovery.md) | The copies, and the goals of a recovery | Accepted |
+| [250](0250-the-copies-and-the-goals-of-a-recovery.md) | The copies, and the goals of a recovery | Accepted; amended by 269 |
 | [251](0251-two-sizes-by-their-values-alone.md) | Two sizes, by their values alone | Accepted |
 | [252](0252-each-identity-may-do-the-least-it-needs.md) | Each identity may do the least it needs | Accepted |
 | [253](0253-the-cloud-is-tested-without-an-account.md) | The cloud is tested without an account | Accepted; amends 197 |
 | [254](0254-the-cost-from-the-plan-and-public-prices.md) | The cost, from the plan and public prices | Accepted |
 | [255](0255-what-belongs-to-the-account.md) | What belongs to the account | Accepted |
+| [256](0256-load-with-k6-and-the-core-with-jmh.md) | Load with k6, and the core with JMH | Accepted |
+| [257](0257-the-loads-scenarios-and-the-objectives-as-their-thresholds.md) | The load's scenarios, and the objectives as their thresholds | Accepted |
+| [258](0258-the-figures-their-raw-data-and-the-machines-sheet.md) | The figures, their raw data and the machine's sheet | Accepted |
+| [259](0259-the-benchmarks-of-the-core.md) | The benchmarks of the core | Accepted |
+| [260](0260-a-reads-events-are-applied-in-one-transaction.md) | A read's events are applied in one transaction | Accepted; amends 76 |
+| [261](0261-a-services-heap-takes-35-percent-of-its-containers-memory.md) | A service's heap takes 35 % of its container's memory | Accepted; amends 221 |
+| [262](0262-three-brokers-and-the-copies-of-an-event.md) | Three brokers, and the copies of an event | Accepted; amends 199 |
+| [263](0263-strimzis-operator-runs-the-three-brokers.md) | Strimzi's operator runs the three brokers | Accepted |
+| [264](0264-three-nodes-on-request.md) | Three nodes, on request | Accepted; amends 195 |
+| [265](0265-the-authority-of-kafkas-certificates.md) | The authority of Kafka's certificates, by configuration | Accepted; amends 238 |
+| [266](0266-the-chaos-experiments.md) | The chaos experiments | Accepted |
+| [267](0267-a-stopping-service-ends-what-it-began.md) | A service that stops ends what it began with its events | Accepted; amends 74 and 76 |
+| [268](0268-what-the-ci-runs-of-the-measures.md) | What the CI runs of the measures | Accepted |
+| [269](0269-after-the-database-goes-back.md) | What is done when the database goes back | Accepted; amends 250 |
+| [270](0270-a-consumer-that-dies-gives-up-its-partitions-after-15-seconds.md) | A consumer that dies gives up its partitions after 15 seconds | Accepted; amends 76 |

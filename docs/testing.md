@@ -23,17 +23,22 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make test-alert-rules` | the observability's settings and the alerts' rules against made-up series, with no stack |
 | `make test-dashboards` | a stack under test with the demo data, and every dashboard checked against it |
 | `make test-alerts` | the rehearsal of the alerts: on a stack under test under load, each alert's fault provoked, and each alert fired, received and resolved |
-| `make test-cluster` | the deployment rehearsal on a local cluster, from nothing to nothing: the images built, the cluster created, the images loaded, Terraform applied, every check, pieces killed, everything destroyed and nothing left (`CLUSTER_OBSERVABILITY=on` with the observability inside, `CLUSTER_CPUS=4` with the node the CI has) |
+| `make test-cluster` | the deployment rehearsal on a local cluster, from nothing to nothing: the images built, the cluster created, the images loaded, Terraform applied, every check, pieces killed, a short chaos experiment, everything destroyed and nothing left (`CLUSTER_OBSERVABILITY=on` with the observability inside, `CLUSTER_CPUS=4` with the node the CI has) |
 | `make test-versions` | the rehearsal of the changes of version on a local cluster in the blue-green form, from nothing to nothing, under a steady load through the entrance: a good change with a migration, a version broken from birth, one that breaks once it serves (`VERSIONS_CASE`, `VERSIONS_BITE` and `VERSIONS_HALFWAY` for one case, one bite or one change that cannot go on, on a cluster that is up) |
+| `make load` | the product under load with k6, from nothing to nothing: every scenario and its steps, and the checks of the money after each ([the product, measured](performance/README.md)) |
+| `make benchmarks` | the core of the money path, call by call, with JMH |
+| `make chaos` | the chaos experiments on a local cluster of three nodes with three Kafka brokers, from nothing to nothing, and whether they would notice ([chaos](operations/chaos.md)) |
+| `make chaos-restore` | the database back to a copy of it while Kafka stays where it was, and the procedure that recovers it ([after the database goes back](operations/restore.md)) |
+| `make figures` | writes the figures and the charts of those documents from the data kept of the runs |
 | `make test-contracts` | the OpenAPI document and the events' schemas against main's |
 | `make test-previous` | the version before's smoke tests against this version's schema, when a migration changed (`PREVIOUS=<commit>`, `origin/main` by default) |
 | `make openapi` | writes [api/openapi.json](api/openapi.json) from what the API serves |
 | `make test-iso20022` | the rail's messages and the bank's files against the official ISO 20022 schemas, which a person downloads |
-| `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser, the passive scan and the check of the logs |
+| `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser, the passive scan, a small load and the check of the logs |
 | `make test-web-unit` | the panel's unit tests and their coverage, with no stack |
 | `make test-scan` | the passive scan of the stack under test alone, then the check of its logs |
 | `make typecheck` | the panel's types: its code, its tests and its configuration |
-| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart, the Terraform of both environments, and the cloud environment's tests and cost |
+| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart, the Terraform of both environments, the cloud environment's tests and cost, and the measured figures of the documents |
 | `make chart` | the chart's checks alone, without a cluster: its shape, its values against its schema, every manifest it draws against Kubernetes' schemas, its own tests and a review of good practices of security |
 | `make cloud-test` | the [cloud environment](operations/cloud.md)'s tests, with no account and no network: every module and the whole, with a simulated provider and the values of each size, the rules its plan keeps, and that nothing the repository runs names a credential of a cloud |
 | `make cloud-bites` | whether those tests bite: each thing that protects the cloud environment taken away on a copy of its code, one at a time, and its check seen to fail |
@@ -44,8 +49,8 @@ pinned JDK image, as the host's user, with the dependencies kept in a volume of 
 | `make sbom` | writes the inventory of components of each image and of the repository (CycloneDX) into `target/sbom` |
 
 `make test-stack`, `make test-dashboards`, `make test-alerts`, `make test-cluster`, `make test-versions`,
-`make test-web`, `make test-scan` and `make openapi` need the development stack down (`make down`, or
-`docker compose stop`): one stack at a time.
+`make test-web`, `make test-scan`, `make openapi`, `make load` and `make chaos` need the development stack down
+(`make down`, or `docker compose stop`): one stack at a time.
 
 `SEED=<number>` repeats a run's random choices; `TEST_ONLY=<class>` runs one test class. Every run ends with its
 summary, written by the tests themselves: the size and the seed; how many tests ran and how they ended, by set; how many
@@ -60,11 +65,13 @@ during the run; any deadlock fails the run. The time of each class, the longest 
 - Concurrency tests show that the defect did not appear in the runs made, not that it is impossible.
 - Guarantee tests show that the database refuses every violation that was tried.
 - The deployment rehearsal shows that the chart installs and runs on one local cluster of one node, with one
-  PostgreSQL and one Kafka of the environment's own: not that it runs anywhere else, nor under load.
+  PostgreSQL and one Kafka of the environment's own: not that it runs anywhere else, nor how much load it bears.
 - The rehearsal of the changes of version shows what happened in its own runs, on one local cluster of one node with
   one replica per service, under its load: its figures are measures of those runs, not promises.
 - `make test-previous` shows that the version before's smoke tests pass on the new schema: not that every future
   migration is compatible, nor what those tests do not reach.
+- The load's and the chaos's figures are measures of one machine's runs, never of what the product bears elsewhere; after
+  them, the checks of the money show what those runs exercised.
 - The cloud environment's tests show what its code would ask AWS for, not that AWS would give it, nor that it would
   work: it has never been applied.
 
@@ -154,6 +161,12 @@ The summary names the run's seed; `SEED=<number>` repeats the chaos's timings, a
 to look into it. The stack is removed at the end, also when a phase fails; every service's log and state, and the
 memory each container used during the chaos, stay in `backend/tests/target/stack`.
 
+Three things make a run differ from another. The chaos's load lasts as long as the chaos, so a faster machine writes more
+history, and the checks after it have more to read. The payouts' cutoff stays where the product has it: a run that is under
+way at 15:00 in Bogotá, from Monday to Friday, has its payouts cut into a batch at that moment, which a test that was about
+to cut them does not expect. And the projection's fingerprint is compared up to a second before, which a transaction that
+took longer than that to commit would cross.
+
 ## The observability
 
 The objectives, the dashboards and the alerts are code ([observability](operations/observability.md)), and three
@@ -230,7 +243,9 @@ every workload waited for by its probes), and then checks, each check running ev
 14. `kills`: one pod of each workload killed at once; each comes back by itself, the guide runs again through them,
     and every invariant holds, the movements projection matching the ledger: the worker's replicas applied no event
     twice.
-15. `logs`: the logs of every workload, saved into the reports, carry none of the values the run used (ADR 179).
+15. `chaos`: the [chaos experiment](operations/chaos.md) that kills an instance of the API, with a small load through the
+    entrance: that its command runs, and that the money and the events are whole after it (ADR 268).
+16. `logs`: the logs of every workload, saved into the reports, carry none of the values the run used (ADR 179).
 
 Last, also when a check failed or the run was interrupted, `down` destroys everything with `make cluster-down`'s
 command and checks that nothing of the cluster is left: no container, network, volume or context, Docker's networks
@@ -366,6 +381,8 @@ only, with no stack. `PLAYWRIGHT_ARGS` passes arguments to Playwright, such as a
   informational ones included, fails the run; an accepted one is filtered in the plan with why and its review date
   (ADR 182). ZAP runs on a network of its own that reaches the web server only, nothing outside the machine.
   `make test-scan` runs the scan alone.
+- **A small load** (ADR 268), after the scan: [the load](performance/README.md)'s own command for a few seconds, to see
+  that it runs, with the checks of the money after it. Nothing judges how long anything took.
 - **The logs** (ADR 179), last: the logs of every service of the stack are searched for every secret, cookie, document
   and account the run used, as at the end of `make test-stack`.
 
@@ -378,8 +395,8 @@ interface accessible.
 `make lint` (ADR 148) runs every check, each a pinned tool in a container, and any warning fails it. Every check runs
 even when one before it failed, and the end names those that failed; `LINT_ONLY=<check>,...` runs some of them.
 
-- `java`: the backend and its tests compiled with every warning of the compiler (`-Xlint:all`) and with Error Prone,
-  warnings as errors. Every other build of the backend fails on a warning of the compiler as well.
+- `java`: the backend, its tests and its benchmarks compiled with every warning of the compiler (`-Xlint:all`) and with
+  Error Prone, warnings as errors. Every other build of the backend fails on a warning of the compiler as well.
 - `format`: the Java sources against palantir-java-format, through Spotless. `make format` writes it, and the panel's
   format too.
 - `panel`: TypeScript in strict mode over the panel, its configuration and its tests; ESLint, with no warning allowed;
@@ -405,6 +422,8 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
 - `cloud` (ADR 253, 254): what `make cloud-test` checks, in a container with no network, and that the document of
   [what the cloud would cost](operations/cloud-cost.md) says what the code and the saved prices come to. It warns, without
   failing, when the prices are more than 180 days old.
+- `figures` (ADR 258): every figure and chart of the documents of [the measures](performance/README.md) is the one that
+  the data kept of the runs give, and their prose holds no other number.
 
 A warning is fixed in the code. A suppression carries its reason beside it, and ADR 148 lists every one.
 
@@ -460,17 +479,20 @@ of a version broken from birth, ADR 235). The jobs run side by side, each within
 to the repository only and no secret. Between runs, the CI keeps Maven's repository and the images `compose.yaml` pins
 (`make ci-images-save` writes them to a folder, one file each, and `make ci-images-load` loads them back), but for the
 observability image in the full stack's job, whose run pulls it while it builds the images (ADR 222); only main's runs
-write them, every run reads them (ADR 224). When a job fails, it keeps its reports for five days as artifacts of the
-run: the tests' reports, the stack's logs, the contracts' reports and the browser's traces. The jobs that run a stack
-or a cluster keep their summary, with the time of each step, with every run that was not cancelled, passed or failed:
-the full stack's, the panel's, and the two rehearsals', with their reports and the workloads' logs. Each of those
-summaries begins with the runner's own speed, measured by what does not depend on the product's code (a fixed count in
-the shell, and Kafka's first start): two runs are compared by it before a difference between their times is read as the
-code's (ADR 237). The core's job keeps the time of each class of tests the same way. GitHub's code analysis of the Java
-and the TypeScript runs in a workflow of its own (`codeql.yml`), and the check against the official ISO 20022 schemas in
-another (`iso20022.yml`), by hand only; main does not require that one. The audit's job keeps the inventories of
-components it wrote for thirty days. The release of a version's images (`release.yml`, ADR 194) runs by hand only, on
-the tag of a version, and has not run yet.
+write them, every run reads them (ADR 224). The image of the local cluster's node, of about 1 GB, is not one of them, and the
+two rehearsals download it at every run.
+
+When a job fails, it keeps its reports for five days as artifacts of the run: the tests' reports, the stack's logs, the
+contracts' reports and the browser's traces. The jobs that run a stack or a cluster keep their summary, with the time of
+each step, with every run that was not cancelled, passed or failed: the full stack's, the panel's, and the two rehearsals',
+with their reports and the workloads' logs. Each of those summaries begins with the runner's own speed, measured by what
+does not depend on the product's code (a fixed count in the shell, and Kafka's first start): two runs are compared by it
+before a difference between their times is read as the code's (ADR 237). The core's job keeps the time of each class of
+tests the same way. The audit's job keeps the inventories of components it wrote for thirty days.
+
+GitHub's code analysis of the Java and the TypeScript runs in a workflow of its own (`codeql.yml`), and the check against the
+official ISO 20022 schemas in another (`iso20022.yml`), by hand only; main does not require that one. The release of a
+version's images (`release.yml`, ADR 194) runs by hand only, on the tag of a version, and has not run yet.
 
 A change reaches main only after the CI passes on its branch, and main moves by fast-forward to it.
 

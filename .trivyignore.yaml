@@ -77,5 +77,6 @@ licenses:
   - id: GPL-2.0-with-classpath-exception
     statement: >-
       The Jakarta annotation and transaction APIs are offered under the EPL 2.0 or the GPL 2.0 with the Classpath
-      Exception, which lets code link to them without binding its own licence.
+      Exception, which lets code link to them without binding its own licence. JMH, which measures the core's benchmarks
+      and goes into no image (ADR 256), is under the second.
     expired_at: 2027-12-01

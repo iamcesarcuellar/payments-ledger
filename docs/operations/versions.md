@@ -6,7 +6,8 @@ comes up whole beside the one that serves, receives only test traffic until the 
 switch, the traffic goes back to the version before by itself
 ([ADR 225](../adr/0225-versions-change-blue-green-not-by-percentages.md) to
 [ADR 236](../adr/0236-the-chart-upgrader-runs-every-minute.md)). It is a local environment of one node, with one
-replica per service: what is said here was measured there, and nothing of it was tried with several replicas or nodes.
+replica per service: what is said here was measured there. With three nodes and two replicas of the API, only
+[one experiment](chaos.md#drain) was made, a change of version while a node is emptied.
 
 What the form keeps, and what it does not:
 

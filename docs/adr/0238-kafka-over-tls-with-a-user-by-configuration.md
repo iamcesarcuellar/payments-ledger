@@ -1,6 +1,6 @@
 # 238. Kafka over TLS with a user, by configuration
 
-- Status: accepted; amends [ADR 190](0190-the-charts-shape-and-what-it-leaves-outside.md)
+- Status: accepted; amends [ADR 190](0190-the-charts-shape-and-what-it-leaves-outside.md); amended by [ADR 265](0265-the-authority-of-kafkas-certificates.md)
 - Date: 2026-12-06
 
 ## Context

@@ -1,0 +1,157 @@
+{
+ "run": "try",
+ "experiment": "consumer",
+ "hypothesis": "killing the worker delays its events until it is back, and none is applied twice",
+ "rate": 40,
+ "nodes": [
+  {
+   "name": "worker",
+   "processors": 0.62,
+   "memoryMiB": {
+    "max": 3667,
+    "own": 2014,
+    "limit": 6656
+   }
+  },
+  {
+   "name": "worker2",
+   "processors": 0.28,
+   "memoryMiB": {
+    "max": 3355,
+    "own": 1703,
+    "limit": 6656
+   }
+  },
+  {
+   "name": "control-plane",
+   "processors": 0.6,
+   "memoryMiB": {
+    "max": 7422,
+    "own": 3094,
+    "limit": 7424
+   }
+  }
+ ],
+ "kafka": "1.3.1-kafka-4.2.2",
+ "began": 1796697147888,
+ "fault": 1796697162993,
+ "ended": 1796697208347,
+ "caughtUp": 1796697210672,
+ "notes": [
+  [
+   "1796697163162",
+   "the worker's pod payments-ledger-worker-676c58754d-ggbk8 killed"
+  ]
+ ],
+ "checks": "",
+ "commit": "85ba44f0f7fd51c061f97e76ec0deb00e864f291 with changes not committed",
+ "clients": {
+  "requests": 2406,
+  "operations": {
+   "answered": 2285,
+   "refused": 0,
+   "unanswered": 0
+  },
+  "failedAttempts": 0,
+  "byStatus": {},
+  "untilTheLastFailure": null,
+  "gap": {
+   "seconds": 0.1,
+   "from": 2
+  }
+ },
+ "events": {
+  "published": 5193,
+  "worstPublishedSeconds": 0.2,
+  "worstAppliedSeconds": 47.3,
+  "worstByConsumer": {
+   "movements-projection": 47.3,
+   "reconciliation-movements": 46.3,
+   "webhooks": 45.6
+  },
+  "late": 3664,
+  "caughtUpAfter": 47.5
+ },
+ "repeated": {
+  "recordsInKafka": 26739,
+  "eventsInKafka": 26736,
+  "extraRecords": 0,
+  "publishedButNotInKafka": 0,
+  "foundAppliedAlready": {
+   "movements-projection": 0,
+   "reconciliation-movements": 0
+  }
+ },
+ "broken": [],
+ "series": {
+  "columns": [
+   "second",
+   "answered",
+   "failed",
+   "longestWait"
+  ],
+  "money": [
+   [0,29,0,0.2],
+   [1,34,0,0.2],
+   [2,34,0,0.2],
+   [3,34,0,0.2],
+   [4,34,0,0.2],
+   [5,34,0,0.2],
+   [6,34,0,0.2],
+   [7,34,0,0.2],
+   [8,34,0,0.2],
+   [9,34,0,0.2],
+   [10,34,0,0.2],
+   [11,34,0,0.2],
+   [12,34,0,0.2],
+   [13,34,0,0.2],
+   [14,34,0,0.2],
+   [15,34,0,47.3],
+   [16,34,0,46.3],
+   [17,33,0,45.3],
+   [18,35,0,44.2],
+   [19,34,0,43.4],
+   [20,34,0,42.3],
+   [21,34,0,41.3],
+   [22,34,0,40.3],
+   [23,34,0,39.2],
+   [24,34,0,38.2],
+   [25,34,0,37.3],
+   [26,34,0,36.3],
+   [27,34,0,35.4],
+   [28,34,0,34.4],
+   [29,34,0,33.4],
+   [30,34,0,32.2],
+   [31,34,0,31.3],
+   [32,34,0,30.3],
+   [33,34,0,29.2],
+   [34,34,0,28.4],
+   [35,34,0,27.3],
+   [36,34,0,26.4],
+   [37,34,0,25.4],
+   [38,34,0,24.2],
+   [39,34,0,23.5],
+   [40,34,0,22.3],
+   [41,34,0,21.4],
+   [42,34,0,20.3],
+   [43,34,0,19.3],
+   [44,34,0,18.3],
+   [45,34,0,17.3],
+   [46,34,0,16.5],
+   [47,34,0,15.4],
+   [48,34,0,14.3],
+   [49,34,0,13.5],
+   [50,34,0,12.5],
+   [51,34,0,11.3],
+   [52,34,0,10.3],
+   [53,34,0,9.3],
+   [54,34,0,8.5],
+   [55,34,0,7.3],
+   [56,33,0,6.4],
+   [57,35,0,5.5],
+   [58,34,0,4.4],
+   [59,34,0,3.5],
+   [60,9,0,2.5]
+  ]
+ }
+}

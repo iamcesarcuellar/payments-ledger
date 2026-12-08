@@ -1,6 +1,6 @@
 # 250. The copies, and the goals of a recovery
 
-- Status: accepted
+- Status: accepted; amended by [ADR 269](0269-after-the-database-goes-back.md)
 - Date: 2026-12-06
 
 ## Context

@@ -103,6 +103,8 @@ const FORMATS = {
   commit: (commit) => (/^[0-9a-f]{40}$/.test(commit) ? `\`${commit.slice(0, 7)}\`` : undefined),
   // The largest of several, such as one for each instance.
   most: (values) => number(Math.max(...Object.values(values))),
+  // The processors that several containers took together, on average.
+  processors: (containers) => number(Number(containers.reduce((all, { processors }) => all + processors.mean, 0).toFixed(1))),
 }
 
 /** A value by its path: names after points, and [name] for the one of a list that has that name. */

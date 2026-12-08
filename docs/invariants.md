@@ -105,3 +105,7 @@ The organization's chain of seals verifies: every sealed entry is as it was seal
 
 Each rule reads the organization's whole history in a read-only snapshot of its own, so an evaluation grows with the
 organization. No row is locked, and the money path never waits for an evaluation.
+
+One evaluation of an organization runs at a time. A process that is killed in the middle of one leaves the organization
+claimed, and for five minutes whoever asks for another is told that one is running; a process that stops in order gives up
+what it had claimed ([ADR 229](adr/0229-a-stopping-process-releases-its-claims.md)).

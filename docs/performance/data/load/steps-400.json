@@ -1,0 +1,725 @@
+{
+ "run": "last",
+ "scenario": "steps-400",
+ "script": "sustained.js",
+ "settings": "LOAD_RATE=400 LOAD_DURATION=60s",
+ "began": 1796715493908,
+ "ended": 1796715559356,
+ "caughtUp": 1796715559615,
+ "telemetry": "on",
+ "moneySeconds": 0.5,
+ "deliverySeconds": 30,
+ "objectives": [
+  {
+   "name": "money-availability",
+   "measured": 1,
+   "target": 0.999,
+   "held": true
+  },
+  {
+   "name": "money-latency",
+   "measured": 1,
+   "target": 0.99,
+   "held": true
+  },
+  {
+   "name": "event-delivery",
+   "measured": 1,
+   "target": 0.99,
+   "held": true
+  },
+  {
+   "name": "event-backlog",
+   "measured": 1,
+   "target": 0.995,
+   "held": true
+  },
+  {
+   "name": "background-work",
+   "measured": 1,
+   "target": 0.99,
+   "held": true
+  }
+ ],
+ "commit": "e897e4836e317e6901e5ec856fb6a019ad32ec71",
+ "window": {
+  "from": "2026-12-08T07:38:17.784Z",
+  "to": "2026-12-08T07:39:17.802Z",
+  "seconds": 60
+ },
+ "clock": {
+  "jumps": 1,
+  "seconds": 1.2,
+  "share": 0.0184
+ },
+ "requests": {
+  "count": 24006,
+  "perSecond": 400,
+  "failed": 0,
+  "leftOut": 0
+ },
+ "money": {
+  "count": 20404,
+  "perSecond": 340,
+  "p50": 9.3,
+  "p95": 15.1,
+  "p99": 58.8,
+  "max": 250.7
+ },
+ "operations": {
+  "wallet": {
+   "kind": "read",
+   "count": 601,
+   "perSecond": 10,
+   "p50": 3.1,
+   "p95": 4.9,
+   "p99": 11.4,
+   "max": 121.5,
+   "failed": 0
+  },
+  "payment": {
+   "kind": "rail",
+   "count": 2401,
+   "perSecond": 40,
+   "p50": 4.2,
+   "p95": 7.3,
+   "p99": 49.8,
+   "max": 242.4,
+   "failed": 0
+  },
+  "hold": {
+   "kind": "money",
+   "count": 1201,
+   "perSecond": 20,
+   "p50": 7.1,
+   "p95": 12.4,
+   "p99": 66.3,
+   "max": 216.1,
+   "failed": 0
+  },
+  "transfer": {
+   "kind": "money",
+   "count": 16801,
+   "perSecond": 279.9,
+   "p50": 9.2,
+   "p95": 14.3,
+   "p99": 63,
+   "max": 250.7,
+   "failed": 0
+  },
+  "capture": {
+   "kind": "money",
+   "count": 1201,
+   "perSecond": 20,
+   "p50": 11.5,
+   "p95": 18.1,
+   "p99": 32,
+   "max": 58.1,
+   "failed": 0
+  },
+  "payout": {
+   "kind": "money",
+   "count": 1201,
+   "perSecond": 20,
+   "p50": 11.4,
+   "p95": 19.5,
+   "p99": 66.4,
+   "max": 215,
+   "failed": 0
+  },
+  "movements": {
+   "kind": "read",
+   "count": 600,
+   "perSecond": 10,
+   "p50": 7.3,
+   "p95": 10.4,
+   "p99": 15.8,
+   "max": 83.3,
+   "failed": 0
+  }
+ },
+ "scenarios": {
+  "captures": {
+   "count": 2402,
+   "perSecond": 40,
+   "p50": 10,
+   "p95": 16.5,
+   "p99": 38.8,
+   "max": 216.1,
+   "failed": 0,
+   "leftOut": 0
+  },
+  "transfers": {
+   "count": 16801,
+   "perSecond": 280,
+   "p50": 9.2,
+   "p95": 14.3,
+   "p99": 63,
+   "max": 250.7,
+   "failed": 0,
+   "leftOut": 0
+  },
+  "payouts": {
+   "count": 1201,
+   "perSecond": 20,
+   "p50": 11.4,
+   "p95": 19.5,
+   "p99": 66.4,
+   "max": 215,
+   "failed": 0,
+   "leftOut": 0
+  }
+ },
+ "outcomes": {
+  "payment": {
+   "answered": 2401,
+   "refused": 0,
+   "unanswered": 0
+  },
+  "hold": {
+   "answered": 1201,
+   "refused": 0,
+   "unanswered": 0
+  },
+  "transfer": {
+   "answered": 16801,
+   "refused": 0,
+   "unanswered": 0
+  },
+  "capture": {
+   "answered": 1201,
+   "refused": 0,
+   "unanswered": 0
+  },
+  "payout": {
+   "answered": 1201,
+   "refused": 0,
+   "unanswered": 0
+  }
+ },
+ "thresholdsBroken": [],
+ "caughtUpSeconds": 0.6,
+ "backlogMax": {
+  "outbox": 56,
+  "movements-projection": 39,
+  "webhooks": 2,
+  "reconciliation-movements": 29,
+  "deltas": 65
+ },
+ "containers": [
+  {
+   "name": "load",
+   "processors": {
+    "mean": 0.36,
+    "max": 0.47
+   },
+   "waitingForProcessor": 0.0027,
+   "memoryMiB": {
+    "max": 234,
+    "own": 229,
+    "limit": null
+   },
+   "processes": 29,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 2.2
+   }
+  },
+  {
+   "name": "stack-simulator",
+   "processors": {
+    "mean": 0.49,
+    "max": 0.67
+   },
+   "waitingForProcessor": 0.0023,
+   "memoryMiB": {
+    "max": 368,
+    "own": 354,
+    "limit": 768
+   },
+   "processes": 74,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0
+   }
+  },
+  {
+   "name": "stack-api-2",
+   "processors": {
+    "mean": 1.6,
+    "max": 2.15
+   },
+   "waitingForProcessor": 0.0072,
+   "memoryMiB": {
+    "max": 623,
+    "own": 618,
+    "limit": 768
+   },
+   "processes": 73,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0.1
+   }
+  },
+  {
+   "name": "stack-worker-webhooks",
+   "processors": {
+    "mean": 0.21,
+    "max": 0.73
+   },
+   "waitingForProcessor": 0.0005,
+   "memoryMiB": {
+    "max": 410,
+    "own": 402,
+    "limit": 768
+   },
+   "processes": 57,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0
+   }
+  },
+  {
+   "name": "stack-worker-reconciliation",
+   "processors": {
+    "mean": 0.46,
+    "max": 0.86
+   },
+   "waitingForProcessor": 0.0008,
+   "memoryMiB": {
+    "max": 458,
+    "own": 450,
+    "limit": 768
+   },
+   "processes": 58,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0.1
+   }
+  },
+  {
+   "name": "stack-worker",
+   "processors": {
+    "mean": 0.5,
+    "max": 0.65
+   },
+   "waitingForProcessor": 0.0008,
+   "memoryMiB": {
+    "max": 523,
+    "own": 507,
+    "limit": 768
+   },
+   "processes": 56,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0
+   }
+  },
+  {
+   "name": "stack-api",
+   "processors": {
+    "mean": 1.56,
+    "max": 2.22
+   },
+   "waitingForProcessor": 0.0068,
+   "memoryMiB": {
+    "max": 629,
+    "own": 623,
+    "limit": 768
+   },
+   "processes": 80,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0.1
+   }
+  },
+  {
+   "name": "stack-kafka",
+   "processors": {
+    "mean": 0.52,
+    "max": 0.58
+   },
+   "waitingForProcessor": 0.002,
+   "memoryMiB": {
+    "max": 768,
+    "own": 423,
+    "limit": 768
+   },
+   "processes": 103,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 57.1
+   }
+  },
+  {
+   "name": "stack-observability",
+   "processors": {
+    "mean": 0.35,
+    "max": 2.12
+   },
+   "waitingForProcessor": 0.0021,
+   "memoryMiB": {
+    "max": 2048,
+    "own": 1315,
+    "limit": 2048
+   },
+   "processes": 351,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 87.9
+   }
+  },
+  {
+   "name": "stack-database",
+   "processors": {
+    "mean": 4.39,
+    "max": 9.48
+   },
+   "waitingForProcessor": 0.0083,
+   "memoryMiB": {
+    "max": 2502,
+    "own": 537,
+    "limit": 2560
+   },
+   "processes": 89,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 1444.6
+   }
+  },
+  {
+   "name": "stack-alertmanager",
+   "processors": {
+    "mean": 0,
+    "max": 0.02
+   },
+   "waitingForProcessor": 0,
+   "memoryMiB": {
+    "max": 14,
+    "own": 13,
+    "limit": 64
+   },
+   "processes": 14,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0
+   }
+  }
+ ],
+ "collector": {
+  "stack-api": {
+   "pauses": 143,
+   "full": 0,
+   "p99Ms": 7,
+   "maxMs": 7.9,
+   "shareOfTime": 0.00972
+  },
+  "stack-api-2": {
+   "pauses": 147,
+   "full": 0,
+   "p99Ms": 6.6,
+   "maxMs": 7,
+   "shareOfTime": 0.00958
+  },
+  "stack-simulator": {
+   "pauses": 53,
+   "full": 0,
+   "p99Ms": 6.3,
+   "maxMs": 6.5,
+   "shareOfTime": 0.00321
+  },
+  "stack-worker": {
+   "pauses": 81,
+   "full": 0,
+   "p99Ms": 5.1,
+   "maxMs": 5.3,
+   "shareOfTime": 0.00459
+  },
+  "stack-worker-reconciliation": {
+   "pauses": 88,
+   "full": 0,
+   "p99Ms": 5.3,
+   "maxMs": 6.9,
+   "shareOfTime": 0.00449
+  },
+  "stack-worker-webhooks": {
+   "pauses": 24,
+   "full": 1,
+   "p99Ms": 117.6,
+   "maxMs": 151.2,
+   "shareOfTime": 0.00394
+  }
+ },
+ "database": {
+  "connections": {
+   "ledger_api": {
+    "max": 40,
+    "busyMean": 6.5,
+    "busyMax": 26
+   },
+   "ledger_worker": {
+    "max": 28,
+    "busyMean": 2.4,
+    "busyMax": 8
+   },
+   "rail_simulator": {
+    "max": 10,
+    "busyMean": 0.2,
+    "busyMax": 4
+   }
+  },
+  "commitsPerSecond": 3461,
+  "rollbacks": 0,
+  "deadlocks": 0,
+  "walMiBPerSecond": 5.3,
+  "walSyncsPerSecond": 1488,
+  "walSyncMs": 0.46,
+  "pagesFromMemory": 0.7024,
+  "activity": [
+   {
+    "name": "ledger_api Client:ClientRead",
+    "share": 0.274,
+    "sessions": 1.18
+   },
+   {
+    "name": "ledger_worker running",
+    "share": 0.228,
+    "sessions": 0.98
+   },
+   {
+    "name": "ledger_api LWLock:WALWrite",
+    "share": 0.131,
+    "sessions": 0.57
+   },
+   {
+    "name": "ledger_api running",
+    "share": 0.093,
+    "sessions": 0.4
+   },
+   {
+    "name": "ledger_worker Client:ClientRead",
+    "share": 0.081,
+    "sessions": 0.35
+   },
+   {
+    "name": "ledger_worker IO:WalSync",
+    "share": 0.054,
+    "sessions": 0.23
+   },
+   {
+    "name": "ledger_worker LWLock:WALWrite",
+    "share": 0.039,
+    "sessions": 0.17
+   },
+   {
+    "name": "ledger_api IO:WalSync",
+    "share": 0.031,
+    "sessions": 0.13
+   },
+   {
+    "name": "rail_simulator running",
+    "share": 0.019,
+    "sessions": 0.08
+   },
+   {
+    "name": "rail_simulator LWLock:WALWrite",
+    "share": 0.015,
+    "sessions": 0.07
+   },
+   {
+    "name": "ledger_worker IO:AioIoCompletion",
+    "share": 0.012,
+    "sessions": 0.05
+   },
+   {
+    "name": "ledger_worker IPC:BgworkerShutdown",
+    "share": 0.008,
+    "sessions": 0.03
+   }
+  ]
+ },
+ "signals": {
+  "events": {
+   "applied": 80027,
+   "within": {
+    "1": 79945,
+    "5": 80027,
+    "10": 80027,
+    "30": 80027,
+    "60": 80027,
+    "300": 80027,
+    "+Inf": 80027
+   },
+   "consumed": {
+    "movements-projection": {
+     "applied": 41489
+    },
+    "webhooks": {
+     "applied": 5839
+    },
+    "reconciliation-movements": {
+     "applied": 32695
+    }
+   },
+   "published": 40056
+  },
+  "pool": {
+   "pendingMax": {
+    "2ed9b024ed3c": 0,
+    "f849c3d5469d": 0
+   },
+   "acquireMaxSeconds": {
+    "2ed9b024ed3c": 0.1475,
+    "f849c3d5469d": 0.1042
+   },
+   "timeouts": 0
+  },
+  "jvm": {
+   "stack-api": {
+    "heapMiB": 261,
+    "besideMiB": 237
+   },
+   "stack-simulator": {
+    "heapMiB": 186,
+    "besideMiB": 131
+   },
+   "stack-worker": {
+    "heapMiB": 240,
+    "besideMiB": 160
+   },
+   "stack-worker-webhooks": {
+    "heapMiB": 186,
+    "besideMiB": 160
+   },
+   "stack-worker-reconciliation": {
+    "heapMiB": 186,
+    "besideMiB": 160
+   },
+   "stack-api-2": {
+    "heapMiB": 256,
+    "besideMiB": 238
+   }
+  },
+  "healthWorst": {
+   "outbox": 0,
+   "projection": 0,
+   "job": 0,
+   "consumer": 0
+  }
+ },
+ "checks": [
+  {
+   "name": "entries that do not balance",
+   "found": 0
+  },
+  {
+   "name": "currencies whose lines do not add up to zero",
+   "found": 0
+  },
+  {
+   "name": "balances below their limit",
+   "found": 0
+  },
+  {
+   "name": "balances that are not the sum of their lines",
+   "found": 0
+  },
+  {
+   "name": "movements that differ from the ledger's lines",
+   "found": 0
+  },
+  {
+   "name": "events never published, or lanes stopped",
+   "found": 0
+  },
+  {
+   "name": "events a consumer never applied",
+   "found": 0
+  },
+  {
+   "name": "lines told by more than one event",
+   "found": 0
+  },
+  {
+   "name": "entries that are no key's answer",
+   "found": 0
+  }
+ ],
+ "series": {
+  "columns": [
+   "second",
+   "answered",
+   "failed",
+   "p50",
+   "p99"
+  ],
+  "money": [
+   [0,338,0,8.8,17.4],
+   [1,340,0,8.5,13.8],
+   [2,339,0,10,39.5],
+   [3,340,0,10.9,22.6],
+   [4,341,0,10.9,17.8],
+   [5,340,0,10.9,18.4],
+   [6,340,0,9.7,15.6],
+   [7,340,0,8.8,16.8],
+   [8,340,0,8.5,24.2],
+   [9,340,0,8.2,12.4],
+   [10,340,0,8.7,14.6],
+   [11,340,0,8.4,12.2],
+   [12,300,0,8.4,190],
+   [13,380,0,9.7,124.9],
+   [14,340,0,8.8,15.3],
+   [15,340,0,9,17.6],
+   [16,340,0,8.7,13.5],
+   [17,340,0,8.9,29.7],
+   [18,340,0,8.6,14],
+   [19,340,0,8.3,14.5],
+   [20,340,0,8.8,31.8],
+   [21,340,0,8.2,15.2],
+   [22,340,0,8.4,13.8],
+   [23,340,0,8.5,45.4],
+   [24,337,0,9.1,18.6],
+   [25,342,0,10.8,34.5],
+   [26,341,0,10.2,21.7],
+   [27,339,0,10.7,19],
+   [28,341,0,10.4,168.7],
+   [29,341,0,9.9,16.8],
+   [30,341,0,10,24.8],
+   [31,339,0,10,17.2],
+   [32,341,0,9.8,14.8],
+   [33,340,0,9.6,238.7],
+   [34,340,0,8.2,23.7],
+   [35,339,0,9.3,15.7],
+   [36,340,0,10.8,25.4],
+   [37,340,0,11,21.4],
+   [38,340,0,11.4,66.2],
+   [39,340,0,10.5,18.1],
+   [40,340,0,10.7,18.4],
+   [41,340,0,11.3,59],
+   [42,340,0,10.7,18],
+   [43,340,0,9.7,21.8],
+   [44,341,0,8.6,13.3],
+   [45,339,0,8.8,19.4],
+   [46,339,0,8.5,13.5],
+   [47,342,0,8.7,25.7],
+   [48,339,0,9,23.2],
+   [49,341,0,8.8,14.2],
+   [50,340,0,8.4,14.3],
+   [51,340,0,8.3,12.2],
+   [52,339,0,8.9,25.5],
+   [53,340,0,9.4,22.6],
+   [54,340,0,9.2,44.2],
+   [55,340,0,9,13.8],
+   [56,340,0,8.9,20.5],
+   [57,341,0,8.9,30.5],
+   [58,339,0,9.2,102],
+   [59,341,0,8.8,15.4],
+   [60,4,0,14.2,17.5]
+  ]
+ },
+ "raw": {
+  "raw.csv.gz": "b9651a9ea891373fff6582ff86266d679bfc3d2e6230666be8f28943642c2176",
+  "containers.csv": "e2f7d8f6cd9b996eabb6375f190f21dd85c84bea612aa45b51df01157b65698a",
+  "database.csv": "f81d5ee7a05909e046f5d3975403709643ca2821cdae5631580a128cc4fc71e1"
+ }
+}

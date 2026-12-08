@@ -1,6 +1,6 @@
 # 76. Consumers apply each event once: an inbox in the effect's transaction, offsets committed by hand
 
-- Status: accepted
+- Status: accepted; amended by [ADR 260](0260-a-reads-events-are-applied-in-one-transaction.md), [ADR 267](0267-a-stopping-service-ends-what-it-began.md) and [ADR 270](0270-a-consumer-that-dies-gives-up-its-partitions-after-15-seconds.md)
 - Date: 2026-11-27
 
 ## Context

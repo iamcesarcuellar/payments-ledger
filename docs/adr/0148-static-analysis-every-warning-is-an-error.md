@@ -41,6 +41,8 @@ that failed; `LINT_ONLY=<check>,...` runs some of them. The CI's first job runs 
   - Error Prone's `ArrayRecordComponent`, off for the whole backend (`backend/pom.xml`): the records that hold an array
     carry bytes from one call to the next (a file, a message, a body, a hash); none of them is a value whose equality
     the code relies on, and copying the bytes into a type of their own would only cost.
+  - Error Prone leaves out the folders named `jmh_generated` (`backend/pom.xml`): JMH writes that code to measure the
+    benchmarks (ADR 259) and does not mark it as generated, and nobody here can change it.
   - `ImmutableEnumChecker` on `Invariant.parts`: each constant passes `List.of`, which cannot change; Error Prone deems
     only Guava's lists immutable.
   - `unchecked` on `Idempotency.answer`: the body is the stored bytes of the first answer, whatever type the endpoint

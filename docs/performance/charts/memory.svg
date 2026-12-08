@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 356" width="720" height="356" role="img"><title>What each container took of its memory, at 400 requests a second</title><desc>Of its own: without the files it read, which the kernel keeps while there is room</desc><style>text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif}.title{font-size:15px;font-weight:600}.surface{fill:#ffffff}.ink{fill:#191919}.soft{fill:#666666}.grid{stroke:#e7e7e7}.base{stroke:#c2c2c2}.line1{stroke:#257de0}.fill1{fill:#257de0}.line2{stroke:#f47230}.fill2{fill:#f47230}.line3{stroke:#00b894}.fill3{fill:#00b894}@media(prefers-color-scheme:dark){.surface{fill:#191919}.ink{fill:#efefef}.soft{fill:#9c9c9c}.grid{stroke:#303030}.base{stroke:#474747}.line1{stroke:#338ced}.fill1{fill:#338ced}.line2{stroke:#e76624}.fill2{fill:#e76624}.line3{stroke:#00a888}.fill3{fill:#00a888}}</style><rect class="surface" width="720" height="356" rx="6"/>
+<text x="24" y="30" text-anchor="start" class="ink title">What each container took of its memory, at 400 requests a second</text>
+<text x="24" y="50" text-anchor="start" class="soft">Of its own: without the files it read, which the kernel keeps while there is room</text>
+<line x1="222.16" x2="222.16" y1="70" y2="304" class="base"/>
+<text x="222.16" y="322" text-anchor="middle" class="soft">0</text>
+<line x1="290.34" x2="290.34" y1="70" y2="304" class="grid"/>
+<text x="290.34" y="322" text-anchor="middle" class="soft">20</text>
+<line x1="358.51" x2="358.51" y1="70" y2="304" class="grid"/>
+<text x="358.51" y="322" text-anchor="middle" class="soft">40</text>
+<line x1="426.69" x2="426.69" y1="70" y2="304" class="grid"/>
+<text x="426.69" y="322" text-anchor="middle" class="soft">60</text>
+<line x1="494.86" x2="494.86" y1="70" y2="304" class="grid"/>
+<text x="494.86" y="322" text-anchor="middle" class="soft">80</text>
+<line x1="563.04" x2="563.04" y1="70" y2="304" class="grid"/>
+<text x="563.04" y="322" text-anchor="middle" class="soft">100</text>
+<text x="392.6" y="340" text-anchor="middle" class="soft">% of its limit</text>
+<text x="212.16" y="87" text-anchor="end" class="ink">API, first instance</text>
+<path class="fill1" d="M222.16000000000003 76H494.27q4 0 4 4v6q0 4 -4 4H222.16000000000003z"/>
+<text x="571.04" y="87" text-anchor="start" class="ink">623 of 768 MiB</text>
+<text x="212.16" y="113" text-anchor="end" class="ink">API, second instance</text>
+<path class="fill1" d="M222.16000000000003 102H490.86q4 0 4 4v6q0 4 -4 4H222.16000000000003z"/>
+<text x="571.04" y="113" text-anchor="start" class="ink">618 of 768 MiB</text>
+<text x="212.16" y="139" text-anchor="end" class="ink">Worker of the movements</text>
+<path class="fill1" d="M222.16000000000003 128H443.14q4 0 4 4v6q0 4 -4 4H222.16000000000003z"/>
+<text x="571.04" y="139" text-anchor="start" class="ink">507 of 768 MiB</text>
+<text x="212.16" y="165" text-anchor="end" class="ink">Worker of the webhooks</text>
+<path class="fill1" d="M222.16000000000003 154H395.42q4 0 4 4v6q0 4 -4 4H222.16000000000003z"/>
+<text x="571.04" y="165" text-anchor="start" class="ink">402 of 768 MiB</text>
+<text x="212.16" y="191" text-anchor="end" class="ink">Worker of the reconciliation</text>
+<path class="fill1" d="M222.16000000000003 180H419.28q4 0 4 4v6q0 4 -4 4H222.16000000000003z"/>
+<text x="571.04" y="191" text-anchor="start" class="ink">450 of 768 MiB</text>
+<text x="212.16" y="217" text-anchor="end" class="ink">Simulator</text>
+<path class="fill1" d="M222.16000000000003 206H374.96q4 0 4 4v6q0 4 -4 4H222.16000000000003z"/>
+<text x="571.04" y="217" text-anchor="start" class="ink">354 of 768 MiB</text>
+<text x="212.16" y="243" text-anchor="end" class="ink">PostgreSQL</text>
+<path class="fill1" d="M222.16000000000003 232H289.74q4 0 4 4v6q0 4 -4 4H222.16000000000003z"/>
+<text x="571.04" y="243" text-anchor="start" class="ink">537 of 2,560 MiB</text>
+<text x="212.16" y="269" text-anchor="end" class="ink">Kafka</text>
+<path class="fill1" d="M222.16000000000003 258H405.64q4 0 4 4v6q0 4 -4 4H222.16000000000003z"/>
+<text x="571.04" y="269" text-anchor="start" class="ink">423 of 768 MiB</text>
+<text x="212.16" y="295" text-anchor="end" class="ink">Observability</text>
+<path class="fill1" d="M222.16000000000003 284H436.32q4 0 4 4v6q0 4 -4 4H222.16000000000003z"/>
+<text x="571.04" y="295" text-anchor="start" class="ink">1,315 of 2,048 MiB</text>
+</svg>

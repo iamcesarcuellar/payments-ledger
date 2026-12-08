@@ -1,6 +1,6 @@
 # 221. A service's heap takes half of its container's memory
 
-- Status: accepted; amends [ADR 188](0188-what-each-image-carries-and-what-it-leaves-out.md)
+- Status: accepted; amends [ADR 188](0188-what-each-image-carries-and-what-it-leaves-out.md); amended by [ADR 261](0261-a-services-heap-takes-35-percent-of-its-containers-memory.md)
 - Date: 2026-12-04
 
 ## Context

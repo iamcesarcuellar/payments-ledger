@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 408" width="720" height="408" role="img"><title>One call of each step of the core</title><desc>Microseconds, on a logarithmic scale</desc><style>text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif}.title{font-size:15px;font-weight:600}.surface{fill:#ffffff}.ink{fill:#191919}.soft{fill:#666666}.grid{stroke:#e7e7e7}.base{stroke:#c2c2c2}.line1{stroke:#257de0}.fill1{fill:#257de0}.line2{stroke:#f47230}.fill2{fill:#f47230}.line3{stroke:#00b894}.fill3{fill:#00b894}@media(prefers-color-scheme:dark){.surface{fill:#191919}.ink{fill:#efefef}.soft{fill:#9c9c9c}.grid{stroke:#303030}.base{stroke:#474747}.line1{stroke:#338ced}.fill1{fill:#338ced}.line2{stroke:#e76624}.fill2{fill:#e76624}.line3{stroke:#00a888}.fill3{fill:#00a888}}</style><rect class="surface" width="720" height="408" rx="6"/>
+<text x="24" y="30" text-anchor="start" class="ink title">One call of each step of the core</text>
+<text x="24" y="50" text-anchor="start" class="soft">Microseconds, on a logarithmic scale</text>
+<line x1="289.36" x2="289.36" y1="70" y2="356" class="base"/>
+<text x="289.36" y="374" text-anchor="middle" class="soft">0.01</text>
+<line x1="372.9" x2="372.9" y1="70" y2="356" class="grid"/>
+<text x="372.9" y="374" text-anchor="middle" class="soft">0.1</text>
+<line x1="456.44" x2="456.44" y1="70" y2="356" class="grid"/>
+<text x="456.44" y="374" text-anchor="middle" class="soft">1</text>
+<line x1="539.98" x2="539.98" y1="70" y2="356" class="grid"/>
+<text x="539.98" y="374" text-anchor="middle" class="soft">10</text>
+<line x1="623.52" x2="623.52" y1="70" y2="356" class="grid"/>
+<text x="623.52" y="374" text-anchor="middle" class="soft">100</text>
+<text x="456.44" y="392" text-anchor="middle" class="soft">µs</text>
+<text x="279.36" y="87" text-anchor="end" class="ink">a message of the rail, read (pacs.008)</text>
+<path class="fill1" d="M289.36 76H583.69q4 0 4 4v6q0 4 -4 4H289.36z"/>
+<line x1="587.33" x2="588.04" y1="83" y2="83" class="base" stroke-width="2"/>
+<text x="631.52" y="87" text-anchor="start" class="ink">37.246 µs</text>
+<text x="279.36" y="113" text-anchor="end" class="ink">the same, by eight threads at once</text>
+<path class="fill1" d="M289.36 102H515.72q4 0 4 4v6q0 4 -4 4H289.36z"/>
+<line x1="518.74" x2="520.67" y1="109" y2="109" class="base" stroke-width="2"/>
+<text x="631.52" y="113" text-anchor="start" class="ink">5.721 µs</text>
+<text x="279.36" y="139" text-anchor="end" class="ink">the event of a movement, read</text>
+<path class="fill1" d="M289.36 128H485.61q4 0 4 4v6q0 4 -4 4H289.36z"/>
+<line x1="489.13" x2="490.09" y1="135" y2="135" class="base" stroke-width="2"/>
+<text x="631.52" y="139" text-anchor="start" class="ink">2.495 µs</text>
+<text x="279.36" y="165" text-anchor="end" class="ink">the fingerprint of a transfer's body</text>
+<path class="fill1" d="M289.36 154H461.11q4 0 4 4v6q0 4 -4 4H289.36z"/>
+<line x1="464.71" x2="465.51" y1="161" y2="161" class="base" stroke-width="2"/>
+<text x="631.52" y="165" text-anchor="start" class="ink">1.27 µs</text>
+<text x="279.36" y="191" text-anchor="end" class="ink">the signature of a message of the rail</text>
+<path class="fill1" d="M289.36 180H451.07q4 0 4 4v6q0 4 -4 4H289.36z"/>
+<line x1="454.81" x2="455.33" y1="187" y2="187" class="base" stroke-width="2"/>
+<text x="631.52" y="191" text-anchor="start" class="ink">0.963 µs</text>
+<text x="279.36" y="217" text-anchor="end" class="ink">the event of a movement, written</text>
+<path class="fill1" d="M289.36 206H439.19q4 0 4 4v6q0 4 -4 4H289.36z"/>
+<line x1="442.77" x2="443.6" y1="213" y2="213" class="base" stroke-width="2"/>
+<text x="631.52" y="217" text-anchor="start" class="ink">0.694 µs</text>
+<text x="279.36" y="243" text-anchor="end" class="ink">the digest an entry is sealed with</text>
+<path class="fill1" d="M289.36 232H436.02q4 0 4 4v6q0 4 -4 4H289.36z"/>
+<line x1="437.05" x2="442.77" y1="239" y2="239" class="base" stroke-width="2"/>
+<text x="631.52" y="243" text-anchor="start" class="ink">0.636 µs</text>
+<text x="279.36" y="269" text-anchor="end" class="ink">a new identifier</text>
+<path class="fill1" d="M289.36 258H387.07q4 0 4 4v6q0 4 -4 4H289.36z"/>
+<line x1="390.63" x2="391.51" y1="265" y2="265" class="base" stroke-width="2"/>
+<text x="631.52" y="269" text-anchor="start" class="ink">0.165 µs</text>
+<text x="279.36" y="295" text-anchor="end" class="ink">the digest of a request's token</text>
+<path class="fill1" d="M289.36 284H358.94q4 0 4 4v6q0 4 -4 4H289.36z"/>
+<line x1="362.46" x2="363.42" y1="291" y2="291" class="base" stroke-width="2"/>
+<text x="631.52" y="295" text-anchor="start" class="ink">0.076 µs</text>
+<text x="279.36" y="321" text-anchor="end" class="ink">the same, when it does not cover them</text>
+<path class="fill1" d="M289.36 310H352.14q4 0 4 4v6q0 4 -4 4H289.36z"/>
+<text x="631.52" y="321" text-anchor="start" class="ink">0.063 µs</text>
+<text x="279.36" y="347" text-anchor="end" class="ink">a payment's charges</text>
+<path class="fill1" d="M289.36 336H330.81q4 0 4 4v6q0 4 -4 4H289.36z"/>
+<line x1="333.76" x2="335.83" y1="343" y2="343" class="base" stroke-width="2"/>
+<text x="631.52" y="347" text-anchor="start" class="ink">0.035 µs</text>
+</svg>

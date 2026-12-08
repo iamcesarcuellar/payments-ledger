@@ -1,0 +1,89 @@
+{
+ "run": "try",
+ "rate": 50,
+ "began": 1796699457692,
+ "copied": 1796699468324,
+ "restored": {
+  "failing": "projection-matches-ledger in 4 organizations",
+  "counts": {
+   "entries": 2210,
+   "events": 5104,
+   "seals": 35,
+   "incoming payments": 185,
+   "lines without their movement": 94,
+   "movements without their line": 0,
+   "events not published": 0,
+   "events published that a consumer has not applied": 197,
+   "webhooks received of events the ledger does not have": 370,
+   "webhooks received more than once": 0,
+   "transfers settled by the rail that the ledger does not have": 148
+  }
+ },
+ "transfers": 1401,
+ "transfersMissing": 0,
+ "eventsMarked": 3030,
+ "before": {
+  "failing": "none",
+  "counts": {
+   "entries": 3540,
+   "events": 8309,
+   "seals": 62,
+   "incoming payments": 333,
+   "lines without their movement": 0,
+   "movements without their line": 0,
+   "events not published": 0,
+   "events published that a consumer has not applied": 0,
+   "webhooks received of events the ledger does not have": 0,
+   "webhooks received more than once": 0,
+   "transfers settled by the rail that the ledger does not have": 0
+  }
+ },
+ "resent": {
+  "failing": "projection-matches-ledger in 4 organizations",
+  "counts": {
+   "entries": 3481,
+   "events": 7931,
+   "seals": 65,
+   "incoming payments": 195,
+   "lines without their movement": 94,
+   "movements without their line": 0,
+   "events not published": 0,
+   "events published that a consumer has not applied": 197,
+   "webhooks received of events the ledger does not have": 370,
+   "webhooks received more than once": 11,
+   "transfers settled by the rail that the ledger does not have": 148
+  }
+ },
+ "recovered": {
+  "failing": "none",
+  "counts": {
+   "entries": 3481,
+   "events": 7935,
+   "seals": 69,
+   "incoming payments": 195,
+   "lines without their movement": 0,
+   "movements without their line": 0,
+   "events not published": 0,
+   "events published that a consumer has not applied": 0,
+   "webhooks received of events the ledger does not have": 370,
+   "webhooks received more than once": 11,
+   "transfers settled by the rail that the ledger does not have": 148
+  }
+ },
+ "rebuilt": {
+  "failing": "projection-matches-ledger in 4 organizations",
+  "counts": {
+   "entries": 3481,
+   "events": 7935,
+   "seals": 69,
+   "incoming payments": 195,
+   "lines without their movement": 0,
+   "movements without their line": 2660,
+   "events not published": 0,
+   "events published that a consumer has not applied": 0,
+   "webhooks received of events the ledger does not have": 370,
+   "webhooks received more than once": 23,
+   "transfers settled by the rail that the ledger does not have": 148
+  }
+ }
+}

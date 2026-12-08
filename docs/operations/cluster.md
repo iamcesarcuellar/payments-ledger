@@ -1,6 +1,6 @@
 # The local cluster
 
-The product runs on a Kubernetes cluster of one node on this machine's Docker, made with kind
+The product runs on a Kubernetes cluster of one node on this machine's Docker, or of three (below), made with kind
 ([ADR 195](../adr/0195-a-local-cluster-on-kind-with-one-node.md)) and described in Terraform from end to end
 ([ADR 197](../adr/0197-the-local-environment-described-in-terraform.md)): the cluster, the images built here loaded
 into it, one PostgreSQL and one Kafka of the environment's own, the Secrets with the local stack's example values, an
@@ -20,8 +20,8 @@ It is a local environment: one machine, synthetic data, nothing of a cloud.
 
 ## Step by step
 
-1. `make cluster-up`. The first time, `make cluster-tools` downloads kind, kubectl, Terraform and Argo Rollouts' chart
-   into `bin/`, each at its pinned version and checked against the checksum its project publishes
+1. `make cluster-up`. The first time, `make cluster-tools` downloads kind, kubectl, Terraform and the charts of Argo
+   Rollouts and of Strimzi into `bin/`, each at its pinned version and checked against the checksum its project publishes
    ([ADR 196](../adr/0196-the-clusters-tools-downloaded-pinned-and-checked.md)); nothing is installed in the system and
    nothing written into the home folder. Then Terraform creates the cluster on a Docker network of its own, loads the
    images into its node ([ADR 200](../adr/0200-the-clusters-images-are-loaded-never-pulled.md)), creates the namespace,
@@ -65,6 +65,20 @@ that two versions fit the node during a change. `CLUSTER_ANALYSIS=rehearsal` giv
 for a rehearsal; the operating ones are the default. A cluster that is up keeps its form, its windows and the version
 it serves: another form means `make cluster-down` first. [Versions](versions.md) says how a version changes, what
 you see, and how to go back.
+
+## Three nodes, on request
+
+`make cluster-up CLUSTER_NODES=3` makes the cluster of three nodes, and its Kafka of three brokers, one on each, which
+Strimzi's operator runs ([ADR 262](../adr/0262-three-brokers-and-the-copies-of-an-event.md) to
+[265](../adr/0265-the-authority-of-kafkas-certificates.md)). It is what [the chaos experiments](chaos.md) run on, with the
+blue-green form (`make chaos-up`), and it is off by default. A cluster that is up keeps the nodes it has.
+
+- **Kafka** is version 4.2, the one [the cloud](cloud.md) would have, and asks for TLS and for a user and a password of each
+  service, as the cloud's would. Each event is on the three brokers, and a write is confirmed when two have it.
+- **Where the pods run.** Each node has a broker and a controller of Kafka. What there is one of stays on the first:
+  PostgreSQL, the entrance, the observability and the operators. The product's pods spread over the other two.
+- **What it needs.** The three nodes may take 20,736 MiB of memory: Docker must have more than that. The operator's image
+  and its Kafka's are 1.2 GB.
 
 ## Observability in the cluster
 

@@ -1,0 +1,809 @@
+{
+ "run": "last",
+ "scenario": "spike",
+ "script": "spike.js",
+ "settings": "LOAD_RATE=50 LOAD_PEAK=4 LOAD_DURATION=30s",
+ "began": 1796714757463,
+ "ended": 1796714925192,
+ "caughtUp": 1796714925371,
+ "telemetry": "on",
+ "moneySeconds": 0.5,
+ "deliverySeconds": 30,
+ "objectives": [
+  {
+   "name": "money-availability",
+   "measured": 1,
+   "target": 0.999,
+   "held": true
+  },
+  {
+   "name": "money-latency",
+   "measured": 1,
+   "target": 0.99,
+   "held": true
+  },
+  {
+   "name": "event-delivery",
+   "measured": 1,
+   "target": 0.99,
+   "held": true
+  },
+  {
+   "name": "event-backlog",
+   "measured": 1,
+   "target": 0.995,
+   "held": true
+  },
+  {
+   "name": "background-work",
+   "measured": 1,
+   "target": 0.99,
+   "held": true
+  }
+ ],
+ "commit": "e897e4836e317e6901e5ec856fb6a019ad32ec71",
+ "window": {
+  "from": "2026-12-08T07:26:00.366Z",
+  "to": "2026-12-08T07:28:40.338Z",
+  "seconds": 160
+ },
+ "clock": {
+  "jumps": 4,
+  "seconds": 4.6,
+  "share": 0.0276
+ },
+ "requests": {
+  "count": 13247,
+  "perSecond": 82.8,
+  "failed": 0,
+  "leftOut": 0
+ },
+ "money": {
+  "count": 11260,
+  "perSecond": 70.4,
+  "p50": 6.7,
+  "p95": 9.7,
+  "p99": 13.3,
+  "max": 49
+ },
+ "operations": {
+  "transfer": {
+   "kind": "money",
+   "count": 9274,
+   "perSecond": 58,
+   "p50": 6.7,
+   "p95": 9,
+   "p99": 12.8,
+   "max": 49,
+   "failed": 0
+  },
+  "payment": {
+   "kind": "rail",
+   "count": 1325,
+   "perSecond": 8.3,
+   "p50": 3.5,
+   "p95": 4.8,
+   "p99": 7.1,
+   "max": 28.9,
+   "failed": 0
+  },
+  "wallet": {
+   "kind": "read",
+   "count": 331,
+   "perSecond": 2.1,
+   "p50": 2.7,
+   "p95": 3.8,
+   "p99": 6.3,
+   "max": 7.2,
+   "failed": 0
+  },
+  "hold": {
+   "kind": "money",
+   "count": 662,
+   "perSecond": 4.1,
+   "p50": 5.6,
+   "p95": 7.6,
+   "p99": 11.4,
+   "max": 21,
+   "failed": 0
+  },
+  "payout": {
+   "kind": "money",
+   "count": 662,
+   "perSecond": 4.1,
+   "p50": 8.4,
+   "p95": 11.4,
+   "p99": 14,
+   "max": 21.1,
+   "failed": 0
+  },
+  "capture": {
+   "kind": "money",
+   "count": 662,
+   "perSecond": 4.1,
+   "p50": 8.3,
+   "p95": 11.3,
+   "p99": 14.8,
+   "max": 32.1,
+   "failed": 0
+  },
+  "movements": {
+   "kind": "read",
+   "count": 331,
+   "perSecond": 2.1,
+   "p50": 4.5,
+   "p95": 6.1,
+   "p99": 8,
+   "max": 13.9,
+   "failed": 0
+  }
+ },
+ "scenarios": {
+  "transfers": {
+   "count": 9274,
+   "perSecond": 58,
+   "p50": 6.7,
+   "p95": 9,
+   "p99": 12.8,
+   "max": 49,
+   "failed": 0,
+   "leftOut": 0
+  },
+  "captures": {
+   "count": 1324,
+   "perSecond": 8.3,
+   "p50": 7,
+   "p95": 10.7,
+   "p99": 13.9,
+   "max": 32.1,
+   "failed": 0,
+   "leftOut": 0
+  },
+  "payouts": {
+   "count": 662,
+   "perSecond": 4.2,
+   "p50": 8.4,
+   "p95": 11.4,
+   "p99": 14,
+   "max": 21.1,
+   "failed": 0,
+   "leftOut": 0
+  }
+ },
+ "outcomes": {
+  "transfer": {
+   "answered": 9274,
+   "refused": 0,
+   "unanswered": 0
+  },
+  "payment": {
+   "answered": 1325,
+   "refused": 0,
+   "unanswered": 0
+  },
+  "hold": {
+   "answered": 662,
+   "refused": 0,
+   "unanswered": 0
+  },
+  "payout": {
+   "answered": 662,
+   "refused": 0,
+   "unanswered": 0
+  },
+  "capture": {
+   "answered": 662,
+   "refused": 0,
+   "unanswered": 0
+  }
+ },
+ "thresholdsBroken": [],
+ "caughtUpSeconds": 0.4,
+ "backlogMax": {
+  "outbox": 26,
+  "movements-projection": 15,
+  "webhooks": 0,
+  "reconciliation-movements": 5,
+  "deltas": 17
+ },
+ "containers": [
+  {
+   "name": "load",
+   "processors": {
+    "mean": 0.06,
+    "max": 0.21
+   },
+   "waitingForProcessor": 0.0005,
+   "memoryMiB": {
+    "max": 151,
+    "own": 147,
+    "limit": null
+   },
+   "processes": 29,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 1.4
+   }
+  },
+  {
+   "name": "stack-simulator",
+   "processors": {
+    "mean": 0.1,
+    "max": 0.48
+   },
+   "waitingForProcessor": 0.0003,
+   "memoryMiB": {
+    "max": 320,
+    "own": 306,
+    "limit": 768
+   },
+   "processes": 52,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0.1
+   }
+  },
+  {
+   "name": "stack-api-2",
+   "processors": {
+    "mean": 0.28,
+    "max": 0.85
+   },
+   "waitingForProcessor": 0.0009,
+   "memoryMiB": {
+    "max": 536,
+    "own": 532,
+    "limit": 768
+   },
+   "processes": 75,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0.1
+   }
+  },
+  {
+   "name": "stack-worker-webhooks",
+   "processors": {
+    "mean": 0.06,
+    "max": 0.4
+   },
+   "waitingForProcessor": 0.0002,
+   "memoryMiB": {
+    "max": 392,
+    "own": 382,
+    "limit": 768
+   },
+   "processes": 67,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0.1
+   }
+  },
+  {
+   "name": "stack-worker-reconciliation",
+   "processors": {
+    "mean": 0.12,
+    "max": 0.47
+   },
+   "waitingForProcessor": 0.0006,
+   "memoryMiB": {
+    "max": 394,
+    "own": 385,
+    "limit": 768
+   },
+   "processes": 68,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0.1
+   }
+  },
+  {
+   "name": "stack-worker",
+   "processors": {
+    "mean": 0.13,
+    "max": 0.55
+   },
+   "waitingForProcessor": 0.0006,
+   "memoryMiB": {
+    "max": 408,
+    "own": 392,
+    "limit": 768
+   },
+   "processes": 66,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0.1
+   }
+  },
+  {
+   "name": "stack-api",
+   "processors": {
+    "mean": 0.27,
+    "max": 0.82
+   },
+   "waitingForProcessor": 0.0008,
+   "memoryMiB": {
+    "max": 516,
+    "own": 511,
+    "limit": 768
+   },
+   "processes": 79,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0.1
+   }
+  },
+  {
+   "name": "stack-kafka",
+   "processors": {
+    "mean": 0.12,
+    "max": 0.4
+   },
+   "waitingForProcessor": 0.0004,
+   "memoryMiB": {
+    "max": 526,
+    "own": 384,
+    "limit": 768
+   },
+   "processes": 104,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 41.4
+   }
+  },
+  {
+   "name": "stack-observability",
+   "processors": {
+    "mean": 0.16,
+    "max": 1.29
+   },
+   "waitingForProcessor": 0.0005,
+   "memoryMiB": {
+    "max": 1594,
+    "own": 1153,
+    "limit": 2048
+   },
+   "processes": 348,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 140.2
+   }
+  },
+  {
+   "name": "stack-database",
+   "processors": {
+    "mean": 0.64,
+    "max": 3.24
+   },
+   "waitingForProcessor": 0.0008,
+   "memoryMiB": {
+    "max": 1458,
+    "own": 471,
+    "limit": 2560
+   },
+   "processes": 91,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 1163.3
+   }
+  },
+  {
+   "name": "stack-alertmanager",
+   "processors": {
+    "mean": 0,
+    "max": 0.01
+   },
+   "waitingForProcessor": 0,
+   "memoryMiB": {
+    "max": 14,
+    "own": 13,
+    "limit": 64
+   },
+   "processes": 14,
+   "disk": {
+    "readMiB": 0,
+    "writtenMiB": 0
+   }
+  }
+ ],
+ "collector": {
+  "stack-api": {
+   "pauses": 130,
+   "full": 0,
+   "p99Ms": 4,
+   "maxMs": 4.2,
+   "shareOfTime": 0.00209
+  },
+  "stack-api-2": {
+   "pauses": 135,
+   "full": 0,
+   "p99Ms": 4.7,
+   "maxMs": 4.8,
+   "shareOfTime": 0.00226
+  },
+  "stack-simulator": {
+   "pauses": 33,
+   "full": 0,
+   "p99Ms": 3.3,
+   "maxMs": 3.4,
+   "shareOfTime": 0.00047
+  },
+  "stack-worker": {
+   "pauses": 78,
+   "full": 0,
+   "p99Ms": 3.9,
+   "maxMs": 4.1,
+   "shareOfTime": 0.0012
+  },
+  "stack-worker-reconciliation": {
+   "pauses": 64,
+   "full": 0,
+   "p99Ms": 3.9,
+   "maxMs": 4.1,
+   "shareOfTime": 0.00098
+  },
+  "stack-worker-webhooks": {
+   "pauses": 22,
+   "full": 0,
+   "p99Ms": 3.6,
+   "maxMs": 3.6,
+   "shareOfTime": 0.00035
+  }
+ },
+ "database": {
+  "connections": {
+   "ledger_api": {
+    "max": 40,
+    "busyMean": 1.9,
+    "busyMax": 7
+   },
+   "rail_simulator": {
+    "max": 10,
+    "busyMean": 0,
+    "busyMax": 1
+   },
+   "ledger_worker": {
+    "max": 24,
+    "busyMean": 0.4,
+    "busyMax": 4
+   }
+  },
+  "commitsPerSecond": 927,
+  "rollbacks": 0,
+  "deadlocks": 0,
+  "walMiBPerSecond": 0.94,
+  "walSyncsPerSecond": 494,
+  "walSyncMs": 0.4,
+  "pagesFromMemory": 0.9935,
+  "activity": [
+   {
+    "name": "ledger_api Client:ClientRead",
+    "share": 0.39,
+    "sessions": 0.44
+   },
+   {
+    "name": "ledger_api IO:WalSync",
+    "share": 0.17,
+    "sessions": 0.19
+   },
+   {
+    "name": "ledger_worker Client:ClientRead",
+    "share": 0.148,
+    "sessions": 0.17
+   },
+   {
+    "name": "ledger_api running",
+    "share": 0.143,
+    "sessions": 0.16
+   },
+   {
+    "name": "ledger_worker running",
+    "share": 0.099,
+    "sessions": 0.11
+   },
+   {
+    "name": "ledger_worker IO:WalSync",
+    "share": 0.027,
+    "sessions": 0.03
+   },
+   {
+    "name": "ledger_api LWLock:WALWrite",
+    "share": 0.011,
+    "sessions": 0.01
+   },
+   {
+    "name": "rail_simulator LWLock:WALWrite",
+    "share": 0.005,
+    "sessions": 0.01
+   },
+   {
+    "name": "ledger_worker LWLock:WALWrite",
+    "share": 0.005,
+    "sessions": 0.01
+   }
+  ]
+ },
+ "signals": {
+  "events": {
+   "applied": 52604,
+   "within": {
+    "1": 52497,
+    "5": 52604,
+    "10": 52604,
+    "30": 52604,
+    "60": 52604,
+    "300": 52604,
+    "+Inf": 52604
+   },
+   "consumed": {
+    "movements-projection": {
+     "applied": 24646
+    },
+    "webhooks": {
+     "applied": 3312
+    },
+    "reconciliation-movements": {
+     "applied": 24646
+    }
+   },
+   "published": 29464
+  },
+  "pool": {
+   "pendingMax": {
+    "2ed9b024ed3c": 0,
+    "f849c3d5469d": 0
+   },
+   "acquireMaxSeconds": {
+    "2ed9b024ed3c": 0.0005,
+    "f849c3d5469d": 0.0008
+   },
+   "timeouts": 0
+  },
+  "jvm": {
+   "stack-api": {
+    "heapMiB": 186,
+    "besideMiB": 236
+   },
+   "stack-simulator": {
+    "heapMiB": 186,
+    "besideMiB": 126
+   },
+   "stack-worker": {
+    "heapMiB": 186,
+    "besideMiB": 157
+   },
+   "stack-worker-webhooks": {
+    "heapMiB": 186,
+    "besideMiB": 156
+   },
+   "stack-worker-reconciliation": {
+    "heapMiB": 186,
+    "besideMiB": 157
+   },
+   "stack-api-2": {
+    "heapMiB": 186,
+    "besideMiB": 237
+   }
+  },
+  "healthWorst": {
+   "outbox": 0,
+   "projection": 0,
+   "job": 1,
+   "consumer": 0
+  }
+ },
+ "checks": [
+  {
+   "name": "entries that do not balance",
+   "found": 0
+  },
+  {
+   "name": "currencies whose lines do not add up to zero",
+   "found": 0
+  },
+  {
+   "name": "balances below their limit",
+   "found": 0
+  },
+  {
+   "name": "balances that are not the sum of their lines",
+   "found": 0
+  },
+  {
+   "name": "movements that differ from the ledger's lines",
+   "found": 0
+  },
+  {
+   "name": "events never published, or lanes stopped",
+   "found": 0
+  },
+  {
+   "name": "events a consumer never applied",
+   "found": 0
+  },
+  {
+   "name": "lines told by more than one event",
+   "found": 0
+  },
+  {
+   "name": "entries that are no key's answer",
+   "found": 0
+  }
+ ],
+ "series": {
+  "columns": [
+   "second",
+   "answered",
+   "failed",
+   "p50",
+   "p99"
+  ],
+  "money": [
+   [0,41,0,6.3,9.4],
+   [1,44,0,6.4,9.8],
+   [2,41,0,6.6,32.3],
+   [3,44,0,6.5,9.5],
+   [4,41,0,6.4,8.8],
+   [5,44,0,6.4,7.9],
+   [6,41,0,6.3,14.5],
+   [7,44,0,6.4,10.3],
+   [8,41,0,6.4,7.9],
+   [9,44,0,6.4,10.7],
+   [10,41,0,6.4,10],
+   [11,44,0,6.5,9.7],
+   [12,41,0,6.4,9.3],
+   [13,44,0,6.4,8.4],
+   [14,41,0,6.5,8.9],
+   [15,44,0,6.4,9.4],
+   [16,41,0,6.3,10.1],
+   [17,44,0,6.5,9.2],
+   [18,41,0,6.1,9.8],
+   [19,44,0,5.8,7.9],
+   [20,41,0,5.9,7.7],
+   [21,44,0,5.9,8],
+   [22,41,0,6.6,10.5],
+   [23,44,0,6.8,9.7],
+   [24,41,0,6.4,8.8],
+   [25,44,0,6.3,11],
+   [26,41,0,6.4,9.1],
+   [27,44,0,6.7,21.9],
+   [28,41,0,7.1,19.2],
+   [29,44,0,6.3,9.5],
+   [30,41,0,6.2,8.6],
+   [31,44,0,6.4,12.6],
+   [32,41,0,6.3,9],
+   [33,44,0,6.6,15.1],
+   [34,41,0,6.5,10.7],
+   [35,44,0,6.2,8],
+   [36,41,0,6.5,8],
+   [37,44,0,6.2,9.2],
+   [38,41,0,6.4,9.8],
+   [39,44,0,6.4,13.7],
+   [40,41,0,6.5,8.9],
+   [41,44,0,6.6,9.3],
+   [42,41,0,6.4,9.3],
+   [43,44,0,6.5,9.3],
+   [44,41,0,6.5,9.5],
+   [45,44,0,6.4,12],
+   [46,41,0,6.5,8.3],
+   [47,44,0,6.3,8.1],
+   [48,41,0,6.4,9.6],
+   [49,45,0,6.4,9],
+   [50,41,0,6.3,9.6],
+   [51,44,0,6.4,8],
+   [52,41,0,6.4,9.6],
+   [53,44,0,6.4,9.5],
+   [54,41,0,6.3,8.7],
+   [55,44,0,6.5,9.7],
+   [56,41,0,6.5,9],
+   [57,44,0,6.8,9.3],
+   [58,41,0,6.5,14],
+   [59,44,0,6.9,11.3],
+   [60,55,0,6.3,8.6],
+   [61,82,0,6.3,12.8],
+   [62,106,0,6.2,9.5],
+   [63,133,0,6.5,10.2],
+   [64,157,0,7.3,12.4],
+   [65,170,0,7.4,10.7],
+   [66,170,0,7.1,13.2],
+   [67,170,0,6.9,11.6],
+   [68,170,0,6.7,14.4],
+   [69,170,0,7,19],
+   [70,170,0,6.9,21.4],
+   [71,170,0,6.9,10.5],
+   [72,170,0,6.8,10.7],
+   [73,169,0,6.9,10.5],
+   [74,171,0,7,20.6],
+   [75,170,0,6.9,16.4],
+   [76,170,0,7.2,13.4],
+   [77,170,0,6.8,10.8],
+   [78,170,0,6.9,11.2],
+   [79,170,0,7.1,14],
+   [80,170,0,7,11.7],
+   [81,169,0,7.5,16.7],
+   [82,170,0,7.6,13.2],
+   [83,170,0,7,13.8],
+   [84,170,0,7,15.1],
+   [85,170,0,6.9,12.9],
+   [86,170,0,7,16.2],
+   [87,170,0,6.9,11.8],
+   [88,170,0,6.9,12.3],
+   [89,170,0,7.1,26.2],
+   [90,170,0,8.1,15.5],
+   [91,170,0,7.5,28.5],
+   [92,170,0,6.8,13.4],
+   [93,170,0,6.9,10.8],
+   [94,170,0,7.2,37.7],
+   [95,156,0,6.8,10.8],
+   [96,132,0,7,12.2],
+   [97,105,0,7.1,10.9],
+   [98,81,0,6.8,20.9],
+   [99,54,0,6.1,13.6],
+   [100,44,0,6.4,10.5],
+   [101,41,0,6.3,9.7],
+   [102,44,0,6.2,9],
+   [103,41,0,6.4,11],
+   [104,44,0,6.3,12.2],
+   [105,41,0,6.5,10.7],
+   [106,44,0,6.3,9.6],
+   [107,41,0,6.4,10.6],
+   [108,44,0,6.4,9.2],
+   [109,41,0,6.2,11.5],
+   [110,44,0,6.3,8.8],
+   [111,41,0,6.5,9.6],
+   [112,44,0,6.5,15.2],
+   [113,41,0,6.5,8.6],
+   [114,44,0,6.3,8.1],
+   [115,41,0,6.6,8.5],
+   [116,44,0,6.4,9.7],
+   [117,41,0,6.3,8.3],
+   [118,44,0,6.4,9.2],
+   [119,41,0,6.2,9.7],
+   [120,44,0,6.4,27.7],
+   [121,41,0,7.3,19.1],
+   [122,44,0,7.3,21.7],
+   [123,41,0,6.6,9.5],
+   [124,44,0,6.7,12.3],
+   [125,41,0,6.7,8.1],
+   [126,44,0,6.7,11.1],
+   [127,41,0,6.5,8.7],
+   [128,44,0,6.5,21.8],
+   [129,41,0,6.5,9.1],
+   [130,44,0,6.6,10.8],
+   [131,41,0,6.3,8.5],
+   [132,44,0,6.5,10.3],
+   [133,41,0,6.2,9.5],
+   [134,44,0,6.3,8.5],
+   [135,41,0,6.5,10.2],
+   [136,44,0,6.4,8.9],
+   [137,41,0,6.3,8.6],
+   [138,44,0,6.3,10.5],
+   [139,41,0,6.4,8.9],
+   [140,44,0,6.5,9.7],
+   [141,41,0,6.8,11.3],
+   [142,44,0,6.5,9.3],
+   [143,41,0,6.3,13.8],
+   [144,44,0,6.5,10.2],
+   [145,41,0,6.3,8.4],
+   [146,44,0,6.5,9.7],
+   [147,41,0,6.3,9],
+   [148,44,0,6.5,10.6],
+   [149,41,0,6.4,8.2],
+   [150,44,0,6.4,23.9],
+   [151,41,0,6.4,9],
+   [152,44,0,7,11.5],
+   [153,41,0,6.8,12.3],
+   [154,44,0,6.2,9.4],
+   [155,41,0,6.5,17.9],
+   [156,44,0,6.3,8.9],
+   [157,41,0,6.5,8.6],
+   [158,44,0,6.4,8.5],
+   [159,40,0,6.3,9]
+  ]
+ },
+ "raw": {
+  "raw.csv.gz": "aa5fd81ac7d43d4202872d89f698f9848df10e4766d54d4bcd125b69e4829631",
+  "containers.csv": "7a01e302363706023d4927a4ee083fd85ee82e5d4a19df06c263b17e8a6c2f12",
+  "database.csv": "0c6499730c737da43d7216352b3cc5007646e9fe26e64042d8610f8eaa4483de"
+ }
+}

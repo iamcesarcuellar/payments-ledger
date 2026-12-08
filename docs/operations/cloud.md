@@ -21,9 +21,9 @@ account, and what cannot.
 
 | What it needs | On the laptop | In AWS | Shown without an account | Not shown |
 | --- | --- | --- | --- | --- |
-| Somewhere to run its services | containers of compose, or a cluster of one node | EKS, with two or three nodes, in as many zones | the nodes are private, encrypted and in every zone; the chart gets everything it asks for | that it starts, how long it takes and how much it bears |
+| Somewhere to run its services | containers of compose, or a cluster of one node, or of three | EKS, with two or three nodes, in as many zones | the nodes are private, encrypted and in every zone; the chart gets everything it asks for | that it starts, how long it takes and how much it bears |
 | PostgreSQL | one container of 18.7 | RDS, 18.7 | encrypted, private, over TLS alone, copied; the migrations run with an administrator that is no superuser | that AWS accepts the machine; that the second machine takes over |
-| Kafka | one broker of 4.4.0 | MSK, 4.2, with two or three brokers | encrypted, private, only over TLS and with a user; how many replicas each event has | that the product's clients talk to 4.2, over TLS and with a user; that a broker can be lost |
+| Kafka | one broker of 4.4.0; or, [on three nodes](cluster.md#three-nodes-on-request), three of 4.2, over TLS and with a user | MSK, 4.2, with two or three brokers | encrypted, private, only over TLS and with a user; how many replicas each event has; that the product works with a Kafka like that, and that [it may lose a broker](chaos.md), on the laptop | that the product's clients talk to MSK's, and what losing one of its brokers does |
 | Its secrets, and the keys that seal | examples of `compose.yaml`, refused outside the laptop | Secrets Manager, KMS and the cluster's Secrets | each one the chart reads is there, encrypted; none is in the code or in a plan | that they are written and read, and that changing one works |
 | A way in, with TLS | a web server on port 8704, with a certificate of its own | a load balancer with AWS's certificate, in front of the same web server | 443 alone, from whoever is allowed, with the TLS versions written; every connection recorded | that the certificate is issued and a browser arrives |
 | A name | `payments-ledger.localhost` | a record in a zone of the account's | the record points to the load balancer | that the name is somebody's |
@@ -124,10 +124,11 @@ A plan says what the code would ask AWS for. It does not say that AWS would give
   unknown. Four things are for the first deployment to confirm: that `db.t4g.small` runs PostgreSQL 18, MSK's version
   `4.2.x.kraft`, how the database says who connects (`log_connections`), and the versions of EKS's add-ons, which are
   AWS's choice.
-- **A version of Kafka older than the laptop's**, over TLS and with a user: no test has connected the product to one.
-- **What happens when something fails.** It is spread across three zones by design, and nobody has exercised it: no zone
-  has failed, no broker has been lost, no copy has been restored. After a restore, Kafka would be ahead of the database,
-  and what to do then is not decided ([ADR 250](../adr/0250-the-copies-and-the-goals-of-a-recovery.md)).
+- **A managed Kafka.** The product has worked with a Kafka of MSK's version, over TLS and with a user for each service,
+  on [the local cluster's three nodes](cluster.md#three-nodes-on-request); never with MSK's.
+- **What happens when something fails there.** It is spread across three zones by design, and nobody has exercised it: no
+  zone has failed, and neither MSK nor RDS has lost anything. [The chaos experiments](chaos.md) and
+  [the database's way back to a copy](restore.md) were made on a laptop, with containers in the place of machines.
 - **The network policies**, which EKS's network plugin would enforce. The ones proven are the same, on the local cluster,
   by another plugin.
 

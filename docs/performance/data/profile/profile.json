@@ -1,0 +1,39 @@
+{
+ "run": "last-profile",
+ "rate": 600,
+ "samples": 2688,
+ "pinnedVirtualThreads": 0,
+ "waitsForMonitors": 1,
+ "parts": {
+  "telemetry": 0.238,
+  "security": 0.022,
+  "spring": 0.37,
+  "product": 0.074,
+  "tomcat": 0.078,
+  "driver": 0.066,
+  "hibernate": 0.05,
+  "json": 0.048,
+  "kafka": 0.032,
+  "rest": 0.022
+ },
+ "besideTheHeapMiB": {
+  "Shared class space": 14.2,
+  "Code": 93.6,
+  "Thread Stack": 1.2,
+  "Tracing": 19.6,
+  "Symbol": 27.7,
+  "GC": 1.1,
+  "Synchronization": 2.6,
+  "Arena Chunk": 7.6,
+  "Native Memory Tracking": 11.4,
+  "Metaspace": 112.9,
+  "Class": 35.1
+ },
+ "consumer": {
+  "running": 0.304,
+  "statement": 0.29,
+  "commit": 0.222,
+  "kafka": 0.09,
+  "events": 0.036
+ }
+}

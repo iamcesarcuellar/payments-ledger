@@ -1,6 +1,6 @@
 # 199. One PostgreSQL and one Kafka of the environment's own
 
-- Status: accepted
+- Status: accepted; amended by [ADR 262](0262-three-brokers-and-the-copies-of-an-event.md)
 - Date: 2026-12-03
 
 ## Context

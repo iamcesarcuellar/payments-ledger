@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 408" width="720" height="408" role="img"><title>The experiment consumer, second by second</title><desc>40 requests a second</desc><style>text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif}.title{font-size:15px;font-weight:600}.surface{fill:#ffffff}.ink{fill:#191919}.soft{fill:#666666}.grid{stroke:#e7e7e7}.base{stroke:#c2c2c2}.line1{stroke:#257de0}.fill1{fill:#257de0}.line2{stroke:#f47230}.fill2{fill:#f47230}.line3{stroke:#00b894}.fill3{fill:#00b894}@media(prefers-color-scheme:dark){.surface{fill:#191919}.ink{fill:#efefef}.soft{fill:#9c9c9c}.grid{stroke:#303030}.base{stroke:#474747}.line1{stroke:#338ced}.fill1{fill:#338ced}.line2{stroke:#e76624}.fill2{fill:#e76624}.line3{stroke:#00a888}.fill3{fill:#00a888}}</style><rect class="surface" width="720" height="408" rx="6"/>
+<text x="24" y="30" text-anchor="start" class="ink title">The experiment consumer, second by second</text>
+<text x="24" y="50" text-anchor="start" class="soft">40 requests a second</text>
+<rect x="24" y="65" width="10" height="10" rx="2" class="fill1"/><text x="40" y="74" text-anchor="start" class="soft">answered</text>
+<rect x="117.76" y="65" width="10" height="10" rx="2" class="fill2"/><text x="133.76" y="74" text-anchor="start" class="soft">failed, and tried again</text>
+<line x1="64" x2="688" y1="222" y2="222" class="base"/>
+<text x="56" y="226" text-anchor="end" class="soft">0</text>
+<line x1="64" x2="688" y1="200" y2="200" class="grid"/>
+<text x="56" y="204" text-anchor="end" class="soft">10</text>
+<line x1="64" x2="688" y1="178" y2="178" class="grid"/>
+<text x="56" y="182" text-anchor="end" class="soft">20</text>
+<line x1="64" x2="688" y1="156" y2="156" class="grid"/>
+<text x="56" y="160" text-anchor="end" class="soft">30</text>
+<line x1="64" x2="688" y1="134" y2="134" class="grid"/>
+<text x="56" y="138" text-anchor="end" class="soft">40</text>
+<line x1="64" x2="688" y1="112" y2="112" class="grid"/>
+<text x="56" y="116" text-anchor="end" class="soft">50</text>
+<text x="64" y="240" text-anchor="middle" class="soft">0</text>
+<text x="268.59" y="240" text-anchor="middle" class="soft">20</text>
+<text x="473.18" y="240" text-anchor="middle" class="soft">40</text>
+<text x="677.77" y="240" text-anchor="middle" class="soft">60</text>
+<text x="64" y="102" text-anchor="start" class="soft">operations that move money</text>
+<line x1="218.63" x2="218.63" y1="112" y2="222" class="base" stroke-dasharray="4 4"/>
+<text x="223.63" y="122" text-anchor="start" class="soft">the fault</text>
+<polyline fill="none" class="line1" stroke-width="2" stroke-linejoin="round" points="64,156 74.23,138.4 84.46,138.4 94.69,138.4 104.92,138.4 115.15,138.4 125.38,138.4 135.61,138.4 145.84,138.4 156.07,138.4 166.3,138.4 176.52,138.4 186.75,138.4 196.98,138.4 207.21,138.4 217.44,138.4 227.67,138.4 237.9,138.4 248.13,138.4 258.36,138.4 268.59,138.4 278.82,138.4 289.05,138.4 299.28,138.4 309.51,138.4 319.74,138.4 329.97,138.4 340.2,138.4 350.43,138.4 360.66,138.4 370.89,138.4 381.11,138.4 391.34,138.4 401.57,138.4 411.8,138.4 422.03,138.4 432.26,138.4 442.49,138.4 452.72,138.4 462.95,138.4 473.18,138.4 483.41,138.4 493.64,138.4 503.87,138.4 514.1,138.4 524.33,138.4 534.56,138.4 544.79,138.4 555.02,138.4 565.25,138.4 575.48,138.4 585.7,138.4 595.93,138.4 606.16,138.4 616.39,138.4 626.62,138.4 636.85,138.4 647.08,138.4 657.31,138.4 667.54,138.4 677.77,193.4"/>
+<polyline fill="none" class="line2" stroke-width="2" stroke-linejoin="round" points="64,222 74.23,222 84.46,222 94.69,222 104.92,222 115.15,222 125.38,222 135.61,222 145.84,222 156.07,222 166.3,222 176.52,222 186.75,222 196.98,222 207.21,222 217.44,222 227.67,222 237.9,222 248.13,222 258.36,222 268.59,222 278.82,222 289.05,222 299.28,222 309.51,222 319.74,222 329.97,222 340.2,222 350.43,222 360.66,222 370.89,222 381.11,222 391.34,222 401.57,222 411.8,222 422.03,222 432.26,222 442.49,222 452.72,222 462.95,222 473.18,222 483.41,222 493.64,222 503.87,222 514.1,222 524.33,222 534.56,222 544.79,222 555.02,222 565.25,222 575.48,222 585.7,222 595.93,222 606.16,222 616.39,222 626.62,222 636.85,222 647.08,222 657.31,222 667.54,222 677.77,222"/>
+<line x1="64" x2="688" y1="360" y2="360" class="base"/>
+<text x="56" y="364" text-anchor="end" class="soft">0</text>
+<line x1="64" x2="688" y1="340" y2="340" class="grid"/>
+<text x="56" y="344" text-anchor="end" class="soft">5</text>
+<line x1="64" x2="688" y1="320" y2="320" class="grid"/>
+<text x="56" y="324" text-anchor="end" class="soft">10</text>
+<line x1="64" x2="688" y1="300" y2="300" class="grid"/>
+<text x="56" y="304" text-anchor="end" class="soft">15</text>
+<line x1="64" x2="688" y1="280" y2="280" class="grid"/>
+<text x="56" y="284" text-anchor="end" class="soft">20</text>
+<text x="64" y="378" text-anchor="middle" class="soft">0</text>
+<text x="268.59" y="378" text-anchor="middle" class="soft">20</text>
+<text x="473.18" y="378" text-anchor="middle" class="soft">40</text>
+<text x="677.77" y="378" text-anchor="middle" class="soft">60</text>
+<text x="376" y="396" text-anchor="middle" class="soft">seconds since the load began</text>
+<text x="64" y="270" text-anchor="start" class="soft">the longest wait of that second's events, until they were applied: s</text>
+<line x1="218.63" x2="218.63" y1="280" y2="360" class="base" stroke-dasharray="4 4"/>
+<polyline fill="none" class="line3" stroke-width="2" stroke-linejoin="round" points="64,359.2 74.23,359.2 84.46,359.2 94.69,359.2 104.92,359.2 115.15,359.2 125.38,359.2 135.61,359.2 145.84,359.2 156.07,359.2 166.3,359.2 176.52,359.2 186.75,359.2 196.98,359.2 207.21,359.2 217.44,292.8 227.67,295.6 237.9,300 248.13,303.6 258.36,307.6 268.59,311.6 278.82,315.6 289.05,319.2 299.28,323.6 309.51,327.6 319.74,331.6 329.97,335.2 340.2,339.2 350.43,343.2 360.66,347.2 370.89,351.2 381.11,354.4 391.34,358.4 401.57,359.2 411.8,359.2 422.03,359.2 432.26,359.2 442.49,359.2 452.72,359.2 462.95,359.2 473.18,359.2 483.41,359.2 493.64,359.2 503.87,359.2 514.1,359.2 524.33,359.2 534.56,359.2 544.79,359.2 555.02,359.2 565.25,358.8 575.48,359.2 585.7,359.2 595.93,359.2 606.16,359.2 616.39,359.2 626.62,359.2 636.85,359.2 647.08,359.2 657.31,359.2 667.54,359.2 677.77,359.2"/>
+</svg>

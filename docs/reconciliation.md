@@ -211,3 +211,11 @@ The panel's **Reconciliation** section shows the proof of balance, the files wit
 differences with both sides, the entry they would record and their history; **Simulator** closes the rail's day and asks
 for differences. The API is under `/api/v1/reconciliation` (settlement files, differences, adjustments, the proof and
 reading the mailbox), and its facts leave as events of `ledger.reconciliation.v1` ([events](events/README.md)).
+
+## Known limits
+
+- **A difference that could open and close by itself.** A return that undoes charges reaches 1100 in two entries. If a run
+  came when the copy had one of them and not the other, it would open a difference, and the next run would close it as late.
+  It has not been seen, and nothing in the tests can bring it about.
+- **Lines that no file reconciles.** The copy of 1100 keeps the lines of every organization, also of one that is not a
+  participant of the rail and has entries of its own there.
