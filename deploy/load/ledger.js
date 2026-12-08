@@ -7,6 +7,9 @@
 //   LOAD_RATE     requests a second, and LOAD_DURATION, for how long;
 //   LOAD_RETRIES  how many times a request the server did not answer, or answered with an error of its own, is sent again
 //                 with the same key, as a client that does not know what happened does: none, unless a fault is provoked;
+//   LOAD_TIMEOUT  how long a client waits for an answer (k6's own minute, by default), and LOAD_PATIENCE, how many seconds
+//                 of unanswered requests k6 may keep waiting at once before it offers no more;
+//   LOAD_LEDGER   the summary of a run that prepared the organizations, to use them again instead of making new ones;
 //   MONEY_*       the product's objectives, read from the rules Prometheus evaluates (deploy/observability/rules).
 
 import http from 'k6/http'
@@ -20,8 +23,11 @@ export const RATE = Number(__ENV.LOAD_RATE || 20)
 export const DURATION = __ENV.LOAD_DURATION || '30s'
 const RUN = __ENV.LOAD_RUN || 'load'
 const RETRIES = Number(__ENV.LOAD_RETRIES || 0)
+const TIMEOUT = __ENV.LOAD_TIMEOUT || '60s'
+const PATIENCE = Number(__ENV.LOAD_PATIENCE || 2)
 const ORGANIZATIONS = Number(__ENV.LOAD_ORGANIZATIONS || 4)
 const CUSTOMERS = Number(__ENV.LOAD_CUSTOMERS || 100)
+const PREPARED = __ENV.LOAD_LEDGER ? JSON.parse(open(__ENV.LOAD_LEDGER)).setup_data : undefined
 
 /** What became of each operation, as the client saw it at the end of its attempts. */
 const answered = new Counter('operations_answered')
@@ -96,13 +102,19 @@ function perMinute(rate) {
   return Math.max(1, Math.round(rate * 60))
 }
 
-/** Enough virtual users for answers of a fifth of a second, and for answers of two seconds before one is missing. */
+/**
+ * Enough virtual users, ready from the start, for answers of half a second, and for answers of LOAD_PATIENCE seconds before
+ * k6 leaves a request out: k6 makes a new one in the middle of a load slowly, and would leave out requests that the product
+ * answers within its objective.
+ */
 function users(rate) {
-  return { preAllocatedVUs: Math.ceil(rate / 5) + 5, maxVUs: Math.ceil(rate * 2) + 10, gracefulStop: '30s' }
+  const ready = Math.ceil(rate / 2) + 10
+  return { preAllocatedVUs: ready, maxVUs: Math.max(ready, Math.ceil(rate * PATIENCE) + 10), gracefulStop: '30s' }
 }
 
 /** The organizations of the run, with their wallets funded: k6's setup, before any load. */
 export function prepare() {
+  if (PREPARED !== undefined) return PREPARED
   const organizations = []
   for (let number = 0; number < ORGANIZATIONS; number++) {
     organizations.push(organization(number))
@@ -261,7 +273,7 @@ export function pair(ledger, number) {
  */
 export function money(ledger, name, path, body, part, kind = 'money') {
   const key = `${RUN}:${exec.scenario.name}:${exec.scenario.iterationInTest}${part === undefined ? '' : `:${part}`}`
-  const request = { headers: headers(ledger, key), tags: { name, kind } }
+  const request = { headers: headers(ledger, key), tags: { name, kind }, timeout: TIMEOUT }
   return attempt(name, () => http.post(API + path, JSON.stringify(body), request))
 }
 
@@ -334,7 +346,7 @@ export function payments(data) {
     payerAccount: '4012345201',
     endToEndId: `E2E${endToEnd}`,
   })
-  const request = { headers: { 'Content-Type': 'application/json' }, tags: { name: 'payment', kind: 'rail' } }
+  const request = { headers: { 'Content-Type': 'application/json' }, tags: { name: 'payment', kind: 'rail' }, timeout: TIMEOUT }
   attempt('payment', () => http.post(`${SIMULATOR}/api/v1/transfers`, body, request))
 }
 
@@ -345,7 +357,7 @@ export function reads(data) {
     number % 2 === 0
       ? ['wallet', `/api/v1/wallets/${wallet.id}`]
       : ['movements', `/api/v1/accounts/${wallet.account}/movements?limit=20`]
-  get(ledger, path, { tags: { name, kind: 'read' }, responseType: 'none' })
+  get(ledger, path, { tags: { name, kind: 'read' }, responseType: 'none', timeout: TIMEOUT })
 }
 
 /** The run's own summary, for deploy/load/figures.mjs: every metric, and each threshold with whether it held. */

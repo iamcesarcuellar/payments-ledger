@@ -369,9 +369,9 @@ services:
     tmpfs: *java-tmpfs
     restart: "no"
     stop_grace_period: *java-stop
-    # As much as the API and the workers: half of the limit is heap, and a JVM needs room beside it (ADR 221). Under the
-    # chaos of make test-stack, 384 MB left its heap no room to grow; with its telemetry exported, 512 MB were reached
-    # and it was killed.
+    # As much as the API and the workers: a part of the limit is heap, and a JVM needs room beside it (ADR 221, 261).
+    # Under the chaos of make test-stack, 384 MB left its heap no room to grow; with its telemetry exported, 512 MB were
+    # reached and it was killed.
     mem_limit: 768m
     memswap_limit: 768m
     # Its state lives in schemas of its own of the stack's PostgreSQL, which publishes no port (ADR 43).

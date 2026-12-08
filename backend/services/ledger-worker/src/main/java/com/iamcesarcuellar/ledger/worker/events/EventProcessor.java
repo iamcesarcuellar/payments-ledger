@@ -11,8 +11,17 @@ import io.micrometer.tracing.propagation.Propagator;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
 import org.slf4j.Logger;
@@ -23,9 +32,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Applies one record of a consumer (ADR 76): it continues the trace the event carries, reads the event, and, in one
- * transaction, marks it in the consumer's inbox and applies its effect; an event marked already has no effect. What it
- * cannot apply it reports to the caller, who forwards it to the next retry topic or to the failed topic (ADR 77).
+ * Applies the records of a consumer (ADR 76): it continues the trace an event carries, reads the event, and, in one
+ * transaction, marks it in the consumer's inbox and applies its effect; an event marked already has no effect. The records
+ * of one read are applied together, in one transaction, when they can be (ADR 260); one by one otherwise. What it cannot
+ * apply it reports to the caller, who forwards it to the next retry topic or to the failed topic (ADR 77).
  */
 class EventProcessor {
 
@@ -106,6 +116,105 @@ class EventProcessor {
         }
     }
 
+    /**
+     * Applies the records of one read of a partition together (ADR 260): in one transaction, every event is marked in the
+     * inbox at once and has its effect, in the records' order; one marked already, or a second time among them, has none.
+     * Answers the outcome of each record, or nothing when they cannot be applied together, because one of them cannot be
+     * read, is refused by a drill or fails: the transaction is undone, and the caller applies them one by one.
+     */
+    Optional<List<Result>> together(ConsumerDefinition consumer, List<ConsumerRecord<byte[], byte[]>> records) {
+        List<ConsumedEvent> events = new ArrayList<>(records.size());
+        Map<UUID, String> types = new LinkedHashMap<>();
+        try {
+            for (ConsumerRecord<byte[], byte[]> record : records) {
+                ConsumedEvent event = ConsumedEvent.parse(mapper, record.value());
+                events.add(event);
+                if (consumer.handler().takes(event.type())) {
+                    drills.check(consumer.name(), event);
+                    types.putIfAbsent(event.id(), event.type());
+                }
+            }
+        } catch (RuntimeException apart) {
+            return Optional.empty();
+        }
+        Map<Integer, Applied> applied = new HashMap<>();
+        try {
+            transactions.executeWithoutResult(status -> {
+                Set<UUID> first = new HashSet<>(inbox.firstTimes(consumer.name(), types));
+                for (int index = 0; index < records.size(); index++) {
+                    ConsumedEvent event = events.get(index);
+                    if (!first.remove(event.id())) {
+                        continue;
+                    }
+                    Span span = span(consumer, records.get(index));
+                    try (Tracer.SpanInScope _ = inScope(span)) {
+                        consumer.handler().apply(event);
+                    } finally {
+                        applied.put(index, new Applied(span, Instant.now()));
+                    }
+                }
+            });
+        } catch (RuntimeException undone) {
+            log.warn(
+                    "{} could not apply together the {} records it read from {}-{} and applies them one by one: {}",
+                    consumer.name(),
+                    records.size(),
+                    records.getFirst().topic(),
+                    records.getFirst().partition(),
+                    describe(undone));
+            applied.values().forEach(one -> one.end("undone"));
+            return Optional.empty();
+        }
+        List<Result> results = new ArrayList<>(records.size());
+        for (int index = 0; index < records.size(); index++) {
+            ConsumerRecord<byte[], byte[]> record = records.get(index);
+            ConsumedEvent event = events.get(index);
+            Applied one = applied.get(index);
+            if (one == null) {
+                boolean ignored = !consumer.handler().takes(event.type());
+                count(consumer, record, ignored ? "ignored" : "duplicate");
+                new Applied(span(consumer, record), Instant.now()).end(ignored ? "ignored" : "duplicate");
+                results.add(
+                        ignored
+                                ? new Result(Outcome.IGNORED, null)
+                                : new Result(Outcome.DUPLICATE, null, event.occurredAt()));
+                continue;
+            }
+            count(consumer, record, "applied");
+            try (Tracer.SpanInScope _ = inScope(one.span())) {
+                logApplied(consumer, event);
+            }
+            one.end("applied");
+            results.add(new Result(Outcome.APPLIED, null, event.occurredAt()));
+        }
+        return Optional.of(results);
+    }
+
+    /** An event applied among others, with its span and when its effect was written: its span ends then. */
+    private record Applied(Span span, Instant at) {
+
+        void end(String outcome) {
+            if (span != null) {
+                span.tag("ledger.events.outcome", outcome);
+                span.end(ChronoUnit.MICROS.between(Instant.EPOCH, at), TimeUnit.MICROSECONDS);
+            }
+        }
+    }
+
+    private Tracer.SpanInScope inScope(Span span) {
+        Tracer current = tracer.getIfAvailable();
+        return span == null || current == null ? null : current.withSpan(span);
+    }
+
+    private static void logApplied(ConsumerDefinition consumer, ConsumedEvent event) {
+        log.info(
+                "{} applied {} {} of organization {}",
+                consumer.name(),
+                event.type(),
+                event.id(),
+                event.organizationId());
+    }
+
     private Result apply(ConsumerDefinition consumer, ConsumerRecord<byte[], byte[]> record) {
         ConsumedEvent event;
         try {
@@ -129,12 +238,7 @@ class EventProcessor {
             boolean first = Boolean.TRUE.equals(applied);
             count(consumer, record, first ? "applied" : "duplicate");
             if (first) {
-                log.info(
-                        "{} applied {} {} of organization {}",
-                        consumer.name(),
-                        event.type(),
-                        event.id(),
-                        event.organizationId());
+                logApplied(consumer, event);
             }
             return new Result(first ? Outcome.APPLIED : Outcome.DUPLICATE, null, event.occurredAt());
         } catch (RuntimeException failed) {

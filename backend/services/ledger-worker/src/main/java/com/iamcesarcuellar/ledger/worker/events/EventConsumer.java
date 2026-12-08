@@ -5,12 +5,14 @@ import com.iamcesarcuellar.ledger.worker.events.EventProcessor.Result;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -35,8 +37,8 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * One consumer group's loop in this worker (ADR 76, 77): it reads its topics of facts and its retry topics, applies each
- * record through the processor, and commits the offsets by hand once the effects have committed. A record of a retry
+ * One consumer group's loop in this worker (ADR 76, 77): it reads its topics of facts and its retry topics, applies their
+ * records through the processor, and commits the offsets by hand once the effects have committed. A record of a retry
  * topic waits until it is due: its partition is paused, the consumer goes back to it, and resumes when its time comes.
  * What cannot be applied goes on to the next retry topic, or to the failed topic after the last, with the reason.
  *
@@ -135,15 +137,30 @@ class EventConsumer implements Runnable {
     }
 
     /**
-     * The records of one partition, in order. A retry record not due yet pauses the partition at it; a record that could
-     * not be forwarded (Kafka away) stops the partition at it, to be read again in a moment. The offsets of what was done
-     * are committed then.
+     * The records of one partition, in order: the ones of a topic of facts together when they can be (ADR 260), one by one
+     * otherwise. A retry record not due yet pauses the partition at it; a record that could not be forwarded (Kafka away)
+     * stops the partition at it, to be read again in a moment. The offsets of what was done are committed then.
      */
     private void process(
             KafkaConsumer<byte[], byte[]> consumer,
             TopicPartition partition,
             List<ConsumerRecord<byte[], byte[]>> records) {
         int stage = definition.stageOf(partition.topic(), settings.retryDelays().size());
+        if (stage == 0 && records.size() > 1) {
+            Optional<List<Result>> together = processor.together(definition, records);
+            if (together.isPresent()) {
+                if (rebuildTargets == null) {
+                    Instant now = clock.instant();
+                    for (Result result : together.get()) {
+                        if (result.outcome() == Outcome.APPLIED) {
+                            processor.delivered(definition, result.occurredAt(), now);
+                        }
+                    }
+                }
+                commit(consumer, partition, records.getLast().offset() + 1);
+                return;
+            }
+        }
         long next = -1;
         for (ConsumerRecord<byte[], byte[]> record : records) {
             if (stage > 0) {
@@ -169,7 +186,21 @@ class EventConsumer implements Runnable {
             next = record.offset() + 1;
         }
         if (next >= 0) {
-            consumer.commitSync(Map.of(partition, new OffsetAndMetadata(next)));
+            commit(consumer, partition, next);
+        }
+    }
+
+    /**
+     * Commits that the partition was read up to that offset. A stop that wakes the consumer up meanwhile lets it commit
+     * first: what was applied is not read again by the next instance (ADR 267).
+     */
+    private static void commit(KafkaConsumer<byte[], byte[]> consumer, TopicPartition partition, long next) {
+        Map<TopicPartition, OffsetAndMetadata> done = Map.of(partition, new OffsetAndMetadata(next));
+        try {
+            consumer.commitSync(done);
+        } catch (WakeupException stopping) {
+            consumer.commitSync(done);
+            throw stopping;
         }
     }
 

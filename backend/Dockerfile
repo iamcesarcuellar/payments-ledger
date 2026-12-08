@@ -117,11 +117,12 @@ COPY --from=build /extracted/application/ ./
 # The image's own user, by its number, so that the host and any orchestrator resolve it the same (ADR 177).
 USER 10001:10001
 EXPOSE 8080
-# The heap follows the memory limit of the container: half of it (ADR 221). The other half is left for metaspace,
-# compiled code, threads and buffers, and for the small JVMs the container runs beside the service: its health check
-# and, in the worker, its operations. The JVM is the container's first process: the stop signal reaches it, and Spring
-# Boot stops taking requests, finishes those in flight and closes (server.shutdown: graceful).
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=50", "-XX:InitialRAMPercentage=25", "-XX:+UseCompactObjectHeaders", \
+# The heap follows the memory limit of the container: 35 % of it at most (ADR 261). The rest is left for metaspace,
+# compiled code, threads and buffers, which under a sustained load take more than the heap in the API, and for the small
+# JVMs the container runs beside the service: its health check and, in the worker, its operations. The JVM is the
+# container's first process: the stop signal reaches it, and Spring Boot stops taking requests, finishes those in flight
+# and closes (server.shutdown: graceful).
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=35", "-XX:InitialRAMPercentage=25", "-XX:+UseCompactObjectHeaders", \
     "-XX:+ExitOnOutOfMemoryError", "-Duser.timezone=UTC", "-jar", "/app/app.jar"]
 
 # What the image is and where it comes from (ADR 188): the commit and the version arrive from compose.yaml.

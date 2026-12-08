@@ -182,6 +182,10 @@ const backlog = {}
 for (const [, sample] of sampled) {
   for (const [name, value] of Object.entries(sample.backlog)) backlog[name] = Math.max(backlog[name] ?? 0, value)
 }
+// The sessions that wait, at an instant, for the WAL to reach the disk: the one that takes it there, and those whose turn
+// comes after.
+const waitingForTheWal = ({ wait }) =>
+  Object.entries(wait).reduce((all, [name, value]) => (/:(WALWrite|WalSync)$/.test(name) ? all + value : all), 0)
 const database = {
   connections: Object.fromEntries(
     Object.entries(byRole).map(([role, { all, busy }]) => [
@@ -195,6 +199,7 @@ const database = {
   walMiBPerSecond: round(grew('walBytes') / 1048576 / counted, 2),
   walSyncsPerSecond: round(grew('walSyncs') / counted, 0),
   walSyncMs: round(grew('walSyncMs') / grew('walSyncs'), 2),
+  waitingForTheWalMax: Math.max(0, ...during.map(waitingForTheWal)),
   pagesFromMemory: round(grew('blocksHit') / (grew('blocksHit') + grew('blocksRead')), 4),
   // What the active sessions were seen at, as a share of all the times one was seen.
   activity: Object.entries(waits)
@@ -251,6 +256,13 @@ const objectives = [
   { name: 'money-availability', measured: served.length / judged.length },
   { name: 'money-latency', measured: prompt.length / moved.length },
 ]
+// Each container's name by its JVM's instance, which is the start of its container's identifier.
+const instances = Object.fromEntries(
+  readFileSync(`${folder}/groups.txt`, 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => [/([0-9a-f]{12})[0-9a-f]{52}/.exec(line)?.[1], line.split(' ')[0].replace(/^payments-ledger-/, '').replace(/-1$/, '')]),
+)
 let signals = null
 if (run.telemetry === 'on') {
   const left = finish * 1000 - Date.now()
@@ -293,14 +305,17 @@ if (run.telemetry === 'on') {
       ),
       timeouts: Math.round(total(await growth('hikaricp_connections_timeout_total'))),
     },
-    heapMaxMiB: Object.fromEntries(
-      (
-        await ask(
-          `max by (service_name, service_instance_id) (max_over_time(sum by (service_name, service_instance_id) (jvm_memory_used_bytes{jvm_memory_type="heap"})[${within}:15s]))`,
-          finish,
-        )
-      ).map(({ metric, value }) => [`${metric.service_name} ${metric.service_instance_id}`, round(Number(value[1]) / 1048576, 0)]),
-    ),
+    // What each JVM held at most: its heap, and what it keeps beside it (classes, compiled code), by its container.
+    jvm: (
+      await ask(
+        `max by (service_instance_id, jvm_memory_type) (max_over_time(sum by (service_instance_id, jvm_memory_type) (jvm_memory_committed_bytes)[${within}:15s]))`,
+        finish,
+      )
+    ).reduce((all, { metric, value }) => {
+      const held = (all[instances[metric.service_instance_id] ?? metric.service_instance_id] ??= {})
+      held[metric.jvm_memory_type === 'heap' ? 'heapMiB' : 'besideMiB'] = round(Number(value[1]) / 1048576, 0)
+      return all
+    }, {}),
     healthWorst: await worst(`max by (part) (max_over_time(ledger_health_state[${within}]))`),
   }
 }
@@ -351,7 +366,14 @@ const figures = {
   database,
   signals,
   checks: readFileSync(`${folder}/checks.txt`, 'utf8').trim().split('\n').map((line) => line.split('|')).map(([name, found]) => ({ name, found: Number(found) })),
-  series: { columns: ['second', 'answered', 'failed', 'p50', 'p99'], money: series() },
+  series: {
+    columns: ['second', 'answered', 'failed', 'p50', 'p99'],
+    money: series(),
+    databaseColumns: ['second', 'waitingForTheWal', 'outbox'],
+    database: [...sampled]
+      .filter(([at]) => at <= to)
+      .map(([at, sample]) => [Math.floor((at - from) / 1000), waitingForTheWal(sample), sample.backlog.outbox ?? 0]),
+  },
   raw: Object.fromEntries(
     ['raw.csv.gz', 'containers.csv', 'database.csv'].map((name) => [name, createHash('sha256').update(readFileSync(`${folder}/${name}`)).digest('hex')]),
   ),
@@ -368,6 +390,7 @@ if (broken.length > 0) console.log(`  k6's thresholds that broke: ${broken.join(
 console.log(`  events applied ${figures.caughtUpSeconds} s after the load; the most that waited: ${Object.entries(backlog).map(([name, value]) => `${name} ${value}`).join(', ')}`)
 console.log(`  database: ${database.commitsPerSecond} commits a second, ${database.walSyncsPerSecond} WAL syncs of ${database.walSyncMs} ms; ${database.activity.slice(0, 5).map(({ name, share }) => `${name} ${percent(share)}`).join(', ')}`)
 for (const { name, processors, memoryMiB } of usage) {
-  console.log(`    ${name.padEnd(28)} ${String(processors.mean).padStart(5)} processors (${processors.max} at most), ${memoryMiB.own} MiB of its own (${memoryMiB.max} with the files it read) of ${memoryMiB.limit ?? '-'}${collector[name] ? `, ${collector[name].pauses} pauses of ${collector[name].maxMs ?? 0} ms at most` : ''}`)
+  const jvm = signals?.jvm[name]
+  console.log(`    ${name.padEnd(28)} ${String(processors.mean).padStart(5)} processors (${processors.max} at most), ${memoryMiB.own} MiB of its own (${memoryMiB.max} with the files it read) of ${memoryMiB.limit ?? '-'}${jvm ? `, its JVM ${jvm.heapMiB ?? '-'} MiB of heap and ${jvm.besideMiB ?? '-'} beside it` : ''}${collector[name] ? `, ${collector[name].pauses} pauses of ${collector[name].maxMs ?? 0} ms at most` : ''}`)
 }
 process.exit(objectives.every(({ held }) => held) && broken.length === 0 ? 0 : 3)

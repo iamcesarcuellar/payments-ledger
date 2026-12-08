@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -79,6 +80,7 @@ class OutboxRelay implements SmartLifecycle {
     private final AtomicReference<String> lastProblem = new AtomicReference<>();
     private final List<Thread> threads = new ArrayList<>();
     private volatile boolean running;
+    private volatile CountDownLatch stopping = new CountDownLatch(1);
     private volatile boolean topicsReady;
     private volatile Instant lastMeasured = Instant.EPOCH;
 
@@ -127,6 +129,7 @@ class OutboxRelay implements SmartLifecycle {
                 settings.closeLimit().toSeconds(),
                 settings.deliveryTimeout().toSeconds());
         running = true;
+        stopping = new CountDownLatch(1);
         for (int index = 0; index < settings.threads(); index++) {
             Thread thread = Thread.ofPlatform()
                     .name("outbox-relay-" + index)
@@ -136,19 +139,36 @@ class OutboxRelay implements SmartLifecycle {
         }
     }
 
+    /**
+     * Lets the rounds under way end, which their wait for confirmations bounds: what Kafka confirms is marked published,
+     * and no other relay sends it again (ADR 267). A round that does not end by then is interrupted.
+     */
     @Override
     public void stop() {
         running = false;
-        threads.forEach(Thread::interrupt);
-        for (Thread thread : threads) {
-            try {
-                thread.join(Duration.ofSeconds(20));
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-            }
+        stopping.countDown();
+        if (!join(settings.confirmLimit().plus(settings.closeLimit()))) {
+            threads.forEach(Thread::interrupt);
+            join(Duration.ofSeconds(5));
         }
         threads.clear();
         closeProducer();
+    }
+
+    /** Waits for the relay's threads to end, at most that long; whether they did. */
+    private boolean join(Duration limit) {
+        long deadline = System.nanoTime() + limit.toNanos();
+        try {
+            for (Thread thread : threads) {
+                if (!thread.join(Duration.ofNanos(Math.max(1, deadline - System.nanoTime())))) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 
     @Override
@@ -448,9 +468,10 @@ class OutboxRelay implements SmartLifecycle {
         return Duration.ofSeconds(seconds);
     }
 
+    /** Waits that long, or until the relay is told to stop. */
     private void sleep(Duration duration) {
         try {
-            Thread.sleep(duration);
+            stopping.await(duration.toMillis(), TimeUnit.MILLISECONDS);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         }

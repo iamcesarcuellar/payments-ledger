@@ -77,12 +77,13 @@ delivery_seconds=$(sed -n 's/.*delivery_delay_seconds_bucket{le="\([0-9.]*\)".*/
 
 # The entry point of each Java service with what the run asks its JVM for, besides its image's own options: the log of its
 # garbage collector and, with LOAD_PROFILE=on, a flight recording of its last minutes, with what the JVM takes outside its
-# heap. Not in the environment, which the small JVMs beside the service (its health check, the worker's operations) would
-# take too.
+# heap. A recording takes memory of its own, beside the heap, which grows with the load: its containers then get more than
+# the product gives them (ADR 261). Not in the environment, which the small JVMs beside the service (its health check, the
+# worker's operations) would take too.
 jvm_options() {
   options='"-Xlog:gc:file=/diagnostics/gc.log:utctime:filecount=0"'
   if [ "${LOAD_PROFILE:-off}" = on ]; then
-    options="$options, \"-XX:NativeMemoryTracking=summary\", \"-XX:FlightRecorderOptions:repository=/diagnostics\", \"-XX:StartFlightRecording:name=load,settings=profile,maxage=3m,maxsize=256m,dumponexit=true,filename=/diagnostics/load.jfr\""
+    options="$options, \"-XX:NativeMemoryTracking=summary\", \"-XX:FlightRecorderOptions:repository=/diagnostics,maxchunksize=1m\", \"-XX:StartFlightRecording:name=load,settings=default,maxage=15m,maxsize=512m\""
   fi
   echo "services:"
   for service in $java_services; do
@@ -93,6 +94,10 @@ jvm_options() {
     esac
     echo "  $service:"
     docker image inspect --format '{{json .Config.Entrypoint}}' "$image" | sed "s|\"-jar\"|$options, \"-jar\"|; s|^|    entrypoint: |"
+    if [ "${LOAD_PROFILE:-off}" = on ]; then
+      echo "    mem_limit: 1280m"
+      echo "    memswap_limit: 1280m"
+    fi
   done
 }
 
@@ -135,11 +140,7 @@ is_up() {
 down() {
   [ -f "$results/jvm.yaml" ] || { mkdir -p "$results"; echo "services: {}" > "$results/jvm.yaml"; }
   docker rm --force "$runner" >/dev/null 2>&1 || true
-  # A flight recording is written as its JVM stops, so that a stack that was profiled is stopped, not killed.
-  if grep -q StartFlightRecording "$results/jvm.yaml"; then
-    # shellcheck disable=SC2086
-    $compose stop $java_services >/dev/null 2>&1 || true
-  fi
+  # Killed, a JVM leaves its flight recording in the folder it was written to, which a stop would remove.
   # shellcheck disable=SC2086
   $compose kill $services >/dev/null 2>&1 || true
   # shellcheck disable=SC2086
@@ -208,10 +209,21 @@ k6() {
   esac
 }
 
-# Waits until every event since an instant has been published and applied; answers the instant it was so.
+# The services that stopped, each with how: one the kernel killed for its memory ended with 137.
+stopped() {
+  for service in $java_services stack-database stack-kafka; do
+    docker inspect --format '{{if not .State.Running}}{{slice .Name 1}} ended with {{.State.ExitCode}}{{if .State.OOMKilled}}, killed for its memory{{end}}. {{end}}' \
+      "payments-ledger-$service-1" 2>/dev/null || true
+  done
+}
+
+# Waits until every event since an instant has been published and applied; answers the instant it was so. A service that
+# stopped leaves events that nothing applies: it fails at once.
 quiet() {
   deadline=$(($(date +%s) + QUIET_SECONDS))
   until [ "$(psql_load --set=since="$1" < deploy/load/waiting.sql)" = 0 ]; do
+    gone=$(stopped)
+    [ -z "$gone" ] || fail "a service stopped under the load: $gone"
     if [ "$(date +%s)" -ge "$deadline" ]; then
       fail "events still wait $QUIET_SECONDS s after the load: $(psql_load --set=since="$1" < deploy/load/waiting.sql)"
     fi
