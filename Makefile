@@ -27,6 +27,7 @@ export LOCALBIN
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi test-alert-rules test-dashboards test-alerts test-previous \
 	test-web test-web-unit test-scan lint chart format coverage audit sbom ci-images-load ci-images-save \
+	load load-up load-run load-down machine \
 	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions \
 	cloud-test cloud-bites cloud-cost cloud-prices
 
@@ -298,6 +299,23 @@ audit: ## Look for known vulnerabilities in the dependencies and the images, bin
 # The inventory of components of each image and of the repository (ADR 189), into target/sbom, which git ignores.
 sbom: ## Write the inventory of components (CycloneDX) of each image and of the repository into target/sbom
 	@sh deploy/test/sbom.sh
+
+# The load (docs/performance/README.md, ADR 256 to 258): k6 against the stack under test, with a durable database, and
+# what it measured in target/load. The development stack must be down (docker compose stop): one stack at a time.
+load: ## Run every scenario of the load from nothing to nothing (about 35 minutes): sustained, spike, hot and spread accounts, and steps until an objective breaks
+	@sh deploy/load/load.sh all
+
+load-up: ## Bring up the stack the load runs against, from this machine's sources, and leave it up (LOAD_TELEMETRY=off without telemetry, LOAD_PROFILE=on with flight recordings)
+	@sh deploy/load/load.sh up
+
+load-run: ## Run one scenario of the load on the stack that is up, or bring it up (SCENARIO=sustained|spike|accounts|steps)
+	@sh deploy/load/load.sh run "$(SCENARIO)"
+
+load-down: ## Remove the stack of the load, with its data (what it measured stays in target/load)
+	@sh deploy/load/load.sh down
+
+machine: ## The sheet of this machine, as each run of the load or of the chaos keeps it
+	@sh deploy/load/machine.sh
 
 # The local cluster (docs/operations/cluster.md, ADR 195 to 203): kind on this machine's Docker, one node on a network
 # of its own, everything it publishes on 127.0.0.1. One stack at a time: the development stack must be down (make down).

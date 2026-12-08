@@ -1,0 +1,40 @@
+# What the load changes of the stack under test (make load, ADR 257), over compose.yaml, and nothing else: the images, the
+# number of instances and every memory limit are the ones of make test-stack.
+services:
+  # A ledger's database is durable, so the one under load is: its data on disk, each commit waits for its WAL to reach it
+  # (fsync) and pages are whole in the WAL, as PostgreSQL's defaults say. It also counts what its statements cost and says
+  # how long it waits for its disk, for the figures. The volume is the load's own, removed with it.
+  stack-database:
+    tmpfs: !override
+      - /var/run/postgresql
+      - /tmp
+    volumes:
+      - load-database:/var/lib/postgresql
+    command: !override ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC", "-c", "shared_buffers=128MB",
+                        "-c", "max_connections=200", "-c", "ledger.environment=stack",
+                        "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic",
+                        "-c", "shared_preload_libraries=pg_stat_statements", "-c", "track_io_timing=on",
+                        "-c", "track_wal_io_timing=on", "-c", "log_lock_waits=on", "-c", "log_checkpoints=on"]
+
+  # No copy of the telemetry before its sampling, which only the check of what telemetry must not carry reads (ADR 215).
+  stack-observability:
+    environment:
+      OTELCOL_EXTRA_ARGS: ""
+
+  # Where each JVM leaves what the run asked it for (LEDGER_STACK_JAVA_OPTIONS): the log of its garbage collector and, when
+  # the run profiles it, its flight recording.
+  stack-api:
+    volumes: [./target/load/jvm/stack-api:/diagnostics]
+  stack-api-2:
+    volumes: [./target/load/jvm/stack-api-2:/diagnostics]
+  stack-worker:
+    volumes: [./target/load/jvm/stack-worker:/diagnostics]
+  stack-worker-webhooks:
+    volumes: [./target/load/jvm/stack-worker-webhooks:/diagnostics]
+  stack-worker-reconciliation:
+    volumes: [./target/load/jvm/stack-worker-reconciliation:/diagnostics]
+  stack-simulator:
+    volumes: [./target/load/jvm/stack-simulator:/diagnostics]
+
+volumes:
+  load-database:

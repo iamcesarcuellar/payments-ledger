@@ -15,8 +15,13 @@ x-base-images:
   alertmanager: &alertmanager-image prom/alertmanager:v0.35.1
   # The controller of the changes of version on the local cluster, Argo Rollouts (ADR 226): no service of compose runs it.
   rollouts: &rollouts-image quay.io/argoproj/argo-rollouts:v1.10.2@sha256:2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf
+  # The operator of Kafka with three brokers on the local cluster, Strimzi, and the Kafka it runs (ADR 262, 263): no service
+  # of compose runs them.
+  strimzi: &strimzi-image quay.io/strimzi/operator:1.3.1@sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926
+  strimzi-kafka: &strimzi-kafka-image quay.io/strimzi/kafka:1.3.1-kafka-4.2.2@sha256:1f5da0837cb43ab52f1d50677e2368327e93851bd5f52e5130de69b96d1298fd
   # Tools of the tests and checks only, never part of a service.
   curl: &curl-image curlimages/curl:8.23.0
+  load: &load-image grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
   oasdiff: &oasdiff-image tufin/oasdiff:v1.41.0
   hadolint: &hadolint-image hadolint/hadolint:v2.15.1-alpine
   actionlint: &actionlint-image rhysd/actionlint:1.7.12
@@ -1002,6 +1007,46 @@ services:
       - /work
     networks: [stack]
     entrypoint: ["sh", "/guide/api-guide.sh", "/guide/README.md"]
+
+  # The load (make load, ADR 256): k6 runs the scripts of deploy/load against the API's two instances and the simulated
+  # rail, and writes its raw data into target/load. It reports nothing of its use to anybody.
+  stack-load:
+    image: *load-image
+    profiles: ["stack"]
+    <<: *hardened
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    tmpfs:
+      - /tmp:size=16m
+    restart: "no"
+    mem_limit: 2g
+    memswap_limit: 2g
+    environment:
+      HOME: /tmp
+      K6_NO_USAGE_REPORT: "true"
+      K6_CSV_TIME_FORMAT: unix_milli
+    volumes:
+      - ./deploy/load:/load:ro
+      - ./target/load:/results
+    networks: [stack]
+    command: ["version"]
+
+  # What a run's raw data say (deploy/load/figures.mjs): Node, no package, with the stack's Prometheus at hand.
+  stack-figures:
+    image: *node-image
+    profiles: ["stack"]
+    <<: *hardened
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    tmpfs: *node-tmpfs
+    restart: "no"
+    mem_limit: 1g
+    memswap_limit: 1g
+    environment:
+      PROMETHEUS: http://observability:9090
+    volumes:
+      - ./deploy/load:/load:ro
+      - ./target/load:/results
+    networks: [stack]
+    command: ["node", "/load/figures.mjs"]
 
   # The panel's tools (make typecheck, make test-web): its dependencies installed in the image, the repository's
   # web directory mounted over them, so that nothing is installed into the repository (ADR 146). No network: the checks
