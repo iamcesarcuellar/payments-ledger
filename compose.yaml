@@ -1149,10 +1149,12 @@ services:
   check-figures:
     image: *node-image
     profiles: ["checks"]
+    <<: *hardened
+    user: "${LEDGER_TEST_USER:-1000:1000}"
+    tmpfs: *node-tmpfs
     restart: "no"
     mem_limit: 512m
     memswap_limit: 512m
-    user: "${LEDGER_TEST_USER:-1000:1000}"
     network_mode: none
     working_dir: /repository
     volumes:

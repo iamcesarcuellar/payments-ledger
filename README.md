@@ -54,19 +54,19 @@ Every other check also runs in containers of the project, the same on a laptop a
 <!-- coverage:start -->
 | Part | Lines | Branches | Threshold (lines / branches) |
 | --- | ---: | ---: | --- |
-| ledger (money core) | 93.6 % | 76.3 % | 90 % / 75 % |
-| payments (money core) | 91.8 % | 74.0 % | 90 % / 70 % |
-| payouts (money core) | 91.7 % | 71.8 % | 90 % / 70 % |
+| ledger (money core) | 93.6 % | 76.5 % | 90 % / 75 % |
+| payments (money core) | 92.0 % | 74.0 % | 90 % / 70 % |
+| payouts (money core) | 91.5 % | 71.7 % | 90 % / 70 % |
 | pricing (money core) | 99.3 % | 92.1 % | 95 % / 90 % |
-| reconciliation (money core) | 92.6 % | 72.9 % | 90 % / 70 % |
-| accounts | 95.7 % | 88.4 % | none |
-| common | 85.3 % | 68.2 % | none |
-| identity | 95.9 % | 80.2 % | none |
-| ledger-api | 77.8 % | 63.9 % | none |
-| ledger-worker | 11.1 % | 10.8 % | none |
-| rail-simulator | 20.4 % | 15.3 % | none |
+| reconciliation (money core) | 92.7 % | 73.3 % | 90 % / 70 % |
+| accounts | 97.6 % | 89.1 % | none |
+| common | 86.8 % | 70.6 % | none |
+| identity | 96.1 % | 80.2 % | none |
+| ledger-api | 76.9 % | 66.9 % | none |
+| ledger-worker | 25.2 % | 22.1 % | none |
+| rail-simulator | 20.4 % | 15.2 % | none |
 | webhooks | 93.1 % | 74.4 % | none |
-| backend, every module | 77.3 % | 61.9 % | none |
+| backend, every module | 78.0 % | 62.7 % | none |
 | panel, its unit tests | 3.7 % | 2.7 % | none |
 <!-- coverage:end -->
 
