@@ -5,7 +5,7 @@
 # image keeps from the web server's base only nginx, the libraries it links to and the files that name the distribution:
 # no shell, no package manager. Written for BuildKit and the classic builder alike: no cache mounts and no heredocs.
 
-FROM node:26.13.1-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
+FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
 LABEL com.iamcesarcuellar.ledger.stage="build"
 WORKDIR /app
 # Layer 1: the package manager, pinned to the version declared in package.json.
