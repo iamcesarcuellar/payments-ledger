@@ -88,6 +88,17 @@ variable "prometheus_readers" {
   }
 }
 
+variable "node_selector" {
+  description = "The nodes its pods may run on, by their labels; any of them when empty (ADR 264)."
+  type        = map(string)
+  default     = {}
+
+  validation {
+    condition     = alltrue([for label in keys(var.node_selector) : length(label) > 0])
+    error_message = "Name each label of the nodes."
+  }
+}
+
 locals {
   namespace = "observability"
   # The repository's settings of the observability container: the files compose.yaml mounts into it.
@@ -446,6 +457,7 @@ resource "kubernetes_deployment_v1" "observability" {
         automount_service_account_token  = false
         enable_service_links             = false
         termination_grace_period_seconds = 30
+        node_selector                    = var.node_selector
         # The image's own user, root, as compose runs it (ADR 177), under the runtime's profile of system calls.
         security_context {
           seccomp_profile {
@@ -610,6 +622,7 @@ resource "kubernetes_deployment_v1" "alertmanager" {
         automount_service_account_token  = false
         enable_service_links             = false
         termination_grace_period_seconds = 10
+        node_selector                    = var.node_selector
         # compose's user: "65534:65534".
         security_context {
           run_as_non_root = true

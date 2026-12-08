@@ -9,6 +9,8 @@
 #                        their probes), and every Rollout of the blue-green form is healthy (ADR 225), at most the
 #                        seconds given (600 by default); fails at once, the same way, when a pod cannot start.
 #   wait.sh check        asks once whether a pod of the namespace cannot start, the same way.
+#   wait.sh kafka <name> <user>...
+#                        waits until that Kafka of Strimzi's, and each of its users, are ready (ADR 263).
 # Only what happens from WAIT_SINCE on counts (an instant in UTC, now by default): an older event or job may belong to an
 # earlier attempt.
 set -eu
@@ -128,11 +130,22 @@ ready() {
   done
 }
 
+# The operator says when what it makes is ready: the brokers first, then the users, which it gives them.
+kafka() {
+  name=${1:?usage: wait.sh kafka <name> <user>...}
+  shift
+  kubectl --namespace "$namespace" wait --for=condition=Ready "kafkas.kafka.strimzi.io/$name" --timeout=420s
+  for user in "$@"; do
+    kubectl --namespace "$namespace" wait --for=condition=Ready "kafkausers.kafka.strimzi.io/$user" --timeout=120s
+  done
+}
+
 case "${1:-}" in
   watch) shift; watch "$@" ;;
   ready) shift; ready "$@" ;;
   # Once: fails, the reason in the failure file, when a pod of the namespace cannot start (a change of version asks it
   # while it follows the new version, deploy/cluster/versions.sh).
   check) rm -f "$failure"; check ;;
-  *) echo "usage: wait.sh watch <pid> | ready [<seconds>] | check" >&2; exit 2 ;;
+  kafka) shift; kafka "$@" ;;
+  *) echo "usage: wait.sh watch <pid> | ready [<seconds>] | check | kafka <name> <user>..." >&2; exit 2 ;;
 esac

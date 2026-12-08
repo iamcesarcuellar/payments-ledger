@@ -1,10 +1,11 @@
 #!/bin/sh
-# make cluster-tools (ADR 196): kind, kubectl, Terraform and Argo Rollouts' chart (ADR 226), downloaded as the Kubernetes
-# projects do: each from the file its project publishes, at the version deploy/cluster/tools.env pins, checked against
-# the SHA-256 written there, into a folder of programs (LOCALBIN, bin/ in the repository by default, which git ignores),
-# under a name that carries its version. A program already there is left as it is: another project pointing at the same folder reuses it. A download
-# whose checksum differs is removed and the command fails. Nothing is installed in the system, nothing is written outside
-# that folder, and no other program is run but curl, sha256sum and unzip.
+# make cluster-tools (ADR 196): kind, kubectl, Terraform and the charts of Argo Rollouts (ADR 226) and of Strimzi (ADR
+# 263), downloaded as the Kubernetes projects do: each from the file its project publishes, at the version
+# deploy/cluster/tools.env pins, checked against the SHA-256 written there, into a folder of programs (LOCALBIN, bin/ in
+# the repository by default, which git ignores), under a name that carries its version. A program already there is left
+# as it is: another project pointing at the same folder reuses it. A download whose checksum differs is removed and the
+# command fails. Nothing is installed in the system, nothing is written outside that folder, and no other program is run
+# but curl, sha256sum and unzip.
 # Usage: sh deploy/cluster/tools.sh <folder>
 set -eu
 cd "$(dirname "$0")/../.."
@@ -66,14 +67,26 @@ else
   mv "$terraform.part" "$terraform"
   echo "  $(basename "$terraform"): downloaded from $url, checksum $TERRAFORM_SHA256"
 fi
-# Argo Rollouts' chart, as its project publishes it: the archive itself, which Terraform installs (ADR 226).
-rollouts="$folder/argo-rollouts-$ARGO_ROLLOUTS_CHART_VERSION.tgz"
-if [ -f "$rollouts" ]; then
-  echo "  $(basename "$rollouts"): already in $folder"
-else
-  url="https://github.com/argoproj/argo-helm/releases/download/argo-rollouts-$ARGO_ROLLOUTS_CHART_VERSION/argo-rollouts-$ARGO_ROLLOUTS_CHART_VERSION.tgz"
-  fetch "$url" "$rollouts.part" "$ARGO_ROLLOUTS_CHART_SHA256"
-  mv "$rollouts.part" "$rollouts"
-  echo "  $(basename "$rollouts"): downloaded from $url, checksum $ARGO_ROLLOUTS_CHART_SHA256"
-fi
-echo "cluster tools: kind $KIND_VERSION, kubectl $KUBECTL_VERSION, Terraform $TERRAFORM_VERSION and Argo Rollouts' chart $ARGO_ROLLOUTS_CHART_VERSION in $folder"
+
+# A chart as its project publishes it: the archive itself, which Terraform installs (ADR 226, 263).
+chart() {
+  target=$1
+  url=$2
+  sum=$3
+  if [ -f "$target" ]; then
+    echo "  $(basename "$target"): already in $folder"
+    return 0
+  fi
+  fetch "$url" "$target.part" "$sum"
+  mv "$target.part" "$target"
+  echo "  $(basename "$target"): downloaded from $url, checksum $sum"
+}
+
+chart "$folder/argo-rollouts-$ARGO_ROLLOUTS_CHART_VERSION.tgz" \
+  "https://github.com/argoproj/argo-helm/releases/download/argo-rollouts-$ARGO_ROLLOUTS_CHART_VERSION/argo-rollouts-$ARGO_ROLLOUTS_CHART_VERSION.tgz" \
+  "$ARGO_ROLLOUTS_CHART_SHA256"
+strimzi=strimzi-kafka-operator-helm-3-chart-$STRIMZI_CHART_VERSION.tgz
+chart "$folder/$strimzi" \
+  "https://github.com/strimzi/strimzi-kafka-operator/releases/download/$STRIMZI_CHART_VERSION/$strimzi" \
+  "$STRIMZI_CHART_SHA256"
+echo "cluster tools: kind $KIND_VERSION, kubectl $KUBECTL_VERSION, Terraform $TERRAFORM_VERSION, Argo Rollouts' chart $ARGO_ROLLOUTS_CHART_VERSION and Strimzi's $STRIMZI_CHART_VERSION in $folder"

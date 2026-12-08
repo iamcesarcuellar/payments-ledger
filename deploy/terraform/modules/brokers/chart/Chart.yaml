@@ -1,0 +1,8 @@
+apiVersion: v2
+name: brokers
+description: >-
+  Kafka with three brokers for the local cluster, as the resources Strimzi's operator looks after (ADR 262, 263): the
+  nodes, the cluster, and a user for each service that reaches it. Installed by the local environment's Terraform
+  (deploy/terraform/modules/brokers), never by hand.
+type: application
+version: 0.1.0

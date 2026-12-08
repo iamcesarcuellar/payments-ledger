@@ -44,6 +44,12 @@ variable "max_connections" {
   default     = 150
 }
 
+variable "node_selector" {
+  description = "The node it runs on, by its labels; any of them when empty (ADR 264). Its volume stays on the first one."
+  type        = map(string)
+  default     = {}
+}
+
 locals {
   labels = {
     "app.kubernetes.io/name"       = "postgresql"
@@ -122,6 +128,7 @@ resource "kubernetes_stateful_set_v1" "postgresql" {
         automount_service_account_token  = false
         enable_service_links             = false
         termination_grace_period_seconds = 30
+        node_selector                    = var.node_selector
         # The image's own postgres user, which owns the data (compose's user: "70:70").
         security_context {
           run_as_non_root = true

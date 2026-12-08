@@ -144,6 +144,17 @@ variable "resolver" {
   }
 }
 
+variable "node_selector" {
+  description = "The nodes its pods may run on, by their labels; any of them when empty (ADR 264)."
+  type        = map(string)
+  default     = {}
+
+  validation {
+    condition     = alltrue([for label in keys(var.node_selector) : length(label) > 0])
+    error_message = "Name each label of the nodes."
+  }
+}
+
 locals {
   labels = {
     "app.kubernetes.io/name"       = "entrance"
@@ -261,6 +272,7 @@ resource "kubernetes_deployment_v1" "entrance" {
         automount_service_account_token  = false
         enable_service_links             = false
         termination_grace_period_seconds = 10
+        node_selector                    = var.node_selector
         # Several pods: one on each node, which answers by itself for what reaches it; the new pods of an update are
         # spread among themselves, whatever the old ones' places.
         dynamic "topology_spread_constraint" {

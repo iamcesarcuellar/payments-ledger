@@ -47,6 +47,17 @@ variable "pull_policy" {
   }
 }
 
+variable "node_selector" {
+  description = "The nodes the controller may run on, by their labels; any of them when empty (ADR 264)."
+  type        = map(string)
+  default     = {}
+
+  validation {
+    condition     = alltrue([for label in keys(var.node_selector) : length(label) > 0])
+    error_message = "Name each label of the nodes."
+  }
+}
+
 locals {
   namespace  = "argo-rollouts"
   release    = "argo-rollouts"
@@ -84,7 +95,8 @@ resource "helm_release" "rollouts" {
     providerRBAC                = { enabled = false }
     dashboard                   = { enabled = false }
     controller = {
-      replicas = 1
+      replicas     = 1
+      nodeSelector = var.node_selector
       image = {
         registry   = split("/", local.repository)[0]
         repository = join("/", slice(split("/", local.repository), 1, length(split("/", local.repository))))

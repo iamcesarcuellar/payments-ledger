@@ -54,3 +54,20 @@ variable "rollouts_chart" {
   type        = string
   default     = ""
 }
+
+variable "nodes" {
+  description = "The cluster's nodes: one, with a Kafka of one broker; or three, with a Kafka of three, one on each (ADR 262, 264)."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = contains([1, 3], var.nodes)
+    error_message = "The cluster has one node or three."
+  }
+}
+
+variable "strimzi_chart" {
+  description = "The chart of Strimzi's operator, which runs the three brokers, as make cluster-tools downloads and checks it (deploy/cluster/tools.env)."
+  type        = string
+  default     = ""
+}

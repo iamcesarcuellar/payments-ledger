@@ -12,7 +12,8 @@ KIND=$LOCALBIN/kind-$KIND_VERSION
 KUBECTL=$LOCALBIN/kubectl-$KUBECTL_VERSION
 TERRAFORM=$LOCALBIN/terraform-$TERRAFORM_VERSION
 
-# The cluster, its kubeconfig's context, its node and the Docker network of its own.
+# The cluster, its kubeconfig's context, its node (the control plane's, when it has several) and the Docker network of its
+# own.
 cluster=payments-ledger
 context=kind-$cluster
 node=$cluster-control-plane
@@ -78,12 +79,26 @@ case "${CLUSTER_ANALYSIS:-operating}" in
   *) echo "CLUSTER_ANALYSIS is operating or rehearsal, not $CLUSTER_ANALYSIS." >&2; exit 1 ;;
 esac
 TF_VAR_rollouts_chart=$LOCALBIN/argo-rollouts-$ARGO_ROLLOUTS_CHART_VERSION.tgz
+TF_VAR_strimzi_chart=$LOCALBIN/strimzi-kafka-operator-helm-3-chart-$STRIMZI_CHART_VERSION.tgz
 export MACHINE_HOME DOCKER_CONFIG HOME KUBECONFIG KUBECACHEDIR TMPDIR XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME \
   HELM_CONFIG_HOME HELM_CACHE_HOME HELM_DATA_HOME TF_DATA_DIR TF_PLUGIN_CACHE_DIR TF_CLI_CONFIG_FILE TF_IN_AUTOMATION \
   TF_INPUT CHECKPOINT_DISABLE TF_VAR_repository TF_VAR_cluster_dir TF_VAR_observability TF_VAR_blue_green TF_VAR_analysis \
-  TF_VAR_rollouts_chart LOCALBIN CLUSTER_DIR
+  TF_VAR_rollouts_chart TF_VAR_strimzi_chart LOCALBIN CLUSTER_DIR
 mkdir -p "$HOME" "$KUBECACHEDIR" "$TMPDIR" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$HELM_CONFIG_HOME" \
   "$HELM_CACHE_HOME" "$HELM_DATA_HOME" "$TF_DATA_DIR" "$TF_PLUGIN_CACHE_DIR"
+
+# CLUSTER_NODES=3 makes the cluster of three nodes, and its Kafka of three brokers, one on each, which Strimzi's operator
+# runs from the chart make cluster-tools downloads (ADR 262 to 264); one node and one broker by default. A cluster that is
+# up has the nodes it has.
+case "${CLUSTER_NODES:-1}" in
+  1 | 3) TF_VAR_nodes=${CLUSTER_NODES:-1} ;;
+  *) echo "CLUSTER_NODES is 1 or 3, not $CLUSTER_NODES." >&2; exit 1 ;;
+esac
+nodes_up=$(docker ps --all --quiet --filter "label=io.x-k8s.kind.cluster=$cluster" 2>/dev/null | wc -l | tr -d ' ')
+case "$nodes_up" in
+  1 | 3) TF_VAR_nodes=$nodes_up ;;
+esac
+export TF_VAR_nodes
 
 # Terraform in the local environment's folder, its state in CLUSTER_DIR.
 environment=deploy/terraform/environments/local
@@ -131,4 +146,6 @@ require_tools() {
   done
   [ "$TF_VAR_blue_green" = false ] || [ -f "$TF_VAR_rollouts_chart" ] \
     || { echo "$(basename "$TF_VAR_rollouts_chart") is not in $LOCALBIN: run make cluster-tools." >&2; exit 1; }
+  [ "$TF_VAR_nodes" -eq 1 ] || [ -f "$TF_VAR_strimzi_chart" ] \
+    || { echo "$(basename "$TF_VAR_strimzi_chart") is not in $LOCALBIN: run make cluster-tools." >&2; exit 1; }
 }

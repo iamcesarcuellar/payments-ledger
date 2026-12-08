@@ -122,11 +122,13 @@ ledger:
       # topic.
       enabled: true
       bootstrap-servers: ${spring.kafka.bootstrap-servers}
-      # In the clear, or SASL_SSL with a user and a password, as a managed Kafka asks (ADR 238).
+      # In the clear, or SASL_SSL with a user and a password, as a managed Kafka asks (ADR 238); with the certificate of
+      # the brokers' authority, in PEM, when it is not one the Java runtime trusts (ADR 265).
       security:
         protocol: ${LEDGER_KAFKA_PROTOCOL:PLAINTEXT}
         user: ${LEDGER_KAFKA_USER:}
         password: ${LEDGER_KAFKA_PASSWORD:}
+        authority: ${LEDGER_KAFKA_AUTHORITY:}
       retry-delays: PT5S,PT20S,PT1M
       lag-interval: PT10S
       replication-factor: 1

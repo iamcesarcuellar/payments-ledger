@@ -1,0 +1,154 @@
+# Three brokers, one on each node of the cluster: losing any one of the cluster's nodes loses one broker, and the two left
+# hold everything Kafka acknowledged (ADR 262). Their data on volumes that die with them.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: brokers
+  labels:
+    strimzi.io/cluster: {{ .Release.Name }}
+  annotations:
+    strimzi.io/next-node-ids: "[0-2]"
+spec:
+  replicas: 3
+  roles: [broker]
+  {{- include "brokers.pool" (dict "root" . "pool" .Values.brokers "name" "brokers" "size" "2Gi") | nindent 2 }}
+---
+# The controllers, which keep what the cluster is and choose each partition's leader, apart from the brokers, as a managed
+# Kafka keeps them: a broker lost takes no vote with it. One on each node.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: controllers
+  labels:
+    strimzi.io/cluster: {{ .Release.Name }}
+  annotations:
+    strimzi.io/next-node-ids: "[10-12]"
+spec:
+  replicas: 3
+  roles: [controller]
+  {{- include "brokers.pool" (dict "root" . "pool" .Values.controllers "name" "controllers" "size" "1Gi") | nindent 2 }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  kafka:
+    version: {{ .Values.version }}
+    # Over TLS, with a user and a password for each service (ADR 238, 244), and only from the pods named.
+    listeners:
+      - name: tls
+        port: 9093
+        type: internal
+        tls: true
+        authentication:
+          type: scram-sha-512
+        networkPolicyPeers:
+          {{- range .Values.clients }}
+          - podSelector:
+              matchLabels: {{- toYaml . | nindent 16 }}
+          {{- end }}
+    # Whoever no rule lets in may do nothing.
+    authorization:
+      type: simple
+    config:
+      # A topic is declared by the service that writes or reads it, never made by a client that names one.
+      auto.create.topics.enable: false
+      # Three copies of every topic, and an acknowledged write is on two of them at least: any one broker may be lost
+      # with no event that Kafka acknowledged lost, and the producers go on (ADR 262). The facts' topics say the same of
+      # themselves, as the API declares them; the consumers' retry and failed topics take the second figure from here.
+      default.replication.factor: 3
+      min.insync.replicas: 2
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+      # A consumer group that starts waits for nobody else, as compose's Kafka.
+      group.initial.rebalance.delay.ms: 0
+    template:
+      # Strimzi draws one budget for all of Kafka's pods, the brokers' and the controllers', and one node of the cluster
+      # holds a pod of each: with its default of one, a node could never be emptied (ADR 264). Two may be away at a time.
+      podDisruptionBudget:
+        maxUnavailable: 2
+  # The operator of the users, which gives each its password and its rules; topics are the services' own.
+  entityOperator:
+    userOperator:
+      resources: {{- toYaml .Values.userOperator.resources | nindent 8 }}
+      jvmOptions:
+        -Xms: {{ .Values.userOperator.heap }}
+        -Xmx: {{ .Values.userOperator.heap }}
+---
+# The API's user, as docs/operations/cloud-deployment.md gives it: it declares the topics of facts and publishes to them.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: ledger-api
+  labels:
+    strimzi.io/cluster: {{ .Release.Name }}
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: ledger.
+          patternType: prefix
+        operations: [Create, Describe, Write]
+---
+# The worker's: it reads the facts, declares its retry and failed topics, writes to them, and commits its groups' offsets.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: ledger-worker
+  labels:
+    strimzi.io/cluster: {{ .Release.Name }}
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: ledger.
+          patternType: prefix
+        operations: [Create, Describe, Read, Write]
+      - resource:
+          type: group
+          name: ledger.
+          patternType: prefix
+        operations: [Describe, Read]
+---
+# The chaos experiments' (docs/operations/chaos.md): it reads the topics, where their copies are and what the groups
+# committed; it writes nothing.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: ledger-inspector
+  labels:
+    strimzi.io/cluster: {{ .Release.Name }}
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: ledger.
+          patternType: prefix
+        operations: [Describe, DescribeConfigs, Read]
+      - resource:
+          type: group
+          name: ledger.
+          patternType: prefix
+        operations: [Describe]
+      - resource:
+          type: group
+          name: inspector
+          patternType: prefix
+        operations: [Read]
+      - resource:
+          type: cluster
+        operations: [Describe]

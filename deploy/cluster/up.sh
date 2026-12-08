@@ -1,9 +1,10 @@
 #!/bin/sh
 # make cluster-up (docs/operations/cluster.md, ADR 195 to 203): the local environment from nothing, or brought up to
 # date when it is up already. Terraform (deploy/terraform/environments/local) creates the cluster, loads the images of
-# this machine into it, creates the namespace, PostgreSQL, Kafka, the Secrets and the entrance, and installs the chart,
-# whose migration jobs run before any service; then every workload is waited for by its probes. A pod that cannot start
-# stops the command at once, named. Ends with the addresses, the synthetic account and the time it took.
+# this machine into it, creates the namespace, PostgreSQL, Kafka (one broker or, with CLUSTER_NODES=3, three on three
+# nodes, ADR 262, 264), the Secrets and the entrance, and installs the chart, whose migration jobs run before any service;
+# then every workload is waited for by its probes. A pod that cannot start stops the command at once, named. Ends with the
+# addresses, the synthetic account and the time it took.
 set -eu
 cd "$(dirname "$0")/../.."
 . deploy/cluster/env.sh
@@ -29,9 +30,14 @@ if terraform state list 2>/dev/null | grep -qx 'module.cluster.terraform_data.cl
   rm -f "$TF_STATE" "$TF_STATE.backup"
 fi
 
-# A cluster that is up keeps its form. In the blue-green form it keeps the windows of its analyses unless they are named,
-# and the version it serves: there a version changes by make cluster-change alone, which follows the change and its
-# analyses (ADR 234); an apply of other images here would start a change that nobody follows.
+# A cluster that is up keeps its nodes, and its form. In the blue-green form it keeps the windows of its analyses unless
+# they are named, and the version it serves: there a version changes by make cluster-change alone, which follows the change
+# and its analyses (ADR 234); an apply of other images here would start a change that nobody follows.
+if [ "${CLUSTER_NODES:-$TF_VAR_nodes}" != "$TF_VAR_nodes" ]; then
+  echo "The cluster that is up has $TF_VAR_nodes node(s): it keeps them. make cluster-down, then make cluster-up" \
+    "CLUSTER_NODES=$CLUSTER_NODES, brings up the other." >&2
+  exit 1
+fi
 if cluster_exists && kubectl --namespace "$namespace" get rollout.argoproj.io payments-ledger-api >/dev/null 2>&1; then
   if [ "${CLUSTER_BLUE_GREEN:-on}" != on ] || [ "${CLUSTER_OBSERVABILITY:-on}" != on ]; then
     echo "The cluster that is up runs the blue-green form, with the observability: it keeps both. make cluster-down, then" \
@@ -85,6 +91,9 @@ echo "  Simulator  $panel/simulator"
 echo "  The certificate is signed by the environment's own authority ($authority): the browser warns once."
 echo "  Synthetic account, once make demo ON=cluster has loaded the demo data: demo@example.com, password: password"
 echo "  kubectl:   $KUBECTL --kubeconfig $KUBECONFIG --context $context --namespace $namespace get pods"
+if [ "$TF_VAR_nodes" -gt 1 ]; then
+  echo "  Kafka      three brokers, one on each of the three nodes, over TLS and with a user for each service"
+fi
 if [ "$TF_VAR_observability" = true ]; then
   echo "  Grafana    http://127.0.0.1:8703, while this runs (ADR 217):"
   echo "             $KUBECTL --kubeconfig $KUBECONFIG --context $context --namespace observability port-forward --address 127.0.0.1 service/observability 8703:3000"
