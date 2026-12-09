@@ -1,0 +1,3320 @@
+{
+  "app": {
+    "name": "payments-ledger"
+  },
+  "language": {
+    "label": "Idioma"
+  },
+  "demo": {
+    "notice": "Entorno de demostración. Aquí, cada organización, persona y cifra es sintética.",
+    "credentials": "Cuenta de usuario de ejemplo, sintética, de esta pila local: {{email}}, con la contraseña «{{password}}».",
+    "badge": "Datos de demostración sintéticos"
+  },
+  "auth": {
+    "fields": {
+      "email": "Correo electrónico",
+      "password": "Contraseña",
+      "displayName": "Tu nombre",
+      "organizationName": "Nombre de la organización"
+    },
+    "passwordHint": "Al menos {{min}} caracteres. Una frase de unas pocas palabras funciona bien; las contraseñas más comunes se rechazan.",
+    "login": {
+      "title": "Iniciar sesión",
+      "subtitle": "Usa el correo electrónico y la contraseña de tu cuenta de usuario.",
+      "expired": "Tu sesión terminó. Inicia sesión otra vez para volver adonde estabas.",
+      "submit": "Iniciar sesión",
+      "submitting": "Iniciando sesión…",
+      "noAccount": "¿Todavía no tienes una cuenta de usuario?",
+      "register": "Crea una"
+    },
+    "register": {
+      "title": "Crea tu cuenta de usuario",
+      "subtitle": "Serás propietario de una organización nueva.",
+      "submit": "Crear cuenta de usuario",
+      "submitting": "Creando la cuenta de usuario…",
+      "haveAccount": "¿Ya tienes una cuenta de usuario?",
+      "login": "Inicia sesión"
+    }
+  },
+  "nav": {
+    "main": "Navegación principal",
+    "skip": "Saltar al contenido",
+    "open": "Menú",
+    "close": "Cerrar el menú",
+    "groups": {
+      "overview": "Resumen",
+      "ledger": "Libro mayor",
+      "money": "Dinero que entra y sale",
+      "control": "Control",
+      "integrations": "Integraciones",
+      "organization": "Organización"
+    },
+    "dashboard": "Tablero",
+    "health": "Salud del sistema",
+    "simulatedTitle": "Riel y banco simulados",
+    "simulatedBody": "No es parte del producto: el riel de pagos inmediatos y el banco que esta pila simula.",
+    "organization": "Organización",
+    "accounts": "Cuentas",
+    "wallets": "Billeteras",
+    "entries": "Asientos",
+    "holds": "Reservas",
+    "payments": "Pagos",
+    "payouts": "Dispersiones",
+    "pricing": "Tarifas",
+    "webhooks": "Webhooks",
+    "reconciliation": "Conciliación",
+    "reports": "Reportes",
+    "seals": "Sellos",
+    "tokens": "Tokens",
+    "security": "Bitácora de seguridad",
+    "simulator": "Simulador"
+  },
+  "organizationSwitcher": {
+    "label": "Cambiar de organización",
+    "none": "Sin organización",
+    "create": "Nueva organización"
+  },
+  "userMenu": {
+    "label": "Menú de la cuenta de usuario",
+    "signedInAs": "Sesión iniciada como {{email}}",
+    "changePassword": "Cambiar contraseña",
+    "signOut": "Cerrar sesión"
+  },
+  "password": {
+    "title": "Cambia tu contraseña",
+    "subtitle": "Escribe tu contraseña actual y luego la nueva. Tus otras sesiones terminan; esta continúa.",
+    "current": "Contraseña actual",
+    "new": "Nueva contraseña",
+    "again": "Repite la nueva contraseña",
+    "mismatch": "Las dos contraseñas nuevas no son iguales.",
+    "submit": "Cambiar contraseña",
+    "submitting": "Cambiando la contraseña…",
+    "changed": "Cambiaste tu contraseña. Cualquier otra sesión tuya terminó."
+  },
+  "states": {
+    "loading": "Cargando…",
+    "loadingPage": "Cargando la página…",
+    "retry": "Intentar de nuevo",
+    "problemTitle": "La API respondió {{status}}: {{title}}",
+    "forbiddenTitle": "Tu rol no te permite ver esto",
+    "forbiddenBody": "Si lo necesitas, pídeselo a un propietario o a un administrador de la organización.",
+    "forbiddenPermission": "Esto requiere el permiso «{{permission}}». Si lo necesitas, pídeselo a un propietario o a un administrador de la organización.",
+    "crashTitle": "No se pudo mostrar esta página",
+    "crashBody": "Algo del panel falló al mostrarla. Recarga la página; si vuelve a fallar, regresa al tablero.",
+    "reload": "Recargar la página",
+    "toDashboard": "Ir al tablero"
+  },
+  "pagination": {
+    "loadMore": "Cargar más",
+    "loading": "Cargando…",
+    "shown_one": "Se muestra {{count}}",
+    "shown_many": "Se muestran {{count}}",
+    "shown_other": "Se muestran {{count}}"
+  },
+  "confirm": {
+    "ok": "Confirmar",
+    "cancel": "Cancelar"
+  },
+  "identifier": {
+    "copy": "Copiar {{value}}"
+  },
+  "actorKinds": {
+    "person": "Una persona",
+    "token": "Un token de API",
+    "system": "El sistema"
+  },
+  "originTypes": {
+    "incoming_payment": "Pago entrante",
+    "payment_return": "Devolución de un pago",
+    "hold": "Reserva",
+    "payout": "Dispersión",
+    "reconciliation_resolution": "Ajuste de conciliación"
+  },
+  "dashboard": {
+    "title": "Tablero",
+    "management": "Una vista gerencial de la organización, hecha con el plan de cuentas de ejemplo del producto: no es un estado financiero. La mayoría de las cifras llevan a la pantalla que las muestra.",
+    "currency": "Moneda",
+    "attention": {
+      "title": "Lo que pide atención",
+      "hint": "Solo lo que tu rol te permite ver.",
+      "none": "Nada pide atención ahora.",
+      "since": "Lo más antiguo, desde el",
+      "soonest": "El primero vence el",
+      "canApprove_one": "Puedes aprobar {{count}} de ellos.",
+      "canApprove_many": "Puedes aprobar {{count}} de ellos.",
+      "canApprove_other": "Puedes aprobar {{count}} de ellos.",
+      "reconciliationNote": "La conciliación compara el libro mayor con los archivos de liquidación del riel: dice si el libro mayor coincide con lo que pasó afuera.",
+      "kinds": {
+        "differences_open_one": "{{count}} diferencia de conciliación abierta",
+        "differences_open_many": "{{count}} de diferencias de conciliación abiertas",
+        "differences_open_other": "{{count}} diferencias de conciliación abiertas",
+        "adjustments_pending_one": "{{count}} ajuste en espera de aprobación",
+        "adjustments_pending_many": "{{count}} de ajustes en espera de aprobación",
+        "adjustments_pending_other": "{{count}} ajustes en espera de aprobación",
+        "payouts_late_one": "{{count}} dispersión en tránsito por más de un cierre del banco",
+        "payouts_late_many": "{{count}} de dispersiones en tránsito por más de un cierre del banco",
+        "payouts_late_other": "{{count}} dispersiones en tránsito por más de un cierre del banco",
+        "webhook_destinations_disabled_one": "{{count}} destino del webhook desactivado",
+        "webhook_destinations_disabled_many": "{{count}} de destinos del webhook desactivados",
+        "webhook_destinations_disabled_other": "{{count}} destinos del webhook desactivados",
+        "webhook_deliveries_failed_one": "{{count}} entrega de webhook fallida",
+        "webhook_deliveries_failed_many": "{{count}} de entregas de webhook fallidas",
+        "webhook_deliveries_failed_other": "{{count}} entregas de webhook fallidas",
+        "invariants_failing_one": "{{count}} invariante no se cumple",
+        "invariants_failing_many": "{{count}} de invariantes no se cumplen",
+        "invariants_failing_other": "{{count}} invariantes no se cumplen",
+        "entries_waiting_for_seal_one": "{{count}} asiento en espera de un sello por más tiempo que su margen",
+        "entries_waiting_for_seal_many": "{{count}} de asientos en espera de un sello por más tiempo que su margen",
+        "entries_waiting_for_seal_other": "{{count}} asientos en espera de un sello por más tiempo que su margen",
+        "tokens_expiring_one": "{{count}} token de API a punto de vencer",
+        "tokens_expiring_many": "{{count}} de tokens de API a punto de vencer",
+        "tokens_expiring_other": "{{count}} tokens de API a punto de vencer"
+      }
+    },
+    "balance": {
+      "title": "Saldos en {{currency}}",
+      "asOf": "Del libro mayor, al"
+    },
+    "position": {
+      "title": "Posición",
+      "hint": "Cada cifra es el saldo contable de las cuentas del plan con esa función de sistema, del lado de su naturaleza.",
+      "purposes": {
+        "rail_clearing": "Dinero en el riel",
+        "payout_bank": "Dinero en el banco",
+        "customer_wallets": "Adeudado a billeteras de clientes",
+        "merchant_wallets": "Adeudado a billeteras de comercios",
+        "payouts_in_transit": "Dispersiones en tránsito",
+        "vat_payable": "IVA por pagar",
+        "withholdings_payable": "Retenciones por pagar",
+        "incoming_payments_to_return": "Pagos entrantes por devolver",
+        "payouts_to_return": "Dispersiones por devolver a los titulares",
+        "unidentified_rail_funds": "Fondos del riel por identificar",
+        "equity": "Patrimonio",
+        "income": "Ingresos",
+        "expenses": "Gastos"
+      }
+    },
+    "equation": {
+      "title": "Ecuación contable",
+      "hint": "Los activos son iguales a los pasivos más el patrimonio más los ingresos menos los gastos, con los mismos saldos que el balance de prueba lee hasta ahora.",
+      "assets": "Activos",
+      "liabilities": "Pasivos",
+      "equity": "Patrimonio",
+      "income": "Ingresos",
+      "expenses": "Gastos",
+      "holds": "Se cumple:",
+      "fails": "No se cumple, y eso es un defecto del producto:",
+      "open": "Abrir el balance de prueba"
+    },
+    "funds": {
+      "title": "Fondos de los clientes",
+      "hint": "Lo que la organización les debe a sus clientes, frente al dinero que tiene en el riel y en el banco para pagarlo.",
+      "owed": "Adeudado a los clientes",
+      "available": "Dinero en el riel y en el banco",
+      "difference": "Diferencia (dinero menos lo adeudado)",
+      "note": "Un indicador de este producto. No dice si se cumple alguna regla de salvaguarda de los fondos, de encaje o de alguna autoridad."
+    },
+    "activity": {
+      "title": "Actividad en {{currency}}",
+      "timeZone": "Días en {{zone}}, la zona horaria de los cortes del producto",
+      "table": "Actividad por periodo",
+      "figure": "Concepto",
+      "count_one": "{{count}} operación",
+      "count_many": "{{count}} de operaciones",
+      "count_other": "{{count}} operaciones",
+      "result": "Resultado del periodo",
+      "feesUndone": "Comisiones deshechas por devoluciones",
+      "resultNote": "El resultado del periodo es ingresos menos gastos del plan de ejemplo, a partir de los movimientos del periodo: una cifra gerencial, no tributaria. Las comisiones son lo que se cobró en el periodo; lo que de ellas deshicieron las devoluciones aparece en una fila aparte.",
+      "periods": {
+        "today": "Hoy",
+        "last_7_days": "Últimos 7 días",
+        "last_30_days": "Últimos 30 días"
+      },
+      "figures": {
+        "paymentsReceived": "Pagos recibidos",
+        "returns": "Devoluciones",
+        "refunds": "Reembolsos",
+        "payoutsRequested": "Dispersiones solicitadas",
+        "payoutsPaid": "Dispersiones pagadas",
+        "fees": "Comisiones"
+      },
+      "upToDate": "De la proyección de movimientos, que tiene todas las líneas del libro mayor. Actualizada al",
+      "behind_one": "De la proyección de movimientos, que todavía no muestra {{count}} línea del libro mayor. Actualizada hasta el",
+      "behind_many": "De la proyección de movimientos, que todavía no muestra {{count}} de líneas del libro mayor. Actualizada hasta el",
+      "behind_other": "De la proyección de movimientos, que todavía no muestra {{count}} líneas del libro mayor. Actualizada hasta el",
+      "openHealth": "Ver la salud del sistema",
+      "hourly": "Pagos recibidos, por hora, últimas 24 horas",
+      "daily": "Pagos recibidos, por día, últimos 30 días",
+      "noHistory": "Nada que mostrar: la organización todavía no tiene movimientos en este lapso."
+    }
+  },
+  "health": {
+    "title": "Salud del sistema",
+    "description": "Invariantes de la organización y cómo van los eventos y los trabajos de fondo de todo el sistema.",
+    "overall": "Estado general",
+    "checkedAt": "Comprobado el",
+    "measured": "Medición del",
+    "stale": "Medición desactualizada, del",
+    "neverMeasured": "Todavía sin medir",
+    "nothingWaits": "Nada espera",
+    "seconds": "{{value}} s",
+    "thresholds": "Los estados siguen límites de operación de esta pila local, no cifras de rendimiento: una medición queda desactualizada después de {{stale}} s; la bandeja de salida pide atención después de {{outboxAttention}} s y está mal después de {{outboxBad}} s; un consumidor pide atención desde {{lagAttention}} eventos de atraso y está mal desde {{lagBad}}; un trabajo pide atención después de {{jobAttention}} s y está mal después de {{jobBad}} s.",
+    "states": {
+      "ok": "Bien",
+      "attention": "Atención",
+      "bad": "Mal"
+    },
+    "columns": {
+      "state": "Estado",
+      "measured": "Medición"
+    },
+    "invariants": {
+      "title": "Invariantes de esta organización",
+      "scope": "Comprobaciones que el producto hace sobre sus propios datos. Detectan una inconsistencia; no la evitan (eso lo hacen las restricciones de la base de datos y la forma en que escribe el libro mayor) y no la reparan. Que se cumplan dice que el libro mayor es coherente consigo mismo; si coincide con lo que pasó afuera, lo dice la conciliación.",
+      "rules": "Reglas",
+      "meaning": "Cada regla se cumple, no se cumple o no se puede evaluar ahora. Si no se cumple, muestra sus cifras y algunos identificadores; si no se puede evaluar, dice el motivo, y eso no es una falla. Los montos son enteros de la unidad menor de la moneda.",
+      "never": "Todavía sin evaluar.",
+      "lastEvaluation": "Última evaluación ({{trigger}}):",
+      "evaluate": "Evaluar ahora",
+      "evaluating": "Evaluando…",
+      "running": "Hay una evaluación en curso desde el",
+      "failures": "Historial de fallas",
+      "failuresHint": "Cada periodo en que una regla no se cumplió: desde cuándo, con las cifras que encontró y cuándo se recuperó. Se guarda para siempre.",
+      "noFailures": "Ninguna regla ha dejado de cumplirse en esta organización.",
+      "stillFailing": "Todavía no se cumple",
+      "evaluations_one": "No se cumplió en {{count}} evaluación",
+      "evaluations_many": "No se cumplió en {{count}} de evaluaciones",
+      "evaluations_other": "No se cumplió en {{count}} evaluaciones",
+      "columns": {
+        "rule": "Regla",
+        "status": "Resultado",
+        "figures": "Cifras",
+        "failingSince": "No se cumple desde",
+        "recoveredAt": "Recuperada",
+        "firstFigures": "Cifras al comenzar"
+      }
+    },
+    "system": {
+      "title": "Todo el sistema",
+      "scope": "Conteos y edades que abarcan todas las organizaciones de esta pila, nunca los datos de una organización: la bandeja de salida, los offsets de los consumidores y los trabajos de fondo no se guardan por organización."
+    },
+    "outbox": {
+      "title": "Bandeja de salida",
+      "hint": "Eventos escritos con sus hechos y todavía sin publicar en Apache Kafka. Se lee ahora.",
+      "pending": "En espera",
+      "oldest": "Espera del más antiguo"
+    },
+    "consumers": {
+      "title": "Consumidores",
+      "hint": "Qué tan atrasado va cada consumidor de eventos, según la última medición del worker.",
+      "none": "Todavía no se ha medido ningún consumidor.",
+      "consumer": "Consumidor",
+      "lag": "Atraso",
+      "retrying": "En reintento",
+      "failed": "Fallidos",
+      "names": {
+        "movements-projection": "Proyección de movimientos",
+        "webhooks": "Webhooks",
+        "reconciliation-movements": "Lado del libro mayor en la conciliación"
+      }
+    },
+    "projections": {
+      "title": "Proyecciones",
+      "hint": "Modelos de lectura construidos a partir de los eventos.",
+      "generation": "Generación {{generation}}",
+      "names": {
+        "movements": "Movimientos"
+      },
+      "statuses": {
+        "ready": "Lista",
+        "rebuilding": "En reconstrucción desde el principio de su tópico"
+      }
+    },
+    "jobs": {
+      "title": "Trabajos de fondo",
+      "hint": "Cada trabajo del worker: si está encendido, cuándo terminó bien por última vez, qué tiene pendiente y desde hace cuánto, según la última medición del worker.",
+      "none": "Todavía no se ha medido ningún trabajo de fondo.",
+      "job": "Trabajo",
+      "lastSucceeded": "Última vez que terminó bien",
+      "notYet": "Todavía no",
+      "lastFailed": "Falló por última vez ({{failure}}) el",
+      "pending": "Pendientes",
+      "oldest": "Espera del más antiguo",
+      "off": "Apagado",
+      "names": {
+        "balance-folding": "Saldos con deltas por incorporar",
+        "hold-expiry": "Reservas por vencer",
+        "sealing": "Sellado",
+        "payment-resolution": "Pagos entrantes, devoluciones y reembolsos por resolver con el riel",
+        "payout-batches": "Lotes de dispersiones por enviar",
+        "webhook-delivery": "Entregas de webhooks",
+        "reconciliation-mailbox": "Buzón de la conciliación",
+        "invariant-evaluation": "Evaluación de invariantes"
+      },
+      "details": {
+        "payments_one": "{{count}} pago",
+        "payments_many": "{{count}} de pagos",
+        "payments_other": "{{count}} pagos",
+        "returns_one": "{{count}} devolución",
+        "returns_many": "{{count}} de devoluciones",
+        "returns_other": "{{count}} devoluciones",
+        "refunds_one": "{{count}} reembolso",
+        "refunds_many": "{{count}} de reembolsos",
+        "refunds_other": "{{count}} reembolsos",
+        "unanswered_one": "{{count}} lote enviado y todavía sin respuesta del banco",
+        "unanswered_many": "{{count}} de lotes enviados y todavía sin respuesta del banco",
+        "unanswered_other": "{{count}} lotes enviados y todavía sin respuesta del banco",
+        "waitingForCutoff_one": "{{count}} dispersión en espera del próximo corte",
+        "waitingForCutoff_many": "{{count}} de dispersiones en espera del próximo corte",
+        "waitingForCutoff_other": "{{count}} dispersiones en espera del próximo corte",
+        "waitingForRetry_one": "{{count}} entrega en espera de un reintento posterior",
+        "waitingForRetry_many": "{{count}} de entregas en espera de un reintento posterior",
+        "waitingForRetry_other": "{{count}} entregas en espera de un reintento posterior",
+        "failed_one": "{{count}} entrega fallida",
+        "failed_many": "{{count}} de entregas fallidas",
+        "failed_other": "{{count}} entregas fallidas",
+        "destinationsDisabled_one": "{{count}} destino desactivado",
+        "destinationsDisabled_many": "{{count}} de destinos desactivados",
+        "destinationsDisabled_other": "{{count}} destinos desactivados",
+        "waitingForPrevious_one": "{{count}} archivo que espera al anterior",
+        "waitingForPrevious_many": "{{count}} de archivos que esperan al anterior",
+        "waitingForPrevious_other": "{{count}} archivos que esperan al anterior",
+        "participants_one": "{{count}} organización inscrita",
+        "participants_many": "{{count}} de organizaciones inscritas",
+        "participants_other": "{{count}} organizaciones inscritas"
+      }
+    }
+  },
+  "invariants": {
+    "examples": "Identificadores de lo que no la cumple:",
+    "checkedSince": "Se comprueba de forma estricta desde el",
+    "statuses": {
+      "holds": "Se cumple",
+      "fails": "No se cumple",
+      "not_evaluable": "No evaluable ahora",
+      "not_evaluated": "Todavía sin evaluar"
+    },
+    "triggers": {
+      "job": "por el worker",
+      "request": "por solicitud",
+      "command": "por el comando make"
+    },
+    "rules": {
+      "entries-balance": "Los asientos cuadran",
+      "balances-match-lines": "Los saldos son sus líneas",
+      "held-matches-holds": "Lo reservado son las reservas activas",
+      "available-not-negative": "Ningún saldo disponible negativo",
+      "one-event-per-fact": "Un evento por hecho",
+      "projection-matches-ledger": "La proyección es el libro mayor",
+      "operations-have-entries": "Las operaciones y sus asientos",
+      "reconciliation-explained": "Nada sin explicar",
+      "seal-chain-verifies": "La cadena de sellos pasa la verificación"
+    },
+    "requirements": {
+      "entries-balance": "Cada asiento cuadra en cada una de sus monedas, y los débitos del libro mayor son iguales a sus créditos en cada moneda.",
+      "balances-match-lines": "En cada cuenta, el saldo materializado más lo que espera para incorporarse a él es la suma de sus líneas.",
+      "held-matches-holds": "En cada cuenta, lo reservado es la suma de sus reservas activas.",
+      "available-not-negative": "Ninguna cuenta que no pueda quedar por debajo de cero tiene un saldo disponible negativo.",
+      "one-event-per-fact": "Cada hecho tiene exactamente un evento escrito: cada línea de un asiento, cada paso de una reserva, un pago, una devolución, un reembolso y una dispersión, cada hecho de la conciliación y cada sello.",
+      "projection-matches-ledger": "Cuando la proyección se pone al día, sus movimientos son las líneas del libro mayor, cuenta por cuenta.",
+      "operations-have-entries": "Cada operación que mueve dinero tiene su asiento, y cada asiento de una operación tiene su operación: pagos, devoluciones, reembolsos, dispersiones y ajustes de conciliación.",
+      "reconciliation-explained": "En una organización inscrita en la conciliación, lo que el cuadre de la conciliación deja sin explicar es cero.",
+      "seal-chain-verifies": "La cadena de sellos de la organización pasa la verificación: cada asiento sellado está como se selló, y cada sello sigue al anterior."
+    },
+    "reasons": {
+      "projection_behind": "La proyección no se ha puesto al día: algunos movimientos de la organización todavía vienen en camino.",
+      "projection_rebuilding": "La proyección se está reconstruyendo desde el principio de su tópico.",
+      "lag_not_measured": "El atraso del consumidor no se ha medido últimamente (¿el worker está en ejecución?).",
+      "check_error": "La comprobación no se pudo ejecutar; el registro de la API dice por qué.",
+      "part_missing": "Falta la parte de la regla que le toca a un módulo."
+    },
+    "notes": {
+      "not_enrolled": "La organización no está inscrita en la conciliación: no hay nada que cuadrar.",
+      "no_file_yet": "Todavía no hay ningún archivo de liquidación conciliado: todo lo que tiene el libro mayor está en tránsito."
+    }
+  },
+  "tAccount": {
+    "debits": "Débitos",
+    "credits": "Créditos",
+    "total": "Total",
+    "periodTotals": "Total del periodo",
+    "nothing": "Nada",
+    "line": "Línea {{number}}",
+    "opening": "Saldo inicial",
+    "closing": "Saldo final, del lado del {{side}}",
+    "statementTitle": "La cuenta en el periodo",
+    "normalSide": "Naturaleza: {{side}}",
+    "balanced": "Cuadra",
+    "unbalanced": "No cuadra",
+    "checkIn": "En {{currency}}, débitos y créditos:",
+    "sides": {
+      "debit": "débito",
+      "credit": "crédito"
+    },
+    "effects": {
+      "increase": "Lo aumenta",
+      "decrease": "Lo disminuye",
+      "none": "Lo deja como estaba"
+    }
+  },
+  "trail": {
+    "title": "Recorrido",
+    "hint": "Cada asiento de esta operación, en el orden en que se registró, como cuentas T, y al final el efecto neto en cada cuenta.",
+    "empty": "Esta operación todavía no ha registrado ningún asiento.",
+    "step": "{{number}}.",
+    "seal": "Sello {{number}}",
+    "notSealed": "En espera de un sello",
+    "netEffect": "Efecto neto",
+    "netEffectHint": "Lo que todos estos asientos juntos le hicieron a cada cuenta.",
+    "scope": "Recorrido de",
+    "scopes": {
+      "payment": "Todo el pago",
+      "return": "Su devolución",
+      "refund": "Reembolso {{number}}"
+    }
+  },
+  "seal": {
+    "back": "Todos los sellos",
+    "title": "Sello {{number}}",
+    "description": "Un conjunto de asientos del libro mayor, con el SHA-256 de cada uno y una huella encadenada al sello anterior.",
+    "details": "Detalles",
+    "sealedAt": "Sellado",
+    "sealedBy": "Sellado por",
+    "entries": "Asientos",
+    "entryCount": "{{entries}} asientos, {{lines}} líneas",
+    "totals": "Lo que mueven sus asientos",
+    "entriesSha256": "SHA-256 de sus asientos",
+    "sha256": "Huella encadenada",
+    "previous": "Sello anterior",
+    "first": "Este es el primer sello de la cadena.",
+    "range": "Sus asientos",
+    "firstEntry": "Su primer asiento",
+    "lastEntry": "Su último asiento"
+  },
+  "noOrganization": {
+    "title": "No perteneces a ninguna organización",
+    "body": "Crea una para empezar, o pídele a un propietario o a un administrador que te agregue a la suya.",
+    "create": "Crear una organización"
+  },
+  "organization": {
+    "title": "Organización",
+    "details": "Detalles",
+    "name": "Nombre",
+    "createdAt": "Creada el {{date}}",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Nombre guardado.",
+    "members": "Miembros",
+    "membersHint": "Las personas que pueden iniciar sesión en esta organización y lo que su rol les permite hacer.",
+    "columns": {
+      "member": "Miembro",
+      "email": "Correo electrónico",
+      "role": "Rol",
+      "joinedAt": "Fecha de ingreso",
+      "invitedAt": "Fecha de invitación",
+      "actions": "Acciones"
+    },
+    "you": "Tú",
+    "roleOf": "Rol de {{name}}",
+    "remove": "Quitar",
+    "removeConfirm": "¿Quitar a {{name}} de {{organization}}?",
+    "invitations": "Invitaciones abiertas",
+    "invitationsHint": "Direcciones de correo invitadas a unirse, hasta que la persona inicie sesión o se cancele la invitación.",
+    "invitationsNone": "No hay invitaciones abiertas.",
+    "cancelInvitation": "Cancelar invitación",
+    "cancelInvitationConfirm": "¿Cancelar la invitación de {{email}} a {{organization}}?",
+    "invite": "Invitar a un miembro",
+    "inviteHint": "La persona entra con ese rol cuando inicia sesión, o crea una cuenta de usuario, con ese correo electrónico.",
+    "inviteSubmit": "Invitar",
+    "inviting": "Invitando…",
+    "invited": "Se invitó a {{email}}."
+  },
+  "newOrganization": {
+    "title": "Nueva organización",
+    "subtitle": "Serás su propietario y luego podrás invitar a otras personas.",
+    "submit": "Crear organización",
+    "submitting": "Creando…",
+    "cancel": "Cancelar"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "codeAndName": "{{code}} · {{name}}",
+    "systemActor": "El sistema (automático)",
+    "formerMember": "Un antiguo miembro",
+    "tokenActor": "Un token de API",
+    "namedTokenActor": "Token de API «{{name}}»",
+    "copied": "Copiado",
+    "copyFailed": "El navegador no permitió copiar: selecciona el texto y cópialo a mano."
+  },
+  "accounts": {
+    "title": "Cuentas",
+    "description": "El plan de cuentas de {{organization}}, con el saldo de cada cuenta auxiliar y los totales de cada cuenta agrupadora. Las cuentas de las billeteras aparecen en «Billeteras».",
+    "new": "Nueva cuenta",
+    "columns": {
+      "code": "Código",
+      "name": "Nombre",
+      "type": "Clase",
+      "currency": "Moneda",
+      "constraint": "Restricción de saldo",
+      "system": "Sistema",
+      "status": "Estado",
+      "actions": "Acciones",
+      "balance": "Saldo"
+    },
+    "systemBadge": "Sistema",
+    "walletGroupHint": "Reúne las cuentas de las billeteras",
+    "expand": "Expandir {{name}}",
+    "collapse": "Contraer {{name}}",
+    "actionsFor": "Acciones de {{name}}",
+    "rename": "Cambiar el nombre",
+    "renameLabel": "Nuevo nombre de {{code}}",
+    "close": "Cerrar",
+    "closeConfirm": "¿Cerrar {{code}} {{name}}? Se puede reabrir después.",
+    "reopen": "Reabrir",
+    "empty": "Esta organización todavía no tiene plan de cuentas.",
+    "form": {
+      "title": "Nueva cuenta",
+      "hint": "Va dentro de una cuenta agrupadora del plan y toma su clase. Su código es el de la cuenta agrupadora, un punto y hasta 12 letras o dígitos.",
+      "parent": "Cuenta agrupadora superior",
+      "kind": "Tipo",
+      "code": "Código",
+      "name": "Nombre",
+      "currency": "Moneda",
+      "constraint": "Restricción de saldo",
+      "submit": "Crear cuenta",
+      "submitting": "Creando…",
+      "created": "Cuenta {{code}} creada."
+    }
+  },
+  "account": {
+    "back": "Plan de cuentas",
+    "subtitle": "Cuenta {{code}} · {{type}}",
+    "balance": "Saldo",
+    "balanceHint": "Su saldo contable del lado de su naturaleza y los totales de sus asientos.",
+    "balanceHintHeld": "Su saldo contable del lado de su naturaleza, lo que las reservas apartan de él, lo disponible y los totales de sus asientos.",
+    "debits": "Débitos",
+    "credits": "Créditos",
+    "entries": "Ver sus asientos",
+    "holds": "Ver sus reservas",
+    "totals": "Totales",
+    "totalsHint": "Lo que tiene la cuenta agrupadora en cada moneda, incluidas las cuentas agrupadoras que contiene.",
+    "details": "Detalles",
+    "code": "Código",
+    "name": "Nombre",
+    "type": "Clase",
+    "kind": "Tipo",
+    "normalSide": "Naturaleza",
+    "currency": "Moneda",
+    "constraint": "Restricción de saldo",
+    "group": "Cuenta agrupadora",
+    "origin": "Origen",
+    "status": "Estado",
+    "createdAt": "Creada",
+    "closedAt": "Cerrada",
+    "identifier": "Identificador"
+  },
+  "movements": {
+    "title": "Movimientos",
+    "hint": "Cada línea de asiento que movió esta cuenta, primero la más reciente, con el saldo que dejó del lado de la naturaleza de la cuenta. Los movimientos se leen de una vista construida a partir del registro de eventos, así que los más recientes pueden tardar un momento en aparecer.",
+    "from": "Desde",
+    "to": "Hasta",
+    "thisMonth": "Este mes",
+    "invalidPeriod": "El primer día del periodo es posterior a su último día.",
+    "summary": {
+      "opening": "Saldo inicial",
+      "debits": "Débitos",
+      "credits": "Créditos",
+      "closing": "Saldo final",
+      "count": "Movimientos"
+    },
+    "freshness": {
+      "rebuilding": "Los movimientos se están reconstruyendo ahora mismo a partir del registro de eventos y pueden estar incompletos.",
+      "complete": "Actualizados al {{date}}.",
+      "behind": "Actualizados hasta el {{date}}: los movimientos posteriores todavía vienen en camino."
+    },
+    "columns": {
+      "recordedAt": "Registrado",
+      "entry": "Asiento",
+      "debit": "Débito",
+      "credit": "Crédito",
+      "balanceAfter": "Saldo resultante"
+    },
+    "openEntry": "Abrir el asiento",
+    "empty": "No hay movimientos en este periodo."
+  },
+  "accountTypes": {
+    "asset": "Activo",
+    "liability": "Pasivo",
+    "equity": "Patrimonio",
+    "income": "Ingresos",
+    "expense": "Gastos"
+  },
+  "accountKinds": {
+    "group": "Agrupadora",
+    "posting": "Auxiliar"
+  },
+  "accountStatuses": {
+    "active": "Activa",
+    "closed": "Cerrada"
+  },
+  "balanceConstraints": {
+    "none": "Ninguna",
+    "non_negative": "No puede quedar en negativo"
+  },
+  "accountOrigins": {
+    "system": "Sistema",
+    "custom": "Personalizada",
+    "wallet": "Billetera"
+  },
+  "normalSides": {
+    "debit": "Débito",
+    "credit": "Crédito"
+  },
+  "accountPurposes": {
+    "assets": "Activo",
+    "rail_clearing": "Compensación del riel de pagos inmediatos",
+    "payout_bank": "Banco de dispersiones",
+    "liabilities": "Pasivo",
+    "customer_wallets": "Billeteras de clientes",
+    "merchant_wallets": "Billeteras de comercios",
+    "payouts_in_transit": "Dispersiones en tránsito",
+    "vat_payable": "IVA por pagar",
+    "withholdings_payable": "Retenciones por pagar",
+    "incoming_payments_to_return": "Pagos entrantes por devolver",
+    "payouts_to_return": "Dispersiones por devolver a los titulares",
+    "unidentified_rail_funds": "Fondos del riel por identificar",
+    "equity": "Patrimonio",
+    "capital": "Capital",
+    "income": "Ingresos",
+    "fee_income": "Ingresos por comisiones",
+    "expenses": "Gastos",
+    "rail_costs": "Gastos del riel de pagos inmediatos",
+    "bank_costs": "Gastos bancarios",
+    "reconciliation_adjustments": "Ajustes de conciliación"
+  },
+  "holderKinds": {
+    "customer": "Cliente",
+    "merchant": "Comercio"
+  },
+  "currencies": {
+    "COP": "Peso colombiano",
+    "USD": "Dólar estadounidense"
+  },
+  "wallets": {
+    "title": "Billeteras",
+    "description": "Cada billetera es una cuenta propia del libro mayor, dentro de la cuenta agrupadora de billeteras del tipo de su titular.",
+    "new": "Nueva billetera",
+    "search": "Buscar",
+    "searchPlaceholder": "Nombre o referencia del titular",
+    "filters": {
+      "holderKind": "Tipo de titular",
+      "currency": "Moneda",
+      "status": "Estado",
+      "all": "Todos"
+    },
+    "columns": {
+      "holder": "Titular",
+      "holderKind": "Tipo",
+      "account": "Cuenta del libro mayor",
+      "status": "Estado",
+      "createdAt": "Creada"
+    },
+    "empty": "Ninguna billetera coincide con estos filtros.",
+    "emptyAll": "Esta organización aún no tiene billeteras.",
+    "form": {
+      "title": "Nueva billetera",
+      "hint": "El titular se busca por su referencia externa; si la referencia es nueva, se crea el titular. Una billetera por titular y moneda.",
+      "holderKind": "Tipo de titular",
+      "holderName": "Nombre del titular",
+      "externalReference": "Referencia externa",
+      "currency": "Moneda",
+      "submit": "Crear billetera",
+      "submitting": "Creando…",
+      "existing": "Abrir la billetera que ya existe"
+    }
+  },
+  "wallet": {
+    "back": "Todas las billeteras",
+    "subtitle": "Billetera en {{currency}} · {{kind}}",
+    "holder": "Titular",
+    "holderKind": "Tipo",
+    "holderName": "Nombre",
+    "externalReference": "Referencia externa",
+    "account": "Cuenta del libro mayor",
+    "accountHint": "El dinero de la billetera se guarda en esta cuenta.",
+    "code": "Código",
+    "accountName": "Nombre",
+    "type": "Clase",
+    "normalSide": "Naturaleza",
+    "constraint": "Restricción de saldo",
+    "group": "Cuenta agrupadora",
+    "status": "Estado",
+    "createdAt": "Creada el {{date}}",
+    "closedAt": "Cerrada el {{date}}",
+    "close": "Cerrar billetera",
+    "closeConfirm": "¿Cerrar la billetera de {{name}}? Se puede reabrir después.",
+    "reopen": "Reabrir billetera",
+    "balance": "Saldo",
+    "balanceHint": "Su saldo contable, lo que las reservas apartan de él, lo que está disponible para gastar y los totales de sus asientos.",
+    "credits": "Créditos (dinero que entra)",
+    "debits": "Débitos (dinero que sale)",
+    "entries": "Ver sus asientos",
+    "holds": "Ver sus reservas",
+    "payments": "Ver sus pagos",
+    "payouts": "Ver sus dispersiones",
+    "placeHold": "Crear una reserva"
+  },
+  "roles": {
+    "owner": "Propietario",
+    "admin": "Administrador",
+    "operator": "Operador",
+    "viewer": "Observador"
+  },
+  "problems": {
+    "unknown": "Algo salió mal. Vuelve a intentarlo.",
+    "network": "No se pudo conectar con el servidor. Revisa tu conexión y vuelve a intentarlo.",
+    "invalid-request": "Algunos campos no son válidos. Revísalos y vuelve a intentarlo.",
+    "malformed-request": "No se pudo leer la solicitud.",
+    "internal-error": "Algo salió mal de nuestro lado. Vuelve a intentarlo.",
+    "authentication-required": "Tu sesión terminó. Vuelve a iniciar sesión.",
+    "invalid-credentials": "El correo o la contraseña no son correctos.",
+    "current-password-incorrect": "La contraseña actual no es correcta. Tu contraseña no cambió.",
+    "sample-account": "Las cuentas de usuario de ejemplo conservan la contraseña que publica la demostración. Registra una cuenta de usuario propia para elegir tu contraseña.",
+    "csrf-token-invalid": "La página estuvo abierta demasiado tiempo. Recárgala y vuelve a intentarlo.",
+    "access-denied": "No tienes permiso para hacer eso.",
+    "permission-denied": "Tu rol en esta organización no permite eso.",
+    "organization-required": "Primero elige una organización.",
+    "organization-not-found": "Esa organización no está disponible para ti.",
+    "email-already-registered": "Ya existe una cuenta de usuario con ese correo.",
+    "password-too-long": "Esa contraseña es demasiado larga: usa como máximo {{maxLength}} caracteres.",
+    "password-too-short": "Esa contraseña es demasiado corta: usa al menos {{minLength}} caracteres.",
+    "password-too-common": "Esa contraseña es demasiado común o demasiado fácil de adivinar. Elige otra, como una frase de unas pocas palabras.",
+    "too-many-requests_one": "Demasiados intentos en poco tiempo. Vuelve a intentarlo en un minuto.",
+    "too-many-requests_many": "Demasiados intentos en poco tiempo. Vuelve a intentarlo en {{count}} de minutos.",
+    "too-many-requests_other": "Demasiados intentos en poco tiempo. Vuelve a intentarlo en {{count}} minutos.",
+    "request-too-large": "Eso es más de lo que puede llevar una solicitud.",
+    "already-a-member": "Esa dirección ya pertenece a un miembro.",
+    "already-invited": "Esa dirección ya tiene una invitación abierta.",
+    "invitation-not-found": "Esa invitación ya no está abierta.",
+    "member-not-found": "Esa persona ya no es miembro.",
+    "last-owner": "Una organización siempre conserva al menos un propietario.",
+    "http-404": "No se encontró.",
+    "http-405": "Esa acción no está disponible.",
+    "invalid-parameter": "Algo en la dirección no es válido. Recarga la página y vuelve a intentarlo.",
+    "account-not-found": "Esa cuenta no existe en esta organización.",
+    "wallet-not-found": "Esa billetera no existe en esta organización.",
+    "currency-not-supported": "No se admite esa moneda.",
+    "parent-account-not-found": "La cuenta agrupadora superior no existe en esta organización.",
+    "parent-not-a-group": "Las cuentas solo se pueden crear dentro de una cuenta agrupadora.",
+    "parent-reserved-for-wallets": "Las cuentas agrupadoras de billeteras solo contienen cuentas de billeteras: en su lugar, crea una billetera.",
+    "parent-account-closed": "La cuenta agrupadora superior está cerrada. Primero reábrela.",
+    "account-code-taken": "Otra cuenta ya usa ese código.",
+    "account-has-active-children": "Primero cierra todas las cuentas dentro de esta cuenta agrupadora.",
+    "system-account-locked": "Las cuentas de sistema no se pueden renombrar ni cerrar.",
+    "wallet-account-locked": "Esta cuenta es de una billetera: cámbiala desde la billetera.",
+    "wallet-already-exists": "Ese titular ya tiene una billetera en esa moneda.",
+    "holder-kind-mismatch": "Esa referencia externa es de un titular del otro tipo.",
+    "http-400": "La solicitud no es válida.",
+    "idempotency-key-required": "Esta acción necesita una clave de idempotencia. Recarga la página y vuelve a intentarlo.",
+    "idempotency-key-invalid": "La clave de idempotencia de esta solicitud no es válida. Recarga la página y vuelve a intentarlo.",
+    "idempotency-key-reused": "Este formulario ya se envió con otros valores. Recarga la página y vuelve a enviarlo.",
+    "entry-not-found": "Ese asiento no existe en esta organización.",
+    "too-few-lines": "Un asiento necesita al menos dos líneas.",
+    "too-many-lines": "Un asiento tiene como máximo 100 líneas.",
+    "entry-unbalanced": "Los débitos y los créditos difieren en {{currency}}: el asiento no cuadra.",
+    "unknown-account": "Una de las cuentas no existe en esta organización.",
+    "not-a-posting-account": "Las cuentas agrupadoras no reciben asientos: elige una cuenta auxiliar.",
+    "account-closed": "Una de las cuentas está cerrada. Reábrela o elige otra.",
+    "currency-mismatch": "Una línea no está en la moneda de su cuenta.",
+    "amount-out-of-range": "Un monto es cero, tiene demasiados decimales o es demasiado grande.",
+    "insufficient-funds": "Una cuenta que no puede quedar en negativo no tiene saldo disponible suficiente en {{currency}} para este asiento: parte de su saldo puede estar reservado.",
+    "entry-already-reversed": "Este asiento ya se reversó.",
+    "reversal-not-reversible": "Una reversión no se puede reversar. En su lugar, registra un asiento nuevo.",
+    "account-has-balance": "La cuenta todavía tiene saldo en {{currency}}. Traslada su saldo a otra cuenta antes de cerrarla.",
+    "hold-not-found": "Esa reserva no existe en esta organización.",
+    "account-takes-no-holds": "Las reservas solo se crean en cuentas activas que no pueden quedar en negativo, como las billeteras.",
+    "insufficient-available-funds": "La cuenta no tiene tanto disponible en {{currency}}: su saldo menos lo que ya está reservado es menor.",
+    "hold-not-active": "Esta reserva ya se resolvió.",
+    "hold-not-active_captured": "Esta reserva ya se capturó: una reserva se resuelve una sola vez.",
+    "hold-not-active_released": "Esta reserva ya se liberó: una reserva se resuelve una sola vez.",
+    "hold-not-active_expired": "Esta reserva venció: una reserva se resuelve una sola vez.",
+    "hold-expired": "Esta reserva venció y ya no se puede capturar. Su monto ya volvió a estar disponible, o lo estará en unos segundos.",
+    "capture-exceeds-hold": "Una captura toma toda la reserva o menos, nunca más.",
+    "capture-destinations-mismatch": "Los destinos deben sumar exactamente lo que se captura.",
+    "hold-expiry-out-of-range": "Una reserva dura de 1 minuto a 30 días.",
+    "document-invalid": "Ese número de documento no es válido para su tipo. Un NIT necesita su dígito de verificación, como en 999000222-3.",
+    "holder-document-taken": "Otro titular de esta organización ya tiene ese documento.",
+    "holder-document-already-set": "El documento del titular ya se registró y no cambia.",
+    "payment-not-found": "Ese pago no existe en esta organización.",
+    "payment-not-returnable": "Solo se puede devolver un pago completado o un pago sin aplicar.",
+    "payment-already-returned": "Este pago ya se devolvió: un pago se devuelve una sola vez.",
+    "payment-return-in-progress": "Una devolución de este pago espera la respuesta del riel.",
+    "payment-amount-out-of-range": "Un pago inmediato va de COP 0,01 a COP 12.110.000.",
+    "key-not-found": "Esa llave no existe en esta billetera.",
+    "wallet-takes-no-keys": "Solo las billeteras activas en COP admiten llaves.",
+    "key-type-not-allowed": "Ese tipo de llave no sirve para esta billetera: una llave de documento necesita el documento del titular, y solo los comercios tienen código de comercio.",
+    "key-value-invalid": "Ese valor no es válido para este tipo de llave.",
+    "key-already-registered": "Esa llave ya es de otra billetera o de otra cuenta del directorio del riel.",
+    "key-registration-in-progress": "Otra solicitud está registrando esa llave. Vuelve a intentarlo en un minuto.",
+    "key-not-active": "Solo una llave activa se puede cancelar o mostrar en un código QR.",
+    "rail-unavailable": "El riel de pagos inmediatos no respondió. Nada quedó a medias; vuelve a intentarlo en un momento.",
+    "rail-signature-invalid": "El mensaje no trae una firma válida.",
+    "rail-message-invalid": "No se pudo leer el mensaje.",
+    "rail-message-rejected": "Se rechazó el mensaje.",
+    "rail-participant-not-found": "Ese participante no existe en el riel simulado.",
+    "rail-key-not-resolved": "Esa llave no se resuelve en el directorio del riel.",
+    "rail-transfer-not-found": "Esa transferencia no existe en el riel simulado.",
+    "rail-qr-code-invalid": "Ese contenido no es un código QR del riel simulado que se pueda pagar.",
+    "rail-end-to-end-id-reused": "Ese identificador de extremo a extremo ya se usó con otro contenido.",
+    "rail-fault-not-found": "El riel simulado no tiene ninguna falla simulada de ese tipo.",
+    "rail-key-taken": "Esa llave es de otra cuenta del directorio.",
+    "hold-from-operation": "Esta reserva viene de una operación, que es la que la resuelve: no se captura ni se libera a mano.",
+    "entry-from-operation": "Una operación registró este asiento, y solo esa operación lo deshace: no se reversa a mano.",
+    "withholding-rule-not-found": "Esa regla de retención no existe en esta organización.",
+    "withholding-agent-required": "Aún no están guardados los datos de la organización como agente de retención; se guardan en «Tarifas». Las reglas se activan, y los resúmenes de retenciones se generan, solo cuando esos datos existen.",
+    "withholding-rates-exceed-total": "Los porcentajes de las reglas activas sumarían más de 100 %.",
+    "too-many-withholding-rules": "Como máximo puede haber 10 reglas de retención activas a la vez.",
+    "release-delay-out-of-range": "Un plazo de liberación deja el dinero disponible de inmediato o dura de 1 minuto a 30 días.",
+    "wallet-not-a-merchant": "Las excepciones de tarifas, los resúmenes de retenciones y las liquidaciones del comercio son solo para billeteras de comercios.",
+    "merchant-document-required": "El comercio aún no tiene documento de identidad, y un resumen de retenciones lo necesita. Se registra en el recuadro «Documento del titular» de la billetera.",
+    "payout-not-found": "Esa dispersión no existe en esta organización.",
+    "payout-destination-not-found": "Esa cuenta bancaria no es una cuenta de destino de esta billetera.",
+    "payout-batch-not-found": "Ese lote de dispersiones no existe en esta organización.",
+    "wallet-takes-no-payouts": "Solo las billeteras activas en COP agregan cuentas bancarias y solicitan dispersiones.",
+    "payout-destination-document-required": "Una cuenta de destino lleva el nombre y el documento de identidad del titular, y el titular aún no tiene documento. Se registra en el recuadro «Documento del titular» de la billetera.",
+    "payout-destination-inactive": "Esa cuenta bancaria se desactivó y ya no recibe dispersiones.",
+    "payout-destination-already-exists": "Esa cuenta bancaria ya es una cuenta de destino activa de esta billetera.",
+    "payout-amount-out-of-range": "Una dispersión va de COP 1.000 a COP 50.000.000.",
+    "payout-not-cancellable": "Una dispersión solo se cancela antes de que un lote la tome.",
+    "bank-unavailable": "El banco no respondió. No se cambió nada; vuelve a intentarlo en un momento.",
+    "refund-not-found": "Ese reembolso no existe para este pago.",
+    "payment-not-refundable": "Solo se reembolsa un pago completado, no devuelto y sin una devolución en espera del riel.",
+    "refund-exceeds-payment": "Contando sus reembolsos pendientes y completados, al pago le queda menos que eso por reembolsar.",
+    "payment-has-refunds": "Este pago tiene reembolsos: un pago se reembolsa por partes o se devuelve entero.",
+    "bank-account-not-found": "Ese participante aún no tiene cuenta en el banco simulado.",
+    "bank-file-not-found": "Ese archivo no existe en el banco simulado.",
+    "bank-batch-not-found": "El banco simulado no recibió ese lote.",
+    "bank-file-invalid": "El banco simulado no puede leer ese archivo.",
+    "bank-file-conflict": "El banco simulado tiene un archivo con ese mensaje y otro contenido.",
+    "bank-deposit-reference-reused": "Esa referencia ya se usó en una consignación por otro monto: una referencia se usa una sola vez por cuenta.",
+    "bank-fault-not-found": "El banco simulado no tiene ninguna falla simulada de ese tipo.",
+    "webhook-not-found": "Ese webhook no existe en esta organización.",
+    "webhook-delivery-not-found": "Esa entrega no existe para este webhook.",
+    "webhook-url-invalid": "Esa dirección no es una URL válida. Escribe la dirección completa, empezando por http:// o https://.",
+    "webhook-url-not-allowed": "Los webhooks solo se envían a direcciones públicas: esa dirección no se resuelve, o se resuelve dentro de una red.",
+    "webhook-event-type-not-offered": "Uno de los tipos de evento no se ofrece a los webhooks. Recarga la página y vuelve a elegir.",
+    "webhook-not-active": "Este webhook no está activo: primero reanúdalo.",
+    "settlement-file-not-found": "Ese archivo de liquidación no existe en esta organización.",
+    "difference-not-found": "Esa diferencia no existe en la conciliación de esta organización.",
+    "adjustment-not-found": "Ese ajuste propuesto no existe en la conciliación de esta organización.",
+    "not-a-rail-participant": "Esta organización aún no es participante del riel: se vuelve participante con su primera llave, y hasta entonces no tiene ningún archivo de liquidación.",
+    "difference-not-open": "Esta diferencia ya está cerrada: solo una diferencia abierta admite un ajuste.",
+    "adjustment-pending": "Esta diferencia tiene un ajuste propuesto que espera su decisión. Primero decide o retira ese ajuste.",
+    "adjustment-not-pending": "Este ajuste propuesto ya se decidió, o se canceló cuando su diferencia se cerró sola.",
+    "own-proposal": "Tú propusiste este ajuste: lo decide otro miembro con el permiso de aprobar.",
+    "not-the-proposer": "Este ajuste solo lo retira el miembro que lo propuso.",
+    "rail-file-not-found": "El riel simulado no tiene ese archivo de liquidación.",
+    "rail-mailbox-fault-not-found": "El buzón del riel simulado no tiene ninguna falla simulada de ese tipo.",
+    "token-invalid": "El token de API no es válido: es desconocido, está revocado o está vencido.",
+    "person-required": "Esto solo lo hace una persona que inició sesión en el panel; un token de API no puede.",
+    "token-not-found": "Ese token de API no existe en esta organización.",
+    "token-scope-people-only": "Algunos de esos permisos son solo para personas que iniciaron sesión en el panel: ningún token de API puede tenerlos.",
+    "token-scope-not-held": "Tu rol no concede algunos de esos permisos, así que no puedes dárselos a un token.",
+    "token-name-taken": "Otro token de API de esta organización, sin revocar, ya tiene ese nombre.",
+    "token-expiry-out-of-range": "Un token vence como mínimo dentro de un minuto y como máximo dentro de un año, o nunca.",
+    "report-period-too-long": "Ese periodo es demasiado largo para un reporte. Elige uno más corto.",
+    "report-too-many-rows": "Ese reporte traería demasiadas filas para una sola respuesta. Elige un periodo más corto.",
+    "seal-not-found": "Ese sello no existe en esta organización.",
+    "statement-account-required": "Un extracto es de una cuenta o de una billetera."
+  },
+  "problemTitles": {
+    "access-denied": "Acceso denegado",
+    "account-closed": "Cuenta cerrada",
+    "account-code-taken": "Código de cuenta en uso",
+    "account-has-active-children": "Cuenta con cuentas hijas activas",
+    "account-has-balance": "Cuenta con saldo",
+    "account-not-found": "Cuenta no encontrada",
+    "account-takes-no-holds": "La cuenta no admite reservas",
+    "adjustment-not-found": "Ajuste no encontrado",
+    "adjustment-not-pending": "Ajuste decidido",
+    "adjustment-pending": "Ajuste ya propuesto",
+    "already-a-member": "Ya es miembro",
+    "already-invited": "Ya tiene una invitación",
+    "amount-out-of-range": "Monto fuera de rango",
+    "authentication-required": "Se requiere autenticación",
+    "bank-account-not-found": "Cuenta no encontrada",
+    "bank-batch-not-found": "Lote no encontrado",
+    "bank-deposit-reference-reused": "Referencia de consignación ya usada",
+    "bank-fault-not-found": "Falla simulada no encontrada",
+    "bank-file-conflict": "Mensaje usado con otro contenido",
+    "bank-file-invalid": "Archivo no válido",
+    "bank-file-not-found": "Archivo no encontrado",
+    "bank-unavailable": "Banco no disponible",
+    "capture-destinations-mismatch": "Los destinos no suman lo capturado",
+    "capture-exceeds-hold": "La captura supera la reserva",
+    "csrf-token-invalid": "Token CSRF no válido",
+    "currency-mismatch": "La moneda no coincide",
+    "currency-not-supported": "Moneda no admitida",
+    "current-password-incorrect": "Contraseña actual incorrecta",
+    "difference-not-found": "Diferencia no encontrada",
+    "difference-not-open": "Diferencia cerrada",
+    "document-invalid": "Documento no válido",
+    "email-already-registered": "Correo ya registrado",
+    "entry-already-reversed": "Asiento ya reversado",
+    "entry-from-operation": "El asiento lo deshace su operación",
+    "entry-not-found": "Asiento no encontrado",
+    "entry-unbalanced": "El asiento no cuadra",
+    "hold-expired": "Reserva vencida",
+    "hold-expiry-out-of-range": "Vencimiento fuera de rango",
+    "hold-from-operation": "La reserva la resuelve su operación",
+    "hold-not-active": "Reserva no activa",
+    "hold-not-found": "Reserva no encontrada",
+    "holder-document-already-set": "Documento ya registrado",
+    "holder-document-taken": "Documento en uso",
+    "holder-kind-mismatch": "El tipo de titular no coincide",
+    "http-400": "Solicitud incorrecta",
+    "http-404": "No encontrado",
+    "http-405": "Método no permitido",
+    "idempotency-key-invalid": "Clave de idempotencia no válida",
+    "idempotency-key-required": "Se requiere una clave de idempotencia",
+    "idempotency-key-reused": "Clave de idempotencia reutilizada",
+    "insufficient-available-funds": "Fondos disponibles insuficientes",
+    "insufficient-funds": "Fondos insuficientes",
+    "internal-error": "Error interno",
+    "invalid-credentials": "Credenciales no válidas",
+    "invalid-parameter": "Parámetro no válido",
+    "invalid-request": "La solicitud no es válida",
+    "invitation-not-found": "Invitación no encontrada",
+    "key-already-registered": "Llave ya registrada",
+    "key-not-active": "Llave no activa",
+    "key-not-found": "Llave no encontrada",
+    "key-registration-in-progress": "Registro en curso",
+    "key-type-not-allowed": "Tipo de llave no permitido",
+    "key-value-invalid": "Valor de llave no válido",
+    "last-owner": "Último propietario",
+    "malformed-request": "No se pudo leer el cuerpo de la solicitud",
+    "member-not-found": "Miembro no encontrado",
+    "merchant-document-required": "Se requiere el documento del comercio",
+    "not-a-posting-account": "No es una cuenta auxiliar",
+    "not-a-rail-participant": "No es participante del riel",
+    "not-the-proposer": "No eres quien lo propuso",
+    "organization-not-found": "Organización no encontrada",
+    "organization-required": "Se requiere una organización",
+    "own-proposal": "Ajuste propuesto por ti",
+    "parent-account-closed": "Cuenta superior cerrada",
+    "parent-account-not-found": "Cuenta superior no encontrada",
+    "parent-not-a-group": "La cuenta superior no es agrupadora",
+    "parent-reserved-for-wallets": "Cuenta superior solo para billeteras",
+    "password-too-common": "Contraseña demasiado común",
+    "password-too-long": "Contraseña demasiado larga",
+    "password-too-short": "Contraseña demasiado corta",
+    "payment-already-returned": "Pago ya devuelto",
+    "payment-amount-out-of-range": "Monto fuera de rango",
+    "payment-has-refunds": "Pago con reembolsos",
+    "payment-not-found": "Pago no encontrado",
+    "payment-not-refundable": "El pago no se puede reembolsar",
+    "payment-not-returnable": "El pago no se puede devolver",
+    "payment-return-in-progress": "Devolución en curso",
+    "payout-amount-out-of-range": "Monto fuera de rango",
+    "payout-batch-not-found": "Lote no encontrado",
+    "payout-destination-already-exists": "La cuenta de destino ya existe",
+    "payout-destination-document-required": "Se requiere el documento del titular",
+    "payout-destination-inactive": "Cuenta de destino desactivada",
+    "payout-destination-not-found": "Cuenta de destino no encontrada",
+    "payout-not-cancellable": "La dispersión no se puede cancelar",
+    "payout-not-found": "Dispersión no encontrada",
+    "permission-denied": "Permiso denegado",
+    "person-required": "Se requiere una persona",
+    "rail-end-to-end-id-reused": "Identificador de extremo a extremo reutilizado",
+    "rail-fault-not-found": "Falla simulada no encontrada",
+    "rail-file-not-found": "Archivo de liquidación no encontrado",
+    "rail-key-not-resolved": "Llave no resuelta",
+    "rail-key-taken": "Llave en uso",
+    "rail-mailbox-fault-not-found": "Falla simulada no encontrada",
+    "rail-message-invalid": "Mensaje no válido",
+    "rail-message-rejected": "Mensaje rechazado",
+    "rail-participant-not-found": "Participante no encontrado",
+    "rail-qr-code-invalid": "Código QR no válido",
+    "rail-signature-invalid": "Firma no válida",
+    "rail-transfer-not-found": "Transferencia no encontrada",
+    "rail-unavailable": "Riel no disponible",
+    "refund-exceeds-payment": "El reembolso supera el pago",
+    "refund-not-found": "Reembolso no encontrado",
+    "release-delay-out-of-range": "Plazo de liberación fuera de rango",
+    "report-period-too-long": "Periodo demasiado largo",
+    "report-too-many-rows": "Demasiadas filas",
+    "request-too-large": "Solicitud demasiado grande",
+    "reversal-not-reversible": "Las reversiones no se reversan",
+    "sample-account": "Cuenta de usuario de ejemplo",
+    "seal-not-found": "Sello no encontrado",
+    "settlement-file-not-found": "Archivo de liquidación no encontrado",
+    "statement-account-required": "Se requiere una cuenta",
+    "system-account-locked": "Cuenta de sistema",
+    "token-expiry-out-of-range": "Vencimiento fuera de rango",
+    "token-invalid": "Token de API no válido",
+    "token-name-taken": "Nombre en uso",
+    "token-not-found": "Token de API no encontrado",
+    "token-scope-not-held": "Alcance que no tienes",
+    "token-scope-people-only": "Alcance solo para personas",
+    "too-few-lines": "Muy pocas líneas",
+    "too-many-lines": "Demasiadas líneas",
+    "too-many-requests": "Demasiadas solicitudes",
+    "too-many-withholding-rules": "Demasiadas reglas de retención",
+    "unknown-account": "Cuenta desconocida",
+    "wallet-account-locked": "Cuenta de billetera",
+    "wallet-already-exists": "La billetera ya existe",
+    "wallet-not-a-merchant": "No es la billetera de un comercio",
+    "wallet-not-found": "Billetera no encontrada",
+    "wallet-takes-no-keys": "La billetera no admite llaves",
+    "wallet-takes-no-payouts": "La billetera no admite dispersiones",
+    "webhook-delivery-not-found": "Entrega no encontrada",
+    "webhook-event-type-not-offered": "Tipo de evento no ofrecido",
+    "webhook-not-active": "Webhook no activo",
+    "webhook-not-found": "Webhook no encontrado",
+    "webhook-receiver-not-found": "Receptor de webhooks no encontrado",
+    "webhook-url-invalid": "URL de webhook no válida",
+    "webhook-url-not-allowed": "URL de webhook no permitida",
+    "withholding-agent-required": "Se requieren los datos del agente de retención",
+    "withholding-rates-exceed-total": "Las retenciones superan el total",
+    "withholding-rule-not-found": "Regla de retención no encontrada"
+  },
+  "systemTexts": {
+    "incomingPayment": "Pago entrante {{transaction}}",
+    "incomingPaymentToReturn": "Pago entrante {{transaction}}, por devolver: la billetera estaba cerrada",
+    "incomingPaymentRefunded": "Pago entrante {{transaction}} reembolsado",
+    "incomingPaymentReturned": "Pago entrante {{transaction}} devuelto",
+    "incomingPaymentReturnedClosed": "Pago entrante {{transaction}} devuelto: la billetera estaba cerrada",
+    "chargesGivenBack": "Cargos devueltos con la devolución del pago entrante {{transaction}}",
+    "releaseScheduleHold": "Plazo de liberación del pago entrante {{transaction}}",
+    "refundHold": "Reembolso del pago entrante {{transaction}}",
+    "returnHold": "Devolución del pago entrante {{transaction}}",
+    "payout": "Dispersión a {{destination}}",
+    "payoutCancelled": "Dispersión a {{destination}} cancelada{{note}}",
+    "payoutPaid": "Dispersión pagada por el banco",
+    "payoutRejected": "Dispersión rechazada por el banco ({{reason}}){{note}}",
+    "payoutReturned": "Dispersión devuelta por el banco ({{reason}}){{note}}",
+    "accountAtBank": "una cuenta en {{bankName}}",
+    "accountAtBankCode": "una cuenta en el banco {{bankCode}}",
+    "walletClosed": ": la billetera estaba cerrada",
+    "adjustmentMissingInLedger": "Ajuste de conciliación de {{what}}: falta en el libro mayor",
+    "adjustmentMissingInLedgerInFile": "Ajuste de conciliación de {{what}}: falta en el libro mayor (archivo de liquidación {{sequence}})",
+    "adjustmentMissingInRail": "Ajuste de conciliación de {{what}}: falta en el riel",
+    "adjustmentMissingInRailInFile": "Ajuste de conciliación de {{what}}: falta en el riel (archivo de liquidación {{sequence}})",
+    "adjustmentAmountMismatch": "Ajuste de conciliación de {{what}}: monto distinto",
+    "adjustmentAmountMismatchInFile": "Ajuste de conciliación de {{what}}: monto distinto (archivo de liquidación {{sequence}})",
+    "adjustmentDuplicate": "Ajuste de conciliación de {{what}}: duplicada",
+    "adjustmentDuplicateInFile": "Ajuste de conciliación de {{what}}: duplicada (archivo de liquidación {{sequence}})",
+    "adjustmentLate": "Ajuste de conciliación de {{what}}: tardía",
+    "adjustmentLateInFile": "Ajuste de conciliación de {{what}}: tardía (archivo de liquidación {{sequence}})",
+    "lineWithoutReference": "una línea del libro mayor sin referencia del riel",
+    "railReference": "la referencia del riel {{reference}}",
+    "batchNotSent": "fallido: el worker no pudo enviar el archivo",
+    "bankNoAnswer": "sin respuesta: no hubo respuesta",
+    "bankAcknowledgementWithoutFile": "sin respuesta: un acuse de recibo sin archivo",
+    "bankAnswered": "sin respuesta: respondió {{status}}",
+    "bankRefused": "rechazado: rechazado con {{status}}",
+    "bankUnreadableFile": "rechazado: El cuerpo no es un pain.001.001.09 que lea el banco simulado: una o más transacciones en COP, cada una con el banco, la cuenta y el nombre del beneficiario y su propio identificador de extremo a extremo, y un conteo y una suma de control que coincidan con ellas.",
+    "bankOtherContent": "rechazado: El banco simulado recibió un archivo con ese identificador de mensaje y otro contenido; un archivo con el mismo mensaje y el mismo contenido recibe la misma respuesta.",
+    "destinationAnswered": "El destino respondió {{status}}",
+    "fileUnreadable": "El archivo no es un archivo de liquidación camt.053.001.08 que este libro mayor lea.",
+    "fileOtherParticipant": "El archivo dice la posición del participante {{participantId}}, no la de esta organización.",
+    "fileNotInPesos": "El archivo no está en COP.",
+    "fileNumber": "El número del archivo no es 1 o más.",
+    "filePeriod": "El periodo del archivo termina antes de empezar.",
+    "fileLines": "El archivo dice que tiene {{statedLines}} líneas ({{statedCredits}} créditos, {{statedDebits}} débitos) y tiene {{lines}} ({{credits}}, {{debits}}).",
+    "fileSums": "Las sumas del archivo ({{statedCreditSum}} acreditado, {{statedDebitSum}} debitado) no son las de sus líneas ({{creditSum}}, {{debitSum}}).",
+    "fileClosing": "El archivo cierra en {{closing}}, no en su saldo inicial más sus créditos menos sus débitos ({{expectedClosing}}).",
+    "fileFirstOpening": "El primer archivo abre en {{opening}}, no en cero.",
+    "fileOpening": "Abre en {{opening}}, pero el archivo {{previousSequence}} cerró en {{previousClosing}}.",
+    "syntheticPayer": "Pagador sintético",
+    "externalParticipant": "Participante externo simulado"
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "body": "La página que pediste no existe.",
+    "back": "Ir a la vista general"
+  },
+  "money": {
+    "amount": "{{currency}} {{amount}}"
+  },
+  "balances": {
+    "ledger": "Saldo contable",
+    "held": "Reservado",
+    "available": "Disponible"
+  },
+  "entryKinds": {
+    "manual": "Manual",
+    "reversal": "Reversión",
+    "hold_capture": "Captura de reserva",
+    "incoming_payment": "Pago entrante",
+    "payment_return": "Devolución de pago",
+    "payout_request": "Dispersión",
+    "payout_cancellation": "Dispersión cancelada",
+    "payout_settlement": "Dispersión pagada",
+    "payout_rejection": "Dispersión rechazada",
+    "payout_return": "Dispersión devuelta",
+    "reconciliation_adjustment": "Ajuste de conciliación"
+  },
+  "holdStatuses": {
+    "active": "Activa",
+    "captured": "Capturada",
+    "released": "Liberada",
+    "expired": "Vencida"
+  },
+  "sides": {
+    "debit": "Débito",
+    "credit": "Crédito"
+  },
+  "accountPicker": {
+    "placeholder": "Buscar por código, nombre o referencia del titular",
+    "noMatch": "Ninguna cuenta activa coincide.",
+    "clear": "Quitar {{label}}",
+    "chartOption": "Plan · {{currency}}",
+    "walletOption": "Billetera · {{currency}}",
+    "walletName": "{{name}} · {{reference}}"
+  },
+  "entries": {
+    "title": "Asientos",
+    "description": "Cada movimiento de dinero, en asientos contables que cuadran y nunca cambian. Un error se deshace con una reversión.",
+    "new": "Nuevo asiento",
+    "filters": {
+      "account": "Cuenta",
+      "clearAccount": "Ver los asientos de todas las cuentas",
+      "kind": "Tipo",
+      "from": "Desde",
+      "to": "Hasta",
+      "all": "Todos",
+      "recordedBy": "Registrado por",
+      "anyone": "Cualquiera",
+      "originType": "Operación",
+      "anyOrigin": "Cualquier operación",
+      "originId": "Identificador de la operación",
+      "originIdHint": "El identificador de un pago, una devolución, una reserva, una dispersión o un ajuste."
+    },
+    "columns": {
+      "recordedAt": "Registrado",
+      "description": "Descripción",
+      "kind": "Tipo",
+      "lines": "Líneas",
+      "recordedBy": "Registrado por",
+      "links": "Enlaces",
+      "amount": "Monto"
+    },
+    "links": {
+      "operation": "Su operación",
+      "reverses": "El asiento que reversa",
+      "reversedBy": "Su reversión",
+      "seal": "Sello {{number}}",
+      "notSealed": "Esperando un sello"
+    },
+    "empty": "Ningún asiento coincide con estos filtros. Cámbialos, o quítalos para ver todos los asientos.",
+    "emptyAll": "Esta organización aún no tiene asientos. Registra un asiento manual, o recibe un pago por el simulador.",
+    "clearFilters": "Quitar los filtros"
+  },
+  "entry": {
+    "back": "Todos los asientos",
+    "subtitle": "Registrado el {{date}}",
+    "reverse": "Reversar",
+    "reversing": "Reversando…",
+    "reverseTitle": "¿Reversar este asiento?",
+    "reverseConfirm": "¿Reversar «{{description}}»? Un asiento nuevo con las mismas líneas, cada una del lado contrario, lo deshará. Un asiento se reversa una sola vez.",
+    "reversesNote": "Este asiento reversa otro.",
+    "openOriginal": "Abrir el asiento original",
+    "reversedNote": "Este asiento se reversó.",
+    "openReversal": "Abrir su reversión",
+    "originNotes": {
+      "hold": "Este asiento captura una reserva.",
+      "incoming_payment": "Este asiento registra lo que el riel de pagos inmediatos liquidó por un pago entrante.",
+      "payment_return": "Este asiento devuelve, por el riel, lo que una devolución retiró de las cuentas de la organización: un pago que su billetera ya no podía recibir, o los cargos que se le cobraron a un pago.",
+      "payout": "Una dispersión registró este asiento, un paso en su camino al banco; solo la dispersión lo deshace.",
+      "reconciliation_resolution": "La conciliación registró este asiento cuando otro miembro aprobó el ajuste de una diferencia con el archivo de liquidación del riel; solo la conciliación lo deshace.",
+      "other": "Una operación registró este asiento."
+    },
+    "openOperation": "Abrir la operación",
+    "operationNote": "Una operación registró este asiento, y solo esa operación lo deshace: no se reversa a mano.",
+    "lines": "Líneas",
+    "linesHint": "Cada línea está en la moneda de su cuenta. En cada moneda, los débitos suman lo mismo que los créditos.",
+    "tHint": "Una cuenta T por cada cuenta que toca el asiento: los débitos a la izquierda, los créditos a la derecha, y lo que el asiento le hace al saldo de la cuenta, del lado de su naturaleza.",
+    "view": "Ver las líneas",
+    "views": {
+      "table": "Tabla",
+      "t": "Cuentas T"
+    },
+    "seal": "Sello",
+    "sealNumber": "Sello {{number}}",
+    "notSealed": "Esperando un sello",
+    "columns": {
+      "number": "#",
+      "account": "Cuenta",
+      "debit": "Débito",
+      "credit": "Crédito"
+    },
+    "totalIn": "Total en {{currency}}",
+    "details": "Detalles",
+    "kind": "Tipo",
+    "recordedAt": "Registrado",
+    "recordedBy": "Registrado por",
+    "identifier": "Identificador"
+  },
+  "newEntry": {
+    "title": "Nuevo asiento",
+    "subtitle": "Un asiento contable manual. Se registra una vez, tal como se escribe, y solo se deshace con una reversión.",
+    "description": "Descripción",
+    "descriptionHint": "Lo que registra el asiento, como lo leerán las personas después.",
+    "lines": "Líneas",
+    "linesHint": "Al menos dos líneas. Busca cuentas del plan y billeteras; cada línea toma la moneda de su cuenta.",
+    "account": "Cuenta de la línea {{number}}",
+    "side": "Lado",
+    "amount": "Monto {{currency}}",
+    "amountPlaceholder": "0,00",
+    "amountHint": "Escribe los montos en pesos o en dólares, con coma antes de los centavos y sin separador de miles, como 150000,50.",
+    "addLine": "Agregar una línea",
+    "removeLine": "Quitar la línea {{number}}",
+    "totals": "Totales",
+    "noTotals": "Los totales aparecen cuando una línea tiene una cuenta y un monto.",
+    "debits": "Débitos",
+    "credits": "Créditos",
+    "balanced": "Cuadra",
+    "unbalanced": "No cuadra por",
+    "submit": "Registrar asiento",
+    "submitting": "Registrando…"
+  },
+  "holds": {
+    "title": "Reservas",
+    "description": "Dinero apartado en una billetera, o en otra cuenta que no puede quedar en negativo, hasta que un asiento lo captura, se libera o vence. Una reserva reduce lo disponible, nunca el saldo.",
+    "new": "Nueva reserva",
+    "filters": {
+      "account": "Cuenta",
+      "clearAccount": "Ver las reservas de todas las cuentas",
+      "status": "Estado",
+      "all": "Todos"
+    },
+    "columns": {
+      "createdAt": "Creada",
+      "description": "Descripción",
+      "account": "Cuenta",
+      "status": "Estado",
+      "amount": "Monto",
+      "expiresAt": "Vence"
+    },
+    "empty": "Ninguna reserva coincide con estos filtros.",
+    "emptyAll": "Esta organización aún no tiene reservas.",
+    "form": {
+      "title": "Nueva reserva",
+      "hint": "El monto sigue en el saldo de la cuenta, pero deja de estar disponible hasta que la reserva se captura, se libera o vence.",
+      "account": "Cuenta",
+      "amount": "Monto {{currency}}",
+      "amountPlaceholder": "0,00",
+      "amountHint": "En pesos o en dólares, con coma antes de los centavos y sin separador de miles, como 150000,50.",
+      "expiresIn": "Vence en",
+      "expiresInHint": "Pasado su vencimiento, una reserva ya no se puede capturar, y su monto vuelve a estar disponible.",
+      "expiries": {
+        "oneMinute": "1 minuto",
+        "oneHour": "1 hora",
+        "oneDay": "1 día",
+        "sevenDays": "7 días",
+        "thirtyDays": "30 días"
+      },
+      "description": "Descripción",
+      "descriptionHint": "Para qué se aparta el dinero, como lo leerán las personas después.",
+      "submit": "Crear reserva",
+      "submitting": "Creando…"
+    }
+  },
+  "hold": {
+    "back": "Todas las reservas",
+    "subtitle": "Creada el {{date}}",
+    "capture": "Capturar",
+    "release": "Liberar",
+    "releasing": "Liberando…",
+    "releaseConfirm": "¿Liberar la reserva «{{description}}»? Todo su monto volverá a estar disponible, y ya no se podrá capturar.",
+    "dueNote": "Llegó su vencimiento: ya no se puede capturar, y su monto volverá a estar disponible en segundos.",
+    "capturedNote": "Un asiento sacó de la cuenta el monto capturado.",
+    "openEntry": "Abrir el asiento de la captura",
+    "originNotes": {
+      "incoming_payment": "Esta reserva es el plazo de liberación de un pago entrante: aparta el neto del pago hasta que queda disponible. Su operación la resuelve, y el worker la libera a su vencimiento; no se captura ni se libera a mano.",
+      "payment_return": "Esta reserva aparta el dinero de la devolución de un pago. Su operación la resuelve, y el worker la libera a su vencimiento; no se captura ni se libera a mano.",
+      "payment_refund": "Esta reserva aparta el dinero del reembolso de un pago hasta que el riel responde. Su operación la resuelve, y el worker la libera a su vencimiento; no se captura ni se libera a mano.",
+      "other": "Esta reserva viene de una operación, que la resuelve, y el worker la libera a su vencimiento; no se captura ni se libera a mano."
+    },
+    "openPayment": "Abrir el pago",
+    "amounts": "Montos",
+    "amountsHint": "Lo que apartó la reserva, lo que su captura sacó de la cuenta y lo que volvió a estar disponible.",
+    "held": "Reservado",
+    "captured": "Capturado",
+    "released": "Liberado",
+    "details": "Detalles",
+    "account": "Cuenta",
+    "currency": "Moneda",
+    "expiresAt": "Vence",
+    "createdAt": "Creada",
+    "createdBy": "Creada por",
+    "resolvedAt": "Resuelta",
+    "resolvedBy": "Resuelta por",
+    "byWorker": "El libro mayor, a su vencimiento",
+    "identifier": "Identificador",
+    "captureForm": {
+      "title": "Captura",
+      "hint": "Toma toda la reserva o una parte, una sola vez. Un asiento lleva el monto capturado a los destinos, y lo que no se captura vuelve a estar disponible de inmediato.",
+      "amount": "Monto a capturar {{currency}}",
+      "amountHint": "Déjalo vacío para capturar toda la reserva.",
+      "destinations": "Destinos",
+      "destination": "Destino {{number}}",
+      "destinationAmount": "Monto {{currency}}",
+      "destinationHint": "Cuentas del plan y billeteras en la moneda de la reserva. Si hay un solo destino, su monto puede quedar vacío: recibe todo lo capturado.",
+      "addDestination": "Agregar un destino",
+      "removeDestination": "Quitar el destino {{number}}",
+      "capturing": "A capturar",
+      "destinationsTotal": "Destinos",
+      "matches": "Coinciden",
+      "differs": "No coinciden",
+      "exceeds": "Más de lo que aparta la reserva",
+      "submit": "Capturar",
+      "submitting": "Capturando…"
+    }
+  },
+  "documentTypes": {
+    "cc": "CC · Cédula de ciudadanía",
+    "ce": "CE · Cédula de extranjería",
+    "nit": "NIT · Número de identificación tributaria",
+    "pp": "PP · Pasaporte"
+  },
+  "keyTypes": {
+    "document": "Documento",
+    "mobile": "Número de celular",
+    "email": "Correo electrónico",
+    "alphanumeric": "Alfanumérica",
+    "merchant_code": "Código de comercio"
+  },
+  "keyStatuses": {
+    "pending": "En registro",
+    "active": "Activa",
+    "cancelling": "En cancelación",
+    "cancelled": "Cancelada",
+    "refused": "Rechazada"
+  },
+  "paymentStatuses": {
+    "received": "Recibido",
+    "accepted": "Aceptado",
+    "rejected": "Rechazado",
+    "completed": "Completado",
+    "unapplied": "Sin aplicar",
+    "failed": "Fallido",
+    "returned": "Devuelto"
+  },
+  "paymentStatusNotes": {
+    "accepted": "El libro mayor aceptó el pago y espera a que el riel confirme que se liquidó; solo entonces se acredita la billetera.",
+    "rejected": "El libro mayor rechazó el pago: {{reason}}. No se movió dinero.",
+    "failed": "El riel no liquidó el pago: {{reason}}. No se movió dinero.",
+    "unapplied": "El riel liquidó el pago, pero su billetera ya no lo recibió: el dinero espera en la cuenta 2600 hasta que se le devuelve al pagador."
+  },
+  "paymentReasons": {
+    "AC03": "AC03 · la llave no es de una billetera de esta organización",
+    "AC04": "AC04 · la billetera está cerrada",
+    "AM02": "AM02 · el monto no está permitido",
+    "AM03": "AM03 · la moneda no es COP",
+    "AM05": "AM05 · un identificador usado otra vez con otro contenido",
+    "AB05": "AB05 · el participante receptor no respondió a tiempo",
+    "AB06": "AB06 · el riel no terminó a tiempo",
+    "MS03": "MS03 · otro motivo"
+  },
+  "returnStatuses": {
+    "pending": "Pendiente",
+    "completed": "Realizada",
+    "rejected": "Rechazada"
+  },
+  "returnStatusNotes": {
+    "pending": "Esperando la respuesta del riel. Mientras tanto, el dinero sigue apartado, y si no llega respuesta, el libro mayor le pregunta al riel por sí solo.",
+    "completed": "El riel liquidó la devolución: el dinero volvió al pagador.",
+    "rejected": "El riel rechazó la devolución; el dinero que estaba apartado vuelve a estar disponible. El pago se puede devolver otra vez."
+  },
+  "returnReasons": {
+    "requested_by_holder": "El titular lo pidió",
+    "not_recognized": "El titular no lo reconoce",
+    "duplicate_payment": "Pagado dos veces",
+    "suspected_fraud": "Sospecha de fraude",
+    "wallet_closed": "La billetera se cerró",
+    "other": "Otro motivo"
+  },
+  "payments": {
+    "title": "Pagos",
+    "description": "Los pagos entrantes que llegaron por el riel simulado de pagos inmediatos, los más recientes primero, y cómo terminó cada uno.",
+    "filters": {
+      "status": "Estado",
+      "all": "Todos",
+      "wallet": "Billetera",
+      "clearWallet": "Ver todas las billeteras",
+      "from": "Desde",
+      "to": "Hasta"
+    },
+    "columns": {
+      "receivedAt": "Recibido",
+      "payer": "Pagador",
+      "wallet": "Billetera",
+      "status": "Estado",
+      "amount": "Monto"
+    },
+    "byKey": "{{type}} · {{value}}",
+    "unnamedPayer": "Un pagador sin nombre",
+    "noWallet": "Ninguna billetera de esta organización",
+    "unreadableAmount": "Monto ilegible",
+    "empty": "Ningún pago coincide con estos filtros.",
+    "emptyAll": "Aún no ha llegado ningún pago. Envía uno desde la sección Simulador."
+  },
+  "payment": {
+    "back": "Todos los pagos",
+    "refund": "Reembolsar",
+    "title": "Pago de {{payer}}",
+    "subtitle": "Recibido el {{date}}",
+    "return": "Devolver",
+    "details": "Detalles",
+    "amount": "Monto",
+    "status": "Estado",
+    "key": "Pagado a",
+    "reference": "Referencia",
+    "noReference": "Ninguna",
+    "wallet": "Billetera",
+    "entry": "Asiento",
+    "noEntry": "Ninguno: no se movió dinero",
+    "openEntry": "Abrir el asiento",
+    "openHold": "Abrir la reserva",
+    "railTransactionId": "Transacción del riel",
+    "endToEndId": "Referencia del pagador",
+    "payer": "Pagador",
+    "payerHint": "Tal como lo entregó el riel.",
+    "payerName": "Nombre",
+    "payerAccount": "Cuenta",
+    "payerParticipant": "Participante",
+    "timeline": "Cronología",
+    "orderedAt": "Ordenado en el riel",
+    "receivedAt": "Recibido",
+    "decidedAt": "Decidido",
+    "settledAt": "Acreditado",
+    "failedAt": "Fallido",
+    "returnedAt": "Devuelto",
+    "returnTitle": "Devolución",
+    "returnStatus": "Estado",
+    "returnReason": "Motivo",
+    "returnRequested": "Solicitada",
+    "returnRequestedBy": "{{date}} por {{name}}",
+    "returnResolvedAt": "Resuelta",
+    "returnRejection": "Por qué la rechazó el riel",
+    "returnHold": "Dinero apartado",
+    "returnEntry": "Asiento",
+    "returnCharges": "Cargos devueltos",
+    "returnChargesEntry": "Asiento de los cargos",
+    "returnFormTitle": "Devolver el pago",
+    "returnFormHint_completed": "El monto completo vuelve al pagador por el riel, una sola vez. La billetera devuelve el neto que recibió, que primero se aparta: si ya no está disponible, no se envía nada. La organización devuelve lo que cobró.",
+    "returnFormHint_unapplied": "El monto completo, que espera en la cuenta 2600, vuelve al pagador por el riel, una sola vez.",
+    "returnConfirm": "¿Devolver el pago completo a su pagador por el riel? Un pago se devuelve una sola vez.",
+    "returnSubmit": "Devolver el pago",
+    "returning": "Devolviendo…"
+  },
+  "walletDocument": {
+    "title": "Documento del titular",
+    "hint": "El documento de identidad del titular. Se ingresa una vez y no cambia; una llave de documento toma su número.",
+    "type": "Tipo",
+    "number": "Número",
+    "numberHint_cc": "Solo dígitos.",
+    "numberHint_ce": "Solo dígitos.",
+    "numberHint_nit": "El número y su dígito de verificación, como en 999000222-3.",
+    "numberHint_pp": "Letras y dígitos.",
+    "none": "Aún no hay documento.",
+    "save": "Guardar documento"
+  },
+  "walletKeys": {
+    "title": "Llaves de pago",
+    "hint": "Cómo identifican los pagadores esta billetera en el riel de pagos inmediatos. Una llave está en el libro mayor y en el directorio del riel, o en ninguno de los dos.",
+    "none": "Aún no hay llaves.",
+    "since": "Desde el {{date}}",
+    "refusals": {
+      "taken": "pertenece a otra cuenta del directorio",
+      "no_answer": "el riel no respondió"
+    },
+    "cancel": "Cancelar",
+    "cancelConfirm": "¿Cancelar la llave {{value}}? Desde ahora se rechazarán los pagos a esa llave.",
+    "type": "Tipo de llave",
+    "value": "Valor",
+    "valueHint_mobile": "Un número de celular colombiano: 10 dígitos que empiezan por 3.",
+    "valueHint_email": "Un correo electrónico, de 64 caracteres como máximo.",
+    "assigned_document": "El libro mayor toma el número de documento del titular.",
+    "assigned_alphanumeric": "El libro mayor la genera: @ seguida de letras o dígitos.",
+    "assigned_merchant_code": "El libro mayor la asigna. Solo los comercios tienen una.",
+    "register": "Registrar llave",
+    "registering": "Registrando…",
+    "notEligible": "Solo las billeteras activas en COP admiten llaves de pago."
+  },
+  "walletQr": {
+    "title": "Códigos QR",
+    "hint": "Un código estático lleva solo la llave, y el pagador escribe el monto; un código dinámico también lleva un monto y una referencia.",
+    "simulatedOnly": "Estos códigos son solo para el riel simulado: las aplicaciones de pago reales no pueden pagarlos.",
+    "noKey": "La billetera necesita una llave activa para un código QR.",
+    "key": "Llave",
+    "keyOption": "{{type}} · {{value}}",
+    "amount": "Monto COP",
+    "amountHint": "Vacío para un código estático.",
+    "amountInvalid": "Escribe un monto mayor que cero, con coma antes de los centavos.",
+    "reference": "Referencia",
+    "referenceHint": "Para un código dinámico; si se deja vacía, se genera una.",
+    "generateStatic": "Mostrar código estático",
+    "generateDynamic": "Mostrar código dinámico",
+    "imageLabel": "Código QR para el riel simulado",
+    "kind": "Tipo",
+    "kinds": {
+      "static": "Estático",
+      "dynamic": "Dinámico"
+    },
+    "merchant": "Se muestra como",
+    "merchantValue": "{{name}}, {{city}}",
+    "content": "Contenido"
+  },
+  "faults": {
+    "reject": {
+      "name": "Rechazo",
+      "description": "El riel rechaza la operación aunque el participante la acepte, y no la liquida."
+    },
+    "slow_delivery": {
+      "name": "Orden lenta",
+      "description": "La orden llega al participante con ese número de segundos de retraso."
+    },
+    "slow_confirmation": {
+      "name": "Confirmación lenta",
+      "description": "La confirmación de la liquidación, o la respuesta a una devolución, llega al participante con ese número de segundos de retraso."
+    },
+    "duplicate": {
+      "name": "Duplicado",
+      "description": "La orden y la confirmación se entregan ese número de veces, al mismo tiempo."
+    },
+    "drop_response": {
+      "name": "Respuesta perdida",
+      "description": "El riel descarta la respuesta del participante: pasa el plazo y no se liquida nada."
+    },
+    "drop_confirmation": {
+      "name": "Confirmación perdida",
+      "description": "El riel liquida, pero la confirmación, o la respuesta a una devolución, nunca le llega al participante."
+    }
+  },
+  "simulator": {
+    "title": "Simulador",
+    "description": "El riel de pagos inmediatos y el banco simulados de esta pila: del riel, el directorio de llaves, las transferencias, las fallas simuladas y la posición de cada participante; del banco, el día hábil, las cuentas, los archivos bancarios y las fallas simuladas; y receptores de prueba de los webhooks del libro mayor.",
+    "badge": "Riel y banco simulados",
+    "notice": "Riel y banco simulados, solo locales. No se conectan con rieles, bancos, cámaras de compensación ni instituciones reales, y todos los nombres, llaves, cuentas y cifras que ves aquí son sintéticos; los bancos de destino son ficticios, como lo dicen sus nombres.",
+    "settlement": {
+      "title": "Día de liquidación del riel",
+      "description": "El riel simulado liquida cada transferencia y cada devolución una por una y de inmediato. Su fecha de liquidación avanza solo cuando aquí se cierra el día, un día calendario por cierre, sin horas ni festivos; cada cierre le deja a cada participante en su buzón el archivo de esa fecha (un camt.053 con su posición, escrito por este simulador a partir de las definiciones públicas). Todas las cifras del archivo son sintéticas.",
+      "notParticipant": "Esta organización todavía no es participante del riel simulado: pasa a serlo con su primera llave.",
+      "day": {
+        "title": "Fecha de liquidación",
+        "hint": "Cerrar el día escribe, para cada participante, el archivo de la fecha, lo publica en su buzón y avanza la fecha. Lo que se liquida durante el cierre cae en un día o en el siguiente, nunca en los dos.",
+        "date": "Fecha de liquidación",
+        "lastClose": "Último cierre, {{date}}: {{files}} archivos, {{lines}} líneas, {{differences}} diferencias puestas a propósito.",
+        "confirm": "¿Cerrar el día de liquidación? Cada participante recibe el archivo de esta fecha y la fecha pasa al día siguiente.",
+        "close": "Cerrar el día",
+        "closing": "Cerrando…"
+      },
+      "fault": {
+        "title": "Falla simulada del buzón",
+        "hint": "Apagada, solo para el próximo cierre, o encendida hasta que se apague.",
+        "repeated_file": {
+          "name": "Archivo repetido",
+          "description": "Cada archivo se publica dos veces, como dos entradas del buzón con el mismo mensaje y el mismo contenido."
+        },
+        "modes": {
+          "off": "Apagada",
+          "next": "Próximo cierre",
+          "on": "Encendida"
+        }
+      },
+      "position": {
+        "title": "Posición",
+        "hint": "Lo que lleva el riel (lo recibido menos lo enviado) y el saldo con el que cerró el último archivo de la organización; las diferencias puestas a propósito hacen que no coincidan.",
+        "participant": "Participante",
+        "rail": "En el riel",
+        "lastFile": "En su último archivo",
+        "noFile": "Todavía no hay archivo",
+        "lastFileValue": "{{amount}} (archivo {{number}}, {{date}})"
+      },
+      "request": {
+        "title": "Diferencias en el próximo archivo",
+        "hint": "Pide un número de líneas de cada tipo en el próximo archivo de la organización; el cierre que lo arme toma la solicitud.",
+        "none": "No hay nada pedido para el próximo archivo.",
+        "current": "Pedido para el próximo archivo: {{list}}.",
+        "save": "Pedirlas",
+        "clear": "Retirar la solicitud",
+        "rule": "Las líneas se toman en el orden de su referencia del riel, y los tipos en este orden: omitida, tardía (solo transferencias), alterada, duplicada (cualquier línea); ninguna línea toma dos, y lo que se queda sin línea no se aplica y así lo indica. Una línea alterada lleva una décima parte más, luego una décima parte menos, de forma alterna; una línea fantasma es una transferencia de COP 10.000 más COP 1.000 por cada línea fantasma anterior.",
+        "saved": "Pedidas. El próximo cierre las pone en el archivo."
+      },
+      "kinds": {
+        "omitted": {
+          "name": "Omitida"
+        },
+        "phantom": {
+          "name": "Fantasma"
+        },
+        "altered": {
+          "name": "Monto alterado"
+        },
+        "duplicate": {
+          "name": "Duplicada"
+        },
+        "late": {
+          "name": "Tardía"
+        }
+      },
+      "files": {
+        "title": "Los archivos de la organización",
+        "hint": "Cada uno se escribe una sola vez en un cierre, con su SHA-256: descargarlo da siempre los mismos bytes.",
+        "none": "Todavía no hay archivos: cierra el día de liquidación.",
+        "number": "Archivo",
+        "date": "Fecha",
+        "lines": "Líneas",
+        "closing": "Saldo final",
+        "sha256": "SHA-256",
+        "file": "Contenido",
+        "download": "Descargar"
+      },
+      "put": {
+        "title": "Diferencias puestas en sus archivos",
+        "hint": "Cada diferencia que el simulador puso a propósito, con la línea que tomó: lo que liquidó el riel y lo que dice el archivo. La conciliación debe encontrar cada una.",
+        "none": "Todavía no se ha puesto ninguna diferencia.",
+        "file": "Archivo",
+        "kind": "Tipo",
+        "reference": "Referencia del riel",
+        "settled": "Liquidado",
+        "inFile": "En el archivo",
+        "notApplied": "no aplicada: no quedaba ninguna línea",
+        "absent": "Ausente"
+      }
+    },
+    "bank": {
+      "title": "Banco simulado",
+      "description": "El banco que paga las dispersiones, simulado en esta pila: responde a cada lote cuando se cierra su día hábil, de lunes a viernes, con reglas que dan el mismo resultado con los mismos datos. No modela festivos.",
+      "noOrganization": "Elige una organización para ver su cuenta en el banco simulado.",
+      "notParticipant": "Esta organización todavía no es participante del simulador: pasa a serlo con su primera llave o la primera vez que usa las dispersiones.",
+      "day": {
+        "title": "Día hábil",
+        "hint": "La fecha del banco avanza solo cuando se cierra su día. Al cerrarlo, el banco devuelve lo que está por devolver, decide los lotes recibidos ese día en orden de llegada y publica sus reportes; un lote enviado después del cierre espera al siguiente.",
+        "businessDate": "Fecha del día hábil",
+        "lastClose": "Último cierre, {{date}}: {{batches}} lotes, {{paid}} dispersiones pagadas, {{rejected}} rechazadas, {{returned}} devueltas, {{published}} archivos publicados.",
+        "confirm": "¿Cerrar el día hábil del banco? Cada lote recibido hoy se decide ahora.",
+        "closing": "Cerrando…",
+        "close": "Cerrar el día del banco"
+      },
+      "account": {
+        "title": "La cuenta bancaria de la organización",
+        "hint": "Su saldo sube con las consignaciones y con las devoluciones, y baja con cada dispersión pagada; nunca queda por debajo de cero. Una dispersión que la cuenta no alcanza a cubrir se rechaza con AM04.",
+        "none": "{{name}} todavía no tiene cuenta en el banco simulado: se abre con su primera consignación o su primer lote.",
+        "client": "Cliente del banco",
+        "number": "Número de cuenta",
+        "balance": "Saldo",
+        "amount": "Monto a consignar",
+        "reference": "Referencia",
+        "referenceHint": "Se usa una vez por cuenta: la misma referencia nunca consigna dos veces.",
+        "depositing": "Consignando…",
+        "deposit": "Consignar",
+        "deposited": "Se consignaron {{amount}} con la referencia {{reference}}."
+      },
+      "faults": {
+        "title": "Fallas simuladas del banco",
+        "hint": "Cada falla simulada actúa sobre los reportes de los lotes que se deciden mientras está encendida: solo para el próximo lote, o hasta que se apague.",
+        "modes": {
+          "off": "Apagada",
+          "next": "Próximo lote",
+          "on": "Encendida"
+        }
+      },
+      "files": {
+        "title": "Archivos de la cuenta bancaria",
+        "hint": "Los lotes que envió la organización y los reportes y avisos que el banco publicó para ella, cada uno con su mensaje y su SHA-256.",
+        "none": "Todavía no hay archivos.",
+        "createdAt": "Fecha",
+        "type": "Tipo",
+        "message": "Mensaje",
+        "state": "Estado",
+        "file": "Archivo",
+        "sha256": "SHA-256 {{value}}…",
+        "states": {
+          "received": "Recibido",
+          "published": "Publicado",
+          "late": "En espera del próximo cierre",
+          "withheld": "En espera hasta que se pida"
+        },
+        "download": "Descargar",
+        "inTheLedger": "Completo en el lote, con el permiso de cerrar lotes"
+      }
+    },
+    "send": {
+      "title": "Enviar un pago",
+      "hint": "Desde el participante externo simulado del riel, a una llave o al contenido de un código QR. El nombre del beneficiario aparece enmascarado antes de que confirmes.",
+      "mode": "Pagar a",
+      "modes": {
+        "key": "Una llave",
+        "qr": "Un código QR"
+      },
+      "keyType": "Tipo de llave",
+      "keyValue": "Llave",
+      "qr": "Contenido del código QR",
+      "qrHint": "Pega el contenido que muestra el recuadro «Códigos QR» de una billetera.",
+      "check": "Consultar el beneficiario",
+      "notResolved": "El directorio del riel no resuelve esa llave.",
+      "payee": "Beneficiario",
+      "participant": "Participante",
+      "participantValue": "{{name}} ({{id}})",
+      "key": "Llave",
+      "qrKind": "Código",
+      "reference": "Referencia",
+      "amount": "Monto COP",
+      "amountHint": "Con coma antes de los centavos.",
+      "amountFixed": "Lo fija el código dinámico.",
+      "payerName": "Nombre del pagador",
+      "payerHint": "Sintético; si está vacío, se usa un nombre predeterminado.",
+      "confirm": "¿Enviar {{amount}} a {{name}}?",
+      "submit": "Enviar el pago",
+      "sending": "Enviando…"
+    },
+    "qrKinds": {
+      "static": "Estático",
+      "dynamic": "Dinámico"
+    },
+    "qrProblems": {
+      "format": "Ese contenido no es un código QR que se pueda leer.",
+      "crc": "La suma de verificación (CRC) del código no coincide con su contenido.",
+      "not_simulated_rail": "Ese código no es del riel simulado.",
+      "amount": "El código dinámico no trae un monto válido.",
+      "amount_mismatch": "El monto no coincide con el del código dinámico."
+    },
+    "outcome": {
+      "pending": "Enviando {{amount}}: esperando al participante receptor y al riel…",
+      "settled": "Pago de {{amount}} liquidado.",
+      "rejected": "Pago de {{amount}} rechazado: {{reason}}.",
+      "faults": "Fallas simuladas: {{faults}}."
+    },
+    "faults": {
+      "title": "Fallas simuladas",
+      "hint": "Cada falla simulada actúa solo sobre la próxima operación, o sobre todas las operaciones hasta que se apague.",
+      "mode": "Modo",
+      "modes": {
+        "off": "Apagada",
+        "next": "Próxima operación",
+        "on": "Hasta que se apague"
+      },
+      "seconds": "Segundos",
+      "copies": "Copias",
+      "save": "Aplicar"
+    },
+    "transfers": {
+      "title": "Transferencias",
+      "hint": "Las últimas transferencias del riel, actualizadas cada pocos segundos.",
+      "none": "Todavía no hay transferencias.",
+      "acceptedAt": "Aceptada",
+      "payee": "Beneficiario",
+      "channel": "Canal",
+      "status": "Estado",
+      "amount": "Monto",
+      "unresolved": "Llave sin resolver"
+    },
+    "channels": {
+      "key": "Llave",
+      "static_qr": "QR estático",
+      "dynamic_qr": "QR dinámico"
+    },
+    "transferStatuses": {
+      "pending": "Pendiente",
+      "settled": "Liquidada",
+      "rejected": "Rechazada"
+    },
+    "returnStatuses": {
+      "settled": "Liquidada",
+      "rejected": "Rechazada"
+    },
+    "positions": {
+      "title": "Posiciones",
+      "hint": "Lo que cada participante recibió menos lo que envió, liquidado en bruto y de inmediato.",
+      "none": "Todavía no se ha liquidado nada.",
+      "totals": "Recibido {{received}} · enviado {{sent}}"
+    },
+    "returns": {
+      "title": "Devoluciones",
+      "hint": "Las devoluciones que enviaron los participantes, tal como las decidió el riel.",
+      "none": "Todavía no hay devoluciones."
+    },
+    "directory": {
+      "title": "Directorio de llaves",
+      "hint": "Las llaves activas y el participante al que corresponde cada una, con el nombre del titular enmascarado.",
+      "none": "Todavía no hay llaves registradas.",
+      "participant": "{{name}} · {{id}}"
+    },
+    "webhookReceiver": {
+      "title": "Receptor de prueba de webhooks",
+      "description": "Receptores del simulador que reciben las entregas de webhooks del libro mayor, verifican su firma y responden como se les indica, para que se puedan ver las entregas, los reintentos y las fallas sin ningún servicio externo.",
+      "receivers": {
+        "title": "Receptores",
+        "hint": "Dale al libro mayor la dirección de un receptor como dirección de un webhook, y dale al receptor el secreto que muestra el libro mayor. Un receptor nunca vuelve a mostrar su secreto.",
+        "none": "Todavía no hay receptores.",
+        "copyUrl": "Copiar la dirección",
+        "received_one": "{{count}} entrega recibida",
+        "received_many": "{{count}} de entregas recibidas",
+        "received_other": "{{count}} entregas recibidas",
+        "noSecret": "Sin secreto: no se verifican las firmas",
+        "secretSet": "Secreto definido el {{date}}",
+        "secretSetUndated": "Secreto definido",
+        "secret": "Secreto",
+        "newSecret": "Nuevo secreto",
+        "secretHint": "El que mostró el libro mayor cuando se creó el webhook o se rotó su secreto.",
+        "setSecret": "Definir el secreto",
+        "replaceSecret": "Reemplazar el secreto",
+        "saving": "Guardando…",
+        "secretSaved": "Secreto guardado.",
+        "switchOff": "Apagar",
+        "fail": {
+          "title": "Responder 500",
+          "hint": "El receptor responde 500 a las próximas entregas, y el libro mayor las vuelve a intentar más tarde.",
+          "count": "Entregas",
+          "apply_one": "Responder 500 a la próxima entrega",
+          "apply_many": "Responder 500 a las próximas {{count}} de entregas",
+          "apply_other": "Responder 500 a las próximas {{count}} entregas",
+          "on_one": "Encendida: responde 500 a la próxima entrega.",
+          "on_many": "Encendida: responde 500 a las próximas {{count}} de entregas.",
+          "on_other": "Encendida: responde 500 a las próximas {{count}} entregas.",
+          "off": "Apagada."
+        },
+        "slow": {
+          "title": "Responder después del tiempo límite",
+          "hint": "El receptor espera esa cantidad de segundos antes de responder. El libro mayor espera la respuesta 5 segundos, así que una espera más larga cuenta como una respuesta que no llegó a tiempo.",
+          "count": "Entregas",
+          "seconds": "Segundos",
+          "apply_one": "Responder a la próxima entrega después de {{seconds}} s",
+          "apply_many": "Responder a las próximas {{count}} de entregas después de {{seconds}} s",
+          "apply_other": "Responder a las próximas {{count}} entregas después de {{seconds}} s",
+          "on_one": "Encendida: responde a la próxima entrega después de {{seconds}} s.",
+          "on_many": "Encendida: responde a las próximas {{count}} de entregas después de {{seconds}} s.",
+          "on_other": "Encendida: responde a las próximas {{count}} entregas después de {{seconds}} s.",
+          "off": "Apagada."
+        }
+      },
+      "add": {
+        "title": "Agregar un receptor",
+        "hint": "Su dirección aparece en la lista cuando se agrega. Un nombre que ya está en uso reemplaza el secreto de ese receptor.",
+        "name": "Nombre",
+        "nameHint": "De 3 a 40 letras minúsculas, dígitos o guiones.",
+        "secret": "Secreto",
+        "secretHint": "De 16 a 200 caracteres: el secreto que mostró el libro mayor para el webhook (o uno provisional hasta que exista).",
+        "submit": "Agregar el receptor",
+        "submitting": "Agregando…",
+        "added": "Receptor {{name}} agregado: su dirección está en la lista de arriba."
+      },
+      "received": {
+        "title": "Lo recibido",
+        "hint": "Lo que recibieron los receptores, lo más reciente primero, con la verificación de la firma y la respuesta que dieron. Se actualiza cada pocos segundos.",
+        "receiver": "Receptor",
+        "all": "Todos los receptores",
+        "empty": "Todavía no se ha recibido nada.",
+        "columns": {
+          "body": "Encabezados y cuerpo",
+          "receivedAt": "Recibido",
+          "receiver": "Receptor",
+          "event": "Evento",
+          "eventId": "Identificador del evento",
+          "signature": "Firma",
+          "answered": "Respuesta",
+          "delay": "Demora"
+        },
+        "show": "Mostrar lo que llegó el {{date}}",
+        "hide": "Ocultar lo que llegó el {{date}}",
+        "notStated": "Sin indicar",
+        "delay": "{{value}} ms",
+        "noDelay": "Ninguna",
+        "timestamp": "Marca de tiempo",
+        "signatureHeader": "Firma",
+        "identifier": "Identificador",
+        "body": "Cuerpo"
+      },
+      "signatures": {
+        "valid": "Válida",
+        "invalid": "No válida",
+        "noSecret": "Sin secreto"
+      }
+    }
+  },
+  "rates": {
+    "percent": "{{rate}} %"
+  },
+  "delays": {
+    "atOnce": "Disponible de inmediato",
+    "minutes_one": "{{value}} minuto",
+    "minutes_many": "{{value}} de minutos",
+    "minutes_other": "{{value}} minutos",
+    "hours_one": "{{value}} hora",
+    "hours_many": "{{value}} de horas",
+    "hours_other": "{{value}} horas",
+    "days_one": "{{value}} día",
+    "days_many": "{{value}} de días",
+    "days_other": "{{value}} días",
+    "seconds_one": "{{value}} segundo",
+    "seconds_many": "{{value}} de segundos",
+    "seconds_other": "{{value}} segundos"
+  },
+  "delayForm": {
+    "length": "Plazo",
+    "unit": "Unidad",
+    "units": {
+      "minutes": "Minutos",
+      "hours": "Horas",
+      "days": "Días"
+    },
+    "atOnce": "Disponible de inmediato",
+    "hint": "Un número entero de minutos, horas o días, de 1 minuto a 30 días en total; o disponible de inmediato."
+  },
+  "tariffs": {
+    "rateAndFixed": "{{rate}} + {{fixed}} por pago",
+    "rateOnly": "{{rate}} por pago",
+    "fixedOnly": "{{fixed}} por pago",
+    "minimumAndMaximum": "Mínimo {{minimum}} · máximo {{maximum}}",
+    "minimum": "Mínimo {{minimum}}",
+    "maximum": "Máximo {{maximum}}",
+    "none": "Sin comisión"
+  },
+  "tariffForm": {
+    "rate": "Porcentaje (%)",
+    "rateHint": "Del monto del pago, con coma antes de hasta tres decimales, como 1,2. Puede ser cero.",
+    "ratePlaceholder": "0,0",
+    "fixedAmount": "Monto fijo {{currency}}",
+    "fixedAmountHint": "Por pago, con coma antes de los centavos, como 300,00. Vacío si no hay.",
+    "minimumAmount": "Mínimo {{currency}}",
+    "maximumAmount": "Máximo {{currency}}",
+    "limitHint": "Opcional. La comisión se mantiene entre el mínimo y el máximo.",
+    "amountPlaceholder": "0,00",
+    "limitsCrossed": "El mínimo no puede ser mayor que el máximo.",
+    "submit": "Guardar la tarifa"
+  },
+  "pricing": {
+    "title": "Tarifas",
+    "description": "Lo que se les cobra y se les retiene a los pagos entrantes por el riel de pagos inmediatos, y cuándo su dinero queda disponible para los comercios. Cada parámetro guarda su historial de versiones.",
+    "taxNote": "Todos los porcentajes de esta página son configurables, incluido el del IVA, y pueden ser cero. Si una comisión está gravada, excluida o exenta, y qué retenciones se aplican, son decisiones tributarias propias de cada organización.",
+    "inForce": "Vigente",
+    "since": "Desde el {{date}}",
+    "versionHint": "Se aplica a los pagos que se acrediten desde el momento en que se guarda; los pagos acreditados antes conservan lo que se les aplicó.",
+    "history": {
+      "title": "Historial",
+      "effectiveFrom": "Vigente desde",
+      "value": "Valor",
+      "by": "Por",
+      "showAll": "Mostrar las {{count}}",
+      "showFewer": "Mostrar menos"
+    },
+    "fee": {
+      "title": "Comisión sobre los pagos entrantes",
+      "hint": "Lo que se le cobra a cada pago entrante por el riel de pagos inmediatos cuando se acredita, salvo que su comercio tenga una excepción: un porcentaje de su monto, redondeado con la mitad hacia arriba, más un monto fijo. La comisión se mantiene entre el mínimo y el máximo, cuando están definidos.",
+      "removed": "Sin comisión desde esta fecha",
+      "change": "Nueva tarifa",
+      "formTitle": "Nueva tarifa",
+      "remove": "Quitar la comisión",
+      "removing": "Quitando…",
+      "removeConfirm": "¿Quitar la comisión? Los pagos entrantes que se acrediten de ahora en adelante no pagarán ninguna, salvo los de comercios con una excepción propia."
+    },
+    "vat": {
+      "title": "IVA sobre la comisión",
+      "hint": "El porcentaje de IVA que se cobra sobre cada comisión. Puede ser cero; mientras no haya un porcentaje definido, no se cobra IVA.",
+      "none": "Sin porcentaje definido",
+      "change": "Nuevo porcentaje",
+      "formTitle": "Nuevo porcentaje de IVA",
+      "rate": "Porcentaje (%)",
+      "rateHint": "De la comisión, con coma antes de hasta tres decimales, como 19. Puede ser cero.",
+      "submit": "Guardar el porcentaje"
+    },
+    "withholdings": {
+      "title": "Retenciones en la fuente",
+      "hint": "Cada regla activa retiene su porcentaje del monto del pago. Cuando los cargos no caben en un pago, las retenciones van primero, desde la regla más antigua, y la comisión se reduce, con su IVA, hasta caber en lo que queda.",
+      "limits": "Reglas activas: {{on}} de un máximo de {{max}}. Sus porcentajes suman {{rate}}, de un máximo de {{maxRate}}.",
+      "agentRequired": "Las reglas se pueden activar solo cuando estén guardados los datos del agente de retención, más abajo en esta página.",
+      "none": "Todavía no hay reglas de retención.",
+      "columns": {
+        "tax": "Impuesto",
+        "name": "Nombre",
+        "rate": "Porcentaje",
+        "status": "Estado",
+        "since": "Desde",
+        "details": "Detalles"
+      },
+      "on": "Activa",
+      "off": "Inactiva",
+      "details": "Detalles",
+      "detailsOf": "Detalles de {{name}}",
+      "versionValue": "{{name}} · {{rate}} · {{status}}",
+      "new": "Nueva regla",
+      "form": {
+        "tax": "Impuesto",
+        "taxHint": "La etiqueta que lleva la regla en los resúmenes de retenciones. No cambia.",
+        "name": "Nombre",
+        "nameHint": "Como lo muestran los resúmenes de retenciones.",
+        "rate": "Porcentaje (%)",
+        "rateHint": "Del monto del pago, de 0,001 a 100, con coma antes de hasta tres decimales.",
+        "enabled": "Activa"
+      },
+      "create": {
+        "title": "Nueva regla",
+        "hint": "Las reglas se aplican en el orden en que se crearon, así que una regla nueva queda al final.",
+        "submit": "Crear la regla"
+      },
+      "change": {
+        "title": "Cambiar esta regla",
+        "hint": "Una versión nueva se aplica a los pagos que se acrediten desde el momento en que se guarda. La regla conserva su impuesto.",
+        "submit": "Guardar el cambio"
+      }
+    },
+    "release": {
+      "title": "Plazo de liberación",
+      "hint": "Cuánto tiempo queda apartado el neto de un pago entrante en la billetera de un comercio antes de quedar disponible, salvo que el comercio tenga una excepción.",
+      "change": "Nuevo plazo",
+      "formTitle": "Nuevo plazo de liberación",
+      "submit": "Guardar el plazo"
+    },
+    "agent": {
+      "title": "Agente de retención",
+      "hint": "Los datos de la organización como agente de retención, tal como los muestran los resúmenes de retenciones.",
+      "none": "Todavía no hay datos. Las reglas de retención se pueden activar cuando se guarden.",
+      "legalName": "Razón social",
+      "nit": "NIT",
+      "nitHint": "El número y su dígito de verificación, como en 999000222-3.",
+      "address": "Dirección",
+      "city": "Ciudad",
+      "since": "Vigente desde",
+      "add": "Agregar los datos",
+      "change": "Cambiar los datos",
+      "formTitle": "Datos del agente de retención",
+      "formHint": "Se guardan como una versión nueva; las anteriores quedan en el historial.",
+      "submit": "Guardar los datos",
+      "versionValue": "{{legalName}} · NIT {{nit}}"
+    }
+  },
+  "merchantPricing": {
+    "title": "Tarifas para este comercio",
+    "hint": "Lo que se les cobra a los pagos entrantes acreditados en esta billetera, y cuándo queda disponible su neto. Una excepción reemplaza el valor general de la organización solo para este comercio.",
+    "appliesNow": "Se aplica ahora",
+    "setBy": "Definido por",
+    "exceptionHistory": "Historial de excepciones",
+    "backToDefault": "Vuelve al valor general de la organización",
+    "formHint": "Reemplaza el valor general de la organización en los pagos de este comercio que se acrediten desde el momento en que se guarda.",
+    "removing": "Quitando…",
+    "fee": {
+      "title": "Comisión",
+      "set": "Definir una excepción",
+      "change": "Nueva excepción",
+      "formTitle": "Excepción de comisión para este comercio",
+      "remove": "Quitar la excepción",
+      "removeConfirm": "¿Quitar la excepción de comisión de este comercio? Los pagos que se le acrediten de ahora en adelante pagarán la comisión general de la organización."
+    },
+    "release": {
+      "title": "Plazo de liberación",
+      "set": "Definir una excepción",
+      "change": "Nueva excepción",
+      "formTitle": "Excepción de plazo de liberación para este comercio",
+      "submit": "Guardar la excepción",
+      "remove": "Quitar la excepción",
+      "removeConfirm": "¿Quitar la excepción de plazo de liberación de este comercio? Los pagos que se le acrediten de ahora en adelante seguirán el plazo general de la organización."
+    }
+  },
+  "pricingSources": {
+    "merchant": "La excepción de este comercio",
+    "organization": "El valor general de la organización",
+    "none": "Nada definido"
+  },
+  "withholdingTaxes": {
+    "income": "Renta",
+    "vat": "IVA",
+    "ica": "ICA"
+  },
+  "chargeConcepts": {
+    "fee": "Comisión",
+    "vat": "IVA sobre la comisión",
+    "withholding": "Retención: {{name}}"
+  },
+  "charges": {
+    "title": "Desglose",
+    "hint": "Lo que se le cobró al pago cuando se acreditó, en el orden en que se aplicaron los cargos, y el neto que recibió su billetera.",
+    "columns": {
+      "concept": "Concepto",
+      "rate": "Porcentaje",
+      "base": "Base",
+      "amount": "Monto"
+    },
+    "paymentAmount": "Monto del pago",
+    "rateAndFixed": "{{rate}} + {{fixed}}",
+    "cut": "Se recortó para que cupiera en el pago: sumaba {{amount}}.",
+    "charged": "Total cobrado",
+    "net": "Neto para la billetera",
+    "available": "Neto disponible",
+    "availableAtOnce": "De inmediato, cuando se acreditó",
+    "availableFrom": "Desde el {{date}}, {{delay}} después de acreditarse",
+    "releaseHold": "Plazo de liberación",
+    "entry": "Asiento",
+    "undoneNote": "La devolución deshizo estos cargos el {{date}}."
+  },
+  "withholdingSummary": {
+    "title": "Resumen de retenciones",
+    "hint": "Lo que se retuvo de los pagos entrantes de este comercio en un año gravable, por regla. Los pagos cuentan según el día en que se acreditaron, en hora de Colombia; los pagos devueltos no cuentan.",
+    "year": "Año gravable",
+    "printView": "Vista para imprimir",
+    "empty": "En {{year}} no se retuvo nada de los pagos de este comercio.",
+    "columns": {
+      "tax": "Impuesto",
+      "concept": "Concepto",
+      "rate": "Porcentaje",
+      "payments": "Pagos",
+      "base": "Base",
+      "withheld": "Retenido"
+    },
+    "total": "Total",
+    "totalsHint": "El total cuenta cada pago una sola vez, aunque varias reglas le hayan retenido."
+  },
+  "paymentConcepts": {
+    "incoming_instant_payments": "Pagos entrantes por el riel de pagos inmediatos"
+  },
+  "withholdingSummaryView": {
+    "back": "Volver a la billetera",
+    "print": "Imprimir",
+    "title": "Resumen de retenciones · año gravable {{year}}",
+    "generatedAt": "Generado el {{date}}",
+    "agent": "Agente de retención",
+    "legalName": "Razón social",
+    "nit": "NIT",
+    "address": "Dirección",
+    "merchant": "Comercio",
+    "name": "Nombre",
+    "documentType": "Documento",
+    "documentNumber": "Número",
+    "documentMasked": "El número está enmascarado: solo lo ven completo los propietarios, los administradores y los tokens con permiso para ver datos personales.",
+    "year": "Año gravable",
+    "city": "Ciudad donde se consignaron las retenciones",
+    "concept": "Concepto de los pagos",
+    "withholdings": "Retenciones",
+    "legalNote": "Este resumen reúne los datos que el artículo 381 del Estatuto Tributario enumera para un certificado de retención por conceptos distintos de los pagos laborales. No lleva firma y por sí solo no es un certificado con valor legal; expedir los certificados es obligación de cada organización.",
+    "syntheticNote": "Generado con datos sintéticos."
+  },
+  "payouts": {
+    "title": "Dispersiones",
+    "description": "Dinero que las billeteras envían a cuentas bancarias. Cada dispersión sale de la billetera cuando se solicita, espera en la cuenta de dispersiones en tránsito, viaja en un lote y el banco la responde cuando cierra su día hábil.",
+    "tabs": {
+      "label": "Dispersiones y lotes",
+      "payouts": "Dispersiones",
+      "batches": "Lotes"
+    },
+    "closeNow": {
+      "action": "Cerrar el lote ahora",
+      "closing": "Cerrando…",
+      "confirm": "¿Cerrar el lote ahora? Cada dispersión solicitada hasta este momento entra en un lote, que se envía al banco en pocos segundos.",
+      "none": "Ninguna dispersión esperaba un lote: no se armó ningún lote.",
+      "made_one": "Lote {{numbers}} cerrado con {{payouts}} dispersiones.",
+      "made_many": "{{count}} de lotes cerrados ({{numbers}}) con {{payouts}} dispersiones.",
+      "made_other": "{{count}} lotes cerrados ({{numbers}}) con {{payouts}} dispersiones."
+    },
+    "filters": {
+      "wallet": "Billetera",
+      "clearWallet": "Mostrar las dispersiones de todas las billeteras",
+      "batch": "Lote",
+      "clearBatch": "Mostrar las dispersiones de todos los lotes",
+      "status": "Estado",
+      "all": "Todos",
+      "from": "Desde",
+      "to": "Hasta"
+    },
+    "empty": "Ninguna dispersión coincide con estos filtros.",
+    "emptyAll": "Todavía no hay dispersiones. Una billetera en COP solicita una desde su página, a una de sus cuentas bancarias.",
+    "columns": {
+      "requestedAt": "Solicitada",
+      "wallet": "Billetera",
+      "destination": "Cuenta bancaria",
+      "batch": "Lote",
+      "status": "Estado",
+      "amount": "Monto"
+    },
+    "noBatch": "Todavía sin lote",
+    "batchNumber": "Lote {{number}}"
+  },
+  "payoutStatuses": {
+    "requested": "Solicitada",
+    "cancelled": "Cancelada",
+    "batched": "En un lote",
+    "sent": "Enviada",
+    "paid": "Pagada",
+    "rejected": "Rechazada",
+    "returned": "Devuelta"
+  },
+  "payoutStatusNotes": {
+    "requested": "El dinero salió de la billetera y espera el próximo lote en la cuenta de dispersiones en tránsito. Todavía se puede cancelar.",
+    "cancelled": "La dispersión se canceló antes de que un lote la tomara, y su dinero volvió.",
+    "batched": "Un lote tomó esta dispersión; su archivo va al banco en pocos segundos.",
+    "sent": "El banco tiene el lote y lo responde cuando cierra su día hábil.",
+    "paid": "El banco pagó esta dispersión en la cuenta bancaria.",
+    "rejected": "El banco rechazó esta dispersión: {{reason}}. Su dinero volvió.",
+    "returned": "El banco pagó esta dispersión y luego la devolvió: {{reason}}. Su dinero volvió."
+  },
+  "payoutSteps": {
+    "requested": "Solicitada: el dinero pasó de la billetera a la cuenta de dispersiones en tránsito.",
+    "cancelled": "Cancelada antes de entrar en un lote.",
+    "batched": "Incluida en el lote {{number}}.",
+    "sent": "El banco acusó recibo del archivo del lote.",
+    "paid": "Pagada por el banco: el dinero pasó de la cuenta de dispersiones en tránsito a la del banco de dispersiones.",
+    "rejected": "Rechazada por el banco: {{reason}}.",
+    "returned": "Devuelta por el banco después de pagarla: {{reason}}."
+  },
+  "payoutCredits": {
+    "wallet": "El dinero volvió a la billetera.",
+    "payouts_to_return": "La billetera estaba cerrada, así que el dinero fue a la cuenta de dispersiones por devolver a los titulares (2700)."
+  },
+  "creditedTo": {
+    "wallet": "La billetera",
+    "payouts_to_return": "Dispersiones por devolver a los titulares (2700)"
+  },
+  "bankReasons": {
+    "AC01": "número de cuenta incorrecto (AC01)",
+    "AC04": "cuenta cerrada (AC04)",
+    "AC06": "cuenta bloqueada (AC06)",
+    "AM04": "fondos insuficientes (AM04)",
+    "RC01": "identificador del banco incorrecto (RC01)",
+    "MS03": "motivo no especificado (MS03)"
+  },
+  "bankAnswers": {
+    "paid": "Pagada",
+    "rejected": "Rechazada",
+    "returned": "Devuelta"
+  },
+  "bankAnswerOutcomes": {
+    "applied": "Aplicada",
+    "repeated": "Repetida: sin efecto",
+    "contradictory": "Contradice cómo terminó: sin efecto",
+    "unknown": "Dispersión desconocida",
+    "waiting": "Esperando el pago"
+  },
+  "payout": {
+    "back": "Todas las dispersiones",
+    "title": "Dispersión de {{holder}}",
+    "subtitle": "Solicitada el {{date}}",
+    "cancel": "Cancelar la dispersión",
+    "cancelling": "Cancelando…",
+    "cancelConfirm": "¿Cancelar esta dispersión? Su dinero vuelve a la billetera.",
+    "toReturnNote": "Su billetera estaba cerrada, así que el dinero espera en la cuenta de dispersiones por devolver a los titulares (2700).",
+    "waitingReturn": "El banco devolvió esta dispersión ({{reason}}) el {{date}}, antes de que llegara su reporte del pago: la devolución espera y se aplica en cuanto se aplique el pago.",
+    "details": "Detalles",
+    "amount": "Monto",
+    "status": "Estado",
+    "wallet": "Billetera",
+    "batch": "Lote",
+    "batchPosition": "Lote {{number}}, dispersión {{position}}",
+    "reason": "Motivo del banco",
+    "creditedTo": "El dinero volvió a",
+    "requestedBy": "Solicitada por",
+    "identifier": "Identificador de extremo a extremo",
+    "destination": "Cuenta bancaria",
+    "destinationHint": "Tal como se agregó a la billetera, con el nombre y el documento del titular.",
+    "noDestination": "No se pudo leer la cuenta bancaria.",
+    "timeline": "Cronología",
+    "timelineHint": "Cada paso, con el asiento de los que movieron dinero y el motivo del banco cuando lo dio.",
+    "stepBy": "Por {{name}}",
+    "openEntry": "Abrir el asiento",
+    "bankAnswers": "Lo que dijeron los archivos del banco",
+    "bankAnswersHint": "Cada respuesta del banco sobre esta dispersión y lo que hizo aquí; una respuesta repetida o contradictoria no cambia nada.",
+    "answerColumns": {
+      "recordedAt": "Registrada",
+      "answer": "El banco dijo",
+      "outcome": "Qué hizo"
+    }
+  },
+  "destinations": {
+    "title": "Cuentas bancarias para dispersiones",
+    "hint": "Las cuentas a las que van las dispersiones de esta billetera. Cada una guarda el nombre y el documento del titular como estaban cuando se agregó; las cuentas se agregan y se desactivan, nunca se editan.",
+    "none": "Todavía no hay cuentas bancarias.",
+    "addedOn": "Agregada el {{date}}",
+    "deactivate": "Desactivar",
+    "deactivateConfirm": "¿Desactivar la cuenta {{number}}? Deja de recibir dispersiones.",
+    "documentNeeded": "Una cuenta bancaria lleva el documento de identidad del titular, y este titular todavía no tiene uno. Se registra en el recuadro «Documento del titular».",
+    "walletTakesNone": "Solo las billeteras activas en COP agregan cuentas bancarias y solicitan dispersiones.",
+    "bank": "Banco",
+    "bankOption": "{{code}} · {{name}}",
+    "unlistedBank": "Banco {{code}} (no está en el directorio del banco)",
+    "accountType": "Tipo de cuenta",
+    "accountNumber": "Número de cuenta",
+    "accountNumberHint": "De 6 a 20 dígitos.",
+    "add": "Agregar la cuenta",
+    "adding": "Agregando…",
+    "holder": "Titular",
+    "document": "Documento",
+    "line": "{{bank}} · {{type}} {{number}}"
+  },
+  "destinationStatuses": {
+    "active": "Activa",
+    "inactive": "Desactivada"
+  },
+  "bankAccountTypes": {
+    "savings": "Ahorros",
+    "checking": "Corriente"
+  },
+  "requestPayout": {
+    "title": "Solicitar una dispersión",
+    "hint": "El monto sale de la billetera ahora y espera en la cuenta de dispersiones en tránsito hasta que el banco responda. El dinero que apartan las reservas, incluidas las del plazo de liberación, no está disponible. No se cobra comisión.",
+    "available": "Disponible ahora:",
+    "noDestination": "Primero agrega una cuenta bancaria activa.",
+    "destination": "A la cuenta bancaria",
+    "amount": "Monto",
+    "amountHint": "En pesos, con coma antes de los centavos. De COP 1.000 a COP 50.000.000.",
+    "confirm": "¿Solicitar una dispersión de {{amount}}? El monto sale de la billetera ahora.",
+    "submit": "Solicitar la dispersión",
+    "requesting": "Solicitando…",
+    "done": "Dispersión de {{amount}} solicitada.",
+    "open": "Abrir la dispersión",
+    "walletPayouts": "Ver las dispersiones de esta billetera"
+  },
+  "batches": {
+    "title": "Lotes de dispersiones",
+    "description": "Cada corte toma las dispersiones solicitadas hasta ese momento, en orden de llegada, y las reúne en lotes cuyo archivo se genera una sola vez y nunca cambia. El worker envía cada archivo al banco y aplica sus respuestas.",
+    "filters": {
+      "status": "Estado",
+      "all": "Todos"
+    },
+    "empty": "Ningún lote tiene este estado.",
+    "emptyAll": "Todavía no hay lotes. Los arma el worker en el corte, y también quienes pueden cerrar uno ahora mismo.",
+    "columns": {
+      "number": "Lote",
+      "closedAt": "Cerrado",
+      "status": "Estado",
+      "payouts": "Dispersiones",
+      "total": "Total",
+      "sha256": "SHA-256",
+      "file": "Archivo"
+    },
+    "cutoffs": {
+      "scheduled": "En el corte",
+      "manual": "Cerrado a mano"
+    },
+    "download": "Descargar el archivo"
+  },
+  "batchStatuses": {
+    "closed": "Cerrado",
+    "sent": "Enviado",
+    "answered": "Respondido"
+  },
+  "batchStatusNotes": {
+    "closed": "El archivo del lote está generado; el worker lo envía al banco, con los mismos bytes cada vez, hasta que el banco acuse recibo.",
+    "sent": "El banco tiene el archivo y responde sus dispersiones cuando cierra su día hábil.",
+    "answered": "Cada dispersión del lote tiene la respuesta del banco."
+  },
+  "batch": {
+    "back": "Todos los lotes",
+    "title": "Lote {{number}}",
+    "subtitle": "Cerrado el {{date}} · {{cutoff}}",
+    "lastError": "El banco todavía no ha acusado recibo del archivo ({{attempts}} intentos): {{error}}. El worker lo vuelve a enviar.",
+    "details": "Detalles",
+    "payouts": "Dispersiones",
+    "controlSum": "Suma de control",
+    "closedBy": "Cerrado por",
+    "sentAt": "Enviado",
+    "notSent": "Todavía no",
+    "answeredAt": "Respondido",
+    "statusQueries": "Consultas de estado al banco",
+    "file": "Archivo",
+    "fileHint": "Generado una sola vez, al cerrar el lote; su SHA-256 nunca cambia.",
+    "fileName": "Nombre",
+    "fileType": "Tipo",
+    "messageId": "Mensaje",
+    "sha256": "SHA-256",
+    "size": "Tamaño",
+    "bytes_one": "{{count}} byte",
+    "bytes_many": "{{count}} de bytes",
+    "bytes_other": "{{count}} bytes",
+    "bankFileId": "Archivo en el banco",
+    "payoutsTitle": "Dispersiones en el orden del archivo",
+    "columns": {
+      "position": "#",
+      "wallet": "Billetera",
+      "destination": "Cuenta bancaria",
+      "status": "Estado",
+      "amount": "Monto"
+    },
+    "bankFiles": "Las respuestas del banco",
+    "bankFilesHint": "Los archivos que el banco publicó sobre las dispersiones de este lote, tal como el worker los tomó de la bandeja de salida del banco.",
+    "noBankFiles": "Todavía no hay respuesta del banco."
+  },
+  "bankFileTypes": {
+    "batch": "Lote de dispersiones",
+    "status_report": "Reporte de estado",
+    "return_notice": "Aviso de devolución",
+    "other": "Archivo"
+  },
+  "bankFileStatuses": {
+    "received": "Tomado, aún sin aplicar",
+    "applied": "Aplicado",
+    "repeated": "Repetido: sin efecto",
+    "unreadable": "Ilegible"
+  },
+  "refunds": {
+    "title": "Reembolsos",
+    "hint": "El pago, en parte o entero, enviado de vuelta al pagador por el riel a solicitud de la organización. Los cargos del pago quedan como estaban.",
+    "refunded": "Reembolsado",
+    "pending": "Reembolso en curso",
+    "none": "Todavía no hay reembolsos.",
+    "requestedBy": "Solicitado el {{date}} por {{name}}",
+    "resolvedAt": "resuelto el {{date}}",
+    "rejection": "El riel lo rechazó: {{reason}}.",
+    "openHold": "Abrir su reserva",
+    "openEntry": "Abrir su asiento",
+    "formTitle": "Reembolsar el pago",
+    "formHint": "El monto se aparta en la billetera y vuelve al pagador por el riel. Debe estar disponible: el dinero que aparta el plazo de liberación no cuenta.",
+    "amount": "Monto",
+    "amountHint": "Hasta {{amount}}, con coma antes de los centavos.",
+    "reason": "Motivo",
+    "tooMuch": "Eso es más de lo que queda por reembolsar: {{amount}}.",
+    "confirm": "¿Reembolsarle {{amount}} al pagador?",
+    "submit": "Reembolsar",
+    "submitting": "Reembolsando…"
+  },
+  "refundStatuses": {
+    "pending": "Pendiente",
+    "completed": "Completado",
+    "rejected": "Rechazado"
+  },
+  "refundReasons": {
+    "requested_by_payer": "Solicitado por el pagador",
+    "goods_returned": "Mercancía devuelta",
+    "order_cancelled": "Pedido cancelado",
+    "overpayment": "Pago en exceso",
+    "other": "Otro"
+  },
+  "bankFaults": {
+    "late_report": {
+      "name": "Reporte tardío",
+      "description": "El reporte de estado de un lote se publica un cierre después."
+    },
+    "duplicate_report": {
+      "name": "Reporte repetido",
+      "description": "El reporte de estado de un lote se publica dos veces, como dos archivos con el mismo mensaje."
+    },
+    "lost_report": {
+      "name": "Reporte perdido",
+      "description": "El reporte de estado de un lote solo se publica cuando la organización pregunta cómo va el lote."
+    },
+    "return_paid": {
+      "name": "Devolución de lo pagado",
+      "description": "Las dispersiones que pagó un lote se devuelven en el cierre siguiente, con MS03."
+    }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "description": "Direcciones a las que el libro mayor envía los eventos de la organización; cada entrega va firmada con el secreto propio del webhook.",
+    "deliveryNote": "Los eventos se entregan al menos una vez, firmados y sin un orden particular: el receptor debe ser idempotente según el identificador del evento, de modo que haga su trabajo una sola vez sin importar cuántas veces llegue un evento, y no debe depender del orden de llegada.",
+    "new": "Nuevo webhook",
+    "untitled": "Webhook sin descripción",
+    "columns": {
+      "description": "Descripción",
+      "url": "Dirección",
+      "types": "Eventos",
+      "status": "Estado",
+      "failures": "Fallas consecutivas",
+      "createdAt": "Creado"
+    },
+    "typeCount_one": "{{count}} tipo de evento",
+    "typeCount_many": "{{count}} de tipos de evento",
+    "typeCount_other": "{{count}} tipos de evento",
+    "empty": "Esta organización todavía no tiene webhooks.",
+    "emptyManage": "Esta organización todavía no tiene webhooks. Crea uno para recibir los eventos del libro mayor en una dirección tuya.",
+    "openCreated": "Abrir el nuevo webhook",
+    "form": {
+      "title": "Nuevo webhook",
+      "hint": "El libro mayor envía cada evento de los tipos elegidos a esta dirección en una solicitud POST, firmada con un secreto que se muestra una sola vez, justo después de crear el webhook.",
+      "url": "Dirección",
+      "urlHint": "En la pila local se acepta cualquier dirección. Los receptores de prueba de la sección «Simulador» dan direcciones para usar aquí.",
+      "description": "Descripción",
+      "descriptionHint": "Para qué es el webhook, tal como lo leerán las personas más adelante.",
+      "eventTypes": "Tipos de evento",
+      "eventTypesHint": "Elige al menos uno. Cada tipo viene con la versión de su esquema.",
+      "noEventTypes": "Ningún tipo de evento se ofrece a los webhooks.",
+      "selectAll": "Marcar todos",
+      "selectNone": "Desmarcar todos",
+      "typeAndVersion": "{{type}} · v{{version}}",
+      "submit": "Crear webhook",
+      "submitting": "Creando…"
+    },
+    "topics": {
+      "payments": "Pagos, devoluciones y reembolsos",
+      "payouts": "Dispersiones",
+      "reconciliation": "Conciliación",
+      "other": "Otros eventos"
+    },
+    "secret": {
+      "created": "Webhook creado. Su secreto de firma:",
+      "rotated": "Secreto rotado. El nuevo secreto de firma:",
+      "rotatedNote": "El secreto anterior dejó de funcionar de inmediato: los receptores necesitan el nuevo para verificar las firmas.",
+      "once": "Solo se muestra esta vez. Cópialo ahora y guárdalo donde el receptor pueda leerlo.",
+      "copy": "Copiar secreto"
+    }
+  },
+  "webhook": {
+    "back": "Todos los webhooks",
+    "subtitle": "Creado el {{date}}",
+    "pause": "Pausar",
+    "pausing": "Pausando…",
+    "resume": "Reanudar",
+    "resuming": "Reanudando…",
+    "disable": "Desactivar",
+    "disabling": "Desactivando…",
+    "disableConfirm": "¿Desactivar este webhook? No se hacen entregas nuevas, y las que esperan quedan fallidas; se pueden reenviar a mano cuando se reanude.",
+    "rotate": "Rotar secreto",
+    "rotating": "Rotando…",
+    "rotateConfirm": "¿Rotar el secreto de firma? El secreto actual deja de funcionar de inmediato, y el nuevo se muestra una sola vez.",
+    "details": "Detalles",
+    "url": "Dirección",
+    "description": "Descripción",
+    "noDescription": "Ninguna",
+    "status": "Estado",
+    "statusChanged": "Cambio de estado",
+    "byWhom": "{{date}} por {{name}}",
+    "failures": "Fallas consecutivas",
+    "secretRotatedAt": "Secreto en uso desde",
+    "created": "Creado",
+    "identifier": "Identificador",
+    "eventTypes": "Tipos de evento",
+    "eventTypesHint": "Los eventos que recibe este webhook.",
+    "deliveries": {
+      "title": "Entregas",
+      "hint": "Una entrega por evento, que se reintenta con esperas cada vez más largas hasta que se entrega o falla. La lista se actualiza cada pocos segundos mientras haya una entrega pendiente.",
+      "status": "Estado",
+      "all": "Todos",
+      "columns": {
+        "details": "Intentos y evento",
+        "event": "Evento",
+        "occurredAt": "Ocurrió",
+        "status": "Estado",
+        "attempts": "Intentos",
+        "progress": "Avance"
+      },
+      "show": "Mostrar los intentos de {{type}}",
+      "hide": "Ocultar los intentos de {{type}}",
+      "deliveredAt": "Entregada el {{date}}",
+      "failedAt": "Falló el {{date}}",
+      "nextAt": "Próximo intento el {{date}}",
+      "waiting": "En espera",
+      "empty": "Ninguna entrega tiene este estado.",
+      "emptyAll": "Todavía no hay entregas: cada evento nuevo de los tipos elegidos aparece aquí."
+    },
+    "delivery": {
+      "eventId": "Identificador del evento",
+      "identifier": "Identificador de la entrega",
+      "resendRequestedAt": "Reenvío solicitado",
+      "resend": "Reenviar",
+      "resending": "Reenviando…",
+      "resent": "Reenvío solicitado: la entrega va otra vez en camino.",
+      "resendInactive": "Las entregas solo se reenvían mientras el webhook está activo.",
+      "attempts": "Intentos",
+      "noAttempts": "Todavía no hay intentos.",
+      "attemptColumns": {
+        "number": "#",
+        "startedAt": "Inicio",
+        "duration": "Duración",
+        "statusCode": "Estado HTTP",
+        "outcome": "Resultado",
+        "trigger": "Modo"
+      },
+      "duration": "{{value}} ms",
+      "noDuration": "No se muestra",
+      "noStatusCode": "Ninguno",
+      "manual": "A mano",
+      "automatic": "Automático",
+      "event": "Evento"
+    }
+  },
+  "webhookStatuses": {
+    "active": "Activo",
+    "paused": "Pausado",
+    "disabled": "Desactivado"
+  },
+  "webhookStatusNotes": {
+    "active": "Activo: cada evento nuevo de sus tipos genera una entrega a su dirección.",
+    "paused": "Pausado: no se hacen entregas nuevas, y las que esperan siguen esperando hasta que se reanude.",
+    "disabled": "Desactivado: no se hacen entregas nuevas, y las que esperaban quedaron fallidas. Se pueden reenviar a mano cuando se reanude.",
+    "disabled_by_member": "Un miembro lo desactivó: no se hacen entregas nuevas, y las que esperaban quedaron fallidas. Se pueden reenviar a mano cuando se reanude.",
+    "disabled_consecutive_failures": "El libro mayor lo desactivó tras entregas fallidas consecutivas: no se hacen entregas nuevas, y las que esperaban quedaron fallidas. Se pueden reenviar a mano cuando se reanude."
+  },
+  "webhookDisabledReasons": {
+    "by_member": "Por un miembro",
+    "consecutive_failures": "Tras fallas consecutivas"
+  },
+  "webhookDeliveryStatuses": {
+    "pending": "Pendiente",
+    "delivered": "Entregada",
+    "failed": "Fallida"
+  },
+  "webhookAttemptOutcomes": {
+    "delivered": "Entregado",
+    "http_error": "Respondió con un error",
+    "unreachable": "No llegó al destino"
+  },
+  "webhookEventTypes": {
+    "payment": {
+      "accepted": "Pago aceptado",
+      "rejected": "Pago rechazado",
+      "completed": "Pago completado",
+      "unapplied": "Pago sin aplicar",
+      "failed": "Pago fallido",
+      "returned": "Pago devuelto"
+    },
+    "payment_return": {
+      "requested": "Devolución solicitada",
+      "completed": "Devolución completada",
+      "rejected": "Devolución rechazada"
+    },
+    "refund": {
+      "requested": "Reembolso solicitado",
+      "completed": "Reembolso completado",
+      "rejected": "Reembolso rechazado"
+    },
+    "payout": {
+      "requested": "Dispersión solicitada",
+      "cancelled": "Dispersión cancelada",
+      "batched": "Dispersión incluida en un lote",
+      "sent": "Dispersión enviada al banco",
+      "paid": "Dispersión pagada",
+      "rejected": "Dispersión rechazada",
+      "returned": "Dispersión devuelta"
+    },
+    "settlement_file": {
+      "received": "Archivo de liquidación recibido",
+      "rejected": "Archivo de liquidación rechazado",
+      "reconciled": "Archivo de liquidación conciliado"
+    },
+    "reconciliation_difference": {
+      "opened": "Diferencia abierta",
+      "closed": "Diferencia cerrada"
+    },
+    "reconciliation_adjustment": {
+      "proposed": "Ajuste propuesto",
+      "approved": "Ajuste aprobado",
+      "rejected": "Ajuste rechazado",
+      "withdrawn": "Ajuste retirado"
+    }
+  },
+  "reconciliation": {
+    "title": "Conciliación",
+    "description": "La cuenta de compensación del riel (1100) frente a los archivos de liquidación del riel simulado: cada línea de la cuenta se explica con una línea de un archivo, un ajuste aprobado o su reversión, y cada línea de un archivo, con una línea de la cuenta o un ajuste.",
+    "mailbox": {
+      "read": "Leer el buzón ahora",
+      "reading": "Leyendo el buzón…",
+      "nothing": "El buzón no tenía ningún archivo nuevo.",
+      "done": "Archivos guardados: {{stored}}. Repetidos: {{repeated}}. Rechazados por conflicto: {{conflicts}}. El worker los concilia en pocos segundos."
+    },
+    "proof": {
+      "title": "Cuadre de la conciliación",
+      "hint": "Se verifica en todo momento: el saldo de la cuenta de compensación en el libro mayor es igual al saldo final del último archivo conciliado, más lo que está en tránsito, menos lo que suman las diferencias abiertas.",
+      "noFile": "Aún no se ha conciliado ningún archivo de liquidación: todo lo que tiene la cuenta de compensación está en tránsito hasta el primero.",
+      "ledgerBalance": "Cuenta de compensación (libro mayor)",
+      "closingBalance": "Saldo final del archivo {{number}}",
+      "inTransit": "En tránsito",
+      "openDifferences_one": "{{count}} diferencia abierta",
+      "openDifferences_many": "{{count}} de diferencias abiertas",
+      "openDifferences_other": "{{count}} diferencias abiertas",
+      "unexplained": "Sin explicar",
+      "equation": "Libro mayor = saldo final del archivo + en tránsito − diferencias abiertas. En tránsito es lo que el libro mayor registró en la cuenta después del corte del archivo y aún no se ha emparejado; cada diferencia cuenta con su signo.",
+      "holds": "El cuadre se cumple con el archivo {{number}} del {{date}} (verificado el {{checkedAt}}).",
+      "fails": "El cuadre no se cumple: lo que nada explica no es una diferencia más, sino un defecto del producto."
+    },
+    "files": {
+      "title": "Archivos de liquidación",
+      "hint": "Uno por fecha de liquidación, tomado una sola vez del buzón del riel y validado completo antes de que se aplique nada.",
+      "status": "Estado",
+      "all": "Todos los estados",
+      "empty": "Aún no hay archivos de liquidación: el riel publica uno cuando se cierra su día de liquidación.",
+      "unnumbered": "Archivo ilegible",
+      "number": "Archivo {{number}}",
+      "columns": {
+        "file": "Archivo",
+        "date": "Fecha de liquidación",
+        "status": "Estado",
+        "lines": "Líneas",
+        "closing": "Saldo final",
+        "differences": "Diferencias"
+      }
+    },
+    "fileStatuses": {
+      "waiting_previous": "Esperando el anterior",
+      "validated": "Validado",
+      "rejected": "Rechazado",
+      "reconciled": "Conciliado"
+    },
+    "fileStatusNotes": {
+      "waiting_previous": "Este archivo llegó antes que el archivo al que sigue: lo espera, y mientras tanto no se aplica nada de él.",
+      "validated": "El archivo cuadra y sigue al anterior. Se concilia en cuanto la copia del libro mayor de la cuenta de compensación llegue a su corte.",
+      "reconciled": "El archivo se concilió una sola vez: su foto, abajo, muestra cómo estaba la cuenta en ese momento."
+    },
+    "differences": {
+      "title": "Diferencias",
+      "hint": "En qué difieren un archivo y el libro mayor sobre una operación, como efecto en la posición de la organización en el riel: positivo cuando el riel dice que hay más.",
+      "type": "Tipo",
+      "allTypes": "Todos los tipos",
+      "status": "Estado",
+      "allStatuses": "Abiertas y cerradas",
+      "anyFile": "Todos los archivos",
+      "empty": "No hay diferencias con estos filtros.",
+      "noReference": "Sin referencia del riel",
+      "columns": {
+        "type": "Tipo",
+        "amount": "Monto",
+        "reference": "Referencia del riel",
+        "opened": "Apertura",
+        "state": "Estado"
+      }
+    },
+    "differenceTypes": {
+      "missing_in_ledger": "Falta en el libro mayor",
+      "missing_in_rail": "Falta en el riel",
+      "amount_mismatch": "Monto distinto",
+      "duplicate": "Duplicada",
+      "late": "Tardía"
+    },
+    "differenceTypeNotes": {
+      "missing_in_ledger": "Una línea del archivo de liquidación a la que no corresponde ninguna línea de la cuenta de compensación.",
+      "missing_in_rail": "Una línea de la cuenta de compensación, registrada antes del corte del archivo, que ningún archivo trae y que nada más explica.",
+      "amount_mismatch": "La misma operación en los dos lados, en el mismo sentido, con otro monto.",
+      "duplicate": "Una línea de un archivo cuya operación ya trae una línea anterior de un archivo.",
+      "late": "Lo que faltaba llegó después de que se aprobó su ajuste: este asiento deshace ese ajuste."
+    },
+    "differenceStatuses": {
+      "open": "Abierta",
+      "closed": "Cerrada"
+    },
+    "differenceStates": {
+      "open": "Abierta",
+      "adjusted": "Cerrada con un ajuste",
+      "late": "Cerrada como tardía",
+      "reversed": "Cerrada con una reversión",
+      "lateAfter": "Cerrada como tardía, después de {{duration}}",
+      "reversedAfter": "Cerrada con una reversión, después de {{duration}}"
+    },
+    "durations": {
+      "seconds_one": "{{count}} segundo",
+      "seconds_many": "{{count}} de segundos",
+      "seconds_other": "{{count}} segundos",
+      "minutes_one": "{{count}} minuto",
+      "minutes_many": "{{count}} de minutos",
+      "minutes_other": "{{count}} minutos",
+      "hours_one": "{{count}} hora",
+      "hours_many": "{{count}} de horas",
+      "hours_other": "{{count}} horas",
+      "days_one": "{{count}} día",
+      "days_many": "{{count}} de días",
+      "days_other": "{{count}} días"
+    },
+    "file": {
+      "back": "Conciliación",
+      "subtitle": "Fecha de liquidación: {{date}}",
+      "rejected": "Este archivo se guardó como rechazado y nunca se aplicó: {{reason}}",
+      "figures": "Lo que dice el archivo",
+      "figuresHint": "Su periodo va del corte del archivo anterior a su propio corte. Abre con el saldo final del archivo anterior.",
+      "periodFrom": "Desde",
+      "periodTo": "Hasta (corte)",
+      "opening": "Saldo inicial",
+      "credits_one": "{{count}} crédito",
+      "credits_many": "{{count}} de créditos",
+      "credits_other": "{{count}} créditos",
+      "debits_one": "{{count}} débito",
+      "debits_many": "{{count}} de débitos",
+      "debits_other": "{{count}} débitos",
+      "closing": "Saldo final",
+      "messageId": "Mensaje",
+      "sha256": "SHA-256",
+      "size": "Tamaño",
+      "bytes_one": "{{count}} byte",
+      "bytes_many": "{{count}} de bytes",
+      "bytes_other": "{{count}} bytes",
+      "receivedAt": "Recibido",
+      "photo": "Foto de su conciliación",
+      "photoHint": "Cómo estaba la cuenta de compensación cuando se concilió el archivo.",
+      "noPhoto": "Aún no se ha conciliado.",
+      "reconciledAt": "Conciliado",
+      "openAmount": "Diferencias abiertas en ese momento",
+      "matchedLines": "Líneas emparejadas",
+      "lines": "Líneas",
+      "linesHint": "Una transferencia que recibió la organización (crédito) o una devolución que envió (débito), con la referencia que conocen los dos lados.",
+      "noLines": "El archivo no tiene líneas: la organización no liquidó nada ese día.",
+      "columns": {
+        "line": "Línea",
+        "kind": "Tipo",
+        "reference": "Referencia del riel",
+        "settled": "Liquidada",
+        "amount": "Monto",
+        "outcome": "Resultado"
+      },
+      "differences": "Diferencias que trajo",
+      "noDifferences": "Ninguna diferencia.",
+      "receipts": "Entradas del buzón",
+      "receiptsHint": "Cada entrada del buzón del riel que trajo este archivo. Una repetición (el mismo mensaje con el mismo contenido) no cambia nada.",
+      "receipt": "Entrada del buzón {{sequence}}",
+      "download": "Descargar archivo"
+    },
+    "lineKinds": {
+      "transfer": "Transferencia recibida",
+      "return": "Devolución enviada"
+    },
+    "lineOutcomes": {
+      "notYet": "Aún sin conciliar",
+      "difference": "En una diferencia abierta",
+      "duplicate": "Duplicada, abierta",
+      "matched": "Explicada",
+      "duplicateResolved": "Duplicada, explicada"
+    },
+    "receiptOutcomes": {
+      "stored": "Guardada",
+      "repeated": "Repetida: sin efecto",
+      "conflict": "En conflicto: rechazada"
+    },
+    "difference": {
+      "back": "Conciliación",
+      "summary": "Diferencia",
+      "amount": "Monto",
+      "direction": "Significado",
+      "railSaysMore": "El riel dice que la organización tiene más de lo que dice el libro mayor",
+      "railSaysLess": "El riel dice que la organización tiene menos de lo que dice el libro mayor",
+      "reference": "Referencia del riel",
+      "file": "Encontrada en",
+      "foundAsOf": "Fecha de corte",
+      "undoes": "Deshace el ajuste de",
+      "sides": "Los dos lados",
+      "sidesHint": "La línea del archivo de liquidación y las líneas de la cuenta de compensación que formaron la diferencia.",
+      "fileSide": "Archivo de liquidación",
+      "noFileLine": "Ninguna línea de un archivo trae esta operación.",
+      "line": "Línea",
+      "kind": "Tipo",
+      "lineAmount": "Monto",
+      "settled": "Liquidada",
+      "endToEnd": "Extremo a extremo",
+      "ledgerSide": "Cuenta de compensación (1100)",
+      "noLedgerLines": "Ninguna línea de la cuenta de compensación le corresponde.",
+      "openEntry": "Abrir el asiento",
+      "entry": "Asiento de ajuste",
+      "entryHint": "Lo fija la diferencia: nadie escribe cuentas ni montos. Al aprobarlo, se registra este asiento; después, el libro mayor y el archivo dicen lo mismo de esta operación.",
+      "account": "Cuenta",
+      "adjustments": "Ajustes propuestos",
+      "noAdjustments": "Aún no se ha propuesto ningún ajuste.",
+      "history": "Historial",
+      "proposedBy": "Propuesto por {{name}}",
+      "decidedBy": {
+        "approved": "Aprobado por {{name}}",
+        "rejected": "Rechazado por {{name}}",
+        "withdrawn": "Retirado por {{name}}",
+        "cancelled": "Cancelado: {{reason}}"
+      },
+      "openAdjustment": "Abrir el asiento de ajuste"
+    },
+    "historyEvents": {
+      "opened": "Abierta por {{actor}}: {{detail}}",
+      "proposed": "Ajuste propuesto por {{actor}}",
+      "approved": "Ajuste aprobado por {{actor}}",
+      "rejected": "Ajuste rechazado por {{actor}}",
+      "withdrawn": "Ajuste retirado por {{actor}}",
+      "cancelled": "Ajuste propuesto cancelado por {{actor}}: {{detail}}",
+      "closed": "Cerrada por {{actor}}: {{detail}}"
+    },
+    "historyDetails": {
+      "missing_in_ledger": "falta en el libro mayor",
+      "missing_in_rail": "falta en el riel",
+      "amount_mismatch": "monto distinto",
+      "duplicate": "duplicada",
+      "late": "tardía",
+      "reversed": "la línea se reversó",
+      "adjusted": "ajustada"
+    },
+    "adjustmentStatuses": {
+      "pending": "Pendiente de aprobación",
+      "approved": "Aprobado",
+      "rejected": "Rechazado",
+      "withdrawn": "Retirado",
+      "cancelled": "Cancelado"
+    },
+    "cancelReasons": {
+      "late": "lo que faltaba llegó tarde",
+      "reversed": "la línea se reversó"
+    },
+    "actions": {
+      "proposeTitle": "Proponer el ajuste",
+      "proposeHint": "Lo decide otro miembro con el permiso de aprobar; nadie decide su propia propuesta.",
+      "decideTitle": "Decidir el ajuste propuesto",
+      "decideHint": "Lo propuso {{name}}. Aprobarlo registra el asiento de ajuste de inmediato; rechazarlo deja abierta la diferencia.",
+      "note": "Por qué",
+      "noteHint": "Obligatorio, hasta 500 caracteres. Todos los miembros de la organización lo leen; nunca sale en un evento.",
+      "decisionNote": "Nota",
+      "decisionNoteHint": "Obligatoria para rechazar, opcional para aprobar; hasta 500 caracteres.",
+      "propose": "Proponer ajuste",
+      "approve": "Aprobar y registrar",
+      "approveConfirm": "¿Aprobar este ajuste y registrar su asiento ahora?",
+      "reject": "Rechazar",
+      "withdraw": "Retirar mi propuesta",
+      "ownProposal": "Tú propusiste este ajuste: lo decide otro miembro con el permiso de aprobar."
+    }
+  },
+  "permissionNames": {
+    "organization": {
+      "view": "Ver la organización",
+      "rename": "Cambiar el nombre de la organización"
+    },
+    "members": {
+      "view": "Ver los miembros",
+      "manage": "Gestionar los miembros"
+    },
+    "ownership": {
+      "manage": "Gestionar los propietarios"
+    },
+    "accounts": {
+      "view": "Ver el plan de cuentas",
+      "manage": "Gestionar cuentas"
+    },
+    "wallets": {
+      "view": "Ver billeteras",
+      "manage": "Gestionar billeteras"
+    },
+    "personal": {
+      "data": {
+        "view": "Ver completo el documento de un comercio en su resumen de retenciones"
+      }
+    },
+    "entries": {
+      "view": "Ver asientos y movimientos",
+      "record": "Registrar y reversar asientos"
+    },
+    "holds": {
+      "view": "Ver reservas",
+      "manage": "Crear, capturar y liberar reservas"
+    },
+    "payments": {
+      "view": "Ver pagos y reembolsos",
+      "return": "Devolver pagos",
+      "refund": "Reembolsar pagos"
+    },
+    "payouts": {
+      "view": "Ver dispersiones, lotes y cuentas de destino",
+      "request": "Solicitar y cancelar dispersiones"
+    },
+    "payout": {
+      "batches": {
+        "close": "Cerrar lotes y descargar sus archivos"
+      }
+    },
+    "keys": {
+      "view": "Ver llaves de pago",
+      "manage": "Gestionar llaves de pago y códigos QR"
+    },
+    "pricing": {
+      "view": "Ver las tarifas",
+      "manage": "Cambiar las tarifas"
+    },
+    "webhooks": {
+      "view": "Ver webhooks",
+      "manage": "Gestionar webhooks"
+    },
+    "events": {
+      "view": "Ver cómo fluyen los eventos"
+    },
+    "reconciliation": {
+      "view": "Ver la conciliación",
+      "resolve": "Proponer ajustes y leer el buzón",
+      "approve": "Aprobar o rechazar ajustes"
+    },
+    "tokens": {
+      "view": "Ver tokens de API",
+      "manage": "Crear y revocar tokens de API"
+    },
+    "security": {
+      "view": "Ver la bitácora de seguridad"
+    },
+    "reports": {
+      "view": "Ver y descargar reportes"
+    },
+    "seals": {
+      "view": "Ver los sellos",
+      "manage": "Sellar ahora y verificar"
+    },
+    "invariants": {
+      "view": "Ver las invariantes y sus fallas",
+      "evaluate": "Evaluar las invariantes ahora"
+    },
+    "dashboard": {
+      "view": "Ver el tablero"
+    }
+  },
+  "tokenStatuses": {
+    "active": "Activo",
+    "expired": "Vencido",
+    "revoked": "Revocado"
+  },
+  "tokens": {
+    "title": "Tokens",
+    "description": "Credenciales de esta organización para sistemas que usan la API sin la sesión de una persona: cada una con un nombre, los alcances que puede usar y, si así lo eliges, un vencimiento.",
+    "note": "Un token es una credencial de portador con alcances, propia de este producto; no es OAuth. Solo actúa dentro de esta organización, nunca hace más de lo que permiten sus alcances ni más de lo que puede hacer el miembro que lo creó, y deja de funcionar cuando se revoca, cuando vence o cuando su creador sale de la organización. Sus solicitudes tienen un límite: pasado ese límite, la API responde 429 y dice cuánto esperar.",
+    "notAllowed": "Solo los propietarios y los administradores ven los tokens de API de esta organización.",
+    "new": "Nuevo token",
+    "empty": "Esta organización no tiene tokens de API.",
+    "emptyManage": "Esta organización aún no tiene tokens de API. Crea uno para un sistema que use la API.",
+    "prefix": "Empieza por {{prefix}}",
+    "expires": "Vence el {{date}}",
+    "revokedOn": "Revocado el {{date}}",
+    "neverUsed": "Nunca se ha usado",
+    "revoke": "Revocar",
+    "revokeConfirm": "El token deja de funcionar de inmediato y para siempre. Se rechazará a los sistemas que lo usen.",
+    "revokeNow": "Revocar token",
+    "columns": {
+      "name": "Nombre",
+      "scopes": "Alcances",
+      "status": "Estado",
+      "lastUsed": "Último uso",
+      "created": "Creado",
+      "actions": "Acciones"
+    },
+    "secret": {
+      "created": "Se creó el token «{{name}}». Copia su secreto ahora:",
+      "copy": "Copiar secreto",
+      "once": "Esta es la única vez que se muestra el secreto: el servidor solo guarda su huella. Si se pierde, revoca el token y crea otro.",
+      "lost": "El token «{{name}}» se creó, pero la respuesta que traía su secreto se perdió en el camino, y el secreto nunca se vuelve a mostrar. Revoca este token y crea otro."
+    },
+    "form": {
+      "title": "Nuevo token",
+      "hint": "Dale al token solo los alcances que necesita el sistema. Solo puedes darle permisos que otorga tu rol.",
+      "name": "Nombre",
+      "nameHint": "Para que lo reconozcas en esta lista, como el nombre del sistema que lo va a usar.",
+      "expiry": "Vencimiento",
+      "lifetimes": {
+        "1": "En 1 día",
+        "30": "En 30 días",
+        "90": "En 90 días",
+        "365": "En 1 año",
+        "never": "Nunca"
+      },
+      "scopes": "Alcances",
+      "scopesHint": "Lo que puede hacer el token en esta organización.",
+      "peopleOnly": "Nunca se ofrecen, porque solo los hace una persona que inició sesión: {{scopes}}.",
+      "submit": "Crear token",
+      "submitting": "Creando…"
+    }
+  },
+  "securityTrail": {
+    "title": "Bitácora de seguridad",
+    "description": "Los inicios de sesión y sus fallas, las esperas que impusieron, los cierres de sesión, los tokens de API, las invitaciones, los roles, los retiros y las decisiones sobre ajustes: quién, cuándo y desde qué dirección. Ninguna de sus filas cambia ni desaparece nunca.",
+    "note": "Los inicios de sesión, los cierres de sesión, las fallas y las esperas de una persona aparecen aquí mientras esa persona sea miembro. La dirección es la del programa cliente, tal como la vio la API.",
+    "notAllowed": "Solo los propietarios y los administradores ven la bitácora de seguridad de esta organización.",
+    "empty": "Aún no hay nada registrado.",
+    "nobody": "Nadie con sesión iniciada",
+    "noAddress": "Sin dirección",
+    "invitation": "Invitación",
+    "adjustment": "Ajuste propuesto",
+    "wait_one": "Una espera de {{count}} segundo",
+    "wait_many": "Una espera de {{count}} de segundos",
+    "wait_other": "Una espera de {{count}} segundos",
+    "role": "Como {{role}}",
+    "roleChange": "De {{previous}} a {{role}}",
+    "previousRole": "Era {{role}}",
+    "columns": {
+      "occurredAt": "Cuándo",
+      "event": "Qué",
+      "actor": "Quién",
+      "concerns": "A quién o a qué",
+      "address": "Desde"
+    },
+    "kinds": {
+      "signed_in": "Inicio de sesión",
+      "sign_in_failed": "Inicio de sesión fallido",
+      "sign_in_wait_imposed": "Espera impuesta a los inicios de sesión",
+      "registration_wait_imposed": "Espera impuesta a la creación de cuentas de usuario",
+      "signed_out": "Cierre de sesión",
+      "password_changed": "Contraseña cambiada",
+      "password_change_failed": "Cambio de contraseña fallido",
+      "token_created": "Token de API creado",
+      "token_revoked": "Token de API revocado",
+      "member_invited": "Dirección invitada",
+      "invitation_cancelled": "Invitación cancelada",
+      "invitation_accepted": "Invitación aceptada",
+      "role_changed": "Rol cambiado",
+      "member_removed": "Miembro retirado",
+      "adjustment_approved": "Ajuste aprobado",
+      "adjustment_rejected": "Ajuste rechazado"
+    }
+  },
+  "reports": {
+    "title": "Reportes",
+    "description": "El balance de prueba de la organización. El extracto de cada cuenta y de cada billetera, y la liquidación de cada comercio, están en sus propias páginas.",
+    "note": "Son informes gerenciales de este producto, hechos con su plan de cuentas de ejemplo. No son estados financieros, ni certificados, ni reportes para ninguna autoridad.",
+    "elsewhere": "Extractos y liquidaciones de los comercios:",
+    "downloadCsv": "Descargar CSV",
+    "downloading": "Descargando…",
+    "checkHolds": "se cumple",
+    "checkFails": "no se cumple",
+    "period": {
+      "from": "Desde",
+      "to": "Hasta (inclusive)",
+      "toHint": "Déjalo vacío para que el periodo llegue hasta ahora.",
+      "thisMonth": "Este mes",
+      "invalid": "Elige el primer día del periodo y un último día que no sea anterior a él."
+    }
+  },
+  "reportChecks": {
+    "opening_plus_movements_equals_closing": "El saldo inicial, más lo que lo aumentó, menos lo que lo disminuyó, da el saldo final",
+    "period_debits_equal_credits": "Los débitos del periodo son iguales a los créditos del periodo",
+    "opening_debit_balances_equal_credit_balances": "Los saldos débito son iguales a los saldos crédito al inicio",
+    "closing_debit_balances_equal_credit_balances": "Los saldos débito son iguales a los saldos crédito al final",
+    "closing_balances_equal_ledger_balances": "Cuentas cuyo saldo final es el saldo del libro mayor, del total de cuentas",
+    "opening_plus_additions_minus_subtractions_equals_closing": "El saldo inicial, más lo que suma el reporte, menos lo que resta, da el saldo final en el libro mayor",
+    "closing_equals_ledger_balance": "El saldo final es el saldo actual de la billetera en el libro mayor",
+    "payment_charges_as_recorded": "Pagos cuyos cargos y neto son los registrados, del total de pagos"
+  },
+  "statement": {
+    "title": "Extracto",
+    "hint": "El saldo antes del periodo, cada movimiento con el saldo que dejó, primero el más antiguo, y el saldo al final del periodo. Se lee de la proyección de movimientos.",
+    "opening": "Saldo inicial",
+    "debits": "Débitos",
+    "credits": "Créditos",
+    "closing": "Saldo final",
+    "movements": "Movimientos",
+    "view": "Mostrar el extracto",
+    "views": {
+      "table": "Tabla",
+      "t": "Cuenta T"
+    },
+    "equality": {
+      "credit": "El saldo de esta cuenta crece con los créditos: saldo inicial más créditos menos débitos.",
+      "debit": "El saldo de esta cuenta crece con los débitos: saldo inicial más débitos menos créditos."
+    },
+    "coverage": {
+      "complete": "Completo: el periodo terminó y la proyección tiene todos sus movimientos. Su CSV da los mismos bytes cada vez.",
+      "period_not_ended": "Incompleto: el periodo aún no termina. La proyección tiene todos los movimientos hasta el {{date}}.",
+      "projection_behind": "Incompleto: la proyección va atrasada frente al libro mayor. Tiene todos los movimientos hasta el {{date}}."
+    },
+    "empty": "No hay movimientos en este periodo.",
+    "columns": {
+      "recordedAt": "Registrado",
+      "entry": "Asiento",
+      "debit": "Débito",
+      "credit": "Crédito",
+      "balanceAfter": "Saldo posterior"
+    },
+    "openEntry": "Abrir el asiento"
+  },
+  "trialBalance": {
+    "title": "Balance de prueba",
+    "hint": "El saldo al inicio de cada cuenta auxiliar, sus débitos y créditos del periodo y su saldo al final, del lado de la naturaleza de la cuenta (negativo cuando queda del otro lado), con subtotales hasta las cinco clases. Se lee del libro mayor en una sola instantánea.",
+    "currency": "Moneda",
+    "asOf": "Leído en una sola instantánea el {{date}}. COP y USD nunca se suman entre sí.",
+    "notBalanced": "Una igualdad de este balance de prueba no se cumple. Eso sería un defecto del producto: repórtalo.",
+    "totals": "Totales",
+    "columns": {
+      "account": "Cuenta",
+      "side": "Naturaleza",
+      "opening": "Saldo inicial",
+      "debits": "Débitos",
+      "credits": "Créditos",
+      "closing": "Saldo final"
+    }
+  },
+  "settlement": {
+    "title": "Liquidación del comercio",
+    "hint": "Lo acreditado y lo cobrado en los pagos de este comercio, sus devoluciones, reembolsos y dispersiones, y los saldos de la billetera, todo atado al libro mayor. Sin nombres de pagadores.",
+    "count_one": "{{count}} operación",
+    "count_many": "{{count}} de operaciones",
+    "count_other": "{{count}} operaciones",
+    "opening": "Saldo inicial",
+    "paymentsNet": "Pagos acreditados (neto)",
+    "payoutsCancelled": "Dispersiones canceladas",
+    "payoutsRejectedToWallet": "Dispersiones rechazadas, de regreso a la billetera",
+    "payoutsReturnedToWallet": "Dispersiones devueltas, de regreso a la billetera",
+    "otherCredits": "Otros movimientos que lo aumentaron",
+    "returns": "Devoluciones",
+    "refunds": "Reembolsos",
+    "payoutsRequested": "Dispersiones solicitadas",
+    "otherDebits": "Otros movimientos que lo disminuyeron",
+    "computedClosing": "Saldo inicial más aumentos menos disminuciones",
+    "closing": "Saldo final en el libro mayor",
+    "ledgerBalance": "Saldo actual de la billetera en el libro mayor",
+    "paymentsTitle": "Pagos acreditados: {{count}}",
+    "gross": "Monto",
+    "fee": "Comisión",
+    "vat": "IVA sobre la comisión",
+    "withholdings": "Retenciones",
+    "net": "Neto acreditado",
+    "payoutsTitle": "Dispersiones",
+    "payoutsPaid": "Pagadas",
+    "payoutsRejected": "Rechazadas",
+    "payoutsReturned": "Devueltas",
+    "releaseHeld": "Apartado por el plazo de liberación al final del periodo ({{count}} reservas):",
+    "toPayoutsToReturn": "a la cuenta 2700",
+    "operations": {
+      "payment": "Pago",
+      "return": "Devolución",
+      "refund": "Reembolso",
+      "payout_requested": "Dispersión solicitada",
+      "payout_cancelled": "Dispersión cancelada",
+      "payout_paid": "Dispersión pagada",
+      "payout_rejected": "Dispersión rechazada",
+      "payout_returned": "Dispersión devuelta",
+      "other": "Otro movimiento"
+    },
+    "columns": {
+      "recordedAt": "Cuándo",
+      "operation": "Operación",
+      "gross": "Monto",
+      "charges": "Cargos",
+      "walletEffect": "En la billetera"
+    }
+  },
+  "seals": {
+    "title": "Sellos",
+    "description": "Cada asiento termina en un sello, y solo en uno. Cada sello guarda la huella de sus asientos y una huella encadenada al sello anterior, y también sale como evento.",
+    "note": "Sellar deja evidencia de las alteraciones: muestra después que un asiento sellado no cambió. No impide cambiarlo, no es una firma digital, no lleva la marca de tiempo de un tercero ni ningún ancla externa, y no detecta a quien controle la base de datos, reescriba toda la cadena y no se enfrente a una copia de la última huella.",
+    "sealNow": "Sellar ahora",
+    "sealing": "Sellando…",
+    "verify": "Verificar",
+    "verifying": "Verificando…",
+    "nothingToSeal": "Ningún asiento esperaba un sello: no se creó ningún sello.",
+    "sealedNow_one": "Se creó {{count}} sello.",
+    "sealedNow_many": "Se crearon {{count}} de sellos.",
+    "sealedNow_other": "Se crearon {{count}} sellos.",
+    "empty": "Esta organización aún no tiene sellos. El worker sella cada pocos segundos los asientos que esperan.",
+    "firstEntry": "Abrir su primer asiento",
+    "status": {
+      "title": "En espera de un sello",
+      "waiting": "Asientos en espera",
+      "oldest": "Espera más larga",
+      "none": "Nada en espera",
+      "seconds_one": "{{count}} segundo",
+      "seconds_many": "{{count}} de segundos",
+      "seconds_other": "{{count}} segundos",
+      "last": "Último sello",
+      "noSeal": "Ninguno aún",
+      "lastNumber": "N.º {{number}}, {{date}}",
+      "lastFingerprint": "Última huella"
+    },
+    "columns": {
+      "number": "N.º",
+      "sealedAt": "Sellado",
+      "entries": "Asientos",
+      "lines": "Líneas",
+      "totals": "Totales",
+      "fingerprint": "Huella"
+    },
+    "verification": {
+      "intact": "La cadena está intacta: {{seals}} sellos y {{entries}} asientos recalculados a partir del libro mayor tal como está ahora.",
+      "broken": "La cadena no coincide a partir del sello {{number}}.",
+      "at": "Verificada el {{date}}.",
+      "warnings_one": "{{count}} asiento se selló más tarde que el sello anterior al suyo, por más del margen. No rompe la cadena.",
+      "warnings_many": "{{count}} de asientos se sellaron más tarde que el sello anterior al suyo, por más del margen. No rompen la cadena.",
+      "warnings_other": "{{count}} asientos se sellaron más tarde que el sello anterior al suyo, por más del margen. No rompen la cadena.",
+      "waiting_one": "{{count}} asiento espera un sello.",
+      "waiting_many": "{{count}} de asientos esperan un sello.",
+      "waiting_other": "{{count}} asientos esperan un sello."
+    },
+    "problems": {
+      "seal_altered": "Sello {{number}}: sus propios campos ya no dan su huella.",
+      "chain_broken": "Sello {{number}}: no sigue al sello anterior.",
+      "entry_changed": "Sello {{number}}: un asiento no está como se selló:",
+      "entry_missing": "Sello {{number}}: un asiento que selló ya no está en el libro mayor:",
+      "entry_extra": "Sello {{number}}: hay un asiento ubicado en él que no está en su lista:",
+      "entry_unplaced": "Sello {{number}}: un asiento de su lista ya no está ubicado en él:",
+      "totals_changed": "Sello {{number}}: lo que mueven sus asientos no es lo que guardó.",
+      "head_mismatch": "La cabeza de la cadena no nombra el último sello guardado."
+    }
+  }
+}

@@ -30,6 +30,7 @@ import {
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useLocation, useNavigate, useNavigation } from 'react-router'
+import { LanguageSwitcher } from '@/components/language-switcher'
 import { menuContentClass, menuItemClass, menuLabelClass, menuSeparatorClass } from '@/components/ui/menu'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -120,8 +121,10 @@ export function AppShell({ me }: { me: Me }) {
         {t('nav.skip')}
       </a>
       <aside className="flex shrink-0 flex-col border-b border-neutral-200 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:overflow-y-auto lg:border-r lg:border-b-0 print:hidden">
-        <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-4">
-          <span className="text-sm font-semibold tracking-tight text-neutral-900">{t('app.name')}</span>
+        <div className="flex items-center gap-3 px-5 pt-5 pb-4">
+          <span className="mr-auto text-sm font-semibold tracking-tight text-neutral-900">{t('app.name')}</span>
+          {/* On a narrow screen the language is chosen up here, in sight with the menu closed; on a wide one, below. */}
+          <LanguageSwitcher className="lg:hidden" />
           <button
             type="button"
             className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm text-neutral-800 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-accent-600 lg:hidden"
@@ -182,6 +185,7 @@ export function AppShell({ me }: { me: Me }) {
               </SidebarLink>
             </section>
             <p className="rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-600">{t('demo.badge')}</p>
+            <LanguageSwitcher className="hidden lg:flex" />
             <UserMenu user={me.user} />
           </div>
         </div>

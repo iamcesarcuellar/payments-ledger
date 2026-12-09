@@ -6,6 +6,7 @@ import { BalanceChecks, TAccountGrid } from '@/components/t-account'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { useTrail } from '@/lib/queries'
+import { systemText } from '@/lib/system-texts'
 import type { Organization } from '@/lib/types'
 
 /**
@@ -40,7 +41,7 @@ export function OperationTrail({ organization, origins }: { organization: Organi
                       to={`/entries/${entry.id}`}
                       className="font-medium break-words text-accent-700 hover:underline"
                     >
-                      {entry.description}
+                      {systemText(t, entry.description)}
                     </Link>
                     <EntryKindBadge kind={entry.kind} />
                     <DateTime value={entry.recordedAt} className="text-neutral-600" />

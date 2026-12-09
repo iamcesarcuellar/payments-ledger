@@ -41,11 +41,19 @@ export function formatMoney(
 }
 
 /**
- * Reads what a person typed, in major units with a dot before the decimals ("150000.50"), as minor
- * units. Anything else, more decimals than the currency has, zero or an amount over the limit is null.
+ * The mark before the decimals in a language: a dot in English ("150000.50"), a comma in Spanish ("150000,50"). What a
+ * person types is read with either: neither language writes a thousands separator in an amount typed here.
+ */
+export function decimalMarkOf(language: string): string {
+  return new Intl.NumberFormat(language).formatToParts(1.5).find((part) => part.type === 'decimal')?.value ?? '.'
+}
+
+/**
+ * Reads what a person typed, in major units with a dot or a comma before the decimals ("150000.50", "150000,50"), as
+ * minor units. Anything else, more decimals than the currency has, zero or an amount over the limit is null.
  */
 export function parseAmount(text: string, minorUnits: number): bigint | null {
-  const match = /^(\d{1,15})(?:\.(\d+))?$/.exec(text.trim())
+  const match = /^(\d{1,15})(?:[.,](\d+))?$/.exec(text.trim())
   if (match === null) {
     return null
   }
@@ -59,22 +67,26 @@ export function parseAmount(text: string, minorUnits: number): bigint | null {
   return minor > 0n && minor <= MAX_AMOUNT ? minor : null
 }
 
-/** Like parseAmount, but zero is an amount too ("0", "0.00"): the fixed part or a bound of a tariff may be zero. */
+/** Like parseAmount, but zero is an amount too ("0", "0.00", "0,00"): the fixed part or a bound of a tariff may be zero. */
 export function parseAmountOrZero(text: string, minorUnits: number): bigint | null {
-  const zero = /^0{1,15}(?:\.(0+))?$/.exec(text.trim())
+  const zero = /^0{1,15}(?:[.,](0+))?$/.exec(text.trim())
   if (zero !== null) {
     return (zero[1] ?? '').length <= minorUnits ? 0n : null
   }
   return parseAmount(text, minorUnits)
 }
 
-/** An amount as a person types it, in major units with a dot before the decimals ("150000.50"): what parseAmount reads. */
-export function toAmountInput(amount: number | bigint, minorUnits: number): string {
+/**
+ * An amount as a person types it in a language, in major units with its mark before the decimals ("150000.50" in
+ * English, "150000,50" in Spanish): what parseAmount reads.
+ */
+export function toAmountInput(amount: number | bigint, minorUnits: number, language: string): string {
   const minor = toMinor(amount)
   const negative = minor < 0n
   const absolute = negative ? -minor : minor
   const scale = 10n ** BigInt(minorUnits)
-  const fraction = minorUnits > 0 ? `.${(absolute % scale).toString().padStart(minorUnits, '0')}` : ''
+  const mark = decimalMarkOf(language)
+  const fraction = minorUnits > 0 ? `${mark}${(absolute % scale).toString().padStart(minorUnits, '0')}` : ''
   return `${negative ? '-' : ''}${(absolute / scale).toString()}${fraction}`
 }
 

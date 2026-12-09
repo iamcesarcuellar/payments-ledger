@@ -30,6 +30,7 @@ import { useIdempotencyKey } from '@/lib/idempotency'
 import { minorUnitsOf, parseAmount, toJsonAmount, toMinor } from '@/lib/money'
 import { useNow } from '@/lib/now'
 import { queryKeys, useCurrencies, useHold, useMembers } from '@/lib/queries'
+import { systemText } from '@/lib/system-texts'
 import type { Hold, Organization } from '@/lib/types'
 
 /** One line of a capture's entry takes the money out of the held account, so a capture has at most 99 destinations. */
@@ -109,7 +110,7 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
       {back}
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader
-          title={data.description}
+          title={systemText(t, data.description)}
           description={t('hold.subtitle', { date: formatDateTime(data.createdAt, i18n.language) })}
         />
         <div className="flex flex-wrap items-center gap-3">
@@ -122,7 +123,7 @@ function HoldDetail({ organization, holdId }: { organization: Organization; hold
               variant="secondary"
               disabled={release.isPending}
               onClick={handler(async () => {
-                if (await confirm(t('hold.releaseConfirm', { description: data.description }))) {
+                if (await confirm(t('hold.releaseConfirm', { description: systemText(t, data.description) }))) {
                   release.mutate()
                 }
               })}

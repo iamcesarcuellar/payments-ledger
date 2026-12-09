@@ -30,6 +30,7 @@ import {
   useSimulatorTransfers,
 } from '@/lib/queries'
 import { simulator } from '@/lib/simulator'
+import { systemText } from '@/lib/system-texts'
 import {
   FAULT_MODES,
   KEY_TYPES,
@@ -226,7 +227,7 @@ function SendPayment() {
                 {
                   label: t('simulator.send.participant'),
                   value: t('simulator.send.participantValue', {
-                    name: checked.resolution.participantName ?? '',
+                    name: systemText(t, checked.resolution.participantName),
                     id: checked.resolution.participantId,
                   }),
                 },
@@ -512,7 +513,7 @@ function Positions() {
                 className="flex items-center justify-between gap-3 py-2"
               >
                 <span className="min-w-0">
-                  <span className="block truncate">{position.participantName}</span>
+                  <span className="block truncate">{systemText(t, position.participantName)}</span>
                   <span className="font-mono text-xs text-neutral-500">{position.participantId}</span>
                 </span>
                 <span className="text-right tabular-nums">
@@ -580,7 +581,7 @@ function Directory() {
         <div className="flex flex-wrap gap-2">
           {(participants.data?.items ?? []).map((participant) => (
             <Badge key={participant.id}>
-              {t('simulator.directory.participant', { name: participant.name, id: participant.id })}
+              {t('simulator.directory.participant', { name: systemText(t, participant.name), id: participant.id })}
             </Badge>
           ))}
         </div>
@@ -595,7 +596,10 @@ function Directory() {
                   <span className="font-mono text-xs break-all text-neutral-600">{`${keyTypeName(t, key.type)} · ${key.value}`}</span>
                 </span>
                 <span className="text-xs text-neutral-500">
-                  {t('simulator.directory.participant', { name: key.participantName ?? '', id: key.participantId })}
+                  {t('simulator.directory.participant', {
+                    name: systemText(t, key.participantName),
+                    id: key.participantId,
+                  })}
                 </span>
               </li>
             ))}

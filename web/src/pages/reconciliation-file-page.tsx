@@ -17,6 +17,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { downloadFile } from '@/lib/api'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { useSettlementFile } from '@/lib/queries'
+import { systemText } from '@/lib/system-texts'
 import { differenceState, differenceTone, fileName, fileTone, railDay } from '@/lib/reconciliation'
 import { DIFFERENCE_TYPES, type Organization, type SettlementFile, type SettlementFileLine } from '@/lib/types'
 
@@ -84,7 +85,7 @@ function FileDetail({ organization, fileId }: { organization: Organization; file
       <div className="mt-4">
         <Alert tone={file.status === 'rejected' ? 'error' : 'info'}>
           {file.status === 'rejected'
-            ? t('reconciliation.file.rejected', { reason: file.rejectionReason ?? '' })
+            ? t('reconciliation.file.rejected', { reason: systemText(t, file.rejectionReason) })
             : t(`reconciliation.fileStatusNotes.${file.status}`)}
         </Alert>
       </div>

@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
 import { router } from './app/router'
 import { ConfirmProvider } from './components/ui/confirm-dialog'
+import { startPanelLanguage } from './i18n'
 import { ApiError } from './lib/api'
-import './i18n'
 import './index.css'
 
 /**
@@ -44,12 +44,15 @@ if (container === null) {
   throw new Error('The #root element is missing from index.html')
 }
 
-createRoot(container).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <ConfirmProvider>
-        <RouterProvider router={router} />
-      </ConfirmProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-)
+// Nothing is shown before the reader's language is there: no text appears in one language and then in another.
+void startPanelLanguage().then(() => {
+  createRoot(container).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <ConfirmProvider>
+          <RouterProvider router={router} />
+        </ConfirmProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  )
+})

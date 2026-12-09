@@ -38,6 +38,11 @@ interface Texts {
   cards: Record<string, Title & { notes: string[] }>
   /** For each capture that a document shows, by its scene: the line it goes with, and what is read in its place. */
   documents: Record<string, { caption: string; alt: string }>
+  /**
+   * What the script looks for among the demo data, as the demo writes it in the run's language (ADR 284): the marketplace, a
+   * payer of its payments, and the payer of the payment that a film sends.
+   */
+  demo: { marketplace: string; payer: string; newPayer: string }
 }
 
 function read(path: string): unknown {

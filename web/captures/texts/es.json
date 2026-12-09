@@ -1,0 +1,99 @@
+{
+  "notice": "Datos sintéticos",
+  "films": {
+    "payment-arrives": {
+      "arrives": { "title": "Llega un pago de COP 200.000", "line": "" },
+      "charged": { "title": "Paga su comisión y sus impuestos", "line": "" },
+      "balanced": { "title": "Ni un peso más, ni un peso menos", "line": "Débitos y créditos: 206.213 cada uno" }
+    },
+    "tour": {
+      "sign-in": { "title": "Inicia sesión con el usuario de ejemplo", "line": "" },
+      "dashboard": { "title": "El tablero", "line": "Lo que pide atención, y dónde está el dinero" },
+      "charged": { "title": "1. Ni un peso más, ni un peso menos", "line": "Un pago paga su comisión y sus impuestos" },
+      "balanced": {
+        "title": "1. Ni un peso más, ni un peso menos",
+        "line": "En sus asientos, los débitos son iguales a los créditos"
+      },
+      "one-effect": {
+        "title": "2. Cada evento, un efecto",
+        "line": "Cuando llega otra vez, no pasa nada"
+      },
+      "consumers": { "title": "2. Cada evento, un efecto", "line": "Qué tan atrasado va cada consumidor" },
+      "reconciliation": {
+        "title": "3. La conciliación encuentra cada diferencia puesta a propósito",
+        "line": "El libro mayor contra los archivos de liquidación del riel"
+      },
+      "approved": {
+        "title": "3. La conciliación encuentra cada diferencia puesta a propósito",
+        "line": "Una persona propone el asiento que la cierra, y otra lo aprueba"
+      },
+      "unexplained": {
+        "title": "3. La conciliación encuentra cada diferencia puesta a propósito",
+        "line": "Y quedan cero pesos sin explicar"
+      },
+      "version": {
+        "title": "4. Una versión que falla su prueba no recibe tráfico externo",
+        "line": "La nueva se mide primero con tráfico de prueba"
+      },
+      "measured": {
+        "title": "5. Medido, aun con una sola cuenta en cada transferencia",
+        "line": "Las mismas transferencias, en cuentas repartidas y en las de alta concurrencia"
+      }
+    }
+  },
+  "cards": {
+    "opening": {
+      "title": "payments-ledger",
+      "line": "Un motor de libro mayor y de pagos",
+      "notes": ["Datos sintéticos, riel y banco simulados.", "Nunca ha corrido en producción."]
+    },
+    "closing": {
+      "title": "payments-ledger",
+      "line": "Córrelo en tu propio equipo: make demo",
+      "notes": []
+    }
+  },
+  "documents": {
+    "payment-arrives": {
+      "caption": "Llega un pago, paga su comisión y sus impuestos, y todo cuadra.",
+      "alt": "El riel simulado le envía a un comercio un pago de 200.000 pesos. El pago paga una comisión de 2.700, su IVA de 513 y una retención de 3.000: el comercio se queda con 193.787. Al final, los débitos y los créditos suman 206.213 cada uno, y el panel dice que cuadran."
+    },
+    "dashboard": {
+      "caption": "El tablero: lo que pide atención, y dónde está el dinero.",
+      "alt": "El tablero del panel, con su menú a la izquierda. Lo que pide atención: tres diferencias de conciliación abiertas, y un ajuste que espera su aprobación. Luego los saldos en pesos, del libro mayor: el dinero en el riel y en el banco, lo que se les debe a las billeteras, los impuestos por pagar, el patrimonio y los ingresos."
+    },
+    "payment": {
+      "caption": "Lo que se le cobró a un pago, línea por línea, y lo que recibió su comercio.",
+      "alt": "El desglose de un pago de COP 85.000,00: una comisión de COP 1.320,00, un IVA de COP 250,80 sobre la comisión y una retención en la fuente por renta de COP 1.275,00, cada uno con su porcentaje y su base. En total, COP 2.845,80 cobrados, y COP 82.154,20 para la billetera."
+    },
+    "t-accounts": {
+      "caption": "El asiento de ese pago, en cuentas T: sus débitos son iguales a sus créditos.",
+      "alt": "Un asiento como cinco cuentas T, con los débitos a la izquierda y los créditos a la derecha: la cuenta de compensación del riel, la billetera del comercio, los ingresos por comisiones, el IVA por pagar y las retenciones por pagar. Debajo, la palabra «Cuadra»: los débitos y los créditos suman COP 87.845,80 cada uno."
+    },
+    "settlement": {
+      "caption": "La liquidación del comercio en un periodo, atada al libro mayor.",
+      "alt": "La liquidación de un comercio, como una suma: el saldo inicial, más los pagos acreditados y lo demás que entró, menos una devolución, un reembolso, las dispersiones solicitadas y lo demás que salió. Da COP 2.150.183,82, el saldo de la billetera en el libro mayor, y tres comprobaciones dicen que se cumplen. Debajo, lo que se les cobró a los pagos, y las dispersiones."
+    },
+    "reconciliation": {
+      "caption": "El libro mayor contra los archivos de liquidación del riel, y lo que dicen distinto.",
+      "alt": "El cuadre de la conciliación: COP 570.300,00 en la cuenta de compensación según el libro mayor, COP 543.600,00 al cierre del último archivo de liquidación, tres diferencias abiertas y COP 0,00 sin explicar. Luego los tres archivos, conciliados; y las tres diferencias, cada una con su tipo y su monto: falta en el riel, falta en el libro mayor y duplicada."
+    },
+    "difference": {
+      "caption": "Una diferencia cerrada por un asiento que una persona propuso y otra aprobó.",
+      "alt": "Una diferencia del tipo monto distinto. El asiento que la cierra debita la cuenta de compensación del riel y acredita los fondos del riel por identificar, COP 12.000,00 cada uno. Debajo, el ajuste, aprobado: quién lo propuso, quién lo aprobó, y la nota que escribió cada uno."
+    },
+    "health": {
+      "caption": "Los eventos que esperan para publicarse, y qué tan atrasado va cada consumidor.",
+      "alt": "La salud de todo el sistema: buena. En la bandeja de salida no espera nada. Tres consumidores, la proyección de movimientos, los webhooks y el lado del libro mayor en la conciliación, cada uno con 0 eventos de atraso, ninguno en reintentos y ninguno fallido. La proyección está lista."
+    },
+    "simulator": {
+      "caption": "El riel simulado: un pago por enviar, y fallas simuladas por encender.",
+      "alt": "La pantalla del riel simulado. Primero, el formulario para enviar un pago, a una llave o a un código QR. Luego seis fallas simuladas, todas apagadas: rechazo, orden lenta, confirmación lenta, duplicado, respuesta perdida y confirmación perdida."
+    }
+  },
+  "demo": {
+    "marketplace": "Marketplace Demo SAS",
+    "payer": "Juliana Restrepo (pagadora sintética)",
+    "newPayer": "Antonia Zapata (pagadora sintética)"
+  }
+}

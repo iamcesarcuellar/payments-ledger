@@ -262,15 +262,15 @@ export function FeeTariffForm({
   hint: string
   onClose: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const currencies = useCurrencies(organization.id)
   const refresh = useRefreshPricing(organization.id)
   const { keyFor, renew } = useIdempotencyKey()
   const minorUnits = minorUnitsOf(currencies.data?.items, TARIFF_CURRENCY)
   const terms = tariffTerms(initial)
   const startText = (amount: number | null | undefined) =>
-    amount === null || amount === undefined ? '' : toAmountInput(amount, minorUnits)
-  const [rate, setRate] = useState(terms === null ? '' : rateInput(terms.rate))
+    amount === null || amount === undefined ? '' : toAmountInput(amount, minorUnits, i18n.language)
+  const [rate, setRate] = useState(terms === null ? '' : rateInput(terms.rate, i18n.language))
   const [fixed, setFixed] = useState(startText(terms?.fixedAmount))
   const [minimum, setMinimum] = useState(startText(terms?.minimumAmount))
   const [maximum, setMaximum] = useState(startText(terms?.maximumAmount))

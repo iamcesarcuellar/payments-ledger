@@ -25,7 +25,8 @@ import { api } from '@/lib/api'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
-import { queryKeys, useDifference, useMe, useMembers, useAdjustment } from '@/lib/queries'
+import { accountName } from '@/lib/accounts'
+import { queryKeys, useAccounts, useDifference, useMe, useMembers, useAdjustment } from '@/lib/queries'
 import { differenceState, differenceStateTone, fileName, railDay } from '@/lib/reconciliation'
 import type { DifferenceDetail, Member, Organization, Adjustment } from '@/lib/types'
 
@@ -85,6 +86,12 @@ function Difference({
   const { t, i18n } = useTranslation()
   const detail = useDifference(organization.id, differenceId)
   const members = useMembers(organization.id)
+  // The planned entry names its accounts as the chart does: a system account by its purpose, in the reader's language.
+  const chart = useAccounts(organization.id)
+  const accountOf = (account: { id: string; code: string; name: string }) => {
+    const known = chart.data?.items.find((one) => one.id === account.id)
+    return `${account.code} · ${known === undefined ? account.name : accountName(t, known)}`
+  }
   const back = (
     <Link to="/reconciliation" className="inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:underline">
       <ArrowLeft className="size-4" aria-hidden />
@@ -258,16 +265,12 @@ function Difference({
             </thead>
             <tbody>
               <tr>
-                <td className="py-1.5 pr-4">
-                  {data.entry.debit === null ? '' : `${data.entry.debit.code} · ${data.entry.debit.name}`}
-                </td>
+                <td className="py-1.5 pr-4">{data.entry.debit === null ? '' : accountOf(data.entry.debit)}</td>
                 <td className="py-1.5 pr-4 text-right">{money(data.entry.amount)}</td>
                 <td className="py-1.5 text-right" />
               </tr>
               <tr>
-                <td className="py-1.5 pr-4">
-                  {data.entry.credit === null ? '' : `${data.entry.credit.code} · ${data.entry.credit.name}`}
-                </td>
+                <td className="py-1.5 pr-4">{data.entry.credit === null ? '' : accountOf(data.entry.credit)}</td>
                 <td className="py-1.5 pr-4 text-right" />
                 <td className="py-1.5 text-right">{money(data.entry.amount)}</td>
               </tr>

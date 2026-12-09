@@ -16,6 +16,7 @@ import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { keyTypeName } from '@/lib/payments'
 import { usePayments, useWallet, type PaymentFilters } from '@/lib/queries'
+import { systemText } from '@/lib/system-texts'
 import { PAYMENT_STATUSES, type Organization, type PaymentStatus } from '@/lib/types'
 
 /** Incoming payments of the organization, newest first: what the instant-payment rail delivered and how it ended. */
@@ -158,7 +159,7 @@ function Payments({ organization }: { organization: Organization }) {
                     </td>
                     <td className="py-2.5 pr-4">
                       <Link to={`/payments/${payment.id}`} className="font-medium text-accent-700 hover:underline">
-                        {payment.payer.name === '' ? t('payments.unnamedPayer') : payment.payer.name}
+                        {payment.payer.name === '' ? t('payments.unnamedPayer') : systemText(t, payment.payer.name)}
                       </Link>
                       <div className="text-xs text-neutral-500">
                         {t('payments.byKey', { type: keyTypeName(t, payment.key.type), value: payment.key.value })}

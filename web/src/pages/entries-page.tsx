@@ -20,6 +20,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { accountName } from '@/lib/accounts'
 import { originLink, ORIGIN_TYPES } from '@/lib/origins'
 import { useAccount, useEntries, type EntryFilters } from '@/lib/queries'
+import { systemText } from '@/lib/system-texts'
 import { ENTRY_KINDS, type ActorKind, type EntryKind, type Organization } from '@/lib/types'
 
 export function EntriesPage() {
@@ -273,7 +274,7 @@ function Entries({ organization }: { organization: Organization }) {
                           to={`/entries/${entry.id}`}
                           className="font-medium break-words text-accent-700 hover:underline"
                         >
-                          {entry.description}
+                          {systemText(t, entry.description)}
                         </Link>
                       </td>
                       <td className="py-2.5 pr-4">

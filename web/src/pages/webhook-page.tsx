@@ -34,6 +34,7 @@ import {
   type WebhookDeliveryDetail,
   type WebhookDeliveryStatus,
 } from '@/lib/types'
+import { systemText } from '@/lib/system-texts'
 import { eventTypeName, prettyJson } from '@/lib/webhooks'
 
 type StatusAction = 'pause' | 'resume' | 'disable'
@@ -512,7 +513,9 @@ function DeliveryDetail({
                         {t(`webhookAttemptOutcomes.${attempt.outcome}`)}
                       </div>
                       {attempt.error !== null && (
-                        <div className="font-mono text-xs break-all text-neutral-500">{attempt.error}</div>
+                        <div className="font-mono text-xs break-all text-neutral-500">
+                          {systemText(t, attempt.error)}
+                        </div>
                       )}
                     </td>
                     <td className="py-2 text-neutral-600">

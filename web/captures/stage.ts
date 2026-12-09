@@ -1,18 +1,21 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import { LANGUAGE, says } from './run'
+import { type Language, localeOf } from '../src/i18n/languages'
+import { LANGUAGE, says, TEXTS } from './run'
 
 /** The day and the hour that the panel shows as now: a Wednesday, at ten in the morning. The months count from zero. */
 const NOW = { year: 2026, month: 11, day: 2, hour: 10 }
 
-/** One of the payments of the demo data, whose names are the same in every language. */
-const PAYER = 'Juliana Restrepo (synthetic payer)'
+/** One of the payments of the demo data, as the demo writes it in the run's language. */
+const PAYER = TEXTS.demo.payer
 
 /**
  * Runs in the page, before the panel does. Nothing moves by itself, and no caret blinks. And the dates that the panel writes are
  * the same in every run: today is always the same day, the others keep their distance from it, and every hour is the same hour.
+ * The rail's days are the exception: the demo closes three of them in a few minutes, so its days run ahead of the clock. Each keeps
+ * its distance from the rail's open day, which is today: a settlement file is never received before the day it settles.
  * Only how a date is written changes, not what the panel asks for or does.
  */
-function sameInEveryRun(now: typeof NOW): void {
+function sameInEveryRun({ now, railToday }: { now: typeof NOW; railToday: string }): void {
   const still = new CSSStyleSheet()
   still.replaceSync(
     '*, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; caret-color: transparent !important }',
@@ -20,6 +23,9 @@ function sameInEveryRun(now: typeof NOW): void {
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, still]
 
   const dayOf = (date: Date) => Math.floor((date.getTime() - date.getTimezoneOffset() * 60_000) / 86_400_000)
+  // A day of the rail is written as its noon in UTC (railDay, src/lib/reconciliation.ts); an instant of the API never falls on it.
+  const railDay = (date: Date) => date.getTime() % 86_400_000 === 43_200_000
+  const today = (date: Date) => (railDay(date) ? dayOf(new Date(`${railToday}T12:00:00Z`)) : dayOf(new Date()))
   const written = Object.getOwnPropertyDescriptor(Intl.DateTimeFormat.prototype, 'format')
   Object.defineProperty(Intl.DateTimeFormat.prototype, 'format', {
     ...written,
@@ -27,7 +33,7 @@ function sameInEveryRun(now: typeof NOW): void {
       const write = written?.get?.call(this) as (date: Date) => string
       return this.resolvedOptions().dateStyle === undefined
         ? write
-        : (date: Date) => write(new Date(now.year, now.month, now.day + dayOf(date) - dayOf(new Date()), now.hour))
+        : (date: Date) => write(new Date(now.year, now.month, now.day + dayOf(date) - today(date), now.hour))
     },
   })
 }
@@ -67,7 +73,11 @@ function sameIdentifiers(notSealed: string): void {
 /** Makes a page ready to be captured, before it opens anything. */
 export async function prepare(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' })
-  await page.addInitScript(sameInEveryRun, NOW)
+  // The rail's open day, from the simulator's own API: the day its next close settles.
+  const settlement = await page.request.get('/simulator/api/v1/settlement')
+  expect(settlement.ok()).toBe(true)
+  const { settlementDate } = (await settlement.json()) as { settlementDate: string }
+  await page.addInitScript(sameInEveryRun, { now: NOW, railToday: settlementDate })
 }
 
 /** The page as it has to be in the instant in which it is captured: with all it has to show, and the same as in any run. */
@@ -86,8 +96,8 @@ export async function fillSignIn(page: Page): Promise<Locator> {
 
 /** Waits for the panel: of the demo's marketplace, in the run's language, and written in the captures' font. */
 export async function signedIn(page: Page): Promise<void> {
-  await expect(page.getByRole('button', { name: /^Demo Marketplace SAS/ })).toBeVisible()
-  await expect(page.locator('html')).toHaveAttribute('lang', LANGUAGE)
+  await expect(page.getByRole('button', { name: new RegExp(`^${TEXTS.demo.marketplace}`) })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', localeOf(LANGUAGE as Language))
   const browser = await page.context().newCDPSession(page)
   await browser.send('DOM.enable')
   await browser.send('CSS.enable')

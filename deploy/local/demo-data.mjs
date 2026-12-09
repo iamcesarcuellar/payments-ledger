@@ -21,6 +21,20 @@
 // proposal and decision of an adjustment is made only once, the marketplace's read-only API token is created only when
 // it has none of that name that still works (its secret is neither kept nor printed), and sealing makes a seal only of
 // entries that wait for one.
+//
+// LEDGER_DEMO_LANGUAGE=es writes the demo's own words in Spanish, for a panel shown in Spanish, as its pictures in Spanish
+// are (ADR 284): the organizations, the descriptions, the notes and the payers. The names of people, places and codes are
+// the same in both. Organizations and descriptions are how a repetition finds what is there: the demo in one language
+// does not find what the other made, so each goes on a stack of its own.
+
+const SPANISH = process.env.LEDGER_DEMO_LANGUAGE === 'es'
+/** The demo's words in the language it writes. */
+const say = (english, spanish) => (SPANISH ? spanish : english)
+/** A synthetic payer, said so in the language of the demo: in Spanish, as a man or as a woman. */
+const payer = (name, woman) => `${name} (${say('synthetic payer', woman ? 'pagadora sintética' : 'pagador sintético')})`
+
+const MARKETPLACE = say('Demo Marketplace SAS', 'Marketplace Demo SAS')
+const CAPITAL = say('Capital contribution from the shareholders', 'Aporte de capital de los accionistas')
 
 const API = `${process.env.LEDGER_PANEL_URL ?? 'http://web:8080'}/api/v1`
 const cookies = new Map()
@@ -257,8 +271,8 @@ async function main() {
   expect(await request('GET', '/auth/csrf'), 204)
   expect(await request('POST', '/auth/login', { body: { email: 'demo@example.com', password: 'password' } }), 200)
 
-  const walletCompany = await organization('Demo Wallet SAS')
-  const marketplace = await organization('Demo Marketplace SAS')
+  const walletCompany = await organization(say('Demo Wallet SAS', 'Billetera Demo SAS'))
+  const marketplace = await organization(MARKETPLACE)
 
   await member(walletCompany, 'admin@example.com', 'admin')
   await member(walletCompany, 'operator@example.com', 'operator')
@@ -280,27 +294,32 @@ async function main() {
     const bank = await systemAccount(walletCompany, 'payout_bank')
     const capital = await systemAccount(walletCompany, 'capital')
     const rail = await systemAccount(walletCompany, 'rail_clearing')
-    await entry(walletCompany, existing, 'demo-capital-contribution', 'Capital contribution from the shareholders', bank, capital, 80_000_000)
-    await entry(walletCompany, existing, 'demo-top-up-CUS-0001', 'Top-up through the instant-payment rail for CUS-0001', rail, camila, 450_000)
-    await entry(walletCompany, existing, 'demo-top-up-CUS-0002', 'Top-up through the instant-payment rail for CUS-0002', rail, andres, 1_200_000)
-    await entry(walletCompany, existing, 'demo-top-up-CUS-0003', 'Top-up through the instant-payment rail for CUS-0003', rail, laura, 300_000)
-    await entry(walletCompany, existing, 'demo-top-up-CUS-0004', 'Top-up through the instant-payment rail for CUS-0004', rail, julian, 750_000)
-    await entry(walletCompany, existing, 'demo-purchase-CUS-0001-MER-0001', 'Purchase by CUS-0001 at Panadería Demo Laureles', camila, bakery, 18_500)
-    await entry(walletCompany, existing, 'demo-purchase-CUS-0002-MER-0002', 'Purchase by CUS-0002 at Ferretería Demo Belén', andres, hardware, 186_900)
-    await entry(walletCompany, existing, 'demo-purchase-CUS-0004-MER-0001', 'Purchase by CUS-0004 at Panadería Demo Laureles', julian, bakery, 42_300)
-    await reversal(walletCompany, existing, 'demo-return-CUS-0002-MER-0002', 'Purchase by CUS-0002 at Ferretería Demo Belén',
-      'Purchase returned at Ferretería Demo Belén')
+    const topUp = (reference) => say(`Top-up through the instant-payment rail for ${reference}`, `Recarga por el riel de pagos inmediatos para ${reference}`)
+    const purchase = (reference, merchant) => say(`Purchase by ${reference} at ${merchant}`, `Compra de ${reference} en ${merchant}`)
+    await entry(walletCompany, existing, 'demo-capital-contribution', CAPITAL, bank, capital, 80_000_000)
+    await entry(walletCompany, existing, 'demo-top-up-CUS-0001', topUp('CUS-0001'), rail, camila, 450_000)
+    await entry(walletCompany, existing, 'demo-top-up-CUS-0002', topUp('CUS-0002'), rail, andres, 1_200_000)
+    await entry(walletCompany, existing, 'demo-top-up-CUS-0003', topUp('CUS-0003'), rail, laura, 300_000)
+    await entry(walletCompany, existing, 'demo-top-up-CUS-0004', topUp('CUS-0004'), rail, julian, 750_000)
+    await entry(walletCompany, existing, 'demo-purchase-CUS-0001-MER-0001', purchase('CUS-0001', 'Panadería Demo Laureles'), camila, bakery, 18_500)
+    await entry(walletCompany, existing, 'demo-purchase-CUS-0002-MER-0002', purchase('CUS-0002', 'Ferretería Demo Belén'), andres, hardware, 186_900)
+    await entry(walletCompany, existing, 'demo-purchase-CUS-0004-MER-0001', purchase('CUS-0004', 'Panadería Demo Laureles'), julian, bakery, 42_300)
+    await reversal(walletCompany, existing, 'demo-return-CUS-0002-MER-0002', purchase('CUS-0002', 'Ferretería Demo Belén'),
+      say('Purchase returned at Ferretería Demo Belén', 'Compra devuelta en Ferretería Demo Belén'))
 
     // Holds: an order waiting at the hardware store for as long as a hold may last (30 days), a cake paid
     // in two phases (held at the estimate, captured at the final price, the rest back to the customer),
     // and a bicycle deposit released when the bicycle came back.
     const holds = await holdsByDescription(walletCompany)
-    await hold(walletCompany, holds, 'demo-hold-CUS-0003-MER-0002', 'Order of tools reserved at Ferretería Demo Belén for CUS-0003',
+    await hold(walletCompany, holds, 'demo-hold-CUS-0003-MER-0002',
+      say('Order of tools reserved at Ferretería Demo Belén for CUS-0003', 'Pedido de herramientas reservado en Ferretería Demo Belén para CUS-0003'),
       laura, 95_000, 2_592_000)
     const cake = await hold(walletCompany, holds, 'demo-hold-CUS-0001-MER-0001',
-      'Birthday cake ordered by CUS-0001 at Panadería Demo Laureles', camila, 85_000)
+      say('Birthday cake ordered by CUS-0001 at Panadería Demo Laureles', 'Torta de cumpleaños encargada por CUS-0001 en Panadería Demo Laureles'),
+      camila, 85_000)
     await capture(walletCompany, cake, 'demo-capture-CUS-0001-MER-0001', 72_400, bakery)
-    const deposit = await hold(walletCompany, holds, 'demo-hold-CUS-0004-deposit', 'Bicycle rental deposit for CUS-0004 in Laureles',
+    const deposit = await hold(walletCompany, holds, 'demo-hold-CUS-0004-deposit',
+      say('Bicycle rental deposit for CUS-0004 in Laureles', 'Depósito de garantía por el alquiler de una bicicleta para CUS-0004 en Laureles'),
       julian, 60_000, 86_400)
     await release(walletCompany, deposit)
   }
@@ -347,14 +366,14 @@ async function main() {
       `/wallets/${hardwareWallet.id}/payment-keys/${hardwareKey.id}/qr-code?amount=${cop(186_900)}&reference=FACT-1047`,
       { organization: walletCompany }), 200)
     await railPayment(walletCompany, 'DEMOPAY0001', { key: { type: 'mobile', value: andresKey.value }, amount: cop(230_000),
-      payerName: 'Mariana Londoño (synthetic payer)' })
+      payerName: payer('Mariana Londoño', true) })
     await railPayment(walletCompany, 'DEMOPAY0002', { qr: staticCode.content, amount: cop(18_500),
-      payerName: 'Tomás Quintero (synthetic payer)' })
-    await railPayment(walletCompany, 'DEMOPAY0003', { qr: dynamicCode.content, payerName: 'Isabela Duque (synthetic payer)' })
+      payerName: payer('Tomás Quintero', false) })
+    await railPayment(walletCompany, 'DEMOPAY0003', { qr: dynamicCode.content, payerName: payer('Isabela Duque', true) })
     await railPayment(walletCompany, 'DEMOPAY0004', { key: { type: 'email', value: formerKey.value }, amount: cop(50_000),
-      payerName: 'Samuel Betancur (synthetic payer)' })
+      payerName: payer('Samuel Betancur', false) })
     const toReturn = await railPayment(walletCompany, 'DEMOPAY0005', { key: { type: 'document', value: camilaDocument },
-      amount: cop(95_000), payerName: 'Valeria Gaviria (synthetic payer)' })
+      amount: cop(95_000), payerName: payer('Valeria Gaviria', true) })
     if (toReturn.status === 'completed') {
       expect(await request('POST', `/payments/${toReturn.id}/return`, { organization: walletCompany,
         key: 'demo-return-DEMOPAY0005', body: { reason: 'duplicate_payment' } }), 200)
@@ -367,9 +386,10 @@ async function main() {
     const bank = await systemAccount(marketplace, 'payout_bank')
     const capital = await systemAccount(marketplace, 'capital')
     const rail = await systemAccount(marketplace, 'rail_clearing')
-    await entry(marketplace, existing, 'demo-capital-contribution', 'Capital contribution from the shareholders', bank, capital, 25_000_000)
-    await entry(marketplace, existing, 'demo-sales-MER-0001', 'Sales collected through the instant-payment rail for MER-0001', rail, flowers, 2_350_000)
-    await entry(marketplace, existing, 'demo-sales-MER-0002', 'Sales collected through the instant-payment rail for MER-0002', rail, cafe, 1_180_000)
+    const sales = (reference) => say(`Sales collected through the instant-payment rail for ${reference}`, `Ventas recaudadas por el riel de pagos inmediatos para ${reference}`)
+    await entry(marketplace, existing, 'demo-capital-contribution', CAPITAL, bank, capital, 25_000_000)
+    await entry(marketplace, existing, 'demo-sales-MER-0001', sales('MER-0001'), rail, flowers, 2_350_000)
+    await entry(marketplace, existing, 'demo-sales-MER-0002', sales('MER-0002'), rail, cafe, 1_180_000)
   }
 
   // Demo Marketplace SAS charges its merchants: its fictional details as withholding agent, an example fee of 1.20 %
@@ -385,8 +405,8 @@ async function main() {
     await member(marketplace, 'viewer@example.com', 'viewer')
 
     const prices = expect(await request('GET', '/pricing', { organization: marketplace }), 200)
-    const agent = { legalName: 'Demo Marketplace SAS', nit: '999000111-4', address: 'Calle 10 # 00-00, oficina 101 (synthetic address)',
-      city: 'Medellín' }
+    const agent = { legalName: MARKETPLACE, nit: '999000111-4',
+      address: `Calle 10 # 00-00, oficina 101 (${say('synthetic address', 'dirección sintética')})`, city: 'Medellín' }
     const currentAgent = prices.agent.current
     if (currentAgent === null || Object.keys(agent).some((field) => currentAgent[field] !== agent[field])) {
       expect(await request('POST', '/pricing/agent', { organization: marketplace, body: agent }), 201)
@@ -398,7 +418,7 @@ async function main() {
     if (prices.vat.current?.rate !== 19000) {
       expect(await request('POST', '/pricing/vat', { organization: marketplace, body: { rate: 19000 } }), 201)
     }
-    const ruleName = 'Income tax withholding (example rate)'
+    const ruleName = say('Income tax withholding (example rate)', 'Retención en la fuente por renta (porcentaje de ejemplo)')
     const rule = prices.withholdings.rules.find((candidate) => candidate.tax === 'income'
       && candidate.versions.some((version) => version.name === ruleName))
     if (rule === undefined) {
@@ -430,7 +450,7 @@ async function main() {
     // Before its payments: the marketplace's back office in Medellín hears of every payment and payout through a webhook,
     // here the simulator's test receiver, which checks each signature with the destination's secret.
     await webhookDestination(marketplace, 'demo-marketplace',
-      'Back office of the marketplace in Medellín (the simulator\'s test receiver)')
+      say('Back office of the marketplace in Medellín (the simulator\'s test receiver)', 'Área de operaciones del marketplace en Medellín (el receptor de prueba del simulador)'))
 
     await holderDocument(marketplace, flowersWallet, 'nit', '999000222-3')
     await holderDocument(marketplace, cafeWallet, 'nit', '999000333-2')
@@ -441,12 +461,12 @@ async function main() {
 
     const toFlowers = (pesos, payerName) => ({ key: { type: 'mobile', value: flowersKey.value }, amount: cop(pesos), payerName })
     const toCafe = (pesos, payerName) => ({ key: { type: 'mobile', value: cafeKey.value }, amount: cop(pesos), payerName })
-    await railPayment(marketplace, 'DEMOMKT0001', toFlowers(85_000, 'Juliana Restrepo (synthetic payer)'))
-    await railPayment(marketplace, 'DEMOMKT0002', toFlowers(142_500, 'Felipe Montoya (synthetic payer)'))
-    const returned = await railPayment(marketplace, 'DEMOMKT0003', toFlowers(36_900, 'Manuela Vásquez (synthetic payer)'))
-    await railPayment(marketplace, 'DEMOMKT0004', toCafe(12_500, 'Alejandro Correa (synthetic payer)'))
-    await railPayment(marketplace, 'DEMOMKT0005', toCafe(48_000, 'Sara Echeverri (synthetic payer)'))
-    await railPayment(marketplace, 'DEMOMKT0006', toCafe(9_800, 'Martín Uribe (synthetic payer)'))
+    await railPayment(marketplace, 'DEMOMKT0001', toFlowers(85_000, payer('Juliana Restrepo', true)))
+    await railPayment(marketplace, 'DEMOMKT0002', toFlowers(142_500, payer('Felipe Montoya', false)))
+    const returned = await railPayment(marketplace, 'DEMOMKT0003', toFlowers(36_900, payer('Manuela Vásquez', true)))
+    await railPayment(marketplace, 'DEMOMKT0004', toCafe(12_500, payer('Alejandro Correa', false)))
+    await railPayment(marketplace, 'DEMOMKT0005', toCafe(48_000, payer('Sara Echeverri', true)))
+    await railPayment(marketplace, 'DEMOMKT0006', toCafe(9_800, payer('Martín Uribe', false)))
     if (returned.status === 'completed') {
       expect(await request('POST', `/payments/${returned.id}/return`, { organization: marketplace,
         key: 'demo-return-DEMOMKT0003', body: { reason: 'requested_by_holder' } }), 200)
@@ -577,24 +597,26 @@ async function reconciliation(walletCompany, marketplace) {
     ['CUS-0004', 'Julián Cardona', 750_000],
   ].map(([reference, name, pesos]) => ({
     reference, kind: 'customer', name, pesos,
-    original: `Top-up through the instant-payment rail for ${reference}`,
-    replacement: `Top-up by bank transfer for ${reference}`,
-    correction: `Top-up for ${reference} recorded on the rail's clearing account by mistake`,
+    original: say(`Top-up through the instant-payment rail for ${reference}`, `Recarga por el riel de pagos inmediatos para ${reference}`),
+    replacement: say(`Top-up by bank transfer for ${reference}`, `Recarga por transferencia bancaria para ${reference}`),
+    correction: say(`Top-up for ${reference} recorded on the rail's clearing account by mistake`,
+      `Recarga de ${reference} registrada por error en la cuenta de compensación del riel`),
   })))
   await correctRailEntries(marketplace, [
     ['MER-0001', 'Flores Demo Santa Elena', 2_350_000],
     ['MER-0002', 'Café Demo Manila', 1_180_000],
   ].map(([reference, name, pesos]) => ({
     reference, kind: 'merchant', name, pesos,
-    original: `Sales collected through the instant-payment rail for ${reference}`,
-    replacement: `Sales collected by bank transfer for ${reference}`,
-    correction: `Sales of ${reference} recorded on the rail's clearing account by mistake`,
+    original: say(`Sales collected through the instant-payment rail for ${reference}`, `Ventas recaudadas por el riel de pagos inmediatos para ${reference}`),
+    replacement: say(`Sales collected by bank transfer for ${reference}`, `Ventas recaudadas por transferencia bancaria para ${reference}`),
+    correction: say(`Sales of ${reference} recorded on the rail's clearing account by mistake`,
+      `Ventas de ${reference} registradas por error en la cuenta de compensación del riel`),
   })))
 
   const participants = await simulator('GET', '/participants')
   const participantOf = (organizationId) => participants.items.find((item) => item.reference === organizationId)?.id
   const marketplaceParticipant = participantOf(marketplace)
-  if (marketplaceParticipant === undefined) throw new Error('Demo Marketplace SAS is not a participant of the simulator')
+  if (marketplaceParticipant === undefined) throw new Error(`${MARKETPLACE} is not a participant of the simulator`)
 
   // Day 1: everything settled so far, with no difference put on purpose.
   if ((await railFiles(marketplaceParticipant)).length === 0) {
@@ -614,12 +636,12 @@ async function reconciliation(walletCompany, marketplace) {
     const cafeKey = await paymentKey(marketplace, cafeWallet, 'mobile', '3995550202')
     const toFlowers = (pesos, payerName) => ({ key: { type: 'mobile', value: flowersKey.value }, amount: cop(pesos), payerName })
     const toCafe = (pesos, payerName) => ({ key: { type: 'mobile', value: cafeKey.value }, amount: cop(pesos), payerName })
-    await railPayment(marketplace, 'DEMOMKT0007', toFlowers(64_000, 'Luisa Cadavid (synthetic payer)'))
-    await railPayment(marketplace, 'DEMOMKT0008', toCafe(15_500, 'Andrés Posada (synthetic payer)'))
-    await railPayment(marketplace, 'DEMOMKT0009', toFlowers(120_000, 'Carolina Agudelo (synthetic payer)'))
-    await railPayment(marketplace, 'DEMOMKT0010', toCafe(27_300, 'Esteban Henao (synthetic payer)'))
-    await railPayment(marketplace, 'DEMOMKT0011', toFlowers(43_800, 'Natalia Bedoya (synthetic payer)'))
-    await railPayment(marketplace, 'DEMOMKT0012', toCafe(9_900, 'Jerónimo Arias (synthetic payer)'))
+    await railPayment(marketplace, 'DEMOMKT0007', toFlowers(64_000, payer('Luisa Cadavid', true)))
+    await railPayment(marketplace, 'DEMOMKT0008', toCafe(15_500, payer('Andrés Posada', false)))
+    await railPayment(marketplace, 'DEMOMKT0009', toFlowers(120_000, payer('Carolina Agudelo', true)))
+    await railPayment(marketplace, 'DEMOMKT0010', toCafe(27_300, payer('Esteban Henao', false)))
+    await railPayment(marketplace, 'DEMOMKT0011', toFlowers(43_800, payer('Natalia Bedoya', true)))
+    await railPayment(marketplace, 'DEMOMKT0012', toCafe(9_900, payer('Jerónimo Arias', false)))
     await simulator('PUT', `/settlement/requests/${marketplaceParticipant}`,
       { omitted: 1, phantom: 1, altered: 1, duplicate: 1, late: 1 })
     await simulator('POST', '/settlement/day-closes')
@@ -638,11 +660,13 @@ async function reconciliation(walletCompany, marketplace) {
     if (proposal === undefined && mismatch.status === 'open') {
       proposal = expect(await operator('POST', `/reconciliation/differences/${mismatch.id}/adjustments`,
         { organization: marketplace, key: 'demo-propose-amount-mismatch',
-          body: { note: 'The rail settled another amount for this payment: adjust the clearing account to it.' } }), 201)
+          body: { note: say('The rail settled another amount for this payment: adjust the clearing account to it.',
+            'El riel liquidó otro monto para este pago: ajusta a ese monto la cuenta de compensación.') } }), 201)
     }
     if (proposal !== undefined && proposal.status === 'pending') {
       expect(await admin('POST', `/reconciliation/adjustments/${proposal.id}/approve`,
-        { organization: marketplace, key: 'demo-approve-amount-mismatch', body: { note: 'Checked against the settlement file.' } }), 200)
+        { organization: marketplace, key: 'demo-approve-amount-mismatch',
+          body: { note: say('Checked against the settlement file.', 'Verificado contra el archivo de liquidación.') } }), 200)
     }
   }
   const duplicate = found.find((item) => item.type === 'duplicate')
@@ -651,7 +675,8 @@ async function reconciliation(walletCompany, marketplace) {
     if (detail.adjustments.length === 0) {
       expect(await operator('POST', `/reconciliation/differences/${duplicate.id}/adjustments`,
         { organization: marketplace, key: 'demo-propose-duplicate',
-          body: { note: 'The settlement file carries this payment twice: hold the extra amount as unidentified funds.' } }), 201)
+          body: { note: say('The settlement file carries this payment twice: hold the extra amount as unidentified funds.',
+            'El archivo de liquidación trae este pago dos veces: deja el monto de más como fondos por identificar.') } }), 201)
     }
   }
   expect(await operator('POST', '/auth/logout'), 204)

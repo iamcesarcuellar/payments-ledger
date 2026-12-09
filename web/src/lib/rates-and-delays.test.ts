@@ -8,6 +8,7 @@ const t = i18n.t.bind(i18n)
 describe('rates in thousandths of a percent', () => {
   it('reads a percentage with up to three decimals as an integer, from 0 % to 100 %', () => {
     expect(parseRate('1.2')).toBe(1_200)
+    expect(parseRate('1,2')).toBe(1_200)
     expect(parseRate('19')).toBe(19_000)
     expect(parseRate('0.900')).toBe(900)
     expect(parseRate('0.001')).toBe(1)
@@ -16,15 +17,16 @@ describe('rates in thousandths of a percent', () => {
   })
 
   it('refuses more than three decimals, more than 100 %, signs and separators', () => {
-    for (const text of ['1.2345', '100.001', '101', '-1', '1,2', '', '.5', '1.']) {
+    for (const text of ['1.2345', '1,2345', '100.001', '101', '-1', '1.000,5', '', '.5', ',5', '1.', '1,']) {
       expect(parseRate(text), text).toBeNull()
     }
   })
 
   it('writes a rate back as it is typed, and formats it without trailing zeros', () => {
-    expect(rateInput(1_200)).toBe('1.2')
-    expect(rateInput(19_000)).toBe('19')
-    expect(rateInput(1)).toBe('0.001')
+    expect(rateInput(1_200, 'en')).toBe('1.2')
+    expect(rateInput(1_200, 'es-CO')).toBe('1,2')
+    expect(rateInput(19_000, 'es-CO')).toBe('19')
+    expect(rateInput(1, 'en')).toBe('0.001')
     expect(formatRate(t, 'en', 1_200)).toBe('1.2 %')
     expect(formatRate(t, 'en', 19_000)).toBe('19 %')
     expect(formatRate(t, 'en', 100_000)).toBe('100 %')

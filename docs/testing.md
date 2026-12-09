@@ -378,14 +378,17 @@ interface accessible.
 
 ## The captures
 
-`make captures` (ADR 276) makes the panel's pictures, the front page's GIF and a video. A script, `web/captures`, drives the
-panel in the browser of its tests, against the stack under test with its demo data, created for the run and removed at its
-end; and FFmpeg turns what the browser saw into files, in `target/captures/<language>`. Two runs make the same files.
+`make captures` (ADR 276) makes the panel's pictures, the front page's GIF and a video, in each language. A script,
+`web/captures`, drives the panel in the browser of its tests, against the stack under test with its demo data, created
+for each language and removed at its end, with the demo's words written in that language
+([ADR 284](adr/0284-the-demo-data-and-the-captures-in-each-language.md)); and FFmpeg turns what the browser saw into files,
+in `target/captures/<language>`. Two runs make the same files.
 
-- The scenes and the settings are in [the commands](commands.md#write-what-the-documents-show). `CAPTURE_LANGUAGE` is
-  the language of the panel, and of the file of `web/captures/texts` with the words of the films and of the documents
-  that show the captures. `CAPTURE_THEMES` names the themes; the panel has only the light one, so light and dark give
-  the same file, and there is one of each.
+- The scenes and the settings are in [the commands](commands.md#write-what-the-documents-show). `CAPTURE_LANGUAGE` names
+  the languages, English and Spanish if it is not said: each is that of the panel, and of the file of `web/captures/texts`
+  with the words of the films, of the documents that show the captures and of the demo's names that the script looks for.
+  `CAPTURE_THEMES` names the themes; the panel has only the light one, so light and dark give the same file, and there
+  is one of each.
 - The pictures and the GIF that came out different from those in `docs/captures` take their place, and the manifest there
   says the commit that they come from: so, only when there is nothing else to commit. The video is never kept.
 - The video is measured as it is made: its size and how long it is, that it is never black, and that in the middle of each of
@@ -463,19 +466,19 @@ counts its unit tests only.
 | Part | Lines | Branches | Threshold (lines / branches) |
 | --- | ---: | ---: | --- |
 | ledger (money core) | 93.6 % | 76.5 % | 90 % / 75 % |
-| payments (money core) | 91.4 % | 73.2 % | 90 % / 70 % |
+| payments (money core) | 92.0 % | 74.0 % | 90 % / 70 % |
 | payouts (money core) | 91.5 % | 71.6 % | 90 % / 70 % |
 | pricing (money core) | 99.3 % | 92.1 % | 95 % / 90 % |
 | reconciliation (money core) | 92.7 % | 73.3 % | 90 % / 70 % |
 | accounts | 97.6 % | 89.1 % | none |
-| common | 86.8 % | 70.6 % | none |
+| common | 86.9 % | 70.8 % | none |
 | identity | 96.1 % | 80.2 % | none |
 | ledger-api | 76.9 % | 66.9 % | none |
 | ledger-worker | 25.2 % | 22.1 % | none |
 | rail-simulator | 20.4 % | 15.2 % | none |
 | webhooks | 93.1 % | 74.4 % | none |
-| backend, every module | 77.9 % | 62.5 % | none |
-| panel, its unit tests | 4.6 % | 2.9 % | none |
+| backend, every module | 78.0 % | 62.7 % | none |
+| panel, its unit tests | 5.7 % | 3.4 % | none |
 <!-- coverage:end -->
 
 ## Dependencies, licences, secrets and images

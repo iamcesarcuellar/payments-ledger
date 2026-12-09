@@ -147,3 +147,24 @@ The Spanish of the words around the glossary's, in the documents and in the pane
 | at least once; exactly once | al menos una vez; exactamente una vez |
 | branch; issue; pull request | rama; issue; pull request |
 | the API; the worker; the panel; the simulator | la API; el worker; el panel; el simulador |
+| a card of the panel | recuadro («tarjeta» would be read as a payment card) |
+| parent group; parent account | cuenta agrupadora superior; cuenta superior |
+| the kind of an account, group or posting | tipo, agrupadora o auxiliar |
+| pricing; a pricing exception; the organization's default | tarifas; excepción de tarifas; valor general de la organización |
+| breakdown; concept; net | desglose; concepto; neto |
+| payout bank; payouts in transit | banco de dispersiones; dispersiones en tránsito |
+| end-to-end identifier; merchant code; external reference; rail reference | identificador de extremo a extremo; código de comercio; referencia externa; referencia del riel |
+| control sum; status query; the acknowledgement of a file | suma de control; consulta de estado; acuse de recibo |
+| a client of the bank; business date; the bank's close | cliente del banco; fecha del día hábil; cierre del banco |
+| signing secret; to rotate; masked | secreto de firma; rotar; enmascarado |
+| read model; event log; materialized balance; the generation of a projection | modelo de lectura; registro de eventos; saldo materializado; generación |
+| omitted, phantom, altered amount, repeated file (what the simulator puts in a file) | omitida, fantasma, monto alterado, archivo repetido |
+| holder kind; the holder's document | tipo de titular; documento del titular |
+| primary key; foreign key; column; schema of the database | clave primaria; clave foránea; columna; esquema |
+| a planted (injected) difference or fault | una diferencia o una falla puesta a propósito |
+| a top-up of a wallet; charges given back with a return | recarga; cargos devueltos |
+| a security deposit (of a rental) | depósito de garantía («consignación» is the bank's) |
+| income tax | renta (its withholding: «retención en la fuente por renta») |
+| back office | área de operaciones |
+| engine (the product) | motor |
+| outside traffic; test traffic | tráfico externo; tráfico de prueba |

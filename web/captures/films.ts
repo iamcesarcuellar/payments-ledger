@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { Film } from './film'
 import { note } from './picture'
-import { says } from './run'
+import { says, TEXTS } from './run'
 import {
   card,
   caughtUp,
@@ -15,8 +15,8 @@ import {
   signIn,
 } from './stage'
 
-/** Who sends the payment that the GIF is of. */
-const PAYER = 'Antonia Zapata (synthetic payer)'
+/** Who sends the payment that the GIF is of, in the run's language. */
+const PAYER = TEXTS.demo.newPayer
 
 /** Where the dialog that asks for a confirmation is confirmed. */
 function confirmation(page: Page): Locator {
@@ -82,7 +82,7 @@ async function tour(page: Page): Promise<void> {
 
   film.title('sign-in')
   const enter = await fillSignIn(page)
-  await film.hold(1.8, enter)
+  await film.hold(2.3, enter)
   await film.click(enter)
   await signedIn(page)
   film.title('dashboard')
@@ -120,7 +120,7 @@ async function tour(page: Page): Promise<void> {
   await go(page, 'reconciliation')
   await toTop()
   const proof = card(page, says('reconciliation.proof.title'))
-  await film.hold(3.5, proof)
+  await film.hold(4.7, proof)
   await film.scroll(card(page, says('reconciliation.differences.title')))
   await film.hold(1.8)
   await film.click(differenceOf(page, 'duplicate'))
@@ -149,7 +149,7 @@ async function tour(page: Page): Promise<void> {
   film.title('version')
   await film.drawing('drawings/version-measured.svg', 8)
   film.title('measured')
-  await film.drawing('performance/charts/accounts.svg', 8)
+  await film.drawing('performance/charts/accounts.svg', 9)
   await film.card('closing', 4.5)
   film.end()
 }

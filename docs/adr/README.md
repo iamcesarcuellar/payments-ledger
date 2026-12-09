@@ -207,6 +207,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [118](0118-t-accounts-and-the-trail.md) T accounts from the API, and the trail of an operation by the entries' origins
 - [119](0119-the-menu-and-the-shared-components.md) One menu by groups, and shared components for every state, table, list and confirmation
 - [120](0120-pages-loaded-by-route.md) Every page of the panel is loaded when it is first visited
+- [283](0283-the-panel-speaks-its-readers-language.md) The panel speaks its reader's language, and says the API's English by its type or its shape
 
 ### Tests and the CI
 
@@ -356,6 +357,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [278](0278-lists-that-come-from-the-code.md) The documents' lists that come from the code are written by a command and checked
 - [279](0279-the-register-of-decisions-is-checked.md) The register of the decision records is checked, and indexed by topic
 - [282](0282-every-document-has-its-spanish-pair-and-make-lint-keeps-them-together.md) Every document has its Spanish pair, and make lint keeps the two together
+- [284](0284-the-demo-data-and-the-captures-in-each-language.md) The demo data and the captures, in each language
 <!-- /decisions -->
 
 ## By number
@@ -645,4 +647,6 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [280](0280-reconciliation-locks-in-the-order-each-path-takes.md) | Reconciliation's rows are locked in the order each path takes, behind the organization's row | Accepted; amends 99 |
 | [281](0281-the-ci-keeps-each-long-jobs-summary-with-every-run.md) | The CI keeps each long job's summary with every run | Accepted; amends 150 |
 | [282](0282-every-document-has-its-spanish-pair-and-make-lint-keeps-them-together.md) | Every document has its Spanish pair, and make lint keeps the two together | Accepted |
+| [283](0283-the-panel-speaks-its-readers-language.md) | The panel speaks its reader's language, and says the API's English by its type or its shape | Accepted |
+| [284](0284-the-demo-data-and-the-captures-in-each-language.md) | The demo data and the captures, in each language | Accepted |
 <!-- /decisions -->

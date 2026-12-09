@@ -238,10 +238,10 @@ function VatForm({
   initial: VatRate | null
   onClose: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const refresh = useRefreshPricing(organization.id)
   const { keyFor, renew } = useIdempotencyKey()
-  const [rate, setRate] = useState(initial === null ? '' : rateInput(initial.rate))
+  const [rate, setRate] = useState(initial === null ? '' : rateInput(initial.rate, i18n.language))
   const parsed = parseRate(rate)
   const invalid = rate.trim() !== '' && parsed === null
 
@@ -474,12 +474,12 @@ function RuleVersionForm({
   rule: WithholdingRule
   agentReady: boolean
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const refresh = useRefreshPricing(organization.id)
   const { keyFor, renew } = useIdempotencyKey()
   const current = rule.current
   const [name, setName] = useState(current.name)
-  const [rate, setRate] = useState(rateInput(current.rate))
+  const [rate, setRate] = useState(rateInput(current.rate, i18n.language))
   const [enabled, setEnabled] = useState(current.enabled)
   const parsed = parseRate(rate)
   const rateInvalid = rate.trim() !== '' && (parsed === null || parsed === 0)

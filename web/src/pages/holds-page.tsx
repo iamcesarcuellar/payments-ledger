@@ -19,6 +19,7 @@ import { Field } from '@/components/ui/field'
 import { Select } from '@/components/ui/input'
 import { accountName, lineAccountName } from '@/lib/accounts'
 import { useAccount, useHolds, type HoldFilters } from '@/lib/queries'
+import { systemText } from '@/lib/system-texts'
 import { HOLD_STATUSES, type HoldStatus, type Organization } from '@/lib/types'
 
 export function HoldsPage() {
@@ -164,7 +165,7 @@ function Holds({ organization }: { organization: Organization }) {
                     </td>
                     <td className="py-2.5 pr-4">
                       <Link to={`/holds/${hold.id}`} className="font-medium text-accent-700 hover:underline">
-                        {hold.description}
+                        {systemText(t, hold.description)}
                       </Link>
                     </td>
                     <td className="py-2.5 pr-4">

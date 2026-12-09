@@ -1,7 +1,48 @@
 import { randomInt } from 'node:crypto'
-import { appendFileSync, mkdirSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { LANGUAGE_KEY } from '../src/i18n/languages'
+
+/** What the panel says in a language, by the key of its text: a check finds what a reader of that language sees. */
+export type Say = (key: string, values?: Record<string, string>) => string
+
+/** The panel's texts in a language, from its file of texts, with their places filled as the panel fills them. */
+export function textsOf(language: string): Say {
+  const texts: unknown = JSON.parse(
+    readFileSync(join(import.meta.dirname, `../src/i18n/locales/${language}.json`), 'utf8'),
+  )
+  return (key, values = {}) => {
+    const text = key
+      .split('.')
+      .reduce<unknown>(
+        (at, part) => (typeof at === 'object' && at !== null ? (at as Record<string, unknown>)[part] : undefined),
+        texts,
+      )
+    if (typeof text !== 'string') {
+      throw new Error(`The panel has no text ${key} in ${language}`)
+    }
+    return text.replace(/\{\{\s*(\w+)\s*\}\}/g, (place, name: string) => values[name] ?? place)
+  }
+}
+
+/** The beginning of a text, up to its first place for a value: what a name that carries a value starts with. */
+export function startOf(text: string): RegExp {
+  return new RegExp(`^${(text.split('{{')[0] ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
+}
+
+/** Shows the panel in a language from the next page it opens on, as a reader who chose it does. */
+export async function speak(page: Page, language: string): Promise<void> {
+  await page.evaluate(([key, value]) => window.localStorage.setItem(key, value), [LANGUAGE_KEY, language] as const)
+}
+
+/** Shows every page of a browser's context in a language from its first, as to a reader who chose it before. */
+export async function speakFromTheStart(context: BrowserContext, language: string): Promise<void> {
+  await context.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [
+    LANGUAGE_KEY,
+    language,
+  ] as const)
+}
 
 /**
  * Notes the secrets a test used, its session's cookies and a token's secret shown once, for the check of the stack's

@@ -27,6 +27,7 @@ import {
   useSimulatorParticipants,
 } from '@/lib/queries'
 import { simulator, simulatorFile } from '@/lib/simulator'
+import { systemText } from '@/lib/system-texts'
 import {
   BANK_FAULT_KINDS,
   FAULT_MODES,
@@ -65,7 +66,7 @@ export function SimulatorBankSection() {
         <Alert>{active === undefined ? t('simulator.bank.noOrganization') : t('simulator.bank.notParticipant')}</Alert>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
-          <BankAccount participantId={participant.id} participantName={participant.name} />
+          <BankAccount participantId={participant.id} participantName={systemText(t, participant.name)} />
           <BankFaults />
         </div>
       )}

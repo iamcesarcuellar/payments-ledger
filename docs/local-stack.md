@@ -36,6 +36,8 @@ is done. All of it is synthetic, and the rates are examples.
   when it was created: a destination keeps the types it was created with, and `make demo` finds it again by its address.
 - It has a read-only API token, `demo-backoffice`, whose secret was never kept.
 - Both demo organizations end with their invariants evaluated.
+- Its words are English. The captures in Spanish write them in Spanish, on a stack of their own
+  ([ADR 284](adr/0284-the-demo-data-and-the-captures-in-each-language.md)).
 
 ## Operating it
 

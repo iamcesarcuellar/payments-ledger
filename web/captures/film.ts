@@ -228,9 +228,10 @@ export class Film {
     await this.#shoot(page, Math.round(seconds * this.#rate), [title, line, ...notes])
   }
 
-  /** Shows a drawing or a chart of the documents, with the title in the band. */
+  /** Shows a drawing or a chart of the documents, in the film's language (docs/es has the Spanish), with the title in the band. */
   async drawing(file: string, seconds: number): Promise<void> {
-    const svg = readFileSync(join(import.meta.dirname, '../../docs', file)).toString('base64')
+    const documents = LANGUAGE === 'en' ? '../../docs' : `../../docs/${LANGUAGE}`
+    const svg = readFileSync(join(import.meta.dirname, documents, file)).toString('base64')
     const page = await this.#slide(`<img alt="" src="data:image/svg+xml;base64,${svg}">`)
     await page.locator('img').evaluate((image: HTMLImageElement) => image.decode())
     await this.#over(page, null)

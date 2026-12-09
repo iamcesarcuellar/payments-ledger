@@ -87,5 +87,10 @@
       "caption": "The simulated rail: a payment to send, and faults to switch on.",
       "alt": "The simulated rail's screen. First, the form to send a payment, to a key or to a QR code. Then six faults, all off: rejection, slow order, slow confirmation, duplicate, lost answer and lost confirmation."
     }
+  },
+  "demo": {
+    "marketplace": "Demo Marketplace SAS",
+    "payer": "Juliana Restrepo (synthetic payer)",
+    "newPayer": "Antonia Zapata (synthetic payer)"
   }
 }

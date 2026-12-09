@@ -28,6 +28,12 @@ The menu has its groups in this order, and shows each person only what their rol
   keys and QR codes, switches the rail's and the bank's faults, closes the rail's settlement day and asks for differences in a
   settlement file, closes the bank's business day, deposits at the bank, and shows what the webhook test receiver got.
 
+The panel speaks English and the Spanish of Colombia ([ADR 283](adr/0283-the-panel-speaks-its-readers-language.md)): the
+first time, in the browser's language; then in the one chosen in the menu, or above the sign-in form, which it
+remembers in that browser. Dates, numbers and money are written as the language writes them. The API answers in
+English, and the panel says its problems and the texts the backend writes in the reader's language; what a person wrote,
+such as the description of an entry, it shows as it was written.
+
 ## The dashboard
 
 First, what asks for attention: open differences, adjustments waiting for approval, late payouts, disabled webhook

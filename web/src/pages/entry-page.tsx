@@ -27,6 +27,7 @@ import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { originLink } from '@/lib/origins'
 import { queryKeys, useEntry } from '@/lib/queries'
+import { systemText } from '@/lib/system-texts'
 import type { Entry, Organization } from '@/lib/types'
 
 /**
@@ -108,7 +109,7 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
       {back}
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <PageHeader
-          title={data.description}
+          title={systemText(t, data.description)}
           description={t('entry.subtitle', { date: formatDateTime(data.recordedAt, i18n.language) })}
         />
         <div className="flex flex-wrap items-center gap-3">
@@ -121,7 +122,7 @@ function EntryDetail({ organization, entryId }: { organization: Organization; en
                 if (
                   await confirm({
                     title: t('entry.reverseTitle'),
-                    body: t('entry.reverseConfirm', { description: data.description }),
+                    body: t('entry.reverseConfirm', { description: systemText(t, data.description) }),
                     confirmLabel: t('entry.reverse'),
                     tone: 'danger',
                   })

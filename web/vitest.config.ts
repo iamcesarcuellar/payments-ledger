@@ -11,6 +11,7 @@ export default defineConfig({
   cacheDir: process.env.LEDGER_VITE_CACHE ?? 'node_modules/.vite',
   test: {
     include: ['src/**/*.test.ts'],
+    setupFiles: ['vitest.setup.ts'],
     environment: 'node',
     coverage: {
       provider: 'v8',

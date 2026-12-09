@@ -28,6 +28,7 @@ import {
 } from '@/lib/queries'
 import { railDay } from '@/lib/reconciliation'
 import { simulator, simulatorFile } from '@/lib/simulator'
+import { systemText } from '@/lib/system-texts'
 import {
   FAULT_MODES,
   STATEMENT_DIFFERENCE_KINDS,
@@ -216,7 +217,7 @@ function Position({ participantId }: { participantId: string }) {
               {
                 label: t('simulator.settlement.position.participant'),
                 value: t('simulator.directory.participant', {
-                  name: position.participantName,
+                  name: systemText(t, position.participantName),
                   id: position.participantId,
                 }),
               },

@@ -17,6 +17,7 @@ import { actorName } from '@/lib/actors'
 import { formatDateTime } from '@/lib/format'
 import { bankFileKind, destinationText } from '@/lib/payouts'
 import { useMembers, usePayoutBatch } from '@/lib/queries'
+import { systemText } from '@/lib/system-texts'
 import type { Organization } from '@/lib/types'
 
 /**
@@ -80,7 +81,9 @@ function BatchDetail({ organization, batchId }: { organization: Organization; ba
       </div>
       {batch.lastError !== null && batch.status === 'closed' && (
         <div className="mt-4">
-          <Alert tone="error">{t('batch.lastError', { attempts: batch.sendAttempts, error: batch.lastError })}</Alert>
+          <Alert tone="error">
+            {t('batch.lastError', { attempts: batch.sendAttempts, error: systemText(t, batch.lastError) })}
+          </Alert>
         </div>
       )}
       <div className="mt-8 grid gap-6 md:grid-cols-2">

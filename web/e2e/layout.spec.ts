@@ -2,7 +2,18 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page, type Response } from '@playwright/test'
-import { activeHold, customAccount, openInvitation, organizationId, signIn } from './helpers'
+import {
+  activeHold,
+  customAccount,
+  openInvitation,
+  organizationId,
+  type Say,
+  signIn,
+  speak,
+  speakFromTheStart,
+  startOf,
+  textsOf,
+} from './helpers'
 import { DIALOGS, ROUTES, WIDTHS } from './surfaces'
 
 /**
@@ -11,11 +22,12 @@ import { DIALOGS, ROUTES, WIDTHS } from './surfaces'
  * language the panel has, measured in the DOM: nothing comes out of its box nor out of the window, except what scrolls on
  * purpose (EXCEPTIONS says each and why). Each route and dialog also passes the automatic accessibility check with no
  * finding of serious or critical impact, and shows no code of the API as it came: only through a translatable text.
- * It reads in Demo Marketplace SAS, the organization of the demo data with the most of everything.
+ * It reads in Demo Marketplace SAS, the organization of the demo data with the most of everything. In each language, the
+ * check looks for what it clicks and waits for by the words of that language's texts, as its reader would.
  */
 const ORGANIZATION = 'Demo Marketplace SAS'
 
-/** The languages the panel has: one file of texts each. Today English; the check walks every one of them. */
+/** The languages the panel has: one file of texts each. The check walks every one of them. */
 const LANGUAGES = readdirSync(join(import.meta.dirname, '../src/i18n/locales')).map((file) => file.replace('.json', ''))
 
 /**
@@ -224,9 +236,9 @@ function collectCodes(page: Page): Set<string> {
 }
 
 /** Waits until the page has settled: its heading or main region in place, and nothing left loading. */
-async function settled(page: Page): Promise<void> {
+async function settled(page: Page, say: Say): Promise<void> {
   await expect(page.locator('main, [role="alertdialog"], form').first()).toBeVisible()
-  await expect(page.getByText('Loading…', { exact: true })).toHaveCount(0, { timeout: 30_000 })
+  await expect(page.getByText(say('states.loading'), { exact: true })).toHaveCount(0, { timeout: 30_000 })
 }
 
 /** The first identifier a list of the API answers, for a route that needs one. */
@@ -314,149 +326,185 @@ const OPENERS: Record<
   (typeof DIALOGS)[number],
   {
     at: (routes: Record<string, string>) => string
-    open: (page: Page, routes: Record<string, string>) => Promise<void>
+    open: (page: Page, routes: Record<string, string>, say: Say) => Promise<void>
   }
 > = {
   // The menu of an account the check made for itself: only custom accounts are edited by hand, and the demo has none.
   'accounts.closeConfirm': {
     at: () => '/accounts',
-    open: async (page, routes) => {
+    open: async (page, routes, say) => {
       await page
         .getByRole('row')
         .filter({ hasText: routes.customAccount ?? '' })
-        .getByRole('button', { name: /^Actions for / })
+        .getByRole('button', { name: startOf(say('accounts.actionsFor')) })
         .click()
-      await page.getByRole('menuitem', { name: 'Close', exact: true }).click()
+      await page.getByRole('menuitem', { name: say('accounts.close'), exact: true }).click()
     },
   },
   'wallet.closeConfirm': {
     at: (routes) => routes['wallets/:walletId'] ?? '',
-    open: (page) => page.getByRole('button', { name: 'Close wallet' }).click(),
+    open: (page, _, say) => page.getByRole('button', { name: say('wallet.close') }).click(),
   },
   'entry.reverseTitle': {
     at: () => '/entries?kind=manual',
-    open: async (page) => {
-      await page.getByRole('region', { name: 'Entries' }).getByRole('link').first().click()
-      await page.getByRole('button', { name: 'Reverse', exact: true }).click()
+    open: async (page, _, say) => {
+      await page
+        .getByRole('region', { name: say('entries.title') })
+        .getByRole('link')
+        .first()
+        .click()
+      await page.getByRole('button', { name: say('entry.reverse'), exact: true }).click()
     },
   },
   // A manual hold the check placed for itself: the demo's active holds come from operations, released only by them.
   'hold.releaseConfirm': {
     at: (routes) => routes.manualHold ?? '',
-    open: async (page) => {
-      await page.getByRole('button', { name: 'Release', exact: true }).click()
+    open: async (page, _, say) => {
+      await page.getByRole('button', { name: say('hold.release'), exact: true }).click()
     },
   },
   'payment.returnConfirm': {
     at: () => '/payments?status=completed',
-    open: async (page) => {
-      await page.getByRole('region', { name: 'Payments' }).getByRole('link').first().click()
-      await page.getByRole('button', { name: 'Return', exact: true }).click()
-      await page.getByRole('button', { name: 'Return the payment' }).click()
+    open: async (page, _, say) => {
+      await page
+        .getByRole('region', { name: say('payments.title') })
+        .getByRole('link')
+        .first()
+        .click()
+      await page.getByRole('button', { name: say('payment.return'), exact: true }).click()
+      await page.getByRole('button', { name: say('payment.returnSubmit') }).click()
     },
   },
   'refunds.confirm': {
     at: () => '/payments?status=completed',
-    open: async (page) => {
-      await page.getByRole('region', { name: 'Payments' }).getByRole('link').first().click()
-      await page.getByRole('button', { name: 'Refund', exact: true }).click()
+    open: async (page, _, say) => {
+      await page
+        .getByRole('region', { name: say('payments.title') })
+        .getByRole('link')
+        .first()
+        .click()
+      await page.getByRole('button', { name: say('payment.refund'), exact: true }).click()
       await page.locator('#refundAmount').fill('10')
-      await page.getByRole('button', { name: 'Refund', exact: true }).last().click()
+      await page
+        .getByRole('button', { name: say('refunds.submit'), exact: true })
+        .last()
+        .click()
     },
   },
   'payout.cancelConfirm': {
     at: () => '/payouts?status=requested',
-    open: async (page) => {
-      await page.getByRole('region', { name: 'Payouts' }).getByRole('link').first().click()
-      await page.getByRole('button', { name: 'Cancel the payout' }).click()
+    open: async (page, _, say) => {
+      await page
+        .getByRole('region', { name: say('payouts.title') })
+        .getByRole('link')
+        .first()
+        .click()
+      await page.getByRole('button', { name: say('payout.cancel') }).click()
     },
   },
   'payouts.closeNow.confirm': {
     at: () => '/payouts',
-    open: (page) => page.getByRole('button', { name: 'Close the batch now' }).click(),
+    open: (page, _, say) => page.getByRole('button', { name: say('payouts.closeNow.action') }).click(),
   },
   'pricing.fee.removeConfirm': {
     at: () => '/pricing',
-    open: (page) => page.getByRole('button', { name: 'Remove the fee' }).click(),
+    open: (page, _, say) => page.getByRole('button', { name: say('pricing.fee.remove') }).click(),
   },
   'merchantPricing.fee.removeConfirm': {
     at: (routes) => routes['wallets/:walletId'] ?? '',
-    open: async (page) => {
+    open: async (page, _, say) => {
       await page
-        .getByRole('region', { name: 'Fee', exact: true })
-        .getByRole('button', { name: 'Remove the exception' })
+        .getByRole('region', { name: say('merchantPricing.fee.title'), exact: true })
+        .getByRole('button', { name: say('merchantPricing.fee.remove') })
         .click()
     },
   },
   'merchantPricing.release.removeConfirm': {
     at: (routes) => routes['wallets/:walletId'] ?? '',
-    open: async (page) => {
+    open: async (page, _, say) => {
       await page
-        .getByRole('region', { name: 'Release schedule', exact: true })
-        .getByRole('button', { name: 'Remove the exception' })
+        .getByRole('region', { name: say('merchantPricing.release.title'), exact: true })
+        .getByRole('button', { name: say('merchantPricing.release.remove') })
         .click()
     },
   },
   'walletKeys.cancelConfirm': {
     at: (routes) => routes['wallets/:walletId'] ?? '',
-    open: (page) => page.getByRole('button', { name: 'Cancel', exact: true }).first().click(),
+    open: (page, _, say) =>
+      page
+        .getByRole('button', { name: say('walletKeys.cancel'), exact: true })
+        .first()
+        .click(),
   },
   'destinations.deactivateConfirm': {
     at: (routes) => routes['wallets/:walletId'] ?? '',
-    open: (page) => page.getByRole('button', { name: 'Deactivate' }).first().click(),
+    open: (page, _, say) =>
+      page
+        .getByRole('button', { name: say('destinations.deactivate') })
+        .first()
+        .click(),
   },
   'requestPayout.confirm': {
     at: (routes) => routes['wallets/:walletId'] ?? '',
-    open: async (page) => {
+    open: async (page, _, say) => {
       await page.locator('#payoutAmount').fill('1000')
-      await page.getByRole('button', { name: 'Request the payout' }).click()
+      await page.getByRole('button', { name: say('requestPayout.submit') }).click()
     },
   },
   'webhook.disableConfirm': {
     at: (routes) => routes['webhooks/:webhookId'] ?? '',
-    open: (page) => page.getByRole('button', { name: 'Disable' }).click(),
+    open: (page, _, say) => page.getByRole('button', { name: say('webhook.disable') }).click(),
   },
   'webhook.rotateConfirm': {
     at: (routes) => routes['webhooks/:webhookId'] ?? '',
-    open: (page) => page.getByRole('button', { name: 'Rotate secret' }).click(),
+    open: (page, _, say) => page.getByRole('button', { name: say('webhook.rotate') }).click(),
   },
   'organization.removeConfirm': {
     at: () => '/organization',
-    open: (page) => page.getByRole('button', { name: 'Remove', exact: true }).last().click(),
+    open: (page, _, say) =>
+      page
+        .getByRole('button', { name: say('organization.remove'), exact: true })
+        .last()
+        .click(),
   },
   'organization.cancelInvitationConfirm': {
     at: () => '/organization',
-    open: (page) =>
+    open: (page, _, say) =>
       page
-        .getByRole('region', { name: 'Open invitations' })
-        .getByRole('button', { name: 'Cancel invitation' })
+        .getByRole('region', { name: say('organization.invitations') })
+        .getByRole('button', { name: say('organization.cancelInvitation') })
         .first()
         .click(),
   },
   'reconciliation.actions.approveConfirm': {
     at: () => '/reconciliation?status=open&type=duplicate',
-    open: async (page) => {
-      await page.getByRole('region', { name: 'Differences' }).getByRole('link').first().click()
-      await page.getByRole('button', { name: 'Approve and record' }).click()
+    open: async (page, _, say) => {
+      await page
+        .getByRole('region', { name: say('reconciliation.differences.title') })
+        .getByRole('link')
+        .first()
+        .click()
+      await page.getByRole('button', { name: say('reconciliation.actions.approve') }).click()
     },
   },
   'simulator.send.confirm': {
     at: () => '/simulator',
-    open: async (page) => {
+    open: async (page, _, say) => {
       await page.locator('#simKeyType').selectOption('mobile')
       await page.locator('#simKeyValue').fill('3995550201')
-      await page.getByRole('button', { name: 'Look up the payee' }).click()
+      await page.getByRole('button', { name: say('simulator.send.check') }).click()
       await page.locator('#simAmount').fill('1000')
-      await page.getByRole('button', { name: 'Send payment' }).click()
+      await page.getByRole('button', { name: say('simulator.send.submit') }).click()
     },
   },
   'simulator.bank.day.confirm': {
     at: () => '/simulator',
-    open: (page) => page.getByRole('button', { name: 'Close the bank’s day' }).click(),
+    open: (page, _, say) => page.getByRole('button', { name: say('simulator.bank.day.close') }).click(),
   },
   'simulator.settlement.day.confirm': {
     at: () => '/simulator',
-    open: (page) => page.getByRole('button', { name: 'Close the day', exact: true }).click(),
+    open: (page, _, say) =>
+      page.getByRole('button', { name: say('simulator.settlement.day.close'), exact: true }).click(),
   },
 }
 
@@ -493,11 +541,11 @@ const ANSWERS: Record<Exclude<State, 'loading'>, { status: number; contentType: 
 }
 
 /** How each state shows: the shared components of web/src/components/ui/states.tsx. */
-const SHOWN: Record<State, (page: Page) => ReturnType<Page['getByText']>> = {
-  loading: (page) => page.getByText('Loading…', { exact: true }).first(),
+const SHOWN: Record<State, (page: Page, say: Say) => ReturnType<Page['getByText']>> = {
+  loading: (page, say) => page.getByText(say('states.loading'), { exact: true }).first(),
   empty: (page) => page.getByRole('status').first(),
   error: (page) => page.getByRole('alert').first(),
-  forbidden: (page) => page.getByText('Your role cannot see this').first(),
+  forbidden: (page, say) => page.getByText(say('states.forbiddenTitle')).first(),
 }
 
 /**
@@ -531,11 +579,14 @@ const READ_NOTHING: Record<string, string> = {
 }
 
 for (const language of LANGUAGES) {
+  const say = textsOf(language)
+
   test(`every route, at every width, in ${language}: nothing out of its box, no serious finding, no raw code`, async ({
     page,
   }) => {
     test.setTimeout(30 * 60_000)
     await signIn(page, 'owner', ORGANIZATION)
+    await speak(page, language)
     const organization = await organizationId(page.request, ORGANIZATION)
     const routes = await addresses(page, organization)
     const codes = collectCodes(page)
@@ -551,7 +602,7 @@ for (const language of LANGUAGES) {
           continue
         }
         await page.goto(address)
-        await settled(page)
+        await settled(page, say)
         findings.push(...(await overflows(page, where)))
         findings.push(...(await rawCodes(page, codes, where)))
         if (width === WIDTHS[0]) {
@@ -565,13 +616,16 @@ for (const language of LANGUAGES) {
       }
     }
     const signedOut = await page.context().browser()?.newContext()
+    if (signedOut !== undefined) {
+      await speakFromTheStart(signedOut, language)
+    }
     const fresh = await signedOut?.newPage()
     if (fresh !== undefined) {
       for (const width of WIDTHS) {
         await fresh.setViewportSize({ width, height: 900 })
         for (const route of ['/login', '/register']) {
           await fresh.goto(route)
-          await settled(fresh)
+          await settled(fresh, say)
           findings.push(...(await overflows(fresh, `${route} at ${String(width)} px`)))
           if (width === WIDTHS[0]) {
             const result = await new AxeBuilder({ page: fresh }).analyze()
@@ -596,6 +650,7 @@ for (const language of LANGUAGES) {
   }) => {
     test.setTimeout(30 * 60_000)
     await signIn(page, 'owner', ORGANIZATION)
+    await speak(page, language)
     const organization = await organizationId(page.request, ORGANIZATION)
     // A manual hold of its own and an open invitation, made through the API before the browser's writes are refused
     // below.
@@ -622,8 +677,8 @@ for (const language of LANGUAGES) {
         const dialog = page.getByRole('alertdialog')
         try {
           await page.goto(opener.at(routes))
-          await settled(page)
-          await opener.open(page, routes)
+          await settled(page, say)
+          await opener.open(page, routes, say)
           await expect(dialog).toBeVisible({ timeout: 10_000 })
         } catch (failure) {
           // A dialog that does not open is a finding of its own; the check goes on with the next one.
@@ -641,7 +696,7 @@ for (const language of LANGUAGES) {
             accessibility.push({ where, what: axeFinding(violation) })
           }
         }
-        await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+        await dialog.getByRole('button', { name: say('confirm.cancel'), exact: true }).click()
         await expect(dialog).toBeHidden()
       }
     }
@@ -657,6 +712,7 @@ for (const language of LANGUAGES) {
     test(`the four states of every screen that reads, at ${String(width)} px, in ${language}`, async ({ page }) => {
       test.setTimeout(12 * 60_000)
       await signIn(page, 'owner', ORGANIZATION)
+      await speak(page, language)
       const organization = await organizationId(page.request, ORGANIZATION)
       const routes = await addresses(page, organization)
       const findings: Finding[] = []
@@ -684,7 +740,7 @@ for (const language of LANGUAGES) {
           })
           await page.goto(routes[route])
           const where = `${route} ${state} at ${String(width)} px`
-          const shown = SHOWN[state](page)
+          const shown = SHOWN[state](page, say)
           try {
             await expect(shown).toBeVisible({ timeout: 10_000 })
           } catch {

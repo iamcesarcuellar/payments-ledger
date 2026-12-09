@@ -8,7 +8,7 @@ import { problemMessage } from '@/lib/problems'
 
 /**
  * The four states every screen that loads data shows, the same everywhere: loading, empty (with what can be done), an
- * error (the API's problem, translated by its type, with the title the API gave it and a way to try again) and no
+ * error (the API's problem, translated by its type, with its status, the title of its type and a way to try again) and no
  * permission. Each says itself in words and with an icon: colour is never the only sign.
  */
 export function LoadingState({ className }: { className?: string }) {
@@ -53,8 +53,12 @@ export function ErrorState({ of, error, onRetry }: { of?: Failed; error?: unknow
   if (failure instanceof ApiError && failure.status === 403 && PERMISSION_PROBLEMS.has(failure.code)) {
     return <ForbiddenState error={failure} />
   }
+  // The API answers in English, and its title is a value of its contract: the panel says the title of the problem's type in
+  // the reader's language, and a type it does not know with the title as it arrived.
   const title =
-    failure instanceof ApiError && typeof failure.problem.title === 'string' ? failure.problem.title : undefined
+    failure instanceof ApiError && typeof failure.problem.title === 'string'
+      ? t(`problemTitles.${failure.code}`, { defaultValue: failure.problem.title })
+      : undefined
   return (
     <div
       role="alert"

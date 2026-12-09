@@ -4,7 +4,8 @@
 # under test with its demo data, created afresh and removed at the end; and FFmpeg makes the files out of what the browser saw. It
 # refuses to start while the development stack runs.
 #   SCENE=<scene>                one scene alone
-#   CAPTURE_LANGUAGE=<language>  that of the panel, and of the words in web/captures/texts; en, if it is not said
+#   CAPTURE_LANGUAGE=<languages> those of the panel, and of the words in web/captures/texts, one after the other, each on a
+#                                stack of its own with its demo data written in it (ADR 284); en es, if it is not said
 #   CAPTURE_THEMES=<themes>      light,dark if it is not said
 # Everything goes into target/captures, which git ignores. And the pictures and the GIF that are not the ones that the documents show
 # take their place, in docs/captures, whose manifest says from which commit each comes (deploy/captures/keep.mjs): so, only when there
@@ -21,8 +22,7 @@ export LEDGER_TEST_USER
 stack="docker compose --profile stack"
 services="stack-database stack-kafka stack-migrate stack-simulator-migrate stack-simulator stack-api stack-api-2 stack-worker stack-worker-webhooks stack-worker-reconciliation stack-web"
 scene=${SCENE:-}
-language=${CAPTURE_LANGUAGE:-en}
-made=target/captures/$language
+languages=${CAPTURE_LANGUAGE:-en es}
 began=$(date +%s)
 
 remove() {
@@ -93,7 +93,12 @@ if [ -n "$(docker compose ps --quiet --status running postgres kafka api worker 
   echo "The development stack is running: make down first. One stack at a time." >&2
   exit 1
 fi
+for language in $languages; do
+  [ -f "web/captures/texts/$language.json" ] || { echo "There are no words of the captures in $language." >&2; exit 1; }
+done
 $stack build --quiet web-browser
+language=${languages%% *}
+made=target/captures/$language
 if [ -n "$scene" ] && ! scenes --list >/dev/null 2>&1; then
   echo "There is no scene $scene." >&2
   exit 1
@@ -103,45 +108,51 @@ fi
 trap remove EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-remove
-echo "== the stack under test, with its demo data"
 docker compose build --quiet api worker simulator web
-$stack up --detach --wait --quiet-pull $services
-$stack exec -T stack-database psql --quiet --username=ledger --dbname=ledger < deploy/local/demo-data.sql
-$stack run --rm stack-demo
 
-echo "== the scenes, in a browser"
-if [ -z "$scene" ]; then
-  rm -rf "$made"
-else
-  rm -rf "$made/$scene" "$made/$scene".* "$made/$scene"-light.* "$made/$scene"-dark.*
-fi
-scenes
-remove
+# Each language on a stack of its own, created afresh: the demo writes its words in that language, and what one language's
+# demo made is not what the other's looks for.
+for language in $languages; do
+  made=target/captures/$language
+  remove
+  echo "== the stack under test, with its demo data in $language"
+  $stack up --detach --wait --quiet-pull $services
+  $stack exec -T stack-database psql --quiet --username=ledger --dbname=ledger < deploy/local/demo-data.sql
+  $stack run --rm -e LEDGER_DEMO_LANGUAGE="$language" stack-demo
 
-echo "== the files"
-for taken in "$made"/*.png; do
-  name=$(basename "$taken" .png)
-  [ ! -e "$taken" ] || [ -e "$made/$name.webp" ] || picture "$name"
-done
-# A film that the documents show is a GIF, and has its note; one that they do not is a video.
-for filmed in "$made"/*/pictures.txt; do
-  name=$(basename "$(dirname "$filmed")")
-  if [ ! -e "$filmed" ] || [ -e "$made/$name.gif" ] || [ -e "$made/$name.mp4" ]; then
-    continue
-  elif [ -e "$made/$name.json" ]; then
-    gif "$name"
+  echo "== the scenes in $language, in a browser"
+  if [ -z "$scene" ]; then
+    rm -rf "$made"
   else
-    video "$name"
-    measure "$name"
+    rm -rf "$made/$scene" "$made/$scene".* "$made/$scene"-light.* "$made/$scene"-dark.*
+  fi
+  scenes
+  remove
+
+  echo "== the files in $language"
+  for taken in "$made"/*.png; do
+    name=$(basename "$taken" .png)
+    [ ! -e "$taken" ] || [ -e "$made/$name.webp" ] || picture "$name"
+  done
+  # A film that the documents show is a GIF, and has its note; one that they do not is a video.
+  for filmed in "$made"/*/pictures.txt; do
+    name=$(basename "$(dirname "$filmed")")
+    if [ ! -e "$filmed" ] || [ -e "$made/$name.gif" ] || [ -e "$made/$name.mp4" ]; then
+      continue
+    elif [ -e "$made/$name.json" ]; then
+      gif "$name"
+    else
+      video "$name"
+      measure "$name"
+    fi
+  done
+  ls -l "$made" | awk '$NF ~ /[.](webp|gif|mp4)$/ { print "   " $NF ": " $5 " bytes" }'
+
+  if [ -n "$(git status --porcelain -- . ':!docs/captures')" ]; then
+    echo "In $made, and not in docs/captures: there are changes without a commit."
+  else
+    docker compose --profile checks run --rm -T --volume "$PWD/docs:/repository/docs" check-documents \
+      node deploy/captures/keep.mjs "$(git rev-parse HEAD)" "$language" "$scene"
   fi
 done
-ls -l "$made" | awk '$NF ~ /[.](webp|gif|mp4)$/ { print "   " $NF ": " $5 " bytes" }'
-
-if [ -n "$(git status --porcelain -- . ':!docs/captures')" ]; then
-  echo "In $made, and not in docs/captures: there are changes without a commit."
-else
-  docker compose --profile checks run --rm -T --volume "$PWD/docs:/repository/docs" check-documents \
-    node deploy/captures/keep.mjs "$(git rev-parse HEAD)" "$language" "$scene"
-fi
 echo "Made in $(($(date +%s) - began)) seconds."

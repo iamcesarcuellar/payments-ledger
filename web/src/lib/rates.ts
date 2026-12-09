@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next'
+import { decimalMarkOf } from './money'
 
 /**
  * Rates in the panel. The API sends them as integers in thousandths of a percent: 1200 is 1.2 %, 19000 is 19 %
@@ -27,18 +28,21 @@ export function formatRate(t: TFunction, language: string, rate: number): string
   return t('rates.percent', { rate: `${numbers.format(whole)}${fraction === '' ? '' : `${decimal}${fraction}`}` })
 }
 
-/** A rate as a person types it, with a dot before its decimals ("1.2", "19"): what parseRate reads back. */
-export function rateInput(rate: number): string {
+/**
+ * A rate as a person types it in a language, with its mark before the decimals ("1.2" in English, "1,2" in Spanish,
+ * "19"): what parseRate reads back.
+ */
+export function rateInput(rate: number, language: string): string {
   const { whole, fraction } = split(rate)
-  return fraction === '' ? whole.toString() : `${whole.toString()}.${fraction}`
+  return fraction === '' ? whole.toString() : `${whole.toString()}${decimalMarkOf(language)}${fraction}`
 }
 
 /**
- * Reads a percentage typed with a dot before up to three decimals ("1.2", "19", "0.900") as thousandths of a
- * percent, from 0 % to 100 %. Anything else is null.
+ * Reads a percentage typed with a dot or a comma before up to three decimals ("1.2", "1,2", "19", "0.900") as
+ * thousandths of a percent, from 0 % to 100 %. Anything else is null.
  */
 export function parseRate(text: string): number | null {
-  const match = /^(\d{1,3})(?:\.(\d{1,3}))?$/.exec(text.trim())
+  const match = /^(\d{1,3})(?:[.,](\d{1,3}))?$/.exec(text.trim())
   if (match === null) {
     return null
   }
