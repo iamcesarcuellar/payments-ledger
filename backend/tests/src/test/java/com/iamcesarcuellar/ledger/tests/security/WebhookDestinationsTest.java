@@ -29,7 +29,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -248,12 +247,12 @@ class WebhookDestinationsTest {
                         out.flush();
                         Thread.sleep(100);
                     }));
-            Instant started = Instant.now();
+            long started = System.nanoTime();
             try (WebhookTransport transport = new WebhookTransport(loopback(), Duration.ofSeconds(1), 1024)) {
                 URI address = URI.create("http://127.0.0.1:" + slow.getLocalPort() + "/hook");
                 assertThat(transport.post(address, Map.of(), BODY).reached()).isFalse();
             }
-            assertThat(Duration.between(started, Instant.now())).isLessThan(Duration.ofSeconds(3));
+            assertThat(since(started)).isLessThan(Duration.ofSeconds(3));
         }
         DestinationPolicy.Resolver silent = host -> {
             try {
@@ -263,7 +262,7 @@ class WebhookDestinationsTest {
             }
             throw new UnknownHostException(host);
         };
-        Instant asked = Instant.now();
+        long asked = System.nanoTime();
         try (WebhookTransport transport =
                 new WebhookTransport(new DestinationPolicy(List.of(), "test", silent), Duration.ofSeconds(1), 1024)) {
             assertThat(transport
@@ -272,7 +271,7 @@ class WebhookDestinationsTest {
                     .as("a name server that does not answer")
                     .isFalse();
         }
-        assertThat(Duration.between(asked, Instant.now())).isLessThan(Duration.ofSeconds(3));
+        assertThat(since(asked)).isLessThan(Duration.ofSeconds(3));
         AtomicLong sent = new AtomicLong();
         try (ServerSocket endless = new ServerSocket(0, 50, loopbackAddress())) {
             byte[] chunk = new byte[64 * 1024];
@@ -282,16 +281,21 @@ class WebhookDestinationsTest {
                                 out.write(chunk);
                                 sent.addAndGet(chunk.length);
                             }));
-            Instant started = Instant.now();
+            long started = System.nanoTime();
             try (WebhookTransport transport = new WebhookTransport(loopback(), Duration.ofSeconds(5), 1024)) {
                 URI address = URI.create("http://127.0.0.1:" + endless.getLocalPort() + "/hook");
                 assertThat(transport.post(address, Map.of(), BODY).status()).isEqualTo(200);
             }
-            assertThat(Duration.between(started, Instant.now())).isLessThan(Duration.ofSeconds(3));
+            assertThat(since(started)).isLessThan(Duration.ofSeconds(3));
         }
         assertThat(sent.get())
                 .as("bytes the destination could write before the attempt let go")
                 .isLessThan(64L << 20);
+    }
+
+    /** The time since that reading of the clock that only moves forward, whatever the machine's date does. */
+    private static Duration since(long started) {
+        return Duration.ofNanos(System.nanoTime() - started);
     }
 
     /**
