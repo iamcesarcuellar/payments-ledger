@@ -33,5 +33,13 @@
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
         </dependency>
+        <!--
+          The annotations that document the API beside what they describe, read by springdoc in the API (ADR 286). Every
+          module of the domain that serves part of the API depends on this one, and reaches them through it.
+        -->
+        <dependency>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations</artifactId>
+        </dependency>
     </dependencies>
 </project>

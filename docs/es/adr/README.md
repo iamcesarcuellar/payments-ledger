@@ -1,6 +1,6 @@
 # Actas de decisión de arquitectura
 
-[English](../../adr/README.md) <!-- source: sha256 9deafe144268d7eb -->
+[English](../../adr/README.md) <!-- source: sha256 1e07dee56b565ed1 -->
 
 Cada decisión que se tomó mientras se construía el producto, con su contexto, las opciones consideradas, la decisión y sus
 consecuencias, en el formato corto de MADR. Para quien quiera saber por qué el código es como es.
@@ -62,6 +62,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [141](0141-a-period-that-does-not-start-before-it-ends-is-refused.md) Se rechaza un periodo que no empieza antes de terminar
 - [162](0162-requests-have-limits-of-size-and-shape.md) Las solicitudes tienen límites de tamaño y de forma
 - [206](0206-a-refusal-of-the-database-is-answered-for-the-rule-that-refused-it.md) Un rechazo de la base de datos se responde según la regla que rechazó
+- [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) Cada record que la API lee o responde tiene su propio esquema en el documento OpenAPI
 
 ### Cuentas y billeteras
 
@@ -653,4 +654,5 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [283](0283-the-panel-speaks-its-readers-language.md) | El panel habla el idioma de quien lo lee, y dice el inglés de la API según su tipo o su forma | Aceptada |
 | [284](0284-the-demo-data-and-the-captures-in-each-language.md) | Los datos de demostración y las imágenes del panel, en cada idioma | Aceptada |
 | [285](0285-each-language-is-checked-in-a-browser-of-its-own.md) | La comprobación mecánica del panel recorre cada idioma en un navegador propio, a la vez | Aceptada |
+| [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) | Cada record que la API lee o responde tiene su propio esquema en el documento OpenAPI | Aceptada |
 <!-- /decisions -->

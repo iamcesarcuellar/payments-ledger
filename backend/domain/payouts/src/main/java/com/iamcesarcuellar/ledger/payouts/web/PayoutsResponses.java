@@ -20,6 +20,7 @@ import com.iamcesarcuellar.ledger.payouts.internal.BatchService.BatchDetail;
 import com.iamcesarcuellar.ledger.payouts.internal.Destination;
 import com.iamcesarcuellar.ledger.payouts.internal.Payout;
 import com.iamcesarcuellar.ledger.payouts.internal.PayoutService.PayoutDetail;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -43,8 +44,9 @@ public final class PayoutsResponses {
 
     /**
      * The holder of a destination, as the wallet had it when the destination was added; the document's number is masked,
-     * whoever asks (ADR 180).
+     * whoever asks (ADR 180). Named apart from the wallet's holder, whose schema has other members (ADR 286).
      */
+    @Schema(name = "DestinationHolderResponse")
     public record HolderResponse(String name, DocumentType documentType, String documentNumber) {}
 
     /**

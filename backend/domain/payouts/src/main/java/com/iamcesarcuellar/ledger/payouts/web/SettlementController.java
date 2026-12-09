@@ -17,6 +17,7 @@ import com.iamcesarcuellar.ledger.payouts.internal.SettlementService.Payouts;
 import com.iamcesarcuellar.ledger.payouts.internal.SettlementService.Settlement;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -44,6 +45,8 @@ public class SettlementController {
 
     public record SettlementWalletResponse(UUID id, UUID accountId, String accountCode, String currency) {}
 
+    /** Named apart from the other reports' checks, so that each record has a schema of its own (ADR 286). */
+    @Schema(name = "SettlementCheckResponse")
     public record CheckResponse(String name, long left, long right, boolean holds) {}
 
     public record CategoryResponse(long count, long amount) {

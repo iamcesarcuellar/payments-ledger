@@ -7,6 +7,7 @@ import com.iamcesarcuellar.ledger.common.invariants.InvariantStore;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.RequiresPermission;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -96,7 +97,11 @@ public class HealthController {
             Instant measuredAt,
             boolean stale) {}
 
-    /** The active organization's invariants, by their last results: how many rules fail and cannot be evaluated now. */
+    /**
+     * The active organization's invariants, by their last results: how many rules fail and cannot be evaluated now. Named
+     * apart from the invariants' own answer, whose schema has other members (ADR 286).
+     */
+    @Schema(name = "HealthInvariantsResponse")
     public record InvariantsResponse(
             UUID organizationId,
             String state,

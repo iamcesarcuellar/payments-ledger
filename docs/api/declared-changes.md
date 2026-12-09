@@ -9,6 +9,91 @@ incompatible and which are not. Declaring one here is a decision taken on purpos
 the first release or with a new version of the API: each line below names the operations and the change, in oasdiff's
 words where oasdiff reports it.
 
+### 2026-12-09
+
+- Five records had another record's members in the document, in every operation that reads or answers them, one line
+  per change as oasdiff names it:
+  - GET /api/v1/accounts/{accountId}/movements removed the optional property `projection/generation` from the response with the `200` status
+  - GET /api/v1/accounts/{accountId}/movements removed the optional property `projection/measuredAt` from the response with the `200` status
+  - GET /api/v1/accounts/{accountId}/movements removed the optional property `projection/name` from the response with the `200` status
+  - GET /api/v1/accounts/{accountId}/movements removed the optional property `projection/rebuildFinishedAt` from the response with the `200` status
+  - GET /api/v1/accounts/{accountId}/movements removed the optional property `projection/rebuildStartedAt` from the response with the `200` status
+  - GET /api/v1/accounts/{accountId}/movements removed the optional property `projection/state` from the response with the `200` status
+  - GET /api/v1/accounts/{accountId}/movements/summary removed the optional property `projection/generation` from the response with the `200` status
+  - GET /api/v1/accounts/{accountId}/movements/summary removed the optional property `projection/measuredAt` from the response with the `200` status
+  - GET /api/v1/accounts/{accountId}/movements/summary removed the optional property `projection/name` from the response with the `200` status
+  - GET /api/v1/accounts/{accountId}/movements/summary removed the optional property `projection/rebuildFinishedAt` from the response with the `200` status
+  - GET /api/v1/accounts/{accountId}/movements/summary removed the optional property `projection/rebuildStartedAt` from the response with the `200` status
+  - GET /api/v1/accounts/{accountId}/movements/summary removed the optional property `projection/state` from the response with the `200` status
+  - GET /api/v1/entries removed the optional property `items/items/totals/items/available` from the response with the `200` status
+  - GET /api/v1/entries removed the optional property `items/items/totals/items/balance` from the response with the `200` status
+  - GET /api/v1/entries removed the optional property `items/items/totals/items/held` from the response with the `200` status
+  - POST /api/v1/entries removed the optional property `totals/items/available` from the response with the `200` status
+  - POST /api/v1/entries removed the optional property `totals/items/balance` from the response with the `200` status
+  - POST /api/v1/entries removed the optional property `totals/items/held` from the response with the `200` status
+  - GET /api/v1/entries/trail removed the optional property `entries/items/totals/items/available` from the response with the `200` status
+  - GET /api/v1/entries/trail removed the optional property `entries/items/totals/items/balance` from the response with the `200` status
+  - GET /api/v1/entries/trail removed the optional property `entries/items/totals/items/held` from the response with the `200` status
+  - GET /api/v1/entries/{entryId} removed the optional property `totals/items/available` from the response with the `200` status
+  - GET /api/v1/entries/{entryId} removed the optional property `totals/items/balance` from the response with the `200` status
+  - GET /api/v1/entries/{entryId} removed the optional property `totals/items/held` from the response with the `200` status
+  - POST /api/v1/entries/{entryId}/reverse removed the optional property `totals/items/available` from the response with the `200` status
+  - POST /api/v1/entries/{entryId}/reverse removed the optional property `totals/items/balance` from the response with the `200` status
+  - POST /api/v1/entries/{entryId}/reverse removed the optional property `totals/items/held` from the response with the `200` status
+  - GET /api/v1/health removed the optional property `invariants/evaluation` from the response with the `200` status
+  - GET /api/v1/health removed the optional property `invariants/failures` from the response with the `200` status
+  - GET /api/v1/health the `invariants/rules` response's property `type/format` changed from `array<object>` to `integer/int32` for status `200`
+  - POST /api/v1/holds/{holdId}/capture added the new required request property `destinations/items/accountId`
+  - POST /api/v1/holds/{holdId}/capture added the new required request property `destinations/items/amount`
+  - POST /api/v1/holds/{holdId}/capture removed the request property `destinations/items/accountNumber`
+  - POST /api/v1/holds/{holdId}/capture removed the request property `destinations/items/accountType`
+  - POST /api/v1/holds/{holdId}/capture removed the request property `destinations/items/bankCode`
+  - GET /api/v1/payouts removed the optional property `items/items/destination/holder/document` from the response with the `200` status
+  - GET /api/v1/payouts removed the optional property `items/items/destination/holder/externalReference` from the response with the `200` status
+  - GET /api/v1/payouts removed the optional property `items/items/destination/holder/id` from the response with the `200` status
+  - GET /api/v1/payouts removed the optional property `items/items/destination/holder/kind` from the response with the `200` status
+  - POST /api/v1/payouts removed the optional property `destination/holder/document` from the response with the `200` status
+  - POST /api/v1/payouts removed the optional property `destination/holder/externalReference` from the response with the `200` status
+  - POST /api/v1/payouts removed the optional property `destination/holder/id` from the response with the `200` status
+  - POST /api/v1/payouts removed the optional property `destination/holder/kind` from the response with the `200` status
+  - GET /api/v1/payouts/batches/{batchId} removed the optional property `payouts/items/destination/holder/document` from the response with the `200` status
+  - GET /api/v1/payouts/batches/{batchId} removed the optional property `payouts/items/destination/holder/externalReference` from the response with the `200` status
+  - GET /api/v1/payouts/batches/{batchId} removed the optional property `payouts/items/destination/holder/id` from the response with the `200` status
+  - GET /api/v1/payouts/batches/{batchId} removed the optional property `payouts/items/destination/holder/kind` from the response with the `200` status
+  - GET /api/v1/payouts/{payoutId} removed the optional property `destination/holder/document` from the response with the `200` status
+  - GET /api/v1/payouts/{payoutId} removed the optional property `destination/holder/externalReference` from the response with the `200` status
+  - GET /api/v1/payouts/{payoutId} removed the optional property `destination/holder/id` from the response with the `200` status
+  - GET /api/v1/payouts/{payoutId} removed the optional property `destination/holder/kind` from the response with the `200` status
+  - POST /api/v1/payouts/{payoutId}/cancel removed the optional property `destination/holder/document` from the response with the `200` status
+  - POST /api/v1/payouts/{payoutId}/cancel removed the optional property `destination/holder/externalReference` from the response with the `200` status
+  - POST /api/v1/payouts/{payoutId}/cancel removed the optional property `destination/holder/id` from the response with the `200` status
+  - POST /api/v1/payouts/{payoutId}/cancel removed the optional property `destination/holder/kind` from the response with the `200` status
+  - GET /api/v1/wallets/{walletId}/payout-destinations removed the optional property `items/items/holder/document` from the response with the `200` status
+  - GET /api/v1/wallets/{walletId}/payout-destinations removed the optional property `items/items/holder/externalReference` from the response with the `200` status
+  - GET /api/v1/wallets/{walletId}/payout-destinations removed the optional property `items/items/holder/id` from the response with the `200` status
+  - GET /api/v1/wallets/{walletId}/payout-destinations removed the optional property `items/items/holder/kind` from the response with the `200` status
+  - POST /api/v1/wallets/{walletId}/payout-destinations removed the optional property `holder/document` from the response with the `200` status
+  - POST /api/v1/wallets/{walletId}/payout-destinations removed the optional property `holder/externalReference` from the response with the `200` status
+  - POST /api/v1/wallets/{walletId}/payout-destinations removed the optional property `holder/id` from the response with the `200` status
+  - POST /api/v1/wallets/{walletId}/payout-destinations removed the optional property `holder/kind` from the response with the `200` status
+  - POST /api/v1/wallets/{walletId}/payout-destinations/{destinationId}/deactivate removed the optional property `holder/document` from the response with the `200` status
+  - POST /api/v1/wallets/{walletId}/payout-destinations/{destinationId}/deactivate removed the optional property `holder/externalReference` from the response with the `200` status
+  - POST /api/v1/wallets/{walletId}/payout-destinations/{destinationId}/deactivate removed the optional property `holder/id` from the response with the `200` status
+  - POST /api/v1/wallets/{walletId}/payout-destinations/{destinationId}/deactivate removed the optional property `holder/kind` from the response with the `200` status
+
+  The document kept one schema for each simple name of a record, and five pairs of records with the same name and other
+  members shared one: a payout destination's holder was described with a wallet's holder's members, the destinations of
+  a hold's capture with a payout destination's, an entry's totals with an account's, the movements' projection with the
+  system health's, and the health's invariants with the invariants' own answer. The API read and answered the members of
+  each record all along; the document now names each record apart and says its members (ADR 286). A client generated
+  from the document before met members that never came, and would have sent a capture's destinations that the API
+  refuses: nothing the API does changed.
+
+- GET /api/v1/auth/csrf deleted the `query` request parameter `token`
+
+  The document showed, as a required parameter of the query, the CSRF token that Spring Security gives the operation's
+  method: the API never read one from the query (ADR 286).
+
 ### 2026-12-04
 
 - GET /api/v1/organization/security-events added the new `password_changed` enum value to the `items/items/kind` response property for the response status `200`

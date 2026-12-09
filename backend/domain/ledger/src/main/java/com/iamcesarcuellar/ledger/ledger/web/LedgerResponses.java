@@ -14,6 +14,7 @@ import com.iamcesarcuellar.ledger.ledger.Side;
 import com.iamcesarcuellar.ledger.ledger.internal.EntryService.EntryDetail;
 import com.iamcesarcuellar.ledger.ledger.internal.EntryService.Trail;
 import com.iamcesarcuellar.ledger.ledger.internal.EntrySummary;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +26,11 @@ public final class LedgerResponses {
 
     private LedgerResponses() {}
 
-    /** What an entry moves in one currency: its debits, which equal its credits. */
+    /**
+     * What an entry moves in one currency: its debits, which equal its credits. Named apart from an account's totals,
+     * whose schema has other members (ADR 286).
+     */
+    @Schema(name = "EntryTotalResponse")
     public record TotalResponse(String currency, long amount) {}
 
     /** The operation an entry comes from; manual entries and reversals have none. */

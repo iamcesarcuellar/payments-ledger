@@ -10,6 +10,7 @@ import com.iamcesarcuellar.ledger.ledger.projection.MovementQueries.MovementLine
 import com.iamcesarcuellar.ledger.ledger.projection.MovementQueries.MovementPage;
 import com.iamcesarcuellar.ledger.ledger.projection.MovementQueries.PeriodSummary;
 import com.iamcesarcuellar.ledger.ledger.projection.MovementRepository.Movement;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.nio.ByteBuffer;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -64,13 +65,17 @@ public class MovementController {
         }
     }
 
+    /** Named apart from the entries' origin, so that each record has a schema of its own (ADR 286). */
+    @Schema(name = "MovementOriginResponse")
     public record OriginResponse(String type, UUID id) {}
 
     /**
      * How up to date the projection is for this account: {@code complete} when it shows every movement the ledger had at
      * {@code checkedAt}; otherwise it shows every movement recorded before {@code upToDate}. {@code status} is
-     * {@code ready}, or {@code rebuilding} while it is read again from the start of its topic.
+     * {@code ready}, or {@code rebuilding} while it is read again from the start of its topic. Named apart from the
+     * projections of the system's health, whose schema has other members (ADR 286).
      */
+    @Schema(name = "MovementProjectionResponse")
     public record ProjectionResponse(String status, boolean complete, Instant upToDate, Instant checkedAt) {
 
         static ProjectionResponse of(Freshness freshness) {

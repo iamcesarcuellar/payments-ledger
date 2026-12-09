@@ -20,6 +20,7 @@ import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.AuthSettingsRes
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.MeResponse;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -106,9 +107,12 @@ public class AuthController {
                 .register(meters);
     }
 
-    /** Makes sure the XSRF-TOKEN cookie is set. The panel sends its value back in X-XSRF-TOKEN. */
+    /**
+     * Makes sure the XSRF-TOKEN cookie is set. The panel sends its value back in X-XSRF-TOKEN. The token is the request's
+     * own, which Spring Security gives the method: no parameter of the request (ADR 286).
+     */
     @GetMapping("/csrf")
-    public ResponseEntity<Void> csrf(CsrfToken token) {
+    public ResponseEntity<Void> csrf(@Parameter(hidden = true) CsrfToken token) {
         token.getToken();
         return ResponseEntity.noContent().build();
     }

@@ -62,6 +62,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [141](0141-a-period-that-does-not-start-before-it-ends-is-refused.md) A period that does not start before it ends is refused
 - [162](0162-requests-have-limits-of-size-and-shape.md) Requests have limits of size and shape
 - [206](0206-a-refusal-of-the-database-is-answered-for-the-rule-that-refused-it.md) A refusal of the database is answered for the rule that refused it
+- [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) Each record the API reads or answers has a schema of its own in the OpenAPI document
 
 ### Accounts and wallets
 
@@ -653,4 +654,5 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [283](0283-the-panel-speaks-its-readers-language.md) | The panel speaks its reader's language, and says the API's English by its type or its shape | Accepted |
 | [284](0284-the-demo-data-and-the-captures-in-each-language.md) | The demo data and the captures, in each language | Accepted |
 | [285](0285-each-language-is-checked-in-a-browser-of-its-own.md) | The panel's mechanical check runs each language in a browser of its own, at once | Accepted |
+| [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) | Each record the API reads or answers has a schema of its own in the OpenAPI document | Accepted |
 <!-- /decisions -->

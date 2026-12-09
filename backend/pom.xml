@@ -39,6 +39,8 @@
 
         <!-- Libraries not managed by Spring Boot -->
         <springdoc.version>3.2.1</springdoc.version>
+        <!-- The annotations that document the API: the version springdoc is built on -->
+        <swagger-annotations.version>3.0.0</swagger-annotations.version>
         <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
         <opentelemetry-instrumentation.version>2.34.0-alpha</opentelemetry-instrumentation.version>
         <!-- The Argon2id hash of passwords (ADR 157) -->
@@ -171,6 +173,11 @@
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
                 <version>${springdoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations</artifactId>
+                <version>${swagger-annotations.version}</version>
             </dependency>
             <dependency>
                 <groupId>net.ttddyy.observation</groupId>

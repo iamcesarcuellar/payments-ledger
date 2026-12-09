@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.ledger.web;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -24,7 +25,11 @@ public final class HoldRequests {
             Long expiresIn,
             @NotBlank @Size(max = 200) String description) {}
 
-    /** Where part of a capture goes: a posting account in the hold's currency, other than the held one. */
+    /**
+     * Where part of a capture goes: a posting account in the hold's currency, other than the held one. Named apart from a
+     * payout's destination, whose schema has other members (ADR 286).
+     */
+    @Schema(name = "CaptureDestinationRequest")
     public record DestinationRequest(
             @NotNull UUID accountId, @NotNull Long amount) {}
 
