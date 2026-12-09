@@ -1,0 +1,91 @@
+{
+  "notice": "Synthetic data",
+  "films": {
+    "payment-arrives": {
+      "arrives": { "title": "A payment of COP 200,000 arrives", "line": "" },
+      "charged": { "title": "It pays its fee and its taxes", "line": "" },
+      "balanced": { "title": "Not a peso more, not a peso less", "line": "Debits and credits are 206,213 each" }
+    },
+    "tour": {
+      "sign-in": { "title": "Sign in with the example account", "line": "" },
+      "dashboard": { "title": "The dashboard", "line": "What asks for attention, and where the money is" },
+      "charged": { "title": "1. Not a peso more, not a peso less", "line": "A payment pays its fee and its taxes" },
+      "balanced": { "title": "1. Not a peso more, not a peso less", "line": "In its entries, debits equal credits" },
+      "one-effect": {
+        "title": "2. Each event, one effect",
+        "line": "When it arrives again, nothing happens"
+      },
+      "consumers": { "title": "2. Each event, one effect", "line": "How far behind each consumer is" },
+      "reconciliation": {
+        "title": "3. Reconciliation finds every planted difference",
+        "line": "The ledger, against the rail's settlement files"
+      },
+      "approved": {
+        "title": "3. Reconciliation finds every planted difference",
+        "line": "One person proposes the entry that closes it, and another one approves it"
+      },
+      "unexplained": {
+        "title": "3. Reconciliation finds every planted difference",
+        "line": "And zero pesos are left unexplained"
+      },
+      "version": {
+        "title": "4. A version that fails its test gets no outside traffic",
+        "line": "The new one is measured with test traffic first"
+      },
+      "measured": {
+        "title": "5. Measured, even with one account in every transfer",
+        "line": "The same transfers, over spread accounts and over hot ones"
+      }
+    }
+  },
+  "cards": {
+    "opening": {
+      "title": "payments-ledger",
+      "line": "A ledger and payments engine",
+      "notes": ["Synthetic data, and a simulated rail and bank.", "It has never run in production."]
+    },
+    "closing": {
+      "title": "payments-ledger",
+      "line": "Run it on your own machine: make demo",
+      "notes": []
+    }
+  },
+  "documents": {
+    "payment-arrives": {
+      "caption": "A payment arrives, pays its fee and its taxes, and everything balances.",
+      "alt": "The simulated rail sends a merchant a payment of 200,000 pesos. The payment pays a fee of 2,700, its VAT of 513 and a withholding of 3,000: the merchant keeps 193,787. In the end, debits and credits are 206,213 each, and the panel says that they balance."
+    },
+    "dashboard": {
+      "caption": "The dashboard: what asks for attention, and where the money is.",
+      "alt": "The panel's dashboard, with its menu on the left. What asks for attention: three reconciliation differences open, and one adjustment waiting for its approval. Then the balance in pesos, from the ledger: the money at the rail and at the bank, what is owed to the wallets, the taxes payable, the equity and the income."
+    },
+    "payment": {
+      "caption": "What a payment was charged, line by line, and what its merchant received.",
+      "alt": "The breakdown of a payment of COP 85,000.00: a fee of COP 1,320.00, VAT of COP 250.80 on the fee and an income tax withholding of COP 1,275.00, each with its rate and its base. In all, COP 2,845.80 charged, and COP 82,154.20 for the wallet."
+    },
+    "t-accounts": {
+      "caption": "That payment's entry, in T accounts: its debits equal its credits.",
+      "alt": "An entry as five T accounts, with debits on the left and credits on the right: the rail's clearing account, the merchant's wallet, fee income, VAT payable and withholdings payable. Under them, the word “Balanced”: debits and credits are COP 87,845.80 each."
+    },
+    "settlement": {
+      "caption": "A merchant's settlement for a period, tied to the ledger.",
+      "alt": "A merchant's settlement, as a sum: the opening balance, plus the payments credited and what else came in, minus a return, a refund, the payouts requested and what else went out. It gives COP 2,150,183.82, the balance of the wallet in the ledger, and three checks say that they hold. Below, what the payments were charged, and the payouts."
+    },
+    "reconciliation": {
+      "caption": "The ledger against the rail's settlement files, and what they say differently.",
+      "alt": "The proof of balance: COP 570,300.00 in the ledger's clearing account, COP 543,600.00 at the closing of the last settlement file, three open differences, and COP 0.00 unexplained. Then the three files, reconciled; and the three differences, each with its type and its amount: missing in the rail, missing in the ledger and duplicate."
+    },
+    "difference": {
+      "caption": "A difference closed by an entry that one person proposed and another approved.",
+      "alt": "A difference of the type amount mismatch. The entry that closes it debits the rail's clearing account and credits the unidentified rail funds, COP 12,000.00 each. Below, the adjustment, approved: who proposed it, who approved it, and the reason that each gave."
+    },
+    "health": {
+      "caption": "The events that wait to be published, and how far behind each consumer is.",
+      "alt": "The health of the whole system: good. In the outbox, nothing waits. Three consumers, the movements projection, the webhooks and the ledger side of reconciliation, each 0 events behind, with none retrying and none failed. The projection is ready."
+    },
+    "simulator": {
+      "caption": "The simulated rail: a payment to send, and faults to switch on.",
+      "alt": "The simulated rail's screen. First, the form to send a payment, to a key or to a QR code. Then six faults, all off: rejection, slow order, slow confirmation, duplicate, lost answer and lost confirmation."
+    }
+  }
+}

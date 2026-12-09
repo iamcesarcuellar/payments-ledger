@@ -85,7 +85,7 @@ export default tseslint.config(
     rules: { 'no-restricted-globals': 'off' },
   },
   {
-    files: ['e2e/**/*.ts', '*.config.ts', 'eslint.config.js'],
+    files: ['e2e/**/*.ts', 'captures/**/*.ts', '*.config.ts', 'eslint.config.js'],
     languageOptions: { globals: globals.node },
   },
   // This file is JavaScript that no TypeScript project includes: the rules that need types do not apply to it.

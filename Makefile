@@ -27,7 +27,7 @@ export LOCALBIN
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi test-alert-rules test-dashboards test-alerts test-previous \
 	test-web test-web-unit test-scan test-documents lint chart format coverage audit sbom ci-images-load ci-images-save \
-	load load-up load-run load-down load-profile machine figures diagrams benchmarks \
+	load load-up load-run load-down load-profile machine figures diagrams captures capture benchmarks \
 	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions \
 	chaos chaos-up chaos-run chaos-bite chaos-down chaos-restore \
 	cloud-test cloud-bites cloud-cost cloud-prices
@@ -275,6 +275,14 @@ test-scan: ## Scan the stack under test passively with ZAP, as make test-web doe
 test-documents: ## Draw every diagram of the documents in the browser, and measure the texts of their drawings and charts, as make test-web does (no stack)
 	@$(COMPOSE) $(STACK) build --quiet web-browser
 	@$(COMPOSE) $(STACK) run --rm --no-deps web-browser playwright test documents
+
+# The captures of the panel (docs/testing.md, ADR 276): the development stack must be down (make down).
+captures: ## Make the panel's pictures, the front page's GIF and the video, with a script that drives the panel (CAPTURE_LANGUAGE=en, CAPTURE_THEMES=light,dark)
+	@SCENE= sh deploy/captures/captures.sh
+
+capture: ## Make one of them alone: SCENE=dashboard, payment, t-accounts, settlement, reconciliation, difference, health, simulator, payment-arrives (the GIF) or tour (the video)
+	@test -n "$(SCENE)" || { echo "Which one? make capture SCENE=<scene>" >&2; exit 1; }
+	@sh deploy/captures/captures.sh
 
 # The static checks (docs/testing.md, ADR 148): every warning is an error, and the CI runs this same target.
 lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the documents' figures and diagrams, the front page, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some)

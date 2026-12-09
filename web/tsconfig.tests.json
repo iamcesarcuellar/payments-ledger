@@ -19,5 +19,5 @@
     "skipLibCheck": true,
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src/**/*.test.ts", "e2e", "playwright.config.ts", "vitest.config.ts", "eslint.config.js"]
+  "include": ["src/**/*.test.ts", "e2e", "captures", "playwright.config.ts", "vitest.config.ts", "eslint.config.js"]
 }

@@ -303,3 +303,9 @@ curl (curlimages/curl)
     curl License: https://curl.se/docs/copyright.html
 The browser of the panel's tests (mcr.microsoft.com/playwright)
     Apache License, Version 2.0, for Playwright; the browsers the image carries keep their own licenses
+
+The captures of the panel (make captures) run this tool as an image of its own, pulled when they run. It is not part of
+any image of this project and keeps its own license.
+
+FFmpeg (mwader/static-ffmpeg)
+    GNU General Public License v3.0, or any later version: https://www.gnu.org/licenses/gpl-3.0.html

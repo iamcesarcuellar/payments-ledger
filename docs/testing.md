@@ -42,6 +42,7 @@ The other checks run in containers of the project too, on a laptop as in the CI,
 | `make test-web-unit` | the panel's unit tests and their coverage, with no stack |
 | `make test-scan` | the passive scan of the stack under test alone, then the check of its logs |
 | `make test-documents` | the documents' diagrams and pictures alone, in the browser, with no stack |
+| `make captures` | makes [the captures of the panel](#the-captures): its pictures, the front page's GIF and a video; `make capture SCENE=<scene>` makes one alone |
 | `make typecheck` | the panel's types: its code, its tests and its configuration |
 | `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart, the Terraform of both environments, the cloud environment's tests and cost, the measured figures of the documents, their diagrams and the front page |
 | `make chart` | the chart's checks alone, without a cluster: its shape, its values against its schema, every manifest it draws against Kubernetes' schemas, its own tests and a review of good practices of security |
@@ -54,8 +55,8 @@ The other checks run in containers of the project too, on a laptop as in the CI,
 | `make sbom` | writes the inventory of components of each image and of the repository (CycloneDX) into `target/sbom` |
 
 `make test-stack`, `make test-dashboards`, `make test-alerts`, `make test-cluster`, `make test-versions`,
-`make test-web`, `make test-scan`, `make openapi`, `make load` and `make chaos` need the development stack down
-(`make down`, or `docker compose stop`): one stack at a time.
+`make test-web`, `make test-scan`, `make captures`, `make openapi`, `make load` and `make chaos` need the development stack
+down (`make down`, or `docker compose stop`): one stack at a time.
 
 `SEED=<number>` repeats a run's random choices; `TEST_ONLY=<class>` runs one test class. Every run ends with its
 summary, written by the tests themselves: the size and the seed; how many tests ran and how they ended, by set; how many
@@ -403,6 +404,22 @@ No test retries; a failure keeps its trace and report in `web/test-results`. The
 judge: a screen can pass it and still read badly, and an automated accessibility check finds only part of what makes an
 interface accessible.
 
+## The captures
+
+`make captures` (ADR 276) makes the panel's pictures, the front page's GIF and a video. A script, `web/captures`, drives the
+panel in the browser of its tests, against the stack under test with its demo data, created for the run and removed at its
+end; and FFmpeg turns what the browser saw into files, in `target/captures/<language>`. Two runs make the same files.
+
+- `make capture SCENE=<scene>` makes one alone. The pictures are `dashboard`, `payment`, `t-accounts`, `settlement`,
+  `reconciliation`, `difference`, `health` and `simulator`; the GIF is `payment-arrives`; and the video, `tour`.
+- `CAPTURE_LANGUAGE` (`en`) is the language of the panel, and of the file of `web/captures/texts` with the words of the films
+  and of the documents that show the captures. `CAPTURE_THEMES` (`light,dark`) are the themes: the panel has only the light
+  one, so both give the same file, and there is one of each.
+- The pictures and the GIF that came out different from those in `docs/captures` take their place, and the manifest there
+  says the commit that they come from: so, only when there is nothing else to commit. The video is never kept.
+- The video is measured as it is made: its size and how long it is, that it is never black, and that in the middle of each of
+  its parts it shows the picture that the script took for it.
+
 ## Static analysis
 
 `make lint` (ADR 148) runs every check, each a pinned tool in a container, and any warning fails it. Every check runs
@@ -568,5 +585,6 @@ Prettier, with the panel's tools; and hadolint, actionlint, lychee and Spectral,
 helm-unittest 1.3.0, in the project's own image of them (`deploy/chart-tools`, where a new version changes its URL and
 its checksum), kubeconform 0.8.0, as an image, and the JSON schemas of Kubernetes' objects it downloads, from one commit
 pinned in `deploy/test/chart.sh`, with Trivy's review. `make audit` and `make sbom`: Trivy and gitleaks, as images. The
-passive scan: ZAP, as an image. They are used only by the tests and the checks, and are listed with their licences in
-[NOTICE](../NOTICE), with the images of the checks' tools (oasdiff, curl and the browser's).
+passive scan: ZAP, as an image. The captures: FFmpeg, as an image, pinned in `deploy/captures/captures.sh`. They are used only
+by the tests, the checks and the captures, and are listed with their licences in [NOTICE](../NOTICE), with the images of the
+checks' tools (oasdiff, curl and the browser's).
