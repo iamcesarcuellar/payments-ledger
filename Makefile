@@ -5,6 +5,7 @@ OBSERVABILITY := --profile observability
 DEMO := --profile demo
 TEST := --profile test
 STACK := --profile stack
+CHECKS := --profile checks
 
 # Telemetry export follows the observability container: on while it runs, off otherwise.
 LEDGER_TELEMETRY ?= $(if $(shell $(COMPOSE) $(OBSERVABILITY) ps --quiet --status running observability 2>/dev/null),true,false)
@@ -74,7 +75,7 @@ down: ## Stop and remove every container of the project (data volumes are kept)
 	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) $(STACK) down --remove-orphans
 
 clean: ## Remove the project's containers, volumes and built images (shared base images stay)
-	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) $(STACK) down --volumes --rmi local --remove-orphans
+	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) $(STACK) $(CHECKS) down --volumes --rmi local --remove-orphans
 	@docker image ls --format '{{.Repository}}:{{.Tag}}' --filter 'reference=payments-ledger-*:rehearsal-*' \
 		| xargs -r docker image rm >/dev/null
 
