@@ -355,6 +355,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [277](0277-what-the-repository-keeps-of-the-captures.md) What the repository keeps of the captures
 - [278](0278-lists-that-come-from-the-code.md) The documents' lists that come from the code are written by a command and checked
 - [279](0279-the-register-of-decisions-is-checked.md) The register of the decision records is checked, and indexed by topic
+- [282](0282-every-document-has-its-spanish-pair-and-make-lint-keeps-them-together.md) Every document has its Spanish pair, and make lint keeps the two together
 <!-- /decisions -->
 
 ## By number
@@ -643,4 +644,5 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [279](0279-the-register-of-decisions-is-checked.md) | The register of the decision records is checked, and indexed by topic | Accepted; amends 148 |
 | [280](0280-reconciliation-locks-in-the-order-each-path-takes.md) | Reconciliation's rows are locked in the order each path takes, behind the organization's row | Accepted; amends 99 |
 | [281](0281-the-ci-keeps-each-long-jobs-summary-with-every-run.md) | The CI keeps each long job's summary with every run | Accepted; amends 150 |
+| [282](0282-every-document-has-its-spanish-pair-and-make-lint-keeps-them-together.md) | Every document has its Spanish pair, and make lint keeps the two together | Accepted |
 <!-- /decisions -->

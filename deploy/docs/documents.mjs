@@ -4,6 +4,38 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 
 export const FRONT_PAGE = 'README.md'
 
+// --- the two languages (ADR 282) ------------------------------------------------------------------------------------------
+// English is the original: every document has its Spanish pair, under the same name in docs/es, or beside it with .es.md at
+// the root. The pictures that have words follow: docs/drawings in docs/es/drawings, the charts in docs/es/performance/charts,
+// and the captures of the panel in docs/captures/<language>.
+
+/** The documents at the root that have a Spanish pair beside them. */
+const ROOT_PAIRED = ['README.md', 'SECURITY.md', 'CONTRIBUTING.md']
+
+export const isSpanish = (file) => file.startsWith('docs/es/') || /^[A-Z]+\.es\.md$/.test(file)
+
+/** The Spanish pair of an English document, or of a picture of the documents. */
+export function spanishOf(file) {
+  if (ROOT_PAIRED.includes(file)) return file.replace(/\.md$/, '.es.md')
+  if (file.startsWith('docs/captures/en/')) return `docs/captures/es/${file.slice('docs/captures/en/'.length)}`
+  if (file.startsWith('docs/') && !isSpanish(file)) return `docs/es/${file.slice('docs/'.length)}`
+  return null
+}
+
+/** The English original of a Spanish document, or of a picture. */
+export function englishOf(file) {
+  if (/^[A-Z]+\.es\.md$/.test(file)) return file.replace(/\.es\.md$/, '.md')
+  if (file.startsWith('docs/captures/es/')) return `docs/captures/en/${file.slice('docs/captures/es/'.length)}`
+  if (file.startsWith('docs/es/')) return `docs/${file.slice('docs/es/'.length)}`
+  return null
+}
+
+/** The language a document is written in. */
+export const languageOf = (file) => (isSpanish(file) ? 'es' : 'en')
+
+/** The front page in each language. */
+export const FRONT_PAGES = [FRONT_PAGE, 'README.es.md']
+
 // Passed over wherever they are: folders that git ignores, with no document of the repository's own.
 const OUTSIDE = ['bin', 'target', 'node_modules', 'dist', 'coverage', 'test-results']
 
@@ -20,8 +52,8 @@ export function files(root, folder, ending) {
     .sort()
 }
 
-/** The documents that are read on GitHub: the front page, and those of docs. */
-export const documents = (root) => [FRONT_PAGE, ...files(root, 'docs', '.md')]
+/** The documents that are read on GitHub: the front page in each language that has it, and those of docs. */
+export const documents = (root) => [...FRONT_PAGES.filter((file) => existsSync(`${root}/${file}`)), ...files(root, 'docs', '.md')]
 
 export const read = (root, file) => readFileSync(`${root}/${file}`, 'utf8')
 

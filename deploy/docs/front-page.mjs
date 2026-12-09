@@ -1,21 +1,23 @@
-// What the front page, README.md, may say (ADR 272). Plain Node, no package, from the repository's root. Its standard input is what
-// `docker compose config --format json` says of every service of compose.yaml (deploy/docs/front-page.sh). It fails when:
-//   - the front page, or another document that is not a decision, names a make target that the Makefile has not;
-//   - the front page names an address or a port of this machine that compose.yaml does not publish, or an address outside this
+// What the front page, README.md, and its Spanish, README.es.md, may say (ADR 272, ADR 282). Plain Node, no package, from the
+// repository's root. Its standard input is what `docker compose config --format json` says of every service of compose.yaml
+// (deploy/docs/front-page.sh). It fails when:
+//   - a front page, or another document that is not a decision, names a make target that the Makefile has not;
+//   - a front page names an address or a port of this machine that compose.yaml does not publish, or an address outside this
 //     repository;
-//   - a paragraph, an item or a row of the front page has a number and no link to where it comes from, or a heading has a number.
+//   - a paragraph, an item or a row of a front page has a number and no link to where it comes from, or a heading has a number.
 //     What was measured also goes between the marks that deploy/load/document.mjs compares with the data;
-//   - a picture of any document has no text in its place, or comes from outside, but for the CI's own badge;
-//   - the front page is longer than what is read in five minutes, or has a block of code without its end;
-//   - a drawing of docs/drawings is in no document, is heavy, runs or loads something, has no text in its place or no dark theme.
-import { readFileSync } from 'node:fs'
-import { FRONT_PAGE, documents, files, read, report } from './documents.mjs'
+//   - a picture of any document has no text in its place, or comes from outside, but for the CI's own badge on a front page;
+//   - a front page is longer than what is read in five minutes, or has a block of code without its end;
+//   - a drawing of docs/drawings, or of its Spanish in docs/es/drawings, is in no document of its language, is heavy, runs or
+//     loads something, has no text in its place or no dark theme.
+import { existsSync, readFileSync } from 'node:fs'
+import { FRONT_PAGES, documents, files, languageOf, read, report } from './documents.mjs'
 
 const REPOSITORY = 'https://github.com/iamcesarcuellar/payments-ledger'
 const BADGE = `${REPOSITORY}/actions/workflows/ci.yml/badge.svg`
 // Five minutes, at two hundred and fifty words a minute.
 const WORDS = 1250
-const DRAWINGS = 'docs/drawings'
+const DRAWINGS = ['docs/drawings', 'docs/es/drawings']
 const HEAVY = 20_000
 // What a drawing may not have. One that names a part of itself, url(#shade), loads nothing.
 const RUNS_OR_LOADS = /<(?:script|foreignObject|image|feImage|use|animate\w*|set)\b|[\s:]href\s*=|\son\w+\s*=|url\((?!["']?#)|@import/i
@@ -80,7 +82,7 @@ const readOf = (block) =>
 function targets(root) {
   const there = all(read(root, 'Makefile'), /^([a-z][a-z0-9-]*):/gm)
   return documents(root)
-    .filter((document) => !document.startsWith('docs/adr/'))
+    .filter((document) => !document.startsWith('docs/adr/') && !document.startsWith('docs/es/adr/'))
     .flatMap((document) =>
       codeOf(read(root, document))
         .flatMap((code) => all(code, /(?:^|[\s;&|(])make ([a-z][a-z0-9-]*)/g))
@@ -113,7 +115,7 @@ function pictures(document, text) {
   return [
     ...shown.filter(([, says]) => says.trim() === '').map(([, , address]) => `${address}, with no text in its place`),
     ...shown
-      .filter(([, , address]) => /^https?:/.test(address) && !(document === FRONT_PAGE && address.startsWith(BADGE)))
+      .filter(([, , address]) => /^https?:/.test(address) && !(FRONT_PAGES.includes(document) && address.startsWith(BADGE)))
       .map(([, , address]) => `${address}, from outside`),
     ...(/<img\b/i.test(withoutCode(prose)) ? ['a picture in HTML: in Markdown, its text is checked'] : []),
   ]
@@ -122,12 +124,19 @@ function pictures(document, text) {
 const wordsOf = (text) => blocksOf(text).map(readOf).join(' ').split(/\s+/).filter((word) => /[\p{L}\d]/u.test(word)).length
 
 function drawings(root) {
-  const said = documents(root).map((document) => read(root, document)).join('\n')
-  return files(root, DRAWINGS, '.svg').flatMap((file) => {
+  // A drawing is shown by a document of its own language: the Spanish by a Spanish document, the English by an English one.
+  const said = (language) =>
+    documents(root)
+      .filter((document) => languageOf(document) === language)
+      .map((document) => read(root, document))
+      .join('\n')
+  const shown = { en: said('en'), es: said('es') }
+  return DRAWINGS.flatMap((folder) => files(root, folder, '.svg')).flatMap((file) => {
     const svg = read(root, file)
     const name = file.split('/').pop()
+    const language = file.startsWith('docs/es/') ? 'es' : 'en'
     return [
-      ...(said.includes(`drawings/${name})`) ? [] : ['in no document']),
+      ...(shown[language].includes(`drawings/${name})`) ? [] : [`in no document in ${language === 'es' ? 'Spanish' : 'English'}`]),
       ...(Buffer.byteLength(svg) <= HEAVY ? [] : [`${Buffer.byteLength(svg)} bytes, over ${HEAVY}`]),
       ...(RUNS_OR_LOADS.test(svg) ? ['it runs, or loads, something'] : []),
       ...(/<title[ >]/.test(svg) && /<desc[ >]/.test(svg) && svg.includes('role="img"') ? [] : ['no text in its place (title, desc, role)']),
@@ -136,16 +145,23 @@ function drawings(root) {
   })
 }
 
-/** Every finding about the front page of a copy of the repository. */
+/** The front page in each language that has it. */
+const frontPages = (root) => FRONT_PAGES.filter((page) => existsSync(`${root}/${page}`))
+
+/** Every finding about the front pages of a copy of the repository. */
 export function findings(root, compose) {
-  const text = read(root, FRONT_PAGE)
-  const words = wordsOf(text)
   return [
     ...targets(root),
-    ...[...addresses(text, compose), ...numbers(text)].map((finding) => `${FRONT_PAGE}: ${finding}`),
-    ...(words <= WORDS ? [] : [`${FRONT_PAGE}: ${words} words, over ${WORDS}`]),
-    // Left open, what follows would be taken for code, and not looked at.
-    ...(linesOf(text).filter(({ fence }) => fence).length % 2 === 0 ? [] : [`${FRONT_PAGE}: a block of code has no end`]),
+    ...frontPages(root).flatMap((page) => {
+      const text = read(root, page)
+      const words = wordsOf(text)
+      return [
+        ...[...addresses(text, compose), ...numbers(text)].map((finding) => `${page}: ${finding}`),
+        ...(words <= WORDS ? [] : [`${page}: ${words} words, over ${WORDS}`]),
+        // Left open, what follows would be taken for code, and not looked at.
+        ...(linesOf(text).filter(({ fence }) => fence).length % 2 === 0 ? [] : [`${page}: a block of code has no end`]),
+      ]
+    }),
     ...documents(root).flatMap((document) => pictures(document, read(root, document)).map((finding) => `${document}: ${finding}`)),
     ...drawings(root),
   ]
@@ -153,5 +169,6 @@ export function findings(root, compose) {
 
 if (import.meta.main) {
   const compose = JSON.parse(readFileSync(0, 'utf8'))
-  report(`the front page has ${wordsOf(read('.', FRONT_PAGE))} words, and what it names is there`, findings('.', compose))
+  const said = frontPages('.').map((page) => `${page} has ${wordsOf(read('.', page))} words`).join(', ')
+  report(`${said}, and what they name is there`, findings('.', compose))
 }

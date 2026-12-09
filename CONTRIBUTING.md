@@ -1,7 +1,7 @@
 # Contributing
 
-How work is done in this repository: running it, its tests, the way to main, and how a decision, a migration or an event
-is added. For whoever reads the code or wants to report something.
+How work is done in this repository: running it, its tests, the way to main, and how a decision, a document, a migration
+or an event is added. For whoever reads the code or wants to report something.
 
 This is a personal project. Reports of a defect and questions are welcome, as issues; a vulnerability goes through
 [the security policy](SECURITY.md), never in public. Changes from other people are not taken: open an issue instead of a
@@ -32,7 +32,17 @@ Each decision has a record in [docs/adr](docs/adr/README.md), written when the d
 `NNNN-a-short-name.md`, and the sections Context, Considered options, Decision and Consequences. A record is history and
 is never rewritten: a decision that changes gets a new record, whose status line says which record it amends or
 supersedes, and the older record's status line says it back. `make reference` writes the record into the index; its
-topic is written there by hand. `make lint` fails when the numbering, a status or the index is not in order.
+topic is written there by hand. `make lint` fails when the numbering, a status or the index is not in order. A record is
+born with its Spanish pair, as every document is.
+
+## A document
+
+Everything a person reads is written in English and in the Spanish of Colombia
+([ADR 282](docs/adr/0282-every-document-has-its-spanish-pair-and-make-lint-keeps-them-together.md)). A document of `docs`
+has its Spanish in `docs/es`, under the same name; the panel's texts have a file per language. When the English changes,
+the Spanish changes with it, and `make fingerprint DOCUMENTS=docs/es/<document>` records that the change was carried
+across: `make lint` fails until then, and when a pair says other figures, links or code. The words are those of
+[the glossary](docs/glossary.md), and [the style sheet](docs/spanish-style.md) says how they are written.
 
 ## A migration
 

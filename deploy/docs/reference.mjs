@@ -573,7 +573,8 @@ function commands(root) {
   }
   for (const name of unique(rows)) if (!listed.has(name)) findings.push(`${COMMANDS}: make ${name} is not a command of make help`)
   if (commandsWritten(root) !== held(root, COMMANDS)) findings.push(`${COMMANDS}: a command does not say what make help says (make reference writes it)`)
-  for (const document of [...documents(root), 'CONTRIBUTING.md', 'SECURITY.md'].filter((file) => !file.startsWith('docs/adr/0') && existsSync(`${root}/${file}`))) {
+  const decision = (file) => file.startsWith('docs/adr/0') || file.startsWith('docs/es/adr/0')
+  for (const document of [...documents(root), ...ROOT_DOCUMENTS].filter((file) => !decision(file) && existsSync(`${root}/${file}`))) {
     for (const [, name] of all(read(root, document), /`make ([a-z0-9][a-z0-9-]*)/g)) {
       if (!every.has(name)) findings.push(`${document}: make ${name} is not a command of the Makefile`)
     }
@@ -625,8 +626,8 @@ function dashboards(root) {
 
 const INDEX = 'docs/README.md'
 const LINKED = /\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g
-// The documents at the root besides the front page: those that GitHub shows of a repository.
-const ROOT_DOCUMENTS = ['CONTRIBUTING.md', 'SECURITY.md']
+// The documents at the root besides the front page: those that GitHub shows of a repository, and their Spanish (ADR 282).
+const ROOT_DOCUMENTS = ['CONTRIBUTING.md', 'SECURITY.md', 'CONTRIBUTING.es.md', 'SECURITY.es.md']
 
 /** A path with its "." and ".." resolved. */
 function normal(path) {
@@ -662,7 +663,7 @@ function unreached(root) {
       }
     }
   }
-  return [...documents(root), ...ROOT_DOCUMENTS]
+  return [...documents(root), ...ROOT_DOCUMENTS.filter((file) => existsSync(`${root}/${file}`))]
     .filter((file) => !seen.has(file))
     .map((file) => `${file}: no chain of links leads to it from ${INDEX}`)
 }

@@ -1,0 +1,7 @@
+# The English documents whose Spanish is not written yet, each with its reason: make lint's parity check accepts them while
+# they are here, and fails once one has its Spanish and is still here (ADR 282). An entry is a document, or a folder that
+# ends in /, for every document under it that has no Spanish yet.
+README.md: being translated
+SECURITY.md: being translated
+CONTRIBUTING.md: being translated
+docs/: being translated

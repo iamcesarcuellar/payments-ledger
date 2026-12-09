@@ -28,7 +28,7 @@ export LOCALBIN
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi test-alert-rules test-dashboards test-alerts test-previous \
 	test-web test-web-unit test-scan test-documents lint chart format coverage audit sbom ci-images-load ci-images-save \
-	load load-up load-run load-down load-profile machine figures diagrams reference captures capture benchmarks \
+	load load-up load-run load-down load-profile machine figures diagrams reference fingerprint captures capture benchmarks \
 	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions \
 	chaos chaos-up chaos-run chaos-bite chaos-down chaos-restore \
 	cloud-test cloud-bites cloud-cost cloud-prices
@@ -286,7 +286,7 @@ capture: ## Make one of them alone: SCENE=dashboard, payment, t-accounts, settle
 	@sh deploy/captures/captures.sh
 
 # The static checks (docs/testing.md, ADR 148): every warning is an error, and the CI runs this same target.
-lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the decision records, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some)
+lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the decision records, the two languages, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some)
 	@sh deploy/test/lint.sh
 
 # The chart's checks alone (ADR 193), as make lint runs them: without a cluster, each tool pinned in a container.
@@ -349,6 +349,11 @@ diagrams: ## Write the documents' diagrams that come from the code: the pieces d
 # what the code gives.
 reference: ## Write the documents' lists that come from the code: the environment variables, the background jobs, the permissions, and the commands' words from make help
 	@sh deploy/docs/reference.sh
+
+# The two languages (docs/spanish-style.md, ADR 282): make lint fails when an English document changed after its Spanish
+# was written; once the change is carried across, this records it.
+fingerprint: ## Write in Spanish documents the fingerprint of their English as it is now, once its change is carried across (DOCUMENTS=docs/es/<document>...)
+	@sh deploy/docs/parity.sh --stamp $(DOCUMENTS)
 
 # The core in the JVM (docs/performance/README.md, ADR 259): JMH, in the tests' container, into target/benchmarks.
 benchmarks: ## Measure with JMH what the money path does inside the process, each figure with its error (BENCHMARKS=<regex> for some of them)

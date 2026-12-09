@@ -62,4 +62,5 @@ What there is to read, by what you came for. [The front page](../README.md) sums
 | Document | What it answers |
 | --- | --- |
 | [Contributing](../CONTRIBUTING.md) | How a change reaches main, and how a decision, a migration or an event is added |
+| [The Spanish style sheet](spanish-style.md) | How the Spanish of the documents and the panel is written, and how it is kept with the English |
 | [Security policy](../SECURITY.md) | How to report a vulnerability |

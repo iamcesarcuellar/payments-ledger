@@ -12,7 +12,9 @@
 #     (deploy/load/document.mjs, ADR 258); the documents' diagrams, against the code (deploy/docs/diagrams.mjs, ADR 273);
 #     what the front page names, and the documents' pictures (deploy/docs/front-page.mjs, ADR 272); the captures of the panel
 #     (deploy/captures/check.mjs, ADR 277); the documents' lists that come from the code, against it
-#     (deploy/docs/reference.mjs, ADR 278); and the register of the decision records (deploy/docs/decisions.mjs, ADR 279);
+#     (deploy/docs/reference.mjs, ADR 278); the register of the decision records (deploy/docs/decisions.mjs, ADR 279); and
+#     the two languages, each document with its Spanish pair saying the same, and the texts of the panel and of the
+#     captures with the same keys in each language (deploy/docs/parity.mjs, ADR 282);
 #   - the chart (deploy/test/chart.sh, ADR 193): its shape, its values against its schema, every manifest it draws
 #     against the schemas of the Kubernetes version it is validated for, its own tests of its templates, and a review of
 #     good practices of security, without a cluster;
@@ -23,7 +25,7 @@
 #     plan keeps, that nothing the repository runs names a credential of a cloud, and that the document of its cost says
 #     what its code and the prices come to, with no network.
 # LINT_ONLY=<check>,<check> runs some of them (java, format, panel, dockerfiles, compose, workflows, links, openapi,
-# figures, diagrams, front-page, captures, reference, decisions, chart, terraform, cloud).
+# figures, diagrams, front-page, captures, reference, decisions, parity, chart, terraform, cloud).
 set -u
 cd "$(dirname "$0")/../.."
 
@@ -39,8 +41,9 @@ check() {
   name=$1
   shift
   echo "== $name"
+  started=$(date +%s.%N)
   if "$@"; then
-    echo "   $name: no finding"
+    echo "   $name: no finding ($(awk -v from="$started" -v to="$(date +%s.%N)" 'BEGIN { printf "%.1f", to - from }') s)"
   else
     failed="$failed $name"
   fi
@@ -143,6 +146,7 @@ check front-page sh deploy/docs/front-page.sh
 check captures captures
 check reference sh deploy/docs/reference.sh --check
 check decisions decisions
+check parity sh deploy/docs/parity.sh
 check chart chart
 check terraform sh deploy/test/terraform.sh
 check cloud sh deploy/cloud/cloud.sh lint
