@@ -28,7 +28,7 @@ import type {
  * The organization's dashboard (ADR 117): what asks for attention; the position by purpose of the chart, the accounting
  * equation and the customer-funds indicator, from the ledger; and the activity of today and the last seven and thirty
  * days, from the movements projection, with its series. A management view made with the example chart, by currency
- * (COP and USD are never added together); each figure links to the screen that shows it.
+ * (COP and USD are never added together); most figures link to the screen that shows them.
  */
 export function HomePage() {
   const { active } = useActiveOrganization()

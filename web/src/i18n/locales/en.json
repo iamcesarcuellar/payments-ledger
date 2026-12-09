@@ -128,7 +128,7 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "management": "A management view of the organization, made with the product's example chart of accounts: it is not a financial statement. Every figure links to the screen that shows it.",
+    "management": "A management view of the organization, made with the product's example chart of accounts: it is not a financial statement. Most figures link to the screen that shows them.",
     "currency": "Currency",
     "attention": {
       "title": "What asks for attention",
@@ -1320,7 +1320,7 @@
   "walletQr": {
     "title": "QR codes",
     "hint": "A static code carries the key alone and the payer types the amount; a dynamic code also carries an amount and a reference.",
-    "simulatedOnly": "These codes are for the simulated rail only: real payment apps cannot read them.",
+    "simulatedOnly": "These codes are for the simulated rail only: real payment apps cannot pay them.",
     "noKey": "The wallet needs an active key for a QR code.",
     "key": "Key",
     "keyOption": "{{type}} · {{value}}",
@@ -2727,7 +2727,7 @@
   "tokens": {
     "title": "Tokens",
     "description": "Credentials of this organization for systems that use the API without a person's session: each with a name, the scopes it may use and, if you choose, an expiry.",
-    "note": "A token is a bearer credential with scopes, of this product's own; it is not OAuth. It acts only within this organization, never does more than its scopes nor more than the member who created it can do, and stops working when it is revoked, when it expires or when its creator leaves the organization. There is no limit on requests yet.",
+    "note": "A token is a bearer credential with scopes, of this product's own; it is not OAuth. It acts only within this organization, never does more than its scopes nor more than the member who created it can do, and stops working when it is revoked, when it expires or when its creator leaves the organization. Its requests have a limit: past it, the API answers 429 and says how long to wait.",
     "notAllowed": "Only owners and admins see this organization's API tokens.",
     "new": "New token",
     "empty": "This organization has no API tokens.",
