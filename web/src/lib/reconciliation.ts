@@ -17,6 +17,13 @@ export function differenceTone(type: DifferenceType): string {
   }
 }
 
+/** The tone of the badge that says where a difference stands: its type's while it is open, and that of what is settled after. */
+export function differenceStateTone(difference: Pick<ReconciliationDifference, 'type' | 'status'>): string {
+  return difference.status === 'open'
+    ? differenceTone(difference.type)
+    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+}
+
 /** The tone of a file status's badge. */
 export function fileTone(status: SettlementFileStatus): string {
   switch (status) {

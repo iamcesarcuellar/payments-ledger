@@ -4,7 +4,8 @@ import { ApiError } from './api'
 import { FormKeys, randomKey } from './idempotency'
 import { can, type MenuGroup, visibleGroups } from './permissions'
 import { problemMessage } from './problems'
-import type { Permission } from './types'
+import { differenceStateTone, differenceTone, fileTone } from './reconciliation'
+import { DIFFERENCE_TYPES, type Permission } from './types'
 
 const t = i18n.t.bind(i18n)
 const BASE = 'https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/api/problems.md#'
@@ -58,6 +59,15 @@ describe('problems read by their type', () => {
   it('tells an untyped answer by its status, and a failure without an answer as the network', () => {
     expect(new ApiError(404, {}).code).toBe('http-404')
     expect(problemMessage(t, new TypeError('Failed to fetch'))).toBe(t('problems.network'))
+  })
+})
+
+describe('where a reconciliation difference stands', () => {
+  it('has the tone of its type while it is open, and the tone of what is settled once it is closed', () => {
+    for (const type of DIFFERENCE_TYPES) {
+      expect(differenceStateTone({ type, status: 'open' })).toBe(differenceTone(type))
+      expect(differenceStateTone({ type, status: 'closed' })).toBe(fileTone('reconciled'))
+    }
   })
 })
 

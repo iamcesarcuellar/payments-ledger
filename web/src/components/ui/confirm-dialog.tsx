@@ -70,7 +70,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           event.preventDefault()
           close(false)
         }}
-        className="w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-neutral-200 bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-neutral-900/40"
+        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-neutral-200 bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-neutral-900/40"
       >
         {current !== null && (
           <div className="flex flex-col gap-4 p-6">

@@ -16,6 +16,21 @@ const SAYS: Record<string, Record<string, RegExp>> = {
   },
 }
 
+/** A count's words, for one and for several, as each language says them. */
+const COUNTS: Record<string, Record<string, { one: string; several: string }>> = {
+  en: { 'settlement.count': { one: '1 operation', several: '2 operations' } },
+}
+
+describe('what is counted agrees with its number', () => {
+  it.each(Object.keys(i18n.options.resources ?? {}))('in %s', (language) => {
+    const t = i18n.getFixedT(language)
+    expect(COUNTS).toHaveProperty(language)
+    for (const [key, { one, several }] of Object.entries(COUNTS[language] ?? {})) {
+      expect([t(key, { count: 1 }), t(key, { count: 2 })], key).toEqual([one, several])
+    }
+  })
+})
+
 describe('what the panel says of the product is so', () => {
   it.each(Object.keys(i18n.options.resources ?? {}))('in %s', (language) => {
     const t = i18n.getFixedT(language)

@@ -26,7 +26,7 @@ import { formatDate, formatDateTime } from '@/lib/format'
 import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
 import { queryKeys, useDifference, useMe, useMembers, useAdjustment } from '@/lib/queries'
-import { differenceState, differenceTone, fileName, railDay } from '@/lib/reconciliation'
+import { differenceState, differenceStateTone, fileName, railDay } from '@/lib/reconciliation'
 import type { DifferenceDetail, Member, Organization, Adjustment } from '@/lib/types'
 
 /**
@@ -116,7 +116,7 @@ function Difference({
           title={t(`reconciliation.differenceTypes.${difference.type}`)}
           description={t(`reconciliation.differenceTypeNotes.${difference.type}`)}
         />
-        <Badge className={differenceTone(difference.type)}>{differenceState(t, difference)}</Badge>
+        <Badge className={differenceStateTone(difference)}>{differenceState(t, difference)}</Badge>
       </div>
       <div className="mt-8 grid gap-6 md:grid-cols-3">
         <Card className="md:col-span-1">

@@ -2892,7 +2892,8 @@
   "settlement": {
     "title": "Settlement",
     "hint": "What this merchant's payments were credited and charged, its returns, refunds and payouts, and the wallet's balances, tied to the ledger. No payer's name.",
-    "count": "{{count}} operations",
+    "count_one": "{{count}} operation",
+    "count_other": "{{count}} operations",
     "opening": "Opening balance",
     "paymentsNet": "Payments credited (net)",
     "payoutsCancelled": "Payouts cancelled",

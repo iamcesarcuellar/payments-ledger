@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page, type Response } from '@playwright/test'
+import { expect, test, type Locator, type Page, type Response } from '@playwright/test'
 import { activeHold, customAccount, openInvitation, organizationId, signIn } from './helpers'
 import { DIALOGS, ROUTES, WIDTHS } from './surfaces'
 
@@ -138,6 +138,20 @@ async function overflows(page: Page, where: string): Promise<Finding[]> {
     EXCEPTIONS.map((exception) => exception.selector),
   )
   return found.map((what) => ({ where, what }))
+}
+
+/** Whether a dialog is in the middle of the window, as far from its left side as from its right, and from its top as from its foot. */
+async function outOfTheMiddle(dialog: Locator, where: string): Promise<Finding[]> {
+  const { left, right, above, below } = await dialog.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const { clientWidth, clientHeight } = document.documentElement
+    return { left: box.left, right: clientWidth - box.right, above: box.top, below: clientHeight - box.bottom }
+  })
+  if (Math.abs(left - right) <= 2 && Math.abs(above - below) <= 2) {
+    return []
+  }
+  const sides = [left, right, above, below].map((side) => String(Math.round(side))).join(', ')
+  return [{ where, what: `the dialog is out of the middle: left, right, above and below it there are ${sides} px` }]
 }
 
 /** The codes of the API's answers that the page shows as they came, outside payloads shown on purpose. */
@@ -617,7 +631,7 @@ for (const language of LANGUAGES) {
           )
           continue
         }
-        findings.push(...(await overflows(page, where)))
+        findings.push(...(await overflows(page, where)), ...(await outOfTheMiddle(dialog, where)))
         if (width === WIDTHS[0]) {
           const result = await new AxeBuilder({ page }).include('[role="alertdialog"]').analyze()
           for (const violation of result.violations.filter(
@@ -631,7 +645,7 @@ for (const language of LANGUAGES) {
       }
     }
     expect.soft(unopened, 'dialogs the check could not open').toEqual([])
-    expect.soft(findings, 'what comes out of its box in a dialog').toEqual([])
+    expect.soft(findings, 'what comes out of its box in a dialog, or a dialog out of the middle').toEqual([])
     expect.soft(accessibility, 'serious or critical findings of the accessibility check in a dialog').toEqual([])
     expect.soft(refusals, 'what the content security policy refused in a dialog').toEqual([])
   })
