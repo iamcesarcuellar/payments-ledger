@@ -75,7 +75,8 @@ public class DestinationService {
 
     /**
      * Step 1 of adding a destination, with no transaction open: the wallet must take payouts, and the bank's directory
-     * names the bank (an empty name when it does not list the code). The bank not answering is 503 bank-unavailable.
+     * names the bank (a null name when it does not list the code). A directory the bank does not give, or gives in a way
+     * the ledger cannot use, is 503 bank-unavailable.
      */
     public Optional<String> bankName(ActiveOrganization active, UUID walletId, String bankCode) {
         active.require(Permission.PAYOUTS_REQUEST);

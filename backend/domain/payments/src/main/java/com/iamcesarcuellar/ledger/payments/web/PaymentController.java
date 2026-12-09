@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.payments.web;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
+import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
@@ -22,6 +23,8 @@ import com.iamcesarcuellar.ledger.payments.web.PaymentsResponses.PaymentPageResp
 import com.iamcesarcuellar.ledger.payments.web.PaymentsResponses.PaymentResponse;
 import com.iamcesarcuellar.ledger.payments.web.PaymentsResponses.RefundListResponse;
 import com.iamcesarcuellar.ledger.payments.web.PaymentsResponses.RefundResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.Instant;
@@ -67,16 +70,45 @@ public class PaymentController {
      * Newest first, paged by cursor. Filters combine: {@code status}, {@code walletId}, and {@code from}
      * (inclusive) and {@code to} (exclusive), instants in ISO 8601 of when the ledger received the payment.
      */
+    @Operation(
+            summary = "Lists the organization's incoming payments",
+            description = "Reads the incoming payments the simulated instant-payment rail delivered to the"
+                    + " organization, rejected ones included, each with its wallet, its charges, its latest return and"
+                    + " what its refunds add up to.")
+    @ApiProblems({})
     @GetMapping
     @RequiresPermission(Permission.PAYMENTS_VIEW)
     public PaymentPageResponse list(
             ActiveOrganization active,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) UUID walletId,
-            @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to,
-            @RequestParam(required = false) String cursor,
-            @RequestParam(defaultValue = "50") int limit) {
+            @Parameter(
+                            description = "Only the payments in this status. `received`: matches none, as a payment is"
+                                    + " decided as it arrives; `accepted`: waiting for the rail; `rejected`: refused by the ledger;"
+                                    + " `completed`: credited to the wallet; `unapplied`: settled into account 2600; `failed`: not"
+                                    + " settled by the rail; `returned`: given back to the payer.")
+                    @RequestParam(required = false)
+                    String status,
+            @Parameter(
+                            description = "Only the payments to this wallet; a wallet the organization does not have"
+                                    + " matches none.")
+                    @RequestParam(required = false)
+                    UUID walletId,
+            @Parameter(
+                            description =
+                                    "The start of the period, included, on `receivedAt`: an ISO 8601 instant, as in"
+                                            + " 2026-03-01T05:00:00Z.")
+                    @RequestParam(required = false)
+                    String from,
+            @Parameter(
+                            description = "The end of the period, excluded, on `receivedAt`: an ISO 8601 instant, after"
+                                    + " `from` when both are given.")
+                    @RequestParam(required = false)
+                    String to,
+            @Parameter(description = "The `nextCursor` of the previous page; left out for the first page.")
+                    @RequestParam(required = false)
+                    String cursor,
+            @Parameter(description = "The page size, from 1 to 200; 50 when left out.")
+                    @RequestParam(defaultValue = "50")
+                    int limit) {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw CommonProblems.invalidParameter("limit", "The limit must be between 1 and " + MAX_LIMIT + ".");
         }
@@ -90,9 +122,16 @@ public class PaymentController {
                 page.nextAfter() == null ? null : PaymentCursor.encode(page.nextAfter()));
     }
 
+    @Operation(
+            summary = "Gets an incoming payment",
+            description = "Reads one incoming payment of the organization, with its wallet, its charges, its latest"
+                    + " return and what its refunds add up to.")
+    @ApiProblems({"payment-not-found"})
     @GetMapping("/{paymentId}")
     @RequiresPermission(Permission.PAYMENTS_VIEW)
-    public PaymentResponse get(ActiveOrganization active, @PathVariable UUID paymentId) {
+    public PaymentResponse get(
+            ActiveOrganization active,
+            @Parameter(description = "The payment's identifier.") @PathVariable UUID paymentId) {
         return PaymentResponse.of(payments.get(active, paymentId));
     }
 
@@ -105,11 +144,32 @@ public class PaymentController {
      * completed, rejected (the hold released, the charges in place; it may be asked again) or pending (no answer
      * yet: the money stays apart and the worker asks the rail).
      */
+    @Operation(
+            summary = "Returns an incoming payment to its payer, whole",
+            description = "Sends the whole payment back to its payer through the simulated instant-payment rail,"
+                    + " once: only a completed or unapplied payment without refunds pending or completed is"
+                    + " returned. A completed payment's net is first set apart in the wallet with a hold, in place of"
+                    + " the release schedule's hold if one still keeps it apart, and nothing is sent when the net is"
+                    + " not available. When the rail settles the return, the hold is captured into the rail's"
+                    + " clearing account (1100), or an unapplied payment's money goes there from 2600, the charges"
+                    + " are undone and given back from 4100, 2400 and 2500, and the payment becomes returned. When"
+                    + " the rail rejects it, the hold is released, the charges stay and the payment may be returned"
+                    + " again; without an answer the return stays pending, its money apart, until the ledger asks"
+                    + " the rail again. Answers with the payment and its latest return, both as the rail left them.")
+    @ApiProblems({
+        "payment-not-found",
+        "payment-already-returned",
+        "payment-return-in-progress",
+        "payment-not-returnable",
+        "payment-has-refunds",
+        "account-takes-no-holds",
+        "insufficient-available-funds"
+    })
     @PostMapping("/{paymentId}/return")
     @RequiresPermission(Permission.PAYMENTS_RETURN)
     public ResponseEntity<PaymentResponse> returnPayment(
             ActiveOrganization active,
-            @PathVariable UUID paymentId,
+            @Parameter(description = "The payment's identifier.") @PathVariable UUID paymentId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey,
             @Valid @RequestBody ReturnPaymentRequest body) {
         active.require(Permission.PAYMENTS_RETURN);
@@ -128,17 +188,30 @@ public class PaymentController {
     }
 
     /** The payment's refunds, oldest first, each with its status, reason and entry. */
+    @Operation(
+            summary = "Lists the refunds of a payment",
+            description = "Reads every refund of one of the organization's incoming payments, whatever its status.")
+    @ApiProblems({"payment-not-found"})
     @GetMapping("/{paymentId}/refunds")
     @RequiresPermission(Permission.PAYMENTS_VIEW)
-    public RefundListResponse refunds(ActiveOrganization active, @PathVariable UUID paymentId) {
+    public RefundListResponse refunds(
+            ActiveOrganization active,
+            @Parameter(description = "The payment's identifier.") @PathVariable UUID paymentId) {
         return new RefundListResponse(
                 refunds.list(active, paymentId).stream().map(RefundResponse::of).toList());
     }
 
     /** One refund of the payment. */
+    @Operation(
+            summary = "Gets one refund of a payment",
+            description = "Reads one refund of one of the organization's incoming payments.")
+    @ApiProblems({"payment-not-found", "refund-not-found"})
     @GetMapping("/{paymentId}/refunds/{refundId}")
     @RequiresPermission(Permission.PAYMENTS_VIEW)
-    public RefundResponse refund(ActiveOrganization active, @PathVariable UUID paymentId, @PathVariable UUID refundId) {
+    public RefundResponse refund(
+            ActiveOrganization active,
+            @Parameter(description = "The payment's identifier.") @PathVariable UUID paymentId,
+            @Parameter(description = "The refund's identifier.") @PathVariable UUID refundId) {
         active.require(Permission.PAYMENTS_VIEW);
         return RefundResponse.of(refunds.detail(active.organizationId(), paymentId, refundId));
     }
@@ -151,11 +224,29 @@ public class PaymentController {
      * answer is the refund as the rail left it: completed (the hold captured into 1100), rejected (the hold released) or
      * pending (no answer yet: the worker asks the rail).
      */
+    @Operation(
+            summary = "Refunds part or all of a payment to its payer",
+            description = "Sends part or all of a completed payment back to its payer through the simulated"
+                    + " instant-payment rail; a payment may have several refunds, and its charges stay as they"
+                    + " were. The amount is first set apart in the wallet with a hold, from what is available:"
+                    + " money the release schedule keeps apart does not count, and nothing is sent when the amount"
+                    + " is not there. A payment returned whole, or with a return waiting for the rail, is not"
+                    + " refunded, and its refunds pending and completed never add up to more than its amount. When"
+                    + " the rail settles the refund, the hold is captured into the rail's clearing account (1100);"
+                    + " when it rejects it, the hold is released; without an answer the refund stays pending until"
+                    + " the ledger asks the rail again. Answers 201 with the refund as the rail left it.")
+    @ApiProblems({
+        "payment-not-found",
+        "payment-not-refundable",
+        "refund-exceeds-payment",
+        "account-takes-no-holds",
+        "insufficient-available-funds"
+    })
     @PostMapping("/{paymentId}/refunds")
     @RequiresPermission(Permission.PAYMENTS_REFUND)
     public ResponseEntity<RefundResponse> refundPayment(
             ActiveOrganization active,
-            @PathVariable UUID paymentId,
+            @Parameter(description = "The payment's identifier.") @PathVariable UUID paymentId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey,
             @Valid @RequestBody RefundRequest body) {
         active.require(Permission.PAYMENTS_REFUND);

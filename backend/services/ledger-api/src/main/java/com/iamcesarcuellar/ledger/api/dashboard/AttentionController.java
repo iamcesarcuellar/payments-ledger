@@ -5,6 +5,7 @@ import com.iamcesarcuellar.ledger.common.ids.Actors;
 import com.iamcesarcuellar.ledger.common.invariants.InvariantResult;
 import com.iamcesarcuellar.ledger.common.invariants.InvariantStatus;
 import com.iamcesarcuellar.ledger.common.invariants.InvariantStore;
+import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.RequiresPermission;
@@ -14,6 +15,8 @@ import com.iamcesarcuellar.ledger.ledger.Seals;
 import com.iamcesarcuellar.ledger.payouts.PayoutAttention;
 import com.iamcesarcuellar.ledger.reconciliation.ReconciliationAttention;
 import com.iamcesarcuellar.ledger.webhooks.WebhookAttention;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -41,9 +44,46 @@ public class AttentionController {
      * One item: what it is about ({@code kind}), how many, the oldest or soonest instant when it has one, and, for
      * adjustments, how many whoever reads may approve.
      */
-    public record ItemResponse(String kind, long count, Instant since, Long canApprove) {}
+    public record ItemResponse(
+            @Schema(
+                    description = "What the item counts. An item appears only to a caller who may see what it "
+                            + "is about, even when its count is 0, and the two reconciliation items only when "
+                            + "the organization takes part in reconciliation. `differences_open`: "
+                            + "reconciliation differences still open; `adjustments_pending`: adjustments that "
+                            + "wait for a decision; `payouts_late`: payouts still requested, batched or sent "
+                            + "that were requested before the cutoff before the last one that has passed; "
+                            + "`webhook_destinations_disabled`: webhook destinations that are disabled; "
+                            + "`webhook_deliveries_failed`: webhook deliveries that failed; "
+                            + "`invariants_failing`: invariants whose last result fails; "
+                            + "`entries_waiting_for_seal`: entries that no seal holds yet, recorded more than "
+                            + "a margin ago (1 minute unless configured otherwise); `tokens_expiring`: API "
+                            + "tokens, not revoked, that expire within 7 days unless configured otherwise.")
+            String kind,
 
-    public record AttentionResponse(UUID organizationId, Instant asOf, List<ItemResponse> items) {}
+            @Schema(description = "How many there are; 0 when there are none.")
+            long count,
+
+            @Schema(
+                    description = "When the oldest open difference was opened, the oldest late payout was "
+                            + "requested, the oldest waiting entry was recorded, or the first of the tokens "
+                            + "expires. Null for the other kinds, and when the count is 0.")
+            Instant since,
+
+            @Schema(
+                    description = "How many of the adjustments that wait the caller may approve: none they "
+                            + "proposed, nor one an API token they created proposed; 0 for a caller who may "
+                            + "not approve adjustments. Null for the other kinds.")
+            Long canApprove) {}
+
+    public record AttentionResponse(
+            @Schema(description = "The organization's identifier.")
+            UUID organizationId,
+
+            @Schema(description = "When the items were read.")
+            Instant asOf,
+
+            @Schema(description = "The items, in the order of `kind`.")
+            List<ItemResponse> items) {}
 
     private final ReconciliationAttention reconciliation;
     private final PayoutAttention payouts;
@@ -79,6 +119,15 @@ public class AttentionController {
         this.tokensWithin = tokensWithin;
     }
 
+    @Operation(
+            summary = "Lists what asks for attention in the organization",
+            description = "Reads, from each module the caller may see, what asks for attention now: open "
+                    + "reconciliation differences and adjustments that wait for a decision, late payouts, disabled "
+                    + "webhook destinations and failed deliveries, failing invariants, entries that wait for a seal "
+                    + "longer than a margin, and API tokens about to expire. What the caller may not see is neither "
+                    + "read nor answered. Each item says how many and, when it has one, its oldest or soonest "
+                    + "instant.")
+    @ApiProblems({})
     @GetMapping
     @RequiresPermission(Permission.DASHBOARD_VIEW)
     public AttentionResponse attention(ActiveOrganization active) {

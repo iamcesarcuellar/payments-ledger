@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.ledger.web;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
+import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
@@ -19,6 +20,8 @@ import com.iamcesarcuellar.ledger.ledger.web.HoldRequests.CaptureHoldRequest;
 import com.iamcesarcuellar.ledger.ledger.web.HoldRequests.CreateHoldRequest;
 import com.iamcesarcuellar.ledger.ledger.web.HoldResponses.HoldPageResponse;
 import com.iamcesarcuellar.ledger.ledger.web.HoldResponses.HoldResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.Duration;
@@ -54,6 +57,20 @@ public class HoldController {
     }
 
     /** Places a hold: the account's balance stays, its available balance goes down by the amount. */
+    @Operation(
+            summary = "Places a hold on an account",
+            description = "Sets an amount aside on an active posting account that may not go negative, in the "
+                    + "account's currency. The account's balance stays the same and its available balance goes down "
+                    + "by the amount, until the hold is captured, released or expires. No entry is recorded. Answers "
+                    + "201 with the created hold.")
+    @ApiProblems({
+        "unknown-account",
+        "account-takes-no-holds",
+        "amount-out-of-range",
+        "currency-mismatch",
+        "hold-expiry-out-of-range",
+        "insufficient-available-funds"
+    })
     @PostMapping
     @RequiresPermission(Permission.HOLDS_MANAGE)
     public ResponseEntity<HoldResponse> create(
@@ -79,14 +96,31 @@ public class HoldController {
      * Newest first, paged by cursor. Filters combine: {@code accountId} (holds on that account) and
      * {@code status} (active, captured, released, expired).
      */
+    @Operation(
+            summary = "Lists the organization's holds",
+            description = "Reads the organization's holds, whatever their status, each with the account it is on as "
+                    + "that account is now.")
+    @ApiProblems({})
     @GetMapping
     @RequiresPermission(Permission.HOLDS_VIEW)
     public HoldPageResponse list(
             ActiveOrganization active,
-            @RequestParam(required = false) UUID accountId,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String cursor,
-            @RequestParam(defaultValue = "50") int limit) {
+            @Parameter(description = "Only the holds on this account; holds on every account when left out.")
+                    @RequestParam(required = false)
+                    UUID accountId,
+            @Parameter(
+                            description = "Only the holds with this status; every status when left out. `active`: it "
+                                    + "still sets its amount aside; `captured`: an entry took part or all of it, and "
+                                    + "the rest is available again; `released`: its whole amount is available again; "
+                                    + "`expired`: its expiry came first, and its whole amount is available again.")
+                    @RequestParam(required = false)
+                    String status,
+            @Parameter(description = "The `nextCursor` of the previous page; left out for the first page.")
+                    @RequestParam(required = false)
+                    String cursor,
+            @Parameter(description = "The page size, from 1 to 200; 50 when left out.")
+                    @RequestParam(defaultValue = "50")
+                    int limit) {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw CommonProblems.invalidParameter("limit", "The limit must be between 1 and " + MAX_LIMIT + ".");
         }
@@ -97,9 +131,15 @@ public class HoldController {
                 page.nextAfter() == null ? null : PageCursor.encode(page.nextAfter()));
     }
 
+    @Operation(
+            summary = "Reads a hold",
+            description = "Reads one hold of the organization, with the account it is on as that account is now and, "
+                    + "once the hold is resolved, when and by whom.")
+    @ApiProblems({"hold-not-found"})
     @GetMapping("/{holdId}")
     @RequiresPermission(Permission.HOLDS_VIEW)
-    public HoldResponse get(ActiveOrganization active, @PathVariable UUID holdId) {
+    public HoldResponse get(
+            ActiveOrganization active, @Parameter(description = "The hold's identifier.") @PathVariable UUID holdId) {
         return HoldResponse.of(holds.get(active, holdId));
     }
 
@@ -108,11 +148,32 @@ public class HoldController {
      * when absent) from the held account to the destinations, and the rest of the hold is released. A hold that
      * comes from an operation (a return, a payment's release schedule) is captured only by it: 409 hold-from-operation.
      */
+    @Operation(
+            summary = "Captures a hold",
+            description = "Captures an active hold before its expiry, once. One entry of kind `hold_capture` takes the "
+                    + "captured amount out of the held account and puts it into the destinations, and the rest of the "
+                    + "hold is available again. Without `amount`, the whole hold is captured. A hold that comes from "
+                    + "an operation, such as a return or a payment's release schedule, is captured only by that "
+                    + "operation. The answer is the captured hold, with the entry's identifier.")
+    @ApiProblems({
+        "hold-not-found",
+        "hold-from-operation",
+        "hold-expired",
+        "hold-not-active",
+        "amount-out-of-range",
+        "capture-exceeds-hold",
+        "capture-destinations-mismatch",
+        "unknown-account",
+        "not-a-posting-account",
+        "account-closed",
+        "currency-mismatch",
+        "insufficient-funds"
+    })
     @PostMapping("/{holdId}/capture")
     @RequiresPermission(Permission.HOLDS_MANAGE)
     public ResponseEntity<HoldResponse> capture(
             ActiveOrganization active,
-            @PathVariable UUID holdId,
+            @Parameter(description = "The hold's identifier.") @PathVariable UUID holdId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey,
             @Valid @RequestBody CaptureHoldRequest body) {
         List<HoldDestination> destinations = body.destinations().stream()
@@ -130,9 +191,16 @@ public class HoldController {
      * Releases the hold: its whole amount is available again. A released hold is answered as it is. A hold that comes
      * from an operation is released only by it, or at its expiry: 409 hold-from-operation.
      */
+    @Operation(
+            summary = "Releases a hold",
+            description = "Releases an active hold: its whole amount is available again on the held account, and no "
+                    + "entry is recorded. A hold that is already released is answered as it is. A hold that comes from "
+                    + "an operation is released only by that operation, or expires.")
+    @ApiProblems({"hold-not-found", "hold-from-operation", "hold-not-active"})
     @PostMapping("/{holdId}/release")
     @RequiresPermission(Permission.HOLDS_MANAGE)
-    public HoldResponse release(ActiveOrganization active, @PathVariable UUID holdId) {
+    public HoldResponse release(
+            ActiveOrganization active, @Parameter(description = "The hold's identifier.") @PathVariable UUID holdId) {
         return HoldResponse.of(holds.release(active, holdId));
     }
 

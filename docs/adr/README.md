@@ -63,6 +63,8 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [162](0162-requests-have-limits-of-size-and-shape.md) Requests have limits of size and shape
 - [206](0206-a-refusal-of-the-database-is-answered-for-the-rule-that-refused-it.md) A refusal of the database is answered for the rule that refused it
 - [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) Each record the API reads or answers has a schema of its own in the OpenAPI document
+- [287](0287-the-api-is-described-beside-its-code.md) The API is described beside its code, and every operation ends with the same four paragraphs
+- [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) The catalogue of errors and the simulators' routes come from the code
 
 ### Accounts and wallets
 
@@ -362,6 +364,8 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [279](0279-the-register-of-decisions-is-checked.md) The register of the decision records is checked, and indexed by topic
 - [282](0282-every-document-has-its-spanish-pair-and-make-lint-keeps-them-together.md) Every document has its Spanish pair, and make lint keeps the two together
 - [284](0284-the-demo-data-and-the-captures-in-each-language.md) The demo data and the captures, in each language
+- [288](0288-the-reference-examples-are-recorded-calls.md) The reference's examples are recorded calls
+- [289](0289-the-api-reference-is-written-from-the-document.md) The API reference is written from the document, in each language
 <!-- /decisions -->
 
 ## By number
@@ -655,4 +659,8 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [284](0284-the-demo-data-and-the-captures-in-each-language.md) | The demo data and the captures, in each language | Accepted |
 | [285](0285-each-language-is-checked-in-a-browser-of-its-own.md) | The panel's mechanical check runs each language in a browser of its own, at once | Accepted |
 | [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) | Each record the API reads or answers has a schema of its own in the OpenAPI document | Accepted |
+| [287](0287-the-api-is-described-beside-its-code.md) | The API is described beside its code, and every operation ends with the same four paragraphs | Accepted |
+| [288](0288-the-reference-examples-are-recorded-calls.md) | The reference's examples are recorded calls | Accepted |
+| [289](0289-the-api-reference-is-written-from-the-document.md) | The API reference is written from the document, in each language | Accepted |
+| [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) | The catalogue of errors and the simulators' routes come from the code | Accepted |
 <!-- /decisions -->

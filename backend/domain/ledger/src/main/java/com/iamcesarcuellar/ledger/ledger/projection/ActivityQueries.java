@@ -9,6 +9,7 @@ import com.iamcesarcuellar.ledger.common.events.ConsumerLagStore.PartitionLag;
 import com.iamcesarcuellar.ledger.common.events.EventCatalog;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -44,41 +45,141 @@ import org.springframework.transaction.annotation.Transactional;
 public class ActivityQueries {
 
     /** How many operations and how much they add up to. */
-    public record Figure(long count, long amount) {}
+    public record Figure(
+            @Schema(description = "How many operations, each counted once; for `fees`, how many fee lines.")
+            long count,
+
+            @Schema(description = "What they add up to, in the minor unit of its currency.")
+            long amount) {}
 
     /** What happened in one currency in one stretch of time. */
     public record Activity(
+            @Schema(
+                    description = "Incoming payments: how many, and their gross amount, what the simulated "
+                            + "instant-payment rail brought in.")
             Figure paymentsReceived,
+
+            @Schema(description = "Returns of incoming payments: how many, and what left through the rail for them.")
             Figure returns,
+
+            @Schema(description = "Refunds of incoming payments: how many, and what left through the rail for them.")
             Figure refunds,
+
+            @Schema(description = "Payouts requested: how many, and what they took out of their wallets.")
             Figure payoutsRequested,
+
+            @Schema(description = "Payouts the simulated bank paid: how many, and how much.")
             Figure payoutsPaid,
+
+            @Schema(description = "Fees charged: how many fee lines, and what they charged.")
             Figure fees,
+
+            @Schema(
+                    description = "What debits on the fee income account took back of the fees, such as the "
+                            + "charges of a returned payment, in the minor unit of its currency.")
             long feesUndone,
+
+            @Schema(
+                    description =
+                            "Credits minus debits on the income accounts, in the minor unit of its " + "currency.")
             long income,
+
+            @Schema(
+                    description =
+                            "Debits minus credits on the expense accounts, in the minor unit of its " + "currency.")
             long expenses,
+
+            @Schema(
+                    description = "`income` minus `expenses`, in the minor unit of its currency: a management "
+                            + "figure of the example chart, not a tax one.")
             long result) {}
 
     /** A stretch of time: its name, its bounds and its activity by currency. */
-    public record Period(String name, Instant from, Instant to, Map<String, Activity> currencies) {}
+    public record Period(
+            @Schema(
+                    description = "Which period it is, each counting today in `timeZone`. `today`: since the "
+                            + "start of today; `last_7_days`: since the start of the day 6 days ago; "
+                            + "`last_30_days`: since the start of the day 29 days ago.")
+            String name,
+
+            @Schema(description = "The start of the period, included: the start of a day in `timeZone`.")
+            Instant from,
+
+            @Schema(description = "The end of the period: when the activity was read.")
+            Instant to,
+
+            @Schema(
+                    description = "The activity of each currency that moved in the period, by currency code; "
+                            + "empty when nothing moved.")
+            Map<String, Activity> currencies) {}
 
     /** One bucket of a series: where it starts and its activity by currency (empty when nothing happened). */
-    public record Bucket(Instant from, Map<String, Activity> currencies) {}
+    public record Bucket(
+            @Schema(
+                    description = "When the hour or the day starts: on the hour, or at the start of a day in "
+                            + "`timeZone`.")
+            Instant from,
+
+            @Schema(
+                    description = "The activity of each currency that moved in the hour or the day, by "
+                            + "currency code; empty when nothing moved.")
+            Map<String, Activity> currencies) {}
 
     /**
      * How far behind the projection is: the consumer's lag as the worker last measured it, the organization's ledger lines
      * the projection does not show yet, and until when it shows every line ({@code upToDate}).
      */
-    public record Freshness(long consumerLag, Instant lagMeasuredAt, long missingLines, Instant upToDate) {}
+    public record Freshness(
+            @Schema(
+                    description = "How many events of the movements topic the projection's consumer has not "
+                            + "committed yet, over all its partitions and for every organization, as last "
+                            + "measured; 0 when it was never measured.")
+            long consumerLag,
+
+            @Schema(
+                    description = "When the oldest of those measurements was taken; null when the lag was "
+                            + "never measured.")
+            Instant lagMeasuredAt,
+
+            @Schema(description = "How many of the organization's ledger lines the projection does not show yet.")
+            long missingLines,
+
+            @Schema(
+                    description = "Until when the projection shows every line of the organization: the instant "
+                            + "of the oldest entry it lacks a line of, or when the activity was read if it "
+                            + "lacks none.")
+            Instant upToDate) {}
 
     public record OrganizationActivity(
+            @Schema(description = "The organization's identifier.")
             UUID organizationId,
+
+            @Schema(
+                    description = "The time zone of the periods and the days, as an IANA name: America/Bogota "
+                            + "unless configured otherwise.")
             String timeZone,
+
+            @Schema(description = "When the activity was read: the end of every period.")
             Instant asOf,
+
+            @Schema(description = "How far behind the ledger the movements projection is.")
             Freshness projection,
+
+            @Schema(description = "The currencies the organization has posting accounts in, by currency code.")
             List<String> currencies,
+
+            @Schema(description = "The three periods, in this order: `today`, `last_7_days` and `last_30_days`.")
             List<Period> periods,
+
+            @Schema(
+                    description = "The hours of the last 24, oldest first, from the hour of the organization's "
+                            + "first movement when that is later; empty when it has none.")
             List<Bucket> hourly,
+
+            @Schema(
+                    description = "The days of the last 30 in `timeZone`, today included, oldest first, from "
+                            + "the day of the organization's first movement when that is later; empty when it "
+                            + "has none.")
             List<Bucket> daily) {}
 
     private record Row(

@@ -1,6 +1,7 @@
 package com.iamcesarcuellar.ledger.payouts.web;
 
 import com.iamcesarcuellar.ledger.common.problem.ApiProblem;
+import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.common.reports.Csv;
 import com.iamcesarcuellar.ledger.common.reports.ReportMetrics;
@@ -17,6 +18,7 @@ import com.iamcesarcuellar.ledger.payouts.internal.SettlementService.Payouts;
 import com.iamcesarcuellar.ledger.payouts.internal.SettlementService.Settlement;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -43,13 +45,50 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/reports")
 public class SettlementController {
 
-    public record SettlementWalletResponse(UUID id, UUID accountId, String accountCode, String currency) {}
+    public record SettlementWalletResponse(
+            @Schema(description = "The wallet's identifier.")
+            UUID id,
+
+            @Schema(description = "The identifier of the wallet's account.")
+            UUID accountId,
+
+            @Schema(description = "The code of the wallet's account in the chart of accounts.")
+            String accountCode,
+
+            @Schema(description = "The currency, by its ISO 4217 code.")
+            String currency) {}
 
     /** Named apart from the other reports' checks, so that each record has a schema of its own (ADR 286). */
     @Schema(name = "SettlementCheckResponse")
-    public record CheckResponse(String name, long left, long right, boolean holds) {}
+    public record CheckResponse(
+            @Schema(
+                    description = "The equality. "
+                            + "`opening_plus_additions_minus_subtractions_equals_closing`: the opening "
+                            + "balance, plus `added`, minus `subtracted`, gives the closing balance; "
+                            + "`closing_equals_ledger_balance`, only when the period runs until now: the "
+                            + "closing balance equals the wallet's ledger balance; "
+                            + "`payment_charges_as_recorded`: what each payment left in the wallet is the net "
+                            + "recorded for it, its amount minus its fee, VAT and withholdings.")
+            String name,
 
-    public record CategoryResponse(long count, long amount) {
+            @Schema(
+                    description = "The left side, in the minor unit of the currency; for "
+                            + "`payment_charges_as_recorded`, how many payments match.")
+            long left,
+
+            @Schema(
+                    description = "The right side, in the minor unit of the currency; for "
+                            + "`payment_charges_as_recorded`, how many payments were counted.")
+            long right,
+
+            @Schema(description = "Whether both sides are equal.")
+            boolean holds) {}
+
+    public record CategoryResponse(
+            @Schema(description = "How many operations.") long count,
+
+            @Schema(description = "What they add up to, in the minor unit of its currency.")
+            long amount) {
 
         static CategoryResponse of(Category category) {
             return new CategoryResponse(category.count(), category.amount());
@@ -57,32 +96,133 @@ public class SettlementController {
     }
 
     /** The payments credited in the period: their amount, the fee, the VAT on the fee, the withholdings and the net. */
-    public record PaymentsResponse(long count, long gross, long fee, long vat, long withholdings, long net) {}
+    public record PaymentsResponse(
+            @Schema(description = "How many payments the wallet was credited in the period.")
+            long count,
+
+            @Schema(description = "What those payments brought before charges, in the minor unit of its currency.")
+            long gross,
+
+            @Schema(description = "The fees charged on them, in the minor unit of its currency.")
+            long fee,
+
+            @Schema(description = "The VAT on those fees, in the minor unit of its currency.")
+            long vat,
+
+            @Schema(description = "What was withheld from them, in the minor unit of its currency.")
+            long withholdings,
+
+            @Schema(
+                    description = "What they left in the wallet: what each payment's entry did to its balance, "
+                            + "added up, in the minor unit of its currency.")
+            long net) {}
 
     /** Payouts by step in the period; {@code rejectedToWallet} and {@code returnedToWallet} came back to the wallet. */
     public record PayoutsResponse(
+            @Schema(description = "Payouts requested: how many, and what they took out of the wallet.")
             CategoryResponse requested,
+
+            @Schema(
+                    description = "Payouts cancelled before any batch whose money came back to the wallet: "
+                            + "how many, and how much.")
             CategoryResponse cancelled,
+
+            @Schema(
+                    description = "Payouts the simulated bank paid: how many, and how much. They do not move "
+                            + "the wallet.")
             CategoryResponse paid,
+
+            @Schema(
+                    description = "Payouts the simulated bank rejected: how many, and how much, whether they "
+                            + "came back to the wallet or, the wallet being closed, went to payouts to return.")
             CategoryResponse rejected,
+
+            @Schema(description = "The part of `rejected` that came back to the wallet.")
             CategoryResponse rejectedToWallet,
+
+            @Schema(
+                    description = "Payouts the simulated bank returned after paying them: how many, and how "
+                            + "much, whether they came back to the wallet or, the wallet being closed, went to "
+                            + "payouts to return.")
             CategoryResponse returned,
+
+            @Schema(description = "The part of `returned` that came back to the wallet.")
             CategoryResponse returnedToWallet) {}
 
     /** One operation of the period with its identifiers; {@code walletEffect} is what it did to the wallet's balance. */
     public record OperationResponse(
+            @Schema(
+                    description = "What the operation is. `payment`: a payment credited to the wallet; "
+                            + "`return`: a payment returned through the rail; `refund`: a refund of a payment; "
+                            + "`payout_requested`: a payout taken out of the wallet; `payout_cancelled`: a "
+                            + "payout cancelled and given back; `payout_paid`: a payout the simulated bank "
+                            + "paid; `payout_rejected`: a payout the bank rejected; `payout_returned`: a "
+                            + "payout the bank returned after paying it; `other`: anything else that moved "
+                            + "the wallet, such as a manual entry or a reversal.")
             String type,
+
+            @Schema(
+                    description = "The identifier of the payment, the return, the refund or the payout; for "
+                            + "`other`, of what its entry comes from, null for a manual entry or a reversal.")
             UUID operationId,
+
+            @Schema(description = "The payment's identifier, for a payment, a return or a refund; null otherwise.")
             UUID paymentId,
+
+            @Schema(description = "The identifier of the operation's entry.")
             UUID entryId,
+
+            @Schema(
+                    description = "The entry's kind. `manual`: recorded by hand through the API; `reversal`: "
+                            + "undoes another entry; `hold_capture`: moves what a hold set aside; "
+                            + "`incoming_payment`: credits a payment the simulated instant-payment rail "
+                            + "settled; `payment_return`: gives a payment back through the rail, or what a "
+                            + "returned payment was charged; `payout_request`: takes a payout out of its "
+                            + "wallet; `payout_cancellation`: gives back a payout cancelled before any batch; "
+                            + "`payout_settlement`: settles a payout the simulated bank paid; "
+                            + "`payout_rejection`: gives back a payout the bank rejected; `payout_return`: "
+                            + "gives back a payout the bank returned after paying it; "
+                            + "`reconciliation_adjustment`: settles a difference that reconciliation found.")
             String entryKind,
+
+            @Schema(description = "When the entry was recorded.")
             Instant recordedAt,
+
+            @Schema(
+                    description = "The payment's amount before charges, or the return's or the refund's "
+                            + "amount, in the minor unit of its currency; null for the other types.")
             Long gross,
+
+            @Schema(
+                    description = "The fee charged on the payment, in the minor unit of its currency; null "
+                            + "unless the operation is a payment.")
             Long fee,
+
+            @Schema(
+                    description = "The VAT on the payment's fee, in the minor unit of its currency; null "
+                            + "unless the operation is a payment.")
             Long vat,
+
+            @Schema(
+                    description = "What was withheld from the payment, in the minor unit of its currency; null "
+                            + "unless the operation is a payment.")
             Long withholdings,
+
+            @Schema(
+                    description = "The payout's amount, in the minor unit of its currency; null unless the "
+                            + "operation is a payout.")
             Long payoutAmount,
+
+            @Schema(
+                    description = "What the operation did to the wallet's balance, in the minor unit of its "
+                            + "currency: above 0 when it raised it, below 0 when it lowered it, 0 when it did "
+                            + "not move it.")
             long walletEffect,
+
+            @Schema(
+                    description = "Where the money of a cancelled, rejected or returned payout went back to; "
+                            + "null for the other types. `wallet`: the wallet; `payouts_to_return`: the "
+                            + "account of payouts owed back to the holder of a closed wallet.")
             String creditedTo) {
 
         static OperationResponse of(Operation operation) {
@@ -112,26 +252,87 @@ public class SettlementController {
      * until now). {@code releaseHeld} is what the release schedule still keeps apart at the end.
      */
     public record SettlementResponse(
-            SettlementWalletResponse wallet,
+            @Schema(description = "The merchant's wallet.") SettlementWalletResponse wallet,
+
+            @Schema(description = "The start of the period, included.")
             Instant from,
+
+            @Schema(description = "The end of the period, excluded; null when the period runs until `asOf`.")
             Instant to,
+
+            @Schema(description = "When the report's snapshot was taken.")
             Instant asOf,
+
+            @Schema(
+                    description =
+                            "The wallet's balance at the start of the period, in the minor unit of its " + "currency.")
             long openingBalance,
+
+            @Schema(description = "The payments credited to the wallet in the period, with what they were charged.")
             PaymentsResponse payments,
+
+            @Schema(description = "Returns of the wallet's payments: how many, and what they took out of the wallet.")
             CategoryResponse returns,
+
+            @Schema(description = "Refunds of the wallet's payments: how many, and what they took out of the wallet.")
             CategoryResponse refunds,
+
+            @Schema(description = "The wallet's payouts in the period, by step.")
             PayoutsResponse payouts,
+
+            @Schema(
+                    description = "Anything else that raised the wallet's balance, such as a manual entry or a "
+                            + "reversal: how many lines, and how much.")
             CategoryResponse otherCredits,
+
+            @Schema(description = "Anything else that lowered the wallet's balance: how many lines, and how " + "much.")
             CategoryResponse otherDebits,
+
+            @Schema(
+                    description = "Everything that raised the wallet's balance, in the minor unit of its "
+                            + "currency: the payments' net, the payouts cancelled, rejected or returned back "
+                            + "to the wallet, and the other credits.")
             long added,
+
+            @Schema(
+                    description = "Everything that lowered the wallet's balance, in the minor unit of its "
+                            + "currency: returns, refunds, payouts requested and the other debits.")
             long subtracted,
+
+            @Schema(
+                    description =
+                            "`openingBalance` plus `added` minus `subtracted`, in the minor unit of its " + "currency.")
             long computedClosing,
+
+            @Schema(
+                    description = "The wallet's balance at the end of the period, from the ledger's lines, in "
+                            + "the minor unit of its currency.")
             long closingBalance,
+
+            @Schema(
+                    description = "The wallet's ledger balance in the same snapshot, in the minor unit of its "
+                            + "currency; only when the period runs until now, null otherwise.")
             Long ledgerBalance,
+
+            @Schema(
+                    description = "What the release schedule's holds still set aside at the end of the period, "
+                            + "in the minor unit of its currency: part of the balance, but not available.")
             long releaseHeld,
+
+            @Schema(description = "How many of the release schedule's holds are still active at the end.")
             int releaseHolds,
+
+            @Schema(
+                    description = "The report's equalities, in this order: "
+                            + "`opening_plus_additions_minus_subtractions_equals_closing`, "
+                            + "`closing_equals_ledger_balance` only when the period runs until now, and "
+                            + "`payment_charges_as_recorded`.")
             List<CheckResponse> checks,
+
+            @Schema(description = "Whether every equality holds.")
             boolean balanced,
+
+            @Schema(description = "The period's operations, by when they were recorded, then by entry " + "identifier.")
             List<OperationResponse> operations) {}
 
     private final SettlementService settlements;
@@ -146,13 +347,30 @@ public class SettlementController {
     }
 
     /** The settlement of a merchant's wallet for [from, to): until now when {@code to} is absent. */
+    @io.swagger.v3.oas.annotations.Operation(
+            summary = "Reads a merchant's settlement for a period",
+            description = "Reads, in one snapshot of the ledger, every line of a merchant wallet's account in the "
+                    + "period, each in its place: the payments credited with the fee, the VAT on the fee and the "
+                    + "withholdings recorded for them, the returns and refunds, the payouts requested, cancelled, "
+                    + "paid, rejected and returned, and anything else. The answer ties the opening balance, plus what "
+                    + "was added, minus what was subtracted, to the closing balance in the ledger, shows what the "
+                    + "release schedule still sets aside at the end, and lists every operation with its identifiers. "
+                    + "It holds no payer's name and no document. It is a management report of this product, not a "
+                    + "financial statement and not a certificate.")
+    @ApiProblems({"wallet-not-found", "wallet-not-a-merchant", "report-period-too-long", "report-too-many-rows"})
     @GetMapping("/merchant-settlement")
     @RequiresPermission(Permission.REPORTS_VIEW)
     public SettlementResponse settlement(
             ActiveOrganization active,
-            @RequestParam UUID walletId,
-            @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to) {
+            @Parameter(description = "The identifier of the merchant's wallet.") @RequestParam UUID walletId,
+            @Parameter(
+                            description = "The start of the period, included. Required, as an instant; the period "
+                                    + "lasts at most 366 days unless configured otherwise.")
+                    @RequestParam(required = false)
+                    String from,
+            @Parameter(description = "The end of the period, excluded; now when left out. It comes after `from`.")
+                    @RequestParam(required = false)
+                    String to) {
         long started = System.nanoTime();
         Settlement settlement =
                 read("json", () -> settlements.read(active, walletId, instant("from", from), instant("to", to)));
@@ -166,13 +384,35 @@ public class SettlementController {
         return response;
     }
 
+    @io.swagger.v3.oas.annotations.Operation(
+            summary = "Downloads a merchant's settlement as CSV",
+            description = "Writes the same settlement as a CSV file named "
+                    + "`merchant-settlement-<account code>-<start day>-<end day, or now>.csv`. Its columns are record, "
+                    + "name, count, amount, left, right, holds, operation_type, operation_id, payment_id, entry_id, "
+                    + "entry_kind, recorded_at, gross, fee, vat, withholdings, payout_amount, wallet_effect and "
+                    + "credited_to. The `record` column says what each row is: one `summary` (name, count and amount) "
+                    + "per figure, in this order: opening_balance, payments_gross, payments_fee, payments_vat, "
+                    + "payments_withholdings, payments_net, returns, refunds, payouts_requested, payouts_cancelled, "
+                    + "payouts_paid, payouts_rejected, payouts_rejected_to_wallet, payouts_returned, "
+                    + "payouts_returned_to_wallet, other_credits, other_debits, added, subtracted, computed_closing, "
+                    + "closing_balance, ledger_balance (only when the period runs until now) and release_held (whose "
+                    + "count is the holds); then one `check` (name, left, right and holds) per equality; then one "
+                    + "`operation` per operation, in the columns from operation_type on. Amounts are in the minor unit "
+                    + "of the currency, and a text that starts like a spreadsheet formula starts with an apostrophe.")
+    @ApiProblems({"wallet-not-found", "wallet-not-a-merchant", "report-period-too-long", "report-too-many-rows"})
     @GetMapping("/merchant-settlement.csv")
     @RequiresPermission(Permission.REPORTS_VIEW)
     public void settlementCsv(
             ActiveOrganization active,
-            @RequestParam UUID walletId,
-            @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to,
+            @Parameter(description = "The identifier of the merchant's wallet.") @RequestParam UUID walletId,
+            @Parameter(
+                            description = "The start of the period, included. Required, as an instant; the period "
+                                    + "lasts at most 366 days unless configured otherwise.")
+                    @RequestParam(required = false)
+                    String from,
+            @Parameter(description = "The end of the period, excluded; now when left out. It comes after `from`.")
+                    @RequestParam(required = false)
+                    String to,
             HttpServletResponse response) {
         long started = System.nanoTime();
         Settlement s = read("csv", () -> settlements.read(active, walletId, instant("from", from), instant("to", to)));

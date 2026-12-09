@@ -1,6 +1,7 @@
 package com.iamcesarcuellar.ledger.identity.web;
 
 import com.iamcesarcuellar.ledger.common.environment.ExampleSecretsGuard;
+import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.identity.AuthenticatedUser;
 import com.iamcesarcuellar.ledger.identity.IdentityProblems;
 import com.iamcesarcuellar.ledger.identity.internal.Attempts;
@@ -20,6 +21,7 @@ import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.AuthSettingsRes
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.MeResponse;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -111,6 +113,11 @@ public class AuthController {
      * Makes sure the XSRF-TOKEN cookie is set. The panel sends its value back in X-XSRF-TOKEN. The token is the request's
      * own, which Spring Security gives the method: no parameter of the request (ADR 286).
      */
+    @Operation(
+            summary = "Sets the CSRF cookie",
+            description = "Sets the CSRF cookie when the request carries none, and leaves one it carries "
+                    + "as it is. Answers 204 with no body.")
+    @ApiProblems({})
     @GetMapping("/csrf")
     public ResponseEntity<Void> csrf(@Parameter(hidden = true) CsrfToken token) {
         token.getToken();
@@ -121,6 +128,13 @@ public class AuthController {
      * What the panel shows before anyone signs in: how long a new password must be, and whether this is a local stack,
      * where the demo's sample accounts, with their published password, may exist (ADR 157, 160).
      */
+    @Operation(
+            summary = "Gives the password's limits and whether sample accounts may exist",
+            description = "Answers what the panel shows before anyone signs in: the shortest and the "
+                    + "longest a new password may be, and whether the API runs as a local stack, "
+                    + "where the demo's sample accounts may exist. Registration and a change of "
+                    + "password apply these limits.")
+    @ApiProblems({})
     @GetMapping("/settings")
     public AuthSettingsResponse settings() {
         return new AuthSettingsResponse(
@@ -132,6 +146,15 @@ public class AuthController {
      * the answer tells whether an address is taken (ADR 156); the password must meet the policy (ADR 157). Open
      * invitations of the address become memberships.
      */
+    @Operation(
+            summary = "Registers a person with their first organization and signs them in",
+            description = "Creates the person's account and a new organization that they own, with its "
+                    + "starter chart of accounts; open invitations of their e-mail address become "
+                    + "memberships too. Then it signs the person in: it opens a session, sets its "
+                    + "cookie and a new CSRF cookie, and ends any session the request carried. Nothing "
+                    + "is sent to the e-mail address to confirm it. Answers 201 with the person and "
+                    + "every organization they belong to.")
+    @ApiProblems({"email-already-registered", "password-too-long", "password-too-short", "password-too-common"})
     @PostMapping("/register")
     public ResponseEntity<MeResponse> register(
             @Valid @RequestBody RegisterRequest body, HttpServletRequest request, HttpServletResponse response) {
@@ -155,6 +178,15 @@ public class AuthController {
      * longer (ADR 155): during a wait the answer is 429 with Retry-After, even for the right password, and it is the
      * same whether or not the address is registered. A success forgets the account's failures.
      */
+    @Operation(
+            summary = "Signs a person in with their e-mail address and password",
+            description = "Checks the e-mail address and the password, then opens a session: the answer "
+                    + "sets its cookie and a new CSRF cookie, and any session the request carried "
+                    + "ends. The session ends 12 hours after sign-in, or after 2 hours without use, "
+                    + "with the server's defaults. Open invitations of the e-mail address become "
+                    + "memberships, and the security trail keeps the sign-in. The answer holds the "
+                    + "person and every organization they belong to.")
+    @ApiProblems({"invalid-credentials"})
     @PostMapping("/login")
     public MeResponse login(
             @Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
@@ -182,6 +214,12 @@ public class AuthController {
     }
 
     /** Ends the session, if any, and clears both cookies; the trail keeps the sign-out (ADR 181). Always succeeds. */
+    @Operation(
+            summary = "Signs the person out and clears the session's cookies",
+            description = "Ends the session the request carries, if any, and clears the session cookie "
+                    + "and the CSRF cookie. The security trail keeps the sign-out. Answers 204, also "
+                    + "when the request carries no session.")
+    @ApiProblems({})
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
         CurrentUser.find().ifPresent(user -> sessions.signOut(user.credentialId(), user.userId()));

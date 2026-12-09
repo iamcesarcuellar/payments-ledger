@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.identity.web;
 
+import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.identity.AuthenticatedUser;
 import com.iamcesarcuellar.ledger.identity.IdentityProblems;
 import com.iamcesarcuellar.ledger.identity.PersonOnly;
@@ -14,6 +15,7 @@ import com.iamcesarcuellar.ledger.identity.web.IdentityRequests.ChangePasswordRe
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.MeResponse;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.Duration;
@@ -58,6 +60,13 @@ public class MeController {
      * The signed-in person and every organization they belong to, with their role in each. Not for API tokens. Their
      * open invitations become memberships first (ADR 156).
      */
+    @Operation(
+            summary = "Describes the signed-in person and the organizations they belong to",
+            description = "Answers the signed-in person and every organization they belong to, with "
+                    + "their role and the permissions it grants in each. Open invitations of their "
+                    + "e-mail address become memberships first, and the security trail keeps each "
+                    + "acceptance.")
+    @ApiProblems({})
     @GetMapping("/api/v1/me")
     @PersonOnly
     public MeResponse me() {
@@ -72,6 +81,20 @@ public class MeController {
      * the answer is 429, even with the right password. The new one must meet the policy (ADR 157). Every other session
      * of the person ends, and this one goes on. The trail keeps the change, or the failure (ADR 181). Not for API tokens.
      */
+    @Operation(
+            summary = "Changes the signed-in person's own password",
+            description = "Checks the signed-in person's current password, then replaces it with the "
+                    + "new one, which follows the rules of a registration. Every other session of "
+                    + "the person ends, and the one that made the change goes on. A wrong current "
+                    + "password counts as a failed sign-in of the account and of the IP address it "
+                    + "came from. The security trail keeps the change, or the failure. Answers 204.")
+    @ApiProblems({
+        "sample-account",
+        "current-password-incorrect",
+        "password-too-long",
+        "password-too-short",
+        "password-too-common"
+    })
     @PutMapping("/api/v1/me/password")
     @PersonOnly
     public ResponseEntity<Void> changePassword(

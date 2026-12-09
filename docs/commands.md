@@ -96,7 +96,7 @@ The documents' generated parts: each is written by its command and checked by `m
 
 | Command | What it does |
 | --- | --- |
-| `make reference` | Write the documents' lists that come from the code: the environment variables, the background jobs, the permissions, and the commands' words from make help; and lead the Spanish documents' links to the Spanish of what they show |
+| `make reference` | Write the documents' lists that come from the code: the environment variables, the background jobs, the permissions, the problem types, and the commands' words from make help; and lead the Spanish documents' links to the Spanish of what they show |
 | `make diagrams` | Write the documents' diagrams that come from the code: the pieces deployed, the modules, the topics, and the states of a payment and of a payout |
 | `make figures` | Write the documents' figures and charts from the data kept of the measures (KEEP="<set> <folder of target>..." keeps a run's first, as the set load, before, profile, benchmarks, chaos or restore) |
 | `make guarantees-doc` | Write docs/guarantees.md and its Spanish from the inventory of the test database's guarantees |

@@ -27,8 +27,10 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Webhook destinations of the active organization (ADR 81). Every member sees them, never their secrets; owners and
  * admins create, pause, resume and disable them and rotate their secrets. A secret is shown once, in the answer that
- * created or rotated it; a rotation replaces it at once: every delivery signed from then on uses the new one. On the
- * local stack any http or https URL is accepted: nothing limits yet what a destination may point at.
+ * created or rotated it; a rotation replaces it at once: every attempt the sender takes from then on is signed with the
+ * new one, while one it took before may still go out signed with the old one. A
+ * destination never points inside a network: {@link DestinationPolicy} refuses it, except the receivers a local stack
+ * names (ADR 170).
  */
 @Service
 public class EndpointService {
@@ -144,7 +146,7 @@ public class EndpointService {
         return reread(active, endpointId);
     }
 
-    /** A new secret, shown once in this answer; the old one stops signing at once. */
+    /** A new secret, shown once in this answer; an attempt taken before may still go out signed with the old one. */
     @Transactional
     public WithSecret rotate(ActiveOrganization active, UUID endpointId) {
         active.require(Permission.WEBHOOKS_MANAGE);

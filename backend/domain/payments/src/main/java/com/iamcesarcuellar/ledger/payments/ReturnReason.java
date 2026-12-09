@@ -10,7 +10,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 public enum ReturnReason {
     /** The wallet's holder asked for the money to go back. */
     REQUESTED_BY_HOLDER,
-    /** The holder does not recognise the payment. */
+    /** The holder does not recognize the payment. */
     NOT_RECOGNIZED,
     /** The payer paid the same thing twice. */
     DUPLICATE_PAYMENT,

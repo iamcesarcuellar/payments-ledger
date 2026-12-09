@@ -1,6 +1,6 @@
 # Lo que se simula
 
-[English](../simulators.md) <!-- source: sha256 9b79550ef457db18 -->
+[English](../simulators.md) <!-- source: sha256 3fc8c1837ec7a0fa -->
 
 Lo que hace las veces del mundo exterior, para quien corre el producto o sopesa lo que afirma. El riel de pagos
 inmediatos, el banco y el receptor de prueba de webhooks de la pila local son simuladores que viven en este
@@ -82,3 +82,71 @@ reportes, ACSC es pagada y RJCT es rechazada.
 
 Como la del riel, su propia API no tiene autenticación. Consulta el [ADR 63](adr/0063-the-simulated-bank-day.md) y el
 [ADR 67](adr/0067-the-simulated-bank.md).
+
+## Su propia API
+
+El servicio del simulador responde cuatro clases de rutas (`http://127.0.0.1:8702` en la pila local): bajo `/api/v1`, sin
+autenticación, la sección Simulador del panel y a quien maneja a mano el riel y el banco; bajo `/rail/v1` y `/bank/v1`,
+las llamadas del libro mayor al riel y al banco, cada una con su firma; y bajo `/webhooks`, los receptores de prueba que
+reciben los webhooks del libro mayor. Ninguna hace parte de la API del producto, y no tienen documento OpenAPI: esta lista
+se lee de su código, y `make lint` falla cuando no es lo que el código mapea hoy
+([ADR 290](adr/0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md)).
+
+<!-- list: simulator-api -->
+| Operación | Qué hace |
+| --- | --- |
+| `GET /api/v1/bank` | La fecha hábil del banco y su último cierre |
+| `GET /api/v1/bank/accounts` | Las cuentas de los clientes del banco, las organizaciones del libro mayor |
+| `GET /api/v1/bank/accounts/{participantId}` | La cuenta de un cliente; un participante que aún no tiene una recibe 404 hasta su primer depósito o su primer lote |
+| `GET /api/v1/bank/banks` | Los bancos de destino a los que paga el banco, fijos y ficticios |
+| `GET /api/v1/bank/batches` | Los lotes que recibió el banco, de un participante o de todos |
+| `GET /api/v1/bank/batches/{batchId}` | Un lote, con sus transacciones tal como el banco las decidió |
+| `GET /api/v1/bank/day-closes` | Los cierres del día hábil del banco, como mucho `limit` (20 si no lo dice) |
+| `POST /api/v1/bank/day-closes` | Cierra el día hábil: decide los lotes del día, devuelve lo que toca, publica los archivos y mueve la fecha |
+| `GET /api/v1/bank/deposits` | Los depósitos en las cuentas de los clientes, de un participante o de todos |
+| `POST /api/v1/bank/deposits` | Deposita en la cuenta de un participante y la abre la primera vez: 201 con el depósito; la misma referencia y el mismo monto otra vez responden 200 con el mismo depósito, y otro monto, 409 |
+| `GET /api/v1/bank/faults` | Las fallas del banco, cada una con su modo |
+| `PUT /api/v1/bank/faults/{kind}` | Cambia una falla del banco: apagada, para el próximo lote (`next`) o hasta que se apague (`on`) |
+| `GET /api/v1/bank/files` | Cada archivo que el banco recibió y publicó, del más reciente al más antiguo, de un participante o de todos |
+| `GET /api/v1/bank/files/{fileId}/content` | Los bytes de un archivo publicado, los mismos de cuando se escribió; un archivo de lote que recibió el banco lleva documentos y cuentas de titulares, y se responde como si esta consola no lo tuviera |
+| `GET /api/v1/directory` | El directorio de llaves del riel, de la más reciente a la más antigua, con el nombre de cada titular enmascarado como lo ve quien paga |
+| `GET /api/v1/directory/resolve` | Lo que ve quien paga de una llave (`type` y `value`) antes de confirmar: el participante, la cuenta y el nombre enmascarado del titular |
+| `GET /api/v1/faults` | Las fallas del riel, cada una con su modo |
+| `PUT /api/v1/faults/{kind}` | Cambia una falla del riel: apagada, para la próxima operación (`next`) o hasta que se apague (`on`), con sus segundos o sus copias |
+| `GET /api/v1/participants` | Los participantes del riel: las organizaciones del libro mayor que inscribió, y el participante externo que les paga |
+| `POST /api/v1/participants` | Inscribe una organización del libro mayor una sola vez, con su llave de firma: la misma referencia con la misma llave responde 200 con el participante, y con otra llave se rechaza; la llave nunca se vuelve a mostrar |
+| `GET /api/v1/positions` | Los totales liquidados de cada participante; su posición neta es lo que recibió menos lo que envió |
+| `POST /api/v1/qr-codes/read` | Lee el contenido de un código QR y, cuando nombra una llave activa, la resuelve |
+| `GET /api/v1/returns` | Las devoluciones del riel, como mucho `limit` (50 si no lo dice) |
+| `GET /api/v1/settlement` | La fecha de liquidación, cuántos días se cerraron y el último cierre |
+| `GET /api/v1/settlement/day-closes` | Los cierres del día de liquidación, como mucho `limit` (20 si no lo dice) |
+| `POST /api/v1/settlement/day-closes` | Cierra el día de liquidación: escribe el archivo de la fecha de cada participante, lo publica y mueve la fecha |
+| `GET /api/v1/settlement/differences` | Las diferencias puestas en los archivos de un participante, de un archivo o de todos, del archivo más reciente al más antiguo |
+| `GET /api/v1/settlement/faults` | Las fallas del buzón, cada una con su modo |
+| `PUT /api/v1/settlement/faults/{kind}` | Cambia una falla del buzón: apagada, para el próximo cierre (`next`) o hasta que se apague (`on`) |
+| `GET /api/v1/settlement/files` | Los archivos de liquidación de un participante, o de todos, del más reciente al más antiguo |
+| `GET /api/v1/settlement/files/{fileId}` | Un archivo de liquidación, con sus líneas y las diferencias puestas en él |
+| `GET /api/v1/settlement/files/{fileId}/content` | Los bytes de un archivo de liquidación, los mismos de cuando se escribió |
+| `GET /api/v1/settlement/positions` | La posición de cada participante del libro mayor en el riel y en su último archivo, o la de uno (`participantId`) |
+| `GET /api/v1/settlement/requests` | Lo que se pide para el próximo archivo de cada participante |
+| `PUT /api/v1/settlement/requests/{participantId}` | Pide para el próximo archivo del participante tantas líneas de cada clase de diferencia (de 0 a 50 cada una), que toma el cierre que arma el archivo; todo en cero retira el pedido |
+| `GET /api/v1/transfers` | Las transferencias del riel, de la más reciente a la más antigua; `before` es el `acceptedAt` de la última transferencia de la página anterior |
+| `POST /api/v1/transfers` | Envía un pago desde el participante externo; el riel responde de inmediato con la transferencia, rechazada o pendiente mientras la entrega |
+| `GET /api/v1/transfers/{transferId}` | Una transferencia, como está |
+| `GET /api/v1/webhook-receivers` | Los receptores de prueba de webhooks, cada uno con su dirección, si tiene secreto, sus fallas y cuántas entregas recibió |
+| `PUT /api/v1/webhook-receivers/{name}` | Crea el receptor con este secreto, o reemplaza su secreto |
+| `PUT /api/v1/webhook-receivers/{name}/faults` | Define las fallas del receptor: responder 500 a las próximas `failNext` entregas, y esperar `slowSeconds` antes de responder las próximas `slowNext` |
+| `GET /api/v1/webhook-receivers/received` | Lo que recibieron los receptores, de lo más reciente a lo más antiguo, de un receptor o de todos |
+| `GET /bank/v1/banks` | Los bancos a los que paga el banco simulado, fijos y ficticios, para el libro mayor |
+| `POST /bank/v1/batch-status` | Cómo va uno de los lotes del cliente, por su identificador de mensaje: recibido, o procesado con su reporte publicado o todavía no; un reporte que el banco retuvo se publica ahora, y un lote que nunca recibió se responde con 404 |
+| `POST /bank/v1/files` | Recibe un archivo de lote: 201 la primera vez, 200 con el mismo recibo para el mismo mensaje y los mismos bytes, 409 `bank-file-conflict` para el mismo mensaje con otros bytes, 400 `bank-file-invalid` para un archivo que el banco no puede leer |
+| `POST /bank/v1/outbox` | La bandeja de salida del cliente después del cursor `after` (0 desde el principio), del más antiguo al más reciente, como mucho `limit` archivos |
+| `GET /bank/v1/outbox/{fileId}` | Un archivo publicado de la bandeja de salida del cliente, sus bytes; 404 cuando no es uno de ellos |
+| `POST /rail/v1/keys` | Registra una llave para una de las cuentas del participante: 201 la primera vez, 200 las siguientes, 409 cuando otra cuenta la tiene |
+| `POST /rail/v1/keys/cancellations` | Saca del directorio una de las llaves del participante; una llave que no está se responde como ausente |
+| `POST /rail/v1/returns` | Devuelve una transferencia liquidada que recibió el participante, decidida de inmediato y respondida con un pacs.002: ACSC cuando se liquida, RJCT con su motivo si no; aquí actúan las fallas de una devolución |
+| `GET /rail/v1/statements/{fileId}` | Uno de los archivos de liquidación del participante, sus bytes, los mismos cada vez; 404 cuando no es uno de sus archivos |
+| `POST /rail/v1/statements/mailbox` | El buzón de archivos de liquidación del participante después del cursor `after` (0 desde el principio), del más antiguo al más reciente, como mucho `limit` |
+| `POST /rail/v1/status-requests` | Cómo va una de las operaciones del participante, como un pacs.002; 404 cuando el riel no tiene esa operación suya |
+| `POST /webhooks/{name}` | Recibe un webhook que el libro mayor entrega a un receptor de prueba, al que solo se llega desde dentro de la pila; su respuesta depende de la firma y de las fallas del receptor |
+<!-- /list -->

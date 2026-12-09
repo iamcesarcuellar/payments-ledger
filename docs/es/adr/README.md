@@ -1,6 +1,6 @@
 # Actas de decisión de arquitectura
 
-[English](../../adr/README.md) <!-- source: sha256 1e07dee56b565ed1 -->
+[English](../../adr/README.md) <!-- source: sha256 55d1467359695442 -->
 
 Cada decisión que se tomó mientras se construía el producto, con su contexto, las opciones consideradas, la decisión y sus
 consecuencias, en el formato corto de MADR. Para quien quiera saber por qué el código es como es.
@@ -63,6 +63,8 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [162](0162-requests-have-limits-of-size-and-shape.md) Las solicitudes tienen límites de tamaño y de forma
 - [206](0206-a-refusal-of-the-database-is-answered-for-the-rule-that-refused-it.md) Un rechazo de la base de datos se responde según la regla que rechazó
 - [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) Cada record que la API lee o responde tiene su propio esquema en el documento OpenAPI
+- [287](0287-the-api-is-described-beside-its-code.md) La API se describe junto a su código, y cada operación termina con los mismos cuatro párrafos
+- [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) El catálogo de errores y las rutas de los simuladores salen del código
 
 ### Cuentas y billeteras
 
@@ -362,6 +364,8 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [279](0279-the-register-of-decisions-is-checked.md) El libro de las actas de decisión se comprueba, y se indexa por tema
 - [282](0282-every-document-has-its-spanish-pair-and-make-lint-keeps-them-together.md) Cada documento tiene su par en español, y make lint mantiene juntos a los dos
 - [284](0284-the-demo-data-and-the-captures-in-each-language.md) Los datos de demostración y las imágenes del panel, en cada idioma
+- [288](0288-the-reference-examples-are-recorded-calls.md) Los ejemplos de la referencia son llamadas grabadas
+- [289](0289-the-api-reference-is-written-from-the-document.md) La referencia de la API se escribe desde el documento, en cada idioma
 <!-- /decisions -->
 
 ## Por número
@@ -655,4 +659,8 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [284](0284-the-demo-data-and-the-captures-in-each-language.md) | Los datos de demostración y las imágenes del panel, en cada idioma | Aceptada |
 | [285](0285-each-language-is-checked-in-a-browser-of-its-own.md) | La comprobación mecánica del panel recorre cada idioma en un navegador propio, a la vez | Aceptada |
 | [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) | Cada record que la API lee o responde tiene su propio esquema en el documento OpenAPI | Aceptada |
+| [287](0287-the-api-is-described-beside-its-code.md) | La API se describe junto a su código, y cada operación termina con los mismos cuatro párrafos | Aceptada |
+| [288](0288-the-reference-examples-are-recorded-calls.md) | Los ejemplos de la referencia son llamadas grabadas | Aceptada |
+| [289](0289-the-api-reference-is-written-from-the-document.md) | La referencia de la API se escribe desde el documento, en cada idioma | Aceptada |
+| [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) | El catálogo de errores y las rutas de los simuladores salen del código | Aceptada |
 <!-- /decisions -->

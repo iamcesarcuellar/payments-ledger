@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.payouts.web;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
+import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
@@ -18,6 +19,8 @@ import com.iamcesarcuellar.ledger.payouts.web.PayoutsResponses.BankListResponse;
 import com.iamcesarcuellar.ledger.payouts.web.PayoutsResponses.BankResponse;
 import com.iamcesarcuellar.ledger.payouts.web.PayoutsResponses.PayoutPageResponse;
 import com.iamcesarcuellar.ledger.payouts.web.PayoutsResponses.PayoutResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.Instant;
@@ -53,6 +56,13 @@ public class PayoutController {
     }
 
     /** The banks the bank pays to, from its directory: the choices for a destination's bank. */
+    @Operation(
+            summary = "Lists the banks the simulated bank pays to",
+            description = "Reads the simulated bank's directory of banks: the codes a destination's bank may have,"
+                    + " each with its name. An organization that is not yet a participant of the simulated"
+                    + " instant-payment rail is enrolled first: the simulated bank knows an organization by its"
+                    + " participant.")
+    @ApiProblems({"rail-unavailable", "bank-unavailable"})
     @GetMapping("/banks")
     @RequiresPermission(Permission.PAYOUTS_VIEW)
     public BankListResponse banks(ActiveOrganization active) {
@@ -64,17 +74,51 @@ public class PayoutController {
      * Newest first, paged by cursor. Filters combine: {@code status}, {@code walletId}, {@code batchId}, and {@code from}
      * (inclusive) and {@code to} (exclusive), instants in ISO 8601 of when the payout was requested.
      */
+    @Operation(
+            summary = "Lists the organization's payouts",
+            description = "Reads the organization's payouts, each with its wallet, its destination, its batch and"
+                    + " its steps. A payout in a list carries no answers of the simulated bank: read it on its own"
+                    + " for `bankAnswers` and `waitingReturn`.")
+    @ApiProblems({})
     @GetMapping
     @RequiresPermission(Permission.PAYOUTS_VIEW)
     public PayoutPageResponse list(
             ActiveOrganization active,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) UUID walletId,
-            @RequestParam(required = false) UUID batchId,
-            @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to,
-            @RequestParam(required = false) String cursor,
-            @RequestParam(defaultValue = "50") int limit) {
+            @Parameter(
+                            description = "Only the payouts in this status. `requested`: waiting for a batch;"
+                                    + " `cancelled`: cancelled before any batch; `batched`: in a batch whose file the simulated"
+                                    + " bank has not acknowledged; `sent`: in a batch whose file the simulated bank acknowledged;"
+                                    + " `paid`: paid by the simulated bank; `rejected`: rejected by the simulated bank;"
+                                    + " `returned`: returned by the simulated bank after it paid it.")
+                    @RequestParam(required = false)
+                    String status,
+            @Parameter(
+                            description = "Only the payouts from this wallet; a wallet the organization does not have"
+                                    + " matches none.")
+                    @RequestParam(required = false)
+                    UUID walletId,
+            @Parameter(
+                            description = "Only the payouts in this batch; a batch the organization does not have"
+                                    + " matches none.")
+                    @RequestParam(required = false)
+                    UUID batchId,
+            @Parameter(
+                            description = "The start of the period, included, on `requestedAt`: an ISO 8601 instant, as"
+                                    + " in 2026-03-01T05:00:00Z.")
+                    @RequestParam(required = false)
+                    String from,
+            @Parameter(
+                            description =
+                                    "The end of the period, excluded, on `requestedAt`: an ISO 8601 instant, after"
+                                            + " `from` when both are given.")
+                    @RequestParam(required = false)
+                    String to,
+            @Parameter(description = "The `nextCursor` of the previous page; left out for the first page.")
+                    @RequestParam(required = false)
+                    String cursor,
+            @Parameter(description = "The page size, from 1 to 200; 50 when left out.")
+                    @RequestParam(defaultValue = "50")
+                    int limit) {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw CommonProblems.invalidParameter("limit", "The limit must be between 1 and " + MAX_LIMIT + ".");
         }
@@ -91,9 +135,17 @@ public class PayoutController {
     }
 
     /** One payout with its timeline: each step with its entry, the bank's reason, and what the bank's files said of it. */
+    @Operation(
+            summary = "Reads a payout with its timeline",
+            description = "Reads one payout of the organization with its wallet, its destination and its steps,"
+                    + " every answer the simulated bank's files gave about it, and the return that waits for its"
+                    + " payment, if one does.")
+    @ApiProblems({"payout-not-found"})
     @GetMapping("/{payoutId}")
     @RequiresPermission(Permission.PAYOUTS_VIEW)
-    public PayoutResponse get(ActiveOrganization active, @PathVariable UUID payoutId) {
+    public PayoutResponse get(
+            ActiveOrganization active,
+            @Parameter(description = "The payout's identifier.") @PathVariable UUID payoutId) {
         return PayoutResponse.of(payouts.get(active, payoutId));
     }
 
@@ -103,6 +155,23 @@ public class PayoutController {
      * there for the batch and the bank's answer; the wallet must have the amount available (422 insufficient-funds), and
      * what the release schedule or any other hold sets apart is not available. No fee is charged.
      */
+    @Operation(
+            summary = "Requests a payout from a wallet to a bank account",
+            description = "Takes the amount out of an active wallet in COP at once, to pay it to one of the wallet's"
+                    + " active destinations. One entry of kind `payout_request` moves it from the wallet to payouts"
+                    + " in transit (2300), so the wallet must have it available: what a hold sets apart, the release"
+                    + " schedule's included, does not count. The payout then waits for a batch and for the simulated"
+                    + " bank's answer; no fee is charged. Answers 201 with the requested payout.")
+    @ApiProblems({
+        "wallet-not-found",
+        "payout-destination-not-found",
+        "payout-amount-out-of-range",
+        "wallet-takes-no-payouts",
+        "payout-destination-inactive",
+        "account-closed",
+        "insufficient-funds",
+        "amount-out-of-range"
+    })
     @PostMapping
     @RequiresPermission(Permission.PAYOUTS_REQUEST)
     public ResponseEntity<PayoutResponse> request(
@@ -125,9 +194,18 @@ public class PayoutController {
      * meanwhile) with one entry. A cancelled payout answers as it is; one in a batch or later is 409
      * payout-not-cancellable.
      */
+    @Operation(
+            summary = "Cancels a payout before a batch takes it",
+            description = "Cancels a requested payout that no batch has taken yet. One entry of kind"
+                    + " `payout_cancellation` gives the amount back from payouts in transit (2300) to the wallet or,"
+                    + " when the wallet was closed, to payouts to return (2700); `creditedTo` says which. A cancelled"
+                    + " payout is answered as it is.")
+    @ApiProblems({"payout-not-found", "payout-not-cancellable", "account-closed", "amount-out-of-range"})
     @PostMapping("/{payoutId}/cancel")
     @RequiresPermission(Permission.PAYOUTS_REQUEST)
-    public PayoutResponse cancel(ActiveOrganization active, @PathVariable UUID payoutId) {
+    public PayoutResponse cancel(
+            ActiveOrganization active,
+            @Parameter(description = "The payout's identifier.") @PathVariable UUID payoutId) {
         return PayoutResponse.of(payouts.cancel(active, payoutId));
     }
 

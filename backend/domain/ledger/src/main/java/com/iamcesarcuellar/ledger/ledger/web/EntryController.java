@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.ledger.web;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
+import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
@@ -18,6 +19,8 @@ import com.iamcesarcuellar.ledger.ledger.web.LedgerRequests.ReverseEntryRequest;
 import com.iamcesarcuellar.ledger.ledger.web.LedgerResponses.EntryPageResponse;
 import com.iamcesarcuellar.ledger.ledger.web.LedgerResponses.EntryResponse;
 import com.iamcesarcuellar.ledger.ledger.web.LedgerResponses.EntrySummaryResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.Instant;
@@ -52,6 +55,23 @@ public class EntryController {
     }
 
     /** Records a manual entry. */
+    @Operation(
+            summary = "Records a manual journal entry",
+            description = "Records a manual entry of 2 to 100 lines on active posting accounts of the organization."
+                    + " In each currency the debits must equal the credits, and the entry may not take the available"
+                    + " balance of a `non_negative` account below zero. An entry is never changed: a reversal undoes"
+                    + " it. Answers 201 with the recorded entry, its T accounts and its checks.")
+    @ApiProblems({
+        "too-few-lines",
+        "too-many-lines",
+        "amount-out-of-range",
+        "entry-unbalanced",
+        "unknown-account",
+        "not-a-posting-account",
+        "account-closed",
+        "currency-mismatch",
+        "insufficient-funds"
+    })
     @PostMapping
     @RequiresPermission(Permission.ENTRIES_RECORD)
     public ResponseEntity<EntryResponse> create(
@@ -79,20 +99,63 @@ public class EntryController {
      * {@code payout} and its identifier), {@code recordedByKind} (person, token or system) and {@code recordedBy} (one
      * actor's identifier). Each entry says the seal that holds it ({@code sealNumber}, absent while it waits).
      */
+    @Operation(
+            summary = "Lists the organization's journal entries",
+            description = "Lists the organization's entries, newest first, each with its totals per currency but"
+                    + " without its lines. The filters combine: an entry must match every filter given.")
+    @ApiProblems({})
     @GetMapping
     @RequiresPermission(Permission.ENTRIES_VIEW)
     public EntryPageResponse list(
             ActiveOrganization active,
-            @RequestParam(required = false) UUID accountId,
-            @RequestParam(required = false) String kind,
-            @RequestParam(required = false) Instant from,
-            @RequestParam(required = false) Instant to,
-            @RequestParam(required = false) String originType,
-            @RequestParam(required = false) UUID originId,
-            @RequestParam(required = false) String recordedByKind,
-            @RequestParam(required = false) UUID recordedBy,
-            @RequestParam(required = false) String cursor,
-            @RequestParam(defaultValue = "50") int limit) {
+            @Parameter(description = "Only the entries with a line on this account.") @RequestParam(required = false)
+                    UUID accountId,
+            @Parameter(
+                            description = "Only the entries of this kind. `manual`: recorded by hand through the API;"
+                                    + " `reversal`: undoes another entry; `hold_capture`: moves the money a hold set"
+                                    + " aside; `incoming_payment`: credits an incoming payment the simulated"
+                                    + " instant-payment rail settled; `payment_return`: gives back, through the rail,"
+                                    + " a payment that could not be applied, or what a returned payment was charged;"
+                                    + " `payout_request`: takes a payout's money out of its wallet into payouts in"
+                                    + " transit; `payout_cancellation`: gives back the money of a payout cancelled"
+                                    + " before any batch; `payout_settlement`: records that the simulated bank paid a"
+                                    + " payout, from the payout bank account; `payout_rejection`: gives back the"
+                                    + " money of a payout the bank rejected; `payout_return`: gives back, from the"
+                                    + " payout bank account, the money of a payout the bank returned after paying"
+                                    + " it; `reconciliation_adjustment`: settles a difference reconciliation found"
+                                    + " between the rail's clearing account and its settlement file.")
+                    @RequestParam(required = false)
+                    String kind,
+            @Parameter(
+                            description = "The start of the period, included; it must come before `to`. Only the"
+                                    + " entries recorded in the period are listed.")
+                    @RequestParam(required = false)
+                    Instant from,
+            @Parameter(description = "The end of the period, excluded.") @RequestParam(required = false) Instant to,
+            @Parameter(
+                            description = "Only the entries that come from an operation of this type, in lowercase"
+                                    + " words joined by underscores, such as `payout`.")
+                    @RequestParam(required = false)
+                    String originType,
+            @Parameter(description = "Only the entries that come from the operation with this identifier.")
+                    @RequestParam(required = false)
+                    UUID originId,
+            @Parameter(
+                            description = "Only the entries recorded by this kind of actor. `person`: a person signed"
+                                    + " in; `token`: an API token of the organization; `system`: the system itself.")
+                    @RequestParam(required = false)
+                    String recordedByKind,
+            @Parameter(
+                            description = "Only the entries recorded by this actor: a person's or an API token's"
+                                    + " identifier, or `00000000-0000-0000-0000-000000000000` for the system.")
+                    @RequestParam(required = false)
+                    UUID recordedBy,
+            @Parameter(description = "The `nextCursor` of the previous page; left out for the first page.")
+                    @RequestParam(required = false)
+                    String cursor,
+            @Parameter(description = "The page size, from 1 to 200; 50 when left out.")
+                    @RequestParam(defaultValue = "50")
+                    int limit) {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw CommonProblems.invalidParameter("limit", "The limit must be between 1 and " + MAX_LIMIT + ".");
         }
@@ -116,9 +179,16 @@ public class EntryController {
                 page.nextAfter() == null ? null : PageCursor.encode(page.nextAfter()));
     }
 
+    @Operation(
+            summary = "Reads a journal entry with its lines and T accounts",
+            description = "Reads one entry of the organization with its lines, the accounts they move as they are"
+                    + " now, its T accounts and its check of debits and credits per currency. It also says whether"
+                    + " the entry can be reversed through the API, and which seal holds it.")
+    @ApiProblems({"entry-not-found"})
     @GetMapping("/{entryId}")
     @RequiresPermission(Permission.ENTRIES_VIEW)
-    public EntryResponse get(ActiveOrganization active, @PathVariable UUID entryId) {
+    public EntryResponse get(
+            ActiveOrganization active, @Parameter(description = "The entry's identifier.") @PathVariable UUID entryId) {
         return EntryResponse.of(entries.get(active, entryId));
     }
 
@@ -127,9 +197,23 @@ public class EntryController {
      * each {@code type:identifier} (such as {@code payout:01a2...} or {@code hold:01a2...}), at most 20, in the order they
      * were recorded, each with its T accounts, and the net effect of them all on every account they touch.
      */
+    @Operation(
+            summary = "Reads the trail of entries of one or several operations",
+            description = "Reads, in one snapshot, every entry that comes from the operations named, in recording"
+                    + " order, each with its lines and T accounts; then their net effect on every account they touch"
+                    + " and their debits and credits per currency. An operation with no entry adds nothing. To"
+                    + " follow a payment, name the payment, its return, and the holds of its return and refunds.")
+    @ApiProblems({})
     @GetMapping("/trail")
     @RequiresPermission(Permission.ENTRIES_VIEW)
-    public LedgerResponses.TrailResponse trail(ActiveOrganization active, @RequestParam List<String> origin) {
+    public LedgerResponses.TrailResponse trail(
+            ActiveOrganization active,
+            @Parameter(
+                            description = "An operation whose entries to read, as `type:identifier`, such as"
+                                    + " `payout:<identifier>` or `hold:<identifier>`; the type is in lowercase words"
+                                    + " joined by underscores. Repeat the parameter to name several, from 1 to 20.")
+                    @RequestParam
+                    List<String> origin) {
         if (origin.isEmpty() || origin.size() > EntryService.TRAIL_ORIGINS) {
             throw CommonProblems.invalidParameter(
                     "origin", "A trail names from 1 to " + EntryService.TRAIL_ORIGINS + " operations.");
@@ -158,11 +242,26 @@ public class EntryController {
      * operation recorded (a payment's, a return's, the capture of a hold that comes from an operation) is undone only
      * by that operation: 409 entry-from-operation.
      */
+    @Operation(
+            summary = "Reverses a journal entry",
+            description = "Records a reversal: a new entry with the original's lines on their opposite sides, linked"
+                    + " to the original through `reverses` and `reversedBy`; the original is never changed. An entry"
+                    + " is reversed once, a reversal is not reversed, and an entry an operation recorded is undone"
+                    + " only by that operation. The body may be left out. Answers 201 with the reversal.")
+    @ApiProblems({
+        "entry-not-found",
+        "entry-from-operation",
+        "reversal-not-reversible",
+        "entry-already-reversed",
+        "account-closed",
+        "insufficient-funds",
+        "amount-out-of-range"
+    })
     @PostMapping("/{entryId}/reverse")
     @RequiresPermission(Permission.ENTRIES_RECORD)
     public ResponseEntity<EntryResponse> reverse(
             ActiveOrganization active,
-            @PathVariable UUID entryId,
+            @Parameter(description = "The entry's identifier.") @PathVariable UUID entryId,
             @IdempotencyKey.Required IdempotencyKey idempotencyKey,
             @Valid @RequestBody(required = false) ReverseEntryRequest body) {
         String description = body == null ? null : body.description();

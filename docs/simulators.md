@@ -75,3 +75,71 @@ which [the payout events](events/README.md#payouts) list; in the reports, ACSC i
 
 Like the rail's, its own API has no authentication. See [ADR 63](adr/0063-the-simulated-bank-day.md) and
 [ADR 67](adr/0067-the-simulated-bank.md).
+
+## Their own API
+
+The simulator service answers four kinds of routes (`http://127.0.0.1:8702` on the local stack): under `/api/v1`, with no
+authentication, the panel's Simulator section and whoever drives the rail and the bank by hand; under `/rail/v1` and
+`/bank/v1`, the ledger's calls to the rail and to the bank, each with its signature; and under `/webhooks`, the test
+receivers that take the ledger's webhooks. None of them is part of the product's API, and they have no OpenAPI document:
+this list is read from their code, and `make lint` fails when it is not what the code maps today
+([ADR 290](adr/0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md)).
+
+<!-- list: simulator-api -->
+| Operation | What it does |
+| --- | --- |
+| `GET /api/v1/bank` | The bank's business date and its last close |
+| `GET /api/v1/bank/accounts` | The accounts of the bank's clients, the ledger's organizations |
+| `GET /api/v1/bank/accounts/{participantId}` | One client's account; a participant without one yet is answered 404 until its first deposit or batch |
+| `GET /api/v1/bank/banks` | The destination banks the bank pays to, fixed and fictitious |
+| `GET /api/v1/bank/batches` | The batches the bank received, of one participant or of all |
+| `GET /api/v1/bank/batches/{batchId}` | One batch, with its transactions as the bank decided them |
+| `GET /api/v1/bank/day-closes` | The closes of the bank's business day, at most `limit` (20 unless it says) |
+| `POST /api/v1/bank/day-closes` | Closes the business day: decides the day's batches, returns what is due, publishes the files and moves the date |
+| `GET /api/v1/bank/deposits` | The deposits into the clients' accounts, of one participant or of all |
+| `POST /api/v1/bank/deposits` | Deposits into a participant's account, opening it the first time: 201 with the deposit; the same reference and amount again answer 200 with the same deposit, and another amount 409 |
+| `GET /api/v1/bank/faults` | The bank's faults, each with its mode |
+| `PUT /api/v1/bank/faults/{kind}` | Switches a fault of the bank: off, for the next batch (`next`) or until switched off (`on`) |
+| `GET /api/v1/bank/files` | Every file the bank received and published, newest first, of one participant or of all |
+| `GET /api/v1/bank/files/{fileId}/content` | A published file's bytes, the same as when they were written; a batch file the bank received carries holders' documents and accounts, and is answered as no file of this console |
+| `GET /api/v1/directory` | The rail's directory of keys, newest first, each holder's name masked as a payer sees it |
+| `GET /api/v1/directory/resolve` | What a payer sees of a key (`type` and `value`) before confirming: the participant, the account and the holder's masked name |
+| `GET /api/v1/faults` | The rail's faults, each with its mode |
+| `PUT /api/v1/faults/{kind}` | Switches a fault of the rail: off, for the next operation (`next`) or until switched off (`on`), with its seconds or its copies |
+| `GET /api/v1/participants` | The rail's participants: the ledger's organizations it enrolled, and the external participant that pays them |
+| `POST /api/v1/participants` | Enrolls a ledger organization once, with its signing key: the same reference with the same key answers 200 with the participant, and with another key is refused; the key is never shown back |
+| `GET /api/v1/positions` | Each participant's settled totals; its net position is what it received minus what it sent |
+| `POST /api/v1/qr-codes/read` | Reads a QR code's content and, when it names an active key, resolves it |
+| `GET /api/v1/returns` | The rail's returns, at most `limit` (50 unless it says) |
+| `GET /api/v1/settlement` | The settlement date, how many days were closed, and the last close |
+| `GET /api/v1/settlement/day-closes` | The closes of the settlement day, at most `limit` (20 unless it says) |
+| `POST /api/v1/settlement/day-closes` | Closes the settlement day: writes every participant's file of the date, publishes it and moves the date on |
+| `GET /api/v1/settlement/differences` | The differences put in the files of one participant, of one file, or of all; newest file first |
+| `GET /api/v1/settlement/faults` | The mailbox's faults, each with its mode |
+| `PUT /api/v1/settlement/faults/{kind}` | Switches a fault of the mailbox: off, for the next close (`next`) or until switched off (`on`) |
+| `GET /api/v1/settlement/files` | The settlement files of one participant, or of all, newest first |
+| `GET /api/v1/settlement/files/{fileId}` | One settlement file, with its lines and the differences put in it |
+| `GET /api/v1/settlement/files/{fileId}/content` | A settlement file's bytes, the same as when it was written |
+| `GET /api/v1/settlement/positions` | Each ledger participant's position at the rail and in its last file, or one participant's (`participantId`) |
+| `GET /api/v1/settlement/requests` | What is asked of each participant's next file |
+| `PUT /api/v1/settlement/requests/{participantId}` | Asks for the participant's next file so many lines of each kind of difference (0 to 50 each), which the close that builds the file takes; all zero takes the request back |
+| `GET /api/v1/transfers` | The rail's transfers, newest first; `before` is the `acceptedAt` of the last transfer of the previous page |
+| `POST /api/v1/transfers` | Sends a payment from the external participant; the rail answers at once with the transfer, rejected or pending while it delivers it |
+| `GET /api/v1/transfers/{transferId}` | One transfer, as it stands |
+| `GET /api/v1/webhook-receivers` | The webhook test receivers, each with its address, whether it has a secret, its faults and how many deliveries it received |
+| `PUT /api/v1/webhook-receivers/{name}` | Creates the receiver with this secret, or replaces its secret |
+| `PUT /api/v1/webhook-receivers/{name}/faults` | Sets the receiver's faults: answer 500 to the next `failNext` deliveries, and wait `slowSeconds` before answering the next `slowNext` |
+| `GET /api/v1/webhook-receivers/received` | What the receivers received, newest first, of one receiver or of all |
+| `GET /bank/v1/banks` | The banks the simulated bank pays to, fixed and fictitious, for the ledger |
+| `POST /bank/v1/batch-status` | How one of the client's batches stands, by its message identifier: received, or processed with its report published or not yet; a report the bank held back is published now, and a batch it never received is answered 404 |
+| `POST /bank/v1/files` | Receives a batch file: 201 the first time, 200 with the same receipt for the same message and bytes, 409 `bank-file-conflict` for the same message with other bytes, 400 `bank-file-invalid` for a file the bank cannot read |
+| `POST /bank/v1/outbox` | The client's outbox after the cursor `after` (0 from the start), oldest first, at most `limit` files |
+| `GET /bank/v1/outbox/{fileId}` | One published file of the client's outbox, its bytes; 404 when it is not one |
+| `POST /rail/v1/keys` | Registers a key for one of the participant's accounts: 201 the first time, 200 again, 409 when another account has it |
+| `POST /rail/v1/keys/cancellations` | Takes one of the participant's keys out of the directory; a key that is not there is answered as absent |
+| `POST /rail/v1/returns` | Returns a settled transfer the participant received, decided at once and answered with a pacs.002: ACSC when settled, RJCT with its reason otherwise; the faults of a return act here |
+| `GET /rail/v1/statements/{fileId}` | One of the participant's settlement files, its bytes, the same every time; 404 when it is not one of its files |
+| `POST /rail/v1/statements/mailbox` | The participant's mailbox of settlement files after the cursor `after` (0 from the start), oldest first, at most `limit` |
+| `POST /rail/v1/status-requests` | How one of the participant's operations stands, as a pacs.002; 404 when the rail has no such operation of it |
+| `POST /webhooks/{name}` | Takes a webhook the ledger delivers to a test receiver, reached only from inside the stack; its answer depends on the signature and on the receiver's faults |
+<!-- /list -->

@@ -6,6 +6,7 @@ import com.iamcesarcuellar.ledger.accounts.AccountType;
 import com.iamcesarcuellar.ledger.accounts.ChartAccount;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -35,23 +36,86 @@ public class OrganizationBalanceService {
 
     /** One line of the position: its purpose, its balance on its normal side, and, for wallets, held and available. */
     public record PositionLine(
+            @Schema(
+                    description = "What the line sums: the purpose of its accounts, or of the group above "
+                            + "them. Lines come in this order. `rail_clearing`: money in transit through the "
+                            + "simulated instant-payment rail until it settles; `payout_bank`: the bank "
+                            + "account payouts are paid from; `customer_wallets`: customers' wallet "
+                            + "accounts; `merchant_wallets`: merchants' wallet accounts; "
+                            + "`payouts_in_transit`: payouts that left their wallet and that the simulated "
+                            + "bank has not paid or rejected yet; `vat_payable`: VAT charged on fees, owed "
+                            + "to the tax authority; `withholdings_payable`: amounts withheld, owed to the "
+                            + "tax authority; `incoming_payments_to_return`: incoming payments for a wallet "
+                            + "that no longer took them, owed back to the payer; `payouts_to_return`: "
+                            + "payouts rejected or returned after their wallet was closed, owed back to its "
+                            + "holder; `unidentified_rail_funds`: money the rail's settlement file shows and "
+                            + "the ledger has not identified, owed until it is; `equity`: the class of the "
+                            + "owners' stake; `income`: the class of what the organization earns; "
+                            + "`expenses`: the class of what the organization spends.")
             AccountPurpose purpose,
+
+            @Schema(
+                    description = "The sum of the balances of the posting accounts of that purpose, or under a "
+                            + "group of it, each on its normal side, in the minor unit of its currency.")
             long balance,
+
+            @Schema(
+                    description = "What holds set aside of that balance, in the minor unit of its currency; "
+                            + "only on the two wallet lines, null on the others.")
             Long held,
+
+            @Schema(
+                    description = "The balance minus what is held, in the minor unit of its currency; only on "
+                            + "the two wallet lines, null on the others.")
             Long available,
+
+            @Schema(
+                    description = "The identifiers of the posting accounts the line sums when no group has its "
+                            + "purpose; empty when a group has it, named by `groupId`.")
             List<UUID> accountIds,
+
+            @Schema(description = "The identifier of the group that has the line's purpose; null when none has it.")
             UUID groupId,
+
+            @Schema(description = "How many posting accounts the line sums.")
             int accounts) {}
 
     /** Assets = liabilities + equity + income - expenses, each class's balance on its normal side. */
     public record Equation(
+            @Schema(
+                    description = "What the asset accounts add up to, each on its normal side, in the minor "
+                            + "unit of its currency.")
             long assets,
+
+            @Schema(
+                    description = "What the liability accounts add up to, each on its normal side, in the "
+                            + "minor unit of its currency.")
             long liabilities,
+
+            @Schema(
+                    description = "What the equity accounts add up to, each on its normal side, in the minor "
+                            + "unit of its currency.")
             long equity,
+
+            @Schema(
+                    description = "What the income accounts add up to, each on its normal side, in the minor "
+                            + "unit of its currency.")
             long income,
+
+            @Schema(
+                    description = "What the expense accounts add up to, each on its normal side, in the minor "
+                            + "unit of its currency.")
             long expenses,
+
+            @Schema(description = "The left side, `assets`, in the minor unit of its currency.")
             long left,
+
+            @Schema(
+                    description = "The right side, `liabilities` plus `equity` plus `income` minus `expenses`, "
+                            + "in the minor unit of its currency.")
             long right,
+
+            @Schema(description = "Whether both sides are equal.")
             boolean holds) {}
 
     /**
@@ -60,22 +124,88 @@ public class OrganizationBalanceService {
      * what is owed. An indicator of this product, not a rule of any authority.
      */
     public record CustomerFunds(
+            @Schema(description = "What customers' wallets hold, in the minor unit of its currency.")
             long customerWallets,
+
+            @Schema(description = "What merchants' wallets hold, in the minor unit of its currency.")
             long merchantWallets,
+
+            @Schema(
+                    description = "Payouts that left their wallet and that the simulated bank has not paid or "
+                            + "rejected yet, in the minor unit of its currency.")
             long payoutsInTransit,
+
+            @Schema(
+                    description = "Incoming payments for a wallet that no longer took them, owed back to the "
+                            + "payer, in the minor unit of its currency.")
             long incomingPaymentsToReturn,
+
+            @Schema(
+                    description = "Payouts rejected or returned after their wallet was closed, owed back to "
+                            + "its holder, in the minor unit of its currency.")
             long payoutsToReturn,
+
+            @Schema(
+                    description = "Money the rail's settlement file shows and the ledger has not identified, "
+                            + "in the minor unit of its currency.")
             long unidentifiedRailFunds,
+
+            @Schema(
+                    description = "What is owed: `customerWallets`, `merchantWallets`, `payoutsInTransit`,"
+                            + " `incomingPaymentsToReturn`, `payoutsToReturn` and `unidentifiedRailFunds` added up,"
+                            + " in the minor unit of its currency.")
             long owed,
+
+            @Schema(
+                    description = "The balance of the rail clearing account, money at the simulated "
+                            + "instant-payment rail, in the minor unit of its currency.")
             long railClearing,
+
+            @Schema(
+                    description = "The balance of the payout bank account, money at the simulated bank, in the "
+                            + "minor unit of its currency.")
             long payoutBank,
+
+            @Schema(
+                    description = "What there is to pay with: `railClearing` plus `payoutBank`, in the minor "
+                            + "unit of its currency.")
             long available,
+
+            @Schema(
+                    description = "`available` minus `owed`, in the minor unit of its currency; below 0 when "
+                            + "the money at the rail and at the bank does not cover what is owed.")
             long difference) {}
 
     public record CurrencyBalance(
-            String currency, List<PositionLine> position, Equation equation, CustomerFunds customerFunds) {}
+            @Schema(description = "The currency, by its ISO 4217 code.")
+            String currency,
 
-    public record OrganizationBalance(UUID organizationId, Instant asOf, List<CurrencyBalance> currencies) {}
+            @Schema(
+                    description = "The position's lines, in the order of `purpose`; a line appears only when "
+                            + "the chart has an account or a group of its purpose in this currency.")
+            List<PositionLine> position,
+
+            @Schema(
+                    description = "The accounting equation of the example chart: assets equal liabilities plus "
+                            + "equity plus income minus expenses.")
+            Equation equation,
+
+            @Schema(
+                    description = "What is owed to customers, against the money at the rail and at the bank: "
+                            + "an indicator of this product, not a rule of any authority.")
+            CustomerFunds customerFunds) {}
+
+    public record OrganizationBalance(
+            @Schema(description = "The organization's identifier.")
+            UUID organizationId,
+
+            @Schema(description = "When the balances were read, all in one snapshot.")
+            Instant asOf,
+
+            @Schema(
+                    description = "The balance in each currency the organization has posting accounts in, by "
+                            + "currency code; currencies are never added together.")
+            List<CurrencyBalance> currencies) {}
 
     /** The purposes the position shows, in its order: posting accounts by purpose, or groups by purpose. */
     private static final List<AccountPurpose> POSITION = List.of(

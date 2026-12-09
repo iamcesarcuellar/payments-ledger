@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.identity.web;
 
+import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
@@ -8,6 +9,8 @@ import com.iamcesarcuellar.ledger.identity.internal.SecurityTrailService;
 import com.iamcesarcuellar.ledger.identity.internal.SecurityTrailService.SecurityEventView;
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.SecurityEventPageResponse;
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.SecurityEventResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import java.nio.ByteBuffer;
 import java.util.Base64;
 import java.util.List;
@@ -35,12 +38,26 @@ public class SecurityEventController {
     }
 
     /** The organization's security events, newest first, paged by cursor. */
+    @Operation(
+            summary = "Lists the organization's security events",
+            description = "Answers the organization's security trail, newest first: sign-ins and their "
+                    + "failures, the waits failures imposed, sign-outs, password changes and their "
+                    + "failures, API tokens created and revoked, invitations, changes of role, removals "
+                    + "and decisions on adjustments. An event about a person's own account appears in "
+                    + "each organization they belong to at that moment. A failed sign-in with an "
+                    + "e-mail address nobody registered, and a wait imposed on registrations, belong to no "
+                    + "organization and never appear. No row of the trail ever changes or goes away.")
+    @ApiProblems({})
     @GetMapping
     @RequiresPermission(Permission.SECURITY_VIEW)
     public SecurityEventPageResponse list(
             ActiveOrganization active,
-            @RequestParam(required = false) String cursor,
-            @RequestParam(defaultValue = "50") int limit) {
+            @Parameter(description = "The `nextCursor` of the previous page; left out for the first page.")
+                    @RequestParam(required = false)
+                    String cursor,
+            @Parameter(description = "The page size, from 1 to 200; 50 when left out.")
+                    @RequestParam(defaultValue = "50")
+                    int limit) {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw CommonProblems.invalidParameter("limit", "The limit must be between 1 and " + MAX_LIMIT + ".");
         }

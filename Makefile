@@ -350,7 +350,7 @@ diagrams: ## Write the documents' diagrams that come from the code: the pieces d
 
 # The documents' lists that come from the code (docs/operations/configuration.md, ADR 278): make lint checks that they are
 # what the code gives. The links of the Spanish documents lead to the Spanish of what they show (ADR 282).
-reference: ## Write the documents' lists that come from the code: the environment variables, the background jobs, the permissions, and the commands' words from make help; and lead the Spanish documents' links to the Spanish of what they show
+reference: ## Write the documents' lists that come from the code: the environment variables, the background jobs, the permissions, the problem types, and the commands' words from make help; and lead the Spanish documents' links to the Spanish of what they show
 	@sh deploy/docs/reference.sh
 
 # The two languages (docs/spanish-style.md, ADR 282): make lint fails when an English document changed after its Spanish

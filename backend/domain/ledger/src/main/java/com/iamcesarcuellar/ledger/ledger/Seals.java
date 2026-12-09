@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.ledger;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -49,10 +50,30 @@ public interface Seals {
             String sha256) {}
 
     /** What a seal's entries move in one currency: debits equal credits. */
-    record Total(String currency, long debits, long credits) {}
+    record Total(
+            @Schema(description = "The currency, by its ISO 4217 code.")
+            String currency,
+
+            @Schema(
+                    description = "What the debit lines of the seal's entries add up to in this currency, in "
+                            + "the minor unit of its currency.")
+            long debits,
+
+            @Schema(
+                    description = "What the credit lines of the seal's entries add up to in this currency, in "
+                            + "the minor unit of its currency; always equal to `debits`.")
+            long credits) {}
 
     /** How many entries wait for a seal, how many lines they have, and the instant of the oldest (null when none). */
-    record Waiting(long entries, long lines, Instant oldestRecordedAt) {}
+    record Waiting(
+            @Schema(description = "How many of the organization's entries no seal holds yet.")
+            long entries,
+
+            @Schema(description = "How many lines those entries have.")
+            long lines,
+
+            @Schema(description = "When the oldest of those entries was recorded; null when no entry waits.")
+            Instant oldestRecordedAt) {}
 
     /**
      * The result of recomputing an organization's chain: {@code intact} when every seal matches, otherwise
@@ -60,17 +81,48 @@ public interface Seals {
      * do not break the chain: an entry sealed after the seal before its own was made by more than the margin.
      */
     record Verification(
+            @Schema(description = "The organization's identifier.")
             UUID organizationId,
+
+            @Schema(description = "When the verification ended.")
             Instant verifiedAt,
+
+            @Schema(
+                    description = "Whether every seal matches its entries and the chain: true when "
+                            + "`mismatches` is empty. Warnings do not make it false.")
             boolean intact,
+
+            @Schema(description = "How many seals the organization has.")
             long seals,
+
+            @Schema(description = "How many of the entries the seals list are still in the ledger.")
             long entries,
+
+            @Schema(description = "How many lines those entries have now.")
             long lines,
+
+            @Schema(description = "The number of the last seal kept; null when the organization has no seal.")
             Long lastNumber,
+
+            @Schema(
+                    description = "The chained fingerprint of the last seal kept, in hexadecimal; null when "
+                            + "the organization has no seal.")
             String lastSha256,
+
+            @Schema(description = "The first finding of `mismatches`; null when the chain is intact.")
             Mismatch firstMismatch,
+
+            @Schema(
+                    description = "The findings, in the order of the seals, at most 100; empty when the chain "
+                            + "is intact.")
             List<Mismatch> mismatches,
+
+            @Schema(
+                    description = "The entries sealed late, in the order of the seals, at most 100. They do "
+                            + "not break the chain.")
             List<Warning> warnings,
+
+            @Schema(description = "What waits for a seal, read in the same snapshot.")
             Waiting waiting) {}
 
     /**
@@ -79,8 +131,49 @@ public interface Seals {
      * entry_missing, entry_extra (an entry the database places in this seal that it does not list), entry_unplaced (an
      * entry it lists that the database no longer places in it), totals_changed or head_mismatch.
      */
-    record Mismatch(long sealNumber, String problem, UUID entryId, String detail) {}
+    record Mismatch(
+            @Schema(
+                    description = "The number of the seal the finding is about; for `head_mismatch`, the "
+                            + "number of the last seal kept, 0 when there is none.")
+            long sealNumber,
+
+            @Schema(
+                    description = "What does not match. `seal_altered`: the seal's own fields, or the digests "
+                            + "it keeps of its entries, no longer give its fingerprints, or it names a version "
+                            + "of the text form that this version does not know; `chain_broken`: the seal does "
+                            + "not name the fingerprint of the seal before it, or seals are missing before it; "
+                            + "`entry_changed`: an entry is not as it was sealed; `entry_missing`: an entry of "
+                            + "the seal is no longer in the ledger; `entry_extra`: the ledger places an entry "
+                            + "in the seal that the seal does not list; `entry_unplaced`: the seal lists an "
+                            + "entry that the ledger no longer places in it; `totals_changed`: what the "
+                            + "seal's entries move is not what the seal kept; `head_mismatch`: the "
+                            + "organization's chain names another last seal or fingerprint than the last "
+                            + "seal kept.")
+            String problem,
+
+            @Schema(description = "The entry the finding is about; null when it is about the seal itself.")
+            UUID entryId,
+
+            @Schema(description = "The finding, in an English sentence.")
+            String detail) {}
 
     /** {@code problem} is late_entry. */
-    record Warning(long sealNumber, String problem, UUID entryId, Instant recordedAt, Instant previousSealedAt) {}
+    record Warning(
+            @Schema(description = "The number of the seal that holds the entry.")
+            long sealNumber,
+
+            @Schema(
+                    description = "Always `late_entry`: the entry was recorded more than a margin (1 minute "
+                            + "unless configured otherwise) before the previous seal was made, which did not "
+                            + "take it.")
+            String problem,
+
+            @Schema(description = "The late entry's identifier.")
+            UUID entryId,
+
+            @Schema(description = "When the entry was recorded.")
+            Instant recordedAt,
+
+            @Schema(description = "When the previous seal was made.")
+            Instant previousSealedAt) {}
 }

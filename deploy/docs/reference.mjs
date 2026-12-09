@@ -11,13 +11,16 @@
 //                  images); what it governs is written by hand (docs/operations/configuration.md);
 //   jobs           every job that a scheduler runs: where, how often and the setting of its interval; what it does and what
 //                  happens when it fails are written by hand (docs/operations/jobs.md);
-//   permissions    every permission: what it allows, the roles that have it, and whether a token may (docs/api/README.md).
+//   permissions    every permission: what it allows, the roles that have it, and whether a token may (docs/api/README.md);
+//   problems       every problem type the code answers: its status and its title, as the API answers them and the panel
+//                  shows them in each language; what it means is written by hand (docs/api/problems.md).
 // And what is checked, not written: every command of make help is in a row of docs/commands.md, once, with the words make
 // help gives it; every topic and every type of event of the catalogue is in docs/events/README.md, with its version and its
 // topic; every dashboard is in docs/operations/observability.md; and a chain of links leads from docs/README.md to every
 // document of the repository.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { documents, files, read, report } from './documents.mjs'
+import { problemsInCode } from './problems.mjs'
 
 const unique = (list) => [...new Set(list)]
 const all = (text, pattern) => [...text.matchAll(pattern)]
@@ -538,6 +541,55 @@ function permissions(root) {
   return { findings, body: table(['Permission', 'What it allows', ...roles.map(({ name }) => code(name)), 'A token may hold it'], rows) }
 }
 
+// --- the problems' catalogue ----------------------------------------------------------------------------------------------------
+
+const PANEL_EN = 'web/src/i18n/locales/en.json'
+const PANEL_ES = 'web/src/i18n/locales/es.json'
+
+/**
+ * Every problem type the code answers (deploy/docs/problems.mjs), by status and in the catalogue's order: its identifier,
+ * its status and its title as the API answers them, the title being the panel's too; what it means is written by hand
+ * (docs/api/problems.md). Each type has its section in each language, where the address of the type leads (ADR 290).
+ */
+function problems(root) {
+  const { problems: inCode, findings } = problemsInCode(root)
+  const lines = (listIn(held(root, PROBLEMS), 'problems') ?? '').split('\n')
+  const meaningAt = cellsOf(lines[0] ?? '').indexOf('Meaning')
+  const kept = new Map()
+  for (const line of lines.slice(2)) {
+    const cells = cellsOf(line)
+    const slug = /^\[([a-z0-9-]+)\]/.exec(cells[0])?.[1]
+    if (slug !== undefined) kept.set(slug, meaningAt < 0 ? '' : (cells[meaningAt] ?? ''))
+  }
+  const order = [...kept.keys()]
+  const english = JSON.parse(read(root, PANEL_EN)).problemTitles
+  const rows = []
+  for (const [slug, { statuses, titles }] of inCode) {
+    if (statuses.size !== 1) findings.push(`${PROBLEMS}: the code answers ${slug} with ${statuses.size === 0 ? 'no status this reading finds' : `the statuses ${[...statuses].join(' and ')}`}`)
+    if (titles.size !== 1) findings.push(`${PROBLEMS}: the code gives ${slug} ${titles.size === 0 ? 'no title this reading finds' : `the titles ${[...titles].join(' and ')}`}`)
+    const title = [...titles][0] ?? ''
+    if (english[slug] !== title) findings.push(`${PANEL_EN}: problemTitles.${slug} is not «${title}», the title the API answers`)
+    if (!kept.has(slug)) findings.push(`${PROBLEMS}: the code answers ${slug}, which the catalogue does not list`)
+    else if (kept.get(slug) === '') findings.push(`${PROBLEMS}: ${slug} needs its meaning, written by hand`)
+    rows.push({ slug, status: [...statuses][0] ?? 0, title, meaning: kept.get(slug) ?? '' })
+  }
+  for (const slug of order) if (!inCode.has(slug)) findings.push(`${PROBLEMS}: the catalogue lists ${slug}, which the code no longer answers`)
+  for (const document of [PROBLEMS, SPANISH[PROBLEMS]].filter((file) => existsSync(`${root}/${file}`))) {
+    const sections = all(read(root, document), /^### ([a-z0-9-]+)$/gm).map(([, slug]) => slug)
+    for (const slug of inCode.keys()) if (!sections.includes(slug)) findings.push(`${document}: ${slug} needs its section, ### ${slug}, where its address leads`)
+    for (const slug of sections) if (!inCode.has(slug)) findings.push(`${document}: the section ${slug} is not a type the code answers`)
+  }
+  const rank = (slug) => (kept.has(slug) ? order.indexOf(slug) : order.length)
+  rows.sort((a, b) => a.status - b.status || rank(a.slug) - rank(b.slug) || a.slug.localeCompare(b.slug))
+  return {
+    findings,
+    body: table(
+      ['Identifier', 'Status', 'Title', 'Meaning'],
+      rows.map(({ slug, status, title, meaning }) => [`[${slug}](#${slug})`, String(status), title, meaning]),
+    ),
+  }
+}
+
 // --- commands -------------------------------------------------------------------------------------------------------------------
 
 /** The commands of the Makefile: those make help lists, with their words, and every other target. */
@@ -676,9 +728,50 @@ function unreached(root) {
 
 // --- all of them --------------------------------------------------------------------------------------------------------------
 
+// --- the simulators' own API --------------------------------------------------------------------------------------------------
+// Each route of the simulator's controllers, by its method and its path, with what it does written by hand: the simulators
+// are not the product's API and have no OpenAPI document (ADR 290).
+
+const SIMULATORS = 'docs/simulators.md'
+const SIMULATOR_WEB = 'backend/services/rail-simulator/src/main/java/com/iamcesarcuellar/ledger/simulator/web'
+const VERBS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+
+function simulatorApi(root) {
+  const findings = []
+  const found = []
+  for (const name of readdirSync(`${root}/${SIMULATOR_WEB}`).filter((file) => file.endsWith('.java')).sort()) {
+    const text = read(root, `${SIMULATOR_WEB}/${name}`)
+    const classAt = text.search(/\n(?:public\s+)?(?:final\s+)?class\s/)
+    const prefix = /@RequestMapping\(\s*(?:(?:path|value)\s*=\s*)?"([^"]*)"/.exec(text.slice(0, classAt))?.[1] ?? ''
+    for (const match of all(text, /@(Get|Post|Put|Patch|Delete)Mapping\b(?:\(([^)]*)\))?/g)) {
+      const path = /^(?:(?:path|value)\s*=\s*)?"([^"]*)"/.exec((match[2] ?? '').trim())?.[1] ?? ''
+      found.push(`${match[1].toUpperCase()} ${prefix}${path}`)
+    }
+  }
+  const before = rowsOf(listIn(held(root, SIMULATORS), 'simulator-api'))
+  const place = (operation) => {
+    const [verb, path] = operation.split(' ')
+    return [path, VERBS.indexOf(verb)]
+  }
+  const rows = [...new Set(found)]
+    .sort((one, other) => {
+      const [path, verb] = place(one)
+      const [otherPath, otherVerb] = place(other)
+      return path === otherPath ? verb - otherVerb : path.localeCompare(otherPath)
+    })
+    .map((operation) => {
+      const [, does = ''] = before.get(operation) ?? []
+      if (does === '') findings.push(`${SIMULATORS}: ${operation} needs what it does, written by hand`)
+      return [code(operation), does]
+    })
+  if (found.length !== rows.length) findings.push(`${SIMULATORS}: a route of the simulator is mapped twice`)
+  return { findings, body: table(['Operation', 'What it does'], rows) }
+}
+
 const CONFIGURATION = 'docs/operations/configuration.md'
 const JOBS = 'docs/operations/jobs.md'
 const PERMISSIONS = 'docs/api/README.md'
+const PROBLEMS = 'docs/api/problems.md'
 const COMMANDS = 'docs/commands.md'
 const EVENTS = 'docs/events/README.md'
 const OBSERVABILITY = 'docs/operations/observability.md'
@@ -692,8 +785,11 @@ const SPANISH = {
   'docs/operations/configuration.md': 'docs/es/operations/configuration.md',
   'docs/operations/jobs.md': 'docs/es/operations/jobs.md',
   'docs/api/README.md': 'docs/es/api/README.md',
+  'docs/api/problems.md': 'docs/es/api/problems.md',
+  'docs/simulators.md': 'docs/es/simulators.md',
 }
 const HEADINGS_ES = {
+  Operation: 'Operación',
   Variable: 'Variable',
   'Read by': 'La lee',
   Setting: 'Parámetro',
@@ -708,6 +804,10 @@ const HEADINGS_ES = {
   Permission: 'Permiso',
   'What it allows': 'Qué permite',
   'A token may hold it': 'Un token de API puede tenerlo',
+  Identifier: 'Identificador',
+  Status: 'Estado',
+  Title: 'Título',
+  Meaning: 'Significado',
 }
 // The longest first: a phrase is said once, before any shorter one inside it.
 const PHRASES_ES = [
@@ -757,10 +857,17 @@ function listEs(root, name, document, body, findings) {
   const header = cellsOf(lines[0])
   const written = header.flatMap((heading, at) => (WRITTEN_ES.includes(heading) ? [at] : []))
   const before = rowsOf(listIn(held(root, document), name))
+  // A problem's title in Spanish is the panel's, so that the two never say it differently.
+  const titles = name === 'problems' ? JSON.parse(read(root, PANEL_ES)).problemTitles : {}
   const rows = lines.slice(2).map((line) => {
     const cells = cellsOf(line)
     const key = nameIn(cells[0])
     return cells.map((cell, at) => {
+      if (name === 'problems' && header[at] === 'Title') {
+        const slug = /^\[([a-z0-9-]+)\]/.exec(key)?.[1]
+        if (titles[slug] === undefined) findings.push(`${PANEL_ES}: ${slug} needs its title in problemTitles`)
+        return titles[slug] ?? ''
+      }
       if (!written.includes(at)) return cellEs(cell)
       const kept = before.get(key)?.[at] ?? ''
       if (kept === '') findings.push(`${document}: ${key} needs its «${HEADINGS_ES[header[at]]}», written by hand in Spanish`)
@@ -771,13 +878,19 @@ function listEs(root, name, document, body, findings) {
 }
 
 // The columns that a Spanish list keeps from its document: those a person writes, and what a permission allows.
-const WRITTEN_ES = ['What it governs', 'What it does', 'If it fails', 'What it allows']
+const WRITTEN_ES = ['What it governs', 'What it does', 'If it fails', 'What it allows', 'Meaning']
 
 export function findings(root, compose) {
   const found = []
   const lists = []
-  const make = { configuration: () => configuration(root, compose), jobs: () => jobs(root), permissions: () => permissions(root) }
-  const where = { configuration: CONFIGURATION, jobs: JOBS, permissions: PERMISSIONS }
+  const make = {
+    configuration: () => configuration(root, compose),
+    jobs: () => jobs(root),
+    permissions: () => permissions(root),
+    problems: () => problems(root),
+    'simulator-api': () => simulatorApi(root),
+  }
+  const where = { configuration: CONFIGURATION, jobs: JOBS, permissions: PERMISSIONS, problems: PROBLEMS, 'simulator-api': SIMULATORS }
   for (const [name, list] of Object.entries(make)) {
     try {
       const { findings: more, body } = list()

@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.pricing.web;
 import com.iamcesarcuellar.ledger.common.idempotency.Idempotency;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyScope;
+import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.RequiresPermission;
@@ -21,6 +22,8 @@ import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.ReleaseDelayRespo
 import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.VatRateResponse;
 import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.WithholdingAgentResponse;
 import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.WithholdingRuleResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -51,6 +54,14 @@ public class PricingController {
     }
 
     /** Every price, each with the version in force and its history. */
+    @Operation(
+            summary = "Reads the organization's prices with their history",
+            description = "Reads every price of the organization, each with the version in force and every version:"
+                    + " the fee merchants pay on incoming payments of the simulated instant-payment rail, the VAT"
+                    + " rate on the fee, the withholding rules with their limits, the release delay of merchants'"
+                    + " money, and the organization's details as withholding agent. A merchant's own exceptions are"
+                    + " read through `GET /api/v1/wallets/{walletId}/pricing`.")
+    @ApiProblems({})
     @GetMapping
     @RequiresPermission(Permission.PRICING_VIEW)
     public PricingResponse get(ActiveOrganization active) {
@@ -61,6 +72,15 @@ public class PricingController {
      * A new version of the organization's fee on incoming payments of a rail: rate of the amount, rounded half up,
      * plus a fixed part, within optional bounds; {@code enabled} false stops charging a fee.
      */
+    @Operation(
+            summary = "Sets a new version of the organization's fee",
+            description = "Adds a version of the fee the organization's merchants pay on each incoming payment of"
+                    + " the simulated instant-payment rail: its rate of the payment's amount, rounded half up, plus a"
+                    + " fixed part, the sum raised to the minimum and lowered to the maximum when they are given. With"
+                    + " `enabled` false the version ends the fee: merchants pay none, unless an exception of their"
+                    + " own is on. A version applies to the payments credited from its `effectiveFrom` on;"
+                    + " customers never pay a fee. Answers 201 with the new version.")
+    @ApiProblems({})
     @PostMapping("/fee")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<FeeTariffResponse> changeFee(
@@ -73,6 +93,13 @@ public class PricingController {
     }
 
     /** A new version of the VAT rate on the fee; zero is allowed. */
+    @Operation(
+            summary = "Sets a new version of the VAT rate on the fee",
+            description = "Adds a version of the VAT rate charged together with the fee: its rate of the fee charged,"
+                    + " rounded half up, on each payment that pays a fee. Zero is allowed; before any version exists,"
+                    + " no VAT is charged. A version applies to the payments credited from its `effectiveFrom` on."
+                    + " Answers 201 with the new version.")
+    @ApiProblems({})
     @PostMapping("/vat")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<VatRateResponse> changeVat(
@@ -81,6 +108,14 @@ public class PricingController {
     }
 
     /** A new version of how long merchants' money stays apart after a payment is credited (0: available at once). */
+    @Operation(
+            summary = "Sets a new version of the organization's release delay",
+            description = "Adds a version of how long a merchant's money from an incoming payment stays set apart"
+                    + " with a hold after the payment is credited, for every merchant whose own delay is not on. The"
+                    + " organization's delay is always on: 0 makes the money available at once, as it is before any"
+                    + " version exists. A version applies to the payments credited from its `effectiveFrom` on, and"
+                    + " customers' money is never set apart. Answers 201 with the new version.")
+    @ApiProblems({"release-delay-out-of-range"})
     @PostMapping("/release")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<ReleaseDelayResponse> changeRelease(
@@ -93,6 +128,13 @@ public class PricingController {
     }
 
     /** A new version of the organization's details as withholding agent, which withholding summaries carry. */
+    @Operation(
+            summary = "Sets a new version of the withholding agent's details",
+            description = "Adds a version of the organization's details as withholding agent: legal name, NIT,"
+                    + " address and city. Withholding rules are switched on only once these details exist, and each"
+                    + " withholding summary carries the version in force when it is made. Answers 201 with the new"
+                    + " version.")
+    @ApiProblems({"document-invalid"})
     @PostMapping("/agent")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<WithholdingAgentResponse> changeAgent(
@@ -108,6 +150,15 @@ public class PricingController {
      * A new withholding rule, on unless {@code enabled} is false. A rule is switched on only once the agent's details
      * exist; at most ten are on at once, and their rates add up to at most 100 %.
      */
+    @Operation(
+            summary = "Creates a withholding rule",
+            description = "Creates a withholding rule with its first version: a rule that is on withholds its rate"
+                    + " of the amount of every incoming payment a merchant receives, rounded half up. The rule is on"
+                    + " unless `enabled` is false. A rule is switched on only once the organization's details as"
+                    + " withholding agent exist, at most 10 rules are on at once, and their rates add up to at most"
+                    + " 100 %. The version applies to the payments credited from its `effectiveFrom` on. Answers 201"
+                    + " with the rule.")
+    @ApiProblems({"withholding-agent-required", "too-many-withholding-rules", "withholding-rates-exceed-total"})
     @PostMapping("/withholdings")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<WithholdingRuleResponse> createRule(
@@ -120,11 +171,24 @@ public class PricingController {
     }
 
     /** A new version of a withholding rule: its name, its rate and whether it is on. */
+    @Operation(
+            summary = "Sets a new version of a withholding rule",
+            description = "Adds a version of a withholding rule: its name, its rate and whether it is on; its tax"
+                    + " never changes. A version with `enabled` true follows the same limits as a new rule: the"
+                    + " withholding agent's details exist, at most 10 rules are on at once, and their rates add up to"
+                    + " at most 100 %. The version applies to the payments credited from its `effectiveFrom` on."
+                    + " Answers 201 with the rule, the new version as its `current`.")
+    @ApiProblems({
+        "withholding-rule-not-found",
+        "withholding-agent-required",
+        "too-many-withholding-rules",
+        "withholding-rates-exceed-total"
+    })
     @PostMapping("/withholdings/{ruleId}/versions")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<WithholdingRuleResponse> changeRule(
             ActiveOrganization active,
-            @PathVariable UUID ruleId,
+            @Parameter(description = "The withholding rule's identifier.") @PathVariable UUID ruleId,
             IdempotencyKey idempotencyKey,
             @Valid @RequestBody RuleVersionRequest body) {
         return created(

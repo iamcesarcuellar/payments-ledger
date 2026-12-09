@@ -1,6 +1,7 @@
 package com.iamcesarcuellar.ledger.api;
 
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
+import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.PersonOnly;
@@ -20,6 +21,7 @@ import io.swagger.v3.oas.models.media.BooleanSchema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.media.UUIDSchema;
 import io.swagger.v3.oas.models.parameters.HeaderParameter;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
@@ -27,12 +29,12 @@ import io.swagger.v3.oas.models.tags.Tag;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.MethodParameter;
+import org.springframework.web.method.HandlerMethod;
 
 /**
  * The OpenAPI document, generated from the controllers and served at /api/v1/openapi. It describes the two ways to
@@ -84,12 +86,15 @@ public class OpenApiConfiguration {
                     "WalletKeyController",
                     tag("Payment keys", "A wallet's keys at the simulated instant-payment rail, and its QR codes.")),
             Map.entry(
-                    "BalanceController", tag("Balance", "An account's balance: what it holds and what is available.")),
+                    "BalanceController",
+                    tag("Balance", "The organization's balance, by purpose of its chart and by currency.")),
             Map.entry("EntryController", tag("Entries", "Journal entries: recorded, read and reversed.")),
             Map.entry(
                     "MovementController",
                     tag("Movements", "Each line that moved an account, read from the movements projection.")),
-            Map.entry("HoldController", tag("Holds", "Money set apart: placed, captured, released or expired.")),
+            Map.entry(
+                    "HoldController",
+                    tag("Holds", "Holds that set money apart: placed, captured, released or expired.")),
             Map.entry(
                     "PaymentController",
                     tag("Payments", "Incoming payments through the simulated rail, their returns and their refunds.")),
@@ -99,7 +104,7 @@ public class OpenApiConfiguration {
             Map.entry("PricingController", PRICING_TAG),
             Map.entry("MerchantPricingController", PRICING_TAG),
             Map.entry("ReconciliationController", RECONCILIATION_TAG),
-            Map.entry("SettlementController", RECONCILIATION_TAG),
+            Map.entry("SettlementController", REPORTS_TAG),
             Map.entry("ReportController", REPORTS_TAG),
             Map.entry("WithholdingSummaryController", REPORTS_TAG),
             Map.entry("WebhookController", tag("Webhooks", "Destinations of webhooks, their secrets and deliveries.")),
@@ -141,8 +146,9 @@ public class OpenApiConfiguration {
                                 + "batches that a simulated bank answers when it closes its business day. Every fact is "
                                 + "published as an event, at least once (docs/events describes each type and which order "
                                 + "holds); an account's movements are read from a projection built from those events, and "
-                                + "webhooks deliver the events of payments, returns, refunds and payouts, signed, at least "
-                                + "once and in no particular order. The ledger is sealed in lots, each seal chained to the "
+                                + "webhooks deliver the events of payments, returns, refunds, payouts and reconciliation, "
+                                + "signed and in no particular order, trying each delivery again until it succeeds or its "
+                                + "attempts run out. The ledger is sealed in lots, each seal chained to the "
                                 + "one before, and its reports are a statement, a trial balance and a merchant's settlement. "
                                 + "Errors follow RFC 9457. A request is authenticated by the panel's session cookie or by an "
                                 + "API token of the organization in the Authorization header (Bearer scheme): a bearer "
@@ -150,11 +156,11 @@ public class OpenApiConfiguration {
                                 + "permission it asks for. Organization data is scoped by the Organization-Id header (an API "
                                 + "token's own organization when it is left out). Amounts are JSON integers of each "
                                 + "currency's minor unit; rates are JSON integers in thousandths of a percent (1200 is "
-                                + "1.2 %). Writes that record money movements require an Idempotency-Key header; other "
-                                + "creations accept one. Requests are counted per session, per API token and per address "
-                                + "of the client, and failed sign-ins per account as well: past the count the answer is "
-                                + "429 too-many-requests with a Retry-After header. A request body has at most 1 MiB. The "
-                                + "guide is in docs/api.")
+                                + "1.2 %). Each write says whether it requires an Idempotency-Key header, accepts one or "
+                                + "reads none. Requests are counted against their session or API token, or against the "
+                                + "client's address when they carry neither, and failed sign-ins per account and per "
+                                + "address as well: past a count the answer is 429 too-many-requests with a Retry-After "
+                                + "header. A request body has at most 1 MiB. The guide is in docs/api.")
                         .license(new License().name("MIT").url("https://opensource.org/license/mit"))
                         // No person and no e-mail: the repository is where to ask.
                         .contact(new Contact()
@@ -167,71 +173,57 @@ public class OpenApiConfiguration {
                         .toList())
                 // Where it is served from, whatever the host that asked: the same document on every instance (ADR 142).
                 .servers(List.of(new Server().url("/").description("The address this document was read from")))
-                .components(
-                        new Components()
-                                .addSecuritySchemes(
-                                        SESSION,
-                                        new SecurityScheme()
-                                                .type(SecurityScheme.Type.APIKEY)
-                                                .in(SecurityScheme.In.COOKIE)
-                                                .name("ledger_session")
-                                                .description(
-                                                        "The panel's session, opened by POST /api/v1/auth/login. Writes also send "
-                                                                + "the X-XSRF-TOKEN header with the value of the XSRF-TOKEN cookie. Over "
-                                                                + "HTTPS both cookies are Secure and named with the __Host- prefix: "
-                                                                + "__Host-ledger_session and __Host-XSRF-TOKEN."))
-                                .addSecuritySchemes(
-                                        API_TOKEN,
-                                        new SecurityScheme()
-                                                .type(SecurityScheme.Type.HTTP)
-                                                .scheme("bearer")
-                                                .bearerFormat("plt_ and 43 characters")
-                                                .description(
-                                                        "An API token of the organization (Authorization: Bearer plt_...), created by "
-                                                                + "an owner or an admin and shown once: a bearer credential with scopes, of this "
-                                                                + "product's own (not OAuth). It acts only within its organization, with at most "
-                                                                + "its scopes and at most what its creator may do; it needs no CSRF token. An "
-                                                                + "unknown, revoked or expired token is answered 401 token-invalid."))
-                                .addSecuritySchemes(
-                                        "railSignature",
-                                        new SecurityScheme()
-                                                .type(SecurityScheme.Type.APIKEY)
-                                                .in(SecurityScheme.In.HEADER)
-                                                .name(RailSignatures.SIGNATURE_HEADER)
-                                                .description(
-                                                        "Only for /rail: a participant's signature of each message (ADR 42).")));
+                .components(new Components()
+                        .addSecuritySchemes(
+                                SESSION,
+                                new SecurityScheme()
+                                        .type(SecurityScheme.Type.APIKEY)
+                                        .in(SecurityScheme.In.COOKIE)
+                                        .name("ledger_session")
+                                        .description(
+                                                "The panel's session, opened by POST /api/v1/auth/login. Writes also send "
+                                                        + "the X-XSRF-TOKEN header with the value of the XSRF-TOKEN cookie. Over "
+                                                        + "HTTPS both cookies are Secure and named with the __Host- prefix: "
+                                                        + "__Host-ledger_session and __Host-XSRF-TOKEN."))
+                        .addSecuritySchemes(
+                                API_TOKEN,
+                                new SecurityScheme()
+                                        .type(SecurityScheme.Type.HTTP)
+                                        .scheme("bearer")
+                                        .bearerFormat("plt_ and 43 characters")
+                                        .description(
+                                                "An API token of the organization (Authorization: Bearer plt_...), created by "
+                                                        + "an owner or an admin and shown once: a bearer credential with scopes, of this "
+                                                        + "product's own (not OAuth). It acts only within its organization, with at most "
+                                                        + "its scopes and at most what its creator may do; it needs no CSRF token. An "
+                                                        + "unknown, revoked or expired token is answered 401 token-invalid."))
+                        .addSecuritySchemes(
+                                "railSignature",
+                                new SecurityScheme()
+                                        .type(SecurityScheme.Type.APIKEY)
+                                        .in(SecurityScheme.In.HEADER)
+                                        .name(RailSignatures.SIGNATURE_HEADER)
+                                        .description("Only for /rail: a participant's signature of each message.")));
     }
 
     /**
      * Each operation's credentials and permission: who may call it (a session, an API token, or neither for signing in)
-     * and, when it asks for one, the permission, as a sentence of its description and as {@code x-permission}.
+     * and, when it asks for one, the permission, as {@code x-permission}. The description says it in its paragraphs of
+     * the reference ({@link #reference()}).
      */
     @Bean
     OperationCustomizer permissions() {
         return (operation, handlerMethod) -> {
             if (handlerMethod.getBeanType() == RailEndpoints.class) {
-                operation.setDescription(append(
-                        operation.getDescription(),
-                        "Called by the simulated instant-payment rail: its body is an ISO 20022 message, signed by one of"
-                                + " its participants (ADR 42), and so is the answer."));
                 return operation;
             }
             if (handlerMethod.getBeanType() == AuthController.class) {
                 operation.setSecurity(List.of());
-                operation.setDescription(append(
-                        operation.getDescription(),
-                        "Needs no credential: the panel calls it to open or close its session. A write sends the CSRF"
-                                + " token of the XSRF-TOKEN cookie (__Host-XSRF-TOKEN over HTTPS) in the X-XSRF-TOKEN"
-                                + " header, and only there."));
                 return operation;
             }
             if (handlerMethod.hasMethodAnnotation(PersonOnly.class)) {
                 operation.setSecurity(List.of(new SecurityRequirement().addList(SESSION)));
                 operation.addExtension("x-person-only", true);
-                operation.setDescription(
-                        append(
-                                operation.getDescription(),
-                                "Only a person signed in to the panel calls this; an API token is answered 403 person-required."));
                 return operation;
             }
             RequiresPermission required = handlerMethod.getMethodAnnotation(RequiresPermission.class);
@@ -241,37 +233,126 @@ public class OpenApiConfiguration {
                 return operation;
             }
             Permission permission = required.value();
-            boolean peopleOnly = RolePermissions.isPeopleOnly(permission);
             operation.addExtension("x-permission", permission.code());
             if (required.also().length > 0) {
                 operation.addExtension(
                         "x-also-permissions",
                         Arrays.stream(required.also()).map(Permission::code).toList());
             }
-            String also = required.also().length == 0
-                    ? ""
-                    : " Some requests also ask for "
-                            + Arrays.stream(required.also())
-                                    .map(Permission::code)
-                                    .collect(Collectors.joining(", ")) + ".";
-            if (peopleOnly) {
+            if (RolePermissions.isPeopleOnly(permission)) {
                 operation.setSecurity(List.of(new SecurityRequirement().addList(SESSION)));
                 operation.addExtension("x-person-only", true);
-                operation.setDescription(append(
-                        operation.getDescription(),
-                        "Requires the permission " + permission.code()
-                                + ", which only a person holds: an API token cannot call this." + also));
             } else {
                 operation.setSecurity(List.of(
                         new SecurityRequirement().addList(SESSION), new SecurityRequirement().addList(API_TOKEN)));
-                operation.setDescription(append(
-                        operation.getDescription(),
-                        "Requires the permission " + permission.code()
-                                + ": with a session, the member's role grants it; with an API token, its scopes include it and "
-                                + "its creator's role grants it." + also));
             }
             return operation;
         };
+    }
+
+    /**
+     * The same four paragraphs end every operation's description, in this order and in these words: the permission it
+     * asks for, whether it reads an Idempotency-Key, whether it pages, and the problem types of its own. The extensions
+     * say the same for programs: {@code x-idempotency}, {@code x-pages} and {@code x-problems}, beside
+     * {@code x-permission} and {@code x-person-only}. The reference's pages and their Spanish are written from them, and
+     * {@code make lint} fails when a paragraph is not the one its extensions give (ADR 287).
+     */
+    @Bean
+    OperationCustomizer reference() {
+        return (operation, handlerMethod) -> {
+            String idempotency = idempotency(handlerMethod.getMethodParameters());
+            String pages = pages(operation.getParameters());
+            ApiProblems problems = handlerMethod.getMethodAnnotation(ApiProblems.class);
+            operation.addExtension("x-idempotency", idempotency);
+            operation.addExtension("x-pages", pages);
+            if (problems != null) {
+                operation.addExtension("x-problems", List.of(problems.value()));
+            }
+            String paragraphs = String.join(
+                    "\n\n",
+                    permissionParagraph(handlerMethod),
+                    switch (idempotency) {
+                        case "required" ->
+                            "**Idempotency-Key:** required: a request without it is refused, and a"
+                                    + " retry with the same key and body is not executed again.";
+                        case "optional" ->
+                            "**Idempotency-Key:** optional: a retry with the same key and body is not"
+                                    + " executed again.";
+                        default -> "**Idempotency-Key:** not read.";
+                    },
+                    switch (pages) {
+                        case "cursor" ->
+                            "**Pages:** by cursor: `limit` sets the page size, and an answer that has more"
+                                    + " carries `nextCursor`, passed back as `cursor` for the next page.";
+                        case "before" ->
+                            "**Pages:** by number: `limit` sets the page size, and an answer that has more"
+                                    + " carries `nextBefore`, passed back as `before` for the next page.";
+                        default -> "**Pages:** none.";
+                    },
+                    problems == null || problems.value().length == 0
+                            ? "**Errors:** the common ones (docs/api/reference)."
+                            : "**Errors:** " + codeList(problems.value())
+                                    + ", and the common ones (docs/api/reference).");
+            operation.setDescription(append(operation.getDescription(), paragraphs));
+            return operation;
+        };
+    }
+
+    private static String permissionParagraph(HandlerMethod handlerMethod) {
+        if (handlerMethod.getBeanType() == RailEndpoints.class) {
+            return "**Permission:** none: the simulated instant-payment rail calls it. Its body is an ISO 20022 message,"
+                    + " signed by one of its participants, and so is the answer.";
+        }
+        if (handlerMethod.getBeanType() == AuthController.class) {
+            return "**Permission:** none, and no credential: the panel calls it before a session, to open one or to"
+                    + " close it. A write sends the CSRF token of the XSRF-TOKEN cookie (__Host-XSRF-TOKEN over HTTPS) in the"
+                    + " X-XSRF-TOKEN header, and only there.";
+        }
+        if (handlerMethod.hasMethodAnnotation(PersonOnly.class)) {
+            return "**Permission:** none, but only a person signed in to the panel calls this; an API token is answered"
+                    + " 403 person-required.";
+        }
+        RequiresPermission required = handlerMethod.getMethodAnnotation(RequiresPermission.class);
+        if (required == null) {
+            return "**Permission:** none: any member signed in, or any API token of the organization, may call it.";
+        }
+        String also = required.also().length == 0
+                ? ""
+                : " Some requests also ask for "
+                        + codeList(Arrays.stream(required.also())
+                                .map(Permission::code)
+                                .toArray(String[]::new))
+                        + ".";
+        String code = required.value().code();
+        return RolePermissions.isPeopleOnly(required.value())
+                ? "**Permission:** `" + code + "`, which only a person holds: an API token cannot call this." + also
+                : "**Permission:** `" + code + "`. With a session, the member's role grants it; with an API token, its"
+                        + " scopes include it and its creator's role grants it." + also;
+    }
+
+    private static String idempotency(MethodParameter[] parameters) {
+        return Arrays.stream(parameters)
+                .filter(parameter -> parameter.getParameterType() == IdempotencyKey.class)
+                .findFirst()
+                .map(key -> key.hasParameterAnnotation(IdempotencyKey.Required.class) ? "required" : "optional")
+                .orElse("none");
+    }
+
+    private static String pages(List<Parameter> parameters) {
+        if (parameters == null) {
+            return "none";
+        }
+        boolean cursor = parameters.stream().anyMatch(p -> "query".equals(p.getIn()) && "cursor".equals(p.getName()));
+        boolean before = parameters.stream().anyMatch(p -> "query".equals(p.getIn()) && "before".equals(p.getName()));
+        return cursor ? "cursor" : before ? "before" : "none";
+    }
+
+    /** Code spans joined as a sentence says them: {@code `a`}, {@code `a` and `b`}, {@code `a`, `b` and `c`}. */
+    private static String codeList(String[] codes) {
+        List<String> spans = Arrays.stream(codes).map(code -> "`" + code + "`").toList();
+        return spans.size() == 1
+                ? spans.getFirst()
+                : String.join(", ", spans.subList(0, spans.size() - 1)) + " and " + spans.getLast();
     }
 
     /** Each operation under the resource its controller serves, never the controller's own name. */
@@ -363,11 +444,15 @@ public class OpenApiConfiguration {
                         .required(required)
                         .description("A key of the client's choosing for this one operation (8 to 128 letters, digits, "
                                 + "dots, underscores, colons or hyphens; a random UUID is usual), bare or as a "
-                                + "Structured Field string. Retrying with the same key and the same request answers "
-                                + "the first response again without executing anything; the same key with another "
-                                + "request answers 422 idempotency-key-reused. Keys are honoured for 24 hours, in the "
-                                + "organization and for the caller (the member, or the API token)."
-                                + (required ? " Required: this operation records money movements." : ""))
+                                + "Structured Field string. A key is kept for 24 hours, in the organization (or, when "
+                                + "the request creates an organization, for the person): the same caller sending the "
+                                + "same operation with the same body again is answered the first response, without a "
+                                + "secret it showed once, and nothing is executed; any other request with the key, "
+                                + "from another caller, to another operation or with another body, is answered 422 "
+                                + "idempotency-key-reused."
+                                + (required
+                                        ? " Required: a request without it is answered 400 idempotency-key-required."
+                                        : ""))
                         .schema(new StringSchema().pattern("^\"?[A-Za-z0-9._:-]{8,128}\"?$")));
                 if (operation.getResponses() != null) {
                     operation.getResponses().forEach((status, response) -> {

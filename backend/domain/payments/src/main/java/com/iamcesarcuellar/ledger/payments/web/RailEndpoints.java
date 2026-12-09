@@ -2,6 +2,7 @@ package com.iamcesarcuellar.ledger.payments.web;
 
 import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.common.problem.ApiProblem;
+import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.payments.PaymentsProblems;
 import com.iamcesarcuellar.ledger.payments.StatusReason;
 import com.iamcesarcuellar.ledger.payments.internal.IncomingPaymentService;
@@ -14,6 +15,7 @@ import com.iamcesarcuellar.ledger.payments.rail.SettlementNotice;
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailMessages;
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailSignatures;
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailSignatures.Signature;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.time.Clock;
@@ -68,6 +70,21 @@ public class RailEndpoints {
     }
 
     /** A transfer for one of the ledger's participants: answered at once with a pacs.002, accepted or rejected. */
+    @Operation(
+            summary = "Receives and decides a transfer that the simulated rail delivers",
+            description = "Takes a pacs.008.001.08 of one transaction in application/xml, with its message and"
+                    + " transaction identifiers and its amount, whose creditor agent is the participant the"
+                    + " message is for. The ledger decides it at once and moves no money: rejected with AM03 when"
+                    + " the currency is not COP, AM02 when the amount cannot be read, is not positive or is over the"
+                    + " limit of an instant payment, AC03 when the key is not an active key of the organization's"
+                    + " wallets or the creditor account is not that wallet's, AC04 when the wallet is closed, and"
+                    + " accepted otherwise. The same transaction again gets the same decision, and its identifier"
+                    + " with other content gets AM05; neither changes anything. Answers with a pacs.002.001.10 in"
+                    + " application/xml, TxSts ACCP or RJCT with the reason in StsRsnInf/Rsn/Cd, and a refusal with"
+                    + " application/problem+json. The money is credited only once the rail reports the transfer"
+                    + " settled: in its settlement notice (POST /rail/v1/status-reports) or in its answer when the"
+                    + " ledger asks about it.")
+    @ApiProblems({"rail-signature-invalid", "rail-message-invalid"})
     @PostMapping(path = "/transfers", consumes = RailMessages.MEDIA_TYPE)
     public ResponseEntity<byte[]> transfer(HttpServletRequest request, @RequestBody(required = false) byte[] body) {
         Verified verified = verify(request, body);
@@ -109,6 +126,18 @@ public class RailEndpoints {
     }
 
     /** The rail's word on a transfer it delivered: settled (ACSC) or not (RJCT). Answered 204 once applied. */
+    @Operation(
+            summary = "Applies the simulated rail's settlement notice of a delivered transfer",
+            description = "Takes a pacs.002.001.10 in application/xml about one transaction the ledger accepted"
+                    + " (OrgnlTxId): TxSts ACSC when the rail settled it, or RJCT with its reason in"
+                    + " StsRsnInf/Rsn/Cd when it did not. ACSC records one entry that debits the rail's clearing"
+                    + " account (1100) and credits the wallet, takes the merchant's charges from it into 4100, 2400"
+                    + " and 2500, and leaves the payment completed, its net held apart while a release schedule"
+                    + " keeps it; a closed wallet's money goes to 2600 instead, and the payment is unapplied. RJCT"
+                    + " leaves the payment failed with the rail's reason, or MS03 for a code the ledger does not"
+                    + " know. A notice that agrees with how the payment already ended changes nothing. Answers 204"
+                    + " with no body once applied, and a refusal with application/problem+json.")
+    @ApiProblems({"rail-signature-invalid", "rail-message-rejected", "account-closed", "rail-message-invalid"})
     @PostMapping(path = "/status-reports", consumes = RailMessages.MEDIA_TYPE)
     public ResponseEntity<byte[]> statusReport(HttpServletRequest request, @RequestBody(required = false) byte[] body) {
         Verified verified = verify(request, body);
