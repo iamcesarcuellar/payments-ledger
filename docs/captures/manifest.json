@@ -33,6 +33,17 @@
     "commit": "967dfbe6380958a00d5e9ceb88bedb21aa007661"
   },
   {
+    "file": "en/payment-arrives.gif",
+    "scene": "payment-arrives",
+    "language": "en",
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "window": "1280x672",
+    "commit": "967dfbe6380958a00d5e9ceb88bedb21aa007661"
+  },
+  {
     "file": "en/payment.webp",
     "scene": "payment",
     "language": "en",

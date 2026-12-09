@@ -31,7 +31,13 @@ its cloud environment was never created ([what it is not](#what-it-is-not)).
 
 ## See it run
 
-You need Docker, with Compose, and `make`:
+<!-- given: 200,000 pesos; 2,700; 513 and; 3,000; 193,787; 206,213 each -->
+
+![The simulated rail sends a merchant a payment of 200,000 pesos. The payment pays a fee of 2,700, its VAT of 513 and a withholding of 3,000: the merchant keeps 193,787. In the end, debits and credits are 206,213 each, and the panel says that they balance.](docs/captures/en/payment-arrives.gif)
+
+*A payment arrives, pays its fee and its taxes, and everything balances.* There is more in [a walk through the panel](docs/panel.md).
+
+To run it yourself, you need Docker, with Compose, and `make`:
 
 ```sh
 git clone https://github.com/iamcesarcuellar/payments-ledger.git
@@ -41,9 +47,8 @@ make demo
 
 The first time takes longer, because it downloads and builds everything. Then open the panel at <http://127.0.0.1:8701>, and sign in as
 `demo@example.com` with the password `password`. Start with **Entries**, where each entry can also be shown as T accounts, and
-**Reconciliation**, which has a day with a difference of each kind. `make down` stops everything.
-
-More: [the local stack](docs/local-stack.md) and [a walk through the panel](docs/panel.md).
+**Reconciliation**, which has a day with a difference of each kind. `make down` stops everything, and
+[the local stack](docs/local-stack.md) tells the rest.
 
 <!-- given: 127.0.0.1; 8701 -->
 
