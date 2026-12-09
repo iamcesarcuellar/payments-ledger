@@ -55,7 +55,12 @@ export function noteSecrets(...values: (string | null | undefined)[]): void {
     return
   }
   mkdirSync(folder, { recursive: true })
-  appendFileSync(join(folder, `browser-${process.pid}.txt`), noted.map((value) => `${value.trim()}\n`).join(''))
+  // Browsers that run at once, each in its own container, may have processes of the same number: the run tells them apart.
+  const run = process.env.LEDGER_BROWSER_RUN ?? ''
+  appendFileSync(
+    join(folder, `browser-${run === '' ? '' : `${run}-`}${String(process.pid)}.txt`),
+    noted.map((value) => `${value.trim()}\n`).join(''),
+  )
 }
 
 /** Notes the cookies of the page's session, as the browser keeps them and as the panel sends the CSRF one back. */

@@ -28,6 +28,12 @@ const DEFAULT_SLOW_SECONDS = 10
 
 const RECEIVERS_KEY = [...queryKeys.simulator, 'webhook-receivers'] as const
 
+/**
+ * A fault's button says what it will do, with its figures, and in Spanish that is longer than a narrow window: its words
+ * go onto a second line rather than out of the window.
+ */
+const WRAPS = 'h-auto min-h-9 shrink py-2 text-center whitespace-normal'
+
 interface FaultsBody {
   failNext?: number
   slowNext?: number
@@ -201,6 +207,7 @@ function ReceiverPanel({ receiver }: { receiver: SimWebhookReceiver }) {
             </div>
             <Button
               variant="secondary"
+              className={WRAPS}
               disabled={saveFaults.isPending || fail === null}
               onClick={() => {
                 if (fail !== null) saveFaults.mutate({ failNext: fail })
@@ -265,6 +272,7 @@ function ReceiverPanel({ receiver }: { receiver: SimWebhookReceiver }) {
             </div>
             <Button
               variant="secondary"
+              className={WRAPS}
               disabled={saveFaults.isPending || slow === null || seconds === null}
               onClick={() => {
                 if (slow !== null && seconds !== null) saveFaults.mutate({ slowNext: slow, slowSeconds: seconds })

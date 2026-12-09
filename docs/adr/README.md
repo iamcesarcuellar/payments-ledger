@@ -234,6 +234,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [271](0271-the-code-analysis-runs-on-every-branch.md) The code analysis runs on every branch
 - [275](0275-the-code-analysis-compiles-the-java-it-reads.md) The code analysis compiles the Java it reads
 - [281](0281-the-ci-keeps-each-long-jobs-summary-with-every-run.md) The CI keeps each long job's summary with every run
+- [285](0285-each-language-is-checked-in-a-browser-of-its-own.md) The panel's mechanical check runs each language in a browser of its own, at once
 
 ### Security
 
@@ -649,4 +650,5 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [282](0282-every-document-has-its-spanish-pair-and-make-lint-keeps-them-together.md) | Every document has its Spanish pair, and make lint keeps the two together | Accepted |
 | [283](0283-the-panel-speaks-its-readers-language.md) | The panel speaks its reader's language, and says the API's English by its type or its shape | Accepted |
 | [284](0284-the-demo-data-and-the-captures-in-each-language.md) | The demo data and the captures, in each language | Accepted |
+| [285](0285-each-language-is-checked-in-a-browser-of-its-own.md) | The panel's mechanical check runs each language in a browser of its own, at once | Accepted |
 <!-- /decisions -->

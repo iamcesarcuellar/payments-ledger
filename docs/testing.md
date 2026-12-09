@@ -353,7 +353,9 @@ only, with no stack. `PLAYWRIGHT_ARGS` passes arguments to Playwright, such as a
   language of the panel, measured in the DOM: nothing comes out of its box or out of the window, except what scrolls,
   is cut with an ellipsis or is read only by screen readers on purpose, listed in the check with its reason. Each route and dialog also passes the automated accessibility check (axe) with
   no finding of serious or critical impact, no code of the API is shown as it came, and the browser refuses nothing
-  under the panel's content security policy.
+  under the panel's content security policy. Each language's check runs in a browser of its own, all of them at once,
+  after the files of tests that come before it and before those that come after it; the run's summary says the most
+  memory each browser's container took (ADR 285).
 - **The panel's security** (`web/e2e/security.spec.ts`): the headers of the panel's pages and of the API's answers
   through it, strict transport only over HTTPS, the sample account named as synthetic on a local stack and keeping the
   demo's password, and a name made of HTML shown as text.

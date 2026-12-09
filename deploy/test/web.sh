@@ -31,12 +31,21 @@ remove() {
   rm -rf "$noted"
 }
 
-# Each step's heading; the time of the step that ends goes into the summary.
+# Each step's heading; the time of the step that ends goes into the summary, and the most memory that each browser's
+# container of the step took.
 step_name=""
 step_began=$began
 step() {
   step_now=$(date +%s)
   [ -z "$step_name" ] || printf '[%s s] %s%s\n' "$((step_now - step_began))" "$step_name" "${2:-}" >> "$summary"
+  for peak in web/test-results/memory-*.txt; do
+    [ -f "$peak" ] || continue
+    bytes=$(cat "$peak")
+    rm -f "$peak"
+    case $bytes in '' | *[!0-9]*) continue ;; esac
+    run=${peak#web/test-results/memory-}
+    printf "   the browser's container, %s: at most %s MiB\n" "${run%.txt}" "$((bytes / 1048576))" >> "$summary"
+  done
   step_name=$1
   step_began=$step_now
   [ -z "$1" ] || echo "== $1"
@@ -53,6 +62,21 @@ finish() {
     printf 'make test-web: failed (%s) after %s s\n' "$status" "$(($(date +%s) - began))" >> "$summary"
   fi
   [ "$stack_made" = false ] || remove
+}
+
+# The panel's tests in a browser's container of their own: the run's name, the languages its mechanical check walks (all
+# of them when none is named), and the files. Then the most memory the container took, which the step puts in the
+# summary, since its limit in compose.yaml has to hold it (ADR 285).
+browser() {
+  run=$1
+  languages=$2
+  shift 2
+  $stack run --rm --no-deps -e LEDGER_NOTED_SECRETS="/deps/$noted" -e LEDGER_BROWSER_RUN="$run" \
+    -e LEDGER_LAYOUT_LANGUAGES="$languages" web-browser sh -c '
+      status=0
+      playwright test "$@" || status=$?
+      cat /sys/fs/cgroup/memory.peak > "test-results/memory-$LEDGER_BROWSER_RUN.txt" 2>/dev/null || true
+      exit "$status"' browser "$@"
 }
 
 rm -rf web/test-results web/coverage
@@ -102,8 +126,43 @@ if [ "$scan_only" != "true" ]; then
     playwright test --config captures/playwright.config.ts --grep ' dashboard$'
 
   step "the panel in a browser, against the stack under test"
-  # shellcheck disable=SC2086
-  $stack run --rm --no-deps -e LEDGER_NOTED_SECRETS="/deps/$noted" web-browser playwright test $PLAYWRIGHT_ARGS
+  if [ -n "$PLAYWRIGHT_ARGS" ]; then
+    # shellcheck disable=SC2086
+    browser one "" $PLAYWRIGHT_ARGS
+  else
+    # The files in their order, as one browser would run them, but for the mechanical check, which only reads: each
+    # language's in a browser of its own, all of them at once (ADR 285).
+    before=""
+    after=""
+    seen=false
+    for spec in web/e2e/*.spec.ts; do
+      file=${spec#web/}
+      if [ "$file" = e2e/layout.spec.ts ]; then
+        seen=true
+      elif [ "$seen" = true ]; then
+        after="$after $file"
+      else
+        before="$before $file"
+      fi
+    done
+    # shellcheck disable=SC2086
+    [ -z "$before" ] || browser first "" $before
+    step "its mechanical check, each language in a browser of its own, at once"
+    pids=""
+    for texts in web/src/i18n/locales/*.json; do
+      language=$(basename "$texts" .json)
+      browser "$language" "$language" e2e/layout.spec.ts &
+      pids="$pids $!"
+    done
+    checked=0
+    for pid in $pids; do
+      wait "$pid" || checked=1
+    done
+    [ "$checked" -eq 0 ]
+    step "the rest of the panel in a browser"
+    # shellcheck disable=SC2086
+    [ -z "$after" ] || browser last "" $after
+  fi
 fi
 
 step "a passive scan of the stack under test"

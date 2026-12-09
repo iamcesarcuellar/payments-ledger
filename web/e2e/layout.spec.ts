@@ -27,8 +27,14 @@ import { DIALOGS, ROUTES, WIDTHS } from './surfaces'
  */
 const ORGANIZATION = 'Demo Marketplace SAS'
 
-/** The languages the panel has: one file of texts each. The check walks every one of them. */
-const LANGUAGES = readdirSync(join(import.meta.dirname, '../src/i18n/locales')).map((file) => file.replace('.json', ''))
+/**
+ * The languages the panel has: one file of texts each. The check walks every one of them, or those that
+ * LEDGER_LAYOUT_LANGUAGES names, when make test-web runs each language in a browser of its own, at once (ADR 285).
+ */
+const NAMED = (process.env.LEDGER_LAYOUT_LANGUAGES ?? '').split(' ').filter((language) => language !== '')
+const LANGUAGES = readdirSync(join(import.meta.dirname, '../src/i18n/locales'))
+  .map((file) => file.replace('.json', ''))
+  .filter((language) => NAMED.length === 0 || NAMED.includes(language))
 
 /**
  * What may be wider than its box on purpose, each with its reason: the browser lets a person scroll it, or hides what
