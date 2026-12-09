@@ -533,7 +533,7 @@ function commandsWritten(root) {
     .map((line) => {
       const found = COMMAND_ROW.exec(line)
       if (!found || !listed.has(found[1])) return line
-      return `| ${code(`make ${found[1]}`)} | ${listed.get(found[1]).replace(/\|/g, '\\|')} |`
+      return `| ${code(`make ${found[1]}`)} | ${listed.get(found[1]).replace(/[\\|]/g, '\\$&')} |`
     })
     .join('\n')
 }
