@@ -1,5 +1,7 @@
 # 163. Security headers, and errors that tell nothing of the inside
 
+[Español](../es/adr/0163-security-headers-and-errors-that-tell-nothing-inside.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

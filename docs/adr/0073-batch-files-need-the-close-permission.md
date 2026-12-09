@@ -1,5 +1,7 @@
 # 73. A batch's file is downloaded with the permission that closes batches
 
+[Español](../es/adr/0073-batch-files-need-the-close-permission.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

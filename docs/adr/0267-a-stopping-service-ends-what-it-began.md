@@ -1,5 +1,7 @@
 # 267. A service that stops ends what it began with its events
 
+[Español](../es/adr/0267-a-stopping-service-ends-what-it-began.md)
+
 - Status: accepted; amends [ADR 74](0074-the-relay-keeps-the-order-of-each-key.md) and [ADR 76](0076-consumers-with-an-inbox-and-manual-commits.md)
 - Date: 2026-12-07
 

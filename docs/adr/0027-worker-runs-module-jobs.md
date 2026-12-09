@@ -1,5 +1,7 @@
 # 27. The worker runs the modules' background jobs and serves no API
 
+[Español](../es/adr/0027-worker-runs-module-jobs.md)
+
 - Status: superseded by [ADR 45](0045-worker-assembles-modules.md)
 - Date: 2026-11-26
 

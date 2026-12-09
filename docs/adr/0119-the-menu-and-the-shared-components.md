@@ -1,5 +1,7 @@
 # 119. One menu by groups, and shared components for every state, table, list and confirmation
 
+[Español](../es/adr/0119-the-menu-and-the-shared-components.md)
+
 - Status: accepted; amended by [ADR 205](0205-a-person-changes-their-own-password.md)
 - Date: 2026-11-27
 

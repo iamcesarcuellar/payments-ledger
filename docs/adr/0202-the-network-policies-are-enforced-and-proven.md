@@ -1,5 +1,7 @@
 # 202. The network policies are enforced, and proven
 
+[Español](../es/adr/0202-the-network-policies-are-enforced-and-proven.md)
+
 - Status: accepted; amended by [ADR 266](0266-the-chaos-experiments.md)
 - Date: 2026-12-03
 

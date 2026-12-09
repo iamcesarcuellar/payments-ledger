@@ -1,5 +1,7 @@
 # 240. In the cloud, the same chart on managed services
 
+[Español](../es/adr/0240-in-the-cloud-the-same-chart-on-managed-services.md)
+
 - Status: accepted; amends [ADR 197](0197-the-local-environment-described-in-terraform.md) and [ADR 198](0198-the-local-state-and-the-example-secrets.md)
 - Date: 2026-12-06
 

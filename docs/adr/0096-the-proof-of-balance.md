@@ -1,5 +1,7 @@
 # 96. The proof of balance, the photo of each file, and what nothing explains
 
+[Español](../es/adr/0096-the-proof-of-balance.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

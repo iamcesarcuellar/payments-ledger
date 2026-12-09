@@ -1,5 +1,7 @@
 # 133. Text the database cannot keep is refused at the door
 
+[Español](../es/adr/0133-text-the-database-cannot-keep.md)
+
 - Status: accepted
 - Date: 2026-11-28
 

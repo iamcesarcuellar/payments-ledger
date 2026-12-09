@@ -1,5 +1,7 @@
 # 89. Reconcile the rail clearing account, not a table of operations
 
+[Español](../es/adr/0089-reconcile-the-account-not-the-operations.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

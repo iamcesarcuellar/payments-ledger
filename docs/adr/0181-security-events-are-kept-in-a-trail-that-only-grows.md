@@ -1,5 +1,7 @@
 # 181. Security events are kept in a trail that only grows
 
+[Español](../es/adr/0181-security-events-are-kept-in-a-trail-that-only-grows.md)
+
 - Status: accepted; amends [ADR 102](0102-what-only-a-person-does.md) and [ADR 111](0111-lock-order-with-tokens-and-seals.md)
 - Date: 2026-12-02
 

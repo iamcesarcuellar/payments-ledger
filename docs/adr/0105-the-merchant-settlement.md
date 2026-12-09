@@ -1,5 +1,7 @@
 # 105. The merchant settlement: built from the wallet's lines, tied to the ledger
 
+[Español](../es/adr/0105-the-merchant-settlement.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

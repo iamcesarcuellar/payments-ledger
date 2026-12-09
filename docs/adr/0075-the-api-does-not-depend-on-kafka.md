@@ -1,5 +1,7 @@
 # 75. The API does not depend on Kafka
 
+[Español](../es/adr/0075-the-api-does-not-depend-on-kafka.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

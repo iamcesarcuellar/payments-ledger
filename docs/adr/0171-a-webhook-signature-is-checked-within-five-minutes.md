@@ -1,5 +1,7 @@
 # 171. A webhook's signature is checked within five minutes, either way
 
+[Español](../es/adr/0171-a-webhook-signature-is-checked-within-five-minutes.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

@@ -1,5 +1,7 @@
 # 86. An idempotent replay leaves out a secret shown once
 
+[Español](../es/adr/0086-replays-without-the-secret.md)
+
 - Status: accepted; amends [ADR 24](0024-idempotency-by-header-and-fingerprint.md)
 - Date: 2026-11-27
 

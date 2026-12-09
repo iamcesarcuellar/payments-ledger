@@ -1,5 +1,7 @@
 # 38. A return sets the money apart with a hold until the rail answers
 
+[Español](../es/adr/0038-returns-with-a-hold.md)
+
 - Status: accepted; amended by [ADR 55](0055-a-return-undoes-the-charges.md), [ADR 57](0057-operations-resolve-their-own-holds-and-entries.md) and [ADR 65](0065-refunds-are-partial-returns-that-keep-the-charges.md)
 - Date: 2026-11-26
 

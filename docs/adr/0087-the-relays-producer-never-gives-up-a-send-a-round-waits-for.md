@@ -1,5 +1,7 @@
 # 87. The relay's producer never gives up a send while a round waits for it
 
+[Español](../es/adr/0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md)
+
 - Status: accepted; amends [ADR 74](0074-the-relay-keeps-the-order-of-each-key.md); amended by [ADR 137](0137-a-lane-stops-at-an-event-refused-for-good.md)
 - Date: 2026-11-27
 

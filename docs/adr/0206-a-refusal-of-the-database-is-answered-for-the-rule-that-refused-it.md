@@ -1,5 +1,7 @@
 # 206. A refusal of the database is answered for the rule that refused it
 
+[Español](../es/adr/0206-a-refusal-of-the-database-is-answered-for-the-rule-that-refused-it.md)
+
 - Status: accepted
 - Date: 2026-12-04
 

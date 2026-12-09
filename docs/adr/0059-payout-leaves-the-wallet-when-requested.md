@@ -1,5 +1,7 @@
 # 59. A payout's money leaves the wallet when it is requested, with an entry
 
+[Español](../es/adr/0059-payout-leaves-the-wallet-when-requested.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

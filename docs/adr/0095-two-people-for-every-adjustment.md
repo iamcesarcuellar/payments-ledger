@@ -1,5 +1,7 @@
 # 95. Two people for every adjustment, and the database refuses one
 
+[Español](../es/adr/0095-two-people-for-every-adjustment.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

@@ -1,5 +1,7 @@
 # 226. Argo Rollouts as the controller of the changes of version
 
+[Español](../es/adr/0226-argo-rollouts-as-the-controller-of-the-changes.md)
+
 - Status: accepted; amends [ADR 193](0193-the-chart-is-checked-without-a-cluster.md) and
   [ADR 196](0196-the-clusters-tools-downloaded-pinned-and-checked.md)
 - Date: 2026-12-05

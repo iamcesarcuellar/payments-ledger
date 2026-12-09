@@ -1,5 +1,7 @@
 # 65. A refund is a partial return through the rail that keeps the charges, and never mixes with a whole return
 
+[Español](../es/adr/0065-refunds-are-partial-returns-that-keep-the-charges.md)
+
 - Status: accepted; amends [ADR 38](0038-returns-with-a-hold.md)
 - Date: 2026-11-26
 

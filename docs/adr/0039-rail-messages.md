@@ -1,5 +1,7 @@
 # 39. Rail messages with the structure of ISO 20022, written by our own code, and no schema file in the repository
 
+[Español](../es/adr/0039-rail-messages.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

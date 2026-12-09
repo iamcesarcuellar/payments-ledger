@@ -1,5 +1,7 @@
 # 201. An HTTPS entrance of the environment's own
 
+[Español](../es/adr/0201-an-https-entrance-of-the-environments-own.md)
+
 - Status: accepted; amended by [ADR 247](0247-the-way-in-is-a-network-load-balancer.md)
 - Date: 2026-12-03
 

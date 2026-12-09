@@ -1,5 +1,7 @@
 # 130. One test application: the API and the worker's jobs, with doubles at the ports
 
+[Español](../es/adr/0130-one-test-application.md)
+
 - Status: accepted
 - Date: 2026-11-28
 

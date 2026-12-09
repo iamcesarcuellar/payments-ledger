@@ -1,5 +1,7 @@
 # 16. The starter chart is written with the organization, and a versioned catalogue upgrades old charts
 
+[Español](../es/adr/0016-starter-chart-with-the-organization.md)
+
 - Status: accepted; amended by [ADR 236](0236-the-chart-upgrader-runs-every-minute.md)
 - Date: 2026-11-26
 

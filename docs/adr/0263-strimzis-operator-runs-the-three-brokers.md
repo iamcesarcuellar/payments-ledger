@@ -1,5 +1,7 @@
 # 263. Strimzi's operator runs the three brokers
 
+[Español](../es/adr/0263-strimzis-operator-runs-the-three-brokers.md)
+
 - Status: accepted; amends [ADR 196](0196-the-clusters-tools-downloaded-pinned-and-checked.md) and
   [ADR 199](0199-one-postgresql-and-one-kafka-of-the-environments-own.md)
 - Date: 2026-12-07

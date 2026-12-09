@@ -1,5 +1,7 @@
 # 260. A read's events are applied in one transaction
 
+[Español](../es/adr/0260-a-reads-events-are-applied-in-one-transaction.md)
+
 - Status: accepted; amends [ADR 76](0076-consumers-with-an-inbox-and-manual-commits.md)
 - Date: 2026-12-07
 

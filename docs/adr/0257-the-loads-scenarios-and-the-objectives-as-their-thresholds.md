@@ -1,5 +1,7 @@
 # 257. The load's scenarios, and the objectives as their thresholds
 
+[Español](../es/adr/0257-the-loads-scenarios-and-the-objectives-as-their-thresholds.md)
+
 - Status: accepted
 - Date: 2026-12-07
 

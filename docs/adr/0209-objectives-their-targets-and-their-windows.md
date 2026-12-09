@@ -1,5 +1,7 @@
 # 209. Objectives, their targets and their windows
 
+[Español](../es/adr/0209-objectives-their-targets-and-their-windows.md)
+
 - Status: accepted
 - Date: 2026-12-04
 

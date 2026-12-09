@@ -1,5 +1,7 @@
 # 77. Retry topics with growing waits, a failed topic with the reason, and a reprocess operation
 
+[Español](../es/adr/0077-retry-topics-and-a-failed-topic.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

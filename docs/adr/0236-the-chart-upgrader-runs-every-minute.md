@@ -1,5 +1,7 @@
 # 236. The charts' upgrade runs every minute, not only when the API starts
 
+[Español](../es/adr/0236-the-chart-upgrader-runs-every-minute.md)
+
 - Status: accepted; amends [ADR 16](0016-starter-chart-with-the-organization.md)
 - Date: 2026-12-05
 

@@ -1,5 +1,7 @@
 # 199. One PostgreSQL and one Kafka of the environment's own
 
+[Español](../es/adr/0199-one-postgresql-and-one-kafka-of-the-environments-own.md)
+
 - Status: accepted; amended by [ADR 262](0262-three-brokers-and-the-copies-of-an-event.md),
   [ADR 263](0263-strimzis-operator-runs-the-three-brokers.md) and [ADR 266](0266-the-chaos-experiments.md)
 - Date: 2026-12-03

@@ -1,5 +1,7 @@
 # 244. Kafka from MSK, at an older version
 
+[Español](../es/adr/0244-kafka-from-msk-at-an-older-version.md)
+
 - Status: accepted
 - Date: 2026-12-06
 

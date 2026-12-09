@@ -1,5 +1,7 @@
 # 167. Every download is named and typed in one place
 
+[Español](../es/adr/0167-every-download-is-named-and-typed-in-one-place.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

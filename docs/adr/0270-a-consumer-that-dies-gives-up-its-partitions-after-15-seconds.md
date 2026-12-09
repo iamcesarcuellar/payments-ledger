@@ -1,5 +1,7 @@
 # 270. A consumer that dies gives up its partitions after 15 seconds
 
+[Español](../es/adr/0270-a-consumer-that-dies-gives-up-its-partitions-after-15-seconds.md)
+
 - Status: accepted; amends [ADR 76](0076-consumers-with-an-inbox-and-manual-commits.md)
 - Date: 2026-12-07
 

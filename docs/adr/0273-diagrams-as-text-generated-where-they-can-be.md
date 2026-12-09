@@ -1,5 +1,7 @@
 # 273. Diagrams as text, generated where they can be
 
+[Español](../es/adr/0273-diagrams-as-text-generated-where-they-can-be.md)
+
 - Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md)
 - Date: 2026-12-08
 

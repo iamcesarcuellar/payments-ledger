@@ -1,5 +1,7 @@
 # 159. The CSRF token is read only from its header
 
+[Español](../es/adr/0159-the-csrf-token-is-read-only-from-its-header.md)
+
 - Status: accepted; amends [ADR 139](0139-the-csrf-token-lasts-as-long-as-its-session.md)
 - Date: 2026-12-02
 

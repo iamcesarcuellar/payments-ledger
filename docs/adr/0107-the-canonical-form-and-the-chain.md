@@ -1,5 +1,7 @@
 # 107. A fixed canonical form, versioned, and one chain per organization
 
+[Español](../es/adr/0107-the-canonical-form-and-the-chain.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

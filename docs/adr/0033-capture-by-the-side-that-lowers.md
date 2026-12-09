@@ -1,5 +1,7 @@
 # 33. A capture takes money out of the held account on the side that lowers it
 
+[Español](../es/adr/0033-capture-by-the-side-that-lowers.md)
+
 - Status: accepted; amends [ADR 29](0029-single-partial-capture.md)
 - Date: 2026-11-26
 

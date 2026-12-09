@@ -1,5 +1,7 @@
 # 254. The cost, from the plan and public prices
 
+[Español](../es/adr/0254-the-cost-from-the-plan-and-public-prices.md)
+
 - Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md)
 - Date: 2026-12-06
 

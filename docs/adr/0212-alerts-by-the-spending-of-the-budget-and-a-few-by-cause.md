@@ -1,5 +1,7 @@
 # 212. Alerts by the spending of the budget, and a few by cause
 
+[Español](../es/adr/0212-alerts-by-the-spending-of-the-budget-and-a-few-by-cause.md)
+
 - Status: accepted; amends [ADR 143](0143-the-full-stack-under-test-is-a-compose-profile.md)
 - Date: 2026-12-04
 

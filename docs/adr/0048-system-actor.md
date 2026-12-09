@@ -1,5 +1,7 @@
 # 48. What no person does is recorded by the system actor
 
+[Español](../es/adr/0048-system-actor.md)
+
 - Status: accepted; amended by [ADR 103](0103-the-actor-of-what-a-token-does.md)
 - Date: 2026-11-26
 

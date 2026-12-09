@@ -1,5 +1,7 @@
 # 58. One lock order for payments, prices, charges, returns, entries, holds, closing and reopening
 
+[Español](../es/adr/0058-lock-order-with-prices-and-charges.md)
+
 - Status: accepted; supersedes [ADR 44](0044-lock-order-with-payments.md); amended by [ADR 66](0066-lock-order-with-payouts-and-refunds.md)
 - Date: 2026-11-26
 

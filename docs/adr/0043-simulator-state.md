@@ -1,5 +1,7 @@
 # 43. The simulator keeps its state in a schema of its own in the stack's PostgreSQL
 
+[Español](../es/adr/0043-simulator-state.md)
+
 - Status: accepted; amended by [ADR 67](0067-the-simulated-bank.md), [ADR 69](0069-partial-returns-in-the-simulated-rail.md), [ADR 82](0082-webhook-test-receiver-in-the-simulator.md) and
   [ADR 176](0176-each-service-connects-with-a-role-of-its-own.md)
 - Date: 2026-11-26

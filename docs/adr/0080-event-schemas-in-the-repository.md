@@ -1,5 +1,7 @@
 # 80. Event schemas are versioned JSON Schema files in the repository
 
+[Español](../es/adr/0080-event-schemas-in-the-repository.md)
+
 - Status: accepted; amended by [ADR 140](0140-the-events-say-adjustment.md) and [ADR 142](0142-contracts-live-in-the-repository-and-are-compared-with-main.md)
 - Date: 2026-11-27
 

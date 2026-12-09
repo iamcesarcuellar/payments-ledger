@@ -1,5 +1,7 @@
 # 157. Passwords: long, not among the commonest, hashed with Argon2id
 
+[Español](../es/adr/0157-passwords-long-not-common-and-argon2id.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

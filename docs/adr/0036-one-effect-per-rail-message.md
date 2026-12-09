@@ -1,5 +1,7 @@
 # 36. Each message of the rail has one effect
 
+[Español](../es/adr/0036-one-effect-per-rail-message.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

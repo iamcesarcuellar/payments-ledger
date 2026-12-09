@@ -1,5 +1,7 @@
 # 261. A service's heap takes 35 % of its container's memory
 
+[Español](../es/adr/0261-a-services-heap-takes-35-percent-of-its-containers-memory.md)
+
 - Status: accepted; amends [ADR 221](0221-a-services-heap-takes-half-of-its-containers-memory.md)
 - Date: 2026-12-07
 

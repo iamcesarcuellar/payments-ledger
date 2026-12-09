@@ -1,5 +1,7 @@
 # 29. A hold is captured once, all of it or less, by an entry that names it
 
+[Español](../es/adr/0029-single-partial-capture.md)
+
 - Status: accepted; amended by [ADR 30](0030-hold-expiry.md), [ADR 33](0033-capture-by-the-side-that-lowers.md) and [ADR 57](0057-operations-resolve-their-own-holds-and-entries.md)
 - Date: 2026-11-26
 

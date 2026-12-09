@@ -1,5 +1,7 @@
 # 229. A process that stops releases the evaluations it claimed
 
+[Español](../es/adr/0229-a-stopping-process-releases-its-claims.md)
+
 - Status: accepted; amends [ADR 115](0115-invariants.md)
 - Date: 2026-12-05
 

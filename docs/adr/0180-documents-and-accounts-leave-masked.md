@@ -1,5 +1,7 @@
 # 180. Documents and accounts leave masked
 
+[Español](../es/adr/0180-documents-and-accounts-leave-masked.md)
+
 - Status: accepted; amends [ADR 56](0056-the-withholding-summary.md) and [ADR 67](0067-the-simulated-bank.md)
 - Date: 2026-12-02
 

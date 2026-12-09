@@ -1,5 +1,7 @@
 # 203. The cluster's commands, and the deployment rehearsal
 
+[Español](../es/adr/0203-the-clusters-commands-and-the-deployment-rehearsal.md)
+
 - Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md); amended by
   [ADR 217](0217-the-observability-inside-the-local-cluster.md),
   [ADR 219](0219-a-node-of-four-processors-for-the-rehearsal.md),

@@ -1,5 +1,7 @@
 # 106. Seals by membership, not by ranges
 
+[Español](../es/adr/0106-seals-by-membership-not-by-ranges.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

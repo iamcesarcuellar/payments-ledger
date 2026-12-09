@@ -1,5 +1,7 @@
 # 112. The permission of each operation, told by an annotation and shown in the OpenAPI document
 
+[Español](../es/adr/0112-the-permission-of-each-operation.md)
+
 - Status: accepted; amended by [ADR 113](0113-the-permission-before-the-content.md)
 - Date: 2026-11-27
 

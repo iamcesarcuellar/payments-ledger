@@ -1,5 +1,7 @@
 # 68. Destinations copy the holder and never change; the bank decides on a code its directory does not list
 
+[Español](../es/adr/0068-payout-destinations-and-limits.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

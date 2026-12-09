@@ -1,5 +1,7 @@
 # 210. Sampling at the collector, and nothing spent with export off
 
+[Español](../es/adr/0210-sampling-at-the-collector-and-nothing-spent-with-export-off.md)
+
 - Status: accepted; amends [ADR 9](0009-telemetry.md)
 - Date: 2026-12-04
 

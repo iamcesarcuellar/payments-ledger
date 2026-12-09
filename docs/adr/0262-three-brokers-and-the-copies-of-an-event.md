@@ -1,5 +1,7 @@
 # 262. Three brokers, and the copies of an event
 
+[Español](../es/adr/0262-three-brokers-and-the-copies-of-an-event.md)
+
 - Status: accepted; amends [ADR 199](0199-one-postgresql-and-one-kafka-of-the-environments-own.md)
 - Date: 2026-12-07
 

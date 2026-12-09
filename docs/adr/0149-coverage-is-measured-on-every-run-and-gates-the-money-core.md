@@ -1,5 +1,7 @@
 # 149. Coverage is measured on every test run, and only the money core has thresholds
 
+[Español](../es/adr/0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md)
+
 - Status: accepted; amended by [ADR 272](0272-a-short-front-page-that-leads-to-its-proofs.md)
 - Date: 2026-12-01
 

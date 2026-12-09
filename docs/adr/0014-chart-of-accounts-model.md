@@ -1,5 +1,7 @@
 # 14. Chart of accounts: five classes, groups and posting accounts, system purposes, reserved codes
 
+[Español](../es/adr/0014-chart-of-accounts-model.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

@@ -1,5 +1,7 @@
 # 158. Over TLS, both cookies are Secure and carry the __Host- prefix
 
+[Español](../es/adr/0158-host-prefixed-cookies-over-tls.md)
+
 - Status: accepted; amends [ADR 4](0004-panel-session-same-origin-cookie.md)
 - Date: 2026-12-02
 

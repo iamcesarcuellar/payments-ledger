@@ -1,5 +1,7 @@
 # 230. The new version's worker consumes from birth
 
+[Español](../es/adr/0230-the-new-worker-consumes-from-birth.md)
+
 - Status: accepted
 - Date: 2026-12-05
 

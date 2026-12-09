@@ -1,5 +1,7 @@
 # 64. Each answer of the bank has one effect: repeated, late, lost, contradictory, and the return before the payment
 
+[Español](../es/adr/0064-each-bank-answer-has-one-effect.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

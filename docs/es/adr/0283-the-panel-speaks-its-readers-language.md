@@ -7,7 +7,7 @@
 
 ## Contexto
 
-El panel tiene claves de traducción desde su primer día ([ADR 11](../../adr/0011-panel-stack.md)), y solo textos en inglés. Ahora
+El panel tiene claves de traducción desde su primer día ([ADR 11](0011-panel-stack.md)), y solo textos en inglés. Ahora
 tiene también el español de Colombia. Tres cosas que ve quien lo lee no están en sus archivos de textos. Las fechas, los
 números y el dinero que escribe. Los problemas con que responde la API, cuyo título es un valor del contrato de la API. Y
 los textos que el backend escribe en inglés y guarda con lo que hizo: la descripción de un asiento o de una reserva que
@@ -42,7 +42,7 @@ La opción 2.
 - Las fechas, los números y el dinero se escriben con la región del idioma (`en`, `es-CO`): en español, punto entre los
   miles, también con cuatro cifras, y coma antes de los decimales. Un monto o una tasa se escriben con punto o con coma
   antes de sus decimales. Lo que se calcula para una región fija se queda como está, como los días de los cortes en la
-  zona horaria de Colombia ([ADR 117](../../adr/0117-the-dashboard.md)).
+  zona horaria de Colombia ([ADR 117](0117-the-dashboard.md)).
 - Un problema se muestra con el título de su tipo en el idioma de quien lo lee (`problemTitles`, uno para cada tipo del
   catálogo); un tipo que el panel no conoce conserva el título tal como llegó. Su detalle ya lo decía su tipo.
 - Un texto del backend se compara con las formas en inglés (`systemTexts`), primero las más largas, y se dice en el
@@ -63,5 +63,5 @@ La opción 2.
 - El script principal pesa 586 kB minificado y 185 kB comprimido, por debajo del límite de la advertencia, puesto en
   600 kB con su razón en `web/vite.config.ts`. Los textos del inglés pesan 123 kB y los del español 138 kB, y cada uno
   se descarga aparte.
-- Cada pantalla se mide en los dos idiomas en los cuatro anchos ([ADR 147](../../adr/0147-the-interface-is-checked-by-measuring-the-dom.md)),
+- Cada pantalla se mide en los dos idiomas en los cuatro anchos ([ADR 147](0147-the-interface-is-checked-by-measuring-the-dom.md)),
   y el español, más largo, tiene que caber en sus cajas como el inglés.

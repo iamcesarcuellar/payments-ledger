@@ -1,5 +1,7 @@
 # 148. Static analysis: every warning is an error, and a suppression says why
 
+[Español](../es/adr/0148-static-analysis-every-warning-is-an-error.md)
+
 - Status: accepted; amended by [ADR 187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md),
   [ADR 193](0193-the-chart-is-checked-without-a-cluster.md), [ADR 197](0197-the-local-environment-described-in-terraform.md),
   [ADR 253](0253-the-cloud-is-tested-without-an-account.md), [ADR 254](0254-the-cost-from-the-plan-and-public-prices.md),

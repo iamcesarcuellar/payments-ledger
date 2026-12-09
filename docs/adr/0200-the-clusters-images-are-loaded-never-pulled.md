@@ -1,5 +1,7 @@
 # 200. The cluster's images are loaded, never pulled
 
+[Español](../es/adr/0200-the-clusters-images-are-loaded-never-pulled.md)
+
 - Status: accepted; amended by [ADR 234](0234-the-commands-of-the-changes-of-version.md) and
   [ADR 264](0264-three-nodes-on-request.md)
 - Date: 2026-12-03

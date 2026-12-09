@@ -1,5 +1,7 @@
 # 82. The webhook test receiver lives in the simulator
 
+[Español](../es/adr/0082-webhook-test-receiver-in-the-simulator.md)
+
 - Status: accepted; amends [ADR 43](0043-simulator-state.md)
 - Date: 2026-11-27
 

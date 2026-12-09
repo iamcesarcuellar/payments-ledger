@@ -1,5 +1,7 @@
 # 122. The customer-funds indicator: what is owed to customers against the money at the rail and at the bank
 
+[Español](../es/adr/0122-the-customer-funds-indicator.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

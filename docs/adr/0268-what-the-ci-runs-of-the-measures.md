@@ -1,5 +1,7 @@
 # 268. What the CI runs of the measures
 
+[Español](../es/adr/0268-what-the-ci-runs-of-the-measures.md)
+
 - Status: accepted; amends [ADR 203](0203-the-clusters-commands-and-the-deployment-rehearsal.md)
 - Date: 2026-12-07
 

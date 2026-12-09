@@ -1,5 +1,7 @@
 # 237. The long runs note the runner's own speed
 
+[Español](../es/adr/0237-the-long-runs-note-the-runners-own-speed.md)
+
 - Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
 - Date: 2026-12-06
 

@@ -1,5 +1,7 @@
 # 281. The CI keeps each long job's summary with every run
 
+[Español](../es/adr/0281-the-ci-keeps-each-long-jobs-summary-with-every-run.md)
+
 - Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
 - Date: 2026-12-09
 

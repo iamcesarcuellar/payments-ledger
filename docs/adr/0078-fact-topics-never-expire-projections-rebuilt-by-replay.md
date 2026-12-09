@@ -1,5 +1,7 @@
 # 78. Topics of facts never expire, and projections are rebuilt by reading them again
 
+[Español](../es/adr/0078-fact-topics-never-expire-projections-rebuilt-by-replay.md)
+
 - Status: accepted; amended by [ADR 108](0108-the-seal-as-an-event.md)
 - Date: 2026-11-27
 

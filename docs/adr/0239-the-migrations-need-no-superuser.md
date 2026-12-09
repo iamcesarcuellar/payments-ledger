@@ -1,5 +1,7 @@
 # 239. The migrations need no superuser
 
+[Español](../es/adr/0239-the-migrations-need-no-superuser.md)
+
 - Status: accepted; amends [ADR 176](0176-each-service-connects-with-a-role-of-its-own.md)
 - Date: 2026-12-06
 

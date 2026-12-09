@@ -1,5 +1,7 @@
 # 152. PostgreSQL 19 waits until after the first version
 
+[Español](../es/adr/0152-postgresql-19-waits-until-after-the-first-version.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

@@ -1,5 +1,7 @@
 # 100. The demo's manual entries on the rail clearing account are put right before its first settlement file
 
+[Español](../es/adr/0100-demo-entries-on-the-clearing-account-put-right.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

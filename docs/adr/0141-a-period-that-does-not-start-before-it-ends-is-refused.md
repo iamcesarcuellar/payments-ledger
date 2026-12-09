@@ -1,5 +1,7 @@
 # 141. A period that does not start before it ends is refused
 
+[Español](../es/adr/0141-a-period-that-does-not-start-before-it-ends-is-refused.md)
+
 - Status: accepted
 - Date: 2026-12-01
 

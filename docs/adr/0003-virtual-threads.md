@@ -1,5 +1,7 @@
 # 3. Virtual threads for request handling
 
+[Español](../es/adr/0003-virtual-threads.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

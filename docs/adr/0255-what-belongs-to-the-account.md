@@ -1,5 +1,7 @@
 # 255. What belongs to the account
 
+[Español](../es/adr/0255-what-belongs-to-the-account.md)
+
 - Status: accepted
 - Date: 2026-12-06
 

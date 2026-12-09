@@ -1,5 +1,7 @@
 # 69. The simulated rail settles several returns of a transfer up to what it settled
 
+[Español](../es/adr/0069-partial-returns-in-the-simulated-rail.md)
+
 - Status: accepted; amends [ADR 43](0043-simulator-state.md)
 - Date: 2026-11-26
 

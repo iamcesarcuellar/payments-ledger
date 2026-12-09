@@ -1,5 +1,7 @@
 # 101. API tokens: a secret kept as its SHA-256, with scopes, not an authorization standard
 
+[Español](../es/adr/0101-api-tokens-with-a-fingerprint-and-scopes.md)
+
 - Status: accepted; amended by [ADR 161](0161-requests-are-counted-per-credential-and-per-address.md)
 - Date: 2026-11-27
 

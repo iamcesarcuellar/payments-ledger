@@ -1,5 +1,7 @@
 # 135. Where the ledger takes its time from
 
+[Español](../es/adr/0135-where-the-ledger-takes-its-time-from.md)
+
 - Status: accepted
 - Date: 2026-11-28
 

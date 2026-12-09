@@ -1,5 +1,7 @@
 # Twenty decisions to read first
 
+[Español](../es/adr/read-first.md)
+
 Twenty decisions, each with what was at stake when it was taken, in the order a reader meets them: the repository, the
 money, the rail, the events, reconciliation and the seals, and the deployment. For whoever evaluates the project and
 has an hour; [the index](README.md) has every record, by topic and by number.

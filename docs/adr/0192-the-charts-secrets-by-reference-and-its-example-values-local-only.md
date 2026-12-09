@@ -1,5 +1,7 @@
 # 192. The chart's secrets by reference, and its example values local only
 
+[Español](../es/adr/0192-the-charts-secrets-by-reference-and-its-example-values-local-only.md)
+
 - Status: accepted
 - Date: 2026-12-03
 

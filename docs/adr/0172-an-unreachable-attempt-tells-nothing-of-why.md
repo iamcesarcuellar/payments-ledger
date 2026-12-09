@@ -1,5 +1,7 @@
 # 172. An attempt that did not reach its destination tells nothing of why
 
+[Español](../es/adr/0172-an-unreachable-attempt-tells-nothing-of-why.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

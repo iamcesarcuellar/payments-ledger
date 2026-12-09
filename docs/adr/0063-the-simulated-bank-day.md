@@ -1,5 +1,7 @@
 # 63. The simulated bank's business day is closed by hand, and its results depend only on the data
 
+[Español](../es/adr/0063-the-simulated-bank-day.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

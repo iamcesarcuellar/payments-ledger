@@ -1,5 +1,7 @@
 # 127. The tests' point of failure: a connection cut at a chosen step
 
+[Español](../es/adr/0127-the-tests-point-of-failure.md)
+
 - Status: accepted
 - Date: 2026-11-28
 

@@ -1,5 +1,7 @@
 # 169. The panel puts no HTML, code or address made of data into the page
 
+[Español](../es/adr/0169-the-panel-puts-no-html-made-of-data-into-the-page.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

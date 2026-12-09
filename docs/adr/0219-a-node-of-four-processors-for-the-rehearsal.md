@@ -1,5 +1,7 @@
 # 219. A node of four processors for the rehearsal
 
+[Español](../es/adr/0219-a-node-of-four-processors-for-the-rehearsal.md)
+
 - Status: accepted; amends [ADR 195](0195-a-local-cluster-on-kind-with-one-node.md) and
   [ADR 203](0203-the-clusters-commands-and-the-deployment-rehearsal.md)
 - Date: 2026-12-04

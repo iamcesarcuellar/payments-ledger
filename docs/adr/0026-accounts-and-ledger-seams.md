@@ -1,5 +1,7 @@
 # 26. Accounts and the ledger meet through what accounts declares
 
+[Español](../es/adr/0026-accounts-and-ledger-seams.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

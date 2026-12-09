@@ -1,5 +1,7 @@
 # 277. What the repository keeps of the captures
 
+[Español](../es/adr/0277-what-the-repository-keeps-of-the-captures.md)
+
 - Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md)
 - Date: 2026-12-08
 

@@ -1,5 +1,7 @@
 # 41. QR codes in merchant-presented structure with an identifier of the simulator's own
 
+[Español](../es/adr/0041-qr-codes.md)
+
 - Status: accepted; amended by [ADR 114](0114-the-names-of-the-api.md)
 - Date: 2026-11-26
 

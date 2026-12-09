@@ -1,5 +1,7 @@
 # 21. Journal entries: balanced, numbered lines that the database checks and never lets change
 
+[Español](../es/adr/0021-journal-entry-model.md)
+
 - Status: accepted; amended by [ADR 57](0057-operations-resolve-their-own-holds-and-entries.md)
 - Date: 2026-11-26
 

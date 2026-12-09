@@ -1,5 +1,7 @@
 # 164. Secrets, digests and signatures are compared in constant time
 
+[Español](../es/adr/0164-secrets-and-digests-are-compared-in-constant-time.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

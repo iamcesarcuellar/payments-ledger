@@ -1,5 +1,7 @@
 # 215. Telemetry without personal data
 
+[Español](../es/adr/0215-telemetry-without-personal-data.md)
+
 - Status: accepted; amends [ADR 143](0143-the-full-stack-under-test-is-a-compose-profile.md)
 - Date: 2026-12-04
 

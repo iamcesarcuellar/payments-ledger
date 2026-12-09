@@ -1,5 +1,7 @@
 # 12. Synthetic demo data loaded by an idempotent SQL script
 
+[Español](../es/adr/0012-demo-data.md)
+
 - Status: superseded by [ADR 17](0017-demo-data-through-the-api.md)
 - Date: 2026-11-26
 

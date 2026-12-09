@@ -1,5 +1,7 @@
 # 150. The CI runs the repository's make targets, and guards the way to main
 
+[Español](../es/adr/0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
+
 - Status: accepted; amended by [ADR 182](0182-what-a-finding-breaks-and-how-an-exception-is-kept.md),
   [ADR 187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md), [ADR 189](0189-an-inventory-of-components-checked-against-the-licences.md),
   [ADR 203](0203-the-clusters-commands-and-the-deployment-rehearsal.md), [ADR 222](0222-the-stack-job-pulls-the-observability-image.md),

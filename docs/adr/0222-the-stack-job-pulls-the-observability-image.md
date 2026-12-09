@@ -1,5 +1,7 @@
 # 222. The stack's job pulls the observability image instead of keeping it
 
+[Español](../es/adr/0222-the-stack-job-pulls-the-observability-image.md)
+
 - Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
 - Date: 2026-12-04
 

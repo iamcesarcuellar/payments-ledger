@@ -1,5 +1,7 @@
 # 94. The adjusting entry: fixed by the difference, on two accounts, and a surplus is not income
 
+[Español](../es/adr/0094-the-adjusting-entry-and-its-two-accounts.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

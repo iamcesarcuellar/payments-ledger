@@ -1,5 +1,7 @@
 # 168. A check fails on SQL made with a pasted value
 
+[Español](../es/adr/0168-a-check-fails-on-sql-made-with-a-pasted-value.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

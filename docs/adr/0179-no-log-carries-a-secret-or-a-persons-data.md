@@ -1,5 +1,7 @@
 # 179. No log carries a secret or a person's data
 
+[Español](../es/adr/0179-no-log-carries-a-secret-or-a-persons-data.md)
+
 - Status: accepted; amends [ADR 143](0143-the-full-stack-under-test-is-a-compose-profile.md)
 - Date: 2026-12-02
 

@@ -1,5 +1,7 @@
 # 97. The differences the simulator puts in a file on purpose, chosen by the data alone
 
+[Español](../es/adr/0097-differences-the-simulator-puts-on-purpose.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

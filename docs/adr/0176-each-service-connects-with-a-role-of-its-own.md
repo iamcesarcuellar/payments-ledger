@@ -1,5 +1,7 @@
 # 176. Each service connects with a role of its own, and the migrations run apart
 
+[Español](../es/adr/0176-each-service-connects-with-a-role-of-its-own.md)
+
 - Status: accepted; amends [ADR 6](0006-plain-sql-migrations.md), [ADR 32](0032-migration-history-in-public.md), [ADR 43](0043-simulator-state.md) and
   [ADR 143](0143-the-full-stack-under-test-is-a-compose-profile.md); amended by [ADR 239](0239-the-migrations-need-no-superuser.md)
 - Date: 2026-12-02

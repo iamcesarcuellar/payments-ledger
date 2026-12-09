@@ -1,5 +1,7 @@
 # 7. API errors as RFC 9457 problems with documented types
 
+[Español](../es/adr/0007-api-errors-problem-types.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

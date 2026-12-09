@@ -1,5 +1,7 @@
 # 238. Kafka over TLS with a user, by configuration
 
+[Español](../es/adr/0238-kafka-over-tls-with-a-user-by-configuration.md)
+
 - Status: accepted; amends [ADR 190](0190-the-charts-shape-and-what-it-leaves-outside.md); amended by [ADR 265](0265-the-authority-of-kafkas-certificates.md)
 - Date: 2026-12-06
 

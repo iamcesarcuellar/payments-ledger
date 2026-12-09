@@ -1,5 +1,7 @@
 # 194. The images are signed and attested with the first version
 
+[Español](../es/adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)
+
 - Status: accepted
 - Date: 2026-12-03
 

@@ -1,5 +1,7 @@
 # 145. The official ISO 20022 schemas are downloaded when the check runs, never copied
 
+[Español](../es/adr/0145-the-official-iso-20022-schemas-are-downloaded-not-copied.md)
+
 - Status: accepted; amended by [ADR 153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md)
 - Date: 2026-12-01
 

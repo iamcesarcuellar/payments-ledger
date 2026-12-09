@@ -1,5 +1,7 @@
 # 139. The CSRF token lasts as long as its session
 
+[Español](../es/adr/0139-the-csrf-token-lasts-as-long-as-its-session.md)
+
 - Status: accepted; amends [ADR 4](0004-panel-session-same-origin-cookie.md); amended by [ADR 159](0159-the-csrf-token-is-read-only-from-its-header.md)
 - Date: 2026-11-28
 

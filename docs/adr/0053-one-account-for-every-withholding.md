@@ -1,5 +1,7 @@
 # 53. Every withholding is credited to one account, 2500; its tax is told by the charge
 
+[Español](../es/adr/0053-one-account-for-every-withholding.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

@@ -1,5 +1,7 @@
 # 46. Idempotent writes that wait for the rail store their answer after the rail's answer
 
+[Español](../es/adr/0046-idempotent-writes-that-wait-for-the-rail.md)
+
 - Status: accepted; amends [ADR 24](0024-idempotency-by-header-and-fingerprint.md)
 - Date: 2026-11-26
 

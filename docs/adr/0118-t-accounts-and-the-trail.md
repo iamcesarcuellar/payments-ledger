@@ -1,5 +1,7 @@
 # 118. T accounts from the API, and the trail of an operation by the entries' origins
 
+[Español](../es/adr/0118-t-accounts-and-the-trail.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

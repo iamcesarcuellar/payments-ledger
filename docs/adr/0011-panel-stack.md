@@ -1,5 +1,7 @@
 # 11. Panel stack: React, Tailwind CSS with Radix primitives, TanStack Query and i18next
 
+[Español](../es/adr/0011-panel-stack.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

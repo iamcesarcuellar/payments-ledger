@@ -1,5 +1,7 @@
 # 81. Webhooks: one delivery per event and destination, retried, signed, rotated at once, disabled after failures
 
+[Español](../es/adr/0081-webhooks.md)
+
 - Status: accepted; amended by [ADR 98](0098-the-events-of-reconciliation.md), [ADR 170](0170-webhook-destinations-never-point-inside-a-network.md) and [ADR 173](0173-secrets-the-product-reads-back-are-sealed-by-the-application.md)
 - Date: 2026-11-27
 

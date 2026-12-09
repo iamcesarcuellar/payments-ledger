@@ -1,5 +1,7 @@
 # 66. One lock order for payouts, batches, refunds, payments, prices, charges, returns, entries, holds, closing and reopening
 
+[Español](../es/adr/0066-lock-order-with-payouts-and-refunds.md)
+
 - Status: accepted; amends [ADR 58](0058-lock-order-with-prices-and-charges.md); amended by [ADR 84](0084-lock-order-with-events-and-webhooks.md)
 - Date: 2026-11-26
 

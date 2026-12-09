@@ -1,5 +1,7 @@
 # 269. What is done when the database goes back
 
+[Español](../es/adr/0269-after-the-database-goes-back.md)
+
 - Status: accepted; amends [ADR 250](0250-the-copies-and-the-goals-of-a-recovery.md)
 - Date: 2026-12-07
 

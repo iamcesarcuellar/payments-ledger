@@ -1,5 +1,7 @@
 # 102. What only a person does
 
+[Español](../es/adr/0102-what-only-a-person-does.md)
+
 - Status: accepted; amended by [ADR 181](0181-security-events-are-kept-in-a-trail-that-only-grows.md)
 - Date: 2026-11-27
 

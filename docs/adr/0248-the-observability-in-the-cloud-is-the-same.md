@@ -1,5 +1,7 @@
 # 248. The observability in the cloud is the same
 
+[Español](../es/adr/0248-the-observability-in-the-cloud-is-the-same.md)
+
 - Status: accepted
 - Date: 2026-12-06
 

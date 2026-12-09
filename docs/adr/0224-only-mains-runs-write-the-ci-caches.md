@@ -1,5 +1,7 @@
 # 224. Only main's runs write the CI's caches
 
+[Español](../es/adr/0224-only-mains-runs-write-the-ci-caches.md)
+
 - Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
 - Date: 2026-12-05
 

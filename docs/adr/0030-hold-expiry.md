@@ -1,5 +1,7 @@
 # 30. Holds expire at their date for captures; the worker returns the money
 
+[Español](../es/adr/0030-hold-expiry.md)
+
 - Status: accepted; amends [ADR 29](0029-single-partial-capture.md)
 - Date: 2026-11-26
 

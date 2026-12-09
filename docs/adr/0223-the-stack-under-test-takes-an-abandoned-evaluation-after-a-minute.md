@@ -1,5 +1,7 @@
 # 223. The stack under test takes an abandoned evaluation of the invariants after a minute
 
+[Español](../es/adr/0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md)
+
 - Status: accepted; amends [ADR 115](0115-invariants.md)
 - Date: 2026-12-04
 

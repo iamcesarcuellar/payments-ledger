@@ -1,5 +1,7 @@
 # 174. Each participant brings its own key to the rail
 
+[Español](../es/adr/0174-each-participant-brings-its-own-key-to-the-rail.md)
+
 - Status: accepted; amends [ADR 42](0042-signed-rail-messages.md)
 - Date: 2026-12-02
 

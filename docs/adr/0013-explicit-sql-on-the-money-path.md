@@ -1,5 +1,7 @@
 # 13. Explicit SQL on the money path, Spring Data JPA for administrative data
 
+[Español](../es/adr/0013-explicit-sql-on-the-money-path.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

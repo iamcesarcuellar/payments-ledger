@@ -1,5 +1,7 @@
 # 45. The worker assembles the modules whose entry points its jobs use
 
+[Español](../es/adr/0045-worker-assembles-modules.md)
+
 - Status: accepted; supersedes [ADR 27](0027-worker-runs-module-jobs.md)
 - Date: 2026-11-26
 

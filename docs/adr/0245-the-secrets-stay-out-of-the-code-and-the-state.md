@@ -1,5 +1,7 @@
 # 245. The secrets stay out of the code and the state
 
+[Español](../es/adr/0245-the-secrets-stay-out-of-the-code-and-the-state.md)
+
 - Status: accepted
 - Date: 2026-12-06
 

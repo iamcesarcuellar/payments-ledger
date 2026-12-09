@@ -1,5 +1,7 @@
 # 225. Versions change blue-green, not by percentages
 
+[Español](../es/adr/0225-versions-change-blue-green-not-by-percentages.md)
+
 - Status: accepted; amends [ADR 190](0190-the-charts-shape-and-what-it-leaves-outside.md) and
   [ADR 193](0193-the-chart-is-checked-without-a-cluster.md); amended by
   [ADR 264](0264-three-nodes-on-request.md)

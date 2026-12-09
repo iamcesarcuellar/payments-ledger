@@ -1,5 +1,7 @@
 # 91. The ledger's side of reconciliation is a third consumer of the movements topic
 
+[Español](../es/adr/0091-the-ledger-side-as-a-third-consumer.md)
+
 - Status: accepted; amended by [ADR 114](0114-the-names-of-the-api.md) and [ADR 116](0116-the-health-of-the-system.md)
 - Date: 2026-11-27
 

@@ -1,5 +1,7 @@
 # 241. The region is Ohio
 
+[Español](../es/adr/0241-the-region-is-ohio.md)
+
 - Status: accepted
 - Date: 2026-12-06
 

@@ -1,5 +1,7 @@
 # 61. Payout batches: a cutoff, a size, and a file built once
 
+[Español](../es/adr/0061-batches-with-a-fixed-file-and-a-cutoff.md)
+
 - Status: accepted; amended by [ADR 72](0072-a-cut-batches-what-it-sees.md) and [ADR 114](0114-the-names-of-the-api.md)
 - Date: 2026-11-26
 

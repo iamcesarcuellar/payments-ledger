@@ -1,5 +1,7 @@
 # 129. Two sizes of run, and the product's clock in the tests' hands
 
+[Español](../es/adr/0129-two-sizes-of-run-and-the-tests-clock.md)
+
 - Status: accepted
 - Date: 2026-11-28
 

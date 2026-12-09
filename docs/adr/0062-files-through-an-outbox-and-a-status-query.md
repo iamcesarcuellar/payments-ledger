@@ -1,5 +1,7 @@
 # 62. Files through the bank's outbox, read by cursor, and a status query; not notices from the bank
 
+[Español](../es/adr/0062-files-through-an-outbox-and-a-status-query.md)
+
 - Status: accepted; amended by [ADR 138](0138-the-workers-jobs-take-one-item-at-a-time.md)
 - Date: 2026-11-26
 

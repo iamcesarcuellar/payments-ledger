@@ -1,5 +1,7 @@
 # 160. Outside the local stack, example secrets and sample accounts stop the start
 
+[Español](../es/adr/0160-example-secrets-stop-the-start-outside-the-local-stack.md)
+
 - Status: accepted; amended by [ADR 173](0173-secrets-the-product-reads-back-are-sealed-by-the-application.md) and
   [ADR 178](0178-the-workers-operations-ask-for-a-token.md)
 - Date: 2026-12-02

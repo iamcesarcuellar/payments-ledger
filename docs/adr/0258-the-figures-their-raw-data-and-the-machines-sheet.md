@@ -1,5 +1,7 @@
 # 258. The figures, their raw data and the machine's sheet
 
+[Español](../es/adr/0258-the-figures-their-raw-data-and-the-machines-sheet.md)
+
 - Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md)
 - Date: 2026-12-07
 

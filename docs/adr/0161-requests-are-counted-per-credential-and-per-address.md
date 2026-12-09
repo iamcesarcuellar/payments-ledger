@@ -1,5 +1,7 @@
 # 161. Requests are counted per credential and per address, in each instance
 
+[Español](../es/adr/0161-requests-are-counted-per-credential-and-per-address.md)
+
 - Status: accepted; amends [ADR 101](0101-api-tokens-with-a-fingerprint-and-scopes.md)
 - Date: 2026-12-02
 

@@ -1,5 +1,7 @@
 # 193. The chart is checked without a cluster
 
+[Español](../es/adr/0193-the-chart-is-checked-without-a-cluster.md)
+
 - Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md); amended by
   [ADR 195](0195-a-local-cluster-on-kind-with-one-node.md),
   [ADR 225](0225-versions-change-blue-green-not-by-percentages.md) and

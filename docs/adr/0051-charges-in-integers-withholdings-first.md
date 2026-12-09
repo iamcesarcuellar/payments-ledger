@@ -1,5 +1,7 @@
 # 51. Charges are computed in integers, each rounded half up, and withholdings come first when they do not fit
 
+[Español](../es/adr/0051-charges-in-integers-withholdings-first.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

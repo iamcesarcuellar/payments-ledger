@@ -1,5 +1,7 @@
 # 155. Failed sign-ins wait longer each time, per account and per address
 
+[Español](../es/adr/0155-failed-sign-ins-wait-longer-each-time.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

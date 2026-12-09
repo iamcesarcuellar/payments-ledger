@@ -1,5 +1,7 @@
 # 117. The dashboard: three reads, each figure from the ledger or its projection, days in the cutoffs' time zone
 
+[Español](../es/adr/0117-the-dashboard.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

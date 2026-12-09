@@ -1,5 +1,7 @@
 # 22. Balances: updated in place where they may not go negative, folded from deltas everywhere else
 
+[Español](../es/adr/0022-balances-and-hot-accounts.md)
+
 - Status: accepted; amended by [ADR 28](0028-holds-set-aside-in-the-balance.md) and [ADR 132](0132-the-turnover-limit-of-accounts-moved-by-deltas.md)
 - Date: 2026-11-26
 

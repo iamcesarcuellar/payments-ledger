@@ -1,5 +1,7 @@
 # 131. The relay's producer is given to it, not built by it
 
+[Español](../es/adr/0131-the-relays-producer-as-a-seam.md)
+
 - Status: accepted
 - Date: 2026-11-28
 

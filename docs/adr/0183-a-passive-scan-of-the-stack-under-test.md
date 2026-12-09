@@ -1,5 +1,7 @@
 # 183. A passive scan of the stack under test
 
+[Español](../es/adr/0183-a-passive-scan-of-the-stack-under-test.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

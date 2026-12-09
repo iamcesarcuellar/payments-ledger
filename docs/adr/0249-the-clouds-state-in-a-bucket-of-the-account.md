@@ -1,5 +1,7 @@
 # 249. The cloud's state in a bucket of the account
 
+[Español](../es/adr/0249-the-clouds-state-in-a-bucket-of-the-account.md)
+
 - Status: accepted
 - Date: 2026-12-06
 

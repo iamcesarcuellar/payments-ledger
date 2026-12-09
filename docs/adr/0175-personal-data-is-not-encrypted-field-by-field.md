@@ -1,5 +1,7 @@
 # 175. Personal data is not encrypted field by field
 
+[Español](../es/adr/0175-personal-data-is-not-encrypted-field-by-field.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

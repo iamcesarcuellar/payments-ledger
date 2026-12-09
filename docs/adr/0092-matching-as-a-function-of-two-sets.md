@@ -1,5 +1,7 @@
 # 92. Matching is a function of two sets, by elements, and waits for the ledger's copy
 
+[Español](../es/adr/0092-matching-as-a-function-of-two-sets.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

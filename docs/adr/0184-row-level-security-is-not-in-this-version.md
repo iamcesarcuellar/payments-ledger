@@ -1,5 +1,7 @@
 # 184. Row-level security is not in this version
 
+[Español](../es/adr/0184-row-level-security-is-not-in-this-version.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

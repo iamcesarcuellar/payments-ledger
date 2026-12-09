@@ -1,5 +1,7 @@
 # 205. A person changes their own password
 
+[Español](../es/adr/0205-a-person-changes-their-own-password.md)
+
 - Status: accepted; amends [ADR 119](0119-the-menu-and-the-shared-components.md) and [ADR 185](0185-a-second-factor-other-providers-and-password-recovery-wait.md)
 - Date: 2026-12-04
 

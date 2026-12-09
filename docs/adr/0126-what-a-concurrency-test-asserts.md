@@ -1,5 +1,7 @@
 # 126. What a concurrency test asserts
 
+[Español](../es/adr/0126-what-a-concurrency-test-asserts.md)
+
 - Status: accepted
 - Date: 2026-11-28
 

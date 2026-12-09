@@ -1,5 +1,7 @@
 # 54. The release schedule keeps a payment's net apart with a hold that expires on its release date
 
+[Español](../es/adr/0054-release-schedule-with-holds.md)
+
 - Status: accepted; amends [ADR 35](0035-accept-then-credit-on-settlement.md)
 - Date: 2026-11-26
 

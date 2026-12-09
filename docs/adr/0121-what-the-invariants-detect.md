@@ -1,5 +1,7 @@
 # 121. What the invariants detect, and what they do not
 
+[Español](../es/adr/0121-what-the-invariants-detect.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

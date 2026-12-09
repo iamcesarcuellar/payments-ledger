@@ -1,5 +1,7 @@
 # 217. The observability inside the local cluster, on demand
 
+[Español](../es/adr/0217-the-observability-inside-the-local-cluster.md)
+
 - Status: accepted; amends [ADR 195](0195-a-local-cluster-on-kind-with-one-node.md),
   [ADR 197](0197-the-local-environment-described-in-terraform.md) and
   [ADR 203](0203-the-clusters-commands-and-the-deployment-rehearsal.md); amended by

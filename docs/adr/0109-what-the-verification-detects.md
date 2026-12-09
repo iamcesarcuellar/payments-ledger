@@ -1,5 +1,7 @@
 # 109. What the verification detects, and what it does not
 
+[Español](../es/adr/0109-what-the-verification-detects.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

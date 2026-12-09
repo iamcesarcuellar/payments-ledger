@@ -1,5 +1,7 @@
 # 250. The copies, and the goals of a recovery
 
+[Español](../es/adr/0250-the-copies-and-the-goals-of-a-recovery.md)
+
 - Status: accepted; amended by [ADR 269](0269-after-the-database-goes-back.md)
 - Date: 2026-12-06
 

@@ -1,5 +1,7 @@
 # 88. The rail's settlement day is closed by hand, and each close leaves every participant the file of its position
 
+[Español](../es/adr/0088-the-rail-settlement-day-and-its-file.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

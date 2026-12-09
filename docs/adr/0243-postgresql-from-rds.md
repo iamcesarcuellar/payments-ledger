@@ -1,5 +1,7 @@
 # 243. PostgreSQL from RDS
 
+[Español](../es/adr/0243-postgresql-from-rds.md)
+
 - Status: accepted
 - Date: 2026-12-06
 

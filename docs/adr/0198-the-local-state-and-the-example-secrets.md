@@ -1,5 +1,7 @@
 # 198. The local state, and the example secrets
 
+[Español](../es/adr/0198-the-local-state-and-the-example-secrets.md)
+
 - Status: accepted; amended by [ADR 240](0240-in-the-cloud-the-same-chart-on-managed-services.md)
 - Date: 2026-12-03
 

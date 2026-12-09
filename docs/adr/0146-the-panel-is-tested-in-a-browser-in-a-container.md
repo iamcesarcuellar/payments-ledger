@@ -1,5 +1,7 @@
 # 146. The panel is tested in a real browser, in a container, against the stack under test
 
+[Español](../es/adr/0146-the-panel-is-tested-in-a-browser-in-a-container.md)
+
 - Status: accepted
 - Date: 2026-12-01
 

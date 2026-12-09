@@ -1,5 +1,7 @@
 # 252. Each identity may do the least it needs
 
+[Español](../es/adr/0252-each-identity-may-do-the-least-it-needs.md)
+
 - Status: accepted
 - Date: 2026-12-06
 

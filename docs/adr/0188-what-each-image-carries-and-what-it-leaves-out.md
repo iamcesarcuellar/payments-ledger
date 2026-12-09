@@ -1,5 +1,7 @@
 # 188. What each image carries, and what it leaves out
 
+[Español](../es/adr/0188-what-each-image-carries-and-what-it-leaves-out.md)
+
 - Status: accepted; amends [ADR 10](0010-container-images.md) and [ADR 177](0177-containers-run-without-privileges-on-read-only-file-systems.md); amended by [ADR 221](0221-a-services-heap-takes-half-of-its-containers-memory.md)
 - Date: 2026-12-03
 

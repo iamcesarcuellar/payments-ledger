@@ -1,5 +1,7 @@
 # 265. The authority of Kafka's certificates, by configuration
 
+[Español](../es/adr/0265-the-authority-of-kafkas-certificates.md)
+
 - Status: accepted; amends [ADR 238](0238-kafka-over-tls-with-a-user-by-configuration.md)
 - Date: 2026-12-07
 

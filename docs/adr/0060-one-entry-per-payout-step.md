@@ -1,5 +1,7 @@
 # 60. One entry per step of a payout, and account 2700 for what a closed wallet no longer takes
 
+[Español](../es/adr/0060-one-entry-per-payout-step.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

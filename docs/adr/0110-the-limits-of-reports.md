@@ -1,5 +1,7 @@
 # 110. The limits of reports
 
+[Español](../es/adr/0110-the-limits-of-reports.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

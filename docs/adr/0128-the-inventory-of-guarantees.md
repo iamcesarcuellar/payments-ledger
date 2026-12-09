@@ -1,5 +1,7 @@
 # 128. The inventory of guarantees, and one test for each
 
+[Español](../es/adr/0128-the-inventory-of-guarantees.md)
+
 - Status: accepted
 - Date: 2026-11-28
 

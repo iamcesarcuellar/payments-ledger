@@ -1,5 +1,7 @@
 # 99. One lock order with reconciliation
 
+[Español](../es/adr/0099-lock-order-with-reconciliation.md)
+
 - Status: accepted; amends [ADR 84](0084-lock-order-with-events-and-webhooks.md); amended by [ADR 111](0111-lock-order-with-tokens-and-seals.md) and [ADR 280](0280-reconciliation-locks-in-the-order-each-path-takes.md)
 - Date: 2026-11-27
 

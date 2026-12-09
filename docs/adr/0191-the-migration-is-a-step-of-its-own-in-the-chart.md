@@ -1,5 +1,7 @@
 # 191. The migration is a step of its own in the chart
 
+[Español](../es/adr/0191-the-migration-is-a-step-of-its-own-in-the-chart.md)
+
 - Status: accepted; amends [ADR 6](0006-plain-sql-migrations.md)
 - Date: 2026-12-03
 

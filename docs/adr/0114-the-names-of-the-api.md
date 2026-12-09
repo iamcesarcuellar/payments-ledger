@@ -1,5 +1,7 @@
 # 114. The names of the API follow one vocabulary
 
+[Español](../es/adr/0114-the-names-of-the-api.md)
+
 - Status: accepted; amends [ADR 41](0041-qr-codes.md), [ADR 56](0056-the-withholding-summary.md), [ADR 61](0061-batches-with-a-fixed-file-and-a-cutoff.md), [ADR 85](0085-consumer-lag-measured-by-the-worker.md) and [ADR 91](0091-the-ledger-side-as-a-third-consumer.md); amended by [ADR 140](0140-the-events-say-adjustment.md)
 - Date: 2026-11-27
 

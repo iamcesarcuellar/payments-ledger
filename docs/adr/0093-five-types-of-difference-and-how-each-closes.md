@@ -1,5 +1,7 @@
 # 93. Five types of difference, and how each one closes
 
+[Español](../es/adr/0093-five-types-of-difference-and-how-each-closes.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

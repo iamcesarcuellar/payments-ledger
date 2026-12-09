@@ -1,5 +1,7 @@
 # 120. Every page of the panel is loaded when it is first visited
 
+[Español](../es/adr/0120-pages-loaded-by-route.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

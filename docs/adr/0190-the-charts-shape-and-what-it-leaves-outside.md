@@ -1,5 +1,7 @@
 # 190. The chart's shape, and what it leaves outside
 
+[Español](../es/adr/0190-the-charts-shape-and-what-it-leaves-outside.md)
+
 - Status: accepted; amends [ADR 47](0047-panel-and-simulator.md); amended by [ADR 225](0225-versions-change-blue-green-not-by-percentages.md) and [ADR 238](0238-kafka-over-tls-with-a-user-by-configuration.md)
 - Date: 2026-12-03
 

@@ -1,5 +1,7 @@
 # 113. The permission an operation declares is checked before its content is read
 
+[Español](../es/adr/0113-the-permission-before-the-content.md)
+
 - Status: accepted; amends [ADR 112](0112-the-permission-of-each-operation.md)
 - Date: 2026-11-27
 

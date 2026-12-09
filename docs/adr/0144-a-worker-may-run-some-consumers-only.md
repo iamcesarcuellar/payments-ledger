@@ -1,5 +1,7 @@
 # 144. A worker may run some of the consumers only
 
+[Español](../es/adr/0144-a-worker-may-run-some-consumers-only.md)
+
 - Status: accepted
 - Date: 2026-12-01
 

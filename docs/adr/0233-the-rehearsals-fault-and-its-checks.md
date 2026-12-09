@@ -1,5 +1,7 @@
 # 233. The rehearsal of the changes of version, its broken versions and its bites
 
+[Español](../es/adr/0233-the-rehearsals-fault-and-its-checks.md)
+
 - Status: accepted
 - Date: 2026-12-05
 

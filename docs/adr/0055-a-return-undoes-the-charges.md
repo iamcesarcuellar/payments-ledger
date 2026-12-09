@@ -1,5 +1,7 @@
 # 55. A return gives the payer the whole amount and undoes the payment's charges
 
+[Español](../es/adr/0055-a-return-undoes-the-charges.md)
+
 - Status: accepted; amends [ADR 38](0038-returns-with-a-hold.md)
 - Date: 2026-11-26
 

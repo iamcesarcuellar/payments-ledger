@@ -1,5 +1,7 @@
 # 2. Module boundaries: Maven modules now, architecture tests on top
 
+[Español](../es/adr/0002-module-boundaries.md)
+
 - Status: accepted; amended by [ADR 67](0067-the-simulated-bank.md), [ADR 90](0090-settlement-files-through-a-mailbox-one-effect-each.md) and [ADR 142](0142-contracts-live-in-the-repository-and-are-compared-with-main.md)
 - Date: 2026-11-26
 

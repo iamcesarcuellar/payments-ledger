@@ -1,5 +1,7 @@
 # 189. An inventory of components, checked against the licences
 
+[Español](../es/adr/0189-an-inventory-of-components-checked-against-the-licences.md)
+
 - Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
 - Date: 2026-12-03
 

@@ -1,5 +1,7 @@
 # 42. Every message between the rail and the ledger is signed with a secret shared per participant
 
+[Español](../es/adr/0042-signed-rail-messages.md)
+
 - Status: accepted; amended by [ADR 174](0174-each-participant-brings-its-own-key-to-the-rail.md)
 - Date: 2026-11-26
 

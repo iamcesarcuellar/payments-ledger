@@ -1,5 +1,7 @@
 # 32. The migration history stays in the public schema
 
+[Español](../es/adr/0032-migration-history-in-public.md)
+
 - Status: accepted; amended by [ADR 176](0176-each-service-connects-with-a-role-of-its-own.md)
 - Date: 2026-11-26
 

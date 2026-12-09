@@ -1,5 +1,7 @@
 # 204. The Java services stay on Java's long-term-support release
 
+[Español](../es/adr/0204-the-java-services-stay-on-javas-long-term-support-release.md)
+
 - Status: accepted
 - Date: 2026-12-03
 

@@ -1,5 +1,7 @@
 # 90. Settlement files through a mailbox read by cursor, each with one effect, validated whole before anything applies
 
+[Español](../es/adr/0090-settlement-files-through-a-mailbox-one-effect-each.md)
+
 - Status: accepted; amends [ADR 2](0002-module-boundaries.md)
 - Date: 2026-11-27
 

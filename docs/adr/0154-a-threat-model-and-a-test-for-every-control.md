@@ -1,5 +1,7 @@
 # 154. A threat model in the repository, and a test for every control
 
+[Español](../es/adr/0154-a-threat-model-and-a-test-for-every-control.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

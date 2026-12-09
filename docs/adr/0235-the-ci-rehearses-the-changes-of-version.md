@@ -1,5 +1,7 @@
 # 235. The CI rehearses the changes of version in a job of its own
 
+[Español](../es/adr/0235-the-ci-rehearses-the-changes-of-version.md)
+
 - Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
 - Date: 2026-12-05
 

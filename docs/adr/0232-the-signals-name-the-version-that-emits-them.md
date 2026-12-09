@@ -1,5 +1,7 @@
 # 232. The signals name the version that emits them
 
+[Español](../es/adr/0232-the-signals-name-the-version-that-emits-them.md)
+
 - Status: accepted; amends [ADR 207](0207-the-model-of-the-signals-names-units-labels-and-a-cap-on-series.md)
 - Date: 2026-12-05
 

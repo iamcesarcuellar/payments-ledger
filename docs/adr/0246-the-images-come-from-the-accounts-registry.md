@@ -1,5 +1,7 @@
 # 246. The images come from the account's registry
 
+[Español](../es/adr/0246-the-images-come-from-the-accounts-registry.md)
+
 - Status: accepted
 - Date: 2026-12-06
 

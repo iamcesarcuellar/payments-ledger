@@ -1,5 +1,7 @@
 # 272. A short front page that leads to its proofs
 
+[Español](../es/adr/0272-a-short-front-page-that-leads-to-its-proofs.md)
+
 - Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md),
   [ADR 149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md),
   [ADR 151](0151-example-documents-and-mobiles-in-ranges-set-apart.md),

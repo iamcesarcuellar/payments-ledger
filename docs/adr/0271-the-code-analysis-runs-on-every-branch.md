@@ -1,5 +1,7 @@
 # 271. The code analysis runs on every branch
 
+[Español](../es/adr/0271-the-code-analysis-runs-on-every-branch.md)
+
 - Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
 - Date: 2026-12-08
 

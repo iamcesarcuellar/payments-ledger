@@ -1,5 +1,7 @@
 # 242. A network with one way in
 
+[Español](../es/adr/0242-a-network-with-one-way-in.md)
+
 - Status: accepted
 - Date: 2026-12-06
 

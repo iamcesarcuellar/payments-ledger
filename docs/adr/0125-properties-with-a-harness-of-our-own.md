@@ -1,5 +1,7 @@
 # 125. Property tests with a small harness of our own
 
+[Español](../es/adr/0125-properties-with-a-harness-of-our-own.md)
+
 - Status: accepted
 - Date: 2026-11-28
 

@@ -1,5 +1,7 @@
 # 218. The panel and the dashboards read one computation of health
 
+[Español](../es/adr/0218-the-panel-and-the-dashboards-read-one-computation-of-health.md)
+
 - Status: accepted
 - Date: 2026-12-04
 

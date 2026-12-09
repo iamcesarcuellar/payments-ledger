@@ -1,5 +1,7 @@
 # Architecture decision records
 
+[Español](../es/adr/README.md)
+
 Every decision taken while the product was built, with its context, the options considered, the decision and its
 consequences, in the short MADR format. For whoever wants to know why the code is as it is.
 

@@ -1,5 +1,7 @@
 # 18. Cursor pagination and trigram search for long lists
 
+[Español](../es/adr/0018-cursor-pagination.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

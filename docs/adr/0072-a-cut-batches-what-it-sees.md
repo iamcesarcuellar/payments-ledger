@@ -1,5 +1,7 @@
 # 72. A cut makes one batch of the payouts it sees when it begins
 
+[Español](../es/adr/0072-a-cut-batches-what-it-sees.md)
+
 - Status: accepted; amends [ADR 61](0061-batches-with-a-fixed-file-and-a-cutoff.md)
 - Date: 2026-11-27
 

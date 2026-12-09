@@ -1,5 +1,7 @@
 # 165. The rail's and the bank's XML, and their answers, are read within limits
 
+[Español](../es/adr/0165-xml-and-answers-are-read-within-limits.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

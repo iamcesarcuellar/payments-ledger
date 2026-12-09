@@ -1,5 +1,7 @@
 # 280. Reconciliation's rows are locked in the order each path takes, behind the organization's row
 
+[Español](../es/adr/0280-reconciliation-locks-in-the-order-each-path-takes.md)
+
 - Status: accepted; amends [ADR 99](0099-lock-order-with-reconciliation.md)
 - Date: 2026-12-09
 

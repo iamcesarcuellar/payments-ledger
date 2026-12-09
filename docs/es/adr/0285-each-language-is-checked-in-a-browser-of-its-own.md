@@ -8,13 +8,13 @@
 ## Contexto
 
 La comprobación mecánica de la interfaz mide cada ruta, cada diálogo y los estados de cada pantalla que lee, en cuatro
-anchos ([ADR 147](../../adr/0147-the-interface-is-checked-by-measuring-the-dom.md)), en cada idioma del panel. Con el
+anchos ([ADR 147](0147-the-interface-is-checked-by-measuring-the-dom.md)), en cada idioma del panel. Con el
 español ([ADR 283](0283-the-panel-speaks-its-readers-language.md)) lo mide todo dos veces. En la primera ejecución con
 los dos idiomas, el paso de las pruebas del panel en un navegador tardó 557 segundos, de los que la comprobación tardó
 241 en inglés y 263 en español, una después de la otra; y el trabajo que las corre, que se detuvo después de ese paso,
 llevaba 828 segundos, frente a 836 del trabajo más largo de esa ejecución. Ese trabajo no puede volverse el más largo
 del CI. Su navegador corre en un contenedor de 2 GB
-([ADR 146](../../adr/0146-the-panel-is-tested-in-a-browser-in-a-container.md)).
+([ADR 146](0146-the-panel-is-tested-in-a-browser-in-a-container.md)).
 
 ## Opciones consideradas
 

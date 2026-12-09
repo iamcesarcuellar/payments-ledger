@@ -1,5 +1,7 @@
 # 162. Requests have limits of size and shape
 
+[Español](../es/adr/0162-requests-have-limits-of-size-and-shape.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

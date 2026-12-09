@@ -1,5 +1,7 @@
 # 23. One lock order for entries, closing and reopening
 
+[Español](../es/adr/0023-lock-order.md)
+
 - Status: superseded by [ADR 31](0031-lock-order-with-holds.md)
 - Date: 2026-11-26
 

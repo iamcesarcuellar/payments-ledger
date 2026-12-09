@@ -1,5 +1,7 @@
 # 274. The documents' pictures are checked in the tests' browser
 
+[Español](../es/adr/0274-the-documents-pictures-are-checked-in-the-tests-browser.md)
+
 - Status: accepted
 - Date: 2026-12-08
 

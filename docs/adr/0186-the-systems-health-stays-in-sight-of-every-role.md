@@ -1,5 +1,7 @@
 # 186. The system's health stays in sight of every role
 
+[Español](../es/adr/0186-the-systems-health-stays-in-sight-of-every-role.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

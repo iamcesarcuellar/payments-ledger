@@ -1,5 +1,7 @@
 # 84. One lock order with the outbox, the inbox and webhooks
 
+[Español](../es/adr/0084-lock-order-with-events-and-webhooks.md)
+
 - Status: accepted; amends [ADR 66](0066-lock-order-with-payouts-and-refunds.md); amended by [ADR 99](0099-lock-order-with-reconciliation.md)
 - Date: 2026-11-27
 

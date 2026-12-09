@@ -1,5 +1,7 @@
 # 214. A local test receiver for the notifications
 
+[Español](../es/adr/0214-a-local-test-receiver-for-the-notifications.md)
+
 - Status: accepted
 - Date: 2026-12-04
 

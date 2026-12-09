@@ -1,5 +1,7 @@
 # 213. A rehearsal of the alerts against the real stack
 
+[Español](../es/adr/0213-a-rehearsal-of-the-alerts-against-the-real-stack.md)
+
 - Status: accepted; amends [ADR 143](0143-the-full-stack-under-test-is-a-compose-profile.md)
 - Date: 2026-12-04
 

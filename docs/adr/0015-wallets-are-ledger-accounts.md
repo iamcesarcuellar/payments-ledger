@@ -1,5 +1,7 @@
 # 15. Wallets are ledger accounts: one per holder and currency, numbered by a per-organization counter
 
+[Español](../es/adr/0015-wallets-are-ledger-accounts.md)
+
 - Status: accepted; amended by [ADR 134](0134-rules-the-database-takes-over.md)
 - Date: 2026-11-26
 

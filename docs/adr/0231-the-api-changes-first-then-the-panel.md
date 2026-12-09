@@ -1,5 +1,7 @@
 # 231. The API changes first; the panel, the worker and the simulator after it held
 
+[Español](../es/adr/0231-the-api-changes-first-then-the-panel.md)
+
 - Status: accepted
 - Date: 2026-12-05
 

@@ -1,5 +1,7 @@
 # 79. The movements projection: keyed rows, balances added up when read, freshness checked against the ledger, and a fingerprint
 
+[Español](../es/adr/0079-the-movements-projection.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

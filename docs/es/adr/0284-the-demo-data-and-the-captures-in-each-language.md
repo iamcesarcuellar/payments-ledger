@@ -8,7 +8,7 @@
 ## Contexto
 
 Las imágenes del panel salen de un script que maneja el panel real, con los datos de la demostración
-([ADR 276](../../adr/0276-the-captures-come-from-a-script-that-drives-the-panel.md)). En español, las palabras propias del panel
+([ADR 276](0276-the-captures-come-from-a-script-that-drives-the-panel.md)). En español, las palabras propias del panel
 están en español ([ADR 283](0283-the-panel-speaks-its-readers-language.md)), y el panel muestra lo que escribió una
 persona tal como se escribió. La demostración escribe sus organizaciones, las descripciones de sus asientos, sus notas y
 sus pagadores como lo haría una persona, en inglés: una imagen en español mostraría los dos idiomas. Y las imágenes se

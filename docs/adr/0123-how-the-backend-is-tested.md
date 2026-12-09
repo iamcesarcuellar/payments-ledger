@@ -1,5 +1,7 @@
 # 123. How the backend is tested, and what is tested later
 
+[Español](../es/adr/0123-how-the-backend-is-tested.md)
+
 - Status: accepted
 - Date: 2026-11-28
 

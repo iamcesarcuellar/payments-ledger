@@ -1,5 +1,7 @@
 # 111. One lock order with tokens and seals
 
+[Español](../es/adr/0111-lock-order-with-tokens-and-seals.md)
+
 - Status: accepted; amends [ADR 99](0099-lock-order-with-reconciliation.md); amended by [ADR 181](0181-security-events-are-kept-in-a-trail-that-only-grows.md)
 - Date: 2026-11-27
 

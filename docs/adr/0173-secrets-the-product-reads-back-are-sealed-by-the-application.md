@@ -1,5 +1,7 @@
 # 173. The secrets the product reads back are sealed by the application
 
+[Español](../es/adr/0173-secrets-the-product-reads-back-are-sealed-by-the-application.md)
+
 - Status: accepted; amends [ADR 6](0006-plain-sql-migrations.md), [ADR 81](0081-webhooks.md) and
   [ADR 160](0160-example-secrets-stop-the-start-outside-the-local-stack.md)
 - Date: 2026-12-02

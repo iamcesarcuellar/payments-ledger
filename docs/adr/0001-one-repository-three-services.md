@@ -1,5 +1,7 @@
 # 1. One repository, three Java services and a separate panel
 
+[Español](../es/adr/0001-one-repository-three-services.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

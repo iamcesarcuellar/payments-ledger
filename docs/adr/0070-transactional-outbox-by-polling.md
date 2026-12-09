@@ -1,5 +1,7 @@
 # 70. Every fact leaves through a transactional outbox, published by polling
 
+[Español](../es/adr/0070-transactional-outbox-by-polling.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

@@ -1,5 +1,7 @@
 # 147. The interface is checked by measuring the DOM, at four widths
 
+[Español](../es/adr/0147-the-interface-is-checked-by-measuring-the-dom.md)
+
 - Status: accepted
 - Date: 2026-12-01
 

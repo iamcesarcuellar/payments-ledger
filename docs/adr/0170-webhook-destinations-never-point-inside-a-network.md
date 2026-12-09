@@ -1,5 +1,7 @@
 # 170. Webhook destinations never point inside a network
 
+[Español](../es/adr/0170-webhook-destinations-never-point-inside-a-network.md)
+
 - Status: accepted; amends [ADR 81](0081-webhooks.md)
 - Date: 2026-12-02
 

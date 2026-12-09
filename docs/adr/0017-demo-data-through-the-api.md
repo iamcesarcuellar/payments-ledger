@@ -1,5 +1,7 @@
 # 17. Demo data: people by SQL, everything with ledger rules through the API
 
+[Español](../es/adr/0017-demo-data-through-the-api.md)
+
 - Status: superseded by [ADR 20](0020-demo-data-loader-in-a-container.md); supersedes [ADR 12](0012-demo-data.md)
 - Date: 2026-11-26
 

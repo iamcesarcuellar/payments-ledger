@@ -1,5 +1,7 @@
 # 104. The statement from the projection; the trial balance from the ledger, in one snapshot
 
+[Español](../es/adr/0104-statement-from-the-projection-trial-balance-from-the-ledger.md)
+
 - Status: accepted
 - Date: 2026-11-27
 

@@ -1,5 +1,7 @@
 # 35. Incoming payments: accept at once, credit only when the rail settles
 
+[Español](../es/adr/0035-accept-then-credit-on-settlement.md)
+
 - Status: accepted; amended by [ADR 50](0050-charges-written-for-good.md), [ADR 52](0052-charges-are-lines-of-the-payment-entry.md) and [ADR 54](0054-release-schedule-with-holds.md)
 - Date: 2026-11-26
 

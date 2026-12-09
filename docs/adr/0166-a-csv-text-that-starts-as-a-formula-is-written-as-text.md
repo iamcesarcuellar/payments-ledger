@@ -1,5 +1,7 @@
 # 166. A CSV text that starts as a formula is written as text
 
+[Español](../es/adr/0166-a-csv-text-that-starts-as-a-formula-is-written-as-text.md)
+
 - Status: accepted
 - Date: 2026-12-02
 

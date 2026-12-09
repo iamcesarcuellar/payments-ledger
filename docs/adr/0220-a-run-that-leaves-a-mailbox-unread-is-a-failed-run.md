@@ -1,5 +1,7 @@
 # 220. A run that leaves a mailbox unread is a failed run
 
+[Español](../es/adr/0220-a-run-that-leaves-a-mailbox-unread-is-a-failed-run.md)
+
 - Status: accepted
 - Date: 2026-12-04
 

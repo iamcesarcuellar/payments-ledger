@@ -1,5 +1,7 @@
 # 20. Demo data loaded by a dependency-free script in a one-off container
 
+[Español](../es/adr/0020-demo-data-loader-in-a-container.md)
+
 - Status: accepted; supersedes [ADR 17](0017-demo-data-through-the-api.md)
 - Date: 2026-11-26
 

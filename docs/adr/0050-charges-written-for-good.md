@@ -1,5 +1,7 @@
 # 50. What a payment was charged is written once, with its base, rate and version, and never changes
 
+[Español](../es/adr/0050-charges-written-for-good.md)
+
 - Status: accepted; amends [ADR 35](0035-accept-then-credit-on-settlement.md)
 - Date: 2026-11-26
 

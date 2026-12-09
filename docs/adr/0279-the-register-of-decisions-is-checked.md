@@ -1,5 +1,7 @@
 # 279. The register of the decision records is checked, and indexed by topic
 
+[Español](../es/adr/0279-the-register-of-decisions-is-checked.md)
+
 - Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md)
 - Date: 2026-12-08
 

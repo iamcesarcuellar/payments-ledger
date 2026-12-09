@@ -1,5 +1,7 @@
 # 136. Sessions are deleted a week after they end
 
+[Español](../es/adr/0136-old-sessions-are-deleted.md)
+
 - Status: accepted
 - Date: 2026-11-28
 

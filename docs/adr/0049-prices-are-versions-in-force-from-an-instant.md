@@ -1,5 +1,7 @@
 # 49. Prices are versions in force from an instant, ordered against payments by the organization's price lock
 
+[Español](../es/adr/0049-prices-are-versions-in-force-from-an-instant.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

@@ -1,5 +1,7 @@
 # 25. Money in integers of the minor unit, with limits that fit a JSON number
 
+[Español](../es/adr/0025-money-in-integers.md)
+
 - Status: accepted; amended by [ADR 28](0028-holds-set-aside-in-the-balance.md) and [ADR 132](0132-the-turnover-limit-of-accounts-moved-by-deltas.md)
 - Date: 2026-11-26
 

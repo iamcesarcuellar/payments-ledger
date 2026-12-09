@@ -1,5 +1,7 @@
 # 108. Each seal leaves as an event, keyed by its organization, in a topic that never expires
 
+[Español](../es/adr/0108-the-seal-as-an-event.md)
+
 - Status: accepted; amends [ADR 71](0071-event-catalogue-topics-and-keys.md) and [ADR 78](0078-fact-topics-never-expire-projections-rebuilt-by-replay.md)
 - Date: 2026-11-27
 

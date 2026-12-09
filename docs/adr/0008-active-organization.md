@@ -1,5 +1,7 @@
 # 8. One active organization per request, chosen by header
 
+[Español](../es/adr/0008-active-organization.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

@@ -1,5 +1,7 @@
 # 197. The local environment described in Terraform
 
+[Español](../es/adr/0197-the-local-environment-described-in-terraform.md)
+
 - Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md); amended by
   [ADR 217](0217-the-observability-inside-the-local-cluster.md),
   [ADR 240](0240-in-the-cloud-the-same-chart-on-managed-services.md) and

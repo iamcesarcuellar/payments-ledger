@@ -1,5 +1,7 @@
 # 4. Panel sessions: a same-origin cookie, not tokens in the browser
 
+[Español](../es/adr/0004-panel-session-same-origin-cookie.md)
+
 - Status: accepted; amended by [ADR 139](0139-the-csrf-token-lasts-as-long-as-its-session.md) and [ADR 158](0158-host-prefixed-cookies-over-tls.md)
 - Date: 2026-11-26
 

@@ -1,5 +1,7 @@
 # 178. The worker's operations ask for a token
 
+[Español](../es/adr/0178-the-workers-operations-ask-for-a-token.md)
+
 - Status: accepted; amends [ADR 83](0083-event-operations-on-the-worker.md) and
   [ADR 160](0160-example-secrets-stop-the-start-outside-the-local-stack.md)
 - Date: 2026-12-02

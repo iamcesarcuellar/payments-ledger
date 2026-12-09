@@ -1,5 +1,7 @@
 # 276. The captures come from a script that drives the panel
 
+[Español](../es/adr/0276-the-captures-come-from-a-script-that-drives-the-panel.md)
+
 - Status: accepted
 - Date: 2026-12-08
 

@@ -1,5 +1,7 @@
 # 37. Unapplied payments wait in account 2600 until they are returned
 
+[Español](../es/adr/0037-unapplied-payments.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

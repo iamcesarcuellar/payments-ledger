@@ -1,5 +1,7 @@
 # 153. The messages are checked against the official ISO 20022 schemas by hand
 
+[Español](../es/adr/0153-the-official-iso-20022-schemas-are-checked-by-hand.md)
+
 - Status: accepted; amends [ADR 145](0145-the-official-iso-20022-schemas-are-downloaded-not-copied.md); amended by
   [ADR 272](0272-a-short-front-page-that-leads-to-its-proofs.md)
 - Date: 2026-12-02

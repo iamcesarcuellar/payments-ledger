@@ -1,5 +1,7 @@
 # 207. The model of the signals: names, units, labels and a cap on series
 
+[Español](../es/adr/0207-the-model-of-the-signals-names-units-labels-and-a-cap-on-series.md)
+
 - Status: accepted; amends [ADR 143](0143-the-full-stack-under-test-is-a-compose-profile.md); amended by [ADR 232](0232-the-signals-name-the-version-that-emits-them.md)
 - Date: 2026-12-04
 

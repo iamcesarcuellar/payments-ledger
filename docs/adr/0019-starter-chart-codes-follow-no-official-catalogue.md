@@ -1,5 +1,7 @@
 # 19. The starter chart's codes follow no official catalogue
 
+[Español](../es/adr/0019-starter-chart-codes-follow-no-official-catalogue.md)
+
 - Status: accepted
 - Date: 2026-11-26
 

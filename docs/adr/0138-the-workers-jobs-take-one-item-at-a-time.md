@@ -1,5 +1,7 @@
 # 138. The worker's jobs take what waits one item at a time
 
+[Español](../es/adr/0138-the-workers-jobs-take-one-item-at-a-time.md)
+
 - Status: accepted; amends [ADR 40](0040-payment-keys-and-holder-documents.md) and [ADR 62](0062-files-through-an-outbox-and-a-status-query.md)
 - Date: 2026-11-28
 
