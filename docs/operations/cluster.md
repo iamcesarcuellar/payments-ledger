@@ -1,5 +1,7 @@
 # The local cluster
 
+[Español](../es/operations/cluster.md)
+
 How to run the product on Kubernetes on a laptop, for whoever wants to see it deployed as it would be on a cluster.
 
 The product runs on a Kubernetes cluster of one node on this machine's Docker, or of three (below), made with kind

@@ -1,5 +1,7 @@
 # Changes of version
 
+[Español](../es/operations/versions.md)
+
 How a new version of the product takes over, for whoever changes it or wants to know what keeps a bad one from the
 traffic.
 

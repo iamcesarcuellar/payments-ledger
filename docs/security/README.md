@@ -1,5 +1,7 @@
 # Security
 
+[Español](../es/security/README.md)
+
 What the product does for its security and what it leaves to whoever runs it, for whoever reviews it.
 
 - [Threat model](threat-model.md): what the product protects, from whom, through which doors, and for each boundary the

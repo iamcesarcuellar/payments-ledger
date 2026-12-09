@@ -1,5 +1,7 @@
 # payments-ledger
 
+[Español](README.es.md)
+
 [![CI](https://github.com/iamcesarcuellar/payments-ledger/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/iamcesarcuellar/payments-ledger/actions/workflows/ci.yml)
 
 A ledger and payments engine for a wallet or a marketplace in Colombia. It records every movement of money as a balanced entry that
@@ -143,7 +145,7 @@ The tests show what happened in their runs, not that nothing else can happen
 ([what each can claim](docs/testing.md#what-each-set-can-claim)).
 
 <!-- coverage:start -->
-Of the code that moves money, the tests run 93.1 % of the lines and 75.6 % of the branches
+Of the code that moves money, the tests run 93.0 % of the lines and 75.4 % of the branches
 ([module by module](docs/testing.md#coverage)).
 <!-- coverage:end -->
 

@@ -1,5 +1,7 @@
 # API guide
 
+[Español](../es/api/README.md)
+
 How to use the product's API, for whoever writes a system against it. Everything the panel does, but for its Simulator
 section, goes through this API, under `/api/v1`, and a system can do the same with an API token of the organization and
 the scopes it needs, except what only a person does. There is one API: no second set of routes for tokens. The OpenAPI

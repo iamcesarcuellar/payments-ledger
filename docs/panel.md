@@ -1,5 +1,7 @@
 # A walk through the panel
 
+[Español](es/panel.md)
+
 What each screen of the panel shows, for whoever opens it for the first time. With the [local stack](local-stack.md)
 up and its demo data, the panel is at <http://127.0.0.1:8701>. The pictures are of that data:
 all of it is synthetic.

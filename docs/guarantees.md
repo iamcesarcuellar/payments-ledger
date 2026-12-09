@@ -1,5 +1,7 @@
 # The database's guarantees
 
+[Español](es/guarantees.md)
+
 The rules that the database enforces by itself, whatever a service does, for whoever wants to know what it refuses. Written by `make guarantees-doc` from the catalogue of the migrated test database; do not edit it by hand. Every guarantee below is broken on purpose by at least one case of `make test-guarantees`, which checks that the refusal came from that guarantee (ADR 128). The Cases columns count the cases that break a guarantee and the cases that show the database accepts a value on its edge.
 
 Besides these, every table is tried by table: each required column left empty, its primary key repeated and each foreign key of one column pointing nowhere. ADR 134 lists rules that stay in the services, and why.

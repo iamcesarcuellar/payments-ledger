@@ -1,5 +1,7 @@
 # What the product does
 
+[Español](es/product.md)
+
 Everything that runs today, area by area, for whoever wants to know what the product does; each area names the
 document or the decision that says more. The rail, the bank and the data are [simulated](simulators.md); what the product does not do is in its [roadmap](roadmap.md).
 

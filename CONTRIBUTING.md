@@ -1,5 +1,7 @@
 # Contributing
 
+[Español](CONTRIBUTING.es.md)
+
 How work is done in this repository: running it, its tests, the way to main, and how a decision, a document, a migration
 or an event is added. For whoever reads the code or wants to report something.
 

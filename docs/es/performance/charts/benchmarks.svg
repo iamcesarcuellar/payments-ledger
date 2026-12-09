@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 408" width="720" height="408" role="img"><title>Una llamada de cada paso del núcleo</title><desc>Microsegundos, en escala logarítmica</desc><style>text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif}.title{font-size:15px;font-weight:600}.surface{fill:#ffffff}.ink{fill:#191919}.soft{fill:#666666}.grid{stroke:#e7e7e7}.base{stroke:#c2c2c2}.line1{stroke:#257de0}.fill1{fill:#257de0}.line2{stroke:#f47230}.fill2{fill:#f47230}.line3{stroke:#00b894}.fill3{fill:#00b894}@media(prefers-color-scheme:dark){.surface{fill:#191919}.ink{fill:#efefef}.soft{fill:#9c9c9c}.grid{stroke:#303030}.base{stroke:#474747}.line1{stroke:#338ced}.fill1{fill:#338ced}.line2{stroke:#e76624}.fill2{fill:#e76624}.line3{stroke:#00a888}.fill3{fill:#00a888}}</style><rect class="surface" width="720" height="408" rx="6"/>
+<text x="24" y="30" text-anchor="start" class="ink title">Una llamada de cada paso del núcleo</text>
+<text x="24" y="50" text-anchor="start" class="soft">Microsegundos, en escala logarítmica</text>
+<line x1="309.52" x2="309.52" y1="70" y2="356" class="base"/>
+<text x="309.52" y="374" text-anchor="middle" class="soft">0,01</text>
+<line x1="388.02" x2="388.02" y1="70" y2="356" class="grid"/>
+<text x="388.02" y="374" text-anchor="middle" class="soft">0,1</text>
+<line x1="466.52" x2="466.52" y1="70" y2="356" class="grid"/>
+<text x="466.52" y="374" text-anchor="middle" class="soft">1</text>
+<line x1="545.02" x2="545.02" y1="70" y2="356" class="grid"/>
+<text x="545.02" y="374" text-anchor="middle" class="soft">10</text>
+<line x1="623.52" x2="623.52" y1="70" y2="356" class="grid"/>
+<text x="623.52" y="374" text-anchor="middle" class="soft">100</text>
+<text x="466.52" y="392" text-anchor="middle" class="soft">µs</text>
+<text x="299.52" y="87" text-anchor="end" class="ink">un mensaje del riel, leído (pacs.008)</text>
+<path class="fill1" d="M309.52000000000004 76H585.85q4 0 4 4v6q0 4 -4 4H309.52000000000004z"/>
+<line x1="589.52" x2="590.18" y1="83" y2="83" class="base" stroke-width="2"/>
+<text x="631.52" y="87" text-anchor="start" class="ink">37,246 µs</text>
+<text x="299.52" y="113" text-anchor="end" class="ink">lo mismo, con ocho hilos a la vez</text>
+<path class="fill1" d="M309.52000000000004 102H521.98q4 0 4 4v6q0 4 -4 4H309.52000000000004z"/>
+<line x1="525.06" x2="526.88" y1="109" y2="109" class="base" stroke-width="2"/>
+<text x="631.52" y="113" text-anchor="start" class="ink">5,721 µs</text>
+<text x="299.52" y="139" text-anchor="end" class="ink">el evento de un movimiento, leído</text>
+<path class="fill1" d="M309.52000000000004 128H493.69q4 0 4 4v6q0 4 -4 4H309.52000000000004z"/>
+<line x1="497.24" x2="498.14" y1="135" y2="135" class="base" stroke-width="2"/>
+<text x="631.52" y="139" text-anchor="start" class="ink">2,495 µs</text>
+<text x="299.52" y="165" text-anchor="end" class="ink">la huella del cuerpo de una transferencia</text>
+<path class="fill1" d="M309.52000000000004 154H470.67q4 0 4 4v6q0 4 -4 4H309.52000000000004z"/>
+<line x1="474.29" x2="475.04" y1="161" y2="161" class="base" stroke-width="2"/>
+<text x="631.52" y="165" text-anchor="start" class="ink">1,27 µs</text>
+<text x="299.52" y="191" text-anchor="end" class="ink">la firma de un mensaje del riel</text>
+<path class="fill1" d="M309.52000000000004 180H461.23q4 0 4 4v6q0 4 -4 4H309.52000000000004z"/>
+<line x1="464.99" x2="465.48" y1="187" y2="187" class="base" stroke-width="2"/>
+<text x="631.52" y="191" text-anchor="start" class="ink">0,963 µs</text>
+<text x="299.52" y="217" text-anchor="end" class="ink">el evento de un movimiento, escrito</text>
+<path class="fill1" d="M309.52000000000004 206H450.07q4 0 4 4v6q0 4 -4 4H309.52000000000004z"/>
+<line x1="453.67" x2="454.46" y1="213" y2="213" class="base" stroke-width="2"/>
+<text x="631.52" y="217" text-anchor="start" class="ink">0,694 µs</text>
+<text x="299.52" y="243" text-anchor="end" class="ink">la huella con que se sella un asiento</text>
+<path class="fill1" d="M309.52000000000004 232H447.09q4 0 4 4v6q0 4 -4 4H309.52000000000004z"/>
+<line x1="448.3" x2="453.67" y1="239" y2="239" class="base" stroke-width="2"/>
+<text x="631.52" y="243" text-anchor="start" class="ink">0,636 µs</text>
+<text x="299.52" y="269" text-anchor="end" class="ink">un identificador nuevo</text>
+<path class="fill1" d="M309.52000000000004 258H401.09q4 0 4 4v6q0 4 -4 4H309.52000000000004z"/>
+<line x1="404.68" x2="405.5" y1="265" y2="265" class="base" stroke-width="2"/>
+<text x="631.52" y="269" text-anchor="start" class="ink">0,165 µs</text>
+<text x="299.52" y="295" text-anchor="end" class="ink">la huella del token de una solicitud</text>
+<path class="fill1" d="M309.52000000000004 284H374.66q4 0 4 4v6q0 4 -4 4H309.52000000000004z"/>
+<line x1="378.21" x2="379.11" y1="291" y2="291" class="base" stroke-width="2"/>
+<text x="631.52" y="295" text-anchor="start" class="ink">0,076 µs</text>
+<text x="299.52" y="321" text-anchor="end" class="ink">lo mismo, cuando no alcanza a cubrirlos</text>
+<path class="fill1" d="M309.52000000000004 310H368.27q4 0 4 4v6q0 4 -4 4H309.52000000000004z"/>
+<text x="631.52" y="321" text-anchor="start" class="ink">0,063 µs</text>
+<text x="299.52" y="347" text-anchor="end" class="ink">los cargos de un pago</text>
+<path class="fill1" d="M309.52000000000004 336H348.23q4 0 4 4v6q0 4 -4 4H309.52000000000004z"/>
+<line x1="351.24" x2="353.19" y1="343" y2="343" class="base" stroke-width="2"/>
+<text x="631.52" y="347" text-anchor="start" class="ink">0,035 µs</text>
+</svg>

@@ -1,7 +1,8 @@
 #!/bin/sh
 # make coverage, its last step (docs/testing.md, ADR 149): reads what JaCoCo measured over every set of the backend's
 # tests and what Vitest measured over the panel's unit tests, writes the table into docs/testing.md and the money core's
-# total into the README, each between its two markers, and fails when a module of the money core measures below its
+# total into the README, each between its two markers, and the same into their Spanish (docs/es/testing.md and
+# README.es.md, once they are there), and fails when a module of the money core measures below its
 # threshold in lines or in branches. The thresholds are in deploy/test/coverage-thresholds.txt; only the core has them, and
 # the rest is measured and published without one.
 set -eu
@@ -15,6 +16,8 @@ panel=web/coverage/coverage-summary.json
 thresholds=deploy/test/coverage-thresholds.txt
 document=docs/testing.md
 readme=README.md
+document_es=docs/es/testing.md
+readme_es=README.es.md
 # The money core (ADR 149): each of its modules has its thresholds, and only they have one.
 core="ledger payments payouts pricing reconciliation"
 
@@ -28,8 +31,10 @@ done
 measured=$(mktemp)
 table=$(mktemp)
 total=$(mktemp)
+table_es=$(mktemp)
+total_es=$(mktemp)
 rewritten=$(mktemp)
-trap 'rm -f "$measured" "$table" "$total" "$rewritten"' EXIT
+trap 'rm -f "$measured" "$table" "$total" "$table_es" "$total_es" "$rewritten"' EXIT
 
 # One line per module of the backend: its name, lines covered, lines, branches covered, branches. JaCoCo's aggregate
 # report names each module after the report, as tests/<module>.
@@ -76,16 +81,26 @@ panel_counts=$(awk '{ text = text $0 }
 # must be (the documents are then left as they are), with 1 when a module of the core is below its threshold, and with 0
 # otherwise.
 status=0
-awk -v core="$core" -v panel="$panel_counts" -v table="$table" -v total="$total" -v thresholdsFile="$thresholds" '
+awk -v core="$core" -v panel="$panel_counts" -v table="$table" -v total="$total" -v tableEs="$table_es" -v totalEs="$total_es" \
+  -v thresholdsFile="$thresholds" '
   function percent(covered, all) {
     if (all == 0) return "n/a"
     return sprintf("%.1f %%", int(covered * 1000 / all) / 10)
   }
-  function row(name, label, coveredLines, lines, coveredBranches, branches,    threshold, verdict) {
+  # The same figure as Spanish writes it, with a comma before the decimal (ADR 282).
+  function percentEs(covered, all,    said) {
+    if (all == 0) return "n/d"
+    said = percent(covered, all)
+    sub(/\./, ",", said)
+    return said
+  }
+  function row(name, label, labelEs, coveredLines, lines, coveredBranches, branches,    threshold, thresholdEs, verdict) {
     threshold = "none"
+    thresholdEs = "ninguno"
     verdict = "no threshold"
     if (name in lineThreshold) {
       threshold = lineThreshold[name] " % / " branchThreshold[name] " %"
+      thresholdEs = threshold
       verdict = "threshold " threshold
       if (coveredLines * 100 < lineThreshold[name] * lines) {
         verdict = verdict ": LINES BELOW"
@@ -97,6 +112,7 @@ awk -v core="$core" -v panel="$panel_counts" -v table="$table" -v total="$total"
       }
     }
     printf "| %s | %s | %s | %s |\n", label, percent(coveredLines, lines), percent(coveredBranches, branches), threshold > table
+    printf "| %s | %s | %s | %s |\n", labelEs, percentEs(coveredLines, lines), percentEs(coveredBranches, branches), thresholdEs > tableEs
     printf "  %-28s lines %8s   branches %8s   %s\n", label, percent(coveredLines, lines), percent(coveredBranches, branches), verdict
   }
   BEGIN {
@@ -146,9 +162,11 @@ awk -v core="$core" -v panel="$panel_counts" -v table="$table" -v total="$total"
     print "Coverage of lines and branches (make coverage, ADR 149):"
     print "| Part | Lines | Branches | Threshold (lines / branches) |" > table
     print "| --- | ---: | ---: | --- |" > table
+    print "| Parte | Líneas | Ramas | Umbral (líneas / ramas) |" > tableEs
+    print "| --- | ---: | ---: | --- |" > tableEs
     for (i = 1; i <= cores; i++) {
       name = coreList[i]
-      row(name, name " (money core)", coveredLines[name], lines[name], coveredBranches[name], branches[name])
+      row(name, name " (money core)", name " (núcleo del dinero)", coveredLines[name], lines[name], coveredBranches[name], branches[name])
       coreCoveredLines += coveredLines[name]
       coreLines += lines[name]
       coreCoveredBranches += coveredBranches[name]
@@ -156,13 +174,15 @@ awk -v core="$core" -v panel="$panel_counts" -v table="$table" -v total="$total"
     }
     printf "Of the code that moves money, the tests run %s of the lines and %s of the branches\n", percent(coreCoveredLines, coreLines), percent(coreCoveredBranches, coreBranches) > total
     print "([module by module](docs/testing.md#coverage))." > total
+    printf "Del código que mueve dinero, las pruebas ejecutan el %s de las líneas y el %s de las ramas\n", percentEs(coreCoveredLines, coreLines), percentEs(coreCoveredBranches, coreBranches) > totalEs
+    print "([módulo por módulo](docs/es/testing.md#cobertura))." > totalEs
     for (i = 1; i <= count; i++) {
       name = modules[i]
-      if (!(name in isCore)) row(name, name, coveredLines[name], lines[name], coveredBranches[name], branches[name])
+      if (!(name in isCore)) row(name, name, name, coveredLines[name], lines[name], coveredBranches[name], branches[name])
     }
-    row("", "backend, every module", allCoveredLines, allLines, allCoveredBranches, allBranches)
+    row("", "backend, every module", "backend, todos los módulos", allCoveredLines, allLines, allCoveredBranches, allBranches)
     split(panel, counts, " ")
-    row("", "panel, its unit tests", counts[1], counts[2], counts[3], counts[4])
+    row("", "panel, its unit tests", "panel, sus pruebas unitarias", counts[1], counts[2], counts[3], counts[4])
     exit (below ? 1 : 0)
   }
 ' "$thresholds" "$measured" || status=$?
@@ -196,6 +216,12 @@ between_markers() {
 between_markers "$document" "$table"
 between_markers "$readme" "$total"
 echo "$document has the coverage's table, and $readme the money core's total."
+# The same in their Spanish (ADR 282), from the same measures.
+if [ -f "$document_es" ] && [ -f "$readme_es" ]; then
+  between_markers "$document_es" "$table_es"
+  between_markers "$readme_es" "$total_es"
+  echo "$document_es has the coverage's table, and $readme_es the money core's total."
+fi
 
 if [ "$status" -ne 0 ]; then
   echo "make coverage: a module of the money core is below its threshold (deploy/test/coverage-thresholds.txt)." >&2

@@ -1,5 +1,7 @@
 # Commands
 
+[Español](es/commands.md)
+
 Every command that `make help` lists, grouped by what you want to do, each with its words. For whoever works on
 the repository or runs it on a laptop.
 
@@ -94,13 +96,13 @@ The documents' generated parts: each is written by its command and checked by `m
 
 | Command | What it does |
 | --- | --- |
-| `make reference` | Write the documents' lists that come from the code: the environment variables, the background jobs, the permissions, and the commands' words from make help |
+| `make reference` | Write the documents' lists that come from the code: the environment variables, the background jobs, the permissions, and the commands' words from make help; and lead the Spanish documents' links to the Spanish of what they show |
 | `make diagrams` | Write the documents' diagrams that come from the code: the pieces deployed, the modules, the topics, and the states of a payment and of a payout |
 | `make figures` | Write the documents' figures and charts from the data kept of the measures (KEEP="<set> <folder of target>..." keeps a run's first, as the set load, before, profile, benchmarks, chaos or restore) |
-| `make guarantees-doc` | Write docs/guarantees.md from the inventory of the test database's guarantees |
+| `make guarantees-doc` | Write docs/guarantees.md and its Spanish from the inventory of the test database's guarantees |
 | `make openapi` | Write docs/api/openapi.json from what the API serves (an API and a database of their own, removed at the end) |
 | `make fingerprint` | Write in Spanish documents the fingerprint of their English as it is now, once its change is carried across (DOCUMENTS=docs/es/<document>...) |
-| `make captures` | Make the panel's pictures, the front page's GIF and the video, with a script that drives the panel (CAPTURE_LANGUAGE=en, CAPTURE_THEMES=light,dark) |
+| `make captures` | Make the panel's pictures, the front page's GIF and the video, with a script that drives the panel, in each language (CAPTURE_LANGUAGE="en es", CAPTURE_THEMES=light,dark) |
 | `make capture` | Make one of them alone: SCENE=dashboard, payment, t-accounts, settlement, reconciliation, difference, health, simulator, payment-arrives (the GIF) or tour (the video) |
 
 ## Measure it
@@ -153,7 +155,7 @@ Its code is tested and costed, and never applied to an account: [the cloud envir
 | --- | --- |
 | `make cloud-test` | Test the cloud environment without an account: every module and the whole, with a simulated provider and each size's values, and the rules its plan keeps |
 | `make cloud-bites` | Take away what protects the cloud environment, one thing at a time on a copy of its code, and check that the test that guards it fails |
-| `make cloud-cost` | Calculate what each size of the cloud environment would cost, from its plan and the saved public prices, and write it into docs/operations/cloud-cost.md |
+| `make cloud-cost` | Calculate what each size of the cloud environment would cost, from its plan and the saved public prices, and write it into docs/operations/cloud-cost.md and its Spanish |
 | `make cloud-prices` | Take the public prices of AWS again (their lists ask for no account), for make cloud-cost |
 
 ## Keep the CI's images

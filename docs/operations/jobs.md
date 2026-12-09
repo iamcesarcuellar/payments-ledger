@@ -1,5 +1,7 @@
 # Background jobs
 
+[Español](../es/operations/jobs.md)
+
 Every job that runs by itself: where it runs, how often, what it does and what happens when it fails. For whoever operates
 the services or reads the panel's System health screen.
 

@@ -1,5 +1,7 @@
 # Events reach their consumers late
 
+[Español](../../es/operations/runbooks/event-delivery.md)
+
 For whoever operates the product: what the alerts below mean, how to confirm them, what to do and how to know it passed.
 
 Alerts: `EventDeliveryBudgetFastBurn`, `EventDeliveryBudgetSlowBurn`

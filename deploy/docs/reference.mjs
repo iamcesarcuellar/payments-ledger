@@ -551,9 +551,13 @@ function makeTargets(root) {
 const COMMAND_ROW = /^\| `make ([a-z0-9-]+)` \|/
 
 /** docs/commands.md, its rows given the words of make help. */
-function commandsWritten(root) {
+// The commands' document in Spanish: its rows say what make help says, whose words are never translated (ADR 282).
+const COMMANDS_ES = 'docs/es/commands.md'
+const commandDocuments = (root) => [COMMANDS, ...(existsSync(`${root}/${COMMANDS_ES}`) ? [COMMANDS_ES] : [])]
+
+function commandsWritten(root, document = COMMANDS) {
   const { listed } = makeTargets(root)
-  return held(root, COMMANDS)
+  return held(root, document)
     .split('\n')
     .map((line) => {
       const found = COMMAND_ROW.exec(line)
@@ -566,13 +570,15 @@ function commandsWritten(root) {
 function commands(root) {
   const findings = []
   const { listed, every } = makeTargets(root)
-  const rows = held(root, COMMANDS).split('\n').map((line) => COMMAND_ROW.exec(line)?.[1]).filter(Boolean)
-  for (const name of listed.keys()) {
-    const times = rows.filter((row) => row === name).length
-    if (times !== 1) findings.push(`${COMMANDS}: make ${name} is in ${times} rows, not one`)
+  for (const document of commandDocuments(root)) {
+    const rows = held(root, document).split('\n').map((line) => COMMAND_ROW.exec(line)?.[1]).filter(Boolean)
+    for (const name of listed.keys()) {
+      const times = rows.filter((row) => row === name).length
+      if (times !== 1) findings.push(`${document}: make ${name} is in ${times} rows, not one`)
+    }
+    for (const name of unique(rows)) if (!listed.has(name)) findings.push(`${document}: make ${name} is not a command of make help`)
+    if (commandsWritten(root, document) !== held(root, document)) findings.push(`${document}: a command does not say what make help says (make reference writes it)`)
   }
-  for (const name of unique(rows)) if (!listed.has(name)) findings.push(`${COMMANDS}: make ${name} is not a command of make help`)
-  if (commandsWritten(root) !== held(root, COMMANDS)) findings.push(`${COMMANDS}: a command does not say what make help says (make reference writes it)`)
   const decision = (file) => file.startsWith('docs/adr/0') || file.startsWith('docs/es/adr/0')
   for (const document of [...documents(root), ...ROOT_DOCUMENTS].filter((file) => !decision(file) && existsSync(`${root}/${file}`))) {
     for (const [, name] of all(read(root, document), /`make ([a-z0-9][a-z0-9-]*)/g)) {
@@ -677,6 +683,96 @@ const COMMANDS = 'docs/commands.md'
 const EVENTS = 'docs/events/README.md'
 const OBSERVABILITY = 'docs/operations/observability.md'
 
+// --- the lists in Spanish (ADR 282) ---------------------------------------------------------------------------------------------
+// Each list is written in the Spanish of its document from the same rows: its headings and the words the code's cells carry
+// are said in Spanish, what is code stays as it is, and the columns that a person writes are kept from the Spanish document.
+// What a permission allows comes from the code's Javadoc in English: in Spanish, it is written by hand.
+
+const SPANISH = {
+  'docs/operations/configuration.md': 'docs/es/operations/configuration.md',
+  'docs/operations/jobs.md': 'docs/es/operations/jobs.md',
+  'docs/api/README.md': 'docs/es/api/README.md',
+}
+const HEADINGS_ES = {
+  Variable: 'Variable',
+  'Read by': 'La lee',
+  Setting: 'Parámetro',
+  Default: 'Por defecto',
+  'Set by': 'La define',
+  'What it governs': 'Qué gobierna',
+  Job: 'Trabajo',
+  'Runs in': 'Corre en',
+  Every: 'Cada',
+  'What it does': 'Qué hace',
+  'If it fails': 'Si falla',
+  Permission: 'Permiso',
+  'What it allows': 'Qué permite',
+  'A token may hold it': 'Un token de API puede tenerlo',
+}
+// The longest first: a phrase is said once, before any shorter one inside it.
+const PHRASES_ES = [
+  ['(a secret: never shown)', '(un secreto: nunca se muestra)'],
+  ['none: fixed in the code', 'ninguno: fijo en el código'],
+  ['rehearsal of the alerts', 'ensayo de las alertas'],
+  ['container runtime', 'motor de contenedores'],
+  ['stack under test', 'pila de pruebas'],
+  ['ledger migrations', 'migraciones del libro mayor'],
+  ['none: required', 'ninguno: obligatorio'],
+  ['rail migrations', 'migraciones del riel'],
+  ['local cluster', 'clúster local'],
+  ['a random UUID', 'un UUID al azar'],
+  ['read as it is', 'se lee tal cual'],
+  ['local stack', 'pila local'],
+  ['(secret)', '(secreto)'],
+  ['(empty)', '(vacío)'],
+  [', when ', ', cuando '],
+  [' is ', ' es '],
+  [' for ', ' para '],
+  ['image', 'imagen'],
+  ['none', 'ninguno'],
+]
+
+/** A cell the code wrote, said in Spanish: its code spans stay as they are. */
+function cellEs(cell) {
+  return cell
+    .split(/(`[^`]*`)/)
+    .map((part, at) => {
+      if (at % 2 === 1) return part
+      let said = part
+      const held_ = []
+      for (const [english, spanish] of PHRASES_ES) {
+        said = said.replaceAll(english, () => {
+          held_.push(spanish)
+          return `\u0000${held_.length - 1}\u0000`
+        })
+      }
+      return said.replace(/\u0000(\d+)\u0000/g, (_, at_) => held_[Number(at_)])
+    })
+    .join('')
+}
+
+/** A list written for the Spanish of its document: the columns a person writes come from what that document holds. */
+function listEs(root, name, document, body, findings) {
+  const lines = body.split('\n')
+  const header = cellsOf(lines[0])
+  const written = header.flatMap((heading, at) => (WRITTEN_ES.includes(heading) ? [at] : []))
+  const before = rowsOf(listIn(held(root, document), name))
+  const rows = lines.slice(2).map((line) => {
+    const cells = cellsOf(line)
+    const key = nameIn(cells[0])
+    return cells.map((cell, at) => {
+      if (!written.includes(at)) return cellEs(cell)
+      const kept = before.get(key)?.[at] ?? ''
+      if (kept === '') findings.push(`${document}: ${key} needs its «${HEADINGS_ES[header[at]]}», written by hand in Spanish`)
+      return kept
+    })
+  })
+  return table(header.map((heading) => HEADINGS_ES[heading] ?? heading), rows)
+}
+
+// The columns that a Spanish list keeps from its document: those a person writes, and what a permission allows.
+const WRITTEN_ES = ['What it governs', 'What it does', 'If it fails', 'What it allows']
+
 export function findings(root, compose) {
   const found = []
   const lists = []
@@ -687,6 +783,8 @@ export function findings(root, compose) {
       const { findings: more, body } = list()
       found.push(...more)
       lists.push({ name, document: where[name], body })
+      const spanish = SPANISH[where[name]]
+      if (existsSync(`${root}/${spanish}`)) lists.push({ name, document: spanish, body: listEs(root, name, spanish, body, found) })
     } catch (failure) {
       found.push(`the list ${name} cannot be made from the code: ${failure.message}`)
     }
@@ -721,10 +819,12 @@ if (import.meta.main) {
         console.log(`${document}: the list ${name} is written`)
       }
     }
-    const commandsNow = commandsWritten('.')
-    if (commandsNow !== held('.', COMMANDS)) {
-      writeFileSync(COMMANDS, commandsNow)
-      console.log(`${COMMANDS}: the commands say what make help says`)
+    for (const document of commandDocuments('.')) {
+      const commandsNow = commandsWritten('.', document)
+      if (commandsNow !== held('.', document)) {
+        writeFileSync(document, commandsNow)
+        console.log(`${document}: the commands say what make help says`)
+      }
     }
     // What is left once the lists are written: what only a person can write, or a list with no place yet.
     const left = findings('.', compose).found

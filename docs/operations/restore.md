@@ -1,5 +1,7 @@
 # After the database goes back
 
+[Español](../es/operations/restore.md)
+
 A database that is restored to a moment before, after a mistake, is behind Kafka, the rail, the bank and the receivers of
 the webhooks: they keep what happened since. This page says what that does, and what whoever operates the product
 must do. It was

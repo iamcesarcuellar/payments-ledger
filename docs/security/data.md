@@ -1,5 +1,7 @@
 # People's data
 
+[Español](../es/security/data.md)
+
 What the product keeps about people, in which tables, who sees it, how long it stays, and how a request to correct or
 erase it would be handled when the ledger itself never changes. It describes the product as this repository builds it,
 for whoever operates it to start from; it is not a legal opinion and claims conformance with no law or standard. Every

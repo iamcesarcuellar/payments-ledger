@@ -1,5 +1,7 @@
 # Webhooks
 
+[Español](../es/events/webhooks.md)
+
 How the product tells another system what happened, for whoever writes the receiver. A webhook sends the events of an
 organization's payments, returns, refunds, payouts and reconciliation to an address of its choice over HTTP, each request signed with a secret that only the ledger and the receiver know. The body of every
 request is the event exactly as [the catalogue](README.md) describes it.

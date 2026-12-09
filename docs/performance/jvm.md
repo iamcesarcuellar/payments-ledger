@@ -1,5 +1,7 @@
 # The JVM in its container
 
+[Español](../es/performance/jvm.md)
+
 What the load taught of the Java services' memory, of their threads and of their garbage collector, for whoever sizes
 their containers.
 [The product, measured](README.md) says on which machine, when and how it was measured, and what its figures do not say.

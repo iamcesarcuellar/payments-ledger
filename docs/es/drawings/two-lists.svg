@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 386" width="720" height="386" role="img" aria-labelledby="title desc">
+  <title id="title">Dos listas de las mismas operaciones, y las cinco formas en que pueden diferir</title>
+  <desc id="desc">A la izquierda, lo que dice el libro mayor; a la derecha, lo que dice el archivo de liquidación del riel. A, 50.000 en los dos lados: coinciden. B, solo en el archivo: falta en el libro mayor. C, solo en el libro mayor: falta en el riel. D, 10.000 en el libro mayor y 10.500 en el archivo: monto distinto. E, una vez en el libro mayor y dos veces en el archivo: duplicada. F, falta hasta un archivo posterior, cuando ya se había ajustado: tardía.</desc>
+  <style>
+    text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #191919 }
+    .title { font-size: 15px; font-weight: 600 }
+    .name { font-weight: 600 }
+    .soft { font-size: 12px; fill: #666666 }
+    .accent { font-weight: 600; fill: #257de0 }
+    .surface { fill: #ffffff }
+    .box rect { fill: #f4f4f4; stroke: #c2c2c2 }
+    .none { fill: none; stroke: #c2c2c2; stroke-dasharray: 4 4 }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #efefef }
+      .soft { fill: #9c9c9c }
+      .accent { fill: #338ced }
+      .surface { fill: #191919 }
+      .box rect { fill: #242424; stroke: #474747 }
+      .none { stroke: #474747 }
+    }
+  </style>
+  <rect class="surface" width="720" height="386" rx="6"/>
+  <text class="title" x="24" y="32">Dos listas de las mismas operaciones, y las cinco formas en que pueden diferir</text>
+  <text class="name" x="132" y="68" text-anchor="middle">Lo que dice el libro mayor</text>
+  <text class="name" x="588" y="68" text-anchor="middle">Lo que dice el archivo del riel</text>
+
+  <g class="box"><rect x="24" y="84" width="216" height="34" rx="6"/><text x="132" y="106" text-anchor="middle">A, 50.000</text></g>
+  <text class="soft" x="360" y="106" text-anchor="middle">coinciden</text>
+  <g class="box"><rect x="480" y="84" width="216" height="34" rx="6"/><text x="588" y="106" text-anchor="middle">A, 50.000</text></g>
+
+  <rect class="none" x="24" y="132" width="216" height="34" rx="6"/>
+  <text class="accent" x="360" y="154" text-anchor="middle">falta en el libro mayor</text>
+  <g class="box"><rect x="480" y="132" width="216" height="34" rx="6"/><text x="588" y="154" text-anchor="middle">B, 30.000</text></g>
+
+  <g class="box"><rect x="24" y="180" width="216" height="34" rx="6"/><text x="132" y="202" text-anchor="middle">C, 20.000</text></g>
+  <text class="accent" x="360" y="202" text-anchor="middle">falta en el riel</text>
+  <rect class="none" x="480" y="180" width="216" height="34" rx="6"/>
+
+  <g class="box"><rect x="24" y="228" width="216" height="34" rx="6"/><text x="132" y="250" text-anchor="middle">D, 10.000</text></g>
+  <text class="accent" x="360" y="250" text-anchor="middle">monto distinto</text>
+  <g class="box"><rect x="480" y="228" width="216" height="34" rx="6"/><text x="588" y="250" text-anchor="middle">D, 10.500</text></g>
+
+  <g class="box"><rect x="24" y="276" width="216" height="34" rx="6"/><text x="132" y="298" text-anchor="middle">E, 40.000</text></g>
+  <text class="accent" x="360" y="298" text-anchor="middle">duplicada</text>
+  <g class="box"><rect x="480" y="276" width="104" height="34" rx="6"/><text x="532" y="298" text-anchor="middle">E, 40.000</text></g>
+  <g class="box"><rect x="592" y="276" width="104" height="34" rx="6"/><text x="644" y="298" text-anchor="middle">E, 40.000</text></g>
+
+  <g class="box"><rect x="24" y="324" width="216" height="34" rx="6"/><text x="132" y="346" text-anchor="middle">F, 15.000, ya ajustada</text></g>
+  <text class="accent" x="360" y="346" text-anchor="middle">tardía</text>
+  <g class="box"><rect x="480" y="324" width="216" height="34" rx="6"/><text x="588" y="346" text-anchor="middle">F, 15.000, en un archivo posterior</text></g>
+</svg>

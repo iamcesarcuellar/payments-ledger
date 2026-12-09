@@ -1,5 +1,7 @@
 # Security policy
 
+[Español](SECURITY.es.md)
+
 How to report a vulnerability, and what this repository covers, for whoever finds one.
 
 ## Reporting a vulnerability

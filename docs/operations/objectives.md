@@ -1,5 +1,7 @@
 # Objectives
 
+[Español](../es/operations/objectives.md)
+
 What the product aims at, said from the side of whoever uses it: that moving money works and is quick, that every fact
 reaches its readers in time, and that the background jobs keep running. For whoever operates it or judges a new
 version. Each objective is a target with its

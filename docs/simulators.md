@@ -1,5 +1,7 @@
 # What is simulated
 
+[Español](es/simulators.md)
+
 What stands in for the outside world, for whoever runs the product or weighs what it claims. The instant-payment rail, the bank and
 the webhook test receiver of the local stack are simulators that live in this repository.
 Every organization, person, document, key and amount is synthetic. Nothing connects to any bank, payment rail or institution, and

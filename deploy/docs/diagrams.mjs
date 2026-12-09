@@ -6,7 +6,7 @@
 // In a document, <!-- diagram: modules --> ... <!-- /diagram --> is one that comes from the code. Any other has right above it
 // <!-- names: ... -->: a line for each file, or folder, and the names of the diagram that are in it.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { diagrams, documents, files, read, report } from './documents.mjs'
+import { diagrams, documents, files, languageOf, read, report } from './documents.mjs'
 
 const unique = (list) => [...new Set(list)]
 const all = (text, pattern) => [...text.matchAll(pattern)]
@@ -39,7 +39,30 @@ const LINES = {
 // An address that a service hands to another, which is the one that calls it.
 const HANDED = { LEDGER_PAYMENTS_RAIL_INBOUNDURL: 'simulator' }
 
-function pieces(root, { services }) {
+// What the diagrams say, in the Spanish documents (ADR 282): the names of the code stay as they are.
+const SPANISH = {
+  'the panel, in React': 'el panel, en React',
+  'the HTTP API, and the relay of the events': 'la API HTTP, y el publicador de los eventos',
+  'the event consumers, and the scheduled work': 'los consumidores de eventos, y el trabajo programado',
+  'a payment rail and a bank, both simulated': 'un riel de pagos y un banco, los dos simulados',
+  "the simulator's controls": 'los controles del simulador',
+  'payment messages, signed': 'mensajes de pago, firmados',
+  'bank files, settlement files': 'archivos del banco, archivos de liquidación',
+  'the events, relayed': 'los eventos, publicados',
+  'the events': 'los eventos',
+  'entries, with their events': 'asientos, con sus eventos',
+  "each event's effect, and entries of its own": 'el efecto de cada evento, y asientos propios',
+  'schemas of its own': 'esquemas propios',
+  'The module that writes the event': 'El módulo que escribe el evento',
+  'The topic of Kafka': 'El tópico de Kafka',
+  'The consumer, in ledger-worker': 'El consumidor, en ledger-worker',
+  partitions: 'particiones',
+}
+
+/** What a diagram says, in a language. */
+const say = (words, language) => (language === 'es' ? (SPANISH[words] ?? words) : words)
+
+function pieces(root, { services }, language = 'en') {
   const stack = Object.entries(services).filter(([, service]) => service.profiles === undefined)
   const waited = stack.flatMap(([, { depends_on: before = {} }]) => Object.entries(before))
   const jobs = waited.filter(([, { condition }]) => condition === 'service_completed_successfully').map(([name]) => name)
@@ -69,8 +92,10 @@ function pieces(root, { services }) {
   const shape = { postgres: ['[("', '")]'], kafka: ['[["', '"]]'] }
   return [
     'flowchart TB',
-    ...Object.entries(PIECES).map(([name, words]) => `  ${name}${(shape[name] ?? ['["', '"]']).join(words.join('<br/>'))}`),
-    ...unique(Object.values(LINES).map(([from, says, to]) => `  ${from}|"${says}"| ${to}`)),
+    ...Object.entries(PIECES).map(
+      ([name, words]) => `  ${name}${(shape[name] ?? ['["', '"]']).join(words.map((one) => say(one, language)).join('<br/>'))}`,
+    ),
+    ...unique(Object.values(LINES).map(([from, says, to]) => `  ${from}|"${say(says, language)}"| ${to}`)),
   ].join('\n')
 }
 
@@ -116,7 +141,7 @@ function catalogue(root) {
   return { topics, types }
 }
 
-function topics(root) {
+function topics(root, language = 'en') {
   const { topics: every, types } = catalogue(root)
   const java = files(root, 'backend', '.java')
   // Whoever calls the outbox writes the events of the types it names.
@@ -139,13 +164,13 @@ function topics(root) {
   if (readers.length !== all(worker, /new ConsumerDefinition\(/g).length) throw new Error(`a consumer of ${CONSUMERS} was not read`)
   return [
     'flowchart LR',
-    '  subgraph writers ["The module that writes the event"]',
+    `  subgraph writers ["${say('The module that writes the event', language)}"]`,
     ...unique(writers.map(({ module }) => module)).map((module) => `    ${module}`),
     '  end',
-    '  subgraph kafka ["The topic of Kafka"]',
-    ...every.map(({ id, name, partitions }) => `    ${id}[["${name}<br/>${partitions} partitions"]]`),
+    `  subgraph kafka ["${say('The topic of Kafka', language)}"]`,
+    ...every.map(({ id, name, partitions }) => `    ${id}[["${name}<br/>${partitions} ${say('partitions', language)}"]]`),
     '  end',
-    '  subgraph readers ["The consumer, in ledger-worker"]',
+    `  subgraph readers ["${say('The consumer, in ledger-worker', language)}"]`,
     ...readers.map(({ name }) => `    ${name}`),
     '  end',
     ...unique(writers.map(({ module, type }) => `  ${module} --> ${type.topic}`)),
@@ -238,17 +263,18 @@ function misnamed(root, { text, above }) {
 /** Every finding about the diagrams of a copy of the repository, and those that come from its code, unless one cannot be drawn. */
 export function findings(root, compose) {
   const found = []
-  const drawn = {}
+  // Each diagram in each language: a document has them in its own (ADR 282).
+  const drawn = { en: {}, es: {} }
   const sources = {
-    pieces: () => pieces(root, compose),
+    pieces: (language) => pieces(root, compose, language),
     modules: () => modules(root),
-    topics: () => topics(root),
+    topics: (language) => topics(root, language),
     'payment-states': () => states(root, 'payments.move_payment_once', 'payment'),
     'payout-states': () => states(root, 'payouts.move_payout_once', 'payout'),
   }
   for (const [name, draw] of Object.entries(sources)) {
     try {
-      drawn[name] = draw()
+      for (const language of Object.keys(drawn)) drawn[language][name] = draw(language)
     } catch (failure) {
       return { found: [`the diagram ${name} cannot be drawn from the code: ${failure.message}`], drawn: null }
     }
@@ -256,8 +282,9 @@ export function findings(root, compose) {
   const placed = []
   for (const document of documents(root)) {
     const text = read(root, document)
+    const theirs = drawn[languageOf(document)]
     try {
-      if (written(document, text, drawn) !== text) found.push(`${document}: a diagram is not what the code gives today (make diagrams writes it)`)
+      if (written(document, text, theirs) !== text) found.push(`${document}: a diagram is not what the code gives today (make diagrams writes it)`)
     } catch (failure) {
       found.push(failure.message)
     }
@@ -266,7 +293,7 @@ export function findings(root, compose) {
       if (name === undefined) found.push(...misnamed(root, diagram).map((finding) => `${document}:${diagram.line}: ${finding}`))
       else {
         placed.push(name)
-        if (diagram.text !== drawn[name]) found.push(`${document}:${diagram.line}: the diagram ${name} is not what the code gives`)
+        if (diagram.text !== theirs[name]) found.push(`${document}:${diagram.line}: the diagram ${name} is not what the code gives`)
       }
     }
   }
@@ -285,7 +312,7 @@ if (import.meta.main) {
   } else {
     for (const document of documents('.')) {
       const text = read('.', document)
-      const now = written(document, text, drawn)
+      const now = written(document, text, drawn[languageOf(document)])
       if (now === text) continue
       writeFileSync(document, now)
       console.log(`${document}: its diagrams are written`)

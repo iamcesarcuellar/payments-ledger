@@ -1,5 +1,7 @@
 # The cloud
 
+[Español](../es/operations/cloud.md)
+
 [deploy/terraform/environments/aws](../../deploy/terraform/environments/aws) describes, as Terraform code, an environment for
 the product in AWS; this page explains it to whoever evaluates it or would deploy it. The code is validated, tested
 with a simulated provider and reviewed for security at every change, and

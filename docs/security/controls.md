@@ -1,5 +1,7 @@
 # Controls and their tests
 
+[Español](../es/security/controls.md)
+
 Each control the product has against the threats of the [threat model](threat-model.md), for whoever reviews them: what
 it does, where it lives, the test that fails when it is taken away and the decision that explains it. A control without such a test is not
 listed here (ADR 154); what no control covers is in the threat model.

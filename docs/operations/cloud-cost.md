@@ -1,5 +1,7 @@
 # What the cloud would cost
 
+[Español](../es/operations/cloud-cost.md)
+
 An estimate, for whoever weighs deploying it, of what the [cloud environment](cloud.md) would cost in AWS, in US
 dollars, at the prices AWS publishes for everyone. It is not a quotation, and nobody has been billed: the environment has never been applied. It includes neither
 taxes nor discounts, and rests on what is [assumed](#what-is-assumed) of its use.

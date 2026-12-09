@@ -1,5 +1,7 @@
 # Observability
 
+[Español](../es/operations/observability.md)
+
 How to watch the product at work: its logs, metrics, traces, dashboards and alerts. For whoever operates it.
 
 The services always log as JSON to their containers' output and always carry the trace context. Metrics, traces and

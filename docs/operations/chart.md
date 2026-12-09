@@ -1,5 +1,7 @@
 # The chart
 
+[Español](../es/operations/chart.md)
+
 How the product is deployed on a Kubernetes cluster, for whoever installs it.
 
 [deploy/chart](../../deploy/chart) holds the product's Helm chart for a Kubernetes cluster: the API, the worker (as

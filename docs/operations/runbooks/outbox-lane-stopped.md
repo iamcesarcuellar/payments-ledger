@@ -1,5 +1,7 @@
 # A lane of the outbox stopped
 
+[Español](../../es/operations/runbooks/outbox-lane-stopped.md)
+
 For whoever operates the product: what the alert below means, how to confirm it, what to do and how to know it passed.
 
 Alerts: `OutboxLaneStopped`

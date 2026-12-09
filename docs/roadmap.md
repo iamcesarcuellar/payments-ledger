@@ -1,5 +1,7 @@
 # Roadmap
 
+[Español](es/roadmap.md)
+
 What the product does not do, and what it would take, for whoever weighs it. None of it has a date, and none of it is
 promised.
 

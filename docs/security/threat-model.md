@@ -1,5 +1,7 @@
 # Threat model
 
+[Español](../es/security/threat-model.md)
+
 What the product protects, from whom, through which doors, and, for each boundary, the threats, the control that answers
 each one and what stays uncovered: for whoever reviews the product's security. It describes the product as this
 repository builds and runs it: three Java services, the panel, PostgreSQL and Kafka on one compose network, with the

@@ -6,7 +6,7 @@
 #                    values; and that nothing the repository runs names a credential, a profile or a secret of a cloud.
 #   cloud.sh bites   make cloud-bites: takes away what protects the environment, one thing at a time, on a copy of its
 #                    code, and checks that the test that guards each one fails.
-#   cloud.sh cost    make cloud-cost: what each size would cost, into docs/operations/cloud-cost.md.
+#   cloud.sh cost    make cloud-cost: what each size would cost, into docs/operations/cloud-cost.md and its Spanish.
 #   cloud.sh prices  make cloud-prices: the prices it costs, from the public lists of AWS (deploy/cloud/prices.sh, which
 #                    downloads them before the container).
 #   cloud.sh lint    make lint's cloud check: what make cloud-test checks, and that the document says what it would cost.
@@ -55,7 +55,7 @@ providers || { echo "cloud: Terraform or its providers could not be downloaded."
 case "$1" in
   test) tests ;;
   bites) inside bites.mjs </dev/null ;;
-  cost) writing docs/operations cost.mjs ;;
+  cost) writing docs cost.mjs ;;
   prices) sh deploy/cloud/prices.sh && writing deploy/cloud prices.mjs ;;
   lint)
     failed=0

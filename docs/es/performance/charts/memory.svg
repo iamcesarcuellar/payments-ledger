@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 356" width="720" height="356" role="img"><title>Lo que cada contenedor tomó de su memoria, a 400 solicitudes por segundo</title><desc>La propia: sin los archivos que leyó, que el kernel guarda mientras hay espacio</desc><style>text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif}.title{font-size:15px;font-weight:600}.surface{fill:#ffffff}.ink{fill:#191919}.soft{fill:#666666}.grid{stroke:#e7e7e7}.base{stroke:#c2c2c2}.line1{stroke:#257de0}.fill1{fill:#257de0}.line2{stroke:#f47230}.fill2{fill:#f47230}.line3{stroke:#00b894}.fill3{fill:#00b894}@media(prefers-color-scheme:dark){.surface{fill:#191919}.ink{fill:#efefef}.soft{fill:#9c9c9c}.grid{stroke:#303030}.base{stroke:#474747}.line1{stroke:#338ced}.fill1{fill:#338ced}.line2{stroke:#e76624}.fill2{fill:#e76624}.line3{stroke:#00a888}.fill3{fill:#00a888}}</style><rect class="surface" width="720" height="356" rx="6"/>
+<text x="24" y="30" text-anchor="start" class="ink title">Lo que cada contenedor tomó de su memoria, a 400 solicitudes por segundo</text>
+<text x="24" y="50" text-anchor="start" class="soft">La propia: sin los archivos que leyó, que el kernel guarda mientras hay espacio</text>
+<line x1="202" x2="202" y1="70" y2="304" class="base"/>
+<text x="202" y="322" text-anchor="middle" class="soft">0</text>
+<line x1="274.21" x2="274.21" y1="70" y2="304" class="grid"/>
+<text x="274.21" y="322" text-anchor="middle" class="soft">20</text>
+<line x1="346.42" x2="346.42" y1="70" y2="304" class="grid"/>
+<text x="346.42" y="322" text-anchor="middle" class="soft">40</text>
+<line x1="418.62" x2="418.62" y1="70" y2="304" class="grid"/>
+<text x="418.62" y="322" text-anchor="middle" class="soft">60</text>
+<line x1="490.83" x2="490.83" y1="70" y2="304" class="grid"/>
+<text x="490.83" y="322" text-anchor="middle" class="soft">80</text>
+<line x1="563.04" x2="563.04" y1="70" y2="304" class="grid"/>
+<text x="563.04" y="322" text-anchor="middle" class="soft">100</text>
+<text x="382.52" y="340" text-anchor="middle" class="soft">% de su límite</text>
+<text x="192" y="87" text-anchor="end" class="ink">API, primera instancia</text>
+<path class="fill1" d="M202.00000000000003 76H490.44q4 0 4 4v6q0 4 -4 4H202.00000000000003z"/>
+<text x="571.04" y="87" text-anchor="start" class="ink">623 de 768 MiB</text>
+<text x="192" y="113" text-anchor="end" class="ink">API, segunda instancia</text>
+<path class="fill1" d="M202.00000000000003 102H486.83q4 0 4 4v6q0 4 -4 4H202.00000000000003z"/>
+<text x="571.04" y="113" text-anchor="start" class="ink">618 de 768 MiB</text>
+<text x="192" y="139" text-anchor="end" class="ink">Worker de los movimientos</text>
+<path class="fill1" d="M202.00000000000003 128H436.29q4 0 4 4v6q0 4 -4 4H202.00000000000003z"/>
+<text x="571.04" y="139" text-anchor="start" class="ink">507 de 768 MiB</text>
+<text x="192" y="165" text-anchor="end" class="ink">Worker de los webhooks</text>
+<path class="fill1" d="M202.00000000000003 154H385.74q4 0 4 4v6q0 4 -4 4H202.00000000000003z"/>
+<text x="571.04" y="165" text-anchor="start" class="ink">402 de 768 MiB</text>
+<text x="192" y="191" text-anchor="end" class="ink">Worker de la conciliación</text>
+<path class="fill1" d="M202.00000000000003 180H411.01q4 0 4 4v6q0 4 -4 4H202.00000000000003z"/>
+<text x="571.04" y="191" text-anchor="start" class="ink">450 de 768 MiB</text>
+<text x="192" y="217" text-anchor="end" class="ink">Simulador</text>
+<path class="fill1" d="M202.00000000000003 206H364.08q4 0 4 4v6q0 4 -4 4H202.00000000000003z"/>
+<text x="571.04" y="217" text-anchor="start" class="ink">354 de 768 MiB</text>
+<text x="192" y="243" text-anchor="end" class="ink">PostgreSQL</text>
+<path class="fill1" d="M202.00000000000003 232H273.82q4 0 4 4v6q0 4 -4 4H202.00000000000003z"/>
+<text x="571.04" y="243" text-anchor="start" class="ink">537 de 2.560 MiB</text>
+<text x="192" y="269" text-anchor="end" class="ink">Kafka</text>
+<path class="fill1" d="M202.00000000000003 258H396.57q4 0 4 4v6q0 4 -4 4H202.00000000000003z"/>
+<text x="571.04" y="269" text-anchor="start" class="ink">423 de 768 MiB</text>
+<text x="192" y="295" text-anchor="end" class="ink">Observabilidad</text>
+<path class="fill1" d="M202.00000000000003 284H429.07q4 0 4 4v6q0 4 -4 4H202.00000000000003z"/>
+<text x="571.04" y="295" text-anchor="start" class="ink">1.315 de 2.048 MiB</text>
+</svg>

@@ -5,7 +5,13 @@ set -eu
 cd "$(dirname "$0")/../.."
 
 document() {
-  docker compose --profile checks run --rm --volume "$PWD/docs:/repository/docs" --volume "$PWD/README.md:/repository/README.md" \
+  # The front page in each language that has it (ADR 282).
+  pages=""
+  for page in README.md README.es.md; do
+    [ -f "$page" ] && pages="$pages --volume $PWD/$page:/repository/$page"
+  done
+  # shellcheck disable=SC2086 # the volumes of the front pages are separate words on purpose
+  docker compose --profile checks run --rm --volume "$PWD/docs:/repository/docs" $pages \
     check-figures node deploy/load/document.mjs "$@"
 }
 

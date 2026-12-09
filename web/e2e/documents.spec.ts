@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
@@ -25,9 +25,11 @@ const SLACK = 1
  */
 const DRAWN = 'font-family: "Liberation Sans", monospace !important; letter-spacing: 0.04em'
 
+/** The documents, or the pictures, of the repository in every language: the front pages, and everything under docs. */
 function documentsThatEndIn(ending: string): string[] {
   const inside = readdirSync(join(REPOSITORY, 'docs'), { recursive: true, encoding: 'utf8' })
-  return [...(ending === '.md' ? ['README.md'] : []), ...inside.map((file) => join('docs', file))]
+  const frontPages = ['README.md', 'README.es.md'].filter((file) => existsSync(join(REPOSITORY, file)))
+  return [...(ending === '.md' ? frontPages : []), ...inside.map((file) => join('docs', file))]
     .filter((file) => file.endsWith(ending))
     .sort()
 }

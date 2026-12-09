@@ -1,5 +1,7 @@
 # A consumer refuses events
 
+[Español](../../es/operations/runbooks/consumer-refusing-events.md)
+
 For whoever operates the product: what the alert below means, how to confirm it, what to do and how to know it passed.
 
 Alerts: `ConsumerRefusingEvents`

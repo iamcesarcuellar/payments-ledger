@@ -1,5 +1,7 @@
 # The outbox or a consumer falls behind
 
+[Español](../../es/operations/runbooks/event-backlog.md)
+
 For whoever operates the product: what the alerts below mean, how to confirm them, what to do and how to know it passed.
 
 Alerts: `EventBacklogBudgetFastBurn`, `EventBacklogBudgetSlowBurn`

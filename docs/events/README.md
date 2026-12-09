@@ -1,5 +1,7 @@
 # Events
 
+[Español](../es/events/README.md)
+
 Every fact of the ledger leaves it as an event: each line of a journal entry, each change of a hold, each step of a
 payment, a return, a refund or a payout, each fact of the reconciliation against the rail, and each seal. This page is
 their catalogue (ADR 71), for whoever consumes them or adds one: the envelope they share, their topics, keys and

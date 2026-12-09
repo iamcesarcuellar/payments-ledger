@@ -1092,6 +1092,7 @@ services:
       - ./web:/deps/web
       - ./docs:/deps/docs:ro
       - ./README.md:/deps/README.md:ro
+      - ./README.es.md:/deps/README.es.md:ro
     networks: [stack]
 
   # The checks' tools (make test-contracts and the other checks, here and in the CI): one-off containers of pinned

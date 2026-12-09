@@ -1,5 +1,7 @@
 # The first deployment in the cloud
 
+[Español](../es/operations/cloud-deployment.md)
+
 **Nobody has ever executed this.** It is how a person would apply the [cloud environment](cloud.md) for the first time,
 written from its code and from AWS's documentation as it was on 2026-12-06. Expect to correct it along the way. From the
 first apply on it costs money, every hour ([the cost](cloud-cost.md)), until it is [undone](#undoing-it).

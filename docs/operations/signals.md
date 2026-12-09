@@ -1,5 +1,7 @@
 # Signals
 
+[Español](../es/operations/signals.md)
+
 This page lists every signal the three services emit (ledger-api, ledger-worker and rail-simulator): their metrics, the spans of their traces and their log records. It also lists the labels the metrics carry and who reads each one. For whoever builds a dashboard, an alert or a query on them, or adds a signal.
 
 Metrics, traces and log records leave the services over OTLP only while their export is on; the JSON logs on standard

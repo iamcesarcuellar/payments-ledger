@@ -1,7 +1,10 @@
 // The two languages kept together (ADR 282). Plain Node, no package, from the repository's root.
 //   node deploy/docs/parity.mjs [root]                 fails when the English and the Spanish part;
 //   node deploy/docs/parity.mjs --stamp <document>...  writes in each Spanish document the fingerprint of its English as it
-//                                                      is now: what make fingerprint does once a change is carried across.
+//                                                      is now: what make fingerprint does once a change is carried across,
+//                                                      and once a pair is new, after it writes the English's link to it;
+//   node deploy/docs/parity.mjs --links                leads each link of every Spanish document to the Spanish of what it
+//                                                      shows, where there is one, at the same heading: make reference runs it.
 // It fails when:
 //   - an English document has no Spanish pair and is not in deploy/docs/untranslated.txt, or a Spanish one has no English;
 //   - a document does not link its pair right under its title, or a Spanish one does not carry its English's fingerprint, or
@@ -114,11 +117,25 @@ function shapeOf(text) {
   return { lines, kinds, blocks, unclosed: open !== null }
 }
 
-/** The text of a heading as it is read: no links' addresses, no emphasis, no code's backticks. */
+/**
+ * A text without its HTML tags, read once, character by character: what goes from a "<" to the next ">" is a tag, and a "<"
+ * that no ">" closes stays as it is, text.
+ */
+function withoutTags(text) {
+  let kept = ''
+  let tag = null
+  for (const character of text) {
+    if (tag === null && character === '<') tag = character
+    else if (tag !== null && character === '>') tag = null
+    else if (tag !== null) tag += character
+    else kept += character
+  }
+  return tag === null ? kept : kept + tag
+}
+
+/** The text of a heading as it is read: no links' addresses, no HTML tags, no emphasis, no code's backticks. */
 const headingText = (raw) =>
-  raw
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, '')
+  withoutTags(raw.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1'))
     .replace(/[*_]{1,3}([^*_]+)[*_]{1,3}/g, '$1')
     .trim()
 
@@ -147,10 +164,13 @@ function headingsOf(shape) {
   return found
 }
 
-/** The marks of the commands that write a document, in order, as they must be in both languages. */
-function marksOf(text, language) {
+/**
+ * The marks of the commands that write a document, in order, as they must be in both languages. A mark is a comment, kept
+ * in English in both: the numbers of a list of what is given are read as English writes them.
+ */
+function marksOf(text) {
   return all(text, /<!-- (figure|figures|list|diagram|decisions|names|given|coverage:start|coverage:end)\b:? ?([\s\S]*?) ?-->/g).map(
-    ([, kind, rest]) => (kind === 'given' ? `given: ${numbersOf(rest, language).sort().join(' ')}` : `${kind} ${rest.replace(/\s+/g, ' ').trim()}`),
+    ([, kind, rest]) => (kind === 'given' ? `given: ${numbersOf(rest, 'en').sort().join(' ')}` : `${kind} ${rest.replace(/\s+/g, ' ').trim()}`),
   )
 }
 
@@ -173,13 +193,14 @@ function dates(text, language) {
     // English writes its months with a capital, which keeps "may" the verb out.
     const capitals = MONTHS.en.map((name) => name[0].toUpperCase() + name.slice(1)).join('|')
     rest = rest
-      .replace(new RegExp(`\\b(\\d{1,2}) (${capitals})(?: (\\d{4}))?\\b`, 'g'), (_, dd, name, year) => (found.push(day(year, month(name), dd)), ' '))
-      .replace(new RegExp(`\\b(${capitals}) (\\d{1,2})(?:, (\\d{4}))?\\b`, 'g'), (_, name, dd, year) => (found.push(day(year, month(name), dd)), ' '))
-      .replace(new RegExp(`\\b(${capitals}) (\\d{4})\\b`, 'g'), (_, name, year) => (found.push(`month ${year}-${month(name)}`), ' '))
+      .replace(new RegExp(`\\b(\\d{1,2})\\s+(${capitals})(?:\\s+(\\d{4}))?\\b`, 'g'), (_, dd, name, year) => (found.push(day(year, month(name), dd)), ' '))
+      .replace(new RegExp(`\\b(${capitals})\\s+(\\d{1,2})(?:,\\s+(\\d{4}))?\\b`, 'g'), (_, name, dd, year) => (found.push(day(year, month(name), dd)), ' '))
+      .replace(new RegExp(`\\b(${capitals})\\s+(\\d{4})\\b`, 'g'), (_, name, year) => (found.push(`month ${year}-${month(name)}`), ' '))
   } else {
+    // A date may be broken across two lines, in either language.
     rest = rest
-      .replace(new RegExp(`\\b(\\d{1,2}) de (${names})(?: de (\\d{4}))?\\b`, 'g'), (_, dd, name, year) => (found.push(day(year, month(name), dd)), ' '))
-      .replace(new RegExp(`\\b(${names}) de (\\d{4})\\b`, 'g'), (_, name, year) => (found.push(`month ${year}-${month(name)}`), ' '))
+      .replace(new RegExp(`\\b(\\d{1,2})\\s+de\\s+(${names})(?:\\s+de\\s+(\\d{4}))?\\b`, 'g'), (_, dd, name, year) => (found.push(day(year, month(name), dd)), ' '))
+      .replace(new RegExp(`\\b(${names})\\s+de\\s+(\\d{4})\\b`, 'g'), (_, name, year) => (found.push(`month ${year}-${month(name)}`), ' '))
   }
   rest = rest.replace(/\b(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?\b/g, (_, hours, minutes, seconds, fraction) => {
     found.push(`time ${Number(hours)}:${minutes}${seconds === undefined ? '' : `:${seconds}`}${fraction === undefined ? '' : `.${fraction}`}`)
@@ -193,7 +214,9 @@ function dates(text, language) {
  * SHA-256 or pacs.008, is not a number; a version, such as 4.4.0, is said as it is.
  */
 export function numbersOf(text, language) {
-  const { found, rest } = dates(text, language)
+  const { found, rest: undated } = dates(text, language)
+  // English says an amount of dollars as $0.204 and an ordinal as 99th; Spanish says USD 0,204 and «percentil 99».
+  const rest = language === 'en' ? undated.replace(/\$(?=\d)/g, ' ').replace(/\b(\d+)(?:st|nd|rd|th)\b/g, '$1') : undated
   const pattern =
     language === 'en'
       ? /(?<![\p{L}\p{N}_.,/#@$%-]|[\p{L}]-)(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)+|\d+)(?![\p{L}\p{N}_])/gu
@@ -250,7 +273,7 @@ function parse(root, file) {
   close()
   const blocks = shape.blocks.filter(({ info }) => !/^mermaid\b/.test(info)).map(({ info, lines }) => `${info}\n${lines.join('\n')}`)
   const diagrams = shape.blocks.filter(({ info }) => /^mermaid\b/.test(info)).map(({ lines }) => lines.find((one) => one.trim() !== '')?.trim().split(/\s+/)[0] ?? '')
-  return { file, text, language, shape, headings, sections, blocks, diagrams, marks: marksOf(text, language) }
+  return { file, text, language, shape, headings, sections, blocks, diagrams, marks: marksOf(text) }
 }
 
 // --- where a link leads, the same in both languages -------------------------------------------------------------------------
@@ -267,6 +290,17 @@ function normal(path) {
 
 const folderOf = (file) => (file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '.')
 
+/** The shortest path from one file of the repository to another, as a person writes it. */
+function relative(from, to) {
+  const folder = folderOf(from) === '.' ? [] : folderOf(from).split('/')
+  const parts = to.split('/')
+  let common = 0
+  while (common < folder.length && common < parts.length - 1 && folder[common] === parts[common]) common += 1
+  return [...folder.slice(common).map(() => '..'), ...parts.slice(common)].join('/')
+}
+
+const isSpanishFile = (file) => isSpanish(file) || file.startsWith('docs/captures/es/')
+
 /** Where a link of a document leads, said as the English would say it: its file, and its heading by number. */
 function destination(root, from, target, state) {
   if (/^[a-z][a-z0-9+.-]*:/i.test(target)) return { said: target }
@@ -278,7 +312,7 @@ function destination(root, from, target, state) {
     // A Spanish document leads to the Spanish of what has one: a document, a drawing, a chart or a capture.
     const mirrored = spanishOf(file)
     if (isSpanish(file) || file.startsWith('docs/captures/es/')) english = englishOf(file) ?? file
-    else if (mirrored !== null && existsSync(`${root}/${mirrored}`)) problems.push(`it leads to ${file}, in English, which has its Spanish (${mirrored})`)
+    else if (mirrored !== null && existsSync(`${root}/${mirrored}`)) problems.push(`it leads to ${file}, in English, which has its Spanish (${mirrored}): make reference leads it there`)
   } else if (isSpanish(file) || file.startsWith('docs/captures/es/')) problems.push(`it leads to ${file}, in Spanish`)
   let heading = fragment === undefined ? '' : `#${fragment}`
   if (fragment !== undefined && file.endsWith('.md') && existsSync(`${root}/${file}`)) {
@@ -286,6 +320,56 @@ function destination(root, from, target, state) {
     heading = at < 0 ? `#${fragment} (no such heading)` : `#heading-${at}`
   }
   return { said: `${english}${heading}`, problems }
+}
+
+// --- the links of a Spanish document, led to the Spanish of what they lead to (make reference) --------------------------------
+
+const LINK = /(!?\[(?:[^\][]|\[[^\]]*\])*\]\()([^)\s]+)((?:\s+"[^"]*")?\))/g
+const PAIR_LINE = /^\[English\]\([^)]*\) <!-- source: sha256 /
+
+/**
+ * A Spanish document with each of its links and pictures led to the Spanish of what it shows, where there is one: a
+ * document, a drawing, a chart or a capture, at the same heading by number. A link may be written as its English is, from
+ * the English's folder, as a translation starts; once led, it is read from its own. Code, in a block or a span, is left as
+ * it is, and so is a link that leads nowhere: the checks say so.
+ */
+function led(root, file, headingsOf) {
+  const english = englishOf(file)
+  const there = (path) => path !== '' && existsSync(`${root}/${path}`)
+  const anchors = (path) => (path.endsWith('.md') && there(path) ? headingsOf(path).map(({ anchor }) => anchor) : [])
+  const lead = (target) => {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(target)) return target
+    const at = target.indexOf('#')
+    const [path, fragment] = at < 0 ? [target, undefined] : [target.slice(0, at), target.slice(at + 1)]
+    const fromHere = path === '' ? file : normal(`${folderOf(file)}/${decodeURI(path)}`)
+    const fromEnglish = path === '' ? english : normal(`${folderOf(english)}/${decodeURI(path)}`)
+    // Read from its own folder, a link leads to Spanish, or to English that has none; else it was written from the English's.
+    const asLed = there(fromHere) && (isSpanishFile(fromHere) || !there(spanishOf(fromHere) ?? ''))
+    // A link that leads, from its own folder, to an English document that has its Spanish now is read from its own too.
+    const written = path === '' ? file : asLed || (there(fromHere) && !there(fromEnglish)) ? fromHere : there(fromEnglish) ? fromEnglish : null
+    if (written === null) return target
+    const identity = isSpanishFile(written) ? (englishOf(written) ?? written) : written
+    const mirrored = spanishOf(identity)
+    const goal = mirrored !== null && there(mirrored) ? mirrored : identity
+    let heading = ''
+    if (fragment !== undefined) {
+      const wanted = decodeURIComponent(fragment)
+      const other = isSpanishFile(written) ? identity : (mirrored ?? identity)
+      const index = [anchors(written), anchors(other)].map((list) => list.indexOf(wanted)).find((found) => found >= 0) ?? -1
+      heading = `#${index >= 0 ? (anchors(goal)[index] ?? fragment) : fragment}`
+    }
+    return `${goal === file ? '' : relative(file, goal)}${heading}`
+  }
+  const shape = shapeOf(read(root, file))
+  return shape.lines
+    .map((line, index) => {
+      if (shape.kinds[index] !== 'prose' || PAIR_LINE.test(line)) return line
+      // A link whose text is code is led; what is written inside code, even if it looks like a link, is not.
+      const spans = all(line, /(`+)[\s\S]*?[^`]\1(?!`)/g).map((span) => [span.index, span.index + span[0].length])
+      const inCode = (at) => spans.some(([start, end]) => at >= start && at < end)
+      return line.replace(LINK, (whole, open, target, close, at) => (inCode(at) ? whole : `${open}${lead(target)}${close}`))
+    })
+    .join('\n')
 }
 
 // --- the texts of the panel and of the captures --------------------------------------------------------------------------------
@@ -396,14 +480,6 @@ export function findings(root) {
       const at = doc.shape.lines.findIndex((line, index) => index > 0 && line.trim() !== '' && doc.shape.kinds[index] === 'prose')
       return { at, line: at < 0 ? '' : doc.shape.lines[at] }
     }
-    // The shortest path from one document to the other, as a person writes it.
-    const relative = (from, to) => {
-      const folder = folderOf(from) === '.' ? [] : folderOf(from).split('/')
-      const parts = to.split('/')
-      let common = 0
-      while (common < folder.length && common < parts.length - 1 && folder[common] === parts[common]) common += 1
-      return [...folder.slice(common).map(() => '..'), ...parts.slice(common)].join('/')
-    }
     if (!there) {
       if (!waits(file)) found.push(`${file}: it has no Spanish, ${pair}, and is not in ${UNTRANSLATED}`)
       continue
@@ -470,6 +546,14 @@ if (import.meta.main) {
         process.exitCode = 1
         continue
       }
+      // A new pair: the English gets its link to the Spanish right under its title, before its fingerprint is taken.
+      const toSpanish = `[Español](${relative(original, file)})`
+      const english = readFileSync(original, 'utf8')
+      const lines = english.split('\n')
+      if (/^# /.test(lines[0] ?? '') && !lines.slice(1, 4).includes(toSpanish)) {
+        writeFileSync(original, [lines[0], '', toSpanish, ...lines.slice(1)].join('\n'))
+        console.log(`${original}: it links its Spanish, ${file}`)
+      }
       const text = readFileSync(file, 'utf8')
       const stamped = text.replace(FINGERPRINT, `<!-- source: sha256 ${fingerprint(readFileSync(original, 'utf8'))} -->`)
       if (stamped === text && !FINGERPRINT.test(text)) {
@@ -478,6 +562,19 @@ if (import.meta.main) {
       } else if (stamped !== text) {
         writeFileSync(file, stamped)
         console.log(`${file}: the fingerprint of ${original} is written`)
+      }
+    }
+  } else if (first === '--links') {
+    const cache = new Map()
+    const headings = (file) => {
+      if (!cache.has(file)) cache.set(file, headingsOf(shapeOf(read('.', file))))
+      return cache.get(file)
+    }
+    for (const file of documentsOf('.').spanish) {
+      const now = led('.', file, headings)
+      if (now !== read('.', file)) {
+        writeFileSync(file, now)
+        console.log(`${file}: its links lead to the Spanish of what they show`)
       }
     }
   } else {

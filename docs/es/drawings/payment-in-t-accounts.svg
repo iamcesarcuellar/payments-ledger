@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 384" width="720" height="384" role="img" aria-labelledby="title desc">
+  <title id="title">Un pago de COP 200.000, en cuentas T</title>
+  <desc id="desc">Un asiento. La cuenta de compensación del riel, 1100, se debita por 200.000. La billetera del comercio se acredita por 200.000 y se debita por una comisión de 2.700, su IVA de 513 y una retención en la fuente de 3.000: le quedan 193.787. La cuenta de ingresos por comisiones, 4100, se acredita por 2.700; la de IVA por pagar, 2400, por 513; la de retenciones por pagar, 2500, por 3.000. Los débitos y los créditos suman 206.213 cada uno.</desc>
+  <style>
+    text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #191919 }
+    .title { font-size: 15px; font-weight: 600 }
+    .name { font-weight: 600 }
+    .soft { font-size: 12px; fill: #666666 }
+    .accent { font-weight: 600; fill: #257de0 }
+    .surface { fill: #ffffff }
+    .line { stroke: #8c8c8c; stroke-width: 1.5 }
+    .thin { stroke: #c2c2c2 }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #efefef }
+      .soft { fill: #9c9c9c }
+      .accent { fill: #338ced }
+      .surface { fill: #191919 }
+      .line { stroke: #7a7a7a }
+      .thin { stroke: #474747 }
+    }
+  </style>
+  <rect class="surface" width="720" height="384" rx="6"/>
+  <text class="title" x="24" y="32">Un pago de COP 200.000, en cuentas T</text>
+  <text class="soft" x="24" y="52">Porcentajes de ejemplo: una comisión del 1,2 % más 300, IVA del 19 % sobre la comisión, una retención del 1,5 %</text>
+
+  <text class="name" x="184" y="94" text-anchor="middle">1100 Compensación del riel de pagos inmediatos</text>
+  <path class="line" d="M24 106H344M184 106V206" fill="none"/>
+  <text class="soft" x="104" y="126" text-anchor="middle">débito</text>
+  <text class="soft" x="264" y="126" text-anchor="middle">crédito</text>
+  <text x="32" y="150">el pago</text>
+  <text x="172" y="150" text-anchor="end">200.000</text>
+
+  <text class="name" x="536" y="94" text-anchor="middle">La billetera del comercio</text>
+  <path class="line" d="M376 106H696M536 106V206" fill="none"/>
+  <text class="soft" x="456" y="126" text-anchor="middle">débito</text>
+  <text class="soft" x="616" y="126" text-anchor="middle">crédito</text>
+  <text x="384" y="150">la comisión</text>
+  <text x="524" y="150" text-anchor="end">2.700</text>
+  <text x="384" y="174">su IVA</text>
+  <text x="524" y="174" text-anchor="end">513</text>
+  <text x="384" y="198">retención</text>
+  <text x="524" y="198" text-anchor="end">3.000</text>
+  <text x="548" y="150">el pago</text>
+  <text x="688" y="150" text-anchor="end">200.000</text>
+  <path class="thin" d="M548 178H688" fill="none"/>
+  <text class="accent" x="548" y="198">le quedan</text>
+  <text class="accent" x="688" y="198" text-anchor="end">193.787</text>
+
+  <text class="name" x="128" y="250" text-anchor="middle">4100 Ingresos por comisiones</text>
+  <path class="line" d="M24 262H232M128 262V314" fill="none"/>
+  <text class="soft" x="76" y="282" text-anchor="middle">débito</text>
+  <text class="soft" x="180" y="282" text-anchor="middle">crédito</text>
+  <text x="224" y="306" text-anchor="end">2.700</text>
+
+  <text class="name" x="360" y="250" text-anchor="middle">2400 IVA por pagar</text>
+  <path class="line" d="M256 262H464M360 262V314" fill="none"/>
+  <text class="soft" x="308" y="282" text-anchor="middle">débito</text>
+  <text class="soft" x="412" y="282" text-anchor="middle">crédito</text>
+  <text x="456" y="306" text-anchor="end">513</text>
+
+  <text class="name" x="592" y="250" text-anchor="middle">2500 Retenciones por pagar</text>
+  <path class="line" d="M488 262H696M592 262V314" fill="none"/>
+  <text class="soft" x="540" y="282" text-anchor="middle">débito</text>
+  <text class="soft" x="644" y="282" text-anchor="middle">crédito</text>
+  <text x="688" y="306" text-anchor="end">3.000</text>
+
+  <text x="24" y="358">Un asiento: débitos por 206.213 y créditos por 206.213. La base de datos rechaza uno que no cuadre.</text>
+</svg>

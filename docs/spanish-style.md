@@ -23,6 +23,8 @@ lives and how `make lint` keeps it with the English.
   things. A word that the documents need and the glossary has not is added to it first, in both languages.
 - "hold" and "withholding" never share a word: a hold is a «reserva», and «retención en la fuente» is only the tax.
 - The panel's pictures are «imágenes del panel», because «captura» is what takes a hold's money.
+- A word that names several things in English keeps one Spanish word, with the complement the English gives it: «trabajo
+  del CI» and «trabajo de fondo», «línea del asiento» and «línea del registro», «corte del lote» and «corte del archivo».
 - [Words of the trade](#words-of-the-trade) gives the Spanish of the words around the glossary's.
 
 ## Numbers, dates and money
@@ -168,3 +170,63 @@ The Spanish of the words around the glossary's, in the documents and in the pane
 | back office | área de operaciones |
 | engine (the product) | motor |
 | outside traffic; test traffic | tráfico externo; tráfico de prueba |
+| the CI; a job, a run and a workflow of the CI; its runner | el CI; trabajo, ejecución y flujo del CI; runner |
+| a job of Kubernetes, the migration job | trabajo de Kubernetes, trabajo de migración («trabajo de fondo» is the worker's) |
+| a run (of the tests, a command, the load, an experiment) | corrida |
+| to push; push protection; a commit, a fast-forward (of git) | subir; protección de push; commit, fast-forward |
+| to commit a transaction or an offset | confirmar, confirmación («commit» is git's) |
+| check (of make lint, of the CI); mechanical check; health check, healthy | comprobación («verificación» is the seals'); comprobación mecánica; comprobación de salud, sano |
+| a bite, to bite (a defence lowered on purpose to show that a check fails) | mordida, morder |
+| smoke test; property test; seed; edge case; set of tests | prueba de humo; prueba de propiedades; semilla; caso límite; conjunto de pruebas |
+| build (of the code); build (of an image); target (of make) | compilación; construcción; target |
+| tag (of an image, of git, of AWS); label | tag; etiqueta |
+| registry (of images); digest (of an image) | registry («registro» is a log); digest («huella» is a request's) |
+| pinned (an image, a version); pinned (a virtual thread) | fijada; anclado |
+| collector (of the telemetry); garbage collector | colector; recolector de basura |
+| instrument; gauge; counter; timer; histogram; bucket | instrumento; medidor; contador; temporizador; histograma; bucket |
+| signal; series; recording rule, recorded series; to record a span | señal; serie; regla de grabación, serie grabada; grabar un span |
+| sampling; tail sampling; exemplar; timestamp | muestreo; muestreo de cola; exemplar; marca de tiempo |
+| severity (of an alert, of a log record) | gravedad (its values, such as `critical`, stay in English) |
+| a log line | línea del registro |
+| an alert fires, resolves; to page whoever is on call; to quiet an alert | se dispara, se resuelve; despertar a quien está de guardia; acallar («silencio» is Alertmanager's) |
+| the line of a burn rate | umbral |
+| an objective judges; ratio | juzga; proporción |
+| the switch to the new version; the analysis before, the analysis after; a version holds; takes over | paso a la versión nueva; análisis previo, análisis posterior; queda en firme; toma el relevo |
+| rolling (a change of version); upgrade, release (of Helm) | forma gradual; actualización, release |
+| a release of the product | versión publicada («liberación» is a hold's) |
+| workload; probe, readiness probe; disruption budget | carga de trabajo; sonda, sonda de preparación; presupuesto de interrupciones |
+| entrance (of the cluster), way out; load balancer; peer (of a network policy) | entrada, salida; balanceador de carga; par |
+| operator (of Kubernetes); whoever runs the product | operador de Kubernetes; quien opera el producto («operador» alone is the role) |
+| an AWS account; managed (a database, Kafka); standby | cuenta de AWS; administrado; de respaldo |
+| costed (the cloud environment) | con su costo estimado |
+| to draw (a secret, the chart's manifests); to drain (a node); to freeze (a process) | generar; vaciar; congelar |
+| timeout; pool of connections | tiempo límite; pool de conexiones |
+| an orderly stop; killed outright; the stop of an outbox lane, to clear it | detención ordenada; matar de golpe; detención, levantar la detención |
+| delivery (of an event, a webhook, a message); to expire (a message, a session) | entrega; vencer |
+| polling, to poll (the outbox) | sondeo, sondear |
+| replay (of a stored answer, of a message) | repetición («relectura» is a topic's) |
+| envelope (of an event); producer; in-sync replica; rebalance | sobre; productor; réplica sincronizada; rebalanceo |
+| the publisher of the tests (in Kafka's place) | emisor («publicador» is the relay) |
+| invariant | invariante, feminine: «la invariante» |
+| an evaluation claims its organization | toma |
+| batch (of deltas, of keys) | tanda («lote» is the payouts') |
+| to match, matching (in reconciliation); element; direction | emparejar, emparejamiento; elemento; sentido |
+| cut (of a settlement file); photo (of a reconciled file) | corte, like a batch's; foto |
+| a payout settled by the bank; late payouts | pagada por el banco («liquidación» is the rail's); dispersiones demoradas («tardía» is a type of difference) |
+| to place a hold; starter chart (of accounts) | crear una reserva; plan de cuentas inicial |
+| step; spike; sustained load; burst | escalón; pico; carga sostenida; ráfaga |
+| measures (of the load, of the chaos); flight recording; native memory tracking | mediciones; grabación de vuelo; seguimiento de la memoria nativa |
+| to register, registration (a person); to remove a member | registrarse, creación de la cuenta de usuario; quitar |
+| endpoint; management endpoint; the API's edge | endpoint; endpoint de gestión; perímetro de la API |
+| threat model; asset (that it protects); boundary; security control; second line of defence | modelo de amenazas; bien protegido; frontera; control de seguridad; segunda barrera |
+| scan, passive scan; finding | escaneo, escaneo pasivo; hallazgo |
+| owner (of the database's objects); rights, grants | dueño («propietario» is the role); privilegios, privilegios otorgados |
+| bearer token; query string; origin | token de portador; cadena de consulta; origen |
+| inventory of components; attestation; checksum; lockfile | inventario de componentes; atestación; suma de comprobación; lockfile |
+| backup; restore | copia de seguridad; restauración |
+| string, integer, object, array (the type of a field) | cadena, entero, objeto, arreglo |
+| the Bre-B seal (a brand mark) | distintivo de Bre-B («sello» is the ledger's) |
+| roadmap; laptop; library; breaking change | hoja de ruta; portátil; librería; cambio que rompe la compatibilidad |
+| a walk through the panel | un paseo por el panel |
+| namespace; hook; port-forward; heap; kernel; sandbox; shell; benchmark | namespace; hook; port-forward; heap; kernel; sandbox; shell; benchmark |
+| what a tool shows or writes: Grafana's dashboards, GitHub's buttons, the lines of oasdiff | as the tool shows it, in English |

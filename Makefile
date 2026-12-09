@@ -204,9 +204,12 @@ test-soak: ## The long run, apart from make test: every set with more cases, thr
 	@$(MAKE) --no-print-directory test-run TEST_SIZE=soak TEST_LIMIT=40m LEDGER_TEST_DATABASE_SPACE=2500m \
 		LEDGER_TEST_DATABASE_MEMORY=4g
 
-guarantees-doc: ## Write docs/guarantees.md from the inventory of the test database's guarantees
+guarantees-doc: ## Write docs/guarantees.md and its Spanish from the inventory of the test database's guarantees
 	@$(MAKE) --no-print-directory test-run TEST_ONLY=GuaranteeDocument
 	@cp backend/tests/target/guarantees.md docs/guarantees.md && echo "docs/guarantees.md written from the inventory."
+	@# Its Spanish, from the same inventory (deploy/docs/guarantees.mjs, ADR 282).
+	@LEDGER_TEST_USER=$$(id -u):$$(id -g) $(COMPOSE) --profile checks run --rm -T --volume "$$PWD/docs:/repository/docs" \
+		check-documents node deploy/docs/guarantees.mjs
 
 test-run:
 	@rm -f $(TEST_SUMMARY)
@@ -278,7 +281,7 @@ test-documents: ## Draw every diagram of the documents in the browser, and measu
 	@$(COMPOSE) $(STACK) run --rm --no-deps web-browser playwright test documents
 
 # The captures of the panel (docs/testing.md, ADR 276): the development stack must be down (make down).
-captures: ## Make the panel's pictures, the front page's GIF and the video, with a script that drives the panel (CAPTURE_LANGUAGE=en, CAPTURE_THEMES=light,dark)
+captures: ## Make the panel's pictures, the front page's GIF and the video, with a script that drives the panel, in each language (CAPTURE_LANGUAGE="en es", CAPTURE_THEMES=light,dark)
 	@SCENE= sh deploy/captures/captures.sh
 
 capture: ## Make one of them alone: SCENE=dashboard, payment, t-accounts, settlement, reconciliation, difference, health, simulator, payment-arrives (the GIF) or tour (the video)
@@ -346,8 +349,8 @@ diagrams: ## Write the documents' diagrams that come from the code: the pieces d
 	@sh deploy/docs/diagrams.sh
 
 # The documents' lists that come from the code (docs/operations/configuration.md, ADR 278): make lint checks that they are
-# what the code gives.
-reference: ## Write the documents' lists that come from the code: the environment variables, the background jobs, the permissions, and the commands' words from make help
+# what the code gives. The links of the Spanish documents lead to the Spanish of what they show (ADR 282).
+reference: ## Write the documents' lists that come from the code: the environment variables, the background jobs, the permissions, and the commands' words from make help; and lead the Spanish documents' links to the Spanish of what they show
 	@sh deploy/docs/reference.sh
 
 # The two languages (docs/spanish-style.md, ADR 282): make lint fails when an English document changed after its Spanish
@@ -418,7 +421,7 @@ cloud-test: ## Test the cloud environment without an account: every module and t
 cloud-bites: ## Take away what protects the cloud environment, one thing at a time on a copy of its code, and check that the test that guards it fails
 	@sh deploy/cloud/cloud.sh bites
 
-cloud-cost: ## Calculate what each size of the cloud environment would cost, from its plan and the saved public prices, and write it into docs/operations/cloud-cost.md
+cloud-cost: ## Calculate what each size of the cloud environment would cost, from its plan and the saved public prices, and write it into docs/operations/cloud-cost.md and its Spanish
 	@sh deploy/cloud/cloud.sh cost
 
 cloud-prices: ## Take the public prices of AWS again (their lists ask for no account), for make cloud-cost

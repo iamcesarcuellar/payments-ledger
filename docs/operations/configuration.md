@@ -1,5 +1,7 @@
 # Configuration
 
+[Español](../es/operations/configuration.md)
+
 The environment variables that the product's services read, those that the code names and those that a deployment of
 the repository gives: what each governs, its default, who reads it and who sets it. For whoever runs the services
 outside the local stack, and for whoever changes what they read.

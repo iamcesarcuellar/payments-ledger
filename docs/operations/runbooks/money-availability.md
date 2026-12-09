@@ -1,5 +1,7 @@
 # Operations that move money fail
 
+[Español](../../es/operations/runbooks/money-availability.md)
+
 For whoever operates the product: what the alerts below mean, how to confirm them, what to do and how to know it passed.
 
 Alerts: `MoneyAvailabilityBudgetFastBurn`, `MoneyAvailabilityBudgetSlowBurn`

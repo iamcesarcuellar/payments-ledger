@@ -1,5 +1,7 @@
 # Reconciliation against the rail's settlement file
 
+[Español](es/reconciliation.md)
+
 How the ledger checks itself each day against the rail, for whoever operates the reconciliation or reviews it.
 
 The ledger keeps, in the rail clearing account (1100, an asset in COP), what each organization holds at the simulated

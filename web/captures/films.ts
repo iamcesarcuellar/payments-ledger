@@ -33,7 +33,7 @@ function balanced(page: Page): Locator {
 
 /** The front page's GIF: a payment arrives, pays its fee and its taxes, and everything balances. The last picture stays. */
 async function paymentArrives(page: Page): Promise<void> {
-  const film = new Film(page, 'payment-arrives', { left: 272, width: 992, height: 592, band: 80 }, 20)
+  const film = new Film(page, 'payment-arrives', { left: 272, width: 992, height: 608, band: 80 }, 20)
   await signIn(page)
   await go(page, 'simulator')
   const form = card(page, says('simulator.send.title'))
@@ -49,7 +49,10 @@ async function paymentArrives(page: Page): Promise<void> {
   await film.click(send)
   await film.hold(0.8, page.getByRole('alertdialog'))
   await film.click(confirmation(page))
-  await film.hold(1.2, form.getByRole('status').filter({ hasText: says('simulator.outcome.settled', { amount: '' }) }))
+  // The status says the amount inside its sentence, in either language: what is around it is what is looked for.
+  const around = says('simulator.outcome.settled', { amount: '\u0000' }).split('\u0000')
+  const settled = new RegExp(around.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+'))
+  await film.hold(1.2, form.getByRole('status').filter({ hasText: settled }))
 
   // The rail says that it settled; the ledger completes the payment when the rail tells it so, a moment later.
   const arrived = page.getByRole('row').filter({ hasText: PAYER }).first()
@@ -157,5 +160,5 @@ async function tour(page: Page): Promise<void> {
 /** The films by their scene, and the window that each one is of. */
 export const FILMS = {
   tour: { film: tour, window: { width: 1280, height: 720 } },
-  'payment-arrives': { film: paymentArrives, window: { width: 1280, height: 672 } },
+  'payment-arrives': { film: paymentArrives, window: { width: 1280, height: 688 } },
 }

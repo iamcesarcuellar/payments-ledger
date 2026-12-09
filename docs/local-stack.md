@@ -1,5 +1,7 @@
 # The local stack
 
+[Español](es/local-stack.md)
+
 The whole product on one machine, for whoever wants to run it: the API, the worker, the panel, the simulator of the rail and the bank,
 PostgreSQL and Kafka, each in a container. You need Docker with Compose, and `make`.
 

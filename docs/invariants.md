@@ -1,5 +1,7 @@
 # Invariants
 
+[Español](es/invariants.md)
+
 The invariants are checks the product makes on its own data: rules the data of an organization must meet at every
 moment. This page says what each rule checks and how to read its result, for whoever operates the product or reviews
 it. They detect an inconsistency; they do not prevent it (the database's constraints and the way the money path

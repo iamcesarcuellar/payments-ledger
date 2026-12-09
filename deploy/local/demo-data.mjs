@@ -33,7 +33,8 @@ const say = (english, spanish) => (SPANISH ? spanish : english)
 /** A synthetic payer, said so in the language of the demo: in Spanish, as a man or as a woman. */
 const payer = (name, woman) => `${name} (${say('synthetic payer', woman ? 'pagadora sintética' : 'pagador sintético')})`
 
-const MARKETPLACE = say('Demo Marketplace SAS', 'Marketplace Demo SAS')
+// The organizations' names are names, the same in both languages: the panel lists them in the same order in each.
+const MARKETPLACE = 'Demo Marketplace SAS'
 const CAPITAL = say('Capital contribution from the shareholders', 'Aporte de capital de los accionistas')
 
 const API = `${process.env.LEDGER_PANEL_URL ?? 'http://web:8080'}/api/v1`
@@ -271,7 +272,7 @@ async function main() {
   expect(await request('GET', '/auth/csrf'), 204)
   expect(await request('POST', '/auth/login', { body: { email: 'demo@example.com', password: 'password' } }), 200)
 
-  const walletCompany = await organization(say('Demo Wallet SAS', 'Billetera Demo SAS'))
+  const walletCompany = await organization('Demo Wallet SAS')
   const marketplace = await organization(MARKETPLACE)
 
   await member(walletCompany, 'admin@example.com', 'admin')

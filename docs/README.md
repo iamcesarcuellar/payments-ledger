@@ -1,5 +1,7 @@
 # The documents
 
+[Español](es/README.md)
+
 What there is to read, by what you came for. [The front page](../README.md) sums up the product.
 
 ## To evaluate it

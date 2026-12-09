@@ -1,5 +1,7 @@
 # The product, measured
 
+[Español](../es/performance/README.md)
+
 How long the product takes to answer, what it uses and what gives way first, measured on one laptop by the commands at the
 end of this page, for whoever weighs what it can carry. They are measures of that machine, on the days they were taken,
 with simulators in the place of the rail and the bank: they say nothing of another machine, nor of a production of any

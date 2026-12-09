@@ -1,5 +1,7 @@
 # Alerts
 
+[Español](../es/operations/alerts.md)
+
 What fires when the product needs a person, and how a notification reaches one: for whoever operates it.
 
 The product's alerts are rules of Prometheus, in

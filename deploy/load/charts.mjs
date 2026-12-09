@@ -43,7 +43,18 @@ function scale([low, high], [from, to], log) {
   return { place, ticks }
 }
 
-const named = (value) => (Math.abs(value) >= 1000 ? value.toLocaleString('en-US') : String(value))
+// The language the charts are written in, which deploy/load/document.mjs chooses: how a number is written, and the words that
+// are the charts' own (ADR 282).
+const LANGUAGES = {
+  en: { locale: 'en-US', point: '.', seconds: 'seconds since the load began' },
+  es: { locale: 'es-CO', point: ',', seconds: 'segundos desde que empezó la carga' },
+}
+let language = LANGUAGES.en
+export function speak(code) {
+  language = LANGUAGES[code]
+}
+
+const named = (value) => (Math.abs(value) >= 1000 ? value.toLocaleString(language.locale) : String(value).replace('.', language.point))
 
 /** The names of the series, in a row under the title: for two or more. */
 function legend(names, y) {
@@ -119,7 +130,7 @@ export function timeline({ title, about, seconds, plots, marks = [] }) {
     parts.push(
       ...plot({
         box: [64, top + 34, WIDTH - 32, bottom],
-        x: { domain: [0, seconds], name: index === plots.length - 1 ? 'seconds since the load began' : undefined },
+        x: { domain: [0, seconds], name: index === plots.length - 1 ? language.seconds : undefined },
         y: { domain: [0, high], name },
         series,
         marks: marks.map((mark) => (index === 0 ? mark : { x: mark.x })),
@@ -138,7 +149,10 @@ export function nice(value) {
   return [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((candidate) => candidate >= value)
 }
 
-/** Columns in groups, one group for each name, one column for each series, over one axis; each column says its figure. */
+/**
+ * Columns in groups, one group for each name, one column for each series, over one axis; each column says its figure. A name
+ * takes two lines where it has \n, and each of its lines fits in the room of its group.
+ */
 export function columns({ title, about, names, series, y }) {
   const parts = [text(24, 30, title, { title: true })]
   if (about) parts.push(text(24, 50, about, { kind: 'soft' }))
@@ -155,7 +169,10 @@ export function columns({ title, about, names, series, y }) {
   const width = Math.min(44, (room - 24) / series.length - 2)
   names.forEach((name, group) => {
     const middle = left + room * (group + 0.5)
-    parts.push(text(middle, bottom + 18, name, { anchor: 'middle', kind: 'soft' }))
+    name.split('\n').forEach((line, at) => {
+      if (wide(line) > room - 8) throw new Error(`A chart's text does not fit under its column: "${line}"`)
+      parts.push(text(middle, bottom + 18 + at * 15, line, { anchor: 'middle', kind: 'soft' }))
+    })
     series.forEach(({ values }, index) => {
       const value = values[group]
       if (value === null || value === undefined) return
@@ -166,7 +183,8 @@ export function columns({ title, about, names, series, y }) {
       parts.push(text(x + width / 2, at - 5, named(value), { anchor: 'middle' }))
     })
   })
-  return svg(330, title, about ?? title, parts)
+  const second = names.some((name) => name.includes('\n'))
+  return svg(second ? 345 : 330, title, about ?? title, parts)
 }
 
 /** Rows, each with its name, its bar over one axis, and its figure; a thin line over the bar is its error. */

@@ -1,13 +1,16 @@
 // make cloud-cost (docs/operations/cloud-cost.md, ADR 254), inside the container of the cloud's checks: what each size of
 // the cloud environment would cost, its resources (from its plan) by the prices AWS publishes (deploy/cloud/prices.json).
-// It writes the document's tables; with --check it writes nothing, and fails when the document says something else. Either
-// way it warns when the prices are more than 180 days old; --today=<date> says what day it is taken to be.
-import { readFileSync, writeFileSync } from 'node:fs'
+// It writes the document's tables, and those of its Spanish (deploy/cloud/cost-es.mjs, ADR 282); with --check it writes
+// nothing, and fails when a document says something else. Either way it warns when the prices are more than 180 days old;
+// --today=<date> says what day it is taken to be.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { spanishTables } from './cost-es.mjs'
 import { asked, cheaper, key, lines } from './pieces.mjs'
 import { Environment, sizes } from './terraform.mjs'
 
 const daysGood = 180
 const document = 'docs/operations/cloud-cost.md'
+const spanish = 'docs/es/operations/cloud-cost.md'
 
 const read = (root, name) => JSON.parse(readFileSync(`${root}/deploy/cloud/${name}.json`, 'utf8'))
 
@@ -102,22 +105,28 @@ export async function cost(root, environment) {
 }
 
 // The document with its tables as they are now.
-export function written(root, tables) {
-  const text = readFileSync(`${root}/${document}`, 'utf8')
+export function written(root, tables, file = document) {
+  const text = readFileSync(`${root}/${file}`, 'utf8')
   return Object.entries(tables).reduce((now, [name, lines]) => {
     const [before, rest, ...more] = now.split(`<!-- ${name}:start -->\n`)
     const [inside, after, ...others] = rest?.split(`<!-- ${name}:end -->`) ?? []
-    if (after === undefined || more.length + others.length > 0) throw new Error(`${document} must hold <!-- ${name}:start --> and <!-- ${name}:end --> once each`)
+    if (after === undefined || more.length + others.length > 0) throw new Error(`${file} must hold <!-- ${name}:start --> and <!-- ${name}:end --> once each`)
     return `${before}<!-- ${name}:start -->\n${lines}\n<!-- ${name}:end -->${after}`
   }, text)
 }
 
 // What the document says that is no longer so.
-export function differences(root, tables) {
-  const now = written(root, tables).split('\n')
-  const said = readFileSync(`${root}/${document}`, 'utf8').split('\n')
-  return said.filter((line) => !now.includes(line)).map((line) => `${document} says: ${line}`).concat(now.filter((line) => !said.includes(line)).map((line) => `and it would be: ${line}`))
+export function differences(root, tables, file = document) {
+  const now = written(root, tables, file).split('\n')
+  const said = readFileSync(`${root}/${file}`, 'utf8').split('\n')
+  return said.filter((line) => !now.includes(line)).map((line) => `${file} says: ${line}`).concat(now.filter((line) => !said.includes(line)).map((line) => `and it would be: ${line}`))
 }
+
+// The documents the tables are written in: the English, and its Spanish once it is there, with the same tables in Spanish.
+const documents = (root, tables) => [
+  { file: document, tables },
+  ...(existsSync(`${root}/${spanish}`) ? [{ file: spanish, tables: spanishTables(tables) }] : []),
+]
 
 // A warning when the prices are old.
 export function old(root, today) {
@@ -135,13 +144,17 @@ if (import.meta.main) {
   console.log('== cloud: cost')
   for (const size of sizes) console.log(`   ${size}: about $${whole(total[size])} a month, $${money(day[size])} a day`)
   if (process.argv.includes('--check')) {
-    const found = differences('/repository', tables)
-    if (found.length === 0) console.log(`   ${document} says so too`)
-    else console.error(`   NOT: ${document} says what the code and the prices come to (make cloud-cost writes it)\n${found.map((line) => `      ${line}`).join('\n')}`)
-    process.exitCode = found.length === 0 ? 0 : 1
+    for (const { file, tables: its } of documents('/repository', tables)) {
+      const found = differences('/repository', its, file)
+      if (found.length === 0) console.log(`   ${file} says so too`)
+      else console.error(`   NOT: ${file} says what the code and the prices come to (make cloud-cost writes it)\n${found.map((line) => `      ${line}`).join('\n')}`)
+      if (found.length > 0) process.exitCode = 1
+    }
   } else {
-    writeFileSync(`/repository/${document}`, written('/repository', tables))
-    console.log(`   ${document}: its tables are written`)
+    for (const { file, tables: its } of documents('/repository', tables)) {
+      writeFileSync(`/repository/${file}`, written('/repository', its, file))
+      console.log(`   ${file}: its tables are written`)
+    }
   }
   const warning = old('/repository', today ? new Date(today) : new Date())
   // In the CI, where a warning on the run's page is seen and a line of a log is not.

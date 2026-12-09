@@ -1,5 +1,7 @@
 # Incompatible changes declared on purpose
 
+[Español](../es/api/declared-changes.md)
+
 The changes of `/api/v1` that an existing client would notice, for whoever writes a client against the API.
 `make test-contracts` compares the OpenAPI document of a branch with main's and fails on one that is not declared here
 (ADR 142); the guide's [What changes within /api/v1](README.md#what-changes-within-apiv1) says which changes are

@@ -1,5 +1,7 @@
 # Chaos: what happens when a piece dies
 
+[Español](../es/operations/chaos.md)
+
 Six experiments, for whoever wants to know what the product does when a piece of it dies. Each puts a load of clients
 through the entrance of [the local cluster](cluster.md), takes a piece of the product away, and measures what those
 clients saw and how long the events took. Then, with the load stopped, it checks that the money is whole
