@@ -7,6 +7,7 @@ What there is to read, by what you came for. [The front page](../README.md) is t
 | Document | What it answers |
 | --- | --- |
 | [What the product does](product.md) | What runs today, area by area, and where the limits are |
+| [A walk through the panel](panel.md) | What it looks like, in pictures |
 | [Architecture](architecture.md) | What it is made of, in diagrams, most of which come from the code |
 | [What is simulated](simulators.md) | What the rail and the bank are, and what they are not |
 | [What the database guarantees](guarantees.md) | The rules that the database enforces by itself, each with a test that tries to break it |

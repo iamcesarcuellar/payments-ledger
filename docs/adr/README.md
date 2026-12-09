@@ -282,3 +282,4 @@ supersedes the old one.
 | [274](0274-the-documents-pictures-are-checked-in-the-tests-browser.md) | The documents' pictures are checked in the tests' browser | Accepted |
 | [275](0275-the-code-analysis-compiles-the-java-it-reads.md) | The code analysis compiles the Java it reads | Accepted; amends 150 |
 | [276](0276-the-captures-come-from-a-script-that-drives-the-panel.md) | The captures come from a script that drives the panel | Accepted |
+| [277](0277-what-the-repository-keeps-of-the-captures.md) | What the repository keeps of the captures | Accepted |

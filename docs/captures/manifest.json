@@ -1,0 +1,90 @@
+[
+  {
+    "file": "en/dashboard.webp",
+    "scene": "dashboard",
+    "language": "en",
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "window": "1280x1315",
+    "commit": "967dfbe6380958a00d5e9ceb88bedb21aa007661"
+  },
+  {
+    "file": "en/difference.webp",
+    "scene": "difference",
+    "language": "en",
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "window": "1280x1400",
+    "commit": "967dfbe6380958a00d5e9ceb88bedb21aa007661"
+  },
+  {
+    "file": "en/health.webp",
+    "scene": "health",
+    "language": "en",
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "window": "1280x1400",
+    "commit": "967dfbe6380958a00d5e9ceb88bedb21aa007661"
+  },
+  {
+    "file": "en/payment.webp",
+    "scene": "payment",
+    "language": "en",
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "window": "1280x1400",
+    "commit": "967dfbe6380958a00d5e9ceb88bedb21aa007661"
+  },
+  {
+    "file": "en/reconciliation.webp",
+    "scene": "reconciliation",
+    "language": "en",
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "window": "1280x1400",
+    "commit": "967dfbe6380958a00d5e9ceb88bedb21aa007661"
+  },
+  {
+    "file": "en/settlement.webp",
+    "scene": "settlement",
+    "language": "en",
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "window": "1280x1400",
+    "commit": "967dfbe6380958a00d5e9ceb88bedb21aa007661"
+  },
+  {
+    "file": "en/simulator.webp",
+    "scene": "simulator",
+    "language": "en",
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "window": "1280x1400",
+    "commit": "967dfbe6380958a00d5e9ceb88bedb21aa007661"
+  },
+  {
+    "file": "en/t-accounts.webp",
+    "scene": "t-accounts",
+    "language": "en",
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "window": "1280x1400",
+    "commit": "967dfbe6380958a00d5e9ceb88bedb21aa007661"
+  }
+]
