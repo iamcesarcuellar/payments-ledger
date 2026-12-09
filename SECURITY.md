@@ -1,5 +1,7 @@
 # Security policy
 
+How to report a vulnerability, and what this repository covers, for whoever finds one.
+
 ## Reporting a vulnerability
 
 Report a vulnerability privately, through GitHub's private vulnerability reporting: open the repository's **Security**
@@ -16,13 +18,12 @@ the code, its dependencies, the images it builds, its compose file and its CI.
 ## What is covered, and what is not
 
 [docs/security](docs/security/README.md) holds the threat model, each control with the test that fails when the control
-is taken away, and what the product keeps about people. The threat model also lists what it does not cover, and what
-whoever runs the product must add, TLS and the custody of the keys among them. How the first two would be in AWS is
-[described as code](docs/operations/cloud.md), which has never been applied. The chart's network policies are enforced
-on the local cluster; the signing of the images is written, and no image has been signed yet. The simulated rail's and
-bank's own API has no authentication, on purpose: it is a tool for the local stack and for demonstrations
+is taken away, and what the product keeps about people. The threat model lists what it does not cover, and ends with
+[what whoever runs the product must add](docs/security/threat-model.md#what-a-real-operator-must-add). The simulated
+rail's and bank's own API has no authentication, on purpose: it is a tool for the local stack and for demonstrations
 ([ADR 34](docs/adr/0034-the-simulated-rail.md), [ADR 247](docs/adr/0247-the-way-in-is-a-network-load-balancer.md)),
-and the cloud code has it in both sizes, where whoever can open the panel reaches it.
+and [the cloud code](docs/operations/cloud.md), which has never been applied, has it in both sizes, where whoever can
+open the panel reaches it.
 
 How a finding of the dependencies, the images or the scan of the stack is handled, and when one breaks the CI, is in
 [ADR 182](docs/adr/0182-what-a-finding-breaks-and-how-an-exception-is-kept.md), with

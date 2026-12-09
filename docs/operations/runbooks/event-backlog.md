@@ -1,5 +1,7 @@
 # The outbox or a consumer falls behind
 
+For whoever operates the product: what the alerts below mean, how to confirm them, what to do and how to know it passed.
+
 Alerts: `EventBacklogBudgetFastBurn`, `EventBacklogBudgetSlowBurn`
 
 Severity: critical for the fast burn, warning for the slow burn.
@@ -16,8 +18,10 @@ keep up as the system's health measures them, with no part in attention or bad (
 | A consumer | 100 events behind, or events waiting for a retry | 1000 behind, an event in its failed topic not reprocessed yet, or a measurement older than a minute |
 
 - The fast burn fires when a part was behind for more than 7.2 % of the last hour and of the last 5 minutes (14.4 times
-  the budget's pace): at that pace the 28-day budget is gone in under two days.
-- The slow burn fires above 3 %, over the last 6 hours and the last 30 minutes: gone in under five days.
+  the budget's pace).
+- The slow burn fires above 3 %, over the last 6 hours and the last 30 minutes.
+
+[Alerts](../alerts.md#from-the-objectives) says how fast each spends the 28-day budget.
 
 The API measures the health, and exports it only while telemetry is on; a minute nobody measured is not judged. A
 rebuild of the movements projection reads its topic from the start: its consumer is behind by the whole topic until it
@@ -40,8 +44,8 @@ catches up, and this budget burns meanwhile. That is the cost of a rebuild, not 
 
 - **A change of version is under way or just held**, on the local cluster's blue-green form (`make cluster-versions`):
   the workers of both versions share the consumer groups while it lasts, and partitions move twice: when the new worker
-  joins them and when one of the two leaves. A backlog that stays after the change has ended points at the new worker: go back by hand,
-  `make cluster-change VERSION=<the version before>` ([versions](../versions.md)).
+  joins them and when one of the two leaves. A backlog that stays after the change has ended points at the new worker:
+  [go back by hand](../versions.md#going-back-by-hand).
 - **The outbox waits**:
   - Kafka is away: `docker compose ps --all kafka`; `make up` starts it, and the relay publishes what waited, in order.
   - A lane stopped: [A lane of the outbox stopped](outbox-lane-stopped.md).

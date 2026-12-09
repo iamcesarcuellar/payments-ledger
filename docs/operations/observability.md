@@ -1,5 +1,7 @@
 # Observability
 
+How to watch the product at work: its logs, metrics, traces, dashboards and alerts. For whoever operates it.
+
 The services always log as JSON to their containers' output and always carry the trace context. Metrics, traces and
 log records leave them only while the observability profile is on: then they go over OTLP to one container,
 `grafana/otel-lgtm`, which holds an OpenTelemetry collector, Prometheus, Tempo, Loki and Grafana, with an Alertmanager
@@ -20,12 +22,14 @@ make demo      # some activity to look at
 make obs-down  # both stop and the services stop exporting; the data stays in the volume observability-data
 ```
 
-`make obs-up` waits until every container with a health check is healthy. It is a tool for a session, never left
-running: `make down` stops it with the rest, and `make clean` also removes its volume. The container is limited to 2 GB
-of memory, which its six programs share; the collector, Tempo and Loki are bounded so that they refuse data rather than
-outgrow it, and a test fails when the services export more series than their cap (ADR 207, 216); it keeps its data in the
-project's volume `observability-data`: metrics for 30 days and never more than 1 GB, traces for 3 days and logs for 7;
-Pyroscope, which the image starts and nothing here uses, keeps nothing. No program of it reports its use to anyone.
+`make obs-up` waits until every container with a health check is healthy. It sets `LEDGER_TELEMETRY`, which compose
+passes to the services as `TELEMETRY_EXPORT_ENABLED` ([configuration](configuration.md)). It is a tool for a session,
+never left running: `make down` stops it with the rest, and `make clean` also removes its volume. The container is
+limited to 2 GB of memory, which its six programs share; the collector, Tempo and Loki are bounded so that they refuse
+data rather than outgrow it, and a test fails when the services export more series than their cap (ADR 207, 216); it
+keeps its data in the project's volume `observability-data`: metrics for 30 days and never more than 1 GB, traces for
+3 days and logs for 7; Pyroscope, which the image starts and nothing here uses, keeps nothing. No program of it
+reports its use to anyone.
 
 On the local cluster, the same image, dashboards and rules run inside the cluster when it is created with
 `CLUSTER_OBSERVABILITY=on` or `CLUSTER_BLUE_GREEN=on` ([cluster](cluster.md)).
@@ -40,7 +44,7 @@ saved. Its home is the dashboard Ledger overview, and the folder Payments ledger
 | Ledger overview | Is it healthy? | Each objective with its error budget left and how fast it burns, the alerts firing, and the worst state of each part of the system's health. |
 | Money path | Do the operations that move money work, and are they quick? | Requests per second by status and by route, the share of server errors and of the callers' refusals, the share answered within half a second, the latency of each route, and the calls to the simulated rail and bank. |
 | Events | Do events arrive on time? | The outbox (what waits, the age of the oldest, stopped lanes), each consumer's lag, retries and failed events, the delay from the transaction to each consumer, and the movements projection. |
-| Background work | Does the work that runs by itself run and keep up? | The state of each job, eight kinds of work waiting and the age of the oldest of four, the invariants that fail, the reconciliation's files waiting and its oldest open difference, each scheduled task's runs and times, and the scheduled runs that failed. |
+| Background work | Do the background jobs run and keep up? | The state of each job, eight kinds of work waiting and the age of the oldest of four, the invariants that fail, the reconciliation's files waiting and its oldest open difference, each scheduled task's runs and times, and the scheduled runs that failed. |
 | Dependencies | How are the database and Kafka? | Each service's pool of connections (in use, idle, waiting, timeouts), the time to get a connection and to run a statement, the calls to the simulated rail and bank, and Kafka as the relay and the consumers see it. |
 | Processes | How is each process? | Memory and its limit, garbage-collection pauses, processor, threads, open files and log lines by level, for each service and instance. |
 
@@ -67,14 +71,14 @@ rate needs two pushes. Without activity, the requests and events per second are 
 untouched: an objective judges only what happened (ADR 209). `make demo` makes payments, refunds, holds, payouts and
 their events, which the Money path and Events dashboards then show.
 
-The System health screen of the panel (<http://127.0.0.1:8701/health>) and the dashboards' states say the same, because
-both read the same computation (ADR 218): with the observability off the screen is unchanged.
+The System health screen of the panel (<http://127.0.0.1:8701/health>) and the dashboards' states say the same: the
+gauge `ledger.health.state` exports the computation that the screen reads (ADR 218).
 
 ## Alerts
 
-Prometheus evaluates the alerts of [alerts](alerts.md) every 15 seconds, and sends those that fire to Alertmanager,
-which sends every notification, firing and resolved, to a local test receiver: the collector, which keeps it as a log
-record in Loki. Nothing leaves the machine and no person is told (ADR 214). Each alert names its runbook.
+Prometheus evaluates the alerts, and Alertmanager sends every notification, firing and resolved, to a local test
+receiver that keeps it in Loki: nothing leaves the machine and no person is told
+([how notifications travel](alerts.md#how-notifications-travel)).
 
 To see some fire and resolve on the development stack, with the observability on, stop the worker for a few minutes:
 
@@ -94,11 +98,5 @@ is `resolved`. The rehearsal (`make test-alerts`) proves the same path for every
 
 ## The checks
 
-| Command | What it checks |
-| --- | --- |
-| `make test-alert-rules` | The settings of the collector, Prometheus, Alertmanager, Loki and Tempo, the rules' syntax, and the rules against invented series: each alert fires when its fault is there, and all but three slow-burn alerts are also shown quiet when it is not. |
-| `make test-dashboards` | On a stack under test after the demo's load: every panel of every dashboard has a title, a description and a unit, names only what Prometheus has, and answers with data. |
-| `make test-alerts` | The rehearsal: on a stack under test under load, four rounds of faults are provoked with what the product already has; each alert must fire within its time, reach the local test receiver, and resolve once the fault ends (ADR 213). |
-| `make test-stack` | Among its phases: a payment's whole trace, the exemplars, the dashboards, the series against their cap and the catalogue, and the search of the telemetry for secrets and personal data (ADR 207, 215). |
-
-[testing](../testing.md) gives the details.
+What tests the objectives, the dashboards and the alerts is in [testing](../testing.md#the-observability), and the
+commands in [their group](../commands.md#test-it).

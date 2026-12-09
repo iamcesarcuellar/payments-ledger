@@ -209,15 +209,13 @@ the revision of that secret; apply, and restart the services. Name it as the one
 apply: the migration job seals everything again, and the services change as they do with a version. Last, take the old
 one out, raise the revision and apply.
 
-**The database, back to a moment before**, after a mistake ([ADR 250](../adr/0250-the-copies-and-the-goals-of-a-recovery.md)):
-stop the product (`release = null`, and apply); have RDS restore it to that moment, which makes another database; give the
-new one the old one's name; and have Terraform forget the old one and adopt the new one (`tf state rm`, `tf import`). A
-plan with no changes says it is the one. Then, the release again, with the payouts' jobs off: `LEDGER_PAYOUTS_JOBS_ENABLED=false`
-in the chart's `worker.environment`, which the module `aws-workloads` leaves empty. A worker that starts without it cuts
-again the batches that the database lost, and the bank pays them twice. Kafka will hold events of what the database lost,
-and its consumers will be past some that they had not applied: [after the database goes back](restore.md) says what to do,
-exercised on a laptop. Evaluate the invariants on the System health screen before anybody uses it, and do not rebuild a
-projection.
+**The database, back to a moment before**, after a mistake
+([ADR 250](../adr/0250-the-copies-and-the-goals-of-a-recovery.md)): stop the product (`release = null`, and apply); have
+RDS restore it to that moment, which makes another database; give the new one the old one's name; and have Terraform
+forget the old one and adopt the new one (`tf state rm`, `tf import`). A plan with no changes says it is the one. Then,
+the release again, with the payouts' jobs off: `LEDGER_PAYOUTS_JOBS_ENABLED=false` in the chart's `worker.environment`,
+which the module `aws-workloads` leaves empty. [After the database goes back](restore.md#what-to-do) says what to do,
+exercised on a laptop; evaluate the invariants on the System health screen before anybody uses it.
 
 **The nodes' system.** `aws eks update-nodegroup-version` changes them for others, one at a time.
 
@@ -236,35 +234,5 @@ and the next day's bill has nothing new. The domain's zone and the account are a
 
 ## From the laptop to the cloud
 
-What is the same on the local cluster and in the cloud, and has been proven on the first:
-
-| What | Where it comes from |
-| --- | --- |
-| The chart: its workloads, probes, limits, security contexts, disruption budgets and network policies | `deploy/chart` |
-| The migrations, as jobs before the services | the chart |
-| Changing version blue-green, and what judges it | the chart, with Argo Rollouts (`modules/rollouts`) |
-| The dashboards, the rules, the alerts and the objectives | `deploy/observability` (`modules/observability`) |
-| The entrance's web server and its rules | `modules/entrance` |
-| The simulated rail and bank | the chart |
-| Kubernetes 1.37 and PostgreSQL 18.7 | the versions pinned |
-
-And what changes:
-
-| What | On the local cluster | In the cloud |
-| --- | --- | --- |
-| Where | a container that is a node, on a laptop | machines of AWS's, in two or three zones |
-| What it says it is (`environment`) | `local`: the example secrets are accepted | its own name: they stop the start |
-| PostgreSQL | a pod, in the clear, with a superuser | RDS, over TLS, its certificate checked, with an administrator that is none |
-| Kafka | a pod of 4.4.0, in the clear, one replica; on three nodes, three brokers and three controllers of 4.2, over TLS and with users, three replicas | MSK at 4.2, over TLS and with users, two or three replicas |
-| The secrets | the examples of `compose.yaml`, and the entrance's keys drawn by Terraform, all in Terraform's state; on three nodes, Kafka's passwords drawn by Strimzi | drawn by AWS, the entrance's private key by Terraform; in Secrets Manager, in no state |
-| The images | this machine's, loaded into the node | the account's registry's; the product's, by their digests |
-| The way in | port 8704 of this machine, with a certificate nobody else trusts | port 443 of a load balancer, with AWS's certificate |
-| Who enforces the network policies | kind's network plugin | EKS's |
-| The database's and Kafka's own doors | only the network policies | the network policies, and the network itself: private subnets and security groups |
-| The services | as `deploy/terraform/environments/local` sets them | one of each; or three of the API, the worker and the panel, and one simulator |
-| The observability | on demand | always |
-| Changing version | `make cluster-change` follows it and undoes it | an apply, and the commands above |
-| Terraform's state | a file of this machine's | a bucket, with a lock |
-| Copies | none | the database's |
-| Deleting it | `make cluster-down` | `tf destroy`; in production, not by mistake |
-| What it costs | nothing | [an estimate](cloud-cost.md) |
+What is the same on [the local cluster](cluster.md) and in the cloud, and what changes, is in
+[the cloud environment](cloud.md#what-the-product-asks-of-a-cloud).

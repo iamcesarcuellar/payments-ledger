@@ -1,5 +1,7 @@
 # A service waits for database connections
 
+For whoever operates the product: what the alert below means, how to confirm it, what to do and how to know it passed.
+
 Alerts: `DatabaseConnectionsExhausted`
 
 Severity: critical.

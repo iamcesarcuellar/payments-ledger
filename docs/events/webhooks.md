@@ -1,7 +1,7 @@
 # Webhooks
 
-A webhook sends the events of an organization's payments, returns, refunds, payouts and reconciliation to an address of
-its choice over HTTP, each request signed with a secret that only the ledger and the receiver know. The body of every
+How the product tells another system what happened, for whoever writes the receiver. A webhook sends the events of an
+organization's payments, returns, refunds, payouts and reconciliation to an address of its choice over HTTP, each request signed with a secret that only the ledger and the receiver know. The body of every
 request is the event exactly as [the catalogue](README.md) describes it.
 
 ## Destinations
@@ -215,7 +215,6 @@ On the local stack, the simulator's test receiver checks the timestamp and the s
 
 ## The secret at rest
 
-The ledger keeps each destination's secret sealed with AES-256-GCM, under a key of its own configuration
-([ADR 173](../adr/0173-secrets-the-product-reads-back-are-sealed-by-the-application.md)): a copy of its database, or of a
-backup, signs no delivery without that key. The secret is shown only when it is made and when it is rotated; keep it on
-the receiver's side in a place of the same care.
+The ledger keeps each destination's secret sealed, so a copy of its database or of a backup signs no delivery without
+the ledger's key ([secrets at rest](../security/controls.md#secrets-at-rest)). Keep the secret on the receiver's side in
+a place of the same care.

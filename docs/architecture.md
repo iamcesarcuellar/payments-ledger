@@ -1,8 +1,8 @@
 # Architecture
 
-What the product is made of, a diagram for each question. Those that can come from the code do: `make diagrams` writes them,
-and `make lint` fails when one is not what the code gives. Of the others, it checks the names that they use
-([ADR 273](adr/0273-diagrams-as-text-generated-where-they-can-be.md)).
+What the product is made of, a diagram for each question, for whoever wants to find their way in the code. Those that
+can come from the code do: `make diagrams` writes them, and `make lint` fails when one is not what the code gives. Of
+the others, it checks the names that they use ([ADR 273](adr/0273-diagrams-as-text-generated-where-they-can-be.md)).
 
 | The question | Where its answer comes from |
 | --- | --- |

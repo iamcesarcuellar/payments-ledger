@@ -1,17 +1,11 @@
 # The local stack
 
-The whole product on one machine: the API, the worker, the panel, the simulator of the rail and the bank, PostgreSQL and Kafka, each
-in a container. You need Docker with Compose, and `make`.
+The whole product on one machine, for whoever wants to run it: the API, the worker, the panel, the simulator of the rail and the bank,
+PostgreSQL and Kafka, each in a container. You need Docker with Compose, and `make`.
 
-| Command | What it does |
-| --- | --- |
-| `make demo` | builds and starts the stack, and loads the demo data; safe to repeat |
-| `make up` | builds and starts the stack alone |
-| `make down` | stops everything |
-| `make clean` | removes the project's containers, volumes and built images; the shared base images stay |
-| `make obs-up`, `make obs-down` | add the observability (Grafana, with the product's dashboards and alerts) and turn the telemetry on; take it away ([observability](operations/observability.md)) |
-
-`make help` lists them all. The product also runs on a [local Kubernetes cluster](operations/cluster.md).
+`make demo` builds and starts the stack and loads the demo data, and is safe to repeat; `make down` stops everything. The other
+commands, [the observability's](commands.md#watch-it) among them, are in [their group](commands.md#run-it-on-this-machine). The
+product also runs on a [local Kubernetes cluster](operations/cluster.md).
 
 ## What to open
 
@@ -45,22 +39,8 @@ is done. All of it is synthetic, and the rates are examples.
 
 ## Operating it
 
-Each of these commands also takes `ON=cluster`, to run on the [local cluster](operations/cluster.md); there, `make projection-rebuild`
-asks first for its worker to be scaled to one replica.
-
-**The events** ([the catalogue](events/README.md)):
-
-- `make events` shows the consumers and the movements projection;
-- `make projection-rebuild` rebuilds the projection from the start of its topic, and `make projection-fingerprint` prints its
-  fingerprint;
-- `make reprocess-failed CONSUMER=webhooks` (or `movements-projection`, or `reconciliation-movements`) applies once what a
-  consumer's failed topic holds;
-- `make drill-on CONSUMER=...` makes a consumer refuse events on purpose, on the local stack and on the local cluster only, and
-  `make drill-off CONSUMER=...` ends it.
-
-**The seals:** `make seals` shows what waits for a seal. `make seals-verify` recomputes every chain (`ORGANIZATION=<id>` for one),
-prints the first seal of each that does not match and what changed, is missing or is extra, and ends with an error if anything does
-not match.
-
-**The invariants:** `make invariants` evaluates every organization of the database (`ORGANIZATION=<id>` for one), prints the rules
-that fail or cannot be evaluated now with their numbers, and ends with an error if a rule fails ([invariants](invariants.md)).
+The operations of the events, the seals and the invariants are in [their group](commands.md#operate-it); each also runs
+on the [local cluster](operations/cluster.md#step-by-step) with `ON=cluster`, and
+[the catalogue of events](events/README.md#consumers) says what the operations of the events do. `make seals-verify`
+prints the first seal of each chain that does not match, and what changed, is missing or is extra; `make invariants`
+prints the rules that fail or cannot be evaluated now, with their numbers ([invariants](invariants.md)).

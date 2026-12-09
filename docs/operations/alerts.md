@@ -1,5 +1,7 @@
 # Alerts
 
+What fires when the product needs a person, and how a notification reaches one: for whoever operates it.
+
 The product's alerts are rules of Prometheus, in
 [deploy/observability/rules/alerts.yaml](../../deploy/observability/rules/alerts.yaml) (ADR 212). Ten come from the
 [objectives](objectives.md): the error budget of each, burning fast or slowly. Six name a cause the product already
@@ -7,12 +9,10 @@ measures. Each carries its severity, what it means in one sentence and the addre
 alert means, how to confirm it, what to do, how to know it passed and what not to do. The tests fail on an alert without
 a runbook, on a runbook without an alert, and on a runbook that names a target the Makefile does not have.
 
-Prometheus evaluates them in the observability container, which `make obs-up` starts. With it down nothing evaluates
-them; the panel's System health screen and the operations `make events`, `make seals` and `make invariants` work as
-before. On the local cluster the same container, rules and Alertmanager run only when `CLUSTER_OBSERVABILITY=on` or
-`CLUSTER_BLUE_GREEN=on` brings them up inside it; its System health screen is the same either way, and the operations
-of the events, the seals and the invariants take `ON=cluster` there ([cluster](cluster.md)). Notifications go to a local
-test receiver on this machine: nothing leaves it, and no person is told.
+Prometheus evaluates them in the observability container, which `make obs-up` starts, and which the local cluster runs
+only on request ([cluster](cluster.md#observability-in-the-cluster)). With it down nothing evaluates them; the panel's
+System health screen and the operations `make events`, `make seals` and `make invariants` work as before. Notifications
+go only to a [local test receiver](#how-notifications-travel) on this machine: no person is told.
 
 ## The alerts
 
@@ -37,37 +37,31 @@ test receiver on this machine: nothing leaves it, and no person is told.
 
 On the local cluster's blue-green form, the same indicators decide each change of version, at the fast burn's line
 ([versions](versions.md)): an alert that fires soon after a change has held points at the new version first, and each
-runbook of an objective says how to go back by hand.
+runbook of an objective says when to [go back by hand](versions.md#going-back-by-hand).
 
 ## How they are built
 
 ### From the objectives
 
-Each objective aims at a share of good events over 28 days ([objectives](objectives.md) says how each is computed):
+Each objective aims at a share of good events over 28 days: [objectives](objectives.md#the-objectives) gives each
+target, what it judges and how it is computed.
 
-| Objective | What it judges | Target |
-| --- | --- | --- |
-| money-availability | the operations that move money, not refused for the caller's own error, answered without a server error | 99.9 % |
-| money-latency | the operations that moved money, answered within half a second | 99 % |
-| event-delivery | the events a consumer applied, outside a rebuild, within 30 seconds of the transaction that recorded them | 99 % |
-| event-backlog | the time in which the outbox and every consumer keep up, as the system's health measures them | 99.5 % |
-| background-work | the time in which every background job runs and is current, and no invariant fails | 99 % |
-
-The error budget is what the target leaves: 0.1 % of the operations for money-availability, 1 % for money-latency. The burn
-rate is the share that missed over a window divided by the budget: at 1, the budget lasts the 28 days exactly. Each
-objective has two alerts, each judged over a long and a short window:
+The error budget is what the target leaves: 0.1 % of the operations for money-availability, 1 % for money-latency.
+The burn rate is the share that missed over a window divided by the budget: at 1, the budget lasts the 28 days exactly.
+Each objective has two alerts, each judged over a long and a short window:
 
 | Burn | Severity | Burn rate above | Long window | Short window | At that pace the budget is gone in |
 | --- | --- | --- | --- | --- | --- |
 | Fast | critical | 14.4 | 1 hour | 5 minutes | under two days |
 | Slow | warning | 6 | 6 hours | 30 minutes | under five days |
 
-Both windows must be over the line. The long one shows the burn is no passing blip; the short one lets the alert end
-minutes after the fault does. Every ratio sums what missed and what was judged over its window, so a busy minute weighs
-more than a quiet one ([windows/operating.yaml](../../deploy/observability/windows/operating.yaml)). A minute nobody
-measured is not judged: event-backlog and background-work read the system's health, which the API exports only while
-telemetry is on, and the money objectives see nothing of an API that is down. `slo:error_budget:remaining` tells how
-much of each budget is left over the 28 days: 1 untouched, 0 spent, below 0 overspent.
+An hour of the fast burn spends about 2 % of the budget, and six hours of the slow burn about 5 %. Both windows must be
+over the line. The long one shows the burn is no passing blip; the short one lets the alert end minutes after the fault
+does. Every ratio sums what missed and what was judged over its window, so a busy minute weighs more than a quiet one
+([windows/operating.yaml](../../deploy/observability/windows/operating.yaml)). A minute nobody measured is not judged:
+event-backlog and background-work read the system's health, which the API exports only while telemetry is on, and the
+money objectives see nothing of an API that is down. `slo:error_budget:remaining` tells how much of each budget is left
+over the 28 days: 1 untouched, 0 spent, below 0 overspent.
 
 ### From a cause
 
@@ -187,7 +181,5 @@ notification reaches it.
 
 ## Rehearsal
 
-`make test-alerts` provokes each fault on the stack under test, which runs its own observability container and
-Alertmanager, publishing nothing, with the rehearsal's windows and paces. It checks that each alert fires, that its
-notification reaches the local test receiver, and that it resolves once the fault ends. That is what it shows, on the
-stack under test and in the runs made; no notification reaches a person. The details are in [testing](../testing.md).
+`make test-alerts` rehearses every alert on a stack under test, with the rehearsal's windows and paces; no notification
+reaches a person. [Testing](../testing.md#the-observability) says what it provokes, what it checks and what it shows.

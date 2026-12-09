@@ -1,5 +1,7 @@
 # The images
 
+What each container image carries and how its contents are listed, for whoever builds, runs or audits them.
+
 The product runs four images that this project builds: `payments-ledger-api`, `payments-ledger-worker` and
 `payments-ledger-simulator`, from [backend/Dockerfile](../../backend/Dockerfile), and `payments-ledger-web`, from
 [web/Dockerfile](../../web/Dockerfile). None has been published yet: the stacks build their own.
@@ -75,10 +77,8 @@ grep -o '"purl": "[^"]*"' target/sbom/payments-ledger-api.cdx.json | sort -u
 docker compose --profile checks run --rm -T check-trivy sbom --quiet /repository/target/sbom/payments-ledger-api.cdx.json
 ```
 
-`make audit` writes them again and checks them against [NOTICE](../../NOTICE): every package of an image, besides the
-project's own modules, has its line there, every line names a package an image carries, and every licence that asks more than keeping a notice is accepted
-in `.trivyignore.yaml` with its reason (`AUDIT_ONLY=inventory make audit` runs that check alone). The CI keeps the
-inventories of each run of its audit for thirty days.
+`make audit` writes them again and checks them against [NOTICE](../../NOTICE), as
+[testing](../testing.md#dependencies-licences-secrets-and-images) says.
 
 An inventory says what a tool found in an image on the day it ran: it is not a certification, nor a promise that
 nothing in it is vulnerable.

@@ -1,5 +1,7 @@
 # The chart
 
+How the product is deployed on a Kubernetes cluster, for whoever installs it.
+
 [deploy/chart](../../deploy/chart) holds the product's Helm chart for a Kubernetes cluster: the API, the worker (as
 one workload or split by its consumers), the panel and, only when asked, the simulator, with the migration of the
 database as a step before them ([ADR 190](../adr/0190-the-charts-shape-and-what-it-leaves-outside.md),
@@ -8,18 +10,13 @@ chart takes where they are. Its workloads are Deployments, replaced one pod at a
 they are Argo Rollouts' Rollouts, and a new version comes up beside the one that serves
 ([two versions at once](#two-versions-at-once)).
 
-The chart is validated without a cluster: `make chart` (and `make lint`) draws it with four sets of values (the
-required ones, everything on, the local cluster's example, and everything on in the blue-green form) and checks every
-manifest against the schemas of Kubernetes 1.37.0, runs the chart's own tests and reviews the manifests' security
-([ADR 193](../adr/0193-the-chart-is-checked-without-a-cluster.md), amended by
-[ADR 195](../adr/0195-a-local-cluster-on-kind-with-one-node.md)). A Rollout and an AnalysisTemplate have no schema
-offline: kubeconform skips those two kinds, and the chart's tests assert their fields. It is also installed on a local
-cluster of one node
-([cluster](cluster.md)), and `make test-cluster` rehearses that install from nothing at every change, in the CI
-([ADR 203](../adr/0203-the-clusters-commands-and-the-deployment-rehearsal.md)): the migrations before the services,
-every workload ready within its limits, the network policies enforced, the disruption budgets holding, the worker's
-replicas sharing their consumers' partitions. The spread across nodes that it sets is put to the test on the same machine
-alone, by the [chaos experiments](chaos.md), whose cluster has three.
+The chart is checked without a cluster by `make chart` ([testing](../testing.md#static-analysis),
+[ADR 193](../adr/0193-the-chart-is-checked-without-a-cluster.md)), and installed from nothing on a local cluster of one
+node ([cluster](cluster.md)) at every change by `make test-cluster`, in the CI
+([testing](../testing.md#the-deployment-rehearsal),
+[ADR 203](../adr/0203-the-clusters-commands-and-the-deployment-rehearsal.md)). A Rollout and an AnalysisTemplate have
+no schema offline: the chart's own tests assert their fields. The spread across nodes that the chart sets is put to the
+test on the same machine alone, by the [chaos experiments](chaos.md), whose cluster has three.
 
 ## What an install needs
 
@@ -50,6 +47,8 @@ container it brings up inside the cluster, whose collector it names as the peer 
 The services take the same settings, by the same names, as compose gives them; the chart sets each from a value. A
 setting with no value of its own goes in the service's `environment` map, by compose's name (`api.environment`,
 `worker.environment`, `simulator.environment`), which refuses a secret's name and a setting the chart sets itself.
+The table names the variable each value passes, and what only the chart adds; [configuration](configuration.md) says
+what each variable governs and its default in the services.
 
 | Value | In compose | What it sets |
 | --- | --- | --- |
@@ -57,20 +56,20 @@ setting with no value of its own goes in the service's `environment` map, by com
 | `images.registry`, `images.tag`, `images.<image>.repository`, `images.<image>.digest` | `image: payments-ledger-api` (and the others), built on the laptop | the image of each workload: `registry/repository:tag@digest`; the tag defaults to the chart's `appVersion` |
 | `images.pullPolicy`, `images.pullSecrets` | — | how the cluster pulls them |
 | `database.url` | `SPRING_DATASOURCE_URL`, `LEDGER_DB_URL` | the JDBC URL of the database, for the services and the migration jobs |
-| `database.adminUser` | `LEDGER_DB_ADMIN_USER` | the administrator the migration jobs connect as; it need not be a superuser ([ADR 239](../adr/0239-the-migrations-need-no-superuser.md)) |
+| `database.adminUser` | `LEDGER_DB_ADMIN_USER` | the administrator the migration jobs connect as |
 | `database.authority` (optional) | — | the ConfigMap, and its key, with the authority that signs the database's certificate, mounted at `/etc/payments-ledger/database/<key>` for a URL that checks it (`?sslmode=verify-full&sslrootcert=...`) |
 | `kafka.bootstrapServers` | `SPRING_KAFKA_BOOTSTRAP_SERVERS` | Kafka's brokers |
-| `kafka.protocol`, `kafka.apiUser`, `kafka.workerUser` | — (in the clear) | how the API and the worker reach the brokers: `PLAINTEXT` by default, or `SASL_SSL`, over TLS with a user each ([ADR 238](../adr/0238-kafka-over-tls-with-a-user-by-configuration.md)) |
-| `kafka.replicationFactor` | — (the services' default, 1) | `LEDGER_EVENTS_RELAY_REPLICATIONFACTOR` and `LEDGER_EVENTS_CONSUMERS_REPLICATIONFACTOR`: the replicas of the topics the services create |
-| `kafka.minInsyncReplicas` | — (the relay's default, 1) | `LEDGER_EVENTS_RELAY_MININSYNCREPLICAS`: the replicas that must have each event the relay publishes before Kafka confirms it |
+| `kafka.protocol`, `kafka.apiUser`, `kafka.workerUser` | — (in the clear) | `PLAINTEXT` by default, which sets nothing; `SASL_SSL` sets `LEDGER_KAFKA_PROTOCOL` and `LEDGER_KAFKA_USER`, over TLS with a user each for the API and the worker ([ADR 238](../adr/0238-kafka-over-tls-with-a-user-by-configuration.md)) |
+| `kafka.replicationFactor` | — (the services' default, 1) | `LEDGER_EVENTS_RELAY_REPLICATIONFACTOR` and `LEDGER_EVENTS_CONSUMERS_REPLICATIONFACTOR` |
+| `kafka.minInsyncReplicas` | — (the relay's default, 1) | `LEDGER_EVENTS_RELAY_MININSYNCREPLICAS` |
 | `sealing.ledgerActiveKey`, `sealing.railActiveKey` | `LEDGER_SECRETS_ACTIVEKEY`, `RAIL_SECRETS_ACTIVEKEY` | the key that seals new secrets (ADR 173, 174) |
 | `secrets.databaseAdminPassword` | `LEDGER_DB_ADMIN_PASSWORD` (from `LEDGER_DB_PASSWORD`) | the administrator's password, for the migration jobs only |
 | `secrets.apiDatabasePassword`, `secrets.workerDatabasePassword`, `secrets.simulatorDatabasePassword` | `SPRING_DATASOURCE_PASSWORD` of each service; `LEDGER_DB_API_PASSWORD`, `LEDGER_DB_WORKER_PASSWORD`, `LEDGER_DB_SIMULATOR_PASSWORD` of the jobs | each service's role's password, which the jobs set (ADR 176) |
 | `secrets.ledgerSealingKeys`, `secrets.railSealingKeys` | `LEDGER_SECRETS_KEYS`, `RAIL_SECRETS_KEYS` | the keys that seal the secrets the product reads back |
 | `secrets.workerOperationsToken` | `LEDGER_WORKER_OPERATIONSTOKEN` | the token of the worker's operations (ADR 178) |
-| `secrets.apiKafkaPassword`, `secrets.workerKafkaPassword` (with `SASL_SSL`) | — | the API's and the worker's passwords in Kafka |
-| `secrets.railSigningSecret` (optional) | `LEDGER_RAIL_SIGNING_SECRET` of the jobs | the rail's old signing root, which the jobs need only while a database keeps participants enrolled before each had a key of its own (ADR 174) |
-| `telemetry.enabled`, `telemetry.otlpEndpoint` | `TELEMETRY_EXPORT_ENABLED` (`make obs-up`), `TELEMETRY_OTLP_ENDPOINT` | whether and where the metrics, traces and logs leave by OTLP; with telemetry and the network policies on, `networkPolicy.telemetry.to` must name the collector's pods, the only peer they leave towards |
+| `secrets.apiKafkaPassword`, `secrets.workerKafkaPassword` (with `SASL_SSL`) | — | the API's and the worker's `LEDGER_KAFKA_PASSWORD` |
+| `secrets.railSigningSecret` (optional) | `LEDGER_RAIL_SIGNING_SECRET` of the jobs | the rail's old signing root (ADR 174) |
+| `telemetry.enabled`, `telemetry.otlpEndpoint` | `TELEMETRY_EXPORT_ENABLED` (`make obs-up`), `TELEMETRY_OTLP_ENDPOINT` | with telemetry and the network policies on, `networkPolicy.telemetry.to` must name the collector's pods, the only peer the telemetry leaves towards |
 | `rail.url`, `bank.url` | `LEDGER_PAYMENTS_RAIL_URL`, `LEDGER_PAYOUTS_BANK_URL` | the rail and the bank; the simulator's Service when it is deployed |
 | `rail.inboundUrl` | `LEDGER_PAYMENTS_RAIL_INBOUNDURL` | where the rail reaches the ledger, the API's Service by default; its host sets the simulator's `RAIL_PARTICIPANTHOSTS` |
 | `migrations.*` | the jobs `migrate` and `simulator-migrate` (256 MB each) | their resources, their attempts and their deadline |
@@ -105,21 +104,9 @@ system-call profile. Compose's `pids_limit` has no field in a pod: it is the kub
 With `versionChange.strategy: blueGreen` ([ADR 225](../adr/0225-versions-change-blue-green-not-by-percentages.md),
 [ADR 226](../adr/0226-argo-rollouts-as-the-controller-of-the-changes.md)) the API, the worker, the panel and the
 simulator are Rollouts with the same pods, probes, limits, security contexts and network policies as the Deployments.
-A new version comes up whole beside the one that serves:
-
-- The API's Service, `payments-ledger-api`, keeps the version that serves; `payments-ledger-api-preview` reaches the
-  new one, and no entrance does.
-- Before the switch, a Job of the analysis sends test traffic to the preview Service, and the analysis measures the five
-  indicators of the objectives in Prometheus; if one breaks, the change is undone. After the switch the same
-  indicators are measured during a window, and the traffic goes back by itself if one breaks
-  ([ADR 228](../adr/0228-what-the-analyses-measure-and-their-thresholds.md)).
-- The API switches on its own; the worker, the panel and the simulator wait, their new pods beside the old, until they
-  are promoted once the API's change has held ([ADR 231](../adr/0231-the-api-changes-first-then-the-panel.md)).
-- The new worker is the exception to "nothing before it is measured": it consumes real events from birth, in the same
-  consumer groups as the worker that serves, before any analysis has ended, and its effects are real; the inbox keeps
-  each event to one effect whichever worker applies it
-  ([ADR 230](../adr/0230-the-new-worker-consumes-from-birth.md)). That no user's request reaches a version before it
-  is measured holds for the API.
+A new version comes up whole beside the one that serves: the API's Service, `payments-ledger-api`, keeps the version
+that serves; `payments-ledger-api-preview` reaches the new one, and no entrance does. [Versions](versions.md) says how
+the new version is measured, takes the traffic and gives it back.
 
 The disruption budgets and the spread across nodes are the same as in the rolling form. On one node the local cluster's
 blue-green form runs one replica per service, which puts neither to the test; on three, two of the API and of the panel,

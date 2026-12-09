@@ -1,7 +1,8 @@
 # Objectives
 
 What the product aims at, said from the side of whoever uses it: that moving money works and is quick, that every fact
-reaches its readers in time, and that the background jobs keep running. Each objective is a target with its
+reaches its readers in time, and that the background jobs keep running. For whoever operates it or judges a new
+version. Each objective is a target with its
 indicator, its window and its error budget, computed by Prometheus from signals the services emit
 ([ADR 209](../adr/0209-objectives-their-targets-and-their-windows.md)). They are targets, not results: the figures
 below say what the product is measured against, never what it achieved.
@@ -56,37 +57,22 @@ Processes dashboard shows how many processes of each service reported in the las
 
 ## Budgets and the alerts that guard them
 
-The error budget is what the target leaves: the share of events, or of the time, that may miss over 28 days. Two
-alerts guard each budget ([ADR 212](../adr/0212-alerts-by-the-spending-of-the-budget-and-a-few-by-cause.md)):
-
-- **Fast burn**, `critical`: the error ratio over the last hour and over the last 5 minutes are both above 14.4
-  times the budget's ratio. At that pace the whole budget of 28 days is gone in under two days; an hour of it spends
-  about 2 % of the budget.
-- **Slow burn**, `warning`: over the last 6 hours and the last 30 minutes, both above 6 times. At that pace the
-  budget is gone in under five days; six hours of it spend about 5 %.
-
-The short window of each pair makes an alert resolve soon after the fault ends; the long one keeps a short burst from
-waking anyone. What is left of each budget over its 28 days is recorded as `slo:error_budget:remaining`: 1 untouched,
-0 spent, below 0 overspent.
+Two alerts guard each error budget, one for a fast burn and one for a slow burn
+([ADR 212](../adr/0212-alerts-by-the-spending-of-the-budget-and-a-few-by-cause.md)):
+[alerts](alerts.md#from-the-objectives) says how each is built.
 
 ## During a change of version
 
-The same indicators decide a change of version on the local cluster's blue-green form
-([versions](versions.md), [ADR 228](../adr/0228-what-the-analyses-measure-and-their-thresholds.md)). Before the switch
-the money indicators are measured on the new version's API alone, with the checks' test traffic, and after it with the
-entrance's traffic; the events' indicators and the background work, for the whole system. A version fails an analysis
-when an indicator's ratio is over the fast burn's line, 14.4 times the budget's ratio, over the analysis' window:
-the line a page wakes someone at is the one a new version must not reach. A version that spends its budget slower than
-that passes; above 6 times the budget's ratio, the slow-burn alert sees it, in hours. Every series carries the version that emitted it,
-`service_version` ([ADR 232](../adr/0232-the-signals-name-the-version-that-emits-them.md)), so a dashboard can tell the
-two versions apart while both run.
+On the local cluster's blue-green form, the analyses of a change of version judge these indicators at the fast burn's
+line ([versions](versions.md), [ADR 228](../adr/0228-what-the-analyses-measure-and-their-thresholds.md)); every series
+names the version that emitted it, [`service_version`](signals.md#labels), so a dashboard can tell the two versions
+apart while both run.
 
 ## In the rehearsal of the alerts
 
-`make test-alerts` runs the same rules and alerts on a stack under test with windows of minutes instead of hours
-(`deploy/observability/windows/rehearsal.yaml`: 1 and 3 minutes for the fast pair, 2 and 6 for the slow one, 30
-minutes for the objective's window), and with the system's health measured sooner
-([ADR 213](../adr/0213-a-rehearsal-of-the-alerts-against-the-real-stack.md)). The targets do not change.
+`make test-alerts` runs the same targets, rules and alerts on a stack under test, with windows of minutes instead of
+hours ([alerts](alerts.md#the-same-rules-in-operation-and-in-the-rehearsal),
+[ADR 213](../adr/0213-a-rehearsal-of-the-alerts-against-the-real-stack.md)).
 
 ## What the objectives do not say
 

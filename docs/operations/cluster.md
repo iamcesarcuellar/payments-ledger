@@ -1,5 +1,7 @@
 # The local cluster
 
+How to run the product on Kubernetes on a laptop, for whoever wants to see it deployed as it would be on a cluster.
+
 The product runs on a Kubernetes cluster of one node on this machine's Docker, or of three (below), made with kind
 ([ADR 195](../adr/0195-a-local-cluster-on-kind-with-one-node.md)) and described in Terraform from end to end
 ([ADR 197](../adr/0197-the-local-environment-described-in-terraform.md)): the cluster, the images built here loaded

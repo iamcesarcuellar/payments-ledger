@@ -1,6 +1,7 @@
 # Roadmap
 
-What the product does not do, and what it would take. None of it has a date, and none of it is promised.
+What the product does not do, and what it would take, for whoever weighs it. None of it has a date, and none of it is
+promised.
 
 ## Left out of version 1
 
@@ -36,19 +37,18 @@ connection to any rail, bank or institution.
 **The invariants read each organization's whole history at every evaluation.** As the ledger grows, they would check each seal once
 and keep its result, evaluate only what came after the last point checked, and run on a read replica.
 
-**What gives way first under load is the consumer that writes the movements.** It is one thread, which under the heaviest load tried
-hardly ever runs out of events: it waits for the database's answers, for its commits and for Kafka, one after another
-([what gave way first](performance/README.md#what-gave-way-first)). It would go further with one statement for the movements of a whole
-read, where today each line of an entry is an `INSERT` of its own; or with several threads, each with some of the partitions.
+**What gives way first under load is the consumer that writes the movements**, a single thread
+([what gave way first](performance/README.md#what-gave-way-first)). It would go further with one statement for the
+movements of a whole read, where today each line of an entry is an `INSERT` of its own; or with several threads, each
+with some of the partitions.
 
 **After the database is restored from a copy, two things rest on a person** who follows
 [the procedure](operations/restore.md#what-to-do) ([ADR 269](adr/0269-after-the-database-goes-back.md)):
 
-- The events of what the ledger lost are marked in the consumers' inboxes, which a rebuild by replay empties. So no projection may be
-  rebuilt from then on. Those marks would have to live in a table that a rebuild leaves alone and that every inbox reads.
-- A worker that starts on the restored database would cut again, in another batch, the payouts whose batch the copy does not have, and
-  the bank would pay them twice. The product would have to notice that its database went back, and hold the batches by itself.
+- No projection may be rebuilt by replay from then on: a rebuild empties the marks that the procedure left in its inbox.
+  They would have to live in a table that a rebuild leaves alone and that every inbox reads.
+- The payouts' jobs must stay off, or the bank would pay twice the payouts whose batch the copy lacks. The product would
+  have to notice that its database went back, and hold the batches by itself.
 
-[What happened when it was tried](operations/restore.md#what-happened) shows the first, without the procedure and with it
-(`make chaos-restore`). The second [was not exercised](operations/restore.md#what-was-not-exercised): no batch went to the bank in that
-run.
+[What happened when it was tried](operations/restore.md#what-happened) shows the first; the second
+[was not exercised](operations/restore.md#what-was-not-exercised).

@@ -1,7 +1,8 @@
 # The cloud
 
 [deploy/terraform/environments/aws](../../deploy/terraform/environments/aws) describes, as Terraform code, an environment for
-the product in AWS. The code is validated, tested with a simulated provider and reviewed for security at every change, and
+the product in AWS; this page explains it to whoever evaluates it or would deploy it. The code is validated, tested
+with a simulated provider and reviewed for security at every change, and
 its cost is [estimated](cloud-cost.md) with AWS's public list prices of one day.
 
 **It has never been applied: no resource was created and no account was used.** Everything below is a design. What the
@@ -59,17 +60,26 @@ account, and what cannot.
 
 | What it needs | On the laptop | In AWS | Shown without an account | Not shown |
 | --- | --- | --- | --- | --- |
-| Somewhere to run its services | containers of compose, or a cluster of one node, or of three | EKS, with two or three nodes, in as many zones | the nodes are private, encrypted and in every zone; the chart gets everything it asks for | that it starts, how long it takes and how much it bears |
-| PostgreSQL | one container of 18.7 | RDS, 18.7 | encrypted, private, over TLS alone, copied; the migrations run with an administrator that is no superuser | that AWS accepts the machine; that the second machine takes over |
-| Kafka | one broker of 4.4.0; or, [on three nodes](cluster.md#three-nodes-on-request), three of 4.2, over TLS and with a user | MSK, 4.2, with two or three brokers | encrypted, private, only over TLS and with a user; how many replicas each event has; that the product works with a Kafka like that, and that [it may lose a broker](chaos.md), on the laptop | that the product's clients talk to MSK's, and what losing one of its brokers does |
-| Its secrets, and the keys that seal | examples of `compose.yaml`, refused outside the laptop | Secrets Manager, KMS and the cluster's Secrets | each one the chart reads is there, encrypted; none is in the code or in a plan | that they are written and read, and that changing one works |
-| A way in, with TLS | a web server on port 8704, with a certificate of its own | a load balancer with AWS's certificate, in front of the same web server | 443 alone, from whoever is allowed, with the TLS versions written; every connection recorded | that the certificate is issued and a browser arrives |
+| Somewhere to run its services | containers of compose; or a cluster of one node, or of three, with the services as `deploy/terraform/environments/local` sets them | EKS, with two or three nodes, in as many zones; one of each service, or three of the API, the worker and the panel, and one simulator | the nodes are private, encrypted and in every zone; the chart gets everything it asks for, and each size's number of each service | that it starts, how long it takes and how much it bears |
+| PostgreSQL | one container of 18.7, or a pod on the local cluster, in the clear and with a superuser | RDS, 18.7, its certificate checked | encrypted, private, over TLS alone, copied; the migrations run with an administrator that is no superuser | that AWS accepts the machine; that the second machine takes over |
+| Kafka | one broker of 4.4.0, in the clear, with one replica; or, [on three nodes](cluster.md#three-nodes-on-request), three brokers and three controllers of 4.2, over TLS and with a user, with three replicas | MSK, 4.2, with two or three brokers and as many replicas | encrypted, private, only over TLS and with a user; how many replicas each event has; that the product works with a Kafka like that, and that [it may lose a broker](chaos.md), on the laptop | that the product's clients talk to MSK's, and what losing one of its brokers does |
+| Its secrets, and the keys that seal | examples of `compose.yaml`, accepted because the environment is `local`, and refused elsewhere; on the local cluster, they and the entrance's keys, which Terraform draws, are in Terraform's state, and on three nodes Strimzi draws Kafka's passwords | Secrets Manager, KMS and the cluster's Secrets: drawn by AWS, the entrance's private key by Terraform, and kept in no state; the environment has its own name, and an example secret stops the start | each one the chart reads is there, encrypted; none is in the code or in a plan; an environment called `local` is refused | that they are written and read, and that changing one works |
+| A way in, with TLS | a web server on port 8704, with a certificate of its own, which nobody else trusts | a load balancer with AWS's certificate, in front of the same web server | 443 alone, from whoever is allowed, with the TLS versions written; every connection recorded | that the certificate is issued and a browser arrives |
 | A name | `payments-ledger.localhost` | a record in a zone of the account's | the record points to the load balancer | that the name is somebody's |
 | Its images | Docker's, loaded into the node | ECR, the account's registry | tags written once, scanned and encrypted; the product's images by their digest | copying them: none has been published yet |
-| Something to watch it with | the observability container | the same one, inside the cluster; CloudWatch and a bucket for what AWS's services say | the same module, with the same dashboards and rules; every log encrypted, with an end | how much it holds with real traffic |
+| Who reaches whom | on the local cluster, the chart's network policies, which kind's network plugin enforces: the database's and Kafka's only doors | the same network policies, which EKS's network plugin is set to enforce; and, in front of the database and Kafka, the network itself: private subnets and security groups | the plugin is set to enforce them; the database and Kafka are reached from the cluster alone | that the plugin enforces them |
+| Something to watch it with | the observability container, on demand | the same one, always, inside the cluster; CloudWatch and a bucket for what AWS's services say | the same module, with the same dashboards and rules; every log encrypted, with an end | how much it holds with real traffic |
 | Copies | none: a volume of Docker's | the database's, every night and every five minutes | they are on, encrypted, for the days written; in production they outlive the database | restoring one, and how long that takes |
 | Where Terraform keeps its state | a file in the build folder | a bucket of the account's, with a lock | the code declares it, and has no way to put a secret in it | the bucket |
-| Changing its version | blue-green on the local cluster, judged by the objectives' indicators | the same, with the same chart and the same controller | the chart draws the same Rollouts and analyses, with the cloud's Prometheus and images | a change of version there |
+| Changing its version | blue-green on the local cluster, judged by the objectives' indicators; `make cluster-change` follows it and undoes it | the same, with the same chart and the same controller, by an apply and [the commands of a change](cloud-deployment.md#changing-it-afterwards) | the chart draws the same Rollouts and analyses, with the cloud's Prometheus and images | a change of version there |
+| Deleting it | the local cluster, by `make cluster-down` | `tf destroy`; in production, not by mistake ([undoing it](cloud-deployment.md#undoing-it)) | in production, the cluster, the database and the load balancer are protected from deletion, and the database leaves a last copy | deleting it |
+| What it costs | nothing | [an estimate](cloud-cost.md) | what each size's plan would cost, by AWS's public prices | a bill: nobody has been billed |
+
+What is the same on the local cluster and in AWS has been proven on the first: the chart, with its workloads, probes,
+limits, security contexts, disruption budgets and network policies; the migrations, as jobs before the services; the
+changes of version, blue-green with Argo Rollouts, and what judges them; the dashboards, the rules, the alerts and the
+objectives; the entrance's web server and its rules; the simulated rail and bank; and the versions pinned, Kubernetes
+1.37 and PostgreSQL 18.7.
 
 ## The design
 
@@ -129,13 +139,9 @@ the cluster's name (`cluster`), where each image goes (`repositories`), and Kafk
 None of this needs an account or a credential. Once Terraform and its providers are downloaded, only
 `make cloud-prices` and the OpenTofu validation of `make lint` download something more.
 
-| Command | What it does |
-| --- | --- |
-| `make cloud-test` | every test of the modules and of the whole, with the values of each size; the rules over each size's plan; and that nothing the repository runs names a credential of a cloud |
-| `make cloud-bites` | takes away, one at a time and on a copy, the encryption, the closed doors, the least permissions, the copies and the rest, and checks that the check that guards each one fails |
-| `make cloud-cost` | calculates each size's cost from its plan and the saved public prices, and writes it in [its document](cloud-cost.md) |
-| `make cloud-prices` | takes AWS's public prices again, from lists that ask for no account |
-| `make lint` | at every change: what `make cloud-test` does, that the cost's document says what the code does, and the Terraform of both environments, with its format, its validation, Trivy's review of its security and OpenTofu's validation of a copy |
+The commands are in [their group](../commands.md#check-the-cloud-environment), and
+[static analysis](../testing.md#static-analysis) says what `make lint` checks of the cloud environment and its cost at
+every change.
 
 `make cloud-test` says how many tests each file of tests has when all of them pass, and names each run that does not
 (`the_database_is_encrypted`, `a_database_without_copies_is_refused`). Then come the rules over each size's plan, the

@@ -1,5 +1,7 @@
 # A lane of the outbox stopped
 
+For whoever operates the product: what the alert below means, how to confirm it, what to do and how to know it passed.
+
 Alerts: `OutboxLaneStopped`
 
 Severity: critical.

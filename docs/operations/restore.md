@@ -1,7 +1,8 @@
 # After the database goes back
 
 A database that is restored to a moment before, after a mistake, is behind Kafka, the rail, the bank and the receivers of
-the webhooks: they keep what happened since. This page says what that does, and what to do. It was
+the webhooks: they keep what happened since. This page says what that does, and what whoever operates the product
+must do. It was
 exercised once, small, on the stack of the load on a laptop (`make chaos-restore`,
 [ADR 269](../adr/0269-after-the-database-goes-back.md)).
 
@@ -85,5 +86,5 @@ That remains a limit ([ADR 269](../adr/0269-after-the-database-goes-back.md);
 - The payouts' part of the procedure: no batch went to the bank in that run.
 - Its order: in that run the clients sent again before the first three steps, and not after the fifth.
 - A restore of a managed database, one from days before, and a copy taken in the middle of a change of version.
-- What becomes of [the seals](../api/README.md#the-sealed-ledger) made since the copy. They left as events, so Kafka holds
+- What becomes of [the seals](../product.md#the-sealed-past) made since the copy. They left as events, so Kafka holds
   them, and the ledger's chain goes on from the copy with others of the same numbers.

@@ -1,5 +1,7 @@
 # Events reach their consumers late
 
+For whoever operates the product: what the alerts below mean, how to confirm them, what to do and how to know it passed.
+
 Alerts: `EventDeliveryBudgetFastBurn`, `EventDeliveryBudgetSlowBurn`
 
 Severity: critical for the fast burn, warning for the slow burn.
@@ -13,8 +15,10 @@ outside a rebuild or a reprocess of its failed topic: 99 % must be applied withi
 ([objectives](../objectives.md)).
 
 - The fast burn fires when more than 14.4 % of the events applied over the last hour and over the last 5 minutes came
-  later than 30 seconds: at that pace the 28-day budget is gone in under two days.
-- The slow burn fires above 6 %, over the last 6 hours and over the last 30 minutes: gone in under five days.
+  later than 30 seconds.
+- The slow burn fires above 6 %, over the last 6 hours and over the last 30 minutes.
+
+[Alerts](../alerts.md#from-the-objectives) says how fast each spends the 28-day budget.
 
 An event counts when it is applied. While Kafka or the worker is away nothing is applied and nothing is judged here;
 [the backlog's objective](event-backlog.md) sees it meanwhile. Once they are back, the events that waited are applied
@@ -54,8 +58,7 @@ reaches its third retry is late.
 
 - **A change of version is under way or just held**, on the local cluster's blue-green form (`make cluster-versions`):
   the workers of both versions share the consumer groups while it lasts, and each switch moves partitions. A delay that
-  stays after the change has ended points at the new worker: go back by hand,
-  `make cluster-change VERSION=<the version before>` ([versions](../versions.md)).
+  stays after the change has ended points at the new worker: [go back by hand](../versions.md#going-back-by-hand).
 - **Kafka is away**: `docker compose ps --all kafka` and `docker compose logs --since=15m kafka`; a stopped broker starts
   again with `make up`. The relay and the consumers go on by themselves once it answers: their logs say "The relay
   publishes the outbox again" and "consumes again". The events waited in the outbox, and none is lost.

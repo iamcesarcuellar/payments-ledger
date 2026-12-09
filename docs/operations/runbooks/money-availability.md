@@ -1,20 +1,22 @@
 # Operations that move money fail
 
+For whoever operates the product: what the alerts below mean, how to confirm them, what to do and how to know it passed.
+
 Alerts: `MoneyAvailabilityBudgetFastBurn`, `MoneyAvailabilityBudgetSlowBurn`
 
 Severity: critical for the fast burn, warning for the slow burn.
 
 ## What it means
 
-The objective money-availability judges the operations that move money: a POST to the API's entries and their
-reversals, holds and their capture and release, refunds, returns, payouts and their cancellation, and the rail's
-messages to the ledger (`/rail/v1/transfers` and `/rail/v1/status-reports`). Of those not refused for the caller's own
-error (4xx), 99.9 % must be answered without a server error (5xx) over 28 days ([objectives](../objectives.md)).
+The objective money-availability judges the eleven [operations that move money](../objectives.md#how-each-is-measured),
+the rail's messages to the ledger (`/rail/v1/transfers` and `/rail/v1/status-reports`) among them. Of those not refused
+for the caller's own error (4xx), 99.9 % must be answered without a server error (5xx) over 28 days.
 
 - The fast burn fires when server errors spend that budget at more than 14.4 times its pace, over the last hour and over
-  the last 5 minutes: at that pace the 28-day budget is gone in under two days.
-- The slow burn fires at more than 6 times its pace, over the last 6 hours and over the last 30 minutes: gone in under
-  five days.
+  the last 5 minutes.
+- The slow burn fires at more than 6 times its pace, over the last 6 hours and over the last 30 minutes.
+
+[Alerts](../alerts.md#from-the-objectives) says how fast each spends the 28-day budget.
 
 Of the operations this objective judges, a server error is `internal-error` (500, an unexpected failure, logged with
 the request's trace) ([problem types](../../api/problems.md)). An API that is down answers nothing and records nothing,
@@ -47,9 +49,9 @@ so this objective does not see it: `docker compose ps --all` does.
 ## What to do
 
 - **A change of version just held**, on the local cluster's blue-green form (`make cluster-versions`): its analysis
-  after lets through a version that fails slower than the fast burn's line. Go back by hand,
-  `make cluster-change VERSION=<the version before>` ([versions](../versions.md)), then look into the new version by
-  its signals, which carry `service_version`.
+  after lets through a version that fails slower than the fast burn's line.
+  [Go back by hand](../versions.md#going-back-by-hand), then look into the new version by its signals, which carry
+  `service_version`.
 - **`internal-error`**: read the logged failure and its trace.
   - The database stopped or refuses: `docker compose ps --all postgres`, `docker compose logs --since=15m postgres`. A
     stopped database starts again with `make up`, and the services connect again on their own.

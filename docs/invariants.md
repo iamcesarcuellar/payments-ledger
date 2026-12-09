@@ -1,7 +1,8 @@
 # Invariants
 
 The invariants are checks the product makes on its own data: rules the data of an organization must meet at every
-moment. They detect an inconsistency; they do not prevent it (the database's constraints and the way the money path
+moment. This page says what each rule checks and how to read its result, for whoever operates the product or reviews
+it. They detect an inconsistency; they do not prevent it (the database's constraints and the way the money path
 writes do) and they do not repair it. That they hold says the ledger is consistent with itself; that it matches what
 happened outside is what the reconciliation says. They are not an audit, nor a certified internal control, nor compliance
 with any rule. Decisions: [ADR 115](adr/0115-invariants.md) and [ADR 121](adr/0121-what-the-invariants-detect.md).

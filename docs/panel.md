@@ -1,6 +1,7 @@
 # A walk through the panel
 
-With the [local stack](local-stack.md) up and its demo data, the panel is at <http://127.0.0.1:8701>. The pictures are of that data:
+What each screen of the panel shows, for whoever opens it for the first time. With the [local stack](local-stack.md)
+up and its demo data, the panel is at <http://127.0.0.1:8701>. The pictures are of that data:
 all of it is synthetic.
 
 ![The panel's dashboard, with its menu on the left. What asks for attention: three reconciliation differences open, and one adjustment waiting for its approval. Then the balance in pesos, from the ledger: the money at the rail and at the bank, what is owed to the wallets, the taxes payable, the equity and the income.](captures/en/dashboard.webp)
@@ -21,22 +22,21 @@ The menu has its groups in this order, and shows each person only what their rol
 - **Control.** Reconciliation (the proof of balance, the settlement files and the differences, with their adjustments to propose
   and approve), Reports (the trial balance) and System health, below.
 - **Integrations.** Webhooks (destinations and their deliveries) and Tokens (owners and admins create, list and revoke API tokens).
-- **Organization.** Its name, its members with their roles, and the security trail, which owners and admins read: sign-ins, their
-  failures and waits, sign-outs, password changes and their failures, tokens, invitations, roles, members and the decisions on
-  reconciliation adjustments, each with when it happened and, where somebody was signed in, who acted.
+- **Organization.** Its name, its members with their roles, and the security trail, which owners and admins read
+  ([what it keeps](security/controls.md#the-security-trail)); where somebody was signed in, an event names who acted.
 - **Simulated rail and bank**, apart at the bottom of the menu: not part of the product. It sends payments to the demo wallets'
   keys and QR codes, switches the rail's and the bank's faults, closes the rail's settlement day and asks for differences in a
   settlement file, closes the bank's business day, deposits at the bank, and shows what the webhook test receiver got.
 
 ## The dashboard
 
-First, what asks for attention: open differences, adjustments waiting for approval, late payouts, disabled webhook destinations and
-failed deliveries, failing invariants, entries waiting long for a seal, and tokens about to expire.
+First, what asks for attention: open differences, adjustments waiting for approval, late payouts, disabled webhook
+destinations and failed deliveries, failing invariants, entries waiting long for a seal, and tokens about to expire.
 
-Then, by currency and from the ledger, the organization's position by purpose of the chart, the accounting equation and an indicator
-of customer funds: what is owed to customers against the money at the rail and at the bank. And, from the movements projection, the
-activity of today, the last seven and the last thirty days, with a chart by hour and by day. Most figures lead to the screen that
-shows them.
+Then, by currency, the organization's position by purpose of the chart, its accounting equation and the
+customer-funds indicator; and its activity of today, the last seven and the last thirty days, with a chart by hour
+and by day. Most figures lead to the screen that shows them, and [the API guide](api/README.md#the-dashboard)
+says what each one is.
 
 It is a management view made with the example chart, not a financial statement.
 
@@ -84,10 +84,10 @@ propose and another to approve.
 
 ## System health
 
-The organization's [invariants](invariants.md), which owners and admins can evaluate on demand, with the history of their failures. And
-the whole system's outbox, consumers, projections and background jobs, each with a state; all but the projections say when
-they were measured, and their states follow thresholds of the local stack: they are counts and ages of the whole system,
-never another organization's data.
+The organization's [invariants](invariants.md), which owners and admins can evaluate on demand, with the history of
+their failures. And the whole system's outbox, consumers, projections and background jobs, each with a state;
+all but the projections say when they were measured. [The API guide](api/README.md#invariants-and-the-systems-health)
+says what these figures and their states are.
 
 ![The health of the whole system: good. In the outbox, nothing waits. Three consumers, the movements projection, the webhooks and the ledger side of reconciliation, each 0 events behind, with none retrying and none failed. The projection is ready.](captures/en/health.webp)
 

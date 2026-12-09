@@ -46,13 +46,12 @@ class GuaranteeDocument {
         }
         StringBuilder text = new StringBuilder();
         text.append("# The database's guarantees\n\n")
-                .append(
-                        "Written by `make guarantees-doc` from the catalogue of the migrated test database; do not edit it ")
-                .append("by hand. Every guarantee below is broken on purpose by at least one case of ")
-                .append("`make test-guarantees`, which checks that the refusal came from that guarantee (ADR 128). ")
-                .append("Guarantee tests show that the database refuses every violation that was tried. The Cases ")
-                .append("columns count the cases that break a guarantee and the cases that show the database accepts ")
-                .append("a value on its edge.\n\n")
+                .append("The rules that the database enforces by itself, whatever a service does, for whoever ")
+                .append("wants to know what it refuses. Written by `make guarantees-doc` from the catalogue of the ")
+                .append("migrated test database; do not edit it by hand. Every guarantee below is broken on purpose ")
+                .append("by at least one case of `make test-guarantees`, which checks that the refusal came from ")
+                .append("that guarantee (ADR 128). The Cases columns count the cases that break a guarantee and the ")
+                .append("cases that show the database accepts a value on its edge.\n\n")
                 .append("Besides these, every table is tried by table: each required column left empty, its primary ")
                 .append("key repeated and each foreign key of one column pointing nowhere. ADR 134 lists rules that ")
                 .append("stay in the services, and why.\n\n")

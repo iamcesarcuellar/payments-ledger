@@ -1,5 +1,7 @@
 # A background job is late, or an invariant fails
 
+For whoever operates the product: what the alerts below mean, how to confirm them, what to do and how to know it passed.
+
 Alerts: `BackgroundWorkBudgetFastBurn`, `BackgroundWorkBudgetSlowBurn`
 
 Severity: critical for the fast burn, warning for the slow burn.
@@ -16,8 +18,10 @@ A job is bad when its oldest pending item has waited 10 minutes, when it is swit
 count, when it is switched off, failed last, or passes 2 minutes on either count.
 
 - The fast burn fires when more than 14.4 % of the last hour and of the last 5 minutes had a job bad or an invariant
-  failing: at that pace the 28-day budget is gone in under two days.
-- The slow burn fires above 6 %, over the last 6 hours and the last 30 minutes: gone in under five days.
+  failing.
+- The slow burn fires above 6 %, over the last 6 hours and the last 30 minutes.
+
+[Alerts](../alerts.md#from-the-objectives) says how fast each spends the 28-day budget.
 
 Two jobs and the invariants have alerts of their own, which fire sooner and name the cause:
 [Seals do not advance](seals-not-advancing.md), [Reconciliation does not run](reconciliation-not-running.md) and
@@ -42,8 +46,8 @@ Two jobs and the invariants have alerts of their own, which fire sooner and name
 ## What to do
 
 - **A change of version just held**, on the local cluster's blue-green form (`make cluster-versions`), and the jobs or
-  an invariant went bad with it: go back by hand, `make cluster-change VERSION=<the version before>`
-  ([versions](../versions.md)), then look into the new version by its signals, which carry `service_version`.
+  an invariant went bad with it: [go back by hand](../versions.md#going-back-by-hand), then look into the new version
+  by its signals, which carry `service_version`.
 - **Every job is bad at once, with old measurements**: the worker is away, or cannot reach the database.
   `docker compose ps --all worker postgres` and `docker compose logs --since=15m worker`; `make up` starts what stopped.
 - **The jobs that talk to the rail or the bank are bad** (settling payments, returns and refunds, payout batches, the

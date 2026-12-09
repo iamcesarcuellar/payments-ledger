@@ -1,8 +1,9 @@
 # Chaos: what happens when a piece dies
 
-Six experiments. Each puts a load of clients through the entrance of [the local cluster](cluster.md), takes a piece of the
-product away, and measures what those clients saw and how long the events took. Then, with the load stopped, it checks that
-the money is whole ([ADR 266](../adr/0266-the-chaos-experiments.md)). Each is one command.
+Six experiments, for whoever wants to know what the product does when a piece of it dies. Each puts a load of clients
+through the entrance of [the local cluster](cluster.md), takes a piece of the product away, and measures what those
+clients saw and how long the events took. Then, with the load stopped, it checks that the money is whole
+([ADR 266](../adr/0266-the-chaos-experiments.md)). Each is one command.
 
 What this page says is what happened in one run of each, on <!-- figure: chaos/machine taken day -->2026-12-08<!-- end -->, on
 [the machine of the other measures](../performance/README.md#the-machine), with the code of commit <!-- figure: chaos/machine commit commit -->`e897e48`<!-- end -->.
@@ -26,13 +27,10 @@ It shows what those runs exercised, not that nothing else can happen. Its figure
 
 <!-- end figures -->
 
-In each, once the load had stopped and every event had been applied:
-
-- every client had had its answer, and each operation that the API had answered was in the ledger, once;
-- every entry balanced, and each currency; no balance was below what it may be, and each was the sum of its lines;
-- the movements projection was the ledger's lines, and the product's nine [invariants](../invariants.md) held;
-- every event that Kafka had confirmed was in Kafka, read from its topics one by one;
-- and each event had had one effect: the copies that Kafka held of some were left out by the consumers' inbox.
+In each, once the load had stopped and every event had been applied,
+[the checks that follow a load](../performance/README.md#how-it-is-measured) held, and two more: every client had had
+its answer, and each operation that the API had answered was in the ledger, once; and every event that Kafka had
+confirmed was in Kafka, read from its topics one by one.
 
 How to read the table:
 
@@ -49,14 +47,10 @@ How to read the table:
 
 ## Where they run
 
-The local cluster, brought up for them in a form that is off by default (`make chaos-up`): three nodes, and a Kafka of
-three brokers that Strimzi's operator runs, with three controllers apart
-([ADR 262](../adr/0262-three-brokers-and-the-copies-of-an-event.md) to
-[ADR 264](../adr/0264-three-nodes-on-request.md)). Each event is on the three brokers, and a write is confirmed when two
-have it: one broker can be lost and nothing confirmed is lost with it. Kafka is 4.2, the version that the cloud
-environment's Terraform sets, and asks for what that Terraform sets: TLS, and a user for each service.
-
-<!-- given: 4.2 -->
+They run on [the local cluster of three nodes](cluster.md#three-nodes-on-request) and its Kafka of three brokers, in the
+blue-green form, which `make chaos-up` brings up ([ADR 262](../adr/0262-three-brokers-and-the-copies-of-an-event.md) to
+[ADR 264](../adr/0264-three-nodes-on-request.md)). A write is confirmed when two of the three brokers have it, so one
+broker can be lost and nothing confirmed is lost with it.
 
 What the nodes took while the experiments ran:
 
@@ -196,16 +190,8 @@ The JVMs that died here died for memory: see [the JVM in its container](../perfo
 
 ## Run them
 
-| Command | What it does |
-| --- | --- |
-| `make chaos` | from nothing to nothing: the cluster up, the six experiments, what shows that they notice, and the cluster destroyed |
-| `make chaos-up` | the cluster alone, left up: three nodes, which may take 20,736 MiB of memory |
-| `make chaos-run EXPERIMENT=leader` | one experiment, on the cluster that is up |
-| `make chaos-bite BITE=replicas` | one of the two things that keep an event, lowered: `replicas`, or `acks`, after which the cluster is only good to be destroyed |
-| `make chaos-restore` | [the database back to a copy of it](restore.md), on the stack of the load |
-| `make chaos-down` | the cluster destroyed |
-
-<!-- given: 20,736 MiB -->
+The commands are in [their group](../commands.md#break-it-on-purpose). How much memory the cluster that `make chaos-up`
+leaves up may take is in [the local cluster's page](cluster.md#three-nodes-on-request).
 
 Each experiment leaves what it saw in `target/chaos/<run>/<experiment>`, each bite in `target/chaos/<run>/bite-<bite>`,
 and `make chaos-restore` in `target/load/<run>/restore`. The CI runs one of them, small, on one node, to see that the

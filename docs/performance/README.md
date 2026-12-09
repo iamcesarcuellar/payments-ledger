@@ -1,8 +1,9 @@
 # The product, measured
 
 How long the product takes to answer, what it uses and what gives way first, measured on one laptop by the commands at the
-end of this page. They are measures of that machine, on the days they were taken, with simulators in the place of the rail and the bank:
-they say nothing of another machine, nor of a production of any size.
+end of this page, for whoever weighs what it can carry. They are measures of that machine, on the days they were taken,
+with simulators in the place of the rail and the bank: they say nothing of another machine, nor of a production of any
+size.
 
 Each figure and each chart of this page is written from [the data kept of the runs](data) by `make figures`, and
 `make lint` fails when the page says one that the data do not give
@@ -347,14 +348,7 @@ at the size at which it would matter:
 
 ## Measure it again
 
-| Command | What it does |
-| --- | --- |
-| `make load` | every scenario, from nothing to nothing; each leaves what it saw in `target/load/<run>` |
-| `make load-up`, `make load-run SCENARIO=steps`, `make load-down` | one scenario, on a stack that stays up: `sustained`, `spike`, `accounts` or `steps` |
-| `make load-profile` | where the API's processor time goes at a step of the load, and the time of the consumer that writes the movements |
-| `make benchmarks` | the core with JMH |
-| `make chaos` | [the chaos experiments](../operations/chaos.md) |
-| `make machine` | the machine's sheet |
-| `make figures KEEP="load target/load/<run>"` | keeps a run as the one this page speaks of, and writes the page |
-
-The development stack must be stopped (`docker compose stop`): one stack at a time.
+The commands are in [their group](../commands.md#measure-it), and the chaos experiments' in
+[theirs](../commands.md#break-it-on-purpose). Each run of the load leaves what it saw in `target/load/<run>`;
+`make figures KEEP="load target/load/<run>"` keeps a run as the one this page speaks of, and writes the page. The
+development stack must be stopped (`docker compose stop`): one stack at a time.

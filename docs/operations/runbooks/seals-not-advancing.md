@@ -1,5 +1,7 @@
 # Seals do not advance
 
+For whoever operates the product: what the alert below means, how to confirm it, what to do and how to know it passed.
+
 Alerts: `SealsNotAdvancing`
 
 Severity: warning.
@@ -8,9 +10,9 @@ Severity: warning.
 
 The worker seals, every 10 seconds, every organization's entries that no seal holds yet, up to 1000 entries per seal
 ([ADR 106](../../adr/0106-seals-by-membership-not-by-ranges.md)). A seal is the evidence, later, that a sealed entry did
-not change. The alert fires once the system's health has held the job `sealing` bad for a minute: its oldest entry
-waiting for a seal has waited 10 minutes, it is switched on and has not finished well for 10 minutes, or its last
-measurement is older than a minute, so that the sealing is not measured.
+not change. The system's health follows this as the job `sealing`, whose pending work is the entries waiting for a
+seal. The alert fires once that job has been bad for a minute, which it also is when the sealing is not measured
+([when a job is bad](background-work.md#what-it-means)).
 
 Nothing on the money path waits for a seal: entries are recorded as before. What grows is the stretch of the ledger not
 covered yet; a verification reports those entries as waiting, not as verified

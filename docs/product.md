@@ -1,7 +1,7 @@
 # What the product does
 
-Everything that runs today, area by area, each with the document or the decision that says more. The rail, the bank and the
-data are [simulated](simulators.md); what the product does not do is in its [roadmap](roadmap.md).
+Everything that runs today, area by area, for whoever wants to know what the product does; each area names the
+document or the decision that says more. The rail, the bank and the data are [simulated](simulators.md); what the product does not do is in its [roadmap](roadmap.md).
 
 - [Organizations, accounts and wallets](#organizations-accounts-and-wallets)
 - [Entries, balances and holds](#entries-balances-and-holds)
@@ -74,101 +74,60 @@ payout and the length of an account number are rules of this product.
 
 ## The daily reconciliation
 
-Each time the simulated rail closes its day, the ledger takes each organization's settlement file from its mailbox, once however
-often it arrives. It reconciles the file against the rail's clearing account (1100), not against a table of operations: each line
-of the file is matched with the lines of the account by the rail's reference.
-
-Each difference gets one of five types: missing in the ledger, missing in the rail, amount mismatch, duplicate or late. One that
-was only a delay closes on its own when what was missing arrives, and so does one whose line is reversed. Any other is resolved
-by an adjusting entry, whose accounts and amount come from the difference: one member proposes it and another approves it. The
-database refuses the same person for both; and when an API token proposed it, the API does not let whoever created the token
-approve it.
-
-A proof of balance says how the account stands: its balance equals the closing balance of the last file reconciled, plus what is in
-transit, minus the open differences. Anything left over is shown as unexplained, and must be zero; a line that was committed late
-shows there until the worker's next run, seconds later. [Reconciliation](reconciliation.md) tells the rest.
+Each time the simulated rail closes its day, the ledger takes each organization's settlement file from its mailbox and
+matches each of its lines with the lines of the rail clearing account (1100), by the rail's reference. Each difference
+gets one of five types. One that was a delay, or whose line is reversed, closes on its own; any other closes with an
+adjusting entry that one member proposes and another approves, never whoever proposed it nor the creator of the API
+token that proposed it. A proof of balance accounts for every peso of 1100, and what it leaves unexplained must be
+zero. [Reconciliation](reconciliation.md) tells the rest.
 
 ## Events
 
-Every fact leaves as an event: each line of an entry, each change of a hold, each step of a payment, a return, a refund and a
-payout, each fact of the reconciliation and each seal is written into an outbox, in the same transaction as the fact. A relay
-publishes it to Apache Kafka in KRaft mode (on the local stack, a single node of version 4.4.0), in one topic per kind of
-fact. While Kafka
-is down the API keeps moving money, and the events wait in the outbox.
+Every fact leaves as an event, written into an outbox in the same transaction as the fact. A relay publishes it to
+Apache Kafka; while Kafka is down, the API keeps moving money and the events wait in the outbox. Delivery is at least
+once, and each consumer keeps an inbox, so each event has one effect in each consumer. Order holds per key within a
+topic, wherever a lock puts the transactions in order; the key is the account for most events.
 
-Delivery is at least once, from the outbox to Kafka and from Kafka to each consumer. Consumers keep an inbox, so each event has
-one effect in each of them.
-
-An event's key is its account, but for a seal (its organization) and a payment rejected before any wallet was found (the payment
-itself). Order holds per key within a topic, wherever a lock puts the transactions in order. It does not hold between topics nor
-between accounts; between simultaneous entries on an account that entries do not lock; between different payments or payouts of a
-wallet that happen at once; nor for an event that had to be tried again. [The catalogue of events](events/README.md#order) says
-it case by case.
-
-Three consumers read them. One keeps a projection of every account's movements, read through the API with the balance after each
-movement and the summary of a period, and rebuilt from the start of its topic with the same fingerprint. Another keeps the lines
-of each organization's rail clearing account, for the reconciliation. The third creates the webhooks' deliveries, which
-a job of the worker sends.
+Three consumers read them: one keeps the movements projection, which the API reads with the balance after each
+movement and the summary of a period, and which a rebuild by replay gives back with the same fingerprint; one keeps
+the lines of each organization's rail clearing account, for the reconciliation; and one creates the webhooks'
+deliveries. [The catalogue of events](events/README.md) has every type, its key, its order case by case and its body.
 
 ## Webhooks
 
-They tell an organization's own systems about payments, returns, refunds, payouts and the reconciliation. Each is signed with its
-destination's secret. A delivery that fails is tried again with growing waits, five times in all, and then is marked as failed;
-while a destination is paused or disabled, nothing is sent to it. One may arrive more than once, and in no particular order, so a
-receiver must be idempotent by the event's identifier.
-
-A destination's address must resolve to public addresses only, when it is created and again at each attempt; inside the network,
-only a receiver that a local stack or the tests name is reached. Each destination's secret is kept sealed.
-[Webhooks](events/webhooks.md) says how to verify one.
+They tell an organization's own systems about payments, returns, refunds, payouts and the reconciliation. Each
+delivery is signed with its destination's secret and tried again with growing waits when it fails; one may arrive
+more than once, and in no particular order. [Webhooks](events/webhooks.md) says where a destination may point,
+how its deliveries are tried, how its secret is kept and how a receiver verifies a delivery.
 
 ## The API and its tokens
 
-Systems use the same API as the panel, with API tokens of their organization: bearer credentials with scopes, of this product's
-own (not OAuth nor any other authorization standard). An owner or an admin creates one in person, with a name, scopes that they
-hold themselves and an optional expiry. Its secret is shown once: the database keeps its SHA-256, and its first 12 characters.
-
-A token acts only within its organization, and never does more than its scopes, nor more than its creator can do. Some things only
-a person does: managing members and ownership, seeing and managing tokens, approving or rejecting a reconciliation adjustment, and
-reading the security trail. What a token does is recorded in its own name.
-
-Requests are counted per session, per token and per address, and past their count the API answers `429` with the seconds to wait
-([ADR 161](adr/0161-requests-are-counted-per-credential-and-per-address.md)). [The API guide](api/README.md) goes through it with
-examples.
+Systems use the same API as the panel, with API tokens of their organization: bearer credentials with scopes, of this
+product's own, that an owner or an admin creates in person and that never do more than their creator may.
+Requests are counted per session, per token and per address, and past their count the API answers `429` with the
+seconds to wait ([ADR 161](adr/0161-requests-are-counted-per-credential-and-per-address.md)).
+[The API guide](api/README.md) goes through it with examples.
 
 ## Reports
 
-Three in JSON and CSV, besides a merchant's withholding summary ([the API guide](api/README.md#reports)):
-
-- the **statement** of an account or a wallet, read from the movements projection, and complete only once its period has ended
-  and the projection holds it;
-- the **trial balance**, read from the ledger in one snapshot, whose three equalities it shows with their numbers;
-- a merchant's **settlement**, whose opening balance, plus what it adds, minus what it subtracts, is the wallet's balance in the
-  ledger.
-
-They are management reports made with the product's example chart, not financial statements, certificates or reports for any
-authority.
+Three, in JSON and CSV: the **statement** of an account or a wallet, the **trial balance** and a merchant's
+**settlement**, besides a merchant's withholding summary; [the API guide](api/README.md#reports) says what each holds.
+They are management reports made with the product's example chart, not financial statements, certificates or reports
+for any authority.
 
 ## The sealed past
 
-The ledger is sealed in lots: every entry ends in one seal of its organization, and only in one. Each seal keeps the SHA-256 of
-its entries and a fingerprint chained to the one before, and also leaves as an event of a topic that never expires.
+The ledger is sealed: every entry ends in one seal of its organization, and only in one. Each seal keeps the SHA-256 of
+its entries and a fingerprint chained to the one before, and also leaves as an event of `ledger.seals.v1`, a topic
+that never expires, so that the last fingerprint is kept outside the database too.
 
-Sealing leaves evidence of alteration: it shows later that a sealed entry did not change. It does not prevent changing it, it is
-not a digital signature, it carries no third party's timestamp nor any external anchor, and it does not detect someone who
-controls the database, rewrites the whole chain and is not faced with a copy of the last fingerprint
-([ADR 109](adr/0109-what-the-verification-detects.md)).
+Sealing leaves evidence of alteration: it shows later that a sealed entry did not change. It does not prevent changing
+it, it is not a digital signature, it carries no third party's timestamp nor any external anchor, and it does not
+detect someone who controls the database, rewrites the whole chain and is not faced with a copy of the last
+fingerprint ([ADR 109](adr/0109-what-the-verification-detects.md)).
 
 ## The rules the product checks on itself
 
-Nine invariants, such as every entry balancing, every balance being the sum of its lines, what is held being the active holds, one
-event for every fact, the projection matching the ledger once it has caught up, and every operation that moves money having its
-entry. Each rule holds, fails with its numbers and some identifiers, or cannot be evaluated now, with the reason. A failure is
-kept with the instant it began and the instant it recovered.
-
-They detect an inconsistency. They do not prevent it, which the database's constraints and the way the ledger writes do, and they
-do not repair it. That they hold says the ledger is consistent with itself; that it matches what happened outside is what the
-reconciliation says.
-
-The worker evaluates the organizations with new activity, and again those with a rule that does not hold yet; owners and admins can
-evaluate theirs on demand, from the panel or the API; and `make invariants` evaluates the whole database.
-[Invariants](invariants.md) has each rule.
+The product checks nine invariants on its own data, such as every entry balancing. They detect an inconsistency:
+they do not prevent it, which the database's constraints and the way the ledger writes do, and they do not repair it.
+[Invariants](invariants.md) has each rule, how to read its result and how it is evaluated.

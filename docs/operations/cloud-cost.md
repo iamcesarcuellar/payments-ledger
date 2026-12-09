@@ -1,7 +1,7 @@
 # What the cloud would cost
 
-An estimate of what the [cloud environment](cloud.md) would cost in AWS, in US dollars, at the prices AWS publishes for
-everyone. It is not a quotation, and nobody has been billed: the environment has never been applied. It includes neither
+An estimate, for whoever weighs deploying it, of what the [cloud environment](cloud.md) would cost in AWS, in US
+dollars, at the prices AWS publishes for everyone. It is not a quotation, and nobody has been billed: the environment has never been applied. It includes neither
 taxes nor discounts, and rests on what is [assumed](#what-is-assumed) of its use.
 
 <!-- cost-summary:start -->
@@ -30,8 +30,8 @@ Terraform's providers are downloaded, no network ([ADR 254](../adr/0254-the-cost
   again; the lists stay in the build folder.
 - **How much it is used** is assumed, in [deploy/cloud/assumptions.json](../../deploy/cloud/assumptions.json).
 
-Anyone can repeat it by hand: each row below is an amount by a price. `make lint` repeats it at every change, fails when
-this document says something else, and warns when the prices are more than 180 days old.
+Anyone can repeat it by hand: each row below is an amount by a price. `make lint` repeats it at every change
+([static analysis](../testing.md#static-analysis)).
 
 ## The small size
 

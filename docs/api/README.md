@@ -1,8 +1,9 @@
 # API guide
 
-Everything the panel does, but for its Simulator section, goes through this API, under `/api/v1`, and a system can do
-the same with an API token of the organization and the scopes it needs, except what only a person does. There is one API: no second set of routes for
-tokens. The OpenAPI document is served at `/api/v1/openapi`; it names, in each operation, the permission it asks for and
+How to use the product's API, for whoever writes a system against it. Everything the panel does, but for its Simulator
+section, goes through this API, under `/api/v1`, and a system can do the same with an API token of the organization and
+the scopes it needs, except what only a person does. There is one API: no second set of routes for tokens. The OpenAPI
+document is served at `/api/v1/openapi`; it names, in each operation, the permission it asks for and
 whether an API token may call it. The errors are listed in [problems.md](problems.md), the events in
 [docs/events](../events/README.md).
 
@@ -52,9 +53,10 @@ request takes has a most (ADR 162). An operation reads only the content type it 
 
 ### Creating a token
 
-Owners and admins create tokens in the panel (Tokens) or through the API, in person. The secret is `plt_` and 43
-characters; it is shown once, in the answer that creates the token, and the server keeps only its SHA-256 and its first 12
-characters. A repetition of the creation with the same `Idempotency-Key` answers the same token without its secret.
+Owners and admins create tokens in the panel (Tokens) or through the API, in person, with a name, scopes and an
+optional expiry: without one, a token never expires. The secret is `plt_` and 43 characters; it is shown once,
+in the answer that creates the token, and the server keeps only its SHA-256 and its first 12 characters. A
+repetition of the creation with the same `Idempotency-Key` answers the same token without its secret.
 
 ```sh
 # Sign in as the demo owner, with the CSRF token that the session's writes echo.
@@ -155,20 +157,15 @@ the person must be a member; with a token, the token's own. A person who is not 
 same 404 as for one that does not exist. `GET /api/v1/organization` answers the active organization with what the caller
 may do there (`permissions`).
 
-Its owners and admins read its security trail, newest first and by pages, in person (a token never does):
-`GET /api/v1/organization/security-events`. It keeps sign-ins and their failures, the waits those imposed, sign-outs,
-password changes and their failures, tokens created and revoked, invitations, roles changed, members removed and
-decisions on reconciliation adjustments: who, when and from which address (ADR 181, 205). No row of it ever changes or goes away.
+Its owners and admins read its security trail in person (a token never does), newest first and by pages:
+`GET /api/v1/organization/security-events`. [The security controls](../security/controls.md#the-security-trail) say
+what the trail keeps and that it only grows.
 
 ## People's data
 
-Identity documents and bank accounts leave masked, whoever asks: four asterisks, then the last characters, at most four
-and never more than half of the value (`****0123`). That holds for a wallet's holder document, the value of a document
-key (in the keys and in the payments to them; mobile and e-mail keys are shown as registered), a payer's account, and a
-payout destination's account and its holder's document, in the destinations and in the payouts. A replayed answer is
-masked too. The value is whole in three places only, where the work needs it whole: the merchant's document on its
-withholding summary, with the permission `personal.data.view` (owners and admins, and a token granted it); the batch
-file for the bank, with `payout.batches.close`; and a key's QR code, with `keys.manage` (ADR 180).
+Identity documents and bank accounts leave masked whoever asks, also in a replayed answer: four asterisks, then
+the last characters, at most four and never more than half of the value (`****0123`).
+[People's data](../security/data.md#who-sees-it) says where a value is whole, and with which permission (ADR 180).
 
 ## Amounts, rates and dates
 
@@ -213,15 +210,14 @@ curl -s -H "Authorization: Bearer $TOKEN" "$API/payments?limit=2" | grep -o '"ne
 
 ## Errors
 
-Every error is an RFC 9457 problem (`application/problem+json`) whose `type` is `about:blank` or ends in `#` and an
-identifier documented in [problems.md](problems.md); a client switches on that identifier, never on `title` or `detail`, which are plain English for
-developers. Some problems add members, such as `permission` on `permission-denied` or `pointer` on a field error.
+Every error is an RFC 9457 problem: [problems.md](problems.md) says what it carries and what a client switches on,
+and lists every type. A problem's `title` and `detail` are plain English for developers.
 
 A request is checked in one order, with a session as with a token: without a credential, 401; not a member of the
 organization (or a token of another), 404; without the permission the operation declares (its `x-permission` in the
-OpenAPI document), 403, before anything of the request's content is read, so a body that is not valid is not answered 400
-to whoever may not call the operation; only then the content, 400 when it is not valid. The service checks the permission
-again, with what some requests ask for besides.
+OpenAPI document), 403, before anything of the request's content is read, so a body that is not valid is not
+answered 400 to whoever may not call the operation; only then the content, 400 when it is not valid. The service
+checks the permission again, with what some requests ask for besides.
 
 ```sh
 curl -s -H "Authorization: Bearer $TOKEN" "$API/reports/trial-balance?currency=COP"   # invalid-parameter: it needs from
@@ -229,20 +225,21 @@ curl -s -H "Authorization: Bearer $TOKEN" "$API/reports/trial-balance?currency=C
 
 ## Reports
 
-Three reports, in JSON to read and in CSV to download (`.csv` after the name of the report). They are management reports of
-this product, made with its example chart of accounts: not financial statements, not certificates, and not reports for any
-authority. A report covers at most 366 days and one answer at most 100,000 rows; past either, it is refused with a problem
-that names the limit. A CSV leaves as an attachment named by the service; in it, a text that starts with `=`, `+`, `-`,
-`@`, a tab or a carriage return starts with an apostrophe, so that a spreadsheet keeps it as text instead of running it as
-a formula (ADR 166). Amounts are written as numbers, untouched.
+Three reports, in JSON to read and in CSV to download (`.csv` after the name of the report). They are management
+reports of this product, made with its example chart of accounts: not financial statements, not certificates, and not
+reports for any authority. A report covers at most 366 days and one answer at most 100,000 rows; past either, it is
+refused with a problem that names the limit. A CSV leaves as an attachment named by the service; in it, a text that
+starts with `=`, `+`, `-`, `@`, a tab or a carriage return starts with an apostrophe, so that a spreadsheet keeps it
+as text instead of running it as a formula (ADR 166). Amounts are written as numbers, untouched.
 
 - `GET /api/v1/reports/statement?accountId=…` (or `walletId=…`) `&from=…&to=…`: the statement of an account, from the
   movements projection. It says whether it is complete: only once the period has ended and the projection holds every
   line of it, and the CSV of a complete period gives the same bytes every time.
-- `GET /api/v1/reports/trial-balance?currency=COP&from=…&to=…`: the trial balance, from the ledger, read in one snapshot,
-  with its three equalities and their numbers.
-- `GET /api/v1/reports/merchant-settlement?walletId=…&from=…&to=…`: a merchant's settlement, tied to the ledger by its
-  opening balance, what it adds, what it subtracts and its closing balance.
+- `GET /api/v1/reports/trial-balance?currency=COP&from=…&to=…`: the trial balance, from the ledger, read in one
+  snapshot, with its three equalities and their numbers.
+- `GET /api/v1/reports/merchant-settlement?walletId=…&from=…&to=…`: a merchant's settlement, tied to the ledger: its
+  opening balance, plus what it adds, minus what it subtracts, is its closing balance, the wallet's balance in
+  the ledger at the end of the period.
 
 A merchant's withholding summary for a year is a report of its own, with the permission `pricing.view`:
 `GET /api/v1/reports/withholding-summary?walletId=…&year=2026`. It gathers what a certificate needs; it is not one.
@@ -257,14 +254,11 @@ curl -s -H "Authorization: Bearer $TOKEN" -o statement.csv "$API/reports/stateme
 
 ## The sealed ledger
 
-Every entry ends in one seal of its organization, and only in one. `GET /api/v1/seals` lists them,
-`GET /api/v1/seals/{number}` gives one with the identifiers of its entries, in order, and `GET /api/v1/seals/status`
-says how many entries wait for one and since when; owners and admins (and tokens with
-`seals.manage`) seal now with `POST /api/v1/seals` and verify the chain with `GET /api/v1/seals/verification`. Sealing
-leaves evidence of alteration: it shows later that a sealed entry did not change. It does not prevent changing it, it is
-not a digital signature, it carries no third party's timestamp nor any external anchor, and it does not detect someone who
-controls the database, rewrites the whole chain and is not faced with a copy of the last fingerprint. Each seal also leaves
-as an event of `ledger.seals.v1`, so that the last fingerprint is kept outside the database too.
+[The sealed past](../product.md#the-sealed-past) says what a seal is, what it shows and what it does not.
+`GET /api/v1/seals` lists the seals, `GET /api/v1/seals/{number}` gives one with the identifiers of its entries, in
+order, and `GET /api/v1/seals/status` says how many entries wait for one and since when (`seals.view`); owners and
+admins (and tokens with `seals.manage`) seal now with `POST /api/v1/seals` and verify the chain with
+`GET /api/v1/seals/verification`.
 
 ## Entries and the trail of an operation
 
@@ -309,15 +303,11 @@ request reads afresh: nothing of the three is cached.
 
 ## Invariants and the system's health
 
-The invariants are checks the product makes on its own data: rules the data of an organization must meet at every
-moment, each with a stable name and a result with the numbers it compared: `holds`, `fails` (with some identifiers as
-examples) or `not_evaluable` (with the reason: something it depends on is behind by design, which is not a failure). They
-detect an inconsistency; they do not prevent it and they do not repair it. That they hold says the ledger is consistent
-with itself; that it matches what happened outside is what the reconciliation says. `GET /api/v1/invariants`
-(`invariants.view`) gives each rule's last result and the history of failures, each with the instant it began failing and
-the one it recovered; `POST /api/v1/invariants/evaluations` (`invariants.evaluate`, owners and admins) evaluates now and
-answers 200 with the results, or 202 when it takes longer than the wait or another evaluation is running.
-[docs/invariants.md](../invariants.md) describes every rule.
+The invariants are checks the product makes on its own data: [docs/invariants.md](../invariants.md) describes
+every rule and [how to read its result](../invariants.md#reading-a-result) (`holds`, `fails` or `not_evaluable`).
+`GET /api/v1/invariants` (`invariants.view`) gives each rule's last result and the history of failures;
+`POST /api/v1/invariants/evaluations` (`invariants.evaluate`, owners and admins) evaluates now and answers 200
+with the results, or 202 when it takes longer than the wait or another evaluation is running.
 
 `GET /api/v1/health` (`events.view`) says how the whole system is doing: the outbox, each consumer, each projection and
 every background job, each with when it was measured and a state (`ok`, `attention` or `bad`) by thresholds that are

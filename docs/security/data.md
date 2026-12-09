@@ -40,8 +40,11 @@ name, document or bank account; the reconciliation's settlement files and differ
 
 - **Through the API and the panel**, a member or a token sees what the permission of each resource allows (the
   [permissions](../api/README.md)), within its own organization (ADR 8). Identity documents and bank accounts are
-  masked whoever asks; whole only on a merchant's withholding summary with `personal.data.view` (owners and admins, and
-  a token granted it), in the batch file with `payout.batches.close`, and in a key's QR code with `keys.manage`
+  masked whoever asks, in every answer and in a replay of one: a holder's document, the value of a payment key that is a
+  document (in the keys and in the payments to them), a payer's account, and a destination's account and its holder's
+  document. A mask is four asterisks, then the last characters, at most four and never more than half of the value
+  (`****0123`). They are whole only on a merchant's withholding summary with `personal.data.view` (owners and admins,
+  and a token granted it), in the batch file with `payout.batches.close`, and in a key's QR code with `keys.manage`
   (ADR 180). Names, mobile numbers and e-mail keys are shown as registered. Members' e-mail addresses are seen with
   `members.view`; the security trail, with its addresses, by owners and admins in person.
 - **The services' database roles** read what their code needs (ADR 176): the API's and the worker's roles read the

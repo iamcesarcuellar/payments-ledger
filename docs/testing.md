@@ -1,5 +1,8 @@
 # Testing
 
+How the product is tested and checked, what each set of tests can claim, and how to add one. For whoever changes the
+code, or wants to know what its tests prove.
+
 The backend's tests live in `backend/tests`, a Maven module of their own that only the profile `tests` builds; the
 services' images never compile it (ADR 123). Most of them drive the API and run the worker's jobs in one JVM, against a
 test database that `make` creates empty for every run and removes at the end (ADR 124, 130); the tests of the full
@@ -11,48 +14,9 @@ The other checks run in containers of the project too, on a laptop as in the CI,
 
 ## Running them
 
-| Command | What it runs |
-| --- | --- |
-| `make test` | every set below, on one test database |
-| `make test-unit` | the tests that need no database (no test database is started) |
-| `make test-guarantees` | every rule the database keeps, broken on purpose and refused |
-| `make test-properties` | the rules of the money for generated cases |
-| `make test-concurrency` | many operations at once on the same rows, in rounds |
-| `make test-edge-cases` | the backend's edge cases, one test per case |
-| `make test-security` | the security controls, each with a test that fails if the control is taken away ([security](security/controls.md)) |
-| `make test-soak` | every set at the soak size: more generated cases, threads and rounds, and a longer limit before a test counts as hung |
-| `make guarantees-doc` | writes [guarantees.md](guarantees.md) from the inventory of the test database |
-| `make test-stack` | the full stack under test, with real Kafka and its own observability: its paths, a payment's trace, its chaos, the dashboards, the series and the telemetry, and then it is removed |
-| `make test-alert-rules` | the observability's settings and the alerts' rules against made-up series, with no stack |
-| `make test-dashboards` | a stack under test with the demo data, and every dashboard checked against it |
-| `make test-alerts` | the rehearsal of the alerts: on a stack under test under load, each alert's fault provoked, and each alert fired, received and resolved |
-| `make test-cluster` | the deployment rehearsal on a local cluster, from nothing to nothing: the images built, the cluster created, the images loaded, Terraform applied, every check, pieces killed, a short chaos experiment, everything destroyed and nothing left (`CLUSTER_OBSERVABILITY=on` with the observability inside, `CLUSTER_CPUS=4` with the node the CI has) |
-| `make test-versions` | the rehearsal of the changes of version on a local cluster in the blue-green form, from nothing to nothing, under a steady load through the entrance: a good change with a migration, a version broken from birth, one that breaks once it serves (`VERSIONS_CASE`, `VERSIONS_BITE` and `VERSIONS_HALFWAY` for one case, one bite or one change that cannot go on, on a cluster that is up) |
-| `make load` | the product under load with k6, from nothing to nothing: every scenario and its steps, and the checks of the money after each ([the product, measured](performance/README.md)) |
-| `make benchmarks` | the core of the money path, call by call, with JMH |
-| `make chaos` | the chaos experiments on a local cluster of three nodes with three Kafka brokers, from nothing to nothing, and whether they would notice ([chaos](operations/chaos.md)) |
-| `make chaos-restore` | the database back to a copy of it while Kafka stays where it was, and the procedure that recovers it ([after the database goes back](operations/restore.md)) |
-| `make figures` | writes the figures and the charts of those documents, and the front page's, from the data kept of the runs |
-| `make diagrams` | writes the documents' diagrams that come from the code ([architecture](architecture.md)) |
-| `make test-contracts` | the OpenAPI document and the events' schemas against main's |
-| `make test-previous` | the version before's smoke tests against this version's schema, when a migration changed (`PREVIOUS=<commit>`, `origin/main` by default) |
-| `make openapi` | writes [api/openapi.json](api/openapi.json) from what the API serves |
-| `make test-iso20022` | the rail's messages and the bank's files against the official ISO 20022 schemas, which a person downloads |
-| `make test-web` | the panel's unit tests, then its paths, edge cases and mechanical check in a browser, the documents' diagrams and pictures, the passive scan, a small load and the check of the logs |
-| `make test-web-unit` | the panel's unit tests and their coverage, with no stack |
-| `make test-scan` | the passive scan of the stack under test alone, then the check of its logs |
-| `make test-documents` | the documents' diagrams and pictures alone, in the browser, with no stack |
-| `make captures` | makes [the captures of the panel](#the-captures): its pictures, the front page's GIF and a video; `make capture SCENE=<scene>` makes one alone |
-| `make typecheck` | the panel's types: its code, its tests and its configuration |
-| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart, the Terraform of both environments, the cloud environment's tests and cost, the measured figures of the documents, their diagrams, the front page and the captures |
-| `make chart` | the chart's checks alone, without a cluster: its shape, its values against its schema, every manifest it draws against Kubernetes' schemas, its own tests and a review of good practices of security |
-| `make cloud-test` | the [cloud environment](operations/cloud.md)'s tests, with no account and no network: every module and the whole, with a simulated provider and the values of each size, the rules its plan keeps, and that nothing the repository runs names a credential of a cloud |
-| `make cloud-bites` | whether those tests bite: each thing that protects the cloud environment taken away on a copy of its code, one at a time, and its check seen to fail |
-| `make cloud-cost` | writes what each size of the cloud environment would cost into [its document](operations/cloud-cost.md); `make cloud-prices` takes AWS's public prices again |
-| `make format` | writes the format of the Java sources and of the panel |
-| `make coverage` | every set of `make test` and the panel's unit tests, with their coverage; writes [the table below](#coverage) and the front page's line, and fails below the money core's thresholds |
-| `make audit` | known vulnerabilities of the dependencies and of the images, binding licences, packages an image carries without their line in NOTICE, and secrets in the history and the files |
-| `make sbom` | writes the inventory of components of each image and of the repository (CycloneDX) into `target/sbom` |
+Every command that runs the tests is in [the commands](commands.md#test-it), with the words of `make help`; the
+checks a change passes before it reaches main are in [their group](commands.md#check-a-change-before-it-reaches-main).
+The rest of this page says what each set covers.
 
 `make test-stack`, `make test-dashboards`, `make test-alerts`, `make test-cluster`, `make test-versions`,
 `make test-web`, `make test-scan`, `make captures`, `make openapi`, `make load`, `make chaos-restore` and `make chaos`
@@ -114,10 +78,10 @@ containers are in `compose.yaml`, and the JVMs are sized to them. The database's
   them, and the counterexample becomes a fixed case of its property.
 - **Guarantees** (ADR 128). The inventory reads every constraint and trigger from the migrated test database. Each one
   has at least one case that breaks it in a transaction rolled back afterwards, and checks that the refusal came from
-  that guarantee and from no other; edges that must be accepted are tried too. Required columns, primary keys and
-  foreign keys of one column are tried for every table. The inventory test fails when a guarantee has no case.
-  [guarantees.md](guarantees.md) lists each guarantee with its number of cases, and says how required columns, primary
-  keys and foreign keys of one column are tried.
+  that guarantee and from no other; edges that must be accepted are tried too. For every table, cases leave each
+  required column empty, repeat its primary key and point each foreign key of one column at nothing. The inventory
+  test fails when a guarantee has no case. [guarantees.md](guarantees.md) lists each guarantee with its number of
+  cases.
 - **Concurrency** (ADR 126). Each round releases its threads behind one gate; after each round the scenario checks its
   outcome and that no answer was a 5xx, unless the test cut that connection on purpose, and a deadlock fails the round.
 - **A point of failure** (ADR 127). A request can ask for its database connection to be cut at a chosen statement or at
@@ -201,21 +165,20 @@ commands test them; `make test-stack` runs the first two among its phases.
   Prometheus's next evaluation, so the queries are asked again every five seconds until each holds, for three minutes
   at most. It looks at no picture.
 - `make test-alerts` (ADR 213) is the rehearsal of the alerts, a phase of the stack under test that runs only when named
-  (`deploy/test/alerts.sh`). The stack runs with the rehearsal's windows, the same recordings over minutes instead of
-  hours, and with its services exporting every five seconds and judging their health by shorter thresholds
-  (`deploy/observability/windows/rehearsal.yaml` and `rehearsal.env`); the rules and the alerts are the operating ones.
-  Under a steady load of money operations (`AlertRehearsalLoadTest`), four rounds provoke faults with what the product
-  already has: the simulator stopped, an invariant broken in the stack's database, a consumer's drill and a seal's event
-  the topic refuses for its size; the three workers stopped, then started again with events waiting; the database
-  frozen under a surge of requests; and the database stuttering. Each alert a round names must fire within seven
-  minutes and its notification reach the local test receiver; once the round removes its faults, each must resolve,
-  and its resolution reach the receiver, before the next round starts with no alert active and every resolution at
-  the receiver (Alertmanager notifies an alert that fires again only once it has sent its resolution). Every alert of
+  (`deploy/test/alerts.sh`). The stack runs the operating rules and alerts, with the rehearsal's windows and paces
+  ([what changes](operations/alerts.md#the-same-rules-in-operation-and-in-the-rehearsal)). Under a steady load of
+  money operations (`AlertRehearsalLoadTest`), four rounds provoke faults with what the product already has: the
+  simulator stopped, an invariant broken in the stack's database, a consumer's drill and a seal's event the topic
+  refuses for its size; the three workers stopped, then started again with events waiting; the database frozen under
+  a surge of requests; and the database stuttering. Each alert a round names must fire within seven minutes and its
+  notification reach the local test receiver; once the round removes its faults, each must resolve, and its
+  resolution reach the receiver, before the next round starts with no alert active and every resolution at the
+  receiver (Alertmanager notifies an alert that fires again only once it has sent its resolution). Every alert of
   `rules/alerts.yaml` must have fired. The table of the rehearsal, with each alert's fault and its times, goes into
-  the summary and stays in `backend/tests/target/stack/alerts.txt`, and `make invariants` passes after it, in the worker's
-  container beside a worker that has just caught up with the load (ADR 221). The memory of every container at the end
-  of each round and before and after `make invariants` stays in `backend/tests/target/stack/logs/stats.txt`. It shows
-  what happened in the rehearsals made: the notifications reach a receiver on this machine, not a person.
+  the summary and stays in `backend/tests/target/stack/alerts.txt`, and `make invariants` passes after it, in the
+  worker's container beside a worker that has just caught up with the load (ADR 221). The memory of every container
+  at the end of each round and before and after `make invariants` stays in `backend/tests/target/stack/logs/stats.txt`.
+  It shows what happened in the rehearsals made: the notifications reach a receiver on this machine, not a person.
 
 ## The deployment rehearsal
 
@@ -419,11 +382,10 @@ interface accessible.
 panel in the browser of its tests, against the stack under test with its demo data, created for the run and removed at its
 end; and FFmpeg turns what the browser saw into files, in `target/captures/<language>`. Two runs make the same files.
 
-- `make capture SCENE=<scene>` makes one alone. The pictures are `dashboard`, `payment`, `t-accounts`, `settlement`,
-  `reconciliation`, `difference`, `health` and `simulator`; the GIF is `payment-arrives`; and the video, `tour`.
-- `CAPTURE_LANGUAGE` (`en`) is the language of the panel, and of the file of `web/captures/texts` with the words of the films
-  and of the documents that show the captures. `CAPTURE_THEMES` (`light,dark`) are the themes: the panel has only the light
-  one, so both give the same file, and there is one of each.
+- The scenes and the settings are in [the commands](commands.md#write-what-the-documents-show). `CAPTURE_LANGUAGE` is
+  the language of the panel, and of the file of `web/captures/texts` with the words of the films and of the documents
+  that show the captures. `CAPTURE_THEMES` names the themes; the panel has only the light one, so light and dark give
+  the same file, and there is one of each.
 - The pictures and the GIF that came out different from those in `docs/captures` take their place, and the manifest there
   says the commit that they come from: so, only when there is nothing else to commit. The video is never kept.
 - The video is measured as it is made: its size and how long it is, that it is never black, and that in the middle of each of
@@ -527,8 +489,8 @@ for a vulnerability and a year for a licence (ADR 182).
 - `exceptions`: every exception of `.trivyignore.yaml` has its statement and its review date (`expired_at`), every
   alert the passive scan accepts (`deploy/test/scan.yaml`) its reason and its review date, and every update Dependabot
   holds back (`.github/dependabot.yml`) its reason and the date it is reviewed by; none is past its date. No Dockerfile
-  upgrades its base's packages, and a package one adds is a fix its base lacks yet, right under a `# fix:` line that
-  names what it closes and its review date, at most three months ahead (ADR 187).
+  upgrades its base's packages, and a package one adds sits right under its `# fix:` line
+  ([how patches arrive](operations/images.md#how-patches-arrive), ADR 187).
 - `dependencies`: Trivy over the poms and the panel's lockfile, for known vulnerabilities of high or critical
   severity.
 - `licences`: Trivy over the backend's dependencies and the panel's installed packages, for licences of its forbidden
@@ -538,9 +500,10 @@ for a vulnerability and a year for a licence (ADR 182).
   that is no secret is allowed in `.gitleaks.toml`, each with its reason.
 - `images`: the four images of the product (API, worker, simulator and panel), written to files by `docker save` and
   read by Trivy (never through the Docker socket), for known vulnerabilities of high or critical severity.
-- `inventory`: the inventories of components `make sbom` writes (ADR 189), against NOTICE: every package found in an
-  image has its line in NOTICE's list of the images' packages, every line there names a package some image carries,
-  and every licence of that list that asks more than keeping a notice is accepted in `.trivyignore.yaml`.
+- `inventory`: the inventories of components, which it writes again as `make sbom` does (ADR 189), against NOTICE:
+  every package found in an image, besides the project's own modules, has its line in NOTICE's list of the images'
+  packages, every line there names a package some image carries, and every licence of that list that asks more than
+  keeping a notice is accepted in `.trivyignore.yaml`.
 
 Trivy downloads its database of vulnerabilities when it runs (public, no account) and keeps it in a volume of the
 project; it reads the dependencies' poms from the project's Maven repository, which compiling the backend fills first,

@@ -1,10 +1,11 @@
 # Incompatible changes declared on purpose
 
-`make test-contracts` compares the OpenAPI document of a branch with main's and fails on an incompatible change that is
-not declared here (ADR 142). An incompatible change of `/api/v1` is one an existing client would notice; the guide's
-[What changes within /api/v1](README.md#what-changes-within-apiv1) says which changes are and are not. Declaring one here
-is a decision taken on purpose, with its date and its reason, before the first release or with a new version of the
-API: each line below names the operations and the change, in oasdiff's words where oasdiff reports it.
+The changes of `/api/v1` that an existing client would notice, for whoever writes a client against the API.
+`make test-contracts` compares the OpenAPI document of a branch with main's and fails on one that is not declared here
+(ADR 142); the guide's [What changes within /api/v1](README.md#what-changes-within-apiv1) says which changes are
+incompatible and which are not. Declaring one here is a decision taken on purpose, with its date and its reason, before
+the first release or with a new version of the API: each line below names the operations and the change, in oasdiff's
+words where oasdiff reports it.
 
 ### 2026-12-04
 

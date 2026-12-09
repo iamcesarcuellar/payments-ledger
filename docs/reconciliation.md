@@ -1,5 +1,7 @@
 # Reconciliation against the rail's settlement file
 
+How the ledger checks itself each day against the rail, for whoever operates the reconciliation or reviews it.
+
 The ledger keeps, in the rail clearing account (1100, an asset in COP), what each organization holds at the simulated
 instant-payment rail. Every day the rail closes, it leaves each participant a settlement file of its position; the
 ledger takes it, matches each of its lines with the lines of 1100, gives every difference a type, and resolves each one
@@ -26,9 +28,9 @@ next, never in both and never in neither.
 Each close writes, for every participant of the ledger, the file of that date, and leaves it in the participant's
 mailbox; a participant that settled nothing gets its file too, so its numbers have no gaps. The file is a camt.053.001.08
 (BankToCustomerStatement) of ISO 20022, built by this repository's code from the public definitions: it takes the
-structure of the standard, and is validated against the official schema only when a person downloads that schema and runs
-`make test-iso20022` with it. It is the statement of the participant's position for the day, not a deferred net
-settlement. It carries:
+structure of the standard, and is validated against the official schema only when a person downloads that schema
+([testing](testing.md#the-official-iso-20022-schemas)). It is the statement of the participant's position for the day,
+not a deferred net settlement. It carries:
 
 - a message identifier, a number per participant (from 1, without gaps) and the date;
 - its period, as instants: from the cut of the participant's file before (or its enrollment) to this close's cut;

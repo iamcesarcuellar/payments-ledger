@@ -1,8 +1,9 @@
 # Signals
 
-This page lists every signal the three services emit (ledger-api, ledger-worker and rail-simulator): their metrics, the spans of their traces and their log records. It also lists the labels the metrics carry and who reads each one.
+This page lists every signal the three services emit (ledger-api, ledger-worker and rail-simulator): their metrics, the spans of their traces and their log records. It also lists the labels the metrics carry and who reads each one. For whoever builds a dashboard, an alert or a query on them, or adds a signal.
 
-The services always write their logs as JSON to standard output. They always carry the trace context across HTTP, the outbox and Kafka. Metrics, traces and log records leave the services over OTLP only while their export is on (ADR 210). `make obs-up` sets `LEDGER_TELEMETRY`, which compose passes to the services as `TELEMETRY_EXPORT_ENABLED`, the switch `ledger.telemetry.export-enabled`. With it off, no metric is pushed, no span is recorded and no log record is converted for an exporter. While it is on, metrics are pushed every 15 seconds (`TELEMETRY_METRICS_STEP`), with time in seconds.
+Metrics, traces and log records leave the services over OTLP only while their export is on; the JSON logs on standard
+output and the trace context do not depend on it ([observability](observability.md#turn-it-on-and-off), ADR 210).
 
 Names and units follow OpenTelemetry's conventions (ADR 207). An instrument is named with dots and declares its unit separately. Prometheus, which stores the metrics, changes the name:
 
@@ -10,9 +11,11 @@ Names and units follow OpenTelemetry's conventions (ADR 207). An instrument is n
 - it adds the unit as a suffix, unless the name already holds the unit's word;
 - it adds `_total` to counters.
 
-So `jvm.memory.used` is `jvm_memory_used_bytes`, and `ledger.events.outbox.published` is `ledger_events_outbox_published_total`. A timer such as `hikaricp.connections.acquire` becomes `hikaricp_connections_acquire_seconds_bucket`, `_count` and `_sum`, with its recent maximum in `hikaricp_connections_acquire_max_seconds`. The tables below give each instrument's name as the code registers it, and each label as Prometheus shows it.
-
-The panel's health screen does not read these metrics: it reads the database. The gauge `ledger.health.state` exports the same states, from the same computation (ADR 218).
+So `jvm.memory.used` is `jvm_memory_used_bytes`, `jvm.compilation.time` is `jvm_compilation_time_milliseconds_total`,
+and `ledger.events.outbox.published` is `ledger_events_outbox_published_total`. A timer is exported as a histogram in
+seconds, with a gauge of its recent maximum: `hikaricp.connections.acquire` becomes
+`hikaricp_connections_acquire_seconds_bucket`, `_count` and `_sum`, and `hikaricp_connections_acquire_max_seconds`. The
+tables below give each instrument's name as the code registers it, and each label as Prometheus shows it.
 
 ## Labels
 
@@ -364,13 +367,15 @@ There is one row per instrument:
 
 How the table works:
 
-- **Timers and histograms.** A timer is exported as a histogram in seconds, plus a gauge of its recent maximum: Prometheus shows X_seconds_bucket, X_seconds_count, X_seconds_sum and X_max_seconds. A histogram measures something other than time, such as rows, payouts or bytes. It is exported the same way, with its own unit or none.
+- **Timers and histograms.** A histogram measures something other than time, such as rows, payouts or bytes. It is
+  exported as a timer is, with its own unit or none.
 - **Units outside the list.** Unit — covers an instrument with no unit, or one whose unit falls outside s, By, {event} and 1:
   - buffers (jvm.buffer.count), classes (the jvm.class instruments), threads (jvm.thread.count and the jvm.threads instruments);
   - milliseconds (jvm.compilation.time), nanoseconds (jvm.cpu.time);
   - files (the process.files instruments), sessions (the tomcat.sessions instruments, except alive.max), connections (the jdbc.connections instruments).
 
-  Prometheus adds such a unit as a suffix when the name lacks the word, as in jvm_class_count_classes or jvm_compilation_time_milliseconds_total. Amounts of money are counted in the minor unit of their currency and carry no unit. Unit 1 marks a fraction between 0 and 1.
+  Amounts of money are counted in the minor unit of their currency and carry no unit. Unit 1 marks a fraction
+  between 0 and 1.
 - **Lazy instruments.** An instrument marked "(appears on its first event)" is registered by the code that records the event, so it has no series until the first such event happens: its absence is not a zero. Some unmarked instruments still have no series at start:
   - the timers of jobs appear at the job's first run, or at the first organization it handles; the gauges of LagMonitor, MovementProjection, ReconciliationMetrics and InvariantJob appear at their first measurement, in the worker;
   - ledger.health.state appears only while export is on.
@@ -466,10 +471,10 @@ Apart from Alertmanager's notifications, which the observability container's col
 ## Series
 
 At most 2,500 series at once from one process, and 12,000 from the whole stack under test (ADR 207). `SignalsTest`
-counts them at the end of `make test-stack`, after every other test of the stack, chaos included, and checks each label
-against its bound above. Measured once on the development machine
-([ADR 207](../adr/0207-the-model-of-the-signals-names-units-labels-and-a-cap-on-series.md)): 3,544 series over the whole run, 3,502 of them still
-at its end from six processes, the most from one process 931. That is what one run produced, not what any run must.
-During a change of version both versions' processes export at once, each with its own `service_version`: the rehearsal
-of the changes of version counts the product's series in the cluster's Prometheus every 15 s over its good change and the
-minute before it, and prints in the run's summary the most at once from the product and from one process.
+checks them at the end of `make test-stack` ([testing](../testing.md#the-full-stack-under-test)). Measured once
+on the development machine ([ADR 207](../adr/0207-the-model-of-the-signals-names-units-labels-and-a-cap-on-series.md)):
+3,544 series over the whole run, 3,502 of them still at its end from six processes, the most from one process 931.
+That is what one run produced, not what any run must. During a change of version both versions' processes export at
+once, each with its own `service_version`: the rehearsal of the changes of version counts the product's series in the
+cluster's Prometheus every 15 s over its good change and the minute before it, and prints in the run's summary the
+most at once from the product and from one process.

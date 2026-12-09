@@ -1,5 +1,8 @@
 # Changes of version
 
+How a new version of the product takes over, for whoever changes it or wants to know what keeps a bad one from the
+traffic.
+
 On the local cluster in the blue-green form ([cluster](cluster.md#two-versions-at-once)), a new version of the product
 comes up whole beside the one that serves, receives only test traffic until the indicators of the
 [objectives](objectives.md) are measured on it, and then takes all the traffic at once; if an indicator breaks while the
@@ -20,8 +23,11 @@ What the form keeps, and what it does not:
   ([ADR 230](../adr/0230-the-new-worker-consumes-from-birth.md)). Each event still has one effect, whichever worker
   takes it (the inbox), but a worker that applies events wrongly does so on its share of the partitions until its
   version is undone and half a minute more; the analyses see it only through the events' indicators.
-- **The thresholds** are the fast-burn rates of the alerts: a version that fails less than that, 1 % of its
-  operations for example, passes ([ADR 228](../adr/0228-what-the-analyses-measure-and-their-thresholds.md)).
+- **The thresholds** are the fast burn's line of the alerts: a version fails an analysis when an indicator's ratio
+  over the analysis' window is above 14.4 times its budget's ratio
+  ([ADR 228](../adr/0228-what-the-analyses-measure-and-their-thresholds.md)). The line a page wakes someone at is the
+  one a new version must not reach. A version that fails less than that, 1 % of its operations for example, passes;
+  above 6 times the budget's ratio, the slow-burn alert sees it, in hours.
 - **The schema.** The new version's migrations run first, while the version before serves on the new schema: every
   migration must leave the version before working, and `make test-previous` runs the version before's smoke tests on
   the new schema whenever a migration changes
@@ -29,8 +35,9 @@ What the form keeps, and what it does not:
 
 ## In a diagram
 
-What must hold before a version receives the entrance's requests, and what happens when it does not. Two of the five
-indicators are measured on the new API alone; the other three, on the whole system.
+What must hold before a version receives the entrance's requests, and what happens when it does not. The two money
+indicators, money-availability and money-latency, are measured on the new API alone; the other three, on the whole
+system.
 
 <!-- names:
 Makefile: cluster-change
@@ -86,9 +93,8 @@ flowchart TB
 4. `make cluster-versions` says at any time which version serves, which one waits beside it, and what each analysis of
    the API said, indicator by indicator.
 
-When `make` builds the images, the signals of each version carry the commit they were built from (`-dirty` after it if
-the tree had uncommitted changes) as `service.version` (`service_version` in Prometheus and Grafana): during a change
-between two commits, two values run at once ([ADR 232](../adr/0232-the-signals-name-the-version-that-emits-them.md)).
+When `make` builds the images, each version's signals name the commit they were built from, with `-dirty` after it if
+the tree had uncommitted changes ([`service_version`](signals.md#labels)).
 
 ## How it ends
 
@@ -130,29 +136,16 @@ output of its last apply in `target/cluster/versions/apply.txt`.
 
 ## Operations during a change
 
-The operations of the product take `ON=cluster` as before ([cluster](cluster.md)), and each says the pod and the
-version it runs in. `make projection-rebuild ON=cluster` refuses while a change is under way: the workers of both
-versions would go on applying events while it runs in one of them. Between changes, in this form, the movements
-projection's worker has one replica, so the rebuild runs at once; `make projection-fingerprint ON=cluster` says when it
-is ready again.
+The operations of the product take `ON=cluster` as before ([cluster](cluster.md#step-by-step)).
+`make projection-rebuild ON=cluster` refuses while a change is under way: the workers of both versions would go on
+applying events while it runs in one of them. Between changes, in this form, the movements projection's worker has one
+replica, so the rebuild runs at once; `make projection-fingerprint ON=cluster` says when it is ready again.
 
 ## The rehearsal
 
 `make test-versions` rehearses all of this on a cluster of its own, from nothing to nothing, under a steady load through
-the entrance: a good change with a migration, a version that breaks an indicator from birth, and one that breaks it
-only once it serves; with `VERSIONS_HALFWAY` the three changes that cannot go on above; with `VERSIONS_BITE`, that its
-checks fail when a defence is taken away ([testing](../testing.md#the-changes-of-version)). The CI runs the case broken
-from birth at every change.
+the entrance, and the CI runs its case of a version broken from birth at every change. Its cases, what each checks,
+what a run must show to pass and where it writes its figures are in [testing](../testing.md#the-changes-of-version).
 
-Each run of `make test-versions` writes its own figures into `backend/tests/target/versions-summary.txt`:
-
-- **A good version with a migration** took the traffic, and none of the load's operations during the change failed. The
-  version before answered the entrance's requests on the new schema with no server error.
-- **A version broken from birth** answered none of the entrance's requests, by what each version recorded: its analysis
-  before failed on the money's latency.
-- **A version that broke once it served** was caught by the analysis after the switch. The traffic went back to the
-  version before by itself, and the load's operations failed only while the broken version served, none before or after.
-
-Every invariant held after each case, and no event was applied twice. They are measures of that rehearsal, on that
-environment, and promise nothing elsewhere: real traffic was not tried, and of a change with several nodes there is
+It proves nothing beyond that environment: real traffic was not tried, and of a change with several nodes there is
 [one experiment](chaos.md#drain).

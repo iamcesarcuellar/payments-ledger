@@ -2,9 +2,10 @@
 
 Every fact of the ledger leaves it as an event: each line of a journal entry, each change of a hold, each step of a
 payment, a return, a refund or a payout, each fact of the reconciliation against the rail, and each seal. This page is
-their catalogue (ADR 71): the envelope they share, their topics, keys and order, every type with its body, and how a
-type changes version. The JSON Schema of every type is in [schemas](schemas/); [webhooks](webhooks.md) describes how the
-events of payments, returns, refunds, payouts and reconciliation reach other systems over HTTP.
+their catalogue (ADR 71), for whoever consumes them or adds one: the envelope they share, their topics, keys and
+order, every type with its body, and how a type changes version. The JSON Schema of every type is in
+[schemas](schemas/); [webhooks](webhooks.md) describes how the events of payments, returns, refunds, payouts and
+reconciliation reach other systems over HTTP.
 
 ## What an event is
 

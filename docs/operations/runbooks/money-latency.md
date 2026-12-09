@@ -1,5 +1,7 @@
 # Operations that move money are slow
 
+For whoever operates the product: what the alerts below mean, how to confirm them, what to do and how to know it passed.
+
 Alerts: `MoneyLatencyBudgetFastBurn`, `MoneyLatencyBudgetSlowBurn`
 
 Severity: critical for the fast burn, warning for the slow burn.
@@ -11,8 +13,10 @@ The objective money-latency judges the operations that moved money: the routes o
 a second over 28 days ([objectives](../objectives.md)).
 
 - The fast burn fires when more than 14.4 % of them took longer than half a second, over the last hour and over the
-  last 5 minutes: at that pace the 28-day budget is gone in under two days.
-- The slow burn fires above 6 %, over the last 6 hours and over the last 30 minutes: gone in under five days.
+  last 5 minutes.
+- The slow burn fires above 6 %, over the last 6 hours and over the last 30 minutes.
+
+[Alerts](../alerts.md#from-the-objectives) says how fast each spends the 28-day budget.
 
 The time is the API's, from a request's arrival to its answer. Refunds and returns wait inside it for the rail's answer.
 Every operation waits for a database connection, for its locks and for its statements; operations on the same wallet
@@ -47,9 +51,9 @@ take turns on its balance, so a burst on one wallet queues by design.
 ## What to do
 
 - **A change of version just held**, on the local cluster's blue-green form (`make cluster-versions`): its analysis
-  after lets through a version that is slow less often than the fast burn's line. Go back by hand,
-  `make cluster-change VERSION=<the version before>` ([versions](../versions.md)), then look into the new version by
-  its signals, which carry `service_version`.
+  after lets through a version that is slow less often than the fast burn's line.
+  [Go back by hand](../versions.md#going-back-by-hand), then look into the new version by its signals, which carry
+  `service_version`.
 - **The rail is slow**: refunds and returns wait for it. See whether a slowness fault is switched on in the panel's
   Simulator section, and switch off one nobody meant; `docker compose logs --since=15m simulator` shows what the
   simulator logged.

@@ -1,6 +1,7 @@
 # The JVM in its container
 
-What the load taught of the Java services' memory, of their threads and of their garbage collector.
+What the load taught of the Java services' memory, of their threads and of their garbage collector, for whoever sizes
+their containers.
 [The product, measured](README.md) says on which machine, when and how it was measured, and what its figures do not say.
 
 <!-- given: 768 MiB; 1,280 MiB; 35 %; 600 requests; 300 requests; 800 a; 20 connections; 1,792 MB; 40 were; 137 -->
