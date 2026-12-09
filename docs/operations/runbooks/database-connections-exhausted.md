@@ -11,8 +11,8 @@ Each Java service talks to PostgreSQL through a pool of connections: 20 for the 
 request waits for one, and past the pool's connection timeout it fails. The alert fires once requests of a service
 have waited for a minute, named by `service_name`.
 
-While it lasts, the operations that move money are slow and then fail, and
-[the money objectives](money-availability.md) burn; the worker's consumers and jobs fall behind.
+While the API's pool is taken, the operations that move money are slow and then fail, and
+[the money objectives](money-availability.md) burn; while the worker's is, its consumers and jobs fall behind.
 
 What takes the connections: statements or locks that last longer than usual, so that each request holds its connection
 longer; more load than the pool serves at that pace; the relay's rounds, each holding a connection while Kafka confirms,
@@ -31,8 +31,8 @@ is itself slow. PostgreSQL takes 60 connections on the local stack, more than th
    max by (service_name) (hikaricp_connections_max)
    ```
 
-3. A request that gave up waiting is logged. In Explore, with Loki,
-   `{service_name="ledger-api"} |= "Connection is not available"`, or the same for `ledger-worker` and `rail-simulator`.
+3. A request that gave up waiting is logged, with the exception beside the message. In Explore, with Loki,
+   `{service_name="ledger-api"} | severity_text =~ "WARN|ERROR"`, or the same for `ledger-worker` and `rail-simulator`.
 4. What holds the connections: the slow traces, in Explore, with Tempo,
    `{ resource.service.name = "ledger-api" && duration > 500ms }`; their SQL spans name the statements and their time.
 5. When the worker's pool is the one taken, the panel's System health screen (<http://127.0.0.1:8701/health>) shows its
@@ -60,7 +60,7 @@ is itself slow. PostgreSQL takes 60 connections on the local stack, more than th
 
 - `max by (service_name) (hikaricp_connections_pending)` is 0 for every service, and the connections in use are under
   the pool's size; the alert resolves at Prometheus's next evaluation.
-- No new "Connection is not available" lines.
+- No new connection timeouts on the Dependencies dashboard.
 - The money objectives' short windows fall under their lines: [Operations that move money fail](money-availability.md)
   and [Operations that move money are slow](money-latency.md).
 

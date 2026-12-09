@@ -146,8 +146,8 @@ const SERVICES = {
 }
 
 const ACCOUNTS = {
-  spread: ['spread wallets', 'Between the hundred wallets of an organization'],
-  system: ['one hot system account', "Into and out of the organization's bank account, every one"],
+  spread: ['spread wallets', "Between the hundred customers' wallets of an organization"],
+  system: ['one hot system account', "Into and out of the organization's payout bank account, every one"],
   wallet: ['one hot wallet', "Into and out of one customer's wallet, every one"],
 }
 

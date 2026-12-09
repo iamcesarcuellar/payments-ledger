@@ -9,10 +9,10 @@ a runbook, on a runbook without an alert, and on a runbook that names a target t
 
 Prometheus evaluates them in the observability container, which `make obs-up` starts. With it down nothing evaluates
 them; the panel's System health screen and the operations `make events`, `make seals` and `make invariants` work as
-before. On the local cluster the same container, rules and Alertmanager run only when `CLUSTER_OBSERVABILITY=on` brings
-them up inside it; its System health screen is the same either way, and the operations of the events, the seals and the
-invariants take `ON=cluster` there ([cluster](cluster.md)). Notifications go to a local test receiver on this machine:
-nothing leaves it, and no person is told.
+before. On the local cluster the same container, rules and Alertmanager run only when `CLUSTER_OBSERVABILITY=on` or
+`CLUSTER_BLUE_GREEN=on` brings them up inside it; its System health screen is the same either way, and the operations
+of the events, the seals and the invariants take `ON=cluster` there ([cluster](cluster.md)). Notifications go to a local
+test receiver on this machine: nothing leaves it, and no person is told.
 
 ## The alerts
 
@@ -45,7 +45,7 @@ runbook of an objective says how to go back by hand.
 
 Each objective aims at a share of good events over 28 days ([objectives](objectives.md) says how each is computed):
 
-| Objective | What it judges | Aim |
+| Objective | What it judges | Target |
 | --- | --- | --- |
 | money-availability | the operations that move money, not refused for the caller's own error, answered without a server error | 99.9 % |
 | money-latency | the operations that moved money, answered within half a second | 99 % |
@@ -53,7 +53,7 @@ Each objective aims at a share of good events over 28 days ([objectives](objecti
 | event-backlog | the time in which the outbox and every consumer keep up, as the system's health measures them | 99.5 % |
 | background-work | the time in which every background job runs and is current, and no invariant fails | 99 % |
 
-The error budget is what the aim leaves: 0.1 % of the operations for money-availability, 1 % for money-latency. The burn
+The error budget is what the target leaves: 0.1 % of the operations for money-availability, 1 % for money-latency. The burn
 rate is the share that missed over a window divided by the budget: at 1, the budget lasts the 28 days exactly. Each
 objective has two alerts, each judged over a long and a short window:
 
@@ -82,8 +82,10 @@ much of each budget is left over the 28 days: 1 untouched, 0 spent, below 0 over
 
 ### The same rules in operation and in the rehearsal
 
-Prometheus evaluates every rule every 15 seconds ([prometheus.yaml](../../deploy/observability/prometheus.yaml)), from the
-same files in operation and in the rehearsal of the alerts (ADR 213). Only two things change there: the windows,
+Prometheus evaluates the rules every 15 seconds, and the budget's two recordings every minute
+([prometheus.yaml](../../deploy/observability/prometheus.yaml),
+[windows/operating.yaml](../../deploy/observability/windows/operating.yaml)), from the same files in operation and in the
+rehearsal of the alerts (ADR 213). Only two things change there: the windows,
 [windows/rehearsal.yaml](../../deploy/observability/windows/rehearsal.yaml) in place of the operating ones, with the same
 recordings over minutes instead of hours (1 and 3 minutes for the fast burn, 2 and 6 for the slow one, 30 minutes for the
 budget); and the paces of the stack under test's services, [rehearsal.env](../../deploy/observability/rehearsal.env),
@@ -126,26 +128,27 @@ This repository builds no channel to a person and sends nothing outside the mach
 test receiver. An operator who runs the product puts their own receivers in `deploy/observability/alertmanager.yaml` of
 their deployment, with Alertmanager's receivers:
 
-- **Email** over their own SMTP server: `email_configs`, with the server (`smarthost`), the sender and the addresses.
+- **Email** over their own SMTP server: see Alertmanager's documentation of its receivers.
 - **Their incident tool**: `webhook_configs`, which posts Alertmanager's JSON to the tool's address.
 - **A chat room**: `webhook_configs` too, for a chat tool that takes Alertmanager's JSON. For one with a format of its
-  own, Alertmanager has receivers of its own for several chat and paging tools (its documentation lists them), or a
-  small adapter sits between the two.
+  own, see Alertmanager's documentation of its receivers.
+
+On a cluster, Alertmanager's network policy lets it reach only the collector and the cluster's DNS: a receiver of their
+own needs that policy opened to it.
 
 They route by severity, which every alert carries: `critical` pages whoever is on call, `warning` goes to a queue read
-in working hours. They also want fewer and more grouped messages than the local test receiver gets:
+in working hours. The example below waits longer than the local test receiver's settings before it notifies:
 
-| Setting | Local test receiver | What an operator usually wants |
+| Setting | Local test receiver | The example below |
 | --- | --- | --- |
 | `group_wait` | 10s | 30s |
 | `group_interval` | 30s | 5m |
 | `repeat_interval` | 4h | 4h |
 
-The local test receiver's are short so that a rehearsal sees every notification within minutes. Whatever they are, an
-alert that resolves and fires again within one `group_interval` is not notified again: Alertmanager sends the
-resolution at the group's next interval, and until then the alert has never stopped for whoever receives it. An
-example, with the secrets (the SMTP password, an address that carries a token) in files the container mounts, never in
-the repository:
+Whatever they are, an alert that resolves and fires again within one `group_interval` is not notified again:
+Alertmanager sends the resolution at the group's next interval, and until then the alert has never stopped for whoever
+receives it. An example, which none of the repository's checks validates, with the secrets (the SMTP password, an
+address that carries a token) in files the container mounts, never in the repository:
 
 ```yaml
 route:

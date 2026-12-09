@@ -1,10 +1,10 @@
 # What is simulated
 
-The instant-payment rail, the bank, and the receiver of webhooks of the local stack are simulators that live in this repository.
+The instant-payment rail, the bank and the webhook test receiver of the local stack are simulators that live in this repository.
 Every organization, person, document, key and amount is synthetic. Nothing connects to any bank, payment rail or institution, and
-nothing is deployed anywhere.
+nothing has run in production.
 
-The example identity numbers of the demo and the guides have ten digits and start with 999, above the numbers issued to people so far.
+The example citizenship card numbers of the demo and the guides have ten digits and start with 999, above the numbers issued to people so far.
 The example mobile numbers start with 399, the prefix that Colombia's numbering plan keeps for tests. That makes a match with a real
 person unlikely, not impossible ([ADR 151](adr/0151-example-documents-and-mobiles-in-ranges-set-apart.md)).
 
@@ -37,7 +37,7 @@ See [ADR 34](adr/0034-the-simulated-rail.md).
 ### Its settlement day
 
 The simulated rail has a settlement date of its own, which moves one calendar day each time the day is closed by hand from the panel
-or its API (it models no hours and no holidays). Each close leaves every organization enrolled in it a settlement file: the statement
+or its API, and never back (it models no hours and no holidays). Each close leaves every organization enrolled in it a settlement file: the statement
 of its position for that date, with a line per transfer it received and per return it sent.
 
 The file is this simulator's own: it comes from no real system and every piece of its data is synthetic. It takes the structure of
@@ -54,8 +54,9 @@ The bank that pays the payouts is, like the rail, a simulator of this repository
 bank and no clearing house, and every piece of its data is synthetic. Its destination banks are fictitious, as their names say: 9001
 Banco Simulado Uno, 9002 Banco Simulado Dos and 9003 Cooperativa Simulada Tres.
 
-A batch rail answers later than an instant one: the simulated bank answers each batch when its business day is closed, Monday to
-Friday, by hand from the panel or its own API; it models no holidays. Its decisions depend only on the data, so each outcome can be
+A batch rail answers later than an instant one: the simulated bank answers each batch when its business day is closed, by hand from
+the panel or its own API. Its business date is always a weekday and moves to the next one at each close, never back; it models no
+holidays. Its decisions depend only on the data, so each outcome can be
 reached on purpose:
 
 - a destination bank outside its directory, or an account number ending in 0001, 0004 or 0006, is rejected;

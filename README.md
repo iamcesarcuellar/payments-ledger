@@ -22,10 +22,10 @@ its cloud environment was never created ([what it is not](#what-it-is-not)).
    settlement files. The product must find those and no others, and leave zero pesos unexplained
    ([the test](backend/tests/src/test/java/com/iamcesarcuellar/ledger/tests/properties/ReconciliationPropertyTest.java),
    [how it works](docs/reconciliation.md)).
-4. **A version that fails its test gets no outside traffic.** Versions change blue-green, on Kubernetes: the new one is measured with
+4. **A version that fails its analysis before the switch gets no outside traffic.** Versions change blue-green, on Kubernetes: the new one is measured with
    test traffic first. On every push, [the CI](.github/workflows/ci.yml) deploys one that is broken on purpose, and checks that it
    answered zero requests from outside ([how a new version takes over](docs/operations/versions.md)).
-5. **Measured, even with one account in every transfer.** With 200 transfers a second through the organization's bank account, 99 out of
+5. **Measured, even with one account in every transfer.** With 200 transfers a second through the organization's payout bank account, 99 out of
    every hundred took at most <!-- figure: load/accounts scenarios.system.p99 -->19.6<!-- end --> ms. Through one customer's wallet, which each transfer has to lock, the same share took at
    most <!-- figure: load/accounts scenarios.wallet.p99 -->1,090.2<!-- end --> ms ([why](docs/performance/README.md#hot-accounts-and-why-they-do-not-stop-the-rest)).
 

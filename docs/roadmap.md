@@ -9,7 +9,7 @@ What the product does not do, and what it would take. None of it has a date, and
 - **Cards**, with authorization, capture, chargebacks and disputes.
 - **Risk**: limits and rules, with a queue for a person to review.
 - **For merchants**: a portal of their own, client SDKs and a sandbox.
-- **The monthly close**, and basic statements.
+- **The monthly close**, and financial statements.
 - **For a larger size**: partitioned ledger tables, read replicas, stream aggregates and a standby region.
 
 Two more things are left out, and are not on the roadmap: customer due diligence and the prevention of money laundering, and a real
@@ -20,18 +20,21 @@ connection to any rail, bank or institution.
 - **A fee on payouts.** Fee income (4100) receives only the fee on the payments that come in.
 - **What the rail and the bank charge the organization.** The starter chart has accounts for it, rail costs (5100) and bank costs
   (5200 in COP, 5201 in USD), which receive nothing.
-- **API tokens** have no automatic rotation.
+- **A holder's name** stays as the holder was created: no route changes it, and a new wallet of the same holder leaves it
+  as it is.
+- **API tokens** have no automatic rotation, and cannot be limited to some addresses.
 - **Signing in** is with a password alone. A second factor, signing in through another provider and recovering a password by e-mail
   need services or flows that this version does not run: an e-mail sender, an identity provider, the enrolment and the recovery of a
   device. So does confirming an address, which would stop registration from telling whether one is taken
   ([ADR 185](adr/0185-a-second-factor-other-providers-and-password-recovery-wait.md)).
 - **Reports** are not made in the background, in PDF or on a schedule.
-- **Seals** carry no digital signature, no third party's timestamp and no external anchor.
+- **Seals** carry no digital signature, no third party's timestamp and no external anchor, and the verification does not
+  compare the chain with the copy that `ledger.seals.v1` keeps ([ADR 108](adr/0108-the-seal-as-an-event.md)).
 
 ## Known limits, and what would lift them
 
-**The invariants read each organization's whole history at every evaluation.** As the ledger grows, they would check each sealed lot
-once and keep its result, evaluate only what came after the last point checked, and run on a read replica.
+**The invariants read each organization's whole history at every evaluation.** As the ledger grows, they would check each seal once
+and keep its result, evaluate only what came after the last point checked, and run on a read replica.
 
 **What gives way first under load is the consumer that writes the movements.** It is one thread, which under the heaviest load tried
 hardly ever runs out of events: it waits for the database's answers, for its commits and for Kafka, one after another

@@ -13,7 +13,7 @@ keep up as the system's health measures them, with no part in attention or bad (
 | Part | Attention | Bad |
 | --- | --- | --- |
 | The outbox | its oldest event has waited 30 seconds | 2 minutes |
-| A consumer | 100 events behind, or events waiting for a retry | 1000 behind, an event in its failed topic, or a measurement older than a minute |
+| A consumer | 100 events behind, or events waiting for a retry | 1000 behind, an event in its failed topic not reprocessed yet, or a measurement older than a minute |
 
 - The fast burn fires when a part was behind for more than 7.2 % of the last hour and of the last 5 minutes (14.4 times
   the budget's pace): at that pace the 28-day budget is gone in under two days.
@@ -39,26 +39,27 @@ catches up, and this budget burns meanwhile. That is the cost of a rebuild, not 
 ## What to do
 
 - **A change of version is under way or just held**, on the local cluster's blue-green form (`make cluster-versions`):
-  the workers of both versions share the consumer groups while it lasts, and each switch moves partitions. A backlog
-  that stays after the change has ended points at the new worker: go back by hand,
+  the workers of both versions share the consumer groups while it lasts, and partitions move twice: when the new worker
+  joins them and when one of the two leaves. A backlog that stays after the change has ended points at the new worker: go back by hand,
   `make cluster-change VERSION=<the version before>` ([versions](../versions.md)).
 - **The outbox waits**:
   - Kafka is away: `docker compose ps --all kafka`; `make up` starts it, and the relay publishes what waited, in order.
   - A lane stopped: [A lane of the outbox stopped](outbox-lane-stopped.md).
-  - A burst of writes larger than eight lanes publish at once: it drains on its own; watch the age of the oldest event
+  - A burst of writes larger than the relay publishes at once: it drains on its own; watch the age of the oldest event
     fall.
 - **A consumer is behind**:
-  - Its measurement is old: the worker is away. `docker compose ps --all worker`; `make up` starts it.
+  - Its measurement is old: the worker is away, or it cannot reach Kafka (its log says "The consumers' lag cannot be
+    measured now"). `docker compose ps --all worker kafka`; `make up` starts them.
   - It retries: the worker's log says why, in Explore, with Loki,
-    `{service_name="ledger-worker"} |= "could not apply the record"`. Once the cause is gone, the retries apply the
-    events.
+    `{service_name="ledger-worker"} |= "could not apply the record"`. If the cause is gone before an event's third
+    retry, its next retry applies it; otherwise the event goes to the failed topic.
   - It holds failed events: [A consumer refuses events](consumer-refusing-events.md).
   - A drill is on: `make drill-off CONSUMER=<consumer>`.
   - A rebuild runs: it ends on its own, and `make events` shows when.
 
 ## How to know it passed
 
-- The System health screen shows the outbox and every consumer ok.
+- The System health screen shows the outbox and every consumer as Good.
 - `max(ledger_health_state{part=~"outbox|consumer"})` is 0.
 - The fast burn resolves once less than 7.2 % of its last 5 minutes had a part behind; the slow burn, once less than 3 %
   of its last 30 minutes did. In Explore, with Loki, `{service_name="alert-receiver"} |= "EventBacklogBudget"` shows the

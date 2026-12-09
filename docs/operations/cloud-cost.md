@@ -13,21 +13,21 @@ taxes nor discounts, and rests on what is [assumed](#what-is-assumed) of its use
 
 The small size is for a demonstration, and a day is what it would cost to keep it on for twenty-four hours; the time it
 takes to create and to delete, which nobody has measured, is on top. The last column is the part of the month that
-depends on how much the environment is used; the rest is what its machines and its disks cost while they are there, used
-or not.
+depends on how much the environment is used; the rest is what its resources cost while they are there, used or not.
 
 ## How it is calculated
 
-`make cloud-cost` calculates it and writes this document's tables, in some seconds, with no account and no network
-([ADR 254](../adr/0254-the-cost-from-the-plan-and-public-prices.md)):
+`make cloud-cost` calculates it and writes this document's tables with no account and, once the cluster's tools and
+Terraform's providers are downloaded, no network ([ADR 254](../adr/0254-the-cost-from-the-plan-and-public-prices.md)):
 
 - **What there is** comes from Terraform: the plan of each size, with the simulated provider of its
   [tests](cloud.md#what-is-checked). [deploy/cloud/pieces.mjs](../../deploy/cloud/pieces.mjs) says what AWS charges for
-  each type of resource; one it does not know is an error, and so nobody adds a resource without saying what it costs.
+  each type of resource; one it does not know is an error, and so nobody adds a type of resource without saying what it
+  costs.
 - **The prices** come from [the lists](#the-prices) AWS publishes for the region, which ask for no account. The
   repository keeps only the ones that are used, in [deploy/cloud/prices.json](../../deploy/cloud/prices.json), each with
   the number of its row (its SKU), the day it took effect and the address of its list. `make cloud-prices` takes them
-  again; the lists, about 300 MB, stay in the build folder.
+  again; the lists stay in the build folder.
 - **How much it is used** is assumed, in [deploy/cloud/assumptions.json](../../deploy/cloud/assumptions.json).
 
 Anyone can repeat it by hand: each row below is an amount by a price. `make lint` repeats it at every change, fails when
@@ -89,7 +89,7 @@ this document says something else, and warns when the prices are more than 180 d
 | **PostgreSQL** |  |  | **299.68** |
 | `db.m9g.large`, in two zones | 730 hours | 0.366 | 267.18 |
 | Its disk, in each zone | 100 GB a month | 0.23 | 23.00 |
-| Its copies, beyond the disk's size | 100 GB a month | 0.095 | 9.50 |
+| Its copies, beyond what is free | 100 GB a month | 0.095 | 9.50 |
 | **Nodes** |  |  | **232.75** |
 | 3 machines `m7i.large` | 2,190 hours | 0.1008 | 220.75 |
 | Their disks, of 50 GB | 150 GB a month | 0.08 | 12.00 |
@@ -126,15 +126,15 @@ this document says something else, and warns when the prices are more than 180 d
 ## What weighs most
 
 The three pieces that weigh most in each size, and what would make each one cheaper, at what price in other things. A
-commitment to AWS of one or three years would lower every machine's, and is not counted: it is a discount.
+commitment to AWS is not counted: it is a discount.
 
 <!-- cost-heaviest:start -->
 | Size | Piece | A month | Of the whole | What would make it cheaper |
 | --- | --- | ---: | ---: | --- |
-| Small | Nodes | $127.17 | 34 % | Three machines `t3.medium` in place of two `t3.large`: $30.37 less, with 12 GB of memory in all and not 16, which two versions at once would almost fill. |
+| Small | Nodes | $127.17 | 34 % | Three machines `t3.medium` in place of two `t3.large`: $30.37 less. |
 | Small | Kubernetes | $73.00 | 19 % | Nothing but turning it off: the control plane has one price, whatever its size. |
-| Small | Kafka | $68.58 | 18 % | A Kafka in the cluster, as on the laptop: almost all of it less, with one copy of each event and nobody at AWS to look after it. |
-| Production | Kafka | $476.76 | 37 % | The small size's brokers, `kafka.t3.small`: $346.90 less, with a processor that is shared and 300 partitions in each and not 1,000. |
+| Small | Kafka | $68.58 | 18 % | A Kafka in the cluster, as on the laptop: with one copy of each event and nobody at AWS to look after it. |
+| Production | Kafka | $476.76 | 37 % | The small size's brokers, `kafka.t3.small`: $346.90 less, with a processor that is shared. |
 | Production | PostgreSQL | $299.68 | 23 % | One zone in place of two: $133.59 less, and half of the disk; a zone that failed would stop the payments until a copy was restored in another. |
 | Production | Nodes | $232.75 | 18 % | Arm machines, `m8g.large`: $24.18 less; the images are built for x86-64 and would have to be built for both. |
 <!-- cost-heaviest:end -->
@@ -150,11 +150,11 @@ Nothing of this was measured in AWS.
 | Sent to the internet | 10 GB | 100 GB | The small one, a few people looking at the panel. The production one, a payment a second, day and night (2.6 million), with some 40 kB of answers and webhooks for each. |
 | Through the NAT gateways | 10 GB | 50 GB | The webhooks, and what the nodes ask AWS's own services; the images' layers do not go that way. |
 | From one zone to another | 50 GB | 500 GB | What the services, the database, Kafka and the observability say to each other across zones. It is charged where it leaves and again where it arrives. |
-| The load balancer's capacity units, on average | 0.1 | 1 | A unit is 50 new TLS connections a second, 3,000 open ones or a gigabyte an hour, whichever is more. |
+| The load balancer's capacity units, on average | 0.1 | 1 | The same traffic as what is sent to the internet: a few people at the panel, or a payment a second. |
 | The nodes' processors above the share a t3 has | 50 processor-hours | 0 processor-hours | The Java services starting, and two versions at once. The production one's machines have their processors whole. |
-| The database's copies, beyond its disk's size | 0 GB | 100 GB | As much as the disk's size is kept at no charge; 35 days of changes are taken to need as much again. |
+| The database's copies, beyond what is free | 0 GB | 100 GB | Only what exceeds AWS's free allocation is charged; 35 days of changes are taken to exceed it by as much as the disk. |
 | The control plane's logs | 15 GB | 30 GB | All five kinds, the audit among them, which is most of it. |
-| The database's logs | 1 GB | 10 GB | The connections, the slow statements and the errors. |
+| The database's logs | 1 GB | 10 GB | The connections, the disconnections and the errors. |
 | Kafka's logs | 1 GB | 5 GB | What its brokers say of themselves; the events are not there. |
 | The record of the network's connections | 5 GB | 50 GB | A line for each connection, every ten minutes, whether it was accepted or not. |
 | The images kept | 5 GB | 10 GB | The tools' and a few versions of the product's. |
@@ -166,7 +166,7 @@ Nothing of this was measured in AWS.
 
 - **Taxes**: the lists are without them.
 - **Support**: any of the plans AWS sells.
-- **Discounts**: commitments, credits, and what AWS gives for free each month, such as the first 100 GB to the internet.
+- **Discounts**: commitments, credits, and what AWS gives for free each month.
 - **The name**: the domain, and its zone in Route 53.
 - **What is the account's** and not the product's ([ADR 255](../adr/0255-what-belongs-to-the-account.md)): the record of
   who does what in it, its alarms, and the bucket that keeps Terraform's state.

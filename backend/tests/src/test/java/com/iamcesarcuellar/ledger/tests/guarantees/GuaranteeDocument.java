@@ -48,16 +48,15 @@ class GuaranteeDocument {
         text.append("# The database's guarantees\n\n")
                 .append(
                         "Written by `make guarantees-doc` from the catalogue of the migrated test database; do not edit it ")
-                .append(
-                        "by hand. Every rule below is broken on purpose by at least one case of `make test-guarantees`, ")
-                .append("which checks that the refusal came from that rule (ADR 128). Guarantee tests show that the ")
-                .append("database refuses every violation that was tried.\n\n")
-                .append(
-                        "Besides these, every table is tried by table: each required column left empty, its primary key ")
-                .append(
-                        "repeated and each foreign key of one column pointing nowhere. The rules that only the services ")
-                .append("keep, and why, are in ADR 134.\n\n")
-                .append("| Schema | Tables | Rules | Cases |\n| --- | --- | --- | --- |\n");
+                .append("by hand. Every guarantee below is broken on purpose by at least one case of ")
+                .append("`make test-guarantees`, which checks that the refusal came from that guarantee (ADR 128). ")
+                .append("Guarantee tests show that the database refuses every violation that was tried. The Cases ")
+                .append("columns count the cases that break a guarantee and the cases that show the database accepts ")
+                .append("a value on its edge.\n\n")
+                .append("Besides these, every table is tried by table: each required column left empty, its primary ")
+                .append("key repeated and each foreign key of one column pointing nowhere. ADR 134 lists rules that ")
+                .append("stay in the services, and why.\n\n")
+                .append("| Schema | Tables | Guarantees | Cases |\n| --- | --- | --- | --- |\n");
         for (Map.Entry<String, Map<String, List<Catalog.Guarantee>>> schema : bySchema.entrySet()) {
             long rules =
                     schema.getValue().values().stream().mapToLong(List::size).sum();
@@ -87,7 +86,7 @@ class GuaranteeDocument {
                         .append('.')
                         .append(table.getKey())
                         .append("\n\n")
-                        .append("| Rule | Kind | What it says | Cases |\n| --- | --- | --- | --- |\n");
+                        .append("| Guarantee | Kind | What it says | Cases |\n| --- | --- | --- | --- |\n");
                 for (Catalog.Guarantee guarantee : table.getValue()) {
                     text.append("| `")
                             .append(guarantee.name())

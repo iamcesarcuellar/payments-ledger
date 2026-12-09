@@ -6,7 +6,8 @@ request is the event exactly as [the catalogue](README.md) describes it.
 
 ## Destinations
 
-An organization sends its events to destinations. Each one has:
+An organization sends its events to webhook destinations (`/api/v1/webhooks` in the API; Webhooks in the panel). Each
+one has:
 
 - a **URL**, `http` or `https`;
 - a **description**;
@@ -50,13 +51,13 @@ receiver, and the runner of the stack's tests. Only a local stack or the tests m
 - **Disabling.** After 3 failed deliveries in a row, the system disables the destination and says why: its
   `disabledReason` is `consecutive_failures`.
 - **Paused.** A paused destination gets no new deliveries; those already waiting stay until it is resumed. Events that
-  happen while it is paused are never delivered to it, not even once it is resumed.
+  the worker's `webhooks` consumer applies while it is paused are never delivered to it, not even once it is resumed.
 - **Disabled.** A disabled destination gets no new deliveries, and those waiting end failed. An attempt that was out
   when it was disabled is kept in its delivery's record: the delivery is delivered if that attempt delivered it, and
   stays failed otherwise.
-- **Resending.** A delivery can be sent again by hand, whatever it became: one attempt, at once, and the delivery ends
-  as that attempt says (a delivered delivery resent without success is failed). A resend asked for while an attempt is
-  out comes right after that attempt, even when it was the last of the schedule.
+- **Resending.** A delivery of an active destination can be sent again by hand, whatever it became: one attempt, at
+  once, and the delivery ends as that attempt says (a delivered delivery resent without success is failed). A resend
+  asked for while an attempt is out is still made, even when that attempt was the last of the schedule.
 
 The schedule comes from `ledger.webhooks.max-attempts` (5, the first attempt included), `ledger.webhooks.first-retry`
 (5 seconds), `ledger.webhooks.backoff-multiplier` (2: each wait doubles the one before) and
@@ -104,7 +105,7 @@ stays in the body, as in every event.
 ## Verifying a delivery
 
 1. **Read the raw body.** Take its bytes before any parsing. The signature covers those exact bytes; a body parsed and
-   written again will not verify.
+   written again may not verify.
 2. **Check the timestamp.** Refuse the request if `Ledger-Timestamp` is more than 5 minutes away from your clock,
    behind or ahead: that keeps a captured request from being replayed later.
 3. **Recompute the signature.** Compute the HMAC-SHA256 of `Ledger-Event-Id`, a dot, `Ledger-Timestamp`, a dot and the

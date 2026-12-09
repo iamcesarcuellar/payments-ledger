@@ -7,13 +7,13 @@ and `make lint` fails when one is not what the code gives. Of the others, it che
 | The question | Where its answer comes from |
 | --- | --- |
 | [What surrounds it?](#what-surrounds-it) | drawn by hand |
-| [What is deployed?](#what-is-deployed) | `compose.yaml` |
+| [What is deployed?](#what-is-deployed) | `compose.yaml` and the panel's web server |
 | [Which module uses which?](#which-module-uses-which) | the modules' `pom.xml` |
 | [Where does each event go?](#where-does-each-event-go) | the catalogue of events, and the code that writes and reads them |
 | [What states does a payment go through?](#what-states-does-a-payment-go-through) And a payout? | the rules of the database |
 | [What path does a payment follow?](../README.md#how-money-moves) | drawn by hand, on the front page |
 | [How does a version change?](operations/versions.md#in-a-diagram) | drawn by hand |
-| [How would it run in the cloud?](operations/cloud.md#in-a-diagram) | drawn by hand |
+| [How is its cloud environment designed?](operations/cloud.md#in-a-diagram) | drawn by hand |
 
 ## What surrounds it
 
@@ -62,7 +62,8 @@ flowchart TB
 
 <!-- /diagram -->
 
-On a cluster the four programs are the same, from [the chart](operations/chart.md), and PostgreSQL and Kafka are the environment's. Why
+On a cluster the four programs come from [the chart](operations/chart.md), the simulator only when asked, and PostgreSQL
+and Kafka are the environment's. Why
 one repository with three services: [ADR 1](adr/0001-one-repository-three-services.md). Why the API does not wait for Kafka:
 [ADR 75](adr/0075-the-api-does-not-depend-on-kafka.md).
 
@@ -110,8 +111,8 @@ flowchart TB
 
 <!-- /diagram -->
 
-What an arrow between two modules of the domain allows is narrow: one uses the other through that module's own package, never its
-inside, and its SQL names its own schema only.
+What an arrow between two modules of the domain allows is narrow: one uses the other through that module's own package
+and its events' bodies, never its inside, and its SQL names its own schema only.
 [A test](../backend/tests/src/test/java/com/iamcesarcuellar/ledger/tests/contracts/ArchitectureTest.java) fails when one does more, but
 for the exceptions that it lists ([ADR 2](adr/0002-module-boundaries.md)). The services, which put the modules together, do reach inside
 them.
@@ -162,8 +163,8 @@ flowchart LR
 
 ## What states does a payment go through
 
-A payment that comes in through the rail goes through these, and the database allows no other step. On each arrow is the event that
-announces the step.
+A payment that comes in through the rail goes through these, and the database allows no other step. On each arrow between two
+states is the event that announces the step.
 
 <!-- diagram: payment-states -->
 
@@ -208,5 +209,6 @@ stateDiagram-v2
 
 <!-- /diagram -->
 
-Its money leaves the wallet when it is requested, and comes back when it is cancelled, rejected or returned
-([ADR 59](adr/0059-payout-leaves-the-wallet-when-requested.md)).
+Its money leaves the wallet when it is requested; a cancellation, a rejection or a return gives it back to the wallet, or
+to account 2700 when the wallet is closed ([ADR 59](adr/0059-payout-leaves-the-wallet-when-requested.md),
+[ADR 60](adr/0060-one-entry-per-payout-step.md)).

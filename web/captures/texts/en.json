@@ -77,7 +77,7 @@
     },
     "difference": {
       "caption": "A difference closed by an entry that one person proposed and another approved.",
-      "alt": "A difference of the type amount mismatch. The entry that closes it debits the rail's clearing account and credits the unidentified rail funds, COP 12,000.00 each. Below, the adjustment, approved: who proposed it, who approved it, and the reason that each gave."
+      "alt": "A difference of the type amount mismatch. The entry that closes it debits the rail's clearing account and credits the unidentified rail funds, COP 12,000.00 each. Below, the adjustment, approved: who proposed it, who approved it, and the note that each wrote."
     },
     "health": {
       "caption": "The events that wait to be published, and how far behind each consumer is.",

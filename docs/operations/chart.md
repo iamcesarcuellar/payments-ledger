@@ -11,8 +11,10 @@ they are Argo Rollouts' Rollouts, and a new version comes up beside the one that
 The chart is validated without a cluster: `make chart` (and `make lint`) draws it with four sets of values (the
 required ones, everything on, the local cluster's example, and everything on in the blue-green form) and checks every
 manifest against the schemas of Kubernetes 1.37.0, runs the chart's own tests and reviews the manifests' security
-([ADR 193](../adr/0193-the-chart-is-checked-without-a-cluster.md)). A Rollout and an AnalysisTemplate have no schema
-offline: kubeconform skips those two kinds, and the chart's tests assert their fields. It is also installed on a local cluster of one node
+([ADR 193](../adr/0193-the-chart-is-checked-without-a-cluster.md), amended by
+[ADR 195](../adr/0195-a-local-cluster-on-kind-with-one-node.md)). A Rollout and an AnalysisTemplate have no schema
+offline: kubeconform skips those two kinds, and the chart's tests assert their fields. It is also installed on a local
+cluster of one node
 ([cluster](cluster.md)), and `make test-cluster` rehearses that install from nothing at every change, in the CI
 ([ADR 203](../adr/0203-the-clusters-commands-and-the-deployment-rehearsal.md)): the migrations before the services,
 every workload ready within its limits, the network policies enforced, the disruption budgets holding, the worker's
@@ -25,7 +27,8 @@ alone, by the [chaos experiments](chaos.md), whose cluster has three.
    its parallel queries, as compose gives the local one (`shm_size`).
 2. The Secrets, in the release's namespace, that `secrets.*` names ([ADR 192](../adr/0192-the-charts-secrets-by-reference-and-its-example-values-local-only.md)).
    The chart creates none and takes none of their values.
-3. The images, in a registry the cluster pulls from, by tag and, better, by digest (`images.*`).
+3. The images, in a registry the cluster pulls from, by tag and, optionally, by digest, which pins each image beyond its
+   tag (`images.*`).
 4. A values file with what the schema requires. A value misspelled, of the wrong type or missing is refused when the
    chart is drawn, by its name:
 
@@ -58,8 +61,8 @@ setting with no value of its own goes in the service's `environment` map, by com
 | `database.authority` (optional) | — | the ConfigMap, and its key, with the authority that signs the database's certificate, mounted at `/etc/payments-ledger/database/<key>` for a URL that checks it (`?sslmode=verify-full&sslrootcert=...`) |
 | `kafka.bootstrapServers` | `SPRING_KAFKA_BOOTSTRAP_SERVERS` | Kafka's brokers |
 | `kafka.protocol`, `kafka.apiUser`, `kafka.workerUser` | — (in the clear) | how the API and the worker reach the brokers: `PLAINTEXT` by default, or `SASL_SSL`, over TLS with a user each ([ADR 238](../adr/0238-kafka-over-tls-with-a-user-by-configuration.md)) |
-| `kafka.replicationFactor` | `LEDGER_EVENTS_RELAY_REPLICATIONFACTOR`, `LEDGER_EVENTS_CONSUMERS_REPLICATIONFACTOR` (1 on the local stack) | the replicas of the topics the services create |
-| `kafka.minInsyncReplicas` | `LEDGER_EVENTS_RELAY_MININSYNCREPLICAS` (1) | the replicas that acknowledge each event |
+| `kafka.replicationFactor` | — (the services' default, 1) | `LEDGER_EVENTS_RELAY_REPLICATIONFACTOR` and `LEDGER_EVENTS_CONSUMERS_REPLICATIONFACTOR`: the replicas of the topics the services create |
+| `kafka.minInsyncReplicas` | — (the relay's default, 1) | `LEDGER_EVENTS_RELAY_MININSYNCREPLICAS`: the replicas that must have each event the relay publishes before Kafka confirms it |
 | `sealing.ledgerActiveKey`, `sealing.railActiveKey` | `LEDGER_SECRETS_ACTIVEKEY`, `RAIL_SECRETS_ACTIVEKEY` | the key that seals new secrets (ADR 173, 174) |
 | `secrets.databaseAdminPassword` | `LEDGER_DB_ADMIN_PASSWORD` (from `LEDGER_DB_PASSWORD`) | the administrator's password, for the migration jobs only |
 | `secrets.apiDatabasePassword`, `secrets.workerDatabasePassword`, `secrets.simulatorDatabasePassword` | `SPRING_DATASOURCE_PASSWORD` of each service; `LEDGER_DB_API_PASSWORD`, `LEDGER_DB_WORKER_PASSWORD`, `LEDGER_DB_SIMULATOR_PASSWORD` of the jobs | each service's role's password, which the jobs set (ADR 176) |
@@ -67,20 +70,20 @@ setting with no value of its own goes in the service's `environment` map, by com
 | `secrets.workerOperationsToken` | `LEDGER_WORKER_OPERATIONSTOKEN` | the token of the worker's operations (ADR 178) |
 | `secrets.apiKafkaPassword`, `secrets.workerKafkaPassword` (with `SASL_SSL`) | — | the API's and the worker's passwords in Kafka |
 | `secrets.railSigningSecret` (optional) | `LEDGER_RAIL_SIGNING_SECRET` of the jobs | the rail's old signing root, which the jobs need only while a database keeps participants enrolled before each had a key of its own (ADR 174) |
-| `telemetry.enabled`, `telemetry.otlpEndpoint` | `TELEMETRY_EXPORT_ENABLED` (`make obs-up`), `TELEMETRY_OTLP_ENDPOINT` | whether and where the metrics, traces and logs leave by OTLP; with telemetry on, `networkPolicy.telemetry.to` must name the collector's pods, the only peer they leave towards |
+| `telemetry.enabled`, `telemetry.otlpEndpoint` | `TELEMETRY_EXPORT_ENABLED` (`make obs-up`), `TELEMETRY_OTLP_ENDPOINT` | whether and where the metrics, traces and logs leave by OTLP; with telemetry and the network policies on, `networkPolicy.telemetry.to` must name the collector's pods, the only peer they leave towards |
 | `rail.url`, `bank.url` | `LEDGER_PAYMENTS_RAIL_URL`, `LEDGER_PAYOUTS_BANK_URL` | the rail and the bank; the simulator's Service when it is deployed |
-| `rail.inboundUrl` | `LEDGER_PAYMENTS_RAIL_INBOUNDURL`; the simulator's `RAIL_PARTICIPANTHOSTS` | where the rail reaches the ledger; the API's Service by default |
+| `rail.inboundUrl` | `LEDGER_PAYMENTS_RAIL_INBOUNDURL` | where the rail reaches the ledger, the API's Service by default; its host sets the simulator's `RAIL_PARTICIPANTHOSTS` |
 | `migrations.*` | the jobs `migrate` and `simulator-migrate` (256 MB each) | their resources, their attempts and their deadline |
 | `api.replicas`, `api.resources` | one `api` (`mem_limit: 768m`); two in the stack under test | the API's instances and their resources |
-| `api.trustedProxies` | `LEDGER_TRUSTED_PROXIES` | the proxies whose forwarded address the API trusts (ADR 161) |
+| `api.trustedProxies` | `LEDGER_TRUSTED_PROXIES` | the proxies whose forwarded address the API trusts (ADR 155) |
 | `api.secureCookies` | `LEDGER_IDENTITY_SESSION_COOKIE_SECURE: "false"` | the cookies' TLS setting (ADR 158): on by default in the chart |
 | `worker.consumers` | `LEDGER_EVENTS_CONSUMERS_NAMES` | the consumers the main worker runs; all of them when empty |
 | `worker.groups` | the stack under test's `stack-worker-webhooks` and `stack-worker-reconciliation` | more workers, each running the consumers it names (ADR 144) |
-| `worker.replicas`, `worker.resources` | one `worker` (`mem_limit: 768m`) | the workers' instances and their resources |
+| `worker.replicas`, `worker.resources` | one `worker` (`mem_limit: 768m`) | the main worker's instances, and every worker's resources |
 | `web.replicas`, `web.resources` | one `web` (`mem_limit: 64m`) | the panel's web servers and their resources |
 | `web.resolver` | `resolver 127.0.0.11` (Docker's DNS) in `web/nginx/conf.d/upstreams.conf` | the cluster's DNS service, which the panel's web server asks for the API |
 | `simulator.enabled`, `simulator.resources` | `simulator` (`mem_limit: 768m`), always on the local stack | the simulated rail and bank, for a demonstration only |
-| `networkPolicy.*` | — (compose's networks) | who may talk to whom: the database's, Kafka's and the collector's peers (the collector's required with telemetry on), the panel's and the API's callers |
+| `networkPolicy.*` | — (compose's networks) | who may talk to whom: the database's, Kafka's and the collector's peers (the collector's required with telemetry and the policies on), the panel's and the API's callers |
 | `clusterDomain` | — | the cluster's domain, for the panel's full name of the API's Service |
 | `versionChange.strategy` | — | `rolling` (Deployments, one pod at a time; the default) or `blueGreen` (Rollouts of Argo Rollouts, which must be installed) |
 | `versionChange.blueGreen.prometheus` | — | the Prometheus the analyses ask, by its URL; required in the blue-green form |
@@ -128,9 +131,7 @@ commands of their own ([versions](versions.md)).
 Change the Secret, then run an upgrade: its migration job sets the roles' passwords and seals again under the active
 key. A new active key (`sealing.*`) is a value, so the services' pods are replaced with it; a Secret changed alone is
 not seen by pods already running, which read it at their start: restart them after the upgrade
-(`kubectl rollout restart deployment --namespace payments-ledger`; in the blue-green form, each Rollout with
-`kubectl patch rollout.argoproj.io <name> --namespace payments-ledger --type merge --patch '{"spec":{"restartAt":"<now, RFC 3339>"}}'`,
-which replaces its pods one at a time without a change of version).
+(`kubectl rollout restart deployment --namespace payments-ledger`).
 
 ## What stays outside
 

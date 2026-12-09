@@ -8,7 +8,7 @@ in a container. You need Docker with Compose, and `make`.
 | `make demo` | builds and starts the stack, and loads the demo data; safe to repeat |
 | `make up` | builds and starts the stack alone |
 | `make down` | stops everything |
-| `make clean` | removes the stack's containers, its data and the images built for it, and no others |
+| `make clean` | removes the project's containers, volumes and built images; the shared base images stay |
 | `make obs-up`, `make obs-down` | add the observability (Grafana, with the product's dashboards and alerts) and turn the telemetry on; take it away ([observability](operations/observability.md)) |
 
 `make help` lists them all. The product also runs on a [local Kubernetes cluster](operations/cluster.md).
@@ -23,8 +23,8 @@ in a container. You need Docker with Compose, and `make`.
 | Grafana, after `make obs-up` | <http://127.0.0.1:8703> |
 
 In the panel, sign in as `demo@example.com`, `admin@example.com`, `operator@example.com` or `viewer@example.com`; the password is
-`password`. They are synthetic sample accounts that only a local stack may hold: anywhere else the API refuses to start while they
-exist ([ADR 160](adr/0160-example-secrets-stop-the-start-outside-the-local-stack.md)).
+`password`. They are synthetic sample accounts: outside the local stack, the local cluster and the tests, the API refuses to start
+while they exist ([ADR 160](adr/0160-example-secrets-stop-the-start-outside-the-local-stack.md)).
 
 [A walk through the panel](panel.md) goes through it, group by group.
 
@@ -36,8 +36,10 @@ is done. All of it is synthetic, and the rates are examples.
 - **Demo Marketplace SAS** has three reconciled days: the first with no difference; the second with one difference of each kind put
   by the simulator (the amount mismatch resolved, the duplicate waiting for its approval, the rest open); and the third, whose late
   line closed its difference on its own.
-- One of its payouts is left requested, so that its batch can be closed from the panel (the worker also cuts it at the cutoff).
-- Its webhooks go to the simulator's test receiver, which is subscribed to every type of event that they send.
+- One of its payouts is left requested, so that its batch can be closed from the panel (the worker also cuts it at the cutoff,
+  and `make demo` does not request it again once it is cut).
+- Its webhook destination points at the simulator's test receiver, and is subscribed to every type of event offered to webhooks
+  when it was created: a destination keeps the types it was created with, and `make demo` finds it again by its address.
 - It has a read-only API token, `demo-backoffice`, whose secret was never kept.
 - Both demo organizations end with their invariants evaluated.
 

@@ -10,10 +10,10 @@ named next to it fails when the control is removed.
 
 | Asset | Why it matters | Where it lives |
 | --- | --- | --- |
-| Money | Balances and their movements are the product: a peso created, lost or moved twice is the worst outcome. | `ledger` schema: accounts, balances, entries and their lines; holds. |
+| Money | Balances and their movements are the product: a peso created, lost or moved twice is the worst outcome. | `accounts` and `ledger` schemas: accounts, balances, entries and their lines; holds. |
 | Integrity of the ledger | Entries are evidence: they must not change once written, and a change must be detectable. | Insert-only tables and their triggers; seals with chained fingerprints. |
 | Credentials | Whoever holds one acts as its owner. | Password hashes, session and token hashes (identity); webhook signing secrets and each organization's key with the rail, sealed by the application; the passwords of the database's roles, the keys that seal and the worker's operations token, in the services' configuration. |
-| Personal data | Names, identity documents, bank accounts, mobile numbers and e-mail addresses of holders, payers and members; the addresses people sign in from. | `identity`, `accounts`, `payments` and `payouts` schemas, batch files, the simulator's schemas ([data.md](data.md) lists every table). |
+| Personal data | Names, identity documents, bank accounts, mobile numbers and e-mail addresses of holders, payers and members; the addresses people sign in from. | `identity`, `accounts`, `payments`, `payouts` and `common` schemas, batch files, the simulator's schemas ([data.md](data.md) lists every table). |
 | Availability | A ledger that cannot write stops every payment. | Every service, the database and the broker. |
 
 ## Who may attack
@@ -25,7 +25,7 @@ named next to it fails when the control is removed.
 | Stolen API token | A token's secret, copied from a client's configuration or logs. | Act as the token for as long as it works, beyond its scopes if it can. |
 | Another organization | A legitimate account in a different organization. | Read or change data of an organization it does not belong to. |
 | Client with a hostile webhook address | A member allowed to manage webhooks, in its own organization. | Make the product call internal addresses, learn about the internal network, or hold the worker busy. |
-| Impostor of the rail or the bank | Network access to the endpoints the rail and the bank call. | Credit money that never arrived, replay or alter a message, crash the parser. |
+| Impostor of the rail or the bank | Network access to the endpoints the rail calls, or to the bank's answers to the ledger's calls. | Credit money that never arrived, replay or alter a message, crash the parser. |
 | Foothold inside the network | A compromised container or service on the compose network. | Reach the database, the broker or management endpoints with what that container holds. |
 | Supply chain | A compromised dependency, image or CI step. | Run code in the build or in the images. |
 
@@ -37,7 +37,7 @@ named next to it fails when the control is removed.
 | API `/api/v1` | The panel and systems | Session cookie, or bearer API token with scopes |
 | Rail endpoints `/rail/v1` and the bank's answers | The simulated rail and bank | HMAC signature of each message with the participant's own key, within a time window |
 | Outbound webhooks | The worker calls client addresses | Each delivery signed with the destination's secret |
-| Kafka | The API's relay writes, the worker reads | None on the local stack (network only) |
+| Kafka | The API's relay writes; the worker reads, and writes its retry and failed topics | None on the local stack (network only) |
 | PostgreSQL | The three Java services and the two migration jobs | Each service with the password of a role of its own; the jobs with the administrator's |
 | Management endpoints (`/actuator`) | Health checks and operators | Health is public; the worker's operations ask for its operations token |
 | Simulator API | The panel's simulator screens, the demo loader | None: a local tool |
@@ -53,14 +53,14 @@ Each boundary lists its threats with the control that exists, the test that cove
 | --- | --- | --- | --- |
 | Password guessing online | Failed sign-ins wait longer each time, per account and per address, counted in the database for every instance, a wrong current password given to change it included; never a lock for good | `SignInLimitsTest`, `PasswordChangeTest` | Guesses spread over many addresses wait only per account; anyone can make an account wait up to 15 minutes by failing on purpose; no second factor (roadmap) |
 | A leaked password, or a session left open | A person changes their own password only by giving the current one, and every other session of theirs ends; the trail keeps each change and each failure | `PasswordChangeTest` | A forgotten password has no way back (roadmap) |
-| Learning who is registered | Signing in and inviting answer alike for any address; registrations counted per address | `SignInLimitsTest`, `InvitationsTest` | Registering tells whether an address is taken, because no e-mail confirms it (roadmap) |
+| Learning who is registered | Signing in and inviting answer alike for any e-mail address; registrations counted per address | `SignInLimitsTest`, `InvitationsTest` | Registering tells whether an address is taken, because no e-mail confirms it (roadmap) |
 | Weak passwords | 15 to 128 characters, the commonest refused, no rule of composition; Argon2id, bcrypt hashes replaced at sign-in | `PasswordsTest` | A password leaked elsewhere but not among the commonest is accepted |
 | Session theft or fixation | Random session token, only its SHA-256 stored; a new session at every sign-in; idle and absolute expiry; sign-out ends it on the server; role and membership read on every request; HttpOnly and SameSite=Strict, and with TLS Secure and the `__Host-` prefix | `SessionsTest`, `RacesAtTheEdgesTest` | The local stack is plain HTTP, so its cookies are neither Secure nor prefixed; a person cannot list their sessions and end them one by one |
 | Cross-site request forgery | Double-submit token, read only from its header; SameSite=Strict cookies | `SessionsTest`, `RacesAtTheEdgesTest` | A script running in the panel's own origin can do whatever the person can: the content security policy is what keeps one out |
 | Script injection in the panel | React escapes text; no HTML, code or address made of data reaches the page, kept so by the panel's lint rules; a content security policy with no inline code and nothing from another origin, which the browser check runs under | `make lint` (ESLint), `web/e2e/security.spec.ts`, `web/e2e/layout.spec.ts` | The rules read the panel's code, not its libraries' |
 | Framing, content sniffing and leaks through the referrer | Security headers from the panel's server and from the API | `web/e2e/security.spec.ts`, `ApiEdgeTest` | Strict transport security needs TLS, which a real operator adds |
-| Example secrets or sample accounts left in a deployment | Outside the local stack, the services refuse to start with them | `ExampleSecretsTest`, `PasswordsTest` | A weak secret of the operator's own is not judged |
-| People's documents and accounts seen by whoever uses the panel or the API | Masked in every answer, whoever asks, and in every replay; whole only on a merchant's withholding summary with `personal.data.view`, in the batch file with the right to close batches and in a key's QR code; the simulator's console masks them and serves no file its bank received; the ledger's entries name no person | `PersonalDataTest`, `SimulatorTest` | Names, mobile numbers and e-mail keys are shown as registered; whoever reads the database or a backup reads every value whole (ADR 175) |
+| Example secrets or sample accounts left in a deployment | Outside the local stack, the services refuse to start with them | `ExampleSecretsTest`, `PasswordsTest` | A weak secret of the operator's own is not judged, but for the worker's operations token, refused under 16 characters |
+| People's documents and accounts seen by whoever uses the panel or the API | Masked in every answer, whoever asks, and in every replay; whole only on a merchant's withholding summary with `personal.data.view`, in the batch file with the right to close batches and in a key's QR code; the simulator's console masks them and serves no file its bank received; the product writes no person into the ledger's entries | `PersonalDataTest`, `SimulatorTest` | Names, mobile numbers and e-mail keys are shown as registered; whoever reads the database or a backup reads every value whole (ADR 175) |
 | Denying a change of access or a decision on an adjustment | A security trail keeps sign-ins and their failures, the waits imposed, sign-outs, tokens, invitations, roles, removals and decisions, with who, when and from which address, in rows no service's role can change; its owners and admins read it | `SecurityTrailTest`, `DatabaseRolesTest`, guarantee cases | The database's administrator can still change it; it is not copied anywhere else, and nothing alerts on it |
 
 ### API clients and the API's edge
@@ -98,7 +98,7 @@ Each boundary lists its threats with the control that exists, the test that cove
 | Calls to internal addresses (request forgery) | Only http and https, no user information; the host must resolve only to public addresses, checked when the destination is created and again at each attempt, which connects only to the addresses checked then; receivers inside named only on a local stack | `WebhookDestinationsTest`, `WebhookAndReconciliationAnswersTest` | Services of an operator's own on public addresses are not told apart: an egress policy of the network does that (infrastructure) |
 | Holding the worker | The whole attempt within 5 seconds, the name's lookup included; at most 64 KiB of an answer read; redirects not followed | `WebhookDestinationsTest`, `WebhookDeliveriesTest` | — |
 | Probing the network through errors | An attempt without an answer shows `unreachable`, with no status, duration or reason; the reason only in the worker's log | `WebhookDestinationsTest`, `TimeoutsTest` | Whether a public address answers HTTP still shows, as a delivery's status must |
-| Forged deliveries | HMAC signature over the event, its timestamp and the body; the guide's example refuses more than 5 minutes of difference either way | `WebhookSignaturesTest`, `WebhookSignaturePropertyTest` | — |
+| Forged deliveries | HMAC signature over the event's identifier, the attempt's timestamp and the body; the guide's example refuses more than 5 minutes of difference either way | `WebhookSignaturesTest`, `WebhookSignaturePropertyTest` | — |
 
 ### Services, Kafka and PostgreSQL
 
@@ -108,13 +108,13 @@ Each boundary lists its threats with the control that exists, the test that cove
 | One service reaching another's data | Module boundaries in code; the simulator's role reaches nothing of the ledger's schemas and the ledger's roles nothing of the simulator's | `ArchitectureTest`, `DatabaseRolesTest` | The API's role and the worker's reach every module of the ledger their code uses: inside a service, the boundaries between modules are the code's |
 | Reading secrets from the database or a backup | The secrets the product reads back are sealed with AES-256-GCM under a key of the configuration, bound to their row; the database refuses any that is not sealed; passwords, tokens and sessions kept as hashes | `SecretBoxTest`, `SecretsAtRestTest`, `DatabaseUpgradeTest`, guarantee cases | Whoever reads a service's configuration reads its key; personal data is not encrypted field by field ([ADR 175](../adr/0175-personal-data-is-not-encrypted-field-by-field.md)) |
 | Eavesdropping or injecting events | The broker is not published outside the compose network | `ContainersTest` | No TLS between the services and Kafka or PostgreSQL, and no authentication with Kafka, on the local stack |
-| Secrets or personal data in logs | Structured logs without bodies or cookies; the driver keeps the database's detail, where a refused row's values are told, out of every exception; the databases log errors without their detail or their statement; the web server's access log keeps no query, and the simulator's route logs only critical errors; after the end-to-end tests, every service's log is searched for every value the run used | `DatabaseErrorDetailTest`, `ContainersTest`, the check of the logs in `make test-stack` and `make test-web` | A value no test used, or one shorter than eight characters or a plain word, is not looked for; where a real deployment keeps its logs, for how long and who reads them is the operator's |
+| Secrets or personal data in logs | Structured logs without bodies or cookies; the driver keeps the database's detail, where a refused row's values are told, out of every exception; the databases log errors without their detail or their statement; the web server's access log keeps no query, and the simulator's route logs only critical errors; after the end-to-end tests, every service's log is searched for the stack's secrets, for the tokens, passwords, cookies and once-shown secrets its tests noted, and for the documents and bank accounts in its database | `DatabaseErrorDetailTest`, `ContainersTest`, the check of the logs in `make test-stack` and `make test-web` | A value no test used, or one shorter than eight characters or a plain word, is not looked for; where a real deployment keeps its logs, for how long and who reads them is the operator's |
 
 ### Containers and host
 
 | Threat | Control | Test | Not covered |
 | --- | --- | --- | --- |
-| Escaping or abusing a container | Every service of the product runs as a named unprivileged user, on a read-only file system with a temporary space of its own, without capabilities, without gaining privileges, with at most 512 processes and a memory limit; no restart policy, no privileged container, no Docker socket | `ContainersTest` | The observability tool keeps its image's defaults; the containers use Docker's default system-call filter, not one of their own |
+| Escaping or abusing a container | Every service of the product runs as a named unprivileged user, on a read-only file system with a temporary space of its own, without capabilities, without gaining privileges and with at most 512 processes; no restart policy, no privileged container, no Docker socket | `ContainersTest` | The observability tool keeps its image's defaults; the containers use Docker's default system-call filter, not one of their own |
 | Reaching data services from the host | Only the panel, the API, the simulator and Grafana are published, on 127.0.0.1; no service that keeps data publishes a port | `ContainersTest` | — |
 | Management operations | The worker's operations ask for its operations token, compared in constant time; only its health asks for nothing | `WorkerOperationsTokenTest`, `OperationsTokenTest` | Whoever holds the worker's configuration holds the token; it travels without TLS inside the network |
 
@@ -122,7 +122,7 @@ Each boundary lists its threats with the control that exists, the test that cove
 
 | Threat | Control | Test | Not covered |
 | --- | --- | --- | --- |
-| Compromised action or image | Actions pinned by commit; images pinned by tag; workflows with no permission by default | `make lint` (actionlint) | Images are not signed (infrastructure) |
+| Compromised action or image | The bases of the images built here pinned by digest, as compose.yaml names them | `make lint` | Actions pinned by commit, other images pinned by tag and workflows with no write permission by default, without a test; no image has been signed or published ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)) |
 | Vulnerable dependency | Known vulnerabilities of high or critical severity break the audit, with a fix or without one; an exception says why and until when, and breaks the audit again past its review date | `make audit` | Medium and low severities do not break it: GitHub lists them as Dependabot's alerts |
 | Leaked secret | Secret scanning of the whole history | `make audit` (gitleaks) | — |
 | A weakness only the running stack shows (a header lost, a cookie without its flags, a server telling its version, a vulnerable library in the panel's code) | A passive scan of the stack under test after the browser's tests: any alert fails the run; an accepted one says why and until when | `make test-web`, `make test-scan` (ZAP) | It does not sign in, and sends no attack; it reads the stack under test only, not a deployment |
@@ -134,11 +134,11 @@ database, broker), with certificates they manage; custody of keys and secrets in
 environment files, and their rotation, the keys that seal the secrets included; network policies between the
 services, enforced by their cluster (the chart's are enforced on the local one,
 [ADR 202](../adr/0202-the-network-policies-are-enforced-and-proven.md)); monitoring and alerts on the security events the
-product records; the signing of the images they run, until the first version publishes signed ones
+product records; the signing of the images they run: no image has been signed or published
 ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)); backups and
 their encryption at rest; and a review of this model against their own deployment.
 
-The [cloud environment](../operations/cloud.md) describes as code how some of this would be in AWS: TLS from the browser
-to the nodes, to the database and to Kafka, the secrets and the keys in AWS's services for them, and the database's
+The [cloud environment](../operations/cloud.md) describes some of this as code for AWS: TLS from the browser to the
+nodes, to the database and to Kafka, the secrets and the keys in AWS's services for them, and the database's
 copies, encrypted. It has never been applied. It leaves out the watch over attacks, a web firewall and TLS between the
 pods, and what belongs to the account ([ADR 255](../adr/0255-what-belongs-to-the-account.md)).

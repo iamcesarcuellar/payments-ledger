@@ -55,14 +55,15 @@ The other checks run in containers of the project too, on a laptop as in the CI,
 | `make sbom` | writes the inventory of components of each image and of the repository (CycloneDX) into `target/sbom` |
 
 `make test-stack`, `make test-dashboards`, `make test-alerts`, `make test-cluster`, `make test-versions`,
-`make test-web`, `make test-scan`, `make captures`, `make openapi`, `make load` and `make chaos` need the development stack
-down (`make down`, or `docker compose stop`): one stack at a time.
+`make test-web`, `make test-scan`, `make captures`, `make openapi`, `make load`, `make chaos-restore` and `make chaos`
+need the development stack down (`make down`, or `docker compose stop`): one stack at a time.
 
-`SEED=<number>` repeats a run's random choices; `TEST_ONLY=<class>` runs one test class. Every run ends with its
-summary, written by the tests themselves: the size and the seed; how many tests ran and how they ended, by set; how many
-properties were checked and how many cases each generated, valid and invalid; and each concurrency scenario with its
-threads, operations and rounds. Its last line is the count of deadlocks that PostgreSQL recorded for the test database
-during the run; any deadlock fails the run. The time of each class, the longest first, is in
+`SEED=<number>` repeats a run's random choices; `TEST_ONLY=<class>` runs one test class. Once the tests have run, make
+prints the summary they wrote: the size and the seed; how many tests ran and how they ended, and how many of them each
+set ran; how many properties were checked and how many cases each generated, valid and invalid; and each concurrency
+scenario with its threads, operations and rounds. When the run uses the test database, the summary gives the number of
+deadlocks PostgreSQL recorded for it during the run; any deadlock fails the run. The time of each class, the longest
+first, is in
 `backend/tests/target/test-times.txt`.
 
 ## What each set can claim
@@ -94,8 +95,8 @@ runner, `tests`, is on that network only. Before the first test, a guard refuses
 `payments-ledger-tests` (ADR 124). The tests migrate it as the migration jobs do, and their application connects as a
 role of the tests that holds the API's and the worker's rights and nothing of its own, so the product's code runs with
 the services' rights; what a test sets up or checks goes through the administrator (ADR 176). The memory limits of both
-containers are in `compose.yaml`, and the JVMs are sized to them. The database's data count against its own limit, so `make test-soak`, whose run keeps many more rows, gives it a
-larger one and more room for its data.
+containers are in `compose.yaml`, and the JVMs are sized to them. The database's data count against its own limit, so
+`make test-soak`, whose run keeps many more rows, gives it a larger one and more room for its data.
 
 ## How the sets are built
 
@@ -103,20 +104,22 @@ larger one and more room for its data.
   it wants it (`Jobs`), and decides what the rail, the bank and the settlement files answer (`TestRail`, `TestBank`,
   `TestSettlementFiles`). Kafka is replaced by a publisher that hands each event of the outbox to the worker's own
   processors (`TestEvents`).
-- **Each test makes its own data** through the API (`TestOrg`): an organization, its members, wallets and keys, with
-  values that cannot meet another test's.
+- **Tests make their own data** through the API (`TestOrg`): an organization, its members, its API tokens and its
+  wallets, with values that cannot meet another test's; the guarantee and isolation tests use one scenario built once
+  per run (`Scenario`).
 - **The product's clock** (ADR 129). A test moves it forward, freezes it or sets it to an exact instant, so expiries,
-  cut-offs and month ends are tested without waiting. No test sleeps a fixed time; waits are for a condition, with a
-  limit (`Await`).
+  cut-offs and month ends are tested without waiting. No test sleeps a fixed time to pass; waits are for a condition,
+  with a limit (`Await`).
 - **Seeds** (ADR 125). One seed per run, one per property derived from it and its name, one per case: a failure prints
   them, and the counterexample becomes a fixed case of its property.
 - **Guarantees** (ADR 128). The inventory reads every constraint and trigger from the migrated test database. Each one
   has at least one case that breaks it in a transaction rolled back afterwards, and checks that the refusal came from
-  that rule and from no other; edges that must be accepted are tried too. Required columns, primary keys and foreign keys
-  of one column are tried for every table. The inventory test fails when a rule has no case. [guarantees.md](guarantees.md)
-  lists the rules that have a name, and says how the rest are tried.
+  that guarantee and from no other; edges that must be accepted are tried too. Required columns, primary keys and
+  foreign keys of one column are tried for every table. The inventory test fails when a guarantee has no case.
+  [guarantees.md](guarantees.md) lists each guarantee with its number of cases, and says how required columns, primary
+  keys and foreign keys of one column are tried.
 - **Concurrency** (ADR 126). Each round releases its threads behind one gate; after each round the scenario checks its
-  outcome, that no answer was a 5xx, and the organization's invariants.
+  outcome and that no answer was a 5xx, unless the test cut that connection on purpose, and a deadlock fails the round.
 - **A point of failure** (ADR 127). A request can ask for its database connection to be cut at a chosen statement or at
   its commit, as if the process had died there.
 
@@ -131,13 +134,14 @@ and none restarts. Its phases, in order:
 
 0. The observability's settings and the alerts' rules, with no stack (`make test-alert-rules`, below).
 1. The images are built, and the stack starts on an empty database, which its two migration jobs migrate before the
-   services start (ADR 176). Each container of the stack under test runs the very image this run built: the run keeps
-   each image's identifier right after the build and compares every container's with it, at the start and again at
-   the end, after the chaos (`deploy/test/same-images.sh`, ADR 188). `make test-web` does the same.
+   services start (ADR 176). Each container of the stack under test that runs one of the project's four images runs
+   the very image this run built: the run keeps each image's identifier right after the build and compares every such
+   container's with it, at the start and again at the end, after the chaos (`deploy/test/same-images.sh`, ADR 188).
+   `make test-web` does the same.
 2. The demo data are loaded twice; the second load must change nothing.
 3. The examples of the [API guide](api/README.md) run against it as they are written.
 4. Its tests: whole paths of money through the rail and the bank, reconciled, sealed and verified; returns and refunds;
-   the events in their topics, each valid against its schema and in each account's order; a projection rebuilt from
+   the events of one account in their topic, in the order they were written; a projection rebuilt from
    its topic with the fingerprint it had; an event refused through its retries to its failed topic and reprocessed
    once; the contracts that need the stack (below); the simulator's own answers and faults. Among them, a payment's
    trace (`TraceTest`, ADR 210): a real payment through the simulated rail, once as the relay sends its event at once
@@ -146,15 +150,16 @@ and none restarts. Its phases, in order:
    child of the one before; an exemplar of the money operations' measurement that leads to a trace; and the consumer's
    log line, in Loki, with the trace's identifier. Then every dashboard is checked against the stack (below).
 5. The chaos: under load, Kafka, each API instance and the worker of each consumer are killed one at a time, at moments
-   drawn from the run's seed, and one relay is frozen past its hold on a lane. Then every write must have been kept
-   once, every event must be in its topic and valid, every consumer must have applied each event once, and every
-   organization's invariants must hold; an evaluation a killed worker left claimed is taken again after a minute in
+   drawn from the run's seed, and one relay is frozen past its hold on a lane. Then every entry, hold, payout and batch
+   the API answered with a success must have been kept once, every event must be in its topic and valid, every
+   consumer must have applied each event once, and the invariants of each of the load's three organizations must hold;
+   an evaluation a killed worker left claimed is taken again after a minute in
    the stack under test (ADR 223). The run's summary says how long each of those checks took after the last fault.
 6. `make invariants` over every organization, and over one.
 7. The simulator is stopped while the ledger is asked to use it, and started again.
-8. Last, a record the broker refuses stops its lane until the cause is fixed, and the problem types that only the stack
-   can provoke are provoked. Then the series (`SignalsTest`, ADR 207): what the services exported over the whole run
-   keeps to the cap of series per process and in all; every label is in the [catalogue of signals](operations/signals.md)
+8. Last, a record the broker refuses stops its lane until the cause is fixed, and every problem type that only the stack
+   can provoke must have been provoked by the run. Then the series (`SignalsTest`, ADR 207): what the services export at
+   the end of the run keeps to the cap of series per process and in all; every label is in the [catalogue of signals](operations/signals.md)
    and takes on one metric no more values than the catalogue allows it; every metric exported is in the catalogue; and
    every metric the catalogue names was exported, unless the catalogue says it appears on its first event, and then the
    code still names it.
@@ -185,10 +190,10 @@ commands test them; `make test-stack` runs the first two among its phases.
 - `make test-alert-rules` (ADR 212, 216), with no stack and no network, each by the program of its pinned image: the
   collector's settings, with the copy the stack under test adds; Prometheus's settings and rules, with the operating
   windows and with the rehearsal's; the alerts' tests with made-up series
-  (`deploy/observability/rules-tests/alerts-test.yaml`), in which every alert fires when its fault is there, stays quiet
-  when it is not, and stops once it ends; Alertmanager's settings; Loki's; and Tempo's, which has no check of its own
-  and is started with them: it must answer with its bound on open traces, nothing written outside `/data`, and no report
-  of its use.
+  (`deploy/observability/rules-tests/alerts-test.yaml`), in which every alert fires when its fault is there and stops
+  once it ends, and all but three slow-burn alerts are also shown quiet when it is not; Alertmanager's settings; Loki's;
+  and Tempo's, which has no check of its own and is started with them: it must answer with its bound on open traces,
+  nothing written outside `/data`, and no report of its use.
 - `make test-dashboards` (ADR 211) starts a stack under test, loads the demo data and checks every dashboard against it
   (`deploy/test/dashboards.mjs`): Grafana serves each one; every panel has a title, a description and a unit; every
   query parses in Prometheus, names only metrics, labels and values of a label that Prometheus has, and answers with
@@ -200,14 +205,14 @@ commands test them; `make test-stack` runs the first two among its phases.
   hours, and with its services exporting every five seconds and judging their health by shorter thresholds
   (`deploy/observability/windows/rehearsal.yaml` and `rehearsal.env`); the rules and the alerts are the operating ones.
   Under a steady load of money operations (`AlertRehearsalLoadTest`), four rounds provoke faults with what the product
-  already has: the simulator stopped, an invariant broken in the test database, a consumer's drill and a seal's event
+  already has: the simulator stopped, an invariant broken in the stack's database, a consumer's drill and a seal's event
   the topic refuses for its size; the three workers stopped, then started again with events waiting; the database
   frozen under a surge of requests; and the database stuttering. Each alert a round names must fire within seven
   minutes and its notification reach the local test receiver; once the round removes its faults, each must resolve,
   and its resolution reach the receiver, before the next round starts with no alert active and every resolution at
   the receiver (Alertmanager notifies an alert that fires again only once it has sent its resolution). Every alert of
-  `rules/alerts.yaml` must have fired. The table of the rehearsal, with each alert's fault and its times, ends the
-  summary and stays in `backend/tests/target/stack/alerts.txt`, and `make invariants` passes after it, in the worker's
+  `rules/alerts.yaml` must have fired. The table of the rehearsal, with each alert's fault and its times, goes into
+  the summary and stays in `backend/tests/target/stack/alerts.txt`, and `make invariants` passes after it, in the worker's
   container beside a worker that has just caught up with the load (ADR 221). The memory of every container at the end
   of each round and before and after `make invariants` stays in `backend/tests/target/stack/logs/stats.txt`. It shows
   what happened in the rehearsals made: the notifications reach a receiver on this machine, not a person.
@@ -237,7 +242,7 @@ every workload waited for by its probes), and then checks, each check running ev
    entrance sends those paths to the API itself), and the sign-in recorded from the machine's address, a forged
    `X-Forwarded-For` not travelling (the proxy the API trusts).
 9. `telemetry`, with `CLUSTER_OBSERVABILITY=on`, as the CI runs it (ADR 217): the observability inside the cluster
-   received a payment's whole trace (the API's request, the relay's message and the consumer, from the API and the
+   received a movement's whole trace (the API's request, the relay's message and the consumer, from the API and the
    worker) and the signals of every objective (the money operations' latency buckets, the delivery delay, the jobs'
    states, the five objectives recorded). Without it, the check says it was skipped.
 10. `secrets`: no object of the namespace that is not a Secret (manifests, ConfigMaps, the containers' environments),
@@ -288,8 +293,8 @@ observability's Prometheus. Then one change per case, each with its checks:
 
 - (a) a good version with a migration that only widens the schema. `a-switch`: the change held, both analyses passed
   and every service switched. `a-panel`: with the API switched and the panel not yet, a session opened through the
-  panel of the version before reads every published read through it, now answered by the new API, as before, and
-  writes once. `a-single`: meanwhile, `make projection-rebuild ON=cluster` refuses to run. `a-requests`: no operation of
+  panel of the version before reads every published read without a parameter in its path through it, now answered by
+  the new API, as before, and writes once. `a-single`: meanwhile, `make projection-rebuild ON=cluster` refuses to run. `a-requests`: no operation of
   the load failed. `a-schema`: from the migration to the switch, the version before answered the entrance on the new
   schema with no server error.
 - (b) a version whose operations each take a second. `b-change`: the analysis before failed on the money's latency,
@@ -306,7 +311,8 @@ organization, the movements projection matching the ledger line by line) and `ev
 in a group, none put aside, and, by worker and version, how many each applied and how many it found applied already:
 none twice). What the load's last operations set off goes on for a few seconds after its pause, as the bank's answers
 to a batch of payouts: `events` asks the outbox until it is empty, then Kafka until every group has caught up, a minute
-at most each. The node's memory and the product's series are sampled during each change. Last, also when a check
+at most each. The node's memory is sampled during each change, and the product's series during case (a). Last, also
+when a check
 failed, `down` destroys everything and checks that nothing is left.
 
 `VERSIONS_CASES` names the cases (`a b c` by default; the CI runs `b`, ADR 235). On a cluster that is up in the
@@ -336,7 +342,8 @@ and each version of the events' schemas, which may only gain optional fields unl
 
 - `make openapi` writes `docs/api/openapi.json` from an API and a database of its own; the stack's tests check that the
   API serves exactly that file.
-- Every event any test produces is validated against its schema.
+- Every event the tests' publisher (`TestEvents`) takes from the outbox is validated against its schema, and so is
+  every record of the full stack's six topics of facts at the end of its chaos (`ChaosTest`).
 - A run of every set fails when a problem type of [api/problems.md](api/problems.md) was never provoked (except the
   ones only the full stack provokes, and `access-denied`, which no request reaches today, ADR 142) or when the API
   answered one the catalogue does not have; and the catalogue and the code must name the same types.
@@ -367,24 +374,26 @@ panel in a real browser: Chromium from the Playwright image of the version `web/
 under test with its demo data, created for the run and removed at its end. `make test-web-unit` runs the unit tests
 only, with no stack. `PLAYWRIGHT_ARGS` passes arguments to Playwright, such as a file or `--grep`.
 
-- **Unit tests** (Vitest, `web/src/**/*.test.ts`): money and its parsing, rates and delays, formats, the decisions a
-  screen takes from an answer, a write asked for twice while on its way, and that the lists of routes and dialogs the
-  browser walks are the router's and the code's.
+- **Unit tests** (Vitest, `web/src/**/*.test.ts`): money and its parsing, rates and delays, formats, the name a
+  download is saved under, the decisions a screen takes from an answer, a write asked for twice while on its way, what
+  the panel's texts say of the product and that what they count agrees with its number, and that the lists of routes
+  and dialogs the browser walks are the router's and the code's.
 - **The paths** (`web/e2e/flows.spec.ts`): signing in; a wallet that receives a payment through the simulator, seen on
-  the dashboard and in its trail, refunded, and paid out through a batch; an adjustment proposed by one person and
-  approved by another; a token whose secret is shown once; the ledger sealed and verified; a viewer who sees no action
-  they cannot do.
+  the dashboard and in its trail, refunded, and a payout requested with its batch closed; an adjustment proposed by one
+  person and approved by another; a token whose secret is shown once; the ledger sealed and verified; a viewer who sees
+  no action they cannot do; a person who changes their own password and signs in with the new one.
 - **The edge cases** (`web/e2e/edge-cases.spec.ts`), one test each: a double click and a double submit; a slow and a
   fast network; a lost answer and the client's retry with the same key; answers out of order; two tabs at once, also
   with the session changed in one of them; a session that ends, told apart from a permission the role lacks.
-- **The mechanical check** (`web/e2e/layout.spec.ts`): every route, every dialog and the four states of every screen
-  that reads (loading, empty, error, no permission), at 1280, 1440, 1920 and 390 pixels wide and in every language of
-  the panel, measured in the DOM: nothing comes out of its box or out of the window, except what scrolls on purpose,
-  listed in the check with its reason. Each route and dialog also passes the automated accessibility check (axe) with
+- **The mechanical check** (`web/e2e/layout.spec.ts`): every route, every dialog and the states of every screen that
+  reads (loading, error and no permission, and empty for a list), at 1280, 1440, 1920 and 390 pixels wide and in every
+  language of the panel, measured in the DOM: nothing comes out of its box or out of the window, except what scrolls,
+  is cut with an ellipsis or is read only by screen readers on purpose, listed in the check with its reason. Each route and dialog also passes the automated accessibility check (axe) with
   no finding of serious or critical impact, no code of the API is shown as it came, and the browser refuses nothing
   under the panel's content security policy.
 - **The panel's security** (`web/e2e/security.spec.ts`): the headers of the panel's pages and of the API's answers
-  through it, strict transport only over HTTPS, and the sample account named as synthetic only on a local stack.
+  through it, strict transport only over HTTPS, the sample account named as synthetic on a local stack and keeping the
+  demo's password, and a name made of HTML shown as text.
 - **The passive scan** (`deploy/test/scan.yaml`, ADR 183), after the browser: ZAP spiders the panel's web server, sends
   the plan's requests (the panel's pages, the API's public answers and its refusals, the simulator's console), checks
   each answer's status, and reads every answer with its passive rules only, sending no attack. Any alert left,
@@ -425,7 +434,9 @@ compares none.
 
 ## Static analysis
 
-`make lint` (ADR 148) runs every check, each a pinned tool in a container, and any warning fails it. Every check runs
+`make lint` (ADR 148) runs every check, each a pinned tool in a container or a few lines of the script, but for
+`docker compose config` and Terraform, which run on the host (Terraform from `bin/`); any warning fails it but one, the
+cloud's prices more than 180 days old. Every check runs
 even when one before it failed, and the end names those that failed; `LINT_ONLY=<check>,...` runs some of them.
 
 - `java`: the backend, its tests and its benchmarks compiled with every warning of the compiler (`-Xlint:all`) and with
@@ -439,10 +450,12 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
   over every profile), `workflows` (actionlint), `links` (lychee: the repository's own links and their anchors, without
   the network) and `openapi` (Spectral's rules for OpenAPI, over `docs/api/openapi.json`).
 - `chart` (`make chart` runs it alone, ADR 193): the chart in `deploy/chart`, without a cluster, drawn with four sets
-  of values (the least a deployment must give, every feature on, the local cluster's example, and every feature on in the
-  blue-green form). `lint`: `helm lint --strict`; `schema`: each set drawn, which checks it against `values.schema.json`; `kubernetes`: every manifest drawn
-  against the schemas of Kubernetes 1.37.0, the version the local cluster runs (kubeconform, strict); `templates`: the chart's own tests of its templates
-  (helm-unittest, `deploy/chart/tests`), with its default values, with everything on and with invalid values, each
+  of values (the least a deployment must give, every feature on, the local cluster's example, and every feature on in
+  the blue-green form). `lint`: `helm lint --strict`; `schema`: each set drawn, which checks it against
+  `values.schema.json`; `kubernetes`: every manifest drawn but Argo Rollouts' (Rollout and AnalysisTemplate), which have
+  no schema among Kubernetes', against the schemas of Kubernetes 1.37.0, the version the local cluster runs
+  (kubeconform, strict); `templates`: the chart's own tests of its templates (helm-unittest, `deploy/chart/tests`), with
+  its default values, with everything on and with invalid values, each
   refused with the message that names it; `security`: Trivy's review of good practices over every manifest drawn.
   Helm and helm-unittest run from an image of the project built from the archives their projects publish, each
   checked against its checksum (`deploy/chart-tools`); the schemas are read from one commit of their public repository
@@ -468,7 +481,7 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
   that `web/captures/texts` has for each; none weighs more than 200 kB, or 1 MB a GIF, nor all of them more than 4 MB; none has
   anything but its picture inside; and a GIF lasts fifteen seconds at most, and stays three at its last picture.
 
-A warning is fixed in the code. A suppression carries its reason beside it, and ADR 148 lists every one.
+A warning is fixed in the code. ADR 148 lists the suppressions it allows, each with its reason.
 
 ## Coverage
 
@@ -523,8 +536,8 @@ for a vulnerability and a year for a licence (ADR 182).
   `.trivyignore.yaml`, each with its reason.
 - `secrets`: gitleaks over the whole history of every branch, and over the changes not committed yet. What it flags
   that is no secret is allowed in `.gitleaks.toml`, each with its reason.
-- `images`: the four images this project builds, written to files by `docker save` and read by Trivy (never through
-  the Docker socket), for known vulnerabilities of high or critical severity.
+- `images`: the four images of the product (API, worker, simulator and panel), written to files by `docker save` and
+  read by Trivy (never through the Docker socket), for known vulnerabilities of high or critical severity.
 - `inventory`: the inventories of components `make sbom` writes (ADR 189), against NOTICE: every package found in an
   image has its line in NOTICE's list of the images' packages, every line there names a package some image carries,
   and every licence of that list that asks more than keeping a notice is accepted in `.trivyignore.yaml`.
@@ -536,29 +549,30 @@ vulnerable without any change here.
 
 ## The CI
 
-`.github/workflows/ci.yml` (ADR 150) runs on every push to any branch, on every pull request and by hand, and each of
-its jobs runs one make target, as above: `make lint`, `make coverage`, `make test-stack`, `make test-contracts` (against
-main) with `make test-previous`, `make test-web`, `make audit`, `make test-cluster` and `make test-versions` (the case
-of a version broken from birth, ADR 235). The jobs run side by side, each within its own time limit, with read access
+`.github/workflows/ci.yml` (ADR 150) runs on every push to any branch, on every pull request and by hand, and its jobs
+run, each after `make ci-images-load` (below), the make targets above, one job each for `make lint`, `make coverage`,
+`make test-stack`, `make test-contracts` (against main) with `make test-previous`, `make test-web`, `make audit`,
+`make test-cluster` and `make test-versions` (the case of a version broken from birth, ADR 235). The jobs run side by side, each within its own time limit, with read access
 to the repository only and no secret. Between runs, the CI keeps Maven's repository and the images `compose.yaml` pins
 (`make ci-images-save` writes them to a folder, one file each, and `make ci-images-load` loads them back), but for the
 observability image in the full stack's job, whose run pulls it while it builds the images (ADR 222); only main's runs
-write them, every run reads them (ADR 224). The image of the local cluster's node, of about 1 GB, is not one of them, and the
-two rehearsals download it at every run.
+write them, every run reads them (ADR 224). The image of the local cluster's node is not one of them, and the two
+rehearsals download it at every run (ADR 195).
 
 When a job fails, it keeps its reports for five days as artifacts of the run: the tests' reports, the stack's logs, the
 contracts' reports and the browser's traces. The jobs that run a stack or a cluster keep their summary, with the time of
 each step, with every run that was not cancelled, passed or failed: the full stack's, the panel's, and the two rehearsals',
-with their reports and the workloads' logs. Each of those summaries begins with the runner's own speed, measured by what
-does not depend on the product's code (a fixed count in the shell, and Kafka's first start): two runs are compared by it
+with their reports and the workloads' logs. Each of those summaries notes the runner's own speed, measured by what
+does not depend on the product's code (a fixed count in the shell, before anything else runs, and Kafka's first start):
+two runs are compared by it
 before a difference between their times is read as the code's (ADR 237). The core's job keeps the time of each class of
 tests the same way. The audit's job keeps the inventories of components it wrote for thirty days.
 
 GitHub's code analysis of the Java, which it reads as it is compiled (ADR 275), and of the TypeScript runs in a workflow of
 its own (`codeql.yml`), on the push of every branch but Dependabot's, and its alerts on a branch are fixed before main moves
 to it (ADR 271); the check against the official ISO 20022 schemas runs in another (`iso20022.yml`), by hand only. Main
-requires neither. The release of a version's images (`release.yml`, ADR 194) runs by hand only, on the tag of a version, and
-has not run yet.
+requires neither. The release of a version's images (`release.yml`, ADR 194) runs by hand only, on the tag of a
+version, and has never run.
 
 A change reaches main only after the CI passes on its branch, and main moves by fast-forward to it.
 
@@ -568,8 +582,8 @@ small load and a short experiment, to see that the commands work (ADR 268).
 
 ## Adding a test
 
-- A rule of the database: add its case to the schema's class in `tests/guarantees` (`IdentityCases`, `LedgerCases` and
-  so on); the inventory test names any rule that has none.
+- A guarantee of the database: add its case to the schema's class in `tests/guarantees` (`IdentityCases`, `LedgerCases`
+  and so on); the inventory test names any guarantee that has none.
 - A property: a method with `Property.of(name, generator).cases(normal, soak).check(...)`, whose generator draws from
   the case's random.
 - A concurrency scenario: `Concurrency.round(name, threads, operations, operation)` inside a loop of
@@ -591,6 +605,6 @@ Prettier, with the panel's tools; and hadolint, actionlint, lychee and Spectral,
 helm-unittest 1.3.0, in the project's own image of them (`deploy/chart-tools`, where a new version changes its URL and
 its checksum), kubeconform 0.8.0, as an image, and the JSON schemas of Kubernetes' objects it downloads, from one commit
 pinned in `deploy/test/chart.sh`, with Trivy's review. `make audit` and `make sbom`: Trivy and gitleaks, as images. The
-passive scan: ZAP, as an image. The captures: FFmpeg, as an image, pinned in `deploy/captures/captures.sh`. They are used only
-by the tests, the checks and the captures, and are listed with their licences in [NOTICE](../NOTICE), with the images of the
-checks' tools (oasdiff, curl and the browser's).
+passive scan: ZAP, as an image. The captures: FFmpeg, as an image, pinned in `deploy/captures/captures.sh`. They are
+used only by the tests, the checks, the inventories of components (`make sbom`) and the captures, and are listed with
+their licences in [NOTICE](../NOTICE), with the images of the checks' tools (oasdiff, curl and the browser's).

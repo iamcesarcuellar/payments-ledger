@@ -67,11 +67,12 @@ take turns on its balance, so a burst on one wallet queues by design.
 - `slo:error_ratio:fast_short{slo="money-latency"}` falls under 0.144, and the fast burn resolves within minutes; the
   slow burn resolves once `slo:error_ratio:slow_short{slo="money-latency"}` falls under 0.06, within half an hour.
 - In Explore, with Loki, `{service_name="alert-receiver"} |= "MoneyLatencyBudget"` shows the resolution.
-- `slo:error_budget:remaining{slo="money-latency"}` says how much of the 28-day budget the incident spent.
+- `slo:error_budget:remaining{slo="money-latency"}` says the share of the 28-day budget still left: 1 untouched, 0
+  spent, below 0 overspent.
 
 ## What not to do
 
 - Do not raise the half-second threshold or lower the objective to quiet the alert, and do not turn it off.
-- Do not shorten the API's wait for the rail so that it answers sooner: an operation cut short is asked about and
-  completed later, and its client sees a failure meanwhile.
+- Do not shorten the API's wait for the rail so that it answers sooner: an operation cut short is answered
+  pending, and the worker asks the rail how it ended.
 - Do not end database sessions or change data with SQL to clear the way.

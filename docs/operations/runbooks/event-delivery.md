@@ -7,9 +7,9 @@ Severity: critical for the fast burn, warning for the slow burn.
 ## What it means
 
 Every fact leaves the ledger as an event through the outbox: the relay, in the API, publishes it to Kafka, and three
-consumers in the worker apply it, `movements-projection`, `webhooks` and `reconciliation-movements`
-([events](../../events/README.md)). The objective event-delivery judges the events a consumer applied outside a
-rebuild: 99 % must be applied within 30 seconds of the transaction that recorded them, over 28 days
+consumers in the worker, `movements-projection`, `webhooks` and `reconciliation-movements`, apply the events of the
+topics they read ([events](../../events/README.md)). The objective event-delivery judges the events a consumer applied
+outside a rebuild or a reprocess of its failed topic: 99 % must be applied within 30 seconds of the transaction that recorded them, over 28 days
 ([objectives](../objectives.md)).
 
 - The fast burn fires when more than 14.4 % of the events applied over the last hour and over the last 5 minutes came
@@ -61,10 +61,10 @@ reaches its third retry is late.
   publishes the outbox again" and "consumes again". The events waited in the outbox, and none is lost.
 - **The worker is away**: `docker compose ps --all worker`; `make up` starts it, and each consumer goes on from the last
   offset it committed.
-- **A drill is on** (the local stack only): `make events` lists it, and `make drill-off CONSUMER=<consumer>` switches it
-  off.
-- **Records fail and are retried**: the log line says why; a database that does not answer is the usual cause. Once the
-  cause is gone, the retries apply them.
+- **A drill is on** (the local stack and the local cluster only): `make events` lists it, and
+  `make drill-off CONSUMER=<consumer>` switches it off; on the cluster, both take `ON=cluster`.
+- **Records fail and are retried**: the log line says why; a database that does not answer is one cause. Once the cause
+  is gone, the retries still due apply them; one that fails its third retry goes to the failed topic.
 - **A lane of the outbox stopped**: [A lane of the outbox stopped](outbox-lane-stopped.md).
 - **Events wait in a failed topic**: [A consumer refuses events](consumer-refusing-events.md).
 
@@ -72,7 +72,7 @@ reaches its third retry is late.
 
 - The 99th percentile of every consumer's delay is back under 30 seconds.
 - The outbox's oldest event is under 30 seconds old and every consumer's lag is near zero; the System health screen
-  shows the outbox and the consumers ok.
+  shows the outbox and the consumers as Good.
 - The fast burn resolves once the late events of the catch-up leave its 5-minute window or fall under its line; the slow
   burn, once they do so in its 30-minute window. In Explore, with Loki,
   `{service_name="alert-receiver"} |= "EventDeliveryBudget"` shows the resolution.
@@ -80,7 +80,7 @@ reaches its third retry is late.
 ## What not to do
 
 - Do not move a consumer group's offsets, skip events or delete a topic to catch up: an event skipped is a fact its
-  consumer never applies.
+  consumer does not apply.
 - Do not rebuild the movements projection to catch up: a rebuild reads its topic again from the start, and the consumer
   falls further behind.
 - Do not clear a stopped lane before its cause is fixed.

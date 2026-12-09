@@ -6,9 +6,9 @@ Severity: critical for the fast burn, warning for the slow burn.
 
 ## What it means
 
-The worker runs the background jobs: balance folding, hold expiry, sealing, settling payments, returns and refunds with
-the rail, sending payout batches, webhook deliveries, the reconciliation's mailbox and the evaluation of the invariants
-([ADR 116](../../adr/0116-the-health-of-the-system.md)). The objective background-work judges time: 99 % of the time
+The worker runs the background jobs that the system's health measures: balance folding, hold expiry, sealing, settling
+payments, returns and refunds with the rail, sending payout batches, webhook deliveries, the reconciliation's mailbox
+and the evaluation of the invariants ([ADR 116](../../adr/0116-the-health-of-the-system.md)). The objective background-work judges time: 99 % of the time
 over 28 days, no job may be bad and no invariant may fail in any organization ([objectives](../objectives.md)).
 
 A job is bad when its oldest pending item has waited 10 minutes, when it is switched on and has not finished well for
@@ -29,8 +29,8 @@ Two jobs and the invariants have alerts of their own, which fire sooner and name
    finished well and last failed (the class of the failure only), what it has pending and since when; and the active
    organization's invariants.
 2. Open Grafana at <http://127.0.0.1:8703>, folder Payments ledger: Ledger overview, then Background work.
-3. In Explore, with Prometheus, the state of each job (0 ok, 1 attention, 2 bad), and the organizations in which each
-   rule fails:
+3. In Explore, with Prometheus, the state of each job (0 ok, 1 attention, 2 bad), and how many organizations each rule
+   fails in:
 
    ```
    max by (name) (ledger_health_state{part="job"})
@@ -51,13 +51,15 @@ Two jobs and the invariants have alerts of their own, which fire sooner and name
   `docker compose ps --all simulator`; switch off a fault nobody meant.
 - **One job fails at each run**: its last failure on the health screen and the worker's log say why. A defect is fixed
   in the code; the job takes its pending work again at its next run.
-- **A job is switched off** in its settings: its work waits, and once the oldest item has waited 10 minutes the job is
-  bad. Whoever switched it off switches it on again.
+- **A job is switched off** in its settings: its work waits, and the job is bad once the oldest item it counts as
+  pending has waited 10 minutes. The evaluation of the invariants then counts none, and the reconciliation's mailbox
+  and the payout batches count only files already taken from the rail and batches already closed. Whoever switched it
+  off switches it on again.
 - **Sealing, the reconciliation or an invariant**: their own runbooks, linked above.
 
 ## How to know it passed
 
-- Every job is ok on the System health screen, or in attention for a reason known.
+- Every job shows Good on the System health screen, or Attention for a reason known.
 - `max(ledger_health_state{part="job"})` is under 2, and `sum(ledger_invariants_failing)` is 0.
 - The fast burn resolves once less than 14.4 % of its last 5 minutes were bad; the slow burn, once less than 6 % of its
   last 30 minutes were. In Explore, with Loki, `{service_name="alert-receiver"} |= "BackgroundWorkBudget"` shows the

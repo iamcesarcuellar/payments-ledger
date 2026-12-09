@@ -4,7 +4,7 @@
 not declared here (ADR 142). An incompatible change of `/api/v1` is one an existing client would notice; the guide's
 [What changes within /api/v1](README.md#what-changes-within-apiv1) says which changes are and are not. Declaring one here
 is a decision taken on purpose, with its date and its reason, before the first release or with a new version of the
-API: each line below names the operation (method and path, or `components`) and the change as oasdiff describes it.
+API: each line below names the operations and the change, in oasdiff's words where oasdiff reports it.
 
 ### 2026-12-04
 
@@ -26,9 +26,9 @@ API: each line below names the operation (method and path, or `components`) and 
 
 - POST /api/v1/organization/members API removed without deprecation
 
-  A member was added by the address of a registered account, and the answer told whether anybody had registered that
-  address. People join through an invitation instead, `/api/v1/organization/invitations`, which answers alike for any
-  address (ADR 156).
+  A member was added by the e-mail address of a registered account, and the answer told whether anybody had registered
+  that address. People join through an invitation instead, `/api/v1/organization/invitations`, which answers the same
+  whether or not anybody registered the e-mail address (ADR 156).
 
 - POST /api/v1/organization/tokens the `scopes` request property's maxItems was set to `64`
 
@@ -81,7 +81,7 @@ API: each line below names the operation (method and path, or `components`) and 
   its bank, no longer by the payer's or the holder's name
 
   An entry never changes, so a person's name in it could never be corrected or erased (ADR 180). Entries recorded before
-  keep their descriptions. The `movement.recorded` event carries the same description.
+  keep their descriptions. The `movement.recorded` event carries no description.
 
 - GET /api/v1/webhooks/{webhookId}/deliveries/{deliveryId} an attempt's `outcome` value `unreachable` replaced the
   values `timeout` and `connection_error`, and its `durationMs` and `error` are null then
@@ -94,7 +94,7 @@ API: each line below names the operation (method and path, or `components`) and 
 - POST /api/v1/webhooks a destination whose host resolves inside a network, or does not resolve, is refused with
   `webhook-url-not-allowed`
 
-  Webhooks are sent only to public addresses (ADR 170). A destination of that kind was accepted before; one created
+  Outside a local stack or the tests, webhooks are sent only to public addresses (ADR 170). A destination of that kind was accepted before; one created
   then keeps its record, and its attempts are refused before they connect, shown `unreachable`.
 
 - GET /api/v1/reports/statement.csv, GET /api/v1/reports/trial-balance.csv and GET

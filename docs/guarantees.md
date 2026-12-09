@@ -1,10 +1,10 @@
 # The database's guarantees
 
-Written by `make guarantees-doc` from the catalogue of the migrated test database; do not edit it by hand. Every rule below is broken on purpose by at least one case of `make test-guarantees`, which checks that the refusal came from that rule (ADR 128). Guarantee tests show that the database refuses every violation that was tried.
+Written by `make guarantees-doc` from the catalogue of the migrated test database; do not edit it by hand. Every guarantee below is broken on purpose by at least one case of `make test-guarantees`, which checks that the refusal came from that guarantee (ADR 128). Guarantee tests show that the database refuses every violation that was tried. The Cases columns count the cases that break a guarantee and the cases that show the database accepts a value on its edge.
 
-Besides these, every table is tried by table: each required column left empty, its primary key repeated and each foreign key of one column pointing nowhere. The rules that only the services keep, and why, are in ADR 134.
+Besides these, every table is tried by table: each required column left empty, its primary key repeated and each foreign key of one column pointing nowhere. ADR 134 lists rules that stay in the services, and why.
 
-| Schema | Tables | Rules | Cases |
+| Schema | Tables | Guarantees | Cases |
 | --- | --- | --- | --- |
 | accounts | 5 | 50 | 75 |
 | bank | 9 | 47 | 78 |
@@ -23,7 +23,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### accounts.accounts
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `accounts_balance_constraint_known` | check | `CHECK ((balance_constraint = ANY (ARRAY['none'::text, 'non_negative'::text])))` | 1 |
 | `accounts_balance_constraint_on_posting_only` | check | `CHECK (((kind = 'posting'::text) OR (balance_constraint = 'none'::text)))` | 1 |
@@ -52,7 +52,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### accounts.charts
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `charts_catalogue_version_not_negative` | check | `CHECK ((catalogue_version >= 0))` | 1 |
 | `charts_last_wallet_number_not_negative` | check | `CHECK ((last_wallet_number >= 0))` | 1 |
@@ -61,14 +61,14 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### accounts.currencies
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `currencies_code_iso4217` | check | `CHECK ((code ~ '^[A-Z]{3}$'::text))` | 1 |
 | `currencies_minor_units_range` | check | `CHECK (((minor_units >= 0) AND (minor_units <= 4)))` | 3 |
 
 ### accounts.holders
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `holders_document_complete` | check | `CHECK (((document_type IS NULL) = (document_number IS NULL)))` | 1 |
 | `holders_document_number_format` | check | `CHECK ( CASE document_type WHEN 'cc'::text THEN (document_number ~ '^[1-9][0-9]{2,9}$'::text) WHEN 'ce'::text THEN (document_number ~ '^[1-9][0-9]{2,9}$'::text) WHEN 'nit'::text THEN (document_number ~ '^[0-9]{5,15}-[0-9]$'::text) WHEN 'pp'::text THEN (document_number ~ '^[A-Z0-9]{5,20}$'::text) ELSE true END)` | 3 |
@@ -85,7 +85,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### accounts.wallets
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `wallets_account_fk` | foreign-key | `FOREIGN KEY (organization_id, account_id, currency, account_origin) REFERENCES accounts.accounts(organization_id, id, currency, origin)` | 2 |
 | `wallets_account_unique` | unique | `UNIQUE (account_id)` | 1 |
@@ -100,7 +100,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### bank.accounts
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `accounts_balance_never_negative` | check | `CHECK (((balance >= 0) AND (balance <= '9007199254740991'::bigint)))` | 3 |
 | `accounts_currency` | check | `CHECK ((currency = 'COP'::text))` | 1 |
@@ -111,7 +111,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### bank.batches
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `batches_counts` | check | `CHECK (((transaction_count >= 1) AND (control_sum >= 1)))` | 1 |
 | `batches_file_unique` | unique | `UNIQUE (file_id)` | 1 |
@@ -122,14 +122,14 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### bank.calendar
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `calendar_one_row` | check | `CHECK (id)` | 1 |
 | `calendar_weekday` | check | `CHECK (((EXTRACT(isodow FROM business_date) >= (1)::numeric) AND (EXTRACT(isodow FROM business_date) <= (5)::numeric)))` | 3 |
 
 ### bank.day_closes
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `day_closes_counts` | check | `CHECK (((batches >= 0) AND (paid >= 0) AND (rejected >= 0) AND (returned >= 0) AND (published >= 0)))` | 1 |
 | `day_closes_in_order` | check | `CHECK ((next_date > business_date))` | 1 |
@@ -137,7 +137,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### bank.deposits
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `deposits_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 2 |
 | `deposits_reference_length` | check | `CHECK ((((char_length(reference) >= 1) AND (char_length(reference) <= 64)) AND (reference = btrim(reference))))` | 4 |
@@ -146,20 +146,20 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### bank.destination_banks
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `destination_banks_code_format` | check | `CHECK ((code ~ '^[0-9]{4}$'::text))` | 1 |
 
 ### bank.faults
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `faults_kind_known` | check | `CHECK ((kind = ANY (ARRAY['late_report'::text, 'duplicate_report'::text, 'lost_report'::text, 'return_paid'::text])))` | 1 |
 | `faults_mode_known` | check | `CHECK ((mode = ANY (ARRAY['off'::text, 'next'::text, 'on'::text])))` | 1 |
 
 ### bank.files
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `files_direction_known` | check | `CHECK ((direction = ANY (ARRAY['received'::text, 'published'::text])))` | 1 |
 | `files_fingerprint` | check | `CHECK ((sha256 = sha256(content)))` | 1 |
@@ -174,7 +174,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### bank.transactions
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `transactions_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 2 |
 | `transactions_currency` | check | `CHECK ((currency = 'COP'::text))` | 1 |
@@ -194,13 +194,13 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### common.consumer_lag
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `consumer_lag_offsets` | check | `CHECK (((committed_offset >= 0) AND (end_offset >= 0)))` | 2 |
 
 ### common.event_coverage
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `event_coverage_topic_format` | check | `CHECK ((topic ~ '^[a-z]+(\.[a-z]+(-[a-z]+)*)+\.v[1-9][0-9]*$'::text))` | 2 |
 | `event_coverage_insert_only` | trigger | `before delete or update, runs common.refuse_change()` | 2 |
@@ -208,7 +208,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### common.idempotency_keys
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `idempotency_keys_expire_after_creation` | check | `CHECK ((expires_at > created_at))` | 1 |
 | `idempotency_keys_fingerprint_sha256` | check | `CHECK ((octet_length(fingerprint) = 32))` | 1 |
@@ -219,13 +219,13 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### common.inbox
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `inbox_consumer_format` | check | `CHECK ((consumer ~ '^[a-z]+(-[a-z]+)*$'::text))` | 2 |
 
 ### common.invariant_evaluations
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `invariant_evaluations_last` | check | `CHECK ((((started_at IS NULL) = (finished_at IS NULL)) AND ((started_at IS NULL) = (trigger IS NULL)) AND (finished_at >= started_at)))` | 3 |
 | `invariant_evaluations_position` | check | `CHECK ((activity_position >= 0))` | 1 |
@@ -234,7 +234,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### common.invariant_failures
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `invariant_failures_evaluations` | check | `CHECK ((evaluations >= 1))` | 1 |
 | `invariant_failures_examples` | check | `CHECK (((jsonb_typeof(examples) = 'array'::text) AND (jsonb_array_length(examples) <= 20)))` | 1 |
@@ -248,7 +248,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### common.invariant_results
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `invariant_results_examples` | check | `CHECK (((jsonb_typeof(examples) = 'array'::text) AND (jsonb_array_length(examples) <= 20) AND ((status = 'fails'::text) OR (jsonb_array_length(examples) = 0))))` | 2 |
 | `invariant_results_figures` | check | `CHECK ((jsonb_typeof(figures) = 'object'::text))` | 1 |
@@ -261,7 +261,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### common.job_status
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `job_status_details` | check | `CHECK ((jsonb_typeof(details) = 'object'::text))` | 1 |
 | `job_status_failure` | check | `CHECK (((last_failed_at IS NULL) = (last_failure IS NULL)))` | 2 |
@@ -271,7 +271,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### common.outbox
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `outbox_event_id_is_v7` | check | `CHECK ((NOT (uuid_extract_version(event_id) IS DISTINCT FROM 7)))` | 2 |
 | `outbox_event_unique` | unique | `UNIQUE (event_id)` | 1 |
@@ -286,7 +286,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### common.outbox_lanes
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `outbox_lanes_range` | check | `CHECK (((lane >= 0) AND (lane <= 7)))` | 3 |
 | `outbox_lanes_stopped` | check | `CHECK ((((stopped_at IS NULL) = (stopped_by_event IS NULL)) AND ((stopped_at IS NULL) = (stopped_reason IS NULL))))` | 3 |
@@ -294,7 +294,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### common.outbox_sent
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `outbox_sent_range` | check | `CHECK (((lane >= 0) AND (lane <= 7)))` | 3 |
 
@@ -302,7 +302,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### identity.api_tokens
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `api_tokens_expire_after_creation` | check | `CHECK ((expires_at > created_at))` | 1 |
 | `api_tokens_id_is_v8` | check | `CHECK ((NOT (uuid_extract_version(id) IS DISTINCT FROM 8)))` | 2 |
@@ -321,7 +321,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### identity.attempts
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `attempts_counted` | check | `CHECK ((attempts >= 1))` | 2 |
 | `attempts_key_hash_sha256` | check | `CHECK ((octet_length(key_hash) = 32))` | 1 |
@@ -329,7 +329,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### identity.invitations
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `invitations_accepted_together` | check | `CHECK (((accepted_by IS NULL) = (accepted_at IS NULL)))` | 1 |
 | `invitations_email_length` | check | `CHECK (((char_length(email) >= 3) AND (char_length(email) <= 254)))` | 2 |
@@ -340,7 +340,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### identity.memberships
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `memberships_member_once` | unique | `UNIQUE (organization_id, user_id)` | 1 |
 | `memberships_role_known` | check | `CHECK ((role = ANY (ARRAY['owner'::text, 'admin'::text, 'operator'::text, 'viewer'::text])))` | 1 |
@@ -348,7 +348,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### identity.organizations
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `organizations_name_length` | check | `CHECK (((char_length(name) >= 1) AND (char_length(name) <= 120)))` | 3 |
 | `organizations_name_trimmed` | check | `CHECK ((name = btrim(name)))` | 1 |
@@ -356,7 +356,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### identity.security_events
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `security_events_id_is_v7` | check | `CHECK ((NOT (uuid_extract_version(id) IS DISTINCT FROM 7)))` | 1 |
 | `security_events_kind_known` | check | `CHECK ((kind = ANY (ARRAY['signed_in'::text, 'sign_in_failed'::text, 'sign_in_wait_imposed'::text, 'registration_wait_imposed'::text, 'signed_out'::text, 'password_changed'::text, 'password_change_failed'::text, 'token_created'::text, 'token_revoked'::text, 'member_invited'::text, 'invitation_cancelled'::text, 'invitation_accepted'::text, 'role_changed'::text, 'member_removed'::text, 'adjustment_approved'::text, 'adjustment_rejected'::text])))` | 1 |
@@ -370,7 +370,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### identity.sessions
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `sessions_expire_after_creation` | check | `CHECK ((expires_at > created_at))` | 1 |
 | `sessions_token_hash_sha256` | check | `CHECK ((octet_length(token_hash) = 32))` | 1 |
@@ -378,7 +378,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### identity.users
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `users_display_name_length` | check | `CHECK (((char_length(display_name) >= 1) AND (char_length(display_name) <= 120)))` | 3 |
 | `users_email_length` | check | `CHECK (((char_length(email) >= 3) AND (char_length(email) <= 254)))` | 3 |
@@ -389,7 +389,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### ledger.balance_deltas
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `balance_deltas_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 3 |
 | `balance_deltas_line_fk` | foreign-key | `FOREIGN KEY (entry_id, line_no) REFERENCES entry_lines(entry_id, line_no)` | 1 |
@@ -400,7 +400,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### ledger.balances
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `balances_account_fk` | foreign-key | `FOREIGN KEY (organization_id, account_id, currency, account_origin) REFERENCES accounts.accounts(organization_id, id, currency, origin)` | 2 |
 | `balances_available_non_negative` | check | `CHECK (((balance_constraint <> 'non_negative'::text) OR (( CASE normal_side WHEN 'debit'::text THEN (debits - credits) ELSE (credits - debits) END - held) >= 0)))` | 3 |
@@ -417,7 +417,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### ledger.entries
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `entries_description_length` | check | `CHECK ((((char_length(description) >= 1) AND (char_length(description) <= 200)) AND (description = btrim(description))))` | 4 |
 | `entries_hold_capture_origin` | check | `CHECK (((kind = 'hold_capture'::text) = (NOT (origin_type IS DISTINCT FROM 'hold'::text))))` | 2 |
@@ -445,7 +445,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### ledger.entry_lines
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `entry_lines_account_fk` | foreign-key | `FOREIGN KEY (account_id, organization_id, currency) REFERENCES balances(account_id, organization_id, currency)` | 2 |
 | `entry_lines_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 3 |
@@ -457,7 +457,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### ledger.holds
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `holds_account_fk` | foreign-key | `FOREIGN KEY (account_id, organization_id, currency, balance_constraint) REFERENCES balances(account_id, organization_id, currency, balance_constraint)` | 2 |
 | `holds_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 3 |
@@ -479,7 +479,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### ledger.movements
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `movements_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 3 |
 | `movements_origin_complete` | check | `CHECK (((origin_type IS NULL) = (origin_id IS NULL)))` | 1 |
@@ -487,7 +487,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### ledger.movements_projection
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `movements_projection_generation` | check | `CHECK ((generation >= 0))` | 1 |
 | `movements_projection_one` | check | `CHECK ((name = 'movements'::text))` | 1 |
@@ -495,7 +495,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### ledger.seal_chains
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `seal_chains_head` | check | `CHECK ((((last_number = 0) = (last_chain_sha256 IS NULL)) AND ((last_number = 0) = (last_sealed_at IS NULL))))` | 2 |
 | `seal_chains_number` | check | `CHECK ((last_number >= 0))` | 1 |
@@ -505,7 +505,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### ledger.seal_totals
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `seal_totals_balanced` | check | `CHECK (((debits = credits) AND (debits > 0)))` | 2 |
 | `seal_totals_currency` | check | `CHECK ((currency ~ '^[A-Z]{3}$'::text))` | 1 |
@@ -515,7 +515,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### ledger.sealed_entries
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `sealed_entries_entry_fk` | foreign-key | `FOREIGN KEY (organization_id, entry_id, line_count) REFERENCES entries(organization_id, id, line_count)` | 1 |
 | `sealed_entries_seal_fk` | foreign-key | `FOREIGN KEY (organization_id, seal_number) REFERENCES seals(organization_id, number)` | 1 |
@@ -524,7 +524,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### ledger.seals
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `seals_chain_key` | unique | `UNIQUE (organization_id, number, chain_sha256)` | 1 |
 | `seals_chain_sha256` | check | `CHECK ((octet_length(chain_sha256) = 32))` | 1 |
@@ -544,7 +544,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payments.incoming_payments
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `incoming_payments_accepted_shape` | check | `CHECK (((status = ANY (ARRAY['received'::text, 'rejected'::text])) OR ((wallet_id IS NOT NULL) AND (account_id IS NOT NULL) AND (currency = 'COP'::text) AND (amount IS NOT NULL) AND ((amount >= 1) AND (amount <= '999999999999999'::bigint)))))` | 4 |
 | `incoming_payments_available_where_credited` | check | `CHECK (((available_at IS NULL) OR ((status = ANY (ARRAY['completed'::text, 'returned'::text])) AND (available_at >= settled_at))))` | 2 |
@@ -570,7 +570,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payments.payment_refunds
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `payment_refunds_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 2 |
 | `payment_refunds_currency` | check | `CHECK ((currency = 'COP'::text))` | 1 |
@@ -592,7 +592,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payments.payment_returns
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `payment_returns_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 2 |
 | `payment_returns_charges_entry` | check | `CHECK (((charges_entry_id IS NOT NULL) = ((status = 'completed'::text) AND (charges_amount > 0))))` | 2 |
@@ -621,7 +621,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payments.rail_keys
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `rail_keys_sealed` | check | `CHECK ((signing_key ~ '^v1\.[a-z0-9][a-z0-9-]{0,31}\.[A-Za-z0-9_-]{38,}$'::text))` | 3 |
 | `rail_keys_keep` | trigger | `after delete or update, runs payments.refuse_changes()` | 2 |
@@ -629,7 +629,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payments.rail_participants
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `rail_participants_id_format` | check | `CHECK ((participant_id ~ '^[0-9]{6}$'::text))` | 1 |
 | `rail_participants_id_unique` | unique | `UNIQUE (participant_id)` | 1 |
@@ -638,7 +638,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payments.wallet_keys
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `wallet_keys_activated` | check | `CHECK (((status = ANY (ARRAY['active'::text, 'cancelling'::text, 'cancelled'::text])) = (activated_at IS NOT NULL)))` | 1 |
 | `wallet_keys_cancelled` | check | `CHECK (((status = 'cancelled'::text) = (cancelled_at IS NOT NULL)))` | 2 |
@@ -660,7 +660,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payouts.bank_answers
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `bank_answers_answer_known` | check | `CHECK ((answer = ANY (ARRAY['paid'::text, 'rejected'::text, 'returned'::text])))` | 1 |
 | `bank_answers_outcome_known` | check | `CHECK ((outcome = ANY (ARRAY['applied'::text, 'repeated'::text, 'contradictory'::text, 'unknown'::text, 'waiting'::text])))` | 1 |
@@ -672,7 +672,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payouts.bank_cursors
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `bank_cursors_last_sequence` | check | `CHECK ((last_sequence >= 0))` | 1 |
 | `bank_cursors_keep` | trigger | `after delete or update, runs payouts.refuse_changes()` | 3 |
@@ -680,7 +680,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payouts.bank_files
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `bank_files_applied` | check | `CHECK (((status = 'received'::text) = (applied_at IS NULL)))` | 1 |
 | `bank_files_bank_id_unique` | unique | `UNIQUE (organization_id, bank_file_id)` | 1 |
@@ -695,7 +695,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payouts.batch_counters
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `batch_counters_last_number` | check | `CHECK ((last_number >= 0))` | 1 |
 | `batch_counters_keep` | trigger | `after delete or update, runs payouts.refuse_changes()` | 1 |
@@ -703,7 +703,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payouts.batches
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `batches_answered` | check | `CHECK (((status = 'answered'::text) = (answered_at IS NOT NULL)))` | 1 |
 | `batches_attempts` | check | `CHECK (((send_attempts >= 0) AND (status_queries >= 0)))` | 2 |
@@ -728,7 +728,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payouts.destinations
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `destinations_account_number_format` | check | `CHECK ((account_number ~ '^[0-9]{6,20}$'::text))` | 4 |
 | `destinations_account_type_known` | check | `CHECK ((account_type = ANY (ARRAY['savings'::text, 'checking'::text])))` | 1 |
@@ -749,7 +749,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payouts.payouts
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `payouts_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 3 |
 | `payouts_answer_key` | unique | `UNIQUE (id, organization_id)` | 1 |
@@ -785,7 +785,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### payouts.waiting_returns
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `waiting_returns_applied` | check | `CHECK ((applied_at >= received_at))` | 1 |
 | `waiting_returns_payout_fk` | foreign-key | `FOREIGN KEY (payout_id, organization_id) REFERENCES payouts.payouts(id, organization_id)` | 2 |
@@ -797,7 +797,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### pricing.fee_tariffs
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `fee_tariffs_bounds_in_order` | check | `CHECK ((minimum_amount <= maximum_amount))` | 1 |
 | `fee_tariffs_effective_from_is_id_time` | check | `CHECK ((NOT (effective_from IS DISTINCT FROM uuid_extract_timestamp(id))))` | 2 |
@@ -815,7 +815,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### pricing.payment_charge_lines
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `payment_charge_lines_amounts` | check | `CHECK (((calculated_amount >= 0) AND ((amount >= 0) AND (amount <= calculated_amount))))` | 2 |
 | `payment_charge_lines_base_range` | check | `CHECK (((base >= 0) AND (base <= '999999999999999'::bigint)))` | 2 |
@@ -832,7 +832,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### pricing.payment_charges
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `payment_charges_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 2 |
 | `payment_charges_count_range` | check | `CHECK (((charge_count >= 0) AND (charge_count <= 12)))` | 3 |
@@ -853,7 +853,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### pricing.release_delays
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `release_delays_effective_from_is_id_time` | check | `CHECK ((NOT (effective_from IS DISTINCT FROM uuid_extract_timestamp(id))))` | 2 |
 | `release_delays_organization_key` | unique | `UNIQUE (id, organization_id)` | 1 |
@@ -866,7 +866,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### pricing.vat_rates
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `vat_rates_effective_from_is_id_time` | check | `CHECK ((NOT (effective_from IS DISTINCT FROM uuid_extract_timestamp(id))))` | 2 |
 | `vat_rates_organization_key` | unique | `UNIQUE (id, organization_id)` | 1 |
@@ -877,7 +877,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### pricing.withholding_agents
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `withholding_agents_address_length` | check | `CHECK ((((char_length(address) >= 1) AND (char_length(address) <= 200)) AND (address = btrim(address))))` | 2 |
 | `withholding_agents_city_length` | check | `CHECK ((((char_length(city) >= 1) AND (char_length(city) <= 100)) AND (city = btrim(city))))` | 2 |
@@ -890,7 +890,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### pricing.withholding_rule_versions
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `withholding_rule_versions_charge_key` | unique | `UNIQUE (id, organization_id, rule_id)` | 1 |
 | `withholding_rule_versions_effective_from_is_id_time` | check | `CHECK ((NOT (effective_from IS DISTINCT FROM uuid_extract_timestamp(id))))` | 2 |
@@ -904,7 +904,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### pricing.withholding_rules
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `withholding_rules_created_at_is_id_time` | check | `CHECK ((NOT (created_at IS DISTINCT FROM uuid_extract_timestamp(id))))` | 2 |
 | `withholding_rules_organization_key` | unique | `UNIQUE (id, organization_id)` | 1 |
@@ -916,7 +916,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### rail.directory_keys
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `directory_keys_cancelled` | check | `CHECK (((status = 'cancelled'::text) = (cancelled_at IS NOT NULL)))` | 2 |
 | `directory_keys_merchant_code` | check | `CHECK (((key_type <> 'merchant_code'::text) OR merchant))` | 1 |
@@ -926,7 +926,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### rail.faults
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `faults_copies_range` | check | `CHECK (((copies >= 2) AND (copies <= 20)))` | 3 |
 | `faults_kind_known` | check | `CHECK ((kind = ANY (ARRAY['reject'::text, 'slow_delivery'::text, 'slow_confirmation'::text, 'duplicate'::text, 'drop_response'::text, 'drop_confirmation'::text])))` | 1 |
@@ -935,14 +935,14 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### rail.mailbox
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `mailbox_sequence_positive` | check | `CHECK ((sequence >= 1))` | 1 |
 | `mailbox_keep` | trigger | `after delete or update, runs rail.keep_rows()` | 2 |
 
 ### rail.mailbox_faults
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `mailbox_faults_kind_known` | check | `CHECK ((kind = 'repeated_file'::text))` | 1 |
 | `mailbox_faults_mode_known` | check | `CHECK ((mode = ANY (ARRAY['off'::text, 'next'::text, 'on'::text])))` | 1 |
@@ -950,7 +950,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### rail.participants
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `participants_delivery` | check | `CHECK ((((kind = 'ledger'::text) = (delivery_url IS NOT NULL)) AND ((kind = 'ledger'::text) = (reference IS NOT NULL))))` | 5 |
 | `participants_id_format` | check | `CHECK ((id ~ '^[0-9]{6}$'::text))` | 1 |
@@ -961,13 +961,13 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### rail.positions
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `positions_totals` | check | `CHECK (((received >= 0) AND (sent >= 0)))` | 2 |
 
 ### rail.returns
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `returns_message_unique` | unique | `UNIQUE (participant_id, message_id)` | 1 |
 | `returns_rejection` | check | `CHECK (((status = 'rejected'::text) = (rejection_reason IS NOT NULL)))` | 2 |
@@ -978,7 +978,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### rail.settlement_closes
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `settlement_closes_counts` | check | `CHECK (((files >= 0) AND (lines >= 0) AND (differences >= 0)))` | 1 |
 | `settlement_closes_in_order` | check | `CHECK ((next_date = (settlement_date + 1)))` | 1 |
@@ -986,7 +986,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### rail.settlement_day
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `settlement_day_closes` | check | `CHECK ((closes >= 0))` | 1 |
 | `settlement_day_one_row` | check | `CHECK (id)` | 1 |
@@ -994,7 +994,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### rail.settlements
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `settlements_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 3 |
 | `settlements_currency` | check | `CHECK ((currency = 'COP'::text))` | 1 |
@@ -1007,7 +1007,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### rail.statement_differences
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `statement_differences_applied` | check | `CHECK (((applied = (reference IS NOT NULL)) AND (applied = (note IS NULL))))` | 1 |
 | `statement_differences_kind_known` | check | `CHECK ((kind = ANY (ARRAY['omitted'::text, 'phantom'::text, 'altered'::text, 'duplicate'::text, 'late'::text])))` | 1 |
@@ -1017,7 +1017,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### rail.statement_lines
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `statement_lines_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 2 |
 | `statement_lines_copy` | check | `CHECK (((NOT copy) OR (settlement_id IS NOT NULL)))` | 1 |
@@ -1030,13 +1030,13 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### rail.statement_requests
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `statement_requests_range` | check | `CHECK ((((omitted >= 0) AND (omitted <= 50)) AND ((phantom >= 0) AND (phantom <= 50)) AND ((altered >= 0) AND (altered <= 50)) AND ((duplicate >= 0) AND (duplicate <= 50)) AND ((late >= 0) AND (late <= 50))))` | 3 |
 
 ### rail.statements
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `statements_closing` | check | `CHECK ((closing_balance = ((opening_balance + credit_sum) - debit_sum)))` | 1 |
 | `statements_counts` | check | `CHECK (((credit_count >= 0) AND (debit_count >= 0) AND (credit_sum >= 0) AND (debit_sum >= 0)))` | 1 |
@@ -1051,7 +1051,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### rail.transfers
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `transfers_answer_known` | check | `CHECK ((creditor_answer = ANY (ARRAY['ACCP'::text, 'RJCT'::text])))` | 1 |
 | `transfers_channel_known` | check | `CHECK ((channel = ANY (ARRAY['key'::text, 'static_qr'::text, 'dynamic_qr'::text])))` | 1 |
@@ -1070,7 +1070,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### receiver.received
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `received_delay_range` | check | `CHECK ((delayed_ms >= 0))` | 1 |
 | `received_status_range` | check | `CHECK (((answered_status >= 100) AND (answered_status <= 599)))` | 3 |
@@ -1078,7 +1078,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### receiver.receivers
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `receivers_faults_range` | check | `CHECK ((((fail_next >= 0) AND (fail_next <= 1000)) AND ((slow_next >= 0) AND (slow_next <= 1000)) AND ((slow_seconds >= 1) AND (slow_seconds <= 120))))` | 5 |
 | `receivers_name_format` | check | `CHECK ((name ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'::text))` | 4 |
@@ -1089,7 +1089,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### reconciliation.difference_events
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `difference_events_at_is_id_time` | check | `CHECK ((NOT (at IS DISTINCT FROM uuid_extract_timestamp(id))))` | 2 |
 | `difference_events_what_known` | check | `CHECK ((what = ANY (ARRAY['opened'::text, 'proposed'::text, 'approved'::text, 'rejected'::text, 'withdrawn'::text, 'cancelled'::text, 'closed'::text])))` | 1 |
@@ -1098,7 +1098,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### reconciliation.difference_ledger_lines
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `difference_ledger_lines_line_fk` | foreign-key | `FOREIGN KEY (entry_id, line_no) REFERENCES reconciliation.ledger_lines(entry_id, line_no)` | 1 |
 | `difference_ledger_lines_keep` | trigger | `after delete or update, runs reconciliation.keep_rows()` | 2 |
@@ -1106,7 +1106,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### reconciliation.differences
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `differences_amount_range` | check | `CHECK (((amount <> 0) AND ((amount >= '-999999999999999'::bigint) AND (amount <= '999999999999999'::bigint))))` | 3 |
 | `differences_cause_known` | check | `CHECK ((cause = ANY (ARRAY['rail'::text, 'ledger'::text, 'reversal'::text])))` | 1 |
@@ -1128,7 +1128,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### reconciliation.element_file_lines
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `element_file_lines_element_format` | check | `CHECK ((element ~ '^(ref:(credit\|debit):.+\|dup:[0-9a-f-]{36}:[0-9]+)$'::text))` | 3 |
 | `element_file_lines_line_fk` | foreign-key | `FOREIGN KEY (file_id, line_no) REFERENCES reconciliation.file_lines(file_id, line_no)` | 1 |
@@ -1140,7 +1140,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### reconciliation.element_lines
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `element_lines_element_format` | check | `CHECK ((element ~ '^(ref:(credit\|debit):.+\|line:[0-9a-f-]{36}:[0-9]+)$'::text))` | 3 |
 | `element_lines_line_fk` | foreign-key | `FOREIGN KEY (entry_id, line_no) REFERENCES reconciliation.ledger_lines(entry_id, line_no)` | 1 |
@@ -1149,7 +1149,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### reconciliation.file_lines
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `file_lines_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 3 |
 | `file_lines_direction_known` | check | `CHECK ((direction = ANY (ARRAY['credit'::text, 'debit'::text])))` | 1 |
@@ -1160,7 +1160,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### reconciliation.files
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `files_fingerprint` | check | `CHECK ((sha256 = sha256(content)))` | 1 |
 | `files_message_unique` | unique | `UNIQUE (organization_id, message_id)` | 1 |
@@ -1178,7 +1178,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### reconciliation.ledger_lines
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `ledger_lines_amount_range` | check | `CHECK (((amount >= 1) AND (amount <= '999999999999999'::bigint)))` | 2 |
 | `ledger_lines_origin_complete` | check | `CHECK (((origin_type IS NULL) = (origin_id IS NULL)))` | 2 |
@@ -1188,7 +1188,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### reconciliation.participants
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `participants_last_sequence` | check | `CHECK ((last_sequence >= 0))` | 2 |
 | `participants_participant_format` | check | `CHECK ((participant_id ~ '^[0-9]{6}$'::text))` | 2 |
@@ -1198,7 +1198,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### reconciliation.receipts
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `receipts_file` | check | `CHECK (((outcome = ANY (ARRAY['stored'::text, 'repeated'::text])) = (file_id IS NOT NULL)))` | 3 |
 | `receipts_outcome_known` | check | `CHECK ((outcome = ANY (ARRAY['stored'::text, 'repeated'::text, 'conflict'::text])))` | 1 |
@@ -1208,7 +1208,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### reconciliation.resolutions
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `resolutions_accounts` | check | `CHECK ((debit_account <> credit_account))` | 1 |
 | `resolutions_amount` | check | `CHECK ((((amount >= 1) AND (amount <= '999999999999999'::bigint)) AND (abs(effect) = amount)))` | 3 |
@@ -1236,7 +1236,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### webhooks.attempts
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `attempts_duration_range` | check | `CHECK ((duration_ms >= 0))` | 2 |
 | `attempts_number_range` | check | `CHECK ((number >= 1))` | 1 |
@@ -1247,7 +1247,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### webhooks.deliveries
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `deliveries_attempts_range` | check | `CHECK ((attempts >= 0))` | 1 |
 | `deliveries_created_at_is_id_time` | check | `CHECK ((NOT (created_at IS DISTINCT FROM uuid_extract_timestamp(id))))` | 2 |
@@ -1261,7 +1261,7 @@ Besides these, every table is tried by table: each required column left empty, i
 
 ### webhooks.endpoints
 
-| Rule | Kind | What it says | Cases |
+| Guarantee | Kind | What it says | Cases |
 | --- | --- | --- | --- |
 | `endpoints_created_at_is_id_time` | check | `CHECK ((NOT (created_at IS DISTINCT FROM uuid_extract_timestamp(id))))` | 2 |
 | `endpoints_description_length` | check | `CHECK ((((char_length(description) >= 1) AND (char_length(description) <= 200)) AND (description = btrim(description))))` | 4 |

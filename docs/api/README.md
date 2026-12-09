@@ -1,13 +1,13 @@
 # API guide
 
-Everything the panel does goes through this API, under `/api/v1`, and a system can do the same with an API token of the
-organization and the scopes it needs, except what only a person does. There is one API: no second set of routes for
+Everything the panel does, but for its Simulator section, goes through this API, under `/api/v1`, and a system can do
+the same with an API token of the organization and the scopes it needs, except what only a person does. There is one API: no second set of routes for
 tokens. The OpenAPI document is served at `/api/v1/openapi`; it names, in each operation, the permission it asks for and
 whether an API token may call it. The errors are listed in [problems.md](problems.md), the events in
 [docs/events](../events/README.md).
 
 The examples run against the local stack with the demo data (`make demo`), from a shell with `curl` and the usual text
-tools (`awk`, `grep`, `cut`), which pick a field out of an answer. Every organization, person and figure in them is
+tools (`awk`, `grep`, `sed`, `cut`), which pick a field out of an answer. Every organization, person and figure in them is
 synthetic.
 
 ```sh
@@ -32,11 +32,11 @@ A request is authenticated by one of two credentials:
   authenticated by the token alone.
 
 An unknown, revoked or expired token is answered `401` with the problem `token-invalid`, the same for the three, on
-purpose. Every 401 carries `WWW-Authenticate: Bearer realm="payments-ledger"`.
+purpose. A `401 token-invalid` or `authentication-required` carries `WWW-Authenticate: Bearer realm="payments-ledger"`.
 
 A person signed in changes their own password with `PUT /api/v1/me/password`, giving the current one and the new one:
 every other session of theirs ends, and this one goes on. A wrong current password counts as a failed sign-in. A
-forgotten password has no way back yet.
+forgotten password has no way back through the API (ADR 185).
 
 ### Limits
 
@@ -47,7 +47,7 @@ address, by every instance at once; past a few, each attempt waits longer, up to
 Past any count the answer is `429 too-many-requests`, with the seconds to wait in `Retry-After` and in `retryAfter`.
 
 A request body has at most 1 MiB (`413 request-too-large`), a JSON document nests at most 32 levels deep, and every list a
-request takes has a most, which the OpenAPI document gives. An operation reads only the content type it declares
+request takes has a most (ADR 162). An operation reads only the content type it declares
 (`415` otherwise), and a method it does not take is answered `405`.
 
 ### Creating a token
@@ -157,8 +157,8 @@ may do there (`permissions`).
 
 Its owners and admins read its security trail, newest first and by pages, in person (a token never does):
 `GET /api/v1/organization/security-events`. It keeps sign-ins and their failures, the waits those imposed, sign-outs,
-tokens created and revoked, invitations, roles changed, members removed and decisions on reconciliation adjustments:
-who, when and from which address (ADR 181). No row of it ever changes or goes away.
+password changes and their failures, tokens created and revoked, invitations, roles changed, members removed and
+decisions on reconciliation adjustments: who, when and from which address (ADR 181, 205). No row of it ever changes or goes away.
 
 ## People's data
 
@@ -175,16 +175,16 @@ file for the bank, with `payout.batches.close`; and a key's QR code, with `keys.
 - Amounts are JSON integers of the currency's minor unit: centavos for COP (`150000` is COP 1,500.00) and cents for USD.
   Never a decimal: `10.5` where an integer is expected is refused. They go up to 999,999,999,999,999.
 - Rates are JSON integers in thousandths of a percent: `1200` is 1.2 %.
-- Instants are ISO 8601 in UTC with milliseconds, such as `2026-11-27T15:30:00.000Z`; a query parameter takes any ISO
-  8601 instant. A period is `[from, to)`: `from` included, `to` excluded. Colombia's time is UTC−5 (no daylight saving),
+- Instants are ISO 8601 in UTC; a query parameter takes one such as `2026-11-26T05:00:00Z`. A period is `[from, to)`: `from` included, `to` excluded. Colombia's time is UTC−5 (no daylight saving),
   so a day of Medellín starts at 05:00 UTC.
 
 ## Idempotency
 
-Writes take an `Idempotency-Key` header: 8 to 128 letters, digits, dots, underscores, colons or hyphens, bare or as a
-Structured Field string; a random UUID is usual. Writes that record money movements require it. Sending the same request
-again with the same key answers the first response again, byte for byte, with `Idempotent-Replayed: true`, and executes
-nothing; the same key with another request is `422 idempotency-key-reused`. Keys are compared within the organization and
+An `Idempotency-Key` header is 8 to 128 letters, digits, dots, underscores, colons or hyphens, bare or as a Structured
+Field string, and a random UUID is usual; the OpenAPI document shows it on each operation that takes one. Writes that
+record money movements require it, except a payout's cancellation, which answers a payout already cancelled as it is.
+Sending the same request again with the same key answers the first response again, byte for byte but without a secret
+shown once, with `Idempotent-Replayed: true`, and executes nothing; the same key with another request is `422 idempotency-key-reused`. Keys are compared within the organization and
 for the caller (the member, or the API token), and honoured for 24 hours.
 
 ```sh
@@ -202,8 +202,8 @@ expires a minute later.
 
 ## Pagination
 
-Long lists are paged by cursor, newest first unless an operation says otherwise: `limit` sets the page size (each
-operation documents its maximum), and an answer that has more carries `nextCursor`, passed back as `cursor` for the next
+Long lists are paged by cursor, newest first unless an operation says otherwise: `limit` sets the page size, from 1 to
+200 (`400 invalid-parameter` otherwise), and an answer that has more carries `nextCursor`, passed back as `cursor` for the next
 page; the last page has none. A statement is paged the same way, oldest movement first. Seals page by number, with
 `nextBefore` passed back as `before`.
 
@@ -213,8 +213,8 @@ curl -s -H "Authorization: Bearer $TOKEN" "$API/payments?limit=2" | grep -o '"ne
 
 ## Errors
 
-Every error is an RFC 9457 problem (`application/problem+json`) whose `type` ends in `#` and an identifier documented in
-[problems.md](problems.md); a client switches on that identifier, never on `title` or `detail`, which are plain English for
+Every error is an RFC 9457 problem (`application/problem+json`) whose `type` is `about:blank` or ends in `#` and an
+identifier documented in [problems.md](problems.md); a client switches on that identifier, never on `title` or `detail`, which are plain English for
 developers. Some problems add members, such as `permission` on `permission-denied` or `pointer` on a field error.
 
 A request is checked in one order, with a session as with a token: without a credential, 401; not a member of the
@@ -257,8 +257,9 @@ curl -s -H "Authorization: Bearer $TOKEN" -o statement.csv "$API/reports/stateme
 
 ## The sealed ledger
 
-Every entry ends in one seal of its organization, and only in one. `GET /api/v1/seals` lists them, `GET
-/api/v1/seals/status` says how many entries wait for one and since when; owners and admins (and tokens with
+Every entry ends in one seal of its organization, and only in one. `GET /api/v1/seals` lists them,
+`GET /api/v1/seals/{number}` gives one with the identifiers of its entries, in order, and `GET /api/v1/seals/status`
+says how many entries wait for one and since when; owners and admins (and tokens with
 `seals.manage`) seal now with `POST /api/v1/seals` and verify the chain with `GET /api/v1/seals/verification`. Sealing
 leaves evidence of alteration: it shows later that a sealed entry did not change. It does not prevent changing it, it is
 not a digital signature, it carries no third party's timestamp nor any external anchor, and it does not detect someone who
@@ -270,7 +271,7 @@ as an event of `ledger.seals.v1`, so that the last fingerprint is kept outside t
 `GET /api/v1/entries` lists the entries newest first, filtered by `accountId`, `kind`, `from` and `to`, the operation an
 entry comes from (`originType` and `originId`, such as `payout` and its identifier) and who recorded it (`recordedByKind`:
 `person`, `token` or `system`; `recordedBy`: one actor). Each entry says the seal that holds it (`sealNumber`). An entry
-read alone (`GET /api/v1/entries/{id}`) also comes as T accounts (`tAccounts`: one per account, its debits and credits,
+read alone (`GET /api/v1/entries/{entryId}`) also comes as T accounts (`tAccounts`: one per account, its debits and credits,
 their totals, the account's normal side and what the entry does to it) with the check of debits and credits per currency.
 
 `GET /api/v1/entries/trail?origin=type:id&origin=type:id` gives the trail of an operation: every entry of those origins, in
@@ -303,6 +304,9 @@ Three reads, with the permission `dashboard.view`, made for the panel's first pa
   example chart: a management figure, not a tax one.
 - `GET /api/v1/attention`: what asks for attention, each item only to whoever may see what it is about.
 
+The balance comes from the ledger and the activity from the projection, so the two may stand at different cuts. Each
+request reads afresh: nothing of the three is cached.
+
 ## Invariants and the system's health
 
 The invariants are checks the product makes on its own data: rules the data of an organization must meet at every
@@ -329,15 +333,17 @@ lists the types a destination may take.
 
 ## What changes within /api/v1
 
-Within `/api/v1` nothing published is broken. A compatible change may happen at any time: a new operation, a new optional
-parameter or request field, a new field in an answer, a new value of an open list (an entry's kind, a problem type, a
-reason), a new header in an answer. Clients ignore fields they do not know and handle problem types they do not know as
+Within `/api/v1`, `make test-contracts` fails on an incompatible change of the OpenAPI document that
+[declared-changes.md](declared-changes.md) does not declare (ADR 142). A compatible change may happen at any time: a new
+operation, a new optional parameter or request field, a new field in an answer, a new problem type, a new header in an
+answer. Clients ignore fields they do not know and handle problem types they do not know as
 failures. An incompatible change is one an existing client would notice: removing or renaming an operation, a field, a
 parameter or a value; changing a field's type, meaning or unit; making something optional required; changing what a
 status code or a problem type means; or tightening what a token or a role may do without a new permission. Such a change
-needs a new version of the API, `/api/v2`, side by side with this one. Events follow their own rules, in
-[docs/events](../events/README.md#versions-and-compatibility). This applies from the first release of the API; until
-then names may still change to follow one vocabulary, as [ADR 114](../adr/0114-the-names-of-the-api.md) records.
+is declared in [declared-changes.md](declared-changes.md), with its date and its reason, before the first release or
+with a new version of the API. Events follow their own rules, in
+[docs/events](../events/README.md#versions-and-compatibility). The names changed once, to follow one vocabulary, as
+[ADR 114](../adr/0114-the-names-of-the-api.md) records.
 
-Clean up when done: revoke the token you created (panel, Tokens, or `POST /api/v1/organization/tokens/{id}/revoke` with
+Clean up when done: revoke the token you created (panel, Tokens, or `POST /api/v1/organization/tokens/{tokenId}/revoke` with
 the session) and remove the `jar` and `statement.csv` files.

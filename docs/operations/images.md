@@ -1,8 +1,8 @@
 # The images
 
-This project builds four images: `payments-ledger-api`, `payments-ledger-worker` and `payments-ledger-simulator`, from
-[backend/Dockerfile](../../backend/Dockerfile), and `payments-ledger-web`, from [web/Dockerfile](../../web/Dockerfile).
-None has been published yet: the stacks build their own.
+The product runs four images that this project builds: `payments-ledger-api`, `payments-ledger-worker` and
+`payments-ledger-simulator`, from [backend/Dockerfile](../../backend/Dockerfile), and `payments-ledger-web`, from
+[web/Dockerfile](../../web/Dockerfile). None has been published yet: the stacks build their own.
 
 ## Building one
 
@@ -13,7 +13,8 @@ docker compose build api worker simulator web     # what make up, make test-stac
 - **The bases** are pinned in each Dockerfile by their tag and their digest, and named alike in `compose.yaml`'s
   `x-base-images`; `make lint` fails when they differ ([ADR 187](../adr/0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md)).
 - **What goes in** ([ADR 188](../adr/0188-what-each-image-carries-and-what-it-leaves-out.md)): each image starts empty
-  and takes from its base only what its service runs. The Java images carry the C library, a Java runtime made by
+  and takes from its base only what its service runs and the files that name the distribution, with the base's
+  package database kept to those packages. The Java images carry the C library, a Java runtime made by
   `jlink` of the modules the services use, and the service's layers; the panel's, nginx and the libraries it links
   to, its configuration and the built panel. No shell, no package manager, no compiler.
 - **Layers**: the dependencies are resolved from the `pom.xml` files and the lockfile before the sources are copied, so
@@ -65,29 +66,25 @@ CycloneDX 1.7 (JSON), as Trivy finds them ([ADR 189](../adr/0189-an-inventory-of
 | `payments-ledger-web.cdx.json` | the base's packages the image keeps (apk) and the packages of the panel's bundle (npm) |
 | `repository.cdx.json` | the backend's dependencies as its poms declare them, and the panel's, from its lockfile, those of its build and tests included |
 
-Each component has its name, its version, its package URL (`purl`) and its licences. The Java runtime is added by
-`make sbom` itself, since no package database names it: its component carries the property `payments-ledger:AddedBy`.
-To list what an image carries, or to look for known vulnerabilities in it again later from its inventory alone:
+Each package has its name, its version, its package URL (`purl`) and the licences Trivy finds for it, which are none
+for some Java libraries. The Java runtime is added by `make sbom` itself, with its licence, since no package database
+names it: its component carries the property `payments-ledger:AddedBy`. To list what an image carries, or to look for known vulnerabilities in it again later from its inventory alone:
 
 ```sh
 grep -o '"purl": "[^"]*"' target/sbom/payments-ledger-api.cdx.json | sort -u
 docker compose --profile checks run --rm -T check-trivy sbom --quiet /repository/target/sbom/payments-ledger-api.cdx.json
 ```
 
-`make audit` writes them again and checks them against [NOTICE](../../NOTICE): every package of an image has its line
-there, every line names a package an image carries, and every licence that asks more than keeping a notice is accepted
+`make audit` writes them again and checks them against [NOTICE](../../NOTICE): every package of an image, besides the
+project's own modules, has its line there, every line names a package an image carries, and every licence that asks more than keeping a notice is accepted
 in `.trivyignore.yaml` with its reason (`AUDIT_ONLY=inventory make audit` runs that check alone). The CI keeps the
 inventories of each run of its audit for thirty days.
 
 An inventory says what a tool found in an image on the day it ran: it is not a certification, nor a promise that
 nothing in it is vulnerable.
 
-## Verifying a published image
+## Publishing
 
-None is published yet. From version 1.0.0, the release's workflow publishes the four images with the attestations of
-their provenance and their inventories, and each can be checked with GitHub's command line
-([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)):
-
-```sh
-gh attestation verify oci://ghcr.io/iamcesarcuellar/payments-ledger-api:1.0.0 --repo iamcesarcuellar/payments-ledger
-```
+None is published yet. `.github/workflows/release.yml`, run by hand on a version's tag, publishes the four images with
+the attestations of their provenance and their inventories; it has never run
+([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)).

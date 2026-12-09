@@ -36,9 +36,9 @@ In each, once the load had stopped and every event had been applied:
 
 How to read the table:
 
-- **Operations answered.** The load is 40 requests a second, of clients that do not know what became of a request when
-  nobody answers it, or when the server answers with an error of its own, and then send it again with the same key, up to
-  eight times.
+- **Operations answered.** The load is 40 requests a second, of clients that do not know what became of an operation
+  when nobody answers it, or when the server answers with an error of its own, and then send it again, up to eight
+  times, with the same key when it goes to the API.
 - **Attempts that failed**: the requests that had to be sent again.
 - **The event that waited most**: from the transaction that recorded its fact until the last of its consumers applied it.
 - **Caught up**: when the last event that had waited more than two seconds was applied.
@@ -53,8 +53,8 @@ The local cluster, brought up for them in a form that is off by default (`make c
 three brokers that Strimzi's operator runs, with three controllers apart
 ([ADR 262](../adr/0262-three-brokers-and-the-copies-of-an-event.md) to
 [ADR 264](../adr/0264-three-nodes-on-request.md)). Each event is on the three brokers, and a write is confirmed when two
-have it: one broker can be lost and nothing confirmed is lost with it. Kafka is the version that the cloud's would be, 4.2,
-and asks for what the cloud's would ask: TLS, and a user for each service.
+have it: one broker can be lost and nothing confirmed is lost with it. Kafka is 4.2, the version that the cloud
+environment's Terraform sets, and asks for what that Terraform sets: TLS, and a user for each service.
 
 <!-- given: 4.2 -->
 
@@ -96,7 +96,7 @@ it to the new one.
 A broker is killed; while it comes back, another. Both are held there for 25 seconds, with a single broker up.
 
 That broker confirmed nothing on its own, which is what it must do: a write it took alone could die with it. The operations
-went on, and their events waited in the outbox, <!-- figure: chaos/brokers events.worstAppliedSeconds -->37.2<!-- end --> s the one that waited most. When the second
+went on, and their events waited, <!-- figure: chaos/brokers events.worstAppliedSeconds -->37.2<!-- end --> s the one that waited most until it was applied. When the second
 broker was back, the relay sent them all; Kafka ended with <!-- figure: chaos/brokers repeated.extraRecords -->4<!-- end --> copies too many, of events it had taken and
 could not confirm in time, and the consumers applied each event once.
 
@@ -119,8 +119,8 @@ attempts in all. The other instance's relay sent every event: the one that waite
 The only worker is killed. Operations do not notice; its events wait, <!-- figure: chaos/consumer events.worstAppliedSeconds -->16.8<!-- end --> s
 the one that waited most.
 
-The first time this experiment ran, that one waited <!-- figure: before/consumer events.worstAppliedSeconds -->47.3<!-- end --> s,
-though the worker was running again in five. A consumer that is killed does not say that it leaves, and its group kept its
+Before [ADR 270](../adr/0270-a-consumer-that-dies-gives-up-its-partitions-after-15-seconds.md),
+that one waited <!-- figure: before/consumer events.worstAppliedSeconds -->47.3<!-- end --> s. A consumer that is killed does not say that it leaves, and its group kept its
 partitions for it until its session expired, 45 seconds by default, longer than the objective on
 [the events' delivery](objectives.md) gives them. It is 15 seconds now
 ([ADR 270](../adr/0270-a-consumer-that-dies-gives-up-its-partitions-after-15-seconds.md)).
@@ -144,14 +144,14 @@ others of the table are payments, which the simulated rail answers.
 **Expected:** emptying a node in the middle of a change of version leaves the service serving, and the change ends by itself.
 
 A [change of version](versions.md) begins; when the new version is up beside the one that serves, and is being analysed, one
-of the nodes that runs both is emptied (`kubectl drain`), as when its machine is to be turned off: a broker and a controller
+of the nodes that run the API is emptied (`kubectl drain`), as when its machine is to be turned off: a broker and a controller
 of Kafka leave with the product's pods. The change of version ended by itself. Of the clients' attempts <!-- figure: chaos/drain clients.failedAttempts -->12<!-- end --> failed, all
 of them payments sent to the simulated rail. One pod of it serves, and it was on that node: nobody answered in its place
 until it was up on another.
 
-The first time that the six ran one after another, the node could not be emptied. The two that stayed had no room for the
+When the pods reserved all they may take, the node could not be emptied. The two that stayed had no room for the
 memory that the pods of two versions reserved: one that had to leave found no place, and the API's disruption budget held the
-next where it was, as it must. No client noticed, and the change went on when the node took pods again. So, to empty a node in
+next where it was, as it must. So, to empty a node in
 the middle of a change, the others need room for two versions; here they have it since the pods reserve what they take
 ([ADR 264](../adr/0264-three-nodes-on-request.md)).
 
@@ -174,15 +174,13 @@ the experiment that must notice has to fail (`make chaos-bite`):
 ## What was looked for, too
 
 **The deliveries that repeat when a version stops.** [The rehearsal of the changes of version](versions.md) counted events
-delivered twice around each one, and nobody knew why. Two causes were found, both in how a service stopped in order: the
+delivered twice around each one. Two causes were found, both in how a service stopped in order: the
 relay gave up a round that Kafka was about to confirm, and a consumer that was woken up to stop lost the commit of what it
 had just applied. Both end now what they began
 ([ADR 267](../adr/0267-a-stopping-service-ends-what-it-began.md)). A process killed outright still may repeat, and the inbox
 is there for it.
 
-**A JVM that died once with little processor.** A run of the tests saw it, and it left no report. None died that way in
-these experiments, nor in the load, nor in the tests run again with four processors, so its cause is still not known.
-The ones that did die here died for memory: see [the JVM in its container](../performance/jvm.md#memory).
+The JVMs that died here died for memory: see [the JVM in its container](../performance/jvm.md#memory).
 
 ## What they do not say
 
@@ -200,14 +198,15 @@ The ones that did die here died for memory: see [the JVM in its container](../pe
 
 | Command | What it does |
 | --- | --- |
-| `make chaos` | from nothing to nothing: the cluster up, the six experiments, what shows that they notice, and the cluster destroyed (about 35 minutes) |
+| `make chaos` | from nothing to nothing: the cluster up, the six experiments, what shows that they notice, and the cluster destroyed |
 | `make chaos-up` | the cluster alone, left up: three nodes, which may take 20,736 MiB of memory |
 | `make chaos-run EXPERIMENT=leader` | one experiment, on the cluster that is up |
 | `make chaos-bite BITE=replicas` | one of the two things that keep an event, lowered: `replicas`, or `acks`, after which the cluster is only good to be destroyed |
 | `make chaos-restore` | [the database back to a copy of it](restore.md), on the stack of the load |
 | `make chaos-down` | the cluster destroyed |
 
-<!-- given: 35 minutes; 20,736 MiB -->
+<!-- given: 20,736 MiB -->
 
-Each leaves what it saw in `target/chaos/<run>/<experiment>`. The CI runs one of them, small, on one node, to see that the
+Each experiment leaves what it saw in `target/chaos/<run>/<experiment>`, each bite in `target/chaos/<run>/bite-<bite>`,
+and `make chaos-restore` in `target/load/<run>/restore`. The CI runs one of them, small, on one node, to see that the
 command works ([ADR 268](../adr/0268-what-the-ci-runs-of-the-measures.md)).

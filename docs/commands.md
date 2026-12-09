@@ -19,8 +19,8 @@ The local stack, its demo data and what to open: [the local stack](local-stack.m
 | `make down` | Stop and remove every container of the project (data volumes are kept) |
 | `make clean` | Remove the project's containers, volumes and built images (shared base images stay) |
 | `make demo` | Start the stack and load the synthetic demo data, safe to repeat (ON=cluster: into the local cluster, which must be up) |
-| `make logs` | Follow the logs of every running service (ON=cluster: of every pod of the local cluster) |
-| `make ps` | Show the project's containers (ON=cluster: the local cluster's pods) |
+| `make logs` | Follow the logs of every running service (ON=cluster: of the pods of the product's namespace in the local cluster) |
+| `make ps` | Show the project's containers (ON=cluster: the pods of the product's namespace in the local cluster) |
 
 ## Watch it
 
@@ -83,7 +83,7 @@ The same checks that the CI runs: [static analysis, coverage and the CI](testing
 | --- | --- |
 | `make lint` | Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some) |
 | `make format` | Write the format of the Java sources (palantir-java-format) and of the panel (Prettier) |
-| `make chart` | Check the chart without a cluster: its shape, its values against its schema, every manifest against Kubernetes' schemas, its own tests and a review of security |
+| `make chart` | Check the chart without a cluster: its shape, its values against its schema, every manifest but Argo Rollouts' against Kubernetes' schemas, its own tests and a review of security |
 | `make coverage` | Measure the coverage of every backend test and of the panel's unit tests, write it into docs/testing.md and the README, and fail when the money core is below its threshold |
 | `make audit` | Look for known vulnerabilities in the dependencies and the images, binding licences, packages shipped without their line in NOTICE, and secrets in the history and the files (AUDIT_ONLY=<check>,... for some) |
 | `make sbom` | Write the inventory of components (CycloneDX) of each image and of the repository into target/sbom |
@@ -108,12 +108,12 @@ The load, the benchmarks and the machine they ran on: [performance](performance/
 
 | Command | What it does |
 | --- | --- |
-| `make load` | Run every scenario of the load from nothing to nothing (about 25 minutes): sustained, spike, hot and spread accounts, and steps until an objective breaks |
+| `make load` | Run every scenario of the load from nothing to nothing: sustained, spike, hot and spread accounts, and steps until an objective breaks |
 | `make load-up` | Bring up the stack the load runs against, from this machine's sources, and leave it up (LOAD_TELEMETRY=off without telemetry, LOAD_PROFILE=on with flight recordings) |
 | `make load-run` | Run one scenario of the load on the stack that is up, or bring it up (SCENARIO=sustained\|spike\|accounts\|steps) |
 | `make load-down` | Remove the stack of the load, with its data (what it measured stays in target/load) |
 | `make load-profile` | Say where the API's processor time goes at a step of the load, and the time of the consumer that writes the movements, from flight recordings, from nothing to nothing (PROFILE_RATE=<requests a second>, 600 by default) |
-| `make benchmarks` | Measure with JMH what the money path does inside the process, each figure with its error (about 6 minutes; BENCHMARKS=<regex> for some of them) |
+| `make benchmarks` | Measure with JMH what the money path does inside the process, each figure with its error (BENCHMARKS=<regex> for some of them) |
 | `make machine` | The sheet of this machine, as each run of the load or of the chaos keeps it |
 
 ## Run it on a local cluster
@@ -137,7 +137,7 @@ The chaos experiments and the restore of the database: [chaos](operations/chaos.
 
 | Command | What it does |
 | --- | --- |
-| `make chaos` | Run every chaos experiment from nothing to nothing, with three nodes and a Kafka of three brokers (about 35 minutes), and both bites |
+| `make chaos` | Run every chaos experiment from nothing to nothing, with three nodes and a Kafka of three brokers, and both bites |
 | `make chaos-up` | Bring up the cluster the chaos experiments need: three nodes, a Kafka of three brokers, the form of the changes of version |
 | `make chaos-run` | Run one chaos experiment on the cluster that is up (EXPERIMENT=leader\|brokers\|relay\|consumer\|database\|drain) |
 | `make chaos-bite` | Lower one of the things that keep an event confirmed, and show the experiment that notices (BITE=replicas\|acks; acks leaves the cluster's data broken) |
@@ -153,7 +153,7 @@ Its code is tested and costed, and never applied to an account: [the cloud envir
 | `make cloud-test` | Test the cloud environment without an account: every module and the whole, with a simulated provider and each size's values, and the rules its plan keeps |
 | `make cloud-bites` | Take away what protects the cloud environment, one thing at a time on a copy of its code, and check that the test that guards it fails |
 | `make cloud-cost` | Calculate what each size of the cloud environment would cost, from its plan and the saved public prices, and write it into docs/operations/cloud-cost.md |
-| `make cloud-prices` | Take the public prices of AWS again (its lists, which ask for no account, are about 300 MB), for make cloud-cost |
+| `make cloud-prices` | Take the public prices of AWS again (their lists ask for no account), for make cloud-cost |
 
 ## Keep the CI's images
 

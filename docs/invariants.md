@@ -8,21 +8,25 @@ with any rule. Decisions: [ADR 115](adr/0115-invariants.md) and [ADR 121](adr/01
 
 ## Reading a result
 
-Every rule has a stable name and, after each evaluation, one of three results:
+Every rule has a stable name and, after each evaluation, one of three statuses (`status` in the API):
 
-- **holds**: the rule is met. Its numbers say what was compared.
-- **fails**: the rule is not met. Its numbers say by how much, and up to ten identifiers (of entries, accounts,
-  operations or events, never data about people) say where to look. The failure is kept with the instant it began; when
+- **holds**: the rule is met. Its numbers (`figures` in the API) say what was compared.
+- **fails**: the rule is not met. Its numbers say by how much, and up to ten identifiers (`examples` in the API: of
+  entries, accounts, currencies, seals, operations or events, never data about people) say where to look. The failure is kept with the instant it began; when
   a later evaluation sees the rule hold, the failure is closed with the instant it recovered, and kept.
-- **not_evaluable**: the rule cannot be evaluated now, and its reason says why (below). It is not a failure: something
-  the rule depends on is behind by design, and a later evaluation decides.
+- **not_evaluable**: the rule cannot be evaluated now, and its reason says why: something it depends on is behind by
+  design (the projection's reasons, below), its check could not run (`check_error`), or a module's part of it is
+  missing (`part_missing`). It is not a failure, and a later evaluation decides.
+
+A rule that was never evaluated is answered `not_evaluated`, with no numbers.
 
 Amounts in the numbers are integers of the currency's minor unit (centavos for COP, cents for USD). `checkedSince`, when
-a rule has it, is the instant from which it checks strictly (the rule of events).
+a rule has it, is the instant from which it checks strictly (only `one-event-per-fact` has it).
 
 Where to read them: the panel's System health screen; `GET /api/v1/invariants` (every role, and a token with
-`invariants.view`); `POST /api/v1/invariants/evaluations` evaluates now (owners and admins); `make invariants`
-(`ORGANIZATION=<id>` for one) evaluates every organization of the database and ends with an error when a rule fails. The
+`invariants.view`); `POST /api/v1/invariants/evaluations` evaluates now (owners and admins, and a token with
+`invariants.evaluate`); `make invariants` (`ORGANIZATION=<id>` for one) evaluates every organization of the database
+and ends with an error when a rule fails. The
 worker's job evaluates, every 30 seconds, the organizations with activity since their last evaluation, and those whose
 last evaluation left a rule that fails or cannot be evaluated now, until every rule holds.
 
@@ -32,8 +36,8 @@ last evaluation left a rule that fails or cannot be evaluated now, until every r
 
 Every entry balances in each of its currencies (its debits equal its credits) and has exactly the lines it declares; the
 ledger's debits equal its credits in each currency. Numbers: `entries`, `entriesUnbalanced`, `entriesWithoutTheirLines`,
-`currenciesUnbalanced`, and the debits and credits of each currency (`COP.debits`, `COP.credits`). Examples: the entries,
-or the currency, that do not balance.
+`currenciesUnbalanced`, and the debits and credits of each currency (`COP.debits`, `COP.credits`). Examples: the entries
+that do not balance or do not have the lines they declare, and the currencies that do not balance.
 
 ### balances-match-lines
 
@@ -51,8 +55,8 @@ In every account, what is held is the sum of its active holds. Numbers: `held` a
 
 ### available-not-negative
 
-No account that may not go negative (the wallets) has a negative available balance: its balance on its normal side minus
-what is held. Numbers: `accounts`, `accountsNegative`, `lowestAvailable`. Examples: the accounts.
+No account that may not go negative (the wallets, and the organization's own accounts created with that constraint)
+has a negative available balance: its balance on its normal side minus what is held. Numbers: `accounts`, `accountsNegative`, `lowestAvailable`. Examples: the accounts.
 
 ### one-event-per-fact
 
@@ -69,9 +73,9 @@ have) and `factsBeforeTheirEvents`. Examples: the type and the fact.
 
 ### projection-matches-ledger
 
-Once the movements projection has caught up, its movements are the ledger's lines, account by account. A movement that is
-not a line, or differs from it, is always a failure. A line the projection does not show yet is a failure only when
-nothing of the organization is on its way: no movement unpublished in the outbox, none published after the consumer's lag
+Once the movements projection has caught up, its movements are the ledger's lines, account by account. Unless the
+projection is being rebuilt, a movement that is not a line, or differs from it, is a failure. A line the projection does
+not show yet is a failure only when nothing of the organization is on its way: no movement unpublished in the outbox, none published after the consumer's lag
 was last measured, that measurement recent and at zero, nothing in its retry topics. Otherwise the rule is not evaluable
 now. An event in the consumer's failed topic is not on its way: the line it carries is missing until it is reprocessed, and
 the rule fails. Numbers: `lines`, `movements`, `missing`, `extra`, `different`, `accountsDifferent`, `generation`, and,
@@ -103,9 +107,9 @@ The organization's chain of seals verifies: every sealed entry is as it was seal
 
 ## What it costs
 
-Each rule reads the organization's whole history in a read-only snapshot of its own, so an evaluation grows with the
-organization. No row is locked, and the money path never waits for an evaluation.
+Most rules read the organization's whole history, each rule in a read-only snapshot of its own, so an evaluation grows
+with the organization. No row is locked, and the money path never waits for an evaluation.
 
-One evaluation of an organization runs at a time. A process that is killed in the middle of one leaves the organization
-claimed, and for five minutes whoever asks for another is told that one is running; a process that stops in order gives up
-what it had claimed ([ADR 229](adr/0229-a-stopping-process-releases-its-claims.md)).
+An evaluation claims its organization: while the claim holds, no other evaluation of it starts. A process that is
+killed in the middle of one leaves the organization claimed, and for five minutes whoever asks for another is told that
+one is running; a process that stops in order gives up what it had claimed ([ADR 229](adr/0229-a-stopping-process-releases-its-claims.md)).

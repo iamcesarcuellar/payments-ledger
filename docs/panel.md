@@ -10,8 +10,9 @@ all of it is synthetic.
 The menu has its groups in this order, and shows each person only what their role lets them see.
 
 - **Overview.** The dashboard, below.
-- **Ledger.** Accounts (the chart with the balance of every account and group), Wallets (each customer's and merchant's balance,
-  held and available, with its keys, payouts, statement and, for merchants, settlement and pricing), Entries (filtered by account,
+- **Ledger.** Accounts (the chart, with each posting account's balance and each group's totals; wallet accounts are under
+  Wallets), Wallets (each customer's and merchant's balance, held and available, with its keys, payouts, statement and, for
+  merchants, settlement and pricing), Entries (filtered by account,
   kind, operation, period and who recorded it; each entry as a table or as T accounts, with its operation, its reversal and its
   seal), Holds and Seals (what waits for a seal, the chain, sealing now and verifying it).
 - **Money in and out.** Payments (what the simulated rail delivered, with returns, refunds and the trail of each payment), Payouts
@@ -77,15 +78,16 @@ its type ([how it works](reconciliation.md)).
 Each difference has the entry that would close it, with the accounts and the amount that the difference gives, for one member to
 propose and another to approve.
 
-![A difference of the type amount mismatch. The entry that closes it debits the rail's clearing account and credits the unidentified rail funds, COP 12,000.00 each. Below, the adjustment, approved: who proposed it, who approved it, and the reason that each gave.](captures/en/difference.webp)
+![A difference of the type amount mismatch. The entry that closes it debits the rail's clearing account and credits the unidentified rail funds, COP 12,000.00 each. Below, the adjustment, approved: who proposed it, who approved it, and the note that each wrote.](captures/en/difference.webp)
 
 *A difference closed by an entry that one person proposed and another approved.*
 
 ## System health
 
 The organization's [invariants](invariants.md), which owners and admins can evaluate on demand, with the history of their failures. And
-the whole system's outbox, consumers, projections and background jobs, with when each was measured and a state by thresholds of the
-local stack: they are counts and ages of the whole system, never another organization's data.
+the whole system's outbox, consumers, projections and background jobs, each with a state; all but the projections say when
+they were measured, and their states follow thresholds of the local stack: they are counts and ages of the whole system,
+never another organization's data.
 
 ![The health of the whole system: good. In the outbox, nothing waits. Three consumers, the movements projection, the webhooks and the ledger side of reconciliation, each 0 events behind, with none retrying and none failed. The projection is ready.](captures/en/health.webp)
 

@@ -20,14 +20,16 @@ data are [simulated](simulators.md); what the product does not do is in its [roa
 
 People sign in, and belong to organizations with a role in each; they join one by invitation. Every organization has its chart
 of accounts, in COP and USD: a starter chart of the product's own, not Colombia's PUC nor any official catalogue. The wallets of
-customers and merchants are accounts of the ledger, with their holders' identity documents
-([ADR 14](adr/0014-chart-of-accounts-model.md), [ADR 15](adr/0015-wallets-are-ledger-accounts.md)).
+customers and merchants are accounts of the ledger; a holder's identity document is optional
+([ADR 14](adr/0014-chart-of-accounts-model.md), [ADR 15](adr/0015-wallets-are-ledger-accounts.md),
+[ADR 40](adr/0040-payment-keys-and-holder-documents.md)).
 
 ## Entries, balances and holds
 
 Every movement of money is a journal entry whose debits equal its credits, in each currency. An entry is never changed nor
 deleted: what was wrong is undone by its reversal, another entry linked to it
-([ADR 21](adr/0021-journal-entry-model.md)). Entries can also be recorded by hand, and reversed.
+([ADR 21](adr/0021-journal-entry-model.md)). Entries can also be recorded by hand; a manual entry, or the capture of a
+hold placed by hand, can be reversed by hand ([ADR 57](adr/0057-operations-resolve-their-own-holds-and-entries.md)).
 
 A hold sets money aside until it is captured (all of it or a part, once), released or expires. What is available is the balance
 minus what is held, and the database keeps it from going below zero in every account with that rule: every wallet has it. The
@@ -55,8 +57,9 @@ the fee, and the withholdings that the organization decides to apply. Every rate
 ([ADR 49](adr/0049-prices-are-versions-in-force-from-an-instant.md)), and every charge is written for good with its payment and
 its entry ([ADR 50](adr/0050-charges-written-for-good.md)). A return gives the payer the whole amount, and undoes the charges.
 
-A release schedule can keep a merchant's money apart until its date. Each merchant has a summary of its withholdings per year; it
-is not a certificate, since it carries no signature.
+A release schedule can keep a merchant's money apart until its date. A merchant with an identity document has a summary of
+its withholdings per year once its organization has given its details as withholding agent; it is not a certificate,
+since it carries no signature.
 
 The demo data uses example rates: which taxes and withholdings apply is each organization's own tax decision.
 
@@ -89,7 +92,8 @@ shows there until the worker's next run, seconds later. [Reconciliation](reconci
 
 Every fact leaves as an event: each line of an entry, each change of a hold, each step of a payment, a return, a refund and a
 payout, each fact of the reconciliation and each seal is written into an outbox, in the same transaction as the fact. A relay
-publishes it to Apache Kafka 4.4.0 (in KRaft mode, a single node on the local stack), in one topic per kind of fact. While Kafka
+publishes it to Apache Kafka in KRaft mode (on the local stack, a single node of version 4.4.0), in one topic per kind of
+fact. While Kafka
 is down the API keeps moving money, and the events wait in the outbox.
 
 Delivery is at least once, from the outbox to Kafka and from Kafka to each consumer. Consumers keep an inbox, so each event has
@@ -103,7 +107,8 @@ it case by case.
 
 Three consumers read them. One keeps a projection of every account's movements, read through the API with the balance after each
 movement and the summary of a period, and rebuilt from the start of its topic with the same fingerprint. Another keeps the lines
-of each organization's rail clearing account, for the reconciliation. The third delivers the webhooks.
+of each organization's rail clearing account, for the reconciliation. The third creates the webhooks' deliveries, which
+a job of the worker sends.
 
 ## Webhooks
 
@@ -132,7 +137,7 @@ examples.
 
 ## Reports
 
-Three, in JSON and CSV ([the API guide](api/README.md#reports)):
+Three in JSON and CSV, besides a merchant's withholding summary ([the API guide](api/README.md#reports)):
 
 - the **statement** of an account or a wallet, read from the movements projection, and complete only once its period has ended
   and the projection holds it;

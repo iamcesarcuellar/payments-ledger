@@ -53,7 +53,7 @@ const charged = {
     return [
       ['PostgreSQL', `\`${one.instance_class}\`, in ${one.multi_az ? 'two zones' : 'one zone'}`, a.hours, 'hours', database(one.instance_class, one.multi_az)],
       ['PostgreSQL', `Its disk${one.multi_az ? ', in each zone' : ''}`, one.allocated_storage, 'GB a month', databaseDisk(one.multi_az)],
-      ['PostgreSQL', "Its copies, beyond the disk's size", a.copies, 'GB a month', price('AmazonRDS', `${listed}-RDS:ChargedBackupUsage`, 'CreateDBInstance:0014'), 'assumed'],
+      ['PostgreSQL', 'Its copies, beyond what is free', a.copies, 'GB a month', price('AmazonRDS', `${listed}-RDS:ChargedBackupUsage`, 'CreateDBInstance:0014'), 'assumed'],
     ]
   },
   aws_msk_cluster([kafka], { a }) {
@@ -155,16 +155,16 @@ export const cheaper = {
     Nodes: {
       prices: [machine('t3.large'), machine('t3.medium')],
       say: (less) =>
-        `Three machines \`t3.medium\` in place of two \`t3.large\`: ${less([2, machine('t3.large')], [3, machine('t3.medium')])} less, with 12 GB of memory in all and not 16, which two versions at once would almost fill.`,
+        `Three machines \`t3.medium\` in place of two \`t3.large\`: ${less([2, machine('t3.large')], [3, machine('t3.medium')])} less.`,
     },
     Kubernetes: { prices: [], say: () => 'Nothing but turning it off: the control plane has one price, whatever its size.' },
-    Kafka: { prices: [], say: () => 'A Kafka in the cluster, as on the laptop: almost all of it less, with one copy of each event and nobody at AWS to look after it.' },
+    Kafka: { prices: [], say: () => 'A Kafka in the cluster, as on the laptop: with one copy of each event and nobody at AWS to look after it.' },
   },
   production: {
     Kafka: {
       prices: [broker('kafka.m7g.large'), broker('kafka.t3.small')],
       say: (less) =>
-        `The small size's brokers, \`kafka.t3.small\`: ${less([3, broker('kafka.m7g.large')], [3, broker('kafka.t3.small')])} less, with a processor that is shared and 300 partitions in each and not 1,000.`,
+        `The small size's brokers, \`kafka.t3.small\`: ${less([3, broker('kafka.m7g.large')], [3, broker('kafka.t3.small')])} less, with a processor that is shared.`,
     },
     PostgreSQL: {
       prices: [database('db.m9g.large', true), database('db.m9g.large', false)],

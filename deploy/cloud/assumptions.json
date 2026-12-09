@@ -32,7 +32,7 @@
     "unit": "",
     "small": 0.1,
     "production": 1,
-    "why": "A unit is 50 new TLS connections a second, 3,000 open ones or a gigabyte an hour, whichever is more."
+    "why": "The same traffic as what is sent to the internet: a few people at the panel, or a payment a second."
   },
   "burst": {
     "what": "The nodes' processors above the share a t3 has",
@@ -42,11 +42,11 @@
     "why": "The Java services starting, and two versions at once. The production one's machines have their processors whole."
   },
   "copies": {
-    "what": "The database's copies, beyond its disk's size",
+    "what": "The database's copies, beyond what is free",
     "unit": "GB",
     "small": 0,
     "production": 100,
-    "why": "As much as the disk's size is kept at no charge; 35 days of changes are taken to need as much again."
+    "why": "Only what exceeds AWS's free allocation is charged; 35 days of changes are taken to exceed it by as much as the disk."
   },
   "clusterLogs": {
     "what": "The control plane's logs",
@@ -60,7 +60,7 @@
     "unit": "GB",
     "small": 1,
     "production": 10,
-    "why": "The connections, the slow statements and the errors."
+    "why": "The connections, the disconnections and the errors."
   },
   "kafkaLogs": {
     "what": "Kafka's logs",

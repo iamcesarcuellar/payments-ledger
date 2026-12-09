@@ -79,14 +79,14 @@ clean: ## Remove the project's containers, volumes and built images (shared base
 	@docker image ls --format '{{.Repository}}:{{.Tag}}' --filter 'reference=payments-ledger-*:rehearsal-*' \
 		| xargs -r docker image rm >/dev/null
 
-logs: ## Follow the logs of every running service (ON=cluster: of every pod of the local cluster)
+logs: ## Follow the logs of every running service (ON=cluster: of the pods of the product's namespace in the local cluster)
 ifeq ($(ON),cluster)
 	@$(OPERATE) logs
 else
 	$(COMPOSE) $(OBSERVABILITY) logs --follow --tail=200
 endif
 
-ps: ## Show the project's containers (ON=cluster: the local cluster's pods)
+ps: ## Show the project's containers (ON=cluster: the pods of the product's namespace in the local cluster)
 ifeq ($(ON),cluster)
 	@$(OPERATE) ps
 else
@@ -253,7 +253,7 @@ test-contracts: ## Compare the OpenAPI document and the events' schemas with mai
 test-previous: ## Run the previous version's smoke tests against this version's schema (PREVIOUS=<commit>, origin/main by default)
 	@sh deploy/test/previous.sh
 
-# The official ISO 20022 schemas are downloaded when this runs, never copied into the repository (ADR 145).
+# The official ISO 20022 schemas are downloaded by a person, never copied into the repository (ADR 145, 153).
 test-iso20022: ## Validate the rail's messages and the bank's files against the official ISO 20022 schemas a person downloaded (ISO20022_SCHEMAS=<folder>)
 	@sh deploy/test/iso20022.sh
 
@@ -290,7 +290,7 @@ lint: ## Run every static check: Java's compiler and Error Prone, the formats, t
 	@sh deploy/test/lint.sh
 
 # The chart's checks alone (ADR 193), as make lint runs them: without a cluster, each tool pinned in a container.
-chart: ## Check the chart without a cluster: its shape, its values against its schema, every manifest against Kubernetes' schemas, its own tests and a review of security
+chart: ## Check the chart without a cluster: its shape, its values against its schema, every manifest but Argo Rollouts' against Kubernetes' schemas, its own tests and a review of security
 	@LINT_ONLY=chart sh deploy/test/lint.sh
 
 # The coverage (docs/testing.md, ADR 149): every set of the backend's tests with JaCoCo's agent, then the panel's unit
@@ -318,7 +318,7 @@ sbom: ## Write the inventory of components (CycloneDX) of each image and of the 
 
 # The load (docs/performance/README.md, ADR 256 to 258): k6 against the stack under test, with a durable database, and
 # what it measured in target/load. The development stack must be down (docker compose stop): one stack at a time.
-load: ## Run every scenario of the load from nothing to nothing (about 25 minutes): sustained, spike, hot and spread accounts, and steps until an objective breaks
+load: ## Run every scenario of the load from nothing to nothing: sustained, spike, hot and spread accounts, and steps until an objective breaks
 	@sh deploy/load/load.sh all
 
 load-up: ## Bring up the stack the load runs against, from this machine's sources, and leave it up (LOAD_TELEMETRY=off without telemetry, LOAD_PROFILE=on with flight recordings)
@@ -351,7 +351,7 @@ reference: ## Write the documents' lists that come from the code: the environmen
 	@sh deploy/docs/reference.sh
 
 # The core in the JVM (docs/performance/README.md, ADR 259): JMH, in the tests' container, into target/benchmarks.
-benchmarks: ## Measure with JMH what the money path does inside the process, each figure with its error (about 6 minutes; BENCHMARKS=<regex> for some of them)
+benchmarks: ## Measure with JMH what the money path does inside the process, each figure with its error (BENCHMARKS=<regex> for some of them)
 	@BENCHMARKS="$(BENCHMARKS)" BENCHMARK_OPTIONS="$(BENCHMARK_OPTIONS)" sh deploy/load/benchmarks.sh
 
 # The local cluster (docs/operations/cluster.md, ADR 195 to 203): kind on this machine's Docker, one node on a network
@@ -375,7 +375,7 @@ cluster-versions: ## Say which version the local cluster serves, which one waits
 
 # The chaos experiments (docs/operations/chaos.md, ADR 266): pieces of the cluster taken away under load, and the product
 # checked after each. What each saw is in target/chaos.
-chaos: ## Run every chaos experiment from nothing to nothing, with three nodes and a Kafka of three brokers (about 35 minutes), and both bites
+chaos: ## Run every chaos experiment from nothing to nothing, with three nodes and a Kafka of three brokers, and both bites
 	@sh deploy/chaos/chaos.sh all
 
 chaos-up: ## Bring up the cluster the chaos experiments need: three nodes, a Kafka of three brokers, the form of the changes of version
@@ -416,7 +416,7 @@ cloud-bites: ## Take away what protects the cloud environment, one thing at a ti
 cloud-cost: ## Calculate what each size of the cloud environment would cost, from its plan and the saved public prices, and write it into docs/operations/cloud-cost.md
 	@sh deploy/cloud/cloud.sh cost
 
-cloud-prices: ## Take the public prices of AWS again (its lists, which ask for no account, are about 300 MB), for make cloud-cost
+cloud-prices: ## Take the public prices of AWS again (their lists ask for no account), for make cloud-cost
 	@sh deploy/cloud/cloud.sh prices
 
 # The CI's cache of the pinned images (ADR 150): IMAGES_CACHE is the folder the CI keeps between runs.

@@ -6,8 +6,8 @@ Severity: critical.
 
 ## What it means
 
-The relay publishes the outbox in eight lanes: every event of a key (an account) falls in the same lane, and one relay
-at a time publishes a lane, oldest event first ([ADR 74](../../adr/0074-the-relay-keeps-the-order-of-each-key.md)).
+The relay publishes the outbox in eight lanes: every event of a key falls in the same lane, and one relay at a time
+publishes a lane, oldest event first ([ADR 74](../../adr/0074-the-relay-keeps-the-order-of-each-key.md)).
 When Kafka refuses an event for good (`RecordTooLargeException`, `RecordBatchTooLargeException`,
 `InvalidRecordException` or `SerializationException`), the relay stops that lane at the event: `common.outbox_lanes`
 keeps when, which event and why, and the relay logs the stop once, as an error
@@ -18,8 +18,9 @@ Until the stop is cleared:
 
 - The other seven lanes go on. The refused event and the events after it in its lane wait in the outbox, unpublished:
   none is lost, and none is skipped.
-- The consumers do not see them: the movements projection, the webhooks and the reconciliation's copy stop, for the
-  accounts of that lane, where the lane stopped.
+- The consumers do not see the refused event, and of the events after it they see at most those sent before the lane
+  stopped: the movements projection, the webhooks and the ledger's side of reconciliation stop, for the keys of that
+  lane.
 - The outbox's oldest event keeps ageing, and [the backlog's objective](event-backlog.md) burns.
 
 Errors that may pass (retriable ones, timeouts) and errors of a whole topic or connection (authorization, an unknown
@@ -47,7 +48,7 @@ topic) do not stop a lane: they hold back every later event as well.
 
 ## What to do
 
-1. Read the reason in the log line: the class of the refusal and Kafka's message.
+1. Read the class of the refusal in the log line; Kafka's message is in `common.outbox_lanes.stopped_reason`.
 2. Fix the cause first.
    - **A record too large** (`RecordTooLargeException`, `RecordBatchTooLargeException`): the event is larger than the
      relay's producer, the broker or the event's topic takes. The producer sends records of up to 1 MB. The broker takes
@@ -60,7 +61,7 @@ topic) do not stop a lane: they hold back every later event as well.
        --bootstrap-server localhost:9092 --entity-type topics --describe
      ```
 
-     A topic's limit under the producer's goes back to Kafka's default, which takes what the producer sends:
+     A topic's limit under the producer's is raised to 1048588 bytes, above the producer's 1 MB:
 
      ```sh
      docker compose exec --env KAFKA_HEAP_OPTS=-Xmx128m kafka /opt/kafka/bin/kafka-configs.sh \
@@ -71,11 +72,11 @@ topic) do not stop a lane: they hold back every later event as well.
      A broker's limit under the producer's is raised in the broker's settings. With no limit under the producer's, the
      event itself is too large: the product wrote an event it should not have, a defect that is fixed in the code and
      deployed before the stop is cleared.
-   - **An invalid record or a serialization error** (`InvalidRecordException`, `SerializationException`): a defect of
-     the product, or a setting of the topic. Fix it, and deploy the fix, first.
-3. Clear the stop. This is the one SQL statement an operator runs on the ledger's database, the one
-   [ADR 137](../../adr/0137-a-lane-stops-at-an-event-refused-for-good.md) names: the stopped lane's three columns back
-   to NULL. Take the lane and the event from the log line, open psql in the database's container, and run it:
+   - **An invalid record or a serialization error** (`InvalidRecordException`, `SerializationException`): a record Kafka
+     will never take; fix its cause first.
+3. Clear the stop with the statement [ADR 137](../../adr/0137-a-lane-stops-at-an-event-refused-for-good.md)
+   describes: the stopped lane's three columns back to NULL. Take the lane and the event from the log line, open psql in
+   the database's container, and run it:
 
    ```sh
    docker compose exec postgres psql --username=ledger --dbname=ledger
@@ -96,7 +97,7 @@ topic) do not stop a lane: they hold back every later event as well.
 - `max(ledger_events_outbox_lanes_stopped)` is 0, and the alert resolves at Prometheus's next evaluation.
 - The relay logs no new stop. A new stop at the same event means the cause is still there.
 - What waits in the outbox falls, and its oldest event is under 30 seconds old: the System health screen shows the
-  outbox ok, and `make events` shows the consumers catching up.
+  outbox as Good, and each consumer's lag falling.
 - Once they have caught up, `make invariants` ends without an error.
 
 ## What not to do
@@ -106,5 +107,5 @@ topic) do not stop a lane: they hold back every later event as well.
   ([ADR 87](../../adr/0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md)).
 - Do not delete the refused event, mark it published or change it: a fact would be lost for every consumer, and the
   projections would no longer match the ledger.
-- Run no other SQL: the statement above, for that lane and that event, is the only one.
+- Change nothing else by SQL: the statement above, for that lane and that event, is the only change.
 - Do not delete or recreate a topic, and do not turn the alert off while a lane is stopped.

@@ -14,8 +14,8 @@ It goes in four steps: [everything that lives in AWS](#1-what-lives-in-aws), [th
 | An account of AWS, with an alarm on its bill | the environment is in it; what else the account must bring is in [ADR 255](../adr/0255-what-belongs-to-the-account.md) |
 | A role of that account, entered with a second factor, that may create networks, roles, keys and the rest | Terraform applies with it, and `operators.roles` names it: nobody else enters the cluster |
 | AWS's command line, signed in with that role | Terraform and kubectl take the identity from it. Nothing of the repository installs or runs it |
-| A domain, with its zone in Route 53 | the environment's name is a record in it, and so is the proof for its certificate |
-| Quotas | a new account may run machines with 5 processors in all ([AWS's default](https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html), read on 2026-12-06): the small size takes 4 and the production size 6, and 2 more while a node is replaced. Asking for more takes AWS a while |
+| A domain, with its zone in Route 53 | the host (`host`) is a record in it, and so is the proof for its certificate |
+| Quotas | a new account may run machines with 5 processors in all ([AWS's default](https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html), read on 2026-12-06): the small size runs two `t3.large` and the production size three `m7i.large` ([ADR 251](../adr/0251-two-sizes-by-their-values-alone.md)). Asking for more takes AWS a while |
 | A published version of the product | its images are what runs. There is none yet ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)) |
 
 Then, in a clone of the repository, the programs, where they keep what they keep, and two shortcuts for the commands below:
@@ -54,8 +54,8 @@ curl --fail --remote-name https://truststore.pki.rds.amazonaws.com/us-east-2/us-
 cd -
 ```
 
-In `small.tfvars`, the values that belong to nobody: the account, the environment's name, the host and its zone, the
-operators, and the addresses people come from (`clients`). Keep `clients` to the few that must come in: whoever can open
+In `small.tfvars`, the values that belong to nobody: the account, the host and its zone, the operators, and the
+addresses people come from (`clients`). Keep `clients` to the few that must come in: whoever can open
 the panel can register in it, and can use the simulator. In `backend.hcl`, the bucket.
 
 ## 1. What lives in AWS
@@ -92,12 +92,13 @@ The product's four, once their signatures are verified ([ADR 194](../adr/0194-th
 
 ```sh
 registry=<account>.dkr.ecr.us-east-2.amazonaws.com
+environment=demo    # or production, as in the values
 aws ecr get-login-password --region us-east-2 | skopeo login --username AWS --password-stdin "$registry"
 for image in api worker simulator web; do
   gh attestation verify "oci://ghcr.io/iamcesarcuellar/payments-ledger-$image:1.0.0" --repo iamcesarcuellar/payments-ledger
   skopeo copy --preserve-digests "docker://ghcr.io/iamcesarcuellar/payments-ledger-$image:1.0.0" \
-    "docker://$registry/payments-ledger-demo/$image:1.0.0"
-  skopeo inspect --format "$image = \"{{.Digest}}\"" "docker://$registry/payments-ledger-demo/$image:1.0.0"
+    "docker://$registry/payments-ledger-$environment/$image:1.0.0"
+  skopeo inspect --format "$image = \"{{.Digest}}\"" "docker://$registry/payments-ledger-$environment/$image:1.0.0"
 done
 ```
 
@@ -133,8 +134,8 @@ curl --fail "$(tf output -raw url)/healthz"                             # ok: th
 curl --fail --output /dev/null "$(tf output -raw url)/api/v1/openapi"   # the API, behind it
 ```
 
-Then open the panel and register: the first person has an organization of their own, and invites the others. Its System
-health screen has every job and consumer in green within a minute or two. **The demonstration's data are not for a
+Then open the panel and register: the first person has an organization of their own, and invites the others. Check that
+its System health screen has every job and consumer in green. **The demonstration's data are not for a
 cloud**: the password of its people is in this repository (`make demo`).
 
 Grafana is an operator's: `kubectl --namespace observability port-forward service/observability 8703:3000` brings it to
@@ -166,7 +167,7 @@ $acls --add --allow-principal User:ledger-worker --resource-pattern-type prefixe
 ```
 
 Then `allow.everyone.if.no.acl.found=false` in [the module](../../deploy/terraform/modules/aws-kafka/main.tf), and an
-apply, which restarts the brokers one at a time. From then on nobody can change these rules: to do it, the setting goes
+apply. From then on nobody can change these rules: to do it, the setting goes
 back to `true` for as long as that takes.
 
 **To check it:** the System health screen stays green, and a payment made with the simulator reaches its wallet's
@@ -200,9 +201,9 @@ Terraform says what runs.
 
 **A password.** Raise its revision (`secrets.revisions`, such as `{ "api-database-password" = 2 }`), apply, and restart
 the services at once: their new connections fail until they read it ([rotating a secret](chart.md#rotating-a-secret)).
-One of Kafka's takes up to ten minutes to reach it, by AWS's account.
 
-**A sealing key.** Three applies, none of them urgent ([ADR 245](../adr/0245-the-secrets-stay-out-of-the-code-and-the-state.md)).
+**A sealing key.** Three applies ([ADR 173](../adr/0173-secrets-the-product-reads-back-are-sealed-by-the-application.md),
+[ADR 245](../adr/0245-the-secrets-stay-out-of-the-code-and-the-state.md)).
 In Secrets Manager, write the new key beside the old one (`cloud-1:…,cloud-2:…`, each 32 random bytes in Base64) and raise
 the revision of that secret; apply, and restart the services. Name it as the one in use (`ledger_key = "cloud-2"`) and
 apply: the migration job seals everything again, and the services change as they do with a version. Last, take the old
@@ -211,7 +212,7 @@ one out, raise the revision and apply.
 **The database, back to a moment before**, after a mistake ([ADR 250](../adr/0250-the-copies-and-the-goals-of-a-recovery.md)):
 stop the product (`release = null`, and apply); have RDS restore it to that moment, which makes another database; give the
 new one the old one's name; and have Terraform forget the old one and adopt the new one (`tf state rm`, `tf import`). A
-plan with no changes says it is the one. Then, the release again, with the payouts held: `LEDGER_PAYOUTS_JOBS_ENABLED=false`
+plan with no changes says it is the one. Then, the release again, with the payouts' jobs off: `LEDGER_PAYOUTS_JOBS_ENABLED=false`
 in the chart's `worker.environment`, which the module `aws-workloads` leaves empty. A worker that starts without it cuts
 again the batches that the database lost, and the bank pays them twice. Kafka will hold events of what the database lost,
 and its consumers will be past some that they had not applied: [after the database goes back](restore.md) says what to do,
@@ -230,8 +231,8 @@ projection.
 | The production size, for good | `protected = false` and `recovery_days = 0` in the values, apply, then `tf destroy` | three keys, which go in seven days |
 | The state | delete its bucket by hand, when no environment has its state there | nothing |
 
-**To check it:** AWS's console finds nothing with the tag `Product` = `payments-ledger`, and the next day's bill has
-nothing new. The domain's zone and the account are as they were.
+**To check it:** AWS's console finds nothing with the tag `Product` = `payments-ledger` but what the table says is left,
+and the next day's bill has nothing new. The domain's zone and the account are as they were.
 
 ## From the laptop to the cloud
 
@@ -254,13 +255,13 @@ And what changes:
 | Where | a container that is a node, on a laptop | machines of AWS's, in two or three zones |
 | What it says it is (`environment`) | `local`: the example secrets are accepted | its own name: they stop the start |
 | PostgreSQL | a pod, in the clear, with a superuser | RDS, over TLS, its certificate checked, with an administrator that is none |
-| Kafka | a pod of 4.4.0, in the clear, one replica; on three nodes, three pods of 4.2, over TLS and with users, three replicas | MSK at 4.2, over TLS and with users, two or three replicas |
-| The secrets | the examples of `compose.yaml`, also in Terraform's state | drawn by AWS, in Secrets Manager, in no state |
+| Kafka | a pod of 4.4.0, in the clear, one replica; on three nodes, three brokers and three controllers of 4.2, over TLS and with users, three replicas | MSK at 4.2, over TLS and with users, two or three replicas |
+| The secrets | the examples of `compose.yaml`, and the entrance's keys drawn by Terraform, all in Terraform's state; on three nodes, Kafka's passwords drawn by Strimzi | drawn by AWS, the entrance's private key by Terraform; in Secrets Manager, in no state |
 | The images | this machine's, loaded into the node | the account's registry's; the product's, by their digests |
 | The way in | port 8704 of this machine, with a certificate nobody else trusts | port 443 of a load balancer, with AWS's certificate |
 | Who enforces the network policies | kind's network plugin | EKS's |
 | The database's and Kafka's own doors | only the network policies | the network policies, and the network itself: private subnets and security groups |
-| The services | as the chart's example says | one of each, or three |
+| The services | as `deploy/terraform/environments/local` sets them | one of each; or three of the API, the worker and the panel, and one simulator |
 | The observability | on demand | always |
 | Changing version | `make cluster-change` follows it and undoes it | an apply, and the commands above |
 | Terraform's state | a file of this machine's | a bucket, with a lock |

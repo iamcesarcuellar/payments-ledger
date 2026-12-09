@@ -1,6 +1,6 @@
 # The documents
 
-What there is to read, by what you came for. [The front page](../README.md) is the summary of all of it.
+What there is to read, by what you came for. [The front page](../README.md) sums up the product.
 
 ## To evaluate it
 
@@ -15,7 +15,7 @@ What there is to read, by what you came for. [The front page](../README.md) is t
 | [The product, measured](performance/README.md) | How long it takes to answer, what it uses and what gives way first; and [what each JVM takes](performance/jvm.md) |
 | [Chaos](operations/chaos.md) | What happens when a piece dies |
 | [Security](security/README.md) | What there is, what there is not, the threat model and the controls with their tests |
-| [Roadmap](roadmap.md) | What it does not do yet, and what it would take |
+| [Roadmap](roadmap.md) | What it does not do, and what it would take |
 | [Glossary](glossary.md) | What each word of the product means, and its name in the code |
 
 ## To use its API
@@ -36,19 +36,19 @@ What there is to read, by what you came for. [The front page](../README.md) is t
 | Document | What it answers |
 | --- | --- |
 | [The local stack](local-stack.md) | The product on one machine: what to open, its demo data and how to operate it |
-| [Commands](commands.md) | Every command of `make`, by what you want to do |
-| [Configuration](operations/configuration.md) | Every environment variable that the services read, with its default |
+| [Commands](commands.md) | Every command that `make help` lists, by what you want to do |
+| [Configuration](operations/configuration.md) | Environment variables that the services read, with their defaults |
 | [Background jobs](operations/jobs.md) | What runs by itself, how often, and what happens when it fails |
 | [A walk through the panel](panel.md) | What each screen is for |
 | [The local cluster](operations/cluster.md) | The product on Kubernetes, from creating the cluster to destroying it |
 | [The chart](operations/chart.md) | What it installs, and what each value does |
 | [Changes of version](operations/versions.md) | How a new version takes the traffic, and what to do when it does not |
-| [The images](operations/images.md) | How they are built, patched and inventoried. None has been published yet |
+| [The images](operations/images.md) | How they are built, patched and inventoried. None has been published |
 | [Observability](operations/observability.md) | The dashboards, the traces and the logs; [the signals](operations/signals.md), one by one |
-| [Objectives](operations/objectives.md) and [alerts](operations/alerts.md) | What the service aims at, what warns when it is at risk, and [what to do then](operations/runbooks) |
+| [Objectives](operations/objectives.md) and [alerts](operations/alerts.md) | What the product aims at, what warns when it is at risk, and [what to do then](operations/runbooks) |
 | [Invariants](invariants.md) | The rules that the product checks on its own data |
 | [After the database goes back](operations/restore.md) | What to do when the database is restored from an earlier copy |
-| [The cloud](operations/cloud.md) | How it would run on AWS, [how it would first be deployed](operations/cloud-deployment.md) and [what it would cost](operations/cloud-cost.md). Never applied |
+| [The cloud](operations/cloud.md) | Its AWS environment, as code that was never applied; [the steps to deploy it](operations/cloud-deployment.md) and [the estimate of its cost](operations/cloud-cost.md) |
 
 ## To understand a decision
 

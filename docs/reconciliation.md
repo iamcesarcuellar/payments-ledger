@@ -3,8 +3,8 @@
 The ledger keeps, in the rail clearing account (1100, an asset in COP), what each organization holds at the simulated
 instant-payment rail. Every day the rail closes, it leaves each participant a settlement file of its position; the
 ledger takes it, matches each of its lines with the lines of 1100, gives every difference a type, and resolves each one
-with an adjusting entry that one member proposes and another approves. Every peso of 1100 is accounted for by a proof of
-balance that holds at every moment.
+that does not close on its own with an adjusting entry that one member proposes and another approves. Every peso of
+1100 is accounted for by a proof of balance, which the worker measures every 10 seconds.
 
 The rail and its settlement file are this repository's simulator: nothing here comes from or connects to any real
 system, and every figure is synthetic.
@@ -103,15 +103,15 @@ transaction, checked against its SHA-256, and recorded once (ADR 90):
 Before anything applies, the file is validated whole: it is the organization's participant's and in COP; its count, its
 sums and its closing balance agree with its lines; its number follows the file before and it opens at that file's
 closing balance. A file that does not add up is kept **rejected**, with the reason, and never applied; one that arrives
-before the file it follows **waits** for it; a valid one is **validated**.
+before the file it follows is kept **waiting_previous**; a valid one is **validated**.
 
 ## The ledger's side
 
-A third consumer of the movements topic, `reconciliation-movements`, keeps once each line of every organization's rail
+A second consumer of the movements topic, `reconciliation-movements`, keeps once each line of every organization's rail
 clearing account, with the rail's reference of the operation it comes from (ADR 91), asked of payments' read-only entry
 point: of a payment, the rail's transaction identifier; of a return or a refund, the identifier the organization gave it
 before the rail. A line with no such operation (a manual entry) has none. The consumer has an inbox, offsets committed by
-hand, retry topics and a failed topic; its lag shows in the events' status.
+hand, retry topics and a failed topic; its lag shows in the panel's **System health** (`GET /api/v1/health`).
 
 Two things are explained without the rail: a line and its reversal explain each other; and the lines of an adjusting
 entry belong to their difference, never to anything to match.
@@ -124,16 +124,15 @@ credits of 1100 before the cut, which the copy must equal). Meanwhile the file s
 consumer's delay never makes a difference up (ADR 92).
 
 The result is a function of two sets, the lines of the files and the lines of 1100, not of the order they arrived in;
-running it again changes nothing. Every line belongs to one **element**: an operation of the rail by its reference and
-direction (a credit of the file is a debit of 1100; a debit of the file, a credit of 1100), whatever number of lines of
-1100 it has (a return with charges reaches 1100 in two); a line a file repeats; or a line of 1100 without a reference,
-with its reversal. What an element lacks is what the file says minus what the ledger says minus what approved
+running it again changes nothing. Every line belongs to one **element** at most: an operation of the rail by its
+reference and direction (a credit of the file is a debit of 1100; a debit of the file, a credit of 1100), whatever
+number of lines of 1100 it has (a return with charges reaches 1100 in two); a line a file repeats; or a line of 1100
+without a reference, with its reversal. What an element lacks is what the file says minus what the ledger says minus what approved
 adjustments added; an element that lacks something has exactly one open difference of that amount. There are no
 tolerances and no approximate matches.
 
-The amount of a difference is what the file says minus what the ledger says of its element, as an effect on the
-organization's position at the rail: a credit of the file and a debit of 1100 add, a debit of the file and a credit of
-1100 take away. **Positive**: the rail says the organization holds more than the ledger says. **Negative**: less.
+The amount of a difference is what its element lacks, as an effect on the organization's position at the rail: a credit
+of the file and a debit of 1100 add, a debit of the file and a credit of 1100 take away. **Positive**: the rail says the organization holds more than the ledger says. **Negative**: less.
 
 ## The five types
 
@@ -219,7 +218,6 @@ reading the mailbox), and its facts leave as events of `ledger.reconciliation.v1
 ## Known limits
 
 - **A difference that could open and close by itself.** A return that undoes charges reaches 1100 in two entries. If a run
-  came when the copy had one of them and not the other, it would open a difference, and the next run would close it as late.
-  It has not been seen, and nothing in the tests can bring it about.
+  comes when the copy has one of them and not the other, it can open a difference, which the next run closes as late.
 - **Lines that no file reconciles.** The copy of 1100 keeps the lines of every organization, also of one that is not a
   participant of the rail and has entries of its own there.

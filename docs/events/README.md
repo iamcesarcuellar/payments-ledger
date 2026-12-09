@@ -1,17 +1,17 @@
 # Events
 
 Every fact of the ledger leaves it as an event: each line of a journal entry, each change of a hold, each step of a
-payment, a return, a refund or a payout, and each fact of the reconciliation against the rail. This page is their catalogue (ADR 71): the envelope they share, their
-topics, keys and order, every type with its body, and how a type changes version. The JSON Schema of every type is in
-[schemas](schemas/); [webhooks](webhooks.md) describes how the events of payments, returns, refunds and payouts reach
-other systems over HTTP.
+payment, a return, a refund or a payout, each fact of the reconciliation against the rail, and each seal. This page is
+their catalogue (ADR 71): the envelope they share, their topics, keys and order, every type with its body, and how a
+type changes version. The JSON Schema of every type is in [schemas](schemas/); [webhooks](webhooks.md) describes how the
+events of payments, returns, refunds, payouts and reconciliation reach other systems over HTTP.
 
 ## What an event is
 
 An event is written into an outbox, a table of the ledger's database, in the same transaction as the fact it tells
 (ADR 70). No fact commits without its event, and no event exists without its fact. A relay inside the API polls the
-outbox and publishes each event to Apache Kafka 4.4.0, in KRaft mode (a single node on the local stack), and consumers
-in the worker read it from there. The relay runs on threads of its own: the API keeps answering while Kafka is away,
+outbox and publishes each event to Apache Kafka in KRaft mode (version 4.4.0, a single node, on the local stack), and
+consumers in the worker read it from there. The relay runs on threads of its own: the API keeps answering while Kafka is away,
 and the events wait in the outbox until it is back.
 
 Delivery is at least once, at both steps: from the outbox to Kafka, and from Kafka to each consumer. A relay that stops
@@ -85,8 +85,8 @@ organization):
 - Events of payments, their returns and refunds: the ledger account of the payment's wallet.
 - Payout events: the ledger account of the payout's wallet.
 - Reconciliation events: the organization's rail clearing account (1100), for every file, difference and adjustment.
-- `seal.created`: the organization itself, the one key that is not an account: every seal of an organization lands in one
-  partition, in the order of its numbers (ADR 108).
+- `seal.created`: the organization itself: every seal of an organization lands in one partition, in the order of its
+  numbers (ADR 108).
 
 A payment rejected before any wallet was found, for instance because the payment key it names belongs to no wallet of
 the organization, has no account: its event is keyed by the payment's own identifier.
@@ -113,8 +113,9 @@ those transactions in order (ADR 74).
 
 Where no lock orders the transactions, their events have no order either.
 
-- Entries do not lock the accounts that may go negative: the system accounts, such as the rail's clearing account
-  (1100) or fee income (4100), and the organization's own accounts created without that rule. The movements of two
+- Entries never lock the system accounts, such as the rail's clearing account (1100) or fee income (4100), and take
+  only a key-share lock, which no entry waits for, on the organization's own accounts created without that rule. The
+  movements of two
   entries recorded at the same time on such an account may leave in either order. The lines of one entry commit
   together and always keep their order.
 - Two different payments, returns, refunds or payouts of the same wallet that happen at the same time lock different
@@ -122,7 +123,8 @@ Where no lock orders the transactions, their events have no order either.
 
 The relay keeps the order of what was written. The events of one key are published by one relay at a time, oldest
 first; an event is marked published only after Kafka has confirmed it and every event before it; whatever Kafka did not
-confirm is sent again, in order. This holds with several relays at once and after a crash. A relay that dies between
+confirm is sent again, in order, except an event Kafka refuses for good, which stops its lane until an operator clears
+the stop (ADR 137). This holds with several relays at once and after a crash. A relay that dies between
 publishing and marking publishes those events again, so a consumer may see an event a second time (a copy), after the
 events that followed it. Consumers recognize a copy by its `id`.
 
@@ -178,7 +180,8 @@ movements and holds are not offered.
 ## Bodies
 
 Each body is its record as it is after the change the event tells, with every field present (null where it has no
-value), in the order listed here. Every identifier, instant and amount in the examples is made up; amounts are centavos
+value), in the order listed here; `payment.returned` leaves `netAmount`, `chargesAmount` and `availableAt` null. Every
+identifier, instant and amount in the examples is made up; amounts are centavos
 of COP.
 
 ### Movements
@@ -291,7 +294,7 @@ The hold of the refund shown [below](#refunds), captured whole when the rail set
 ### Payments
 
 The six payment events share one body: an incoming payment of the simulated instant-payment rail, as it is after the
-change. `accepted` → `completed`, `unapplied` or `failed`; `completed` or `unapplied` → `returned`. A rejection is
+change; `payment.returned` leaves `netAmount`, `chargesAmount` and `availableAt` null. `accepted` → `completed`, `unapplied` or `failed`; `completed` or `unapplied` → `returned`. A rejection is
 decided at once, and `rejected` is final.
 
 | Field | Type | Meaning |
@@ -315,9 +318,9 @@ The reason codes, with the meaning they have in this product:
 
 | Code | Meaning |
 | --- | --- |
-| `AC03` | The payment key is not an active key of a wallet of the organization |
+| `AC03` | The payment key is not an active key of a wallet of the organization, or the order names an account other than that wallet's |
 | `AC04` | The wallet is closed |
-| `AM02` | The amount is not positive, or it is over the limit |
+| `AM02` | The amount could not be read, is not positive, or is over the limit |
 | `AM03` | The currency is not COP |
 | `AM05` | An identifier already used, with other content |
 | `AB05` | The ledger did not answer the rail in time |
@@ -406,8 +409,8 @@ When a return completes, the payment's `payment.returned` is written with it.
 | `currency` | string | The payment's currency. |
 | `chargesAmount` | integer | What the organization gives back of the charges (the fee, its VAT and the withholdings): the amount minus the wallet's net; zero when there were none. |
 | `holdId` | uuid or null | The hold that sets the wallet's net apart until the rail answers; null when the net is zero or the payment was unapplied. |
-| `entryId` | uuid or null | The entry that sends the money to the rail: the capture of the hold, or the entry from account 2600 for an unapplied payment; null while pending, or when there was nothing to capture. |
-| `chargesEntryId` | uuid or null | The entry that undoes the charges; null while pending, or when there were none. |
+| `entryId` | uuid or null | The entry that sends the money to the rail: the capture of the hold, or the entry from account 2600 for an unapplied payment; null while pending, when rejected, or when there was nothing to capture. |
+| `chargesEntryId` | uuid or null | The entry that undoes the charges; null while pending, when rejected, or when there were none. |
 
 A payment the payer made twice, returned. The rail settled the return; the wallet gave back its net of COP 57,315.00
 through the capture of the return's hold, and an entry of its own undid the COP 2,685.00 of charges, so the rail's
@@ -552,11 +555,11 @@ No body carries a note: notes may name people.
 | --- | --- |
 | `settlement_file.received` | `fileId`, `sequence`, `settlementDate`, `periodFrom`, `periodTo`, `openingBalance`, `closingBalance`, `lineCount`, `creditSum`, `debitSum`, `currency`, `status` (`validated` or `waiting_previous`), `sha256` |
 | `settlement_file.rejected` | `fileId`, `sequence` and `settlementDate` (null when unreadable), `reason`, `sha256` |
-| `settlement_file.reconciled` | `fileId`, `sequence`, `settlementDate`, `matchedLines`, `differencesOpened` (by type), `ledgerBalance`, `closingBalance`, `inTransit`, `openAmount`, `unexplained` (always 0), `currency` |
+| `settlement_file.reconciled` | `fileId`, `sequence`, `settlementDate`, `matchedLines`, `differencesOpened` (by type), `ledgerBalance`, `closingBalance`, `inTransit`, `openAmount`, `unexplained` (zero unless the product has a defect, ADR 96), `currency` |
 | `reconciliation_difference.opened` | `differenceId`, `fileId`, `type` (`missing_in_ledger`, `missing_in_rail`, `amount_mismatch`, `duplicate`, `late`), `amount` (signed), `currency`, `reference` (the rail's reference, or null), `cause` (for `late`: `rail`, `ledger` or `reversal`), `undoesDifferenceId` |
 | `reconciliation_difference.closed` | `differenceId`, `fileId`, `type`, `amount`, `currency`, `closedHow` (`adjusted`, `late` or `reversed`), `lateByMs`, `adjustmentId` and `entryId` (when adjusted), `cancelledAdjustmentId` (a pending proposal it cancelled) |
 | `reconciliation_adjustment.proposed` | `adjustmentId`, `differenceId`, `amount`, `effect` (signed), `currency`, `debitAccountId`, `creditAccountId`, `proposedBy` |
-| `reconciliation_adjustment.approved` | as proposed, with `entryId` and `approvedBy` |
+| `reconciliation_adjustment.approved` | `adjustmentId`, `differenceId`, `entryId`, `amount`, `effect` (signed), `currency`, `debitAccountId`, `creditAccountId`, `proposedBy`, `approvedBy` |
 | `reconciliation_adjustment.rejected` | `adjustmentId`, `differenceId`, `proposedBy`, `rejectedBy` |
 | `reconciliation_adjustment.withdrawn` | `adjustmentId`, `differenceId`, `proposedBy` |
 
@@ -623,11 +626,12 @@ as [payment.completed.v1.json](schemas/payment.completed.v1.json). Each one is t
 [bodies.v1.json](schemas/bodies.v1.json), where the bodies of version 1 live: six families of facts of the ledger, nine bodies of reconciliation and the seal.
 
 - Adding an optional field is a compatible change: the type keeps its version, and its schema gains the field.
-- Removing or renaming a field, changing its type or its meaning, or making a field required makes a new version of the
-  type: `payment.completed` version 2, with its schema `payment.completed.v2.json`. The new version is published side
-  by side with the old one, so that each consumer moves to it when it is ready.
-- When the key or the meaning of order changes, the new version goes to a topic of a new version, such as
-  `ledger.payments.v2`.
+- Removing or renaming a field, changing its type or its meaning, or making a field required needs a new version of the
+  type, such as `payment.completed` version 2 with its schema `payment.completed.v2.json`, or a line in
+  [declared-changes.txt](declared-changes.txt) that names the change and says why (ADR 142). A published version's
+  schema stays in [schemas](schemas/): the contract check fails when one is removed without a declaration in
+  [declared-changes.txt](declared-changes.txt).
+- A change of the key or of what order means needs a topic of a new version, such as `ledger.payments.v2` (ADR 71, 80).
 
 Consumers ignore fields they do not know, and the schemas accept them. The lists of values given on this page (an
 entry's kinds, an origin's types, the reasons) are today's; the schemas do not close them. The movements projection
@@ -649,12 +653,11 @@ During a change of version on the local cluster's blue-green form, the workers o
 groups and share the partitions, and both versions' APIs publish through the same outbox
 ([ADR 230](../adr/0230-the-new-worker-consumes-from-birth.md)). The inbox is the same table for both, so an event has
 one effect whichever worker takes it, also when a rebalance hands its partition to the other version after one took it
-and before it committed. A worker stopped with its notice sends Kafka its leave
-([ADR 229](../adr/0229-a-stopping-process-releases-its-claims.md)); an event it applied after its last commit may be
-delivered again to the worker that takes its partition, which finds it applied already. The rehearsal of the changes of
-version counts, by worker and version, the events each applied and the ones it found applied already: none was applied
-twice in its runs, and in the last two the serving worker found one and then two applied already, delivered again
-while the version before stopped.
+and before it committed. A worker stopped with its notice commits what it applied and sends Kafka its leave
+([ADR 267](../adr/0267-a-stopping-service-ends-what-it-began.md)); one killed outright, or stopped while Kafka is away,
+may leave events that the worker taking its partition receives again and finds applied already. The rehearsal of the
+changes of version counts, by worker and version, the events each applied and the ones it found applied already, and
+fails when one was applied twice ([testing](../testing.md#the-changes-of-version)).
 
 **The movements projection** holds what follows from the set of events it received, not from their order (ADR 79): a
 movement is kept under its entry and line, and balances are added up when they are read. A copy, a late event or one

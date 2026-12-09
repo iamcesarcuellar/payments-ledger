@@ -17,7 +17,7 @@ Until they are reprocessed, their effect is missing:
 - `movements-projection`: the movement is not in the projection, the account's statement leaves it out, and the
   invariant projection-matches-ledger fails.
 - `webhooks`: no delivery is created for the event.
-- `reconciliation-movements`: the line is missing from the reconciliation's copy of the rail clearing account, and the
+- `reconciliation-movements`: the line is missing from the ledger's copy of the rail clearing account, and the
   settlement files whose cut comes after it wait.
 
 The system's health shows the consumer bad. On the local stack, a drill switched on with `make drill-on` has a consumer
@@ -25,7 +25,7 @@ refuse events on purpose.
 
 ## How to confirm
 
-1. `make events` shows each consumer with what its failed topic holds, and the drills that are on.
+1. `make events` shows each consumer with the name of its failed topic, and the drills that are on.
 2. In Explore, with Prometheus: `max by (consumer) (ledger_events_consumer_failed)`.
 3. Why. The worker logs each failed attempt, then the record it sends to the failed topic, with its topic, partition and
    offset. In Explore, with Loki, `{service_name="ledger-worker"} |= "could not apply the record"` and
@@ -38,8 +38,8 @@ refuse events on purpose.
 1. A drill that is on: `make drill-off CONSUMER=<consumer>`, then step 3.
 2. Otherwise, fix the cause first:
    - The database did not answer through every retry: once it answers, nothing else is needed.
-   - A version of an event this code does not know, which the movements projection refuses: deploy the code that knows
-     it.
+   - A version of an event this code does not know, which `movements-projection` and `reconciliation-movements` refuse:
+     deploy the code that knows it.
    - A defect: fix it in the code and deploy it.
 3. Apply the failed events once, through the consumer's inbox:
 
@@ -48,21 +48,21 @@ refuse events on purpose.
    ```
 
    `<consumer>` is `movements-projection`, `webhooks` or `reconciliation-movements`. It reads the failed topic from where
-   the last reprocess stopped to its end now; what fails again goes back to the failed topic with its new reason. A copy
+   the last reprocess stopped to its end now, for two minutes at most; what fails again goes back to the failed topic
+   with its new reason. A copy
    changes nothing: the inbox absorbs it.
 
 ## How to know it passed
 
-- `make events` shows no failed events for the consumer, and `max by (consumer) (ledger_events_consumer_failed)` is 0;
-  the alert resolves at Prometheus's next evaluation.
-- The System health screen shows the consumer ok.
+- `max by (consumer) (ledger_events_consumer_failed)` is 0, and the alert resolves at Prometheus's next evaluation.
+- The System health screen shows the consumer as Good.
 - Once the projection has caught up, `make invariants` ends without an error.
-- Events that failed again are back in the failed topic with their new reason, and the alert fires again after a minute:
-  the cause is still there.
+- Events that failed again are back in the failed topic with their new reason, and the alert keeps firing: the cause is
+  still there.
 
 ## What not to do
 
 - Do not reprocess before the cause is fixed: the events fail again and go back to the failed topic.
-- Do not skip the failed events, move the reprocess group's offsets or delete the failed topic: each event there is a
-  fact its consumer has not applied.
+- Do not skip the failed events, move the reprocess group's offsets or delete the failed topic: each event there not
+  reprocessed yet is one its consumer could not apply.
 - Do not leave a drill on, and do not turn the alert off.

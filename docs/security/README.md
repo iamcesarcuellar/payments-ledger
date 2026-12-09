@@ -2,8 +2,8 @@
 
 - [Threat model](threat-model.md): what the product protects, from whom, through which doors, and for each boundary the
   control, the test that covers it and what is not covered.
-- [Controls and their tests](controls.md): each control, where it lives, the test that fails when it is taken away and
-  the decision that explains it.
+- [Controls and their tests](controls.md): controls, each with where it lives, its test and the decision that
+  explains it.
 - [People's data](data.md): what the product keeps about people, where, who sees it, how long it stays, and how a
   correction or an erasure would be handled.
 - [Reporting a vulnerability](../../SECURITY.md).
@@ -13,7 +13,8 @@ simulators with synthetic data; what a real operator must add is listed at the e
 
 ## What there is
 
-Each with a test that fails when it is taken away:
+Each with a test that fails when it is taken away, except the search of the logs and the telemetry, and the CI's checks,
+which are their own tests:
 
 - **Signing in**: growing waits after failed sign-ins; invitations; long passwords that are not common ones; a password changed
   only by whoever gives the current one, which ends their other sessions; sessions that end on the server; strict cookies and a
@@ -23,7 +24,7 @@ Each with a test that fails when it is taken away:
 - **Webhooks** that never point inside a network, but for the receivers that a local stack or the tests name.
 - **Secrets**: the ones the product reads back kept sealed, under keys that can be rotated.
 - **The database**: a role of its own for each service, which owns nothing.
-- **The containers**: no privileges, on read-only file systems.
+- **The product's containers**: no privileges, on read-only file systems.
 - **People's data**: documents and bank accounts masked in the API's answers, whole only where the work needs them (a merchant's
   withholding summary, with a permission of its own, the batch file for the bank and a key's QR code); and logs, and the telemetry
   of the stack under test, searched for the secrets, documents and accounts a test run used
@@ -37,10 +38,11 @@ Each with a test that fails when it is taken away:
 - A second factor, sign-in through another provider and password recovery
   ([ADR 185](../adr/0185-a-second-factor-other-providers-and-password-recovery-wait.md)).
 - Row-level security in the database ([ADR 184](../adr/0184-row-level-security-is-not-in-this-version.md)).
-- TLS beyond the local cluster's entrance, and beyond a Kafka that is configured for it: it is for whoever runs the product to add,
-  with the custody of the keys and the watch over attacks. How the first two would be in AWS is
-  [described as code](../operations/cloud.md), never applied.
-- Signed images: the signing is written, but no image has been signed or published yet.
+- TLS beyond the local cluster's entrance, and beyond a database and a Kafka configured for it: it is for whoever runs the
+  product to add, with the custody of the keys and the watch over attacks. The [cloud environment](../operations/cloud.md),
+  never applied, describes some of it for AWS as code: TLS up to the entrance, to the database and to Kafka, and the keys in
+  AWS's services.
+- Signed images: the signing is written, but no image has been signed or published.
 
-The chart's network rules are enforced on the local cluster, whose rehearsal proves them
+The chart's network policies are enforced on the local cluster, whose rehearsal proves them
 ([ADR 202](../adr/0202-the-network-policies-are-enforced-and-proven.md)).

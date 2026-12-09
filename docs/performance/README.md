@@ -1,7 +1,7 @@
 # The product, measured
 
 How long the product takes to answer, what it uses and what gives way first, measured on one laptop by the commands at the
-end of this page. They are measures of that machine, on that day, with simulators in the place of the rail and the bank:
+end of this page. They are measures of that machine, on the days they were taken, with simulators in the place of the rail and the bank:
 they say nothing of another machine, nor of a production of any size.
 
 Each figure and each chart of this page is written from [the data kept of the runs](data) by `make figures`, and
@@ -19,7 +19,7 @@ On <!-- figure: load/machine taken day -->2026-12-08<!-- end -->, with the code 
   that the run sent, <!-- figure: load/sustained requests.failed -->0<!-- end --> failed.
 - **A minute at each step.** At 400 requests a second the product kept its five objectives, and 99 of each 100 transfers
   took at most <!-- figure: load/steps-400 operations.transfer.p99 -->63<!-- end --> ms. At 600 a second it broke one: the
-  consumer that writes the movements stayed behind the events.
+  consumer that writes the movements stayed behind the events, and the reconciliation's went past a hundred too.
 - **What gave way first was one thread**, the one of that consumer: at 600 a second it hardly ever ran out of events to
   apply. The disk and the processors were not far behind.
 - **After every run the money was whole.** No balance was below what it may be, every entry and every currency balanced,
@@ -45,8 +45,8 @@ Nothing else of this project ran. k6, which sends the load, ran on the same mach
 a second, <!-- figure: load/steps-600 containers[load].processors.mean -->0.52<!-- end --> processors. The day before, when the core was measured, and the load without
 [what the figures asked for](#what-the-figures-asked-for), <!-- figure: before/machine otherContainers.running -->3<!-- end --> other containers were up, idle.
 
-The clock of that virtual machine was slow while the load ran: it lost <!-- figure: load/sustained clock.share percent -->2.9 %<!-- end -->
-of the time, and the system gave it back in jumps of a second or so, one every half a minute. The jumps are taken out of the
+The clock of that virtual machine was slow while the load ran: in the sustained load it lost <!-- figure: load/sustained clock.share percent -->2.9 %<!-- end -->
+of the time, and the system gave it back in <!-- figure: load/sustained clock.jumps -->9<!-- end --> jumps, <!-- figure: load/sustained clock.seconds -->9.1<!-- end --> s in all. The jumps are taken out of the
 figures ([ADR 258](../adr/0258-the-figures-their-raw-data-and-the-machines-sheet.md)). The rest is not: each time is short by
 about that share, and each rate is high by as much.
 
@@ -55,19 +55,23 @@ about that share, and each rate is high by as much.
 <!-- given: 300 requests; 20 a -->
 
 - **What is loaded** is the full stack under test (`make test-stack`), its containers and their limits: two instances of
-  the API, three workers, the simulator, PostgreSQL and Kafka, with the observability on. Two things change. The database is
-  durable, as a ledger's must be, so each commit waits for the disk. And the limit on how often one token may ask, which the
-  product ships at 300 requests that come back at 20 a second, is raised out of the way: four tokens send the whole load.
-- **The load** comes from k6 through the API, with a token of each of four organizations of a hundred wallets. A request is
-  sent when its time comes, whether or not the ones before it were answered: a slow answer shows as a slow answer. Of each
-  hundred, seventy are transfers between wallets, five are holds and five their captures, five are payouts, ten are payments
-  that arrive through the simulated rail, and five are reads
+  the API, three workers, the simulator, PostgreSQL and Kafka, with the observability on. Three things change: the
+  database; the observability, which keeps no copy of the telemetry before its sampling; and the Java services, each of
+  which writes the log of its garbage collector. The database is durable, as a ledger's must be, so each commit waits for
+  the disk. As in that stack, the limit on how often one token may ask, which the product ships at 300 requests that come
+  back at 20 a second, is out of the way: four tokens send every request but the payments, which go to the simulated rail.
+- **The load** comes from k6: through the API, with a token of each of four organizations of a hundred customers' wallets
+  and two merchants', and through the simulated rail for the payments. An operation starts when its time comes, whether or
+  not the ones before it were answered, and a capture once its hold is answered: a slow answer shows as a slow answer. Of
+  each hundred, seventy are manual entries between two wallets (the transfers of these figures), five are holds and five
+  their captures, five are payouts, ten are payments that arrive through the simulated rail, and five are reads
   ([ADR 257](../adr/0257-the-loads-scenarios-and-the-objectives-as-their-thresholds.md)).
 - **What judges a run** is the product's own [objectives](../operations/objectives.md), read from the rules that Prometheus
   evaluates.
 - **What is checked after it**, once every event has been applied: that every entry balances, and each currency; that no
   balance is below its limit, and each is the sum of its lines; that the projection is the ledger's lines; that every event
-  was published and applied, and no line told by two; that each key has one entry; and the product's nine
+  was published and applied, and no line told by two; that every manual entry is the answer kept under an idempotency
+  key; and the product's nine
   [invariants](../invariants.md).
 - **What it leaves** in `target/load`, which git ignores: each request, with when it ended, how long it took and what
   answered it; what each container and the database did, second by second; and the machine's sheet (`make machine`). What
@@ -119,8 +123,8 @@ the last of them <!-- figure: load/steps-600 caughtUpSeconds -->1.2<!-- end --> 
 
 ![The events that waited for a consumer, at most, step by step](charts/backlog.svg)
 
-What it did with its time, as a flight recording of that step saw it (`make load-profile`). They are samples, so the shares
-are rough:
+What it did with its time, as a flight recording saw it in a run of its own at that rate (`make load-profile`, which gives
+the Java services more memory). They are samples, so the shares are rough:
 
 <!-- figures: consumer -->
 
@@ -134,9 +138,9 @@ are rough:
 
 <!-- end figures -->
 
-Most of it goes in waiting for one answer after another, of the database and of Kafka. The thread would go further with fewer
-of them, such as the movements of a whole read in one statement; and the consumer, with more threads, each with some of the
-partitions. Neither was tried.
+Most of it goes in waiting for one answer after another, of the database and of Kafka. One statement for the movements of
+a whole read, and more threads for the consumer, were not tried
+([the roadmap](../roadmap.md#known-limits-and-what-would-lift-them)).
 
 **The disk and the processors were not far behind.** A transaction is over when the log of what it did is on the disk
 (PostgreSQL's WAL), and the log goes there in one trip at a time; a trip takes with it every transaction that was waiting.
@@ -164,12 +168,12 @@ Of the <!-- figure: load/machine processor.logical -->24<!-- end --> processors 
 average: the database <!-- figure: load/steps-600 containers[stack-database].processors.mean -->6.22<!-- end -->, the observability <!-- figure: load/steps-600 containers[stack-observability].processors.mean -->4.22<!-- end -->, one instance of the API <!-- figure: load/steps-600 containers[stack-api].processors.mean -->2.27<!-- end -->
 and the other <!-- figure: load/steps-600 containers[stack-api-2].processors.mean -->2.27<!-- end -->.
 
-**The observability is part of it.** It is one container beside the product, and every few minutes it has work of its own
-to do. At 400 requests a second it took <!-- figure: load/steps-400 containers[stack-observability].processors.mean -->0.35<!-- end --> processors, on average. At 600 requests a second that work fell
-in the minute that was measured, with up to <!-- figure: load/steps-600 containers[stack-observability].processors.max -->7.8<!-- end --> processors at once, and the transfers took longer while it lasted.
+**The observability is part of it.** It is one container beside the product. At 400 requests a second it took <!-- figure: load/steps-400 containers[stack-observability].processors.mean -->0.35<!-- end -->
+processors, on average. At 600 requests a second it took up to <!-- figure: load/steps-600 containers[stack-observability].processors.max -->7.8<!-- end --> processors at once.
 
 **Inside the API**, the processor's time goes mostly to what carries a request, and little of it to the product's own code.
-The same recording took samples of what its threads were running, and each counts once, for the innermost code in it:
+The recording of the API's first instance, in the same run, took samples of what its threads were running, and each
+counts once, for the innermost code in it:
 
 <!-- figures: parts -->
 
@@ -195,9 +199,9 @@ first, so it stays as it is.
 
 <!-- given: 200 transfers -->
 
-An organization's system accounts take part in almost every operation: its bank account, the rail's clearing account, the
-income from fees. If each entry updated their balance, every entry of the organization would wait for the one before. So
-they carry no limit, no entry touches their balance, and a job folds into it what the entries leave beside
+An organization's system accounts, such as the rail's clearing account and the income from fees, take part in almost every
+operation. If each entry updated their balance, every entry of the organization would wait for the one before. So they
+carry no balance constraint, no entry touches their balance, and a job folds into it what the entries leave beside
 ([ADR 22](../adr/0022-balances-and-hot-accounts.md)). A customer's wallet may not go below zero: each transfer of that
 wallet locks its balance until it commits, and they do wait for each other.
 
@@ -209,8 +213,8 @@ The same 200 transfers a second for a minute, over three sets of accounts:
 
 | The transfers | How many | p50 | p95 | p99 | The slowest |
 | --- | --- | --- | --- | --- | --- |
-| Between the hundred wallets of an organization | 12,001 | 7 ms | 14.6 ms | 58.2 ms | 361.1 ms |
-| Into and out of the organization's bank account, every one | 12,001 | 6.5 ms | 9.1 ms | 19.6 ms | 121.7 ms |
+| Between the hundred customers' wallets of an organization | 12,001 | 7 ms | 14.6 ms | 58.2 ms | 361.1 ms |
+| Into and out of the organization's payout bank account, every one | 12,001 | 6.5 ms | 9.1 ms | 19.6 ms | 121.7 ms |
 | Into and out of one customer's wallet, every one | 11,996 | 25.3 ms | 715 ms | 1,090.2 ms | 1,891.2 ms |
 
 <!-- end figures -->
@@ -246,8 +250,8 @@ The first two, step by step (before → after):
 
 <!-- end figures -->
 
-What the two changes were for is in the events and in the memory. A p99 changes as much [from one run to
-another](#what-they-do-not-say). And the clock kept the time in the runs from before the changes, so a difference between
+What the two changes were for is in the events and in the memory. Each of these steps was run once before the changes
+and once after. And the clock kept the time in the runs from before the changes, so a difference between
 the two as small as [its share](#the-machine) may be the clock's alone.
 
 ## What each container used
@@ -306,48 +310,50 @@ and even so each takes a few microseconds.
 ## What they do not say
 
 - **One machine, one run of each.** A laptop, under Windows' virtual machine, whose disk is a file. Another machine would
-  give other figures, and this one gives others every time: in the last steps, the slowest transfers of one run took several
-  times what they did in another.
-- **A young ledger.** Each run starts from an empty database and lasts minutes. What years of entries do to the reads, to
+  give other figures.
+- **A young ledger.** `make load` starts from an empty database and lasts minutes; each of its runs makes organizations of
+  its own. What years of entries do to the reads, to
   the evaluation of the invariants and to the copies of the database was not measured.
 - **Nothing between the pieces.** The client, the product and the simulators share a machine: no network adds its time.
-- **This mix, and no other**: four organizations, a hundred wallets each, and the operations above. Under the load no price
+- **This mix, and no other**: four organizations, each with a hundred customers' wallets and two merchants' wallets, and
+  the operations above. Under the load no price
   was changed, and no batch of payouts went to the bank.
 - **No comparison** with any other product, and no threshold for the [CI](../testing.md), whose machines change from one
-  run to the next: it only checks that the commands run ([ADR 268](../adr/0268-what-the-ci-runs-of-the-measures.md)).
+  run to the next: its small load and its one experiment fail on their command or on a check of the product after them,
+  never on how long anything took ([ADR 268](../adr/0268-what-the-ci-runs-of-the-measures.md)).
 
 ## What grows with the ledger
 
 What follows grows over the years, or with the size of an organization. These runs last minutes, so none of it was measured
-at the size at which it would matter, and it stays as it is until a measure asks for more:
+at the size at which it would matter:
 
-- **What adds up a history every time it is read**: a page of an account's movements, the total of a group of accounts, a
-  statement, a trial balance, a merchant's withholding summary, and the reconciliation of the rail's clearing account.
+- **What adds up a history every time it is read**: a page of an account's movements, a statement, a trial balance, a
+  merchant's withholding summary, and the reconciliation of the rail's clearing account.
+- **What reads every balance of an organization**: the total of a group of accounts.
 - **What looks at a whole ledger every time it runs**: the search for what is not sealed yet and for the lines the
   projection lacks, the verification of the seals, and the evaluation of the invariants, which reads an organization's
-  history in one transaction and keeps a part of it in memory.
-- **What is never deleted**: the events in Kafka, the consumers' inbox, the seals, and the reconciliation's files.
+  history in a transaction for each rule and keeps a part of it in memory.
+- **What is never deleted**: the events in Kafka, the seals, and the reconciliation's files. The consumers' inbox loses
+  only the marks of a projection that is rebuilt.
 - **What has no size of its own**: the answer that is kept for a day with each idempotency key; the outbox, while Kafka is
   away; and what waits to be folded into the balance of a system account, while the worker is.
 - **What waits in one line**: the wallets that an organization creates at once, which one counter numbers; the entries and
-  the holds of one wallet; the payments of an organization, while its prices change; and, for as long as it waits for the
+  the holds of one wallet; the payments to an organization's merchants, while its prices change; and, for as long as it waits for the
   first answer, the connection to the database of a request sent twice at once.
-- **What is asked again, the oldest first**: the payments and the batches that the rail or the bank never answered. Each run
+- **What is asked again, the oldest first**: the payments that the rail never confirmed. Each run
   of that job takes so many of them, and as many that stayed without an answer for good would keep the newer ones waiting.
 - **Finding a wallet by its holder's name** among hundreds of thousands. It tells accents apart, too: "Gomez" does not find
   "Gómez".
 
 ## Measure it again
 
-<!-- given: 25 minutes; 6 minutes; 35 minutes -->
-
 | Command | What it does |
 | --- | --- |
-| `make load` | every scenario, from nothing to nothing (about 25 minutes); each leaves what it saw in `target/load/<run>` |
+| `make load` | every scenario, from nothing to nothing; each leaves what it saw in `target/load/<run>` |
 | `make load-up`, `make load-run SCENARIO=steps`, `make load-down` | one scenario, on a stack that stays up: `sustained`, `spike`, `accounts` or `steps` |
 | `make load-profile` | where the API's processor time goes at a step of the load, and the time of the consumer that writes the movements |
-| `make benchmarks` | the core with JMH (about 6 minutes) |
-| `make chaos` | [the chaos experiments](../operations/chaos.md) (about 35 minutes) |
+| `make benchmarks` | the core with JMH |
+| `make chaos` | [the chaos experiments](../operations/chaos.md) |
 | `make machine` | the machine's sheet |
 | `make figures KEEP="load target/load/<run>"` | keeps a run as the one this page speaks of, and writes the page |
 

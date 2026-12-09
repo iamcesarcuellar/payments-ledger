@@ -1,7 +1,7 @@
 # The cloud
 
-[deploy/terraform/environments/aws](../../deploy/terraform/environments/aws) describes, as Terraform code, how the product
-would live in AWS. The code is validated, tested with a simulated provider and reviewed for security at every change, and
+[deploy/terraform/environments/aws](../../deploy/terraform/environments/aws) describes, as Terraform code, an environment for
+the product in AWS. The code is validated, tested with a simulated provider and reviewed for security at every change, and
 its cost is [estimated](cloud-cost.md) with AWS's public list prices of one day.
 
 **It has never been applied: no resource was created and no account was used.** Everything below is a design. What the
@@ -13,12 +13,12 @@ checks show of it, and what they do not, is said piece by piece.
 - [The code](#the-code): its modules, its two sizes, and what the chart receives
 - [What is checked](#what-is-checked), and how to run it
 - [What is not shown](#what-is-not-shown)
-- [The first deployment](cloud-deployment.md), step by step, and [what it would cost](cloud-cost.md)
+- [The first deployment](cloud-deployment.md), step by step, and [the estimate of its cost](cloud-cost.md)
 
 ## In a diagram
 
-Where each part would be, and the one way in for whoever uses it; whoever operates the cluster would also reach EKS's own
-address, from the addresses allowed (`operators.cidrs`). None of it exists: each box names the module of
+Where each part is in the design, and the one way in for whoever uses it; whoever operates the cluster also reaches EKS's
+own address, from the addresses allowed (`operators.cidrs`). None of it exists: each box names the module of
 [the code](#the-code) that describes it.
 
 <!-- names:
@@ -68,7 +68,7 @@ account, and what cannot.
 | Its images | Docker's, loaded into the node | ECR, the account's registry | tags written once, scanned and encrypted; the product's images by their digest | copying them: none has been published yet |
 | Something to watch it with | the observability container | the same one, inside the cluster; CloudWatch and a bucket for what AWS's services say | the same module, with the same dashboards and rules; every log encrypted, with an end | how much it holds with real traffic |
 | Copies | none: a volume of Docker's | the database's, every night and every five minutes | they are on, encrypted, for the days written; in production they outlive the database | restoring one, and how long that takes |
-| Where Terraform keeps its state | a file in the build folder | a bucket of the account's, with a lock | the code declares it; no secret would be in it | the bucket |
+| Where Terraform keeps its state | a file in the build folder | a bucket of the account's, with a lock | the code declares it, and has no way to put a secret in it | the bucket |
 | Changing its version | blue-green on the local cluster, judged by the objectives' indicators | the same, with the same chart and the same controller | the chart draws the same Rollouts and analyses, with the cloud's Prometheus and images | a change of version there |
 
 ## The design
@@ -80,7 +80,7 @@ account, and what cannot.
 | The network | in each zone a public subnet, a private one for the nodes and one for the data, which has no way out; one way in | [ADR 242](../adr/0242-a-network-with-one-way-in.md) |
 | PostgreSQL | 18.7, the laptop's own version | [ADR 243](../adr/0243-postgresql-from-rds.md) |
 | Kafka | 4.2, the newest MSK offers; the laptop runs 4.4.0 | [ADR 244](../adr/0244-kafka-from-msk-at-an-older-version.md) |
-| The secrets and the keys | drawn by AWS, kept by Secrets Manager, written into the cluster by Terraform without passing through its state | [ADR 245](../adr/0245-the-secrets-stay-out-of-the-code-and-the-state.md) |
+| The secrets and the keys | drawn by AWS, but for the entrance's private key, which Terraform's provider of keys draws; kept by Secrets Manager, written into the cluster by Terraform without passing through its state | [ADR 245](../adr/0245-the-secrets-stay-out-of-the-code-and-the-state.md) |
 | The images | copied to the account's registry; the product's, by their digest | [ADR 246](../adr/0246-the-images-come-from-the-accounts-registry.md) |
 | The way in | a network load balancer with AWS's certificate, and TLS again as far as the nodes | [ADR 247](../adr/0247-the-way-in-is-a-network-load-balancer.md) |
 | The observability | the repository's own, inside the cluster | [ADR 248](../adr/0248-the-observability-in-the-cloud-is-the-same.md) |
@@ -98,11 +98,11 @@ account, and what cannot.
 
 | Module | What it describes |
 | --- | --- |
-| `aws-key` | a key that encrypts, which turns every year and names each thing that may be done with it: one for the data, one for the secrets and one for the logs |
-| `aws-logs` | where every log goes, encrypted and with an end: CloudWatch's groups, and a closed bucket |
+| `aws-key` | a key that encrypts, which rotates every year and names each thing that may be done with it: one for the data, one for the secrets and one for the logs |
+| `aws-logs` | where what AWS's services say goes, encrypted and with an end: CloudWatch's groups, and a closed bucket |
 | `aws-network` | the VPC, its subnets, its ways out and the record of every connection |
 | `aws-registry` | a repository for each image |
-| `aws-secrets` | the secrets, drawn by AWS |
+| `aws-secrets` | the secrets, drawn by AWS but for the entrance's private key, which Terraform's provider of keys draws |
 | `aws-cluster` | EKS, its nodes, its add-ons and who operates it |
 | `aws-database` | RDS |
 | `aws-kafka` | MSK and its users |
@@ -126,23 +126,22 @@ the cluster's name (`cluster`), where each image goes (`repositories`), and Kafk
 
 ## What is checked
 
-None of this needs an account, a credential or, once Terraform and its providers are downloaded, a network; only
-`make cloud-prices` downloads something more.
+None of this needs an account or a credential. Once Terraform and its providers are downloaded, only
+`make cloud-prices` and the OpenTofu validation of `make lint` download something more.
 
 | Command | What it does |
 | --- | --- |
 | `make cloud-test` | every test of the modules and of the whole, with the values of each size; the rules over each size's plan; and that nothing the repository runs names a credential of a cloud |
 | `make cloud-bites` | takes away, one at a time and on a copy, the encryption, the closed doors, the least permissions, the copies and the rest, and checks that the check that guards each one fails |
-| `make cloud-cost` | calculates what each size would cost, and writes it in [its document](cloud-cost.md) |
-| `make cloud-prices` | takes AWS's public prices again: some 300 MB of lists, which ask for no account |
+| `make cloud-cost` | calculates each size's cost from its plan and the saved public prices, and writes it in [its document](cloud-cost.md) |
+| `make cloud-prices` | takes AWS's public prices again, from lists that ask for no account |
 | `make lint` | at every change: what `make cloud-test` does, that the cost's document says what the code does, and the Terraform of both environments, with its format, its validation, Trivy's review of its security and OpenTofu's validation of a copy |
 
-On the development laptop, on 2026-12-06, the first takes 17 s, the second 80 and the cost a few.
+`make cloud-test` says how many tests each file of tests has when all of them pass, and names each run that does not
+(`the_database_is_encrypted`, `a_database_without_copies_is_refused`). Then come the rules over each size's plan, the
+last over all of it and the others over its resources of AWS:
 
-`make cloud-test` says how many tests of each module passed, and names the guarantee of one that does not (`the database
-is encrypted`, `a database without copies is refused`). Then come the rules that hold for everything in the plan:
-
-- every resource says its product and its environment;
+- every resource of AWS that takes tags says its product and its environment;
 - no permission has a wildcard;
 - nothing is reached but as it is written;
 - nothing but the way in and the way out has a public address;
@@ -156,18 +155,17 @@ them, as [the one of the first deployment](cloud-deployment.md) does.
 
 ## What is not shown
 
-A plan says what the code would ask AWS for. It does not say that AWS would give it, nor that it would work:
+A plan says what the code asks AWS for, not that AWS gives it or that it works:
 
 - **That it starts.** Nothing of it has run: how long it takes to create, how much it bears and what AWS refuses are
-  unknown. Four things are for the first deployment to confirm: that `db.t4g.small` runs PostgreSQL 18, MSK's version
-  `4.2.x.kraft`, how the database says who connects (`log_connections`), and the versions of EKS's add-ons, which are
-  AWS's choice.
+  unknown. Three things nobody has confirmed: that `db.t4g.small` runs PostgreSQL 18, MSK's version `4.2.x.kraft`, and
+  the versions of EKS's add-ons, which are AWS's choice.
 - **A managed Kafka.** The product has worked with a Kafka of MSK's version, over TLS and with a user for each service,
   on [the local cluster's three nodes](cluster.md#three-nodes-on-request); never with MSK's.
-- **What happens when something fails there.** It is spread across three zones by design, and nobody has exercised it: no
-  zone has failed, and neither MSK nor RDS has lost anything. [The chaos experiments](chaos.md) and
+- **What happens when something fails there.** The production size is spread across three zones by design, and nobody
+  has exercised it: no zone has failed, and neither MSK nor RDS has lost anything. [The chaos experiments](chaos.md) and
   [the database's way back to a copy](restore.md) were made on a laptop, with containers in the place of machines.
-- **The network policies**, which EKS's network plugin would enforce. The ones proven are the same, on the local cluster,
+- **The network policies**, which EKS's network plugin is set to enforce. The ones proven are the same, on the local cluster,
   by another plugin.
 
 And these are limits of the design itself:
@@ -176,9 +174,10 @@ And these are limits of the design itself:
   cluster.
 - The simulated rail and bank are in both sizes, because there are no others. Their own API asks nobody who they are, and
   whoever can open the panel reaches it: the addresses in `clients` are what keeps the rest out.
-- There is no web firewall in front, and nobody watches for attacks.
+- There is no web firewall in front, and the environment has no detector of threats: those are the account's
+  ([ADR 255](../adr/0255-what-belongs-to-the-account.md)).
 - The observability's history lasts as long as its pod, and its alerts reach nobody until somebody names a receiver.
 - A secret that changes reaches the services when they restart, which is done by hand; and so is changing the nodes for
   others with a newer system.
-- The copies are in the same region. Another one standing by is on the roadmap.
+- The copies are in the same region. No other region stands by ([the roadmap](../roadmap.md)).
 - What AWS's own policies allow is AWS's to say: they have wildcards that the product's have not.
