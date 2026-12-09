@@ -45,7 +45,8 @@ if (import.meta.main) {
   const english = readFileSync(ENGLISH, 'utf8')
   // The English as the inventory writes it, and with its link to the Spanish right under its title.
   const bare = english.replace(`\n\n${TO_SPANISH}\n`, '\n')
-  const linked = bare.replace('\n', `\n\n${TO_SPANISH}\n`)
+  const titleEnds = bare.indexOf('\n')
+  const linked = `${bare.slice(0, titleEnds)}\n\n${TO_SPANISH}\n${bare.slice(titleEnds + 1)}`
   if (linked !== english) writeFileSync(ENGLISH, linked)
   const [title, ...rest] = spanishOf(bare)
   const pair = `[English](../guarantees.md) <!-- source: sha256 ${fingerprint(linked)} -->`

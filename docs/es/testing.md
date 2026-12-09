@@ -513,18 +513,18 @@ miden; la fila del panel cuenta solo sus pruebas unitarias.
 | Parte | Líneas | Ramas | Umbral (líneas / ramas) |
 | --- | ---: | ---: | --- |
 | ledger (núcleo del dinero) | 93,6 % | 76,5 % | 90 % / 75 % |
-| payments (núcleo del dinero) | 91,4 % | 73,2 % | 90 % / 70 % |
+| payments (núcleo del dinero) | 92,0 % | 74,0 % | 90 % / 70 % |
 | payouts (núcleo del dinero) | 91,5 % | 71,6 % | 90 % / 70 % |
 | pricing (núcleo del dinero) | 99,3 % | 92,1 % | 95 % / 90 % |
 | reconciliation (núcleo del dinero) | 92,7 % | 73,3 % | 90 % / 70 % |
 | accounts | 97,6 % | 89,1 % | ninguno |
-| common | 86,9 % | 71,0 % | ninguno |
-| identity | 96,0 % | 79,7 % | ninguno |
+| common | 86,8 % | 70,6 % | ninguno |
+| identity | 96,1 % | 79,7 % | ninguno |
 | ledger-api | 76,9 % | 66,9 % | ninguno |
 | ledger-worker | 25,2 % | 22,1 % | ninguno |
 | rail-simulator | 20,4 % | 15,2 % | ninguno |
 | webhooks | 93,1 % | 74,4 % | ninguno |
-| backend, todos los módulos | 77,9 % | 62,6 % | ninguno |
+| backend, todos los módulos | 78,0 % | 62,6 % | ninguno |
 | panel, sus pruebas unitarias | 5,7 % | 3,4 % | ninguno |
 <!-- coverage:end -->
 

@@ -31,7 +31,7 @@
   <text class="name" x="24" y="86">Queda en firme</text>
   <text class="soft" x="24" y="114">versión anterior</text>
   <g class="box"><rect x="136" y="98" width="284" height="24" rx="4"/><text x="278" y="114" text-anchor="middle">las solicitudes de todos</text></g>
-  <g class="box kept"><rect x="424" y="98" width="272" height="24" rx="4"/><text x="560" y="114" text-anchor="middle">se conserva hasta que la nueva quede en firme</text></g>
+  <g class="box kept"><rect x="424" y="98" width="272" height="24" rx="4"/><text x="560" y="114" text-anchor="middle">sigue hasta que la nueva quede en firme</text></g>
   <text class="soft" x="24" y="144">versión nueva</text>
   <g class="box test"><rect x="236" y="128" width="180" height="24" rx="4"/><text x="326" y="144" text-anchor="middle">tráfico de prueba, se mide</text></g>
   <g class="box"><rect x="424" y="128" width="272" height="24" rx="4"/><text x="560" y="144" text-anchor="middle">las solicitudes de todos, se mide</text></g>

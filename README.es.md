@@ -154,7 +154,7 @@ Las pruebas muestran lo que pasó al correrlas, no que nada más pueda pasar
 ([qué puede afirmar cada una](docs/es/testing.md#qué-puede-afirmar-cada-conjunto)).
 
 <!-- coverage:start -->
-Del código que mueve dinero, las pruebas ejecutan el 93,0 % de las líneas y el 75,4 % de las ramas
+Del código que mueve dinero, las pruebas ejecutan el 93,1 % de las líneas y el 75,6 % de las ramas
 ([módulo por módulo](docs/es/testing.md#cobertura)).
 <!-- coverage:end -->
 
