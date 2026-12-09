@@ -1,6 +1,6 @@
 # Guía de la API
 
-[English](../../api/README.md) <!-- source: sha256 6980241cdd84e366 -->
+[English](../../api/README.md) <!-- source: sha256 d0255d7d2163ed35 -->
 
 Cómo se usa la API del producto, para quien escribe un sistema que se conecta a ella. Todo lo que hace el panel, salvo
 su sección Simulador, pasa por esta API, bajo `/api/v1`, y un sistema puede hacer lo mismo con un token de API de la
@@ -125,7 +125,7 @@ cuando los dos difieren ([ADR 278](../adr/0278-lists-that-come-from-the-code.md)
 | `accounts.manage` | Crear, cambiar de nombre, cerrar y reabrir las cuentas propias de la organización. | ✓ | ✓ |  |  | ✓ |
 | `wallets.view` | Ver las billeteras y sus titulares. | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `wallets.manage` | Crear, cerrar y reabrir billeteras. | ✓ | ✓ | ✓ |  | ✓ |
-| `personal.data.view` | Ver completo el documento de identidad de una persona donde una respuesta debe llevarlo completo: el documento del comercio en el certificado de retención. En cualquier otro lugar, los documentos y los números de cuentas bancarias se enmascaran, sin importar quién pregunte (ADR 180). | ✓ | ✓ |  |  | ✓ |
+| `personal.data.view` | Ver completo el documento de identidad de una persona donde una respuesta debe llevarlo completo: el documento del comercio en el resumen de retenciones. En cualquier otro lugar, los documentos y los números de cuentas bancarias se enmascaran, sin importar quién pregunte (ADR 180). | ✓ | ✓ |  |  | ✓ |
 | `entries.view` | Ver los asientos contables y los saldos que producen. | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `entries.record` | Registrar asientos contables manuales y reversar asientos. | ✓ | ✓ |  |  | ✓ |
 | `holds.view` | Ver las reservas: dinero apartado en una cuenta hasta que se captura, se libera o vence. | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -148,7 +148,7 @@ cuando los dos difieren ([ADR 278](../adr/0278-lists-that-come-from-the-code.md)
 | `reconciliation.approve` | Aprobar o rechazar el ajuste que propuso otro miembro; aprobarlo registra su asiento. | ✓ | ✓ |  |  |  |
 | `tokens.view` | Ver los tokens de API de la organización: sus nombres, alcances, estado y último uso, nunca sus secretos. | ✓ | ✓ |  |  |  |
 | `tokens.manage` | Crear tokens de API, cuyo secreto se muestra una sola vez, y revocarlos. | ✓ | ✓ |  |  |  |
-| `security.view` | Ver la bitácora de seguridad de la organización: los inicios de sesión y sus fallas, las esperas, los cierres de sesión, los tokens, las invitaciones, los roles, los miembros retirados y las decisiones sobre ajustes, con quién, cuándo y desde qué dirección (ADR 181). | ✓ | ✓ |  |  |  |
+| `security.view` | Ver la bitácora de seguridad de la organización: los inicios de sesión y sus fallas, las esperas, los cierres de sesión, los cambios de contraseña y sus fallas, los tokens, las invitaciones, los roles, los miembros retirados y las decisiones sobre ajustes, con quién, cuándo y desde qué dirección (ADR 181, 205). | ✓ | ✓ |  |  |  |
 | `reports.view` | Ver y descargar los reportes: el extracto de una cuenta o de una billetera, el balance de prueba y la liquidación de un comercio. | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `seals.view` | Ver los sellos del libro mayor: lo que cubre cada uno, sus huellas y cuántos asientos esperan uno. | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `seals.manage` | Sellar ahora los asientos que esperan un sello y verificar la cadena de sellos de la organización. | ✓ | ✓ |  |  | ✓ |

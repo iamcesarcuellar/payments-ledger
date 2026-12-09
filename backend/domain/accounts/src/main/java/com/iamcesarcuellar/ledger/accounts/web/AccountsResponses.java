@@ -122,7 +122,7 @@ public final class AccountsResponses {
 
     /**
      * A holder's identity document. Its number is masked, whoever asks: four asterisks and its last characters (ADR 180);
-     * the withholding certificate is where it is whole.
+     * the withholding summary is where it is whole, for whoever holds {@code personal.data.view}.
      */
     public record DocumentResponse(DocumentType type, String number) {}
 

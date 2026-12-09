@@ -120,7 +120,7 @@ the two differ ([ADR 278](../adr/0278-lists-that-come-from-the-code.md)).
 | `accounts.manage` | Create, rename, close and reopen the organization's own accounts. | ✓ | ✓ |  |  | ✓ |
 | `wallets.view` | See wallets and their holders. | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `wallets.manage` | Create, close and reopen wallets. | ✓ | ✓ | ✓ |  | ✓ |
-| `personal.data.view` | See a person's identity document whole where an answer must carry it whole: the merchant's document on the withholding certificate. Everywhere else documents and bank account numbers are masked, whoever asks (ADR 180). | ✓ | ✓ |  |  | ✓ |
+| `personal.data.view` | See a person's identity document whole where an answer must carry it whole: the merchant's document on the withholding summary. Everywhere else documents and bank account numbers are masked, whoever asks (ADR 180). | ✓ | ✓ |  |  | ✓ |
 | `entries.view` | See journal entries and the balances they produce. | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `entries.record` | Record manual journal entries and reverse entries. | ✓ | ✓ |  |  | ✓ |
 | `holds.view` | See holds: money set aside on an account until it is captured, released or expires. | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -143,7 +143,7 @@ the two differ ([ADR 278](../adr/0278-lists-that-come-from-the-code.md)).
 | `reconciliation.approve` | Approve or reject another member's proposed adjustment; approving records its entry. | ✓ | ✓ |  |  |  |
 | `tokens.view` | See the organization's API tokens: their names, scopes, status and last use, never their secrets. | ✓ | ✓ |  |  |  |
 | `tokens.manage` | Create API tokens, whose secret is shown once, and revoke them. | ✓ | ✓ |  |  |  |
-| `security.view` | See the organization's security trail: sign-ins and their failures, waits, sign-outs, tokens, invitations, roles, removals and decisions on adjustments, with who, when and from which address (ADR 181). | ✓ | ✓ |  |  |  |
+| `security.view` | See the organization's security trail: sign-ins and their failures, waits, sign-outs, password changes and their failures, tokens, invitations, roles, removals and decisions on adjustments, with who, when and from which address (ADR 181, 205). | ✓ | ✓ |  |  |  |
 | `reports.view` | See and download the reports: an account's or a wallet's statement, the trial balance and a merchant's settlement. | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `seals.view` | See the seals of the ledger: what each covers, its fingerprints, and how many entries wait for one. | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `seals.manage` | Seal now the entries that wait for a seal, and verify the organization's chain of seals. | ✓ | ✓ |  |  | ✓ |
