@@ -1,7 +1,11 @@
-# GitHub's code analysis (ADR 150, 271), apart from the CI: the Java of the backend and the TypeScript of the panel, read
-# without building them, on every push to a branch, on every pull request and once a week. What it finds on a branch is
-# read, and fixed, before main moves to it. Dependabot's branches are analysed by their pull request: in a push of
-# Dependabot's, the token may not keep the results.
+# GitHub's code analysis (ADR 150, 271, 275), apart from the CI: the Java, read as it is compiled, and the TypeScript of the
+# panel, which needs no building, on every push to a branch, on every pull request and once a week. What it finds on a
+# branch is read, and fixed, before main moves to it. Dependabot's branches are analysed by their pull request: in a push
+# of Dependabot's, the token may not keep the results.
+# The Java is compiled on the runner itself, the only place where the analysis sees a compiler run, with what the runner and
+# the CI already have: the runner's JDK 25 and the Maven repository that the CI's static analysis keeps on main (ADR 224).
+# What that lacks comes from the CI's mirror of Maven's public repository, which refuses the runners' shared addresses. A
+# dependency that cannot be had fails the compilation, and so the analysis: it never reads the code without its libraries.
 name: Code analysis
 
 on:
@@ -30,15 +34,54 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [java-kotlin, javascript-typescript]
+        include:
+          - language: java-kotlin
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - if: matrix.language == 'java-kotlin'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven
+          key: maven-lint-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-${{ github.run_id }}
+          restore-keys: |
+            maven-lint-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-
+            maven-lint-
+            maven-
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
-          build-mode: none
+          build-mode: ${{ matrix.build-mode }}
+      # Every module with its tests and the benchmarks, as make lint compiles them; then the two files that are in no
+      # module, the agent of the rehearsal of the changes of version (ADR 233), against the same libraries.
+      - name: Compile every Java file
+        if: matrix.language == 'java-kotlin'
+        run: |
+          export JAVA_HOME="$JAVA_HOME_25_X64"
+          repository="$MAVEN_USER_HOME/repository"
+          (cd backend && ./mvnw --batch-mode --no-transfer-progress --settings .mvn/central-mirror.xml \
+            "-Dmaven.repo.local=$repository" -P tests,benchmarks test-compile)
+          libraries=$(find "$repository/org/springframework" "$repository/org/slf4j" "$repository/org/apache/tomcat" \
+            -name '*.jar' | paste -sd: -)
+          "$JAVA_HOME/bin/javac" -proc:none -cp "$libraries" -d "$RUNNER_TEMP/rehearsal" \
+            deploy/test/versions/fault/com/iamcesarcuellar/rehearsal/*.java
+        env:
+          MAVEN_USER_HOME: ${{ runner.temp }}/maven/.m2
+          MVNW_REPOURL: https://maven-central.storage-download.googleapis.com/maven2
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}
+      # The analysis reads what it saw compiled, and says nothing of the rest: a Java file that nothing compiles above would
+      # be left out of it unseen.
+      - name: Every Java file of the repository was read
+        if: matrix.language == 'java-kotlin'
+        run: |
+          unzip -Z1 "$RUNNER_TEMP/codeql_databases/java/src.zip" > "$RUNNER_TEMP/read.txt"
+          if git ls-files '*.java' | sed "s|^|${GITHUB_WORKSPACE#/}/|" | grep -vxFf "$RUNNER_TEMP/read.txt"; then
+            echo "Nothing compiled the files above, so the analysis did not read them." >&2
+            exit 1
+          fi

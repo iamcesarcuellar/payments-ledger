@@ -155,7 +155,7 @@ supersedes the old one.
 | [147](0147-the-interface-is-checked-by-measuring-the-dom.md) | The interface is checked by measuring the DOM, at four widths | Accepted |
 | [148](0148-static-analysis-every-warning-is-an-error.md) | Static analysis: every warning is an error, and a suppression says why | Accepted |
 | [149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md) | Coverage is measured on every test run, and only the money core has thresholds | Accepted; amended by 272 |
-| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 187, 203, 222, 224, 235 and 271 |
+| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 187, 203, 222, 224, 235, 271 and 275 |
 | [151](0151-example-documents-and-mobiles-in-ranges-set-apart.md) | Example documents and mobile numbers keep to ranges set apart from people's | Accepted |
 | [152](0152-postgresql-19-waits-until-after-the-first-version.md) | PostgreSQL 19 waits until after the first version | Accepted |
 | [153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md) | The messages are checked against the official ISO 20022 schemas by hand | Accepted; amends 145 |
@@ -280,3 +280,4 @@ supersedes the old one.
 | [272](0272-a-short-front-page-that-leads-to-its-proofs.md) | A short front page that leads to its proofs | Accepted; amends 149 |
 | [273](0273-diagrams-as-text-generated-where-they-can-be.md) | Diagrams as text, generated where they can be | Accepted |
 | [274](0274-the-documents-pictures-are-checked-in-the-tests-browser.md) | The documents' pictures are checked in the tests' browser | Accepted |
+| [275](0275-the-code-analysis-compiles-the-java-it-reads.md) | The code analysis compiles the Java it reads | Accepted; amends 150 |

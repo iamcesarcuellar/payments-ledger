@@ -531,10 +531,11 @@ does not depend on the product's code (a fixed count in the shell, and Kafka's f
 before a difference between their times is read as the code's (ADR 237). The core's job keeps the time of each class of
 tests the same way. The audit's job keeps the inventories of components it wrote for thirty days.
 
-GitHub's code analysis of the Java and the TypeScript runs in a workflow of its own (`codeql.yml`), on the push of every
-branch but Dependabot's, and its alerts on a branch are fixed before main moves to it (ADR 271); the check against the
-official ISO 20022 schemas runs in another (`iso20022.yml`), by hand only. Main requires neither. The release of a
-version's images (`release.yml`, ADR 194) runs by hand only, on the tag of a version, and has not run yet.
+GitHub's code analysis of the Java, which it reads as it is compiled (ADR 275), and of the TypeScript runs in a workflow of
+its own (`codeql.yml`), on the push of every branch but Dependabot's, and its alerts on a branch are fixed before main moves
+to it (ADR 271); the check against the official ISO 20022 schemas runs in another (`iso20022.yml`), by hand only. Main
+requires neither. The release of a version's images (`release.yml`, ADR 194) runs by hand only, on the tag of a version, and
+has not run yet.
 
 A change reaches main only after the CI passes on its branch, and main moves by fast-forward to it.
 
