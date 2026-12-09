@@ -129,6 +129,9 @@ test('an adjustment proposed by one person is approved by another', async ({ bro
   await admin.getByRole('button', { name: 'Approve and record' }).click()
   await confirm(admin, 'Approve this adjustment and record its entry now?')
   await expect(admin.getByText('Closed').first()).toBeVisible()
+  // Their pages are not the test's own, which it closes by itself: they would stay open, and in memory, until the last test.
+  await operator.context().close()
+  await admin.context().close()
 })
 
 test('a token’s secret is shown once, when it is created', async ({ page }) => {

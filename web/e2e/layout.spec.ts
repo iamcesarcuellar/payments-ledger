@@ -584,6 +584,7 @@ for (const language of LANGUAGES) {
         }
       }
     }
+    await signedOut?.close()
     // Every list is reported whole, each with its own name: the run says everything it found at once.
     expect.soft(findings, 'what comes out of its box or shows a code as it came').toEqual([])
     expect.soft(accessibility, 'serious or critical findings of the accessibility check').toEqual([])
@@ -650,14 +651,16 @@ for (const language of LANGUAGES) {
     expect.soft(refusals, 'what the content security policy refused in a dialog').toEqual([])
   })
 
-  test(`the four states of every screen that reads, at every width, in ${language}`, async ({ page }) => {
-    test.setTimeout(45 * 60_000)
-    await signIn(page, 'owner', ORGANIZATION)
-    const organization = await organizationId(page.request, ORGANIZATION)
-    const routes = await addresses(page, organization)
-    const findings: Finding[] = []
-    const unreached: string[] = []
-    for (const width of WIDTHS) {
+  // A test for each width, and not one for all of them: a page takes more memory with every screen it opens, and only lets go
+  // of it when its test ends. With the same page at every width, the last screens did not fit in the container's memory.
+  for (const width of WIDTHS) {
+    test(`the four states of every screen that reads, at ${String(width)} px, in ${language}`, async ({ page }) => {
+      test.setTimeout(12 * 60_000)
+      await signIn(page, 'owner', ORGANIZATION)
+      const organization = await organizationId(page.request, ORGANIZATION)
+      const routes = await addresses(page, organization)
+      const findings: Finding[] = []
+      const unreached: string[] = []
       await page.setViewportSize({ width, height: 900 })
       for (const route of ROUTES) {
         if (route in READ_NOTHING) {
@@ -691,8 +694,8 @@ for (const language of LANGUAGES) {
           await page.unrouteAll({ behavior: 'ignoreErrors' })
         }
       }
-    }
-    expect.soft(unreached, 'states that did not show').toEqual([])
-    expect.soft(findings, 'what comes out of its box in a state').toEqual([])
-  })
+      expect.soft(unreached, 'states that did not show').toEqual([])
+      expect.soft(findings, 'what comes out of its box in a state').toEqual([])
+    })
+  }
 }
