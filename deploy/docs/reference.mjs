@@ -7,7 +7,8 @@
 // In a document, <!-- list: configuration --> ... <!-- /list --> is one list: a table whose first cell names what its row is
 // about. The lists:
 //   configuration  every environment variable that a service of the product reads: who reads it, the setting it gives, its
-//                  default and who sets it; what it governs is written by hand (docs/operations/configuration.md);
+//                  default and who sets it (compose.yaml, the rehearsal of the alerts' rehearsal.env, the chart and the
+//                  images); what it governs is written by hand (docs/operations/configuration.md);
 //   jobs           every job that a scheduler runs: where, how often and the setting of its interval; what it does and what
 //                  happens when it fails are written by hand (docs/operations/jobs.md);
 //   permissions    every permission: what it allows, the roles that have it, and whether a token may (docs/api/README.md).
@@ -130,13 +131,14 @@ function shown(expression, constants) {
 /** Every setting the Java code gives a default to: in a ${name:default} of an annotation, or in a class of settings. */
 function javaSettings(root) {
   const settings = new Map()
-  const known = (key, value, where) => {
-    if (!settings.has(key)) settings.set(key, { value, where })
+  const known = (key, value, where, file) => {
+    if (!settings.has(key)) settings.set(key, { value, where, files: new Set() })
+    settings.get(key).files.add(file)
   }
   for (const file of javaFiles(root)) {
     const text = read(root, file)
     const where = file.split('/').pop().replace('.java', '')
-    for (const [, key, value] of all(text, /"\$\{([a-z][a-z0-9.-]*)(?::([^}"]*))?\}"/g)) known(key, value ?? null, where)
+    for (const [, key, value] of all(text, /"\$\{([a-z][a-z0-9.-]*)(?::([^}"]*))?\}"/g)) known(key, value ?? null, where, file)
     const constants = new Map(all(text, /\b([A-Z][A-Z0-9_]*) = ([^;]+);/g).map(([, name, value]) => [name, value]))
     const records = new Map(all(text, /\brecord (\w+)\s*\(/g).map((found) => [found[1], inside(text, found.index + found[0].length - 1)]))
     const defaults = new Map(
@@ -149,9 +151,9 @@ function javaSettings(root) {
         const key = `${prefix}.${kebab(name)}`
         if (records.has(type)) walk(key, type)
         const given = /@DefaultValue\("([^"]*)"\)/.exec(annotation)?.[1]
-        if (given !== undefined) known(key, given, where)
-        else if (defaults.has(name)) known(key, shown(defaults.get(name), constants), where)
-        else known(key, null, where)
+        if (given !== undefined) known(key, given, where, file)
+        else if (defaults.has(name)) known(key, shown(defaults.get(name), constants), where, file)
+        else known(key, null, where, file)
       }
     }
     for (const [, prefix, record] of all(text, /@ConfigurationProperties\("([^"]+)"\)\s*(?:public\s+)?record (\w+)/g)) walk(prefix, record)
@@ -245,6 +247,25 @@ const setBy = (service) => {
   return profiles.includes('stack') ? 'stack under test' : null
 }
 
+// What make test-alerts adds to the settings of the stack under test's Java services, for the rehearsal of the alerts (ADR
+// 213): compose.yaml reads it into each service that names its x-stack-settings, and only when that command says so.
+const REHEARSAL = 'deploy/observability/rehearsal.env'
+
+/** The variables of the rehearsal of the alerts, each with the services of compose.yaml that take it. */
+function rehearsalVariables(root, compose) {
+  const takers = []
+  let service = null
+  let inServices = false
+  for (const line of read(root, 'compose.yaml').split('\n')) {
+    if (/^\S/.test(line)) inServices = line.startsWith('services:')
+    else if (inServices && /^ {2}[a-z][a-z0-9-]*:\s*$/.test(line)) service = line.trim().slice(0, -1)
+    else if (inServices && service !== null && /^ {4}env_file: \*stack-settings\s*$/.test(line)) takers.push(service)
+  }
+  const readers = unique(takers.map((name) => composeReader(name, compose.services[name] ?? {})).filter(Boolean))
+  if (readers.length === 0) throw new Error(`no service of compose.yaml takes ${REHEARSAL}`)
+  return all(read(root, REHEARSAL), /^([A-Z][A-Z0-9_]*)=/gm).map(([, variable]) => ({ variable, readers, by: 'rehearsal of the alerts', where: REHEARSAL }))
+}
+
 /** The variables that the chart gives each workload: by name, or through a helper of its own that the workload includes. */
 function chartVariables(root) {
   const folder = 'deploy/chart/templates'
@@ -336,6 +357,7 @@ function configuration(root, compose) {
     for (const variable of Object.keys(service.environment ?? {})) given.push({ variable, readers: [reader], by, where: `compose.yaml's ${name}` })
   }
   for (const one of chartVariables(root)) given.push({ ...one, where: 'the chart' })
+  given.push(...rehearsalVariables(root, compose))
   for (const { variable, by } of given) entry(variable).by.add(by)
   for (const name of imageVariables(root)) variables.get(name)?.by.add('image')
   for (const [name, by] of Object.entries(SET_BY_RUNTIME)) variables.get(name)?.by.add(by)
@@ -355,7 +377,10 @@ function configuration(root, compose) {
       read_(one, givenTo, 'none')
     } else if (inJava !== undefined) {
       one.settings.add(inJava)
-      read_(one, givenTo, java.get(inJava).value === null ? 'none' : defaultShown(java.get(inJava).value))
+      // Read by the services whose own code names the setting, when only they name it; a shared module's, by those given it.
+      const own = unique([...java.get(inJava).files].map((file) => /^backend\/services\/([^/]+)\/(?!.*\/migrations\/)/.exec(file)?.[1]))
+      const readers = own.every((service) => service !== undefined) ? givenTo.filter((reader) => own.includes(reader)) : givenTo
+      read_(one, readers.length > 0 ? readers : givenTo, java.get(inJava).value === null ? 'none' : defaultShown(java.get(inJava).value))
     } else if (name.startsWith('SPRING_')) {
       one.settings.add(name.toLowerCase().replace(/_/g, '.'))
       read_(one, givenTo, 'none')
