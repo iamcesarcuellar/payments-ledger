@@ -98,6 +98,56 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer plt_not-a-tok
 curl -s -H "Authorization: Bearer $TOKEN" "$API/organization/members"                              # permission-denied
 ```
 
+### Roles and permissions
+
+Each member of an organization has one role, and each role a fixed set of permissions. The last column says whether a
+token may hold the permission as a scope. `make reference` writes this table from the code, and `make lint` fails when
+the two differ ([ADR 278](../adr/0278-lists-that-come-from-the-code.md)).
+
+<!-- list: permissions -->
+| Permission | What it allows | `owner` | `admin` | `operator` | `viewer` | A token may hold it |
+| --- | --- | --- | --- | --- | --- | --- |
+| `organization.view` | See the organization and its settings. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `organization.rename` | Change the organization's name. | ✓ | ✓ |  |  | ✓ |
+| `members.view` | See who belongs to the organization and with which role. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `members.manage` | Invite members, cancel their invitations, change their role and remove them. | ✓ | ✓ |  |  |  |
+| `ownership.manage` | Grant the owner role, or change or remove a member who is an owner. | ✓ |  |  |  |  |
+| `accounts.view` | See the chart of accounts and the currencies. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `accounts.manage` | Create, rename, close and reopen the organization's own accounts. | ✓ | ✓ |  |  | ✓ |
+| `wallets.view` | See wallets and their holders. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `wallets.manage` | Create, close and reopen wallets. | ✓ | ✓ | ✓ |  | ✓ |
+| `personal.data.view` | See a person's identity document whole where an answer must carry it whole: the merchant's document on the withholding certificate. Everywhere else documents and bank account numbers are masked, whoever asks (ADR 180). | ✓ | ✓ |  |  | ✓ |
+| `entries.view` | See journal entries and the balances they produce. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `entries.record` | Record manual journal entries and reverse entries. | ✓ | ✓ |  |  | ✓ |
+| `holds.view` | See holds: money set aside on an account until it is captured, released or expires. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `holds.manage` | Place holds, capture them and release them. | ✓ | ✓ |  |  | ✓ |
+| `payments.view` | See incoming payments, their entries and their returns. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `payments.return` | Return an incoming payment to its payer through the rail. | ✓ | ✓ |  |  | ✓ |
+| `payments.refund` | Refund part or all of an incoming payment to its payer through the rail. | ✓ | ✓ | ✓ |  | ✓ |
+| `payouts.view` | See payouts, their batches and files, and the bank accounts wallets are paid out to. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `payouts.request` | Request and cancel payouts, and add and deactivate the bank accounts wallets are paid out to. | ✓ | ✓ | ✓ |  | ✓ |
+| `payout.batches.close` | Close the payout batch at once, before the scheduled cutoff, and download batch files, which carry the holders' documents and bank account numbers. | ✓ | ✓ |  |  | ✓ |
+| `keys.view` | See the payment keys of wallets. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `keys.manage` | Register and cancel the payment keys of wallets, and generate their QR codes. | ✓ | ✓ | ✓ |  | ✓ |
+| `pricing.view` | See the fee on incoming payments, the VAT on it, the withholding rules, the release schedule, the withholding agent's details, merchants' exceptions and their withholding summaries. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `pricing.manage` | Change the fee, the VAT on it, the withholding rules, the release schedule, the agent's details and exceptions. | ✓ | ✓ |  |  | ✓ |
+| `webhooks.view` | See the webhook destinations, never their secrets, and their deliveries with every attempt. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `webhooks.manage` | Create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries. | ✓ | ✓ |  |  | ✓ |
+| `events.view` | See the system's health: what waits in the outbox, how far behind each consumer is, the projections and the background jobs, as counts and ages of the whole system, never another organization's data (ADR 116). | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `reconciliation.view` | See the reconciliation against the rail: the settlement files (and download them: they carry no personal data), their reconciliation, the differences with their history, and the proof that the clearing account balances. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `reconciliation.resolve` | Propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now. | ✓ | ✓ | ✓ |  | ✓ |
+| `reconciliation.approve` | Approve or reject another member's proposed adjustment; approving records its entry. | ✓ | ✓ |  |  |  |
+| `tokens.view` | See the organization's API tokens: their names, scopes, status and last use, never their secrets. | ✓ | ✓ |  |  |  |
+| `tokens.manage` | Create API tokens, whose secret is shown once, and revoke them. | ✓ | ✓ |  |  |  |
+| `security.view` | See the organization's security trail: sign-ins and their failures, waits, sign-outs, tokens, invitations, roles, removals and decisions on adjustments, with who, when and from which address (ADR 181). | ✓ | ✓ |  |  |  |
+| `reports.view` | See and download the reports: an account's or a wallet's statement, the trial balance and a merchant's settlement. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `seals.view` | See the seals of the ledger: what each covers, its fingerprints, and how many entries wait for one. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `seals.manage` | Seal now the entries that wait for a seal, and verify the organization's chain of seals. | ✓ | ✓ |  |  | ✓ |
+| `invariants.view` | See the results of the organization's invariants, with their numbers, and the history of their failures. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `invariants.evaluate` | Evaluate the organization's invariants now. | ✓ | ✓ |  |  | ✓ |
+| `dashboard.view` | See the dashboard: the organization's balance by purpose, its accounting equation, the customer-funds indicator, its activity and what asks for attention (each item only to whoever may see what it is about). | ✓ | ✓ | ✓ | ✓ | ✓ |
+<!-- /list -->
+
 ## The organization
 
 Organization data is always scoped to one organization: with a session, the one in the `Organization-Id` header, of which

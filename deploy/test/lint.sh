@@ -10,8 +10,9 @@
 #     (Spectral, its rules for OpenAPI);
 #   - the figures of the documents of the measures and of the front page, and the charts, against the data kept of the runs
 #     (deploy/load/document.mjs, ADR 258); the documents' diagrams, against the code (deploy/docs/diagrams.mjs, ADR 273);
-#     what the front page names, and the documents' pictures (deploy/docs/front-page.mjs, ADR 272); and the captures of the panel
-#     (deploy/captures/check.mjs, ADR 277);
+#     what the front page names, and the documents' pictures (deploy/docs/front-page.mjs, ADR 272); the captures of the panel
+#     (deploy/captures/check.mjs, ADR 277); and the documents' lists that come from the code, against it
+#     (deploy/docs/reference.mjs, ADR 278);
 #   - the chart (deploy/test/chart.sh, ADR 193): its shape, its values against its schema, every manifest it draws
 #     against the schemas of the Kubernetes version it is validated for, its own tests of its templates, and a review of
 #     good practices of security, without a cluster;
@@ -22,7 +23,7 @@
 #     plan keeps, that nothing the repository runs names a credential of a cloud, and that the document of its cost says
 #     what its code and the prices come to, with no network.
 # LINT_ONLY=<check>,<check> runs some of them (java, format, panel, dockerfiles, compose, workflows, links, openapi,
-# figures, diagrams, front-page, captures, chart, terraform, cloud).
+# figures, diagrams, front-page, captures, reference, chart, terraform, cloud).
 set -u
 cd "$(dirname "$0")/../.."
 
@@ -136,6 +137,7 @@ check figures figures
 check diagrams sh deploy/docs/diagrams.sh --check
 check front-page sh deploy/docs/front-page.sh
 check captures captures
+check reference sh deploy/docs/reference.sh --check
 check chart chart
 check terraform sh deploy/test/terraform.sh
 check cloud sh deploy/cloud/cloud.sh lint

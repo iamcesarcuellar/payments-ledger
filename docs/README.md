@@ -16,13 +16,14 @@ What there is to read, by what you came for. [The front page](../README.md) is t
 | [Chaos](operations/chaos.md) | What happens when a piece dies |
 | [Security](security/README.md) | What there is, what there is not, the threat model and the controls with their tests |
 | [Roadmap](roadmap.md) | What it does not do yet, and what it would take |
+| [Glossary](glossary.md) | What each word of the product means, and its name in the code |
 
 ## To use its API
 
 | Document | What it answers |
 | --- | --- |
 | [The local stack](local-stack.md) | How to have one to call, with its demo data |
-| [API guide](api/README.md) | Signing in, tokens, amounts, idempotency, pages and errors, with examples that are run as they are written |
+| [API guide](api/README.md) | Signing in, tokens, the permissions of each role, amounts, idempotency, pages and errors, with examples that are run as they are written |
 | [openapi.json](api/openapi.json) | Every operation, with its fields |
 | [Problems](api/problems.md) | Every type of error that the API documents, and what it means |
 | [Declared changes](api/declared-changes.md) | What changed in the API in a way that could break whoever uses it |
@@ -34,7 +35,10 @@ What there is to read, by what you came for. [The front page](../README.md) is t
 
 | Document | What it answers |
 | --- | --- |
-| [The local stack](local-stack.md) | The everyday commands, on one machine |
+| [The local stack](local-stack.md) | The product on one machine: what to open, its demo data and how to operate it |
+| [Commands](commands.md) | Every command of `make`, by what you want to do |
+| [Configuration](operations/configuration.md) | Every environment variable that the services read, with its default |
+| [Background jobs](operations/jobs.md) | What runs by itself, how often, and what happens when it fails |
 | [A walk through the panel](panel.md) | What each screen is for |
 | [The local cluster](operations/cluster.md) | The product on Kubernetes, from creating the cluster to destroying it |
 | [The chart](operations/chart.md) | What it installs, and what each value does |
@@ -57,3 +61,10 @@ If you read only five, start with why [the money path is written in SQL](adr/001
 [events leave through an outbox](adr/0070-transactional-outbox-by-polling.md), how
 [each has one effect](adr/0076-consumers-with-an-inbox-and-manual-commits.md), and why
 [versions change blue-green](adr/0225-versions-change-blue-green-not-by-percentages.md).
+
+## To change it
+
+| Document | What it answers |
+| --- | --- |
+| [Contributing](../CONTRIBUTING.md) | How a change reaches main, and how a decision, a migration or an event is added |
+| [Security policy](../SECURITY.md) | How to report a vulnerability |
