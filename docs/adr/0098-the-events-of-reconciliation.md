@@ -1,6 +1,6 @@
 # 98. The facts of reconciliation leave as events of a topic of their own, keyed by the clearing account
 
-- Status: accepted
+- Status: accepted; amends [ADR 81](0081-webhooks.md)
 - Date: 2026-11-27
 
 ## Context

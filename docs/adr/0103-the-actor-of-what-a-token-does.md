@@ -1,6 +1,6 @@
 # 103. What a token does is recorded in its name, and the kind travels in the identifier
 
-- Status: accepted; amends [ADR 48](0048-system-actor.md)
+- Status: accepted; amends [ADR 5](0005-identifiers.md) and [ADR 48](0048-system-actor.md)
 - Date: 2026-11-27
 
 ## Context

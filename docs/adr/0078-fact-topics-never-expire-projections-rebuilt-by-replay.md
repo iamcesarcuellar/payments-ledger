@@ -1,6 +1,6 @@
 # 78. Topics of facts never expire, and projections are rebuilt by reading them again
 
-- Status: accepted
+- Status: accepted; amended by [ADR 108](0108-the-seal-as-an-event.md)
 - Date: 2026-11-27
 
 ## Context

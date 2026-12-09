@@ -1,6 +1,6 @@
 # 15. Wallets are ledger accounts: one per holder and currency, numbered by a per-organization counter
 
-- Status: accepted
+- Status: accepted; amended by [ADR 134](0134-rules-the-database-takes-over.md)
 - Date: 2026-11-26
 
 ## Context

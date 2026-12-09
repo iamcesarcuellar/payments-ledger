@@ -1,6 +1,6 @@
 # 119. One menu by groups, and shared components for every state, table, list and confirmation
 
-- Status: accepted
+- Status: accepted; amended by [ADR 205](0205-a-person-changes-their-own-password.md)
 - Date: 2026-11-27
 
 ## Context

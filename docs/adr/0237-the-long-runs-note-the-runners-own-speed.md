@@ -1,6 +1,6 @@
 # 237. The long runs note the runner's own speed
 
-- Status: accepted
+- Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
 - Date: 2026-12-06
 
 ## Context

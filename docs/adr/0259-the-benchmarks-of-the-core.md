@@ -1,6 +1,7 @@
 # 259. The benchmarks of the core
 
-- Status: accepted
+- Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md); amended by
+  [ADR 275](0275-the-code-analysis-compiles-the-java-it-reads.md)
 - Date: 2026-12-07
 
 ## Context

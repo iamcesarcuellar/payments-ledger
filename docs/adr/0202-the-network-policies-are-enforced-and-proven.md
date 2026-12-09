@@ -1,6 +1,6 @@
 # 202. The network policies are enforced, and proven
 
-- Status: accepted
+- Status: accepted; amended by [ADR 266](0266-the-chaos-experiments.md)
 - Date: 2026-12-03
 
 ## Context

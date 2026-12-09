@@ -1,6 +1,7 @@
 # 247. The way in is a network load balancer
 
-- Status: accepted
+- Status: accepted; amends [ADR 34](0034-the-simulated-rail.md), [ADR 47](0047-panel-and-simulator.md) and
+  [ADR 201](0201-an-https-entrance-of-the-environments-own.md)
 - Date: 2026-12-06
 
 ## Context

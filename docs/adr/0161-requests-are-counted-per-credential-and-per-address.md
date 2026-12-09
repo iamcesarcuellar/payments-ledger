@@ -1,6 +1,6 @@
 # 161. Requests are counted per credential and per address, in each instance
 
-- Status: accepted
+- Status: accepted; amends [ADR 101](0101-api-tokens-with-a-fingerprint-and-scopes.md)
 - Date: 2026-12-02
 
 ## Context

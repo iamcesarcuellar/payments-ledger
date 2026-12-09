@@ -1,6 +1,6 @@
 # 67. The simulated bank lives in the simulator, signed like the rail, behind the ledger's own bank interface
 
-- Status: accepted
+- Status: accepted; amends [ADR 2](0002-module-boundaries.md) and [ADR 43](0043-simulator-state.md); amended by [ADR 180](0180-documents-and-accounts-leave-masked.md)
 - Date: 2026-11-26
 
 ## Context

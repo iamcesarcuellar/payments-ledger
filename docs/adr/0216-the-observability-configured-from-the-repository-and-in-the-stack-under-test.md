@@ -1,6 +1,6 @@
 # 216. The observability configured from the repository, and in the stack under test
 
-- Status: accepted; amends [ADR 177](0177-containers-run-without-privileges-on-read-only-file-systems.md)
+- Status: accepted; amends [ADR 143](0143-the-full-stack-under-test-is-a-compose-profile.md) and [ADR 177](0177-containers-run-without-privileges-on-read-only-file-systems.md)
 - Date: 2026-12-04
 
 ## Context

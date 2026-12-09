@@ -1,6 +1,6 @@
 # 47. The panel reaches the simulator through its own origin and draws QR codes itself
 
-- Status: accepted
+- Status: accepted; amended by [ADR 190](0190-the-charts-shape-and-what-it-leaves-outside.md) and [ADR 247](0247-the-way-in-is-a-network-load-balancer.md)
 - Date: 2026-11-26
 
 ## Context

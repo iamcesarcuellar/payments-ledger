@@ -1,6 +1,7 @@
 # 160. Outside the local stack, example secrets and sample accounts stop the start
 
-- Status: accepted
+- Status: accepted; amended by [ADR 173](0173-secrets-the-product-reads-back-are-sealed-by-the-application.md) and
+  [ADR 178](0178-the-workers-operations-ask-for-a-token.md)
 - Date: 2026-12-02
 
 ## Context

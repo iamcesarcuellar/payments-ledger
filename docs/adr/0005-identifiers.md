@@ -1,6 +1,6 @@
 # 5. Identifiers: UUID version 7, assigned by the application
 
-- Status: accepted
+- Status: accepted; amended by [ADR 103](0103-the-actor-of-what-a-token-does.md)
 - Date: 2026-11-26
 
 ## Context

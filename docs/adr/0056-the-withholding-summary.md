@@ -1,6 +1,6 @@
 # 56. The withholding summary gathers what a certificate needs; it is not a certificate
 
-- Status: accepted
+- Status: accepted; amended by [ADR 114](0114-the-names-of-the-api.md) and [ADR 180](0180-documents-and-accounts-leave-masked.md)
 - Date: 2026-11-26
 
 ## Context

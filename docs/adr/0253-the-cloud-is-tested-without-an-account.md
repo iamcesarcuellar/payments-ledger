@@ -1,6 +1,6 @@
 # 253. The cloud is tested without an account
 
-- Status: accepted; amends [ADR 197](0197-the-local-environment-described-in-terraform.md)
+- Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md) and [ADR 197](0197-the-local-environment-described-in-terraform.md)
 - Date: 2026-12-06
 
 ## Context

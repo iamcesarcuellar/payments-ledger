@@ -1,6 +1,6 @@
 # 52. A payment's charges are lines of its one entry
 
-- Status: accepted
+- Status: accepted; amends [ADR 35](0035-accept-then-credit-on-settlement.md)
 - Date: 2026-11-26
 
 ## Context

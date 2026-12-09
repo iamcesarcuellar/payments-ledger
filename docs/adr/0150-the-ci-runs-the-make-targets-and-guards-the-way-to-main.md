@@ -1,6 +1,12 @@
 # 150. The CI runs the repository's make targets, and guards the way to main
 
-- Status: accepted; amended by [ADR 187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md), [ADR 203](0203-the-clusters-commands-and-the-deployment-rehearsal.md), [ADR 222](0222-the-stack-job-pulls-the-observability-image.md), [ADR 224](0224-only-mains-runs-write-the-ci-caches.md), [ADR 235](0235-the-ci-rehearses-the-changes-of-version.md), [ADR 271](0271-the-code-analysis-runs-on-every-branch.md) and [ADR 275](0275-the-code-analysis-compiles-the-java-it-reads.md)
+- Status: accepted; amended by [ADR 182](0182-what-a-finding-breaks-and-how-an-exception-is-kept.md),
+  [ADR 187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md), [ADR 189](0189-an-inventory-of-components-checked-against-the-licences.md),
+  [ADR 203](0203-the-clusters-commands-and-the-deployment-rehearsal.md), [ADR 222](0222-the-stack-job-pulls-the-observability-image.md),
+  [ADR 224](0224-only-mains-runs-write-the-ci-caches.md), [ADR 227](0227-every-migration-leaves-the-version-before-working.md),
+  [ADR 235](0235-the-ci-rehearses-the-changes-of-version.md), [ADR 237](0237-the-long-runs-note-the-runners-own-speed.md),
+  [ADR 271](0271-the-code-analysis-runs-on-every-branch.md), [ADR 275](0275-the-code-analysis-compiles-the-java-it-reads.md) and
+  [ADR 281](0281-the-ci-keeps-each-long-jobs-summary-with-every-run.md)
 - Date: 2026-12-01
 
 ## Context

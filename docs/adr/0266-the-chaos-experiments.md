@@ -1,6 +1,7 @@
 # 266. The chaos experiments
 
-- Status: accepted
+- Status: accepted; amends [ADR 199](0199-one-postgresql-and-one-kafka-of-the-environments-own.md) and
+  [ADR 202](0202-the-network-policies-are-enforced-and-proven.md)
 - Date: 2026-12-07
 
 ## Context

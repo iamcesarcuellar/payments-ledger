@@ -1,6 +1,6 @@
 # 116. The system's health: counts and ages of the whole system, measured by the worker, with states by thresholds
 
-- Status: accepted; amends 85
+- Status: accepted; amends [ADR 85](0085-consumer-lag-measured-by-the-worker.md) and [ADR 91](0091-the-ledger-side-as-a-third-consumer.md)
 - Date: 2026-11-27
 
 ## Context

@@ -1,6 +1,6 @@
 # 132. The turnover limit of the accounts moved by deltas
 
-- Status: accepted; amends [ADR 25](0025-money-in-integers.md)
+- Status: accepted; amends [ADR 22](0022-balances-and-hot-accounts.md) and [ADR 25](0025-money-in-integers.md)
 - Date: 2026-11-28
 
 ## Context

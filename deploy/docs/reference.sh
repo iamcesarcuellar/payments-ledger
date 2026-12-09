@@ -1,9 +1,10 @@
 #!/bin/sh
-# make reference (ADR 278): the documents' lists that come from the code, written again, in a container of the pinned Node
-# image: the environment variables, the background jobs and the permissions, and the commands' words from make help
-# (deploy/docs/reference.mjs). With --check, as make lint runs it, nothing is written, and it fails when a list is not
-# what the code gives, when a command, a topic, an event or a dashboard is missing from its document, or when no chain of
-# links leads to a document. What compose.yaml's services are, those of every profile, Docker Compose itself says.
+# make reference (ADR 278, 279): the documents' lists that come from the code, written again, in a container of the pinned
+# Node image: the environment variables, the background jobs and the permissions, and the commands' words from make help
+# (deploy/docs/reference.mjs); and the indexes of the decision records (deploy/docs/decisions.mjs). With --check, as make
+# lint runs it, nothing is written, and it fails when a list is not what the code gives, when a command, a topic, an event
+# or a dashboard is missing from its document, or when no chain of links leads to a document. What compose.yaml's
+# services are, those of every profile, Docker Compose itself says.
 set -eu
 cd "$(dirname "$0")/../.."
 
@@ -16,4 +17,6 @@ if [ "${1:-}" = --check ]; then
 else
   printf '%s' "$services" | docker compose --profile checks run --rm -T --volume "$PWD/docs:/repository/docs" \
     check-documents node deploy/docs/reference.mjs
+  docker compose --profile checks run --rm -T --volume "$PWD/docs:/repository/docs" \
+    check-documents node deploy/docs/decisions.mjs
 fi

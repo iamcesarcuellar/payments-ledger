@@ -1,6 +1,6 @@
 # 90. Settlement files through a mailbox read by cursor, each with one effect, validated whole before anything applies
 
-- Status: accepted
+- Status: accepted; amends [ADR 2](0002-module-boundaries.md)
 - Date: 2026-11-27
 
 ## Context

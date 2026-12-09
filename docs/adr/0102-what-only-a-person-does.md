@@ -1,6 +1,6 @@
 # 102. What only a person does
 
-- Status: accepted
+- Status: accepted; amended by [ADR 181](0181-security-events-are-kept-in-a-trail-that-only-grows.md)
 - Date: 2026-11-27
 
 ## Context

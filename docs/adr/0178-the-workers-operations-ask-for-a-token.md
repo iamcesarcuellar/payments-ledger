@@ -1,6 +1,7 @@
 # 178. The worker's operations ask for a token
 
-- Status: accepted; amends [ADR 83](0083-event-operations-on-the-worker.md)
+- Status: accepted; amends [ADR 83](0083-event-operations-on-the-worker.md) and
+  [ADR 160](0160-example-secrets-stop-the-start-outside-the-local-stack.md)
 - Date: 2026-12-02
 
 ## Context

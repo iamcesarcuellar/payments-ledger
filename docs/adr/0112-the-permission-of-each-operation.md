@@ -1,6 +1,6 @@
 # 112. The permission of each operation, told by an annotation and shown in the OpenAPI document
 
-- Status: accepted
+- Status: accepted; amended by [ADR 113](0113-the-permission-before-the-content.md)
 - Date: 2026-11-27
 
 ## Context

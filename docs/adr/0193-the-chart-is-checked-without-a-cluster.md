@@ -1,6 +1,9 @@
 # 193. The chart is checked without a cluster
 
-- Status: accepted
+- Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md); amended by
+  [ADR 195](0195-a-local-cluster-on-kind-with-one-node.md),
+  [ADR 225](0225-versions-change-blue-green-not-by-percentages.md) and
+  [ADR 226](0226-argo-rollouts-as-the-controller-of-the-changes.md)
 - Date: 2026-12-03
 
 ## Context

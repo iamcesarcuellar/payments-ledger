@@ -1,6 +1,6 @@
 # 201. An HTTPS entrance of the environment's own
 
-- Status: accepted
+- Status: accepted; amended by [ADR 247](0247-the-way-in-is-a-network-load-balancer.md)
 - Date: 2026-12-03
 
 ## Context

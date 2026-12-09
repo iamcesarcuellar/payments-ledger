@@ -1,6 +1,6 @@
 # 251. Two sizes, by their values alone
 
-- Status: accepted
+- Status: accepted; amends [ADR 34](0034-the-simulated-rail.md)
 - Date: 2026-12-06
 
 ## Context

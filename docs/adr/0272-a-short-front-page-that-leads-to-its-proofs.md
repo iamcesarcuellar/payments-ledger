@@ -1,6 +1,10 @@
 # 272. A short front page that leads to its proofs
 
-- Status: accepted; amends [ADR 149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md)
+- Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md),
+  [ADR 149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md),
+  [ADR 151](0151-example-documents-and-mobiles-in-ranges-set-apart.md),
+  [ADR 153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md) and
+  [ADR 185](0185-a-second-factor-other-providers-and-password-recovery-wait.md)
 - Date: 2026-12-08
 
 ## Context

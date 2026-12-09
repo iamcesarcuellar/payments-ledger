@@ -1,6 +1,6 @@
 # 156. People join through invitations, and registrations are counted per address
 
-- Status: accepted
+- Status: accepted; amends [ADR 24](0024-idempotency-by-header-and-fingerprint.md)
 - Date: 2026-12-02
 
 ## Context

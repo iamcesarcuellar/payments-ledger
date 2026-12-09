@@ -1,6 +1,6 @@
 # 254. The cost, from the plan and public prices
 
-- Status: accepted
+- Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md)
 - Date: 2026-12-06
 
 ## Context

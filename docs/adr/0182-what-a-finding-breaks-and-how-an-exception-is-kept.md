@@ -1,6 +1,7 @@
 # 182. What a finding breaks, and how an exception is kept
 
-- Status: accepted
+- Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) and
+  [ADR 177](0177-containers-run-without-privileges-on-read-only-file-systems.md)
 - Date: 2026-12-02
 
 ## Context

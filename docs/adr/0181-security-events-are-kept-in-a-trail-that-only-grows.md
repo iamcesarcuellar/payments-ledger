@@ -1,6 +1,6 @@
 # 181. Security events are kept in a trail that only grows
 
-- Status: accepted
+- Status: accepted; amends [ADR 102](0102-what-only-a-person-does.md) and [ADR 111](0111-lock-order-with-tokens-and-seals.md)
 - Date: 2026-12-02
 
 ## Context

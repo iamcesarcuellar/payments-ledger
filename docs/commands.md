@@ -81,7 +81,7 @@ The same checks that the CI runs: [static analysis, coverage and the CI](testing
 
 | Command | What it does |
 | --- | --- |
-| `make lint` | Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some) |
+| `make lint` | Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the decision records, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some) |
 | `make format` | Write the format of the Java sources (palantir-java-format) and of the panel (Prettier) |
 | `make chart` | Check the chart without a cluster: its shape, its values against its schema, every manifest but Argo Rollouts' against Kubernetes' schemas, its own tests and a review of security |
 | `make coverage` | Measure the coverage of every backend test and of the panel's unit tests, write it into docs/testing.md and the README, and fail when the money core is below its threshold |

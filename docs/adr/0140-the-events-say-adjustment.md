@@ -1,6 +1,6 @@
 # 140. The events say adjustment before their contracts are frozen
 
-- Status: accepted; amends [ADR 114](0114-the-names-of-the-api.md)
+- Status: accepted; amends [ADR 80](0080-event-schemas-in-the-repository.md) and [ADR 114](0114-the-names-of-the-api.md)
 - Date: 2026-12-01
 
 ## Context

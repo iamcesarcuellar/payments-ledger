@@ -54,13 +54,8 @@ What there is to read, by what you came for. [The front page](../README.md) sums
 
 | Document | What it answers |
 | --- | --- |
-| [The decisions](adr/README.md) | Every one, numbered, with what else was considered and what it costs |
-
-If you read only five, start with why [the money path is written in SQL](adr/0013-explicit-sql-on-the-money-path.md), how
-[busy accounts do not block the rest](adr/0022-balances-and-hot-accounts.md), how
-[events leave through an outbox](adr/0070-transactional-outbox-by-polling.md), how
-[each has one effect](adr/0076-consumers-with-an-inbox-and-manual-commits.md), and why
-[versions change blue-green](adr/0225-versions-change-blue-green-not-by-percentages.md).
+| [Twenty decisions to read first](adr/read-first.md) | Twenty decisions, each with what was at stake when it was taken |
+| [The decisions](adr/README.md) | Every one, by topic and by number, with what else was considered and what it costs |
 
 ## To change it
 

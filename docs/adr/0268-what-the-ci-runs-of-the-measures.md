@@ -1,6 +1,6 @@
 # 268. What the CI runs of the measures
 
-- Status: accepted
+- Status: accepted; amends [ADR 203](0203-the-clusters-commands-and-the-deployment-rehearsal.md)
 - Date: 2026-12-07
 
 ## Context

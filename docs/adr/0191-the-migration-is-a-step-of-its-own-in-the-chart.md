@@ -1,6 +1,6 @@
 # 191. The migration is a step of its own in the chart
 
-- Status: accepted
+- Status: accepted; amends [ADR 6](0006-plain-sql-migrations.md)
 - Date: 2026-12-03
 
 ## Context

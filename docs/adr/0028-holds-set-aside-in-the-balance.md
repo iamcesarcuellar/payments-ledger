@@ -1,6 +1,6 @@
 # 28. Holds set money aside in the balance; they are not entries
 
-- Status: accepted; amended by [ADR 57](0057-operations-resolve-their-own-holds-and-entries.md)
+- Status: accepted; amends [ADR 22](0022-balances-and-hot-accounts.md) and [ADR 25](0025-money-in-integers.md); amended by [ADR 57](0057-operations-resolve-their-own-holds-and-entries.md)
 - Date: 2026-11-26
 
 ## Context

@@ -1,6 +1,6 @@
 # 134. Rules the database takes over, and rules that stay in the services
 
-- Status: accepted; amends [ADR 24](0024-idempotency-by-header-and-fingerprint.md)
+- Status: accepted; amends [ADR 15](0015-wallets-are-ledger-accounts.md) and [ADR 24](0024-idempotency-by-header-and-fingerprint.md)
 - Date: 2026-11-28
 
 ## Context

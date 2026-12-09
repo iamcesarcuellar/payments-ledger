@@ -1,6 +1,10 @@
 # 143. The full stack under test is a profile of the compose file
 
-- Status: accepted
+- Status: accepted; amended by [ADR 176](0176-each-service-connects-with-a-role-of-its-own.md),
+  [ADR 179](0179-no-log-carries-a-secret-or-a-persons-data.md), [ADR 207](0207-the-model-of-the-signals-names-units-labels-and-a-cap-on-series.md),
+  [ADR 211](0211-dashboards-as-code.md), [ADR 212](0212-alerts-by-the-spending-of-the-budget-and-a-few-by-cause.md),
+  [ADR 213](0213-a-rehearsal-of-the-alerts-against-the-real-stack.md), [ADR 215](0215-telemetry-without-personal-data.md) and
+  [ADR 216](0216-the-observability-configured-from-the-repository-and-in-the-stack-under-test.md)
 - Date: 2026-12-01
 
 ## Context

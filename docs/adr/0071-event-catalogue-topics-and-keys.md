@@ -1,6 +1,6 @@
 # 71. One topic per kind of fact, keyed by account, and what order holds
 
-- Status: accepted
+- Status: accepted; amended by [ADR 108](0108-the-seal-as-an-event.md)
 - Date: 2026-11-27
 
 ## Context

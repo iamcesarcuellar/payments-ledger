@@ -1,6 +1,6 @@
 # 179. No log carries a secret or a person's data
 
-- Status: accepted
+- Status: accepted; amends [ADR 143](0143-the-full-stack-under-test-is-a-compose-profile.md)
 - Date: 2026-12-02
 
 ## Context

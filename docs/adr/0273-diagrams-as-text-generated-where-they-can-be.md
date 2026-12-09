@@ -1,6 +1,6 @@
 # 273. Diagrams as text, generated where they can be
 
-- Status: accepted
+- Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md)
 - Date: 2026-12-08
 
 ## Context

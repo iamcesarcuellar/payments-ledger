@@ -1,6 +1,7 @@
 # 196. The cluster's tools, downloaded pinned and checked
 
-- Status: accepted
+- Status: accepted; amended by [ADR 226](0226-argo-rollouts-as-the-controller-of-the-changes.md) and
+  [ADR 263](0263-strimzis-operator-runs-the-three-brokers.md)
 - Date: 2026-12-03
 
 ## Context

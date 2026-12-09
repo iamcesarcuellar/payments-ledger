@@ -1,6 +1,7 @@
 # 275. The code analysis compiles the Java it reads
 
-- Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
+- Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md),
+  [ADR 256](0256-load-with-k6-and-the-core-with-jmh.md) and [ADR 259](0259-the-benchmarks-of-the-core.md)
 - Date: 2026-12-08
 
 ## Context

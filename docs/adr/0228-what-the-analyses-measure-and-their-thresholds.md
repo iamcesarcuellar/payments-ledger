@@ -1,6 +1,6 @@
 # 228. What the analyses of a change measure, with which traffic and which thresholds
 
-- Status: accepted
+- Status: accepted; amends [ADR 217](0217-the-observability-inside-the-local-cluster.md)
 - Date: 2026-12-05
 
 ## Context

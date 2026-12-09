@@ -1,6 +1,6 @@
 # 142. Contracts live in the repository and are compared with main
 
-- Status: accepted
+- Status: accepted; amends [ADR 2](0002-module-boundaries.md) and [ADR 80](0080-event-schemas-in-the-repository.md)
 - Date: 2026-12-01
 
 ## Context

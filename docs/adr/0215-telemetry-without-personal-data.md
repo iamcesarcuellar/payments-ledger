@@ -1,6 +1,6 @@
 # 215. Telemetry without personal data
 
-- Status: accepted
+- Status: accepted; amends [ADR 143](0143-the-full-stack-under-test-is-a-compose-profile.md)
 - Date: 2026-12-04
 
 ## Context

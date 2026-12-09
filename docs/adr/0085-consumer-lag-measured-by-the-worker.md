@@ -1,6 +1,6 @@
 # 85. The consumers' lag is measured by the worker and read by the API from the database
 
-- Status: accepted
+- Status: accepted; amended by [ADR 114](0114-the-names-of-the-api.md) and [ADR 116](0116-the-health-of-the-system.md)
 - Date: 2026-11-27
 
 ## Context

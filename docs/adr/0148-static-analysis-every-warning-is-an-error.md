@@ -1,6 +1,12 @@
 # 148. Static analysis: every warning is an error, and a suppression says why
 
-- Status: accepted
+- Status: accepted; amended by [ADR 187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md),
+  [ADR 193](0193-the-chart-is-checked-without-a-cluster.md), [ADR 197](0197-the-local-environment-described-in-terraform.md),
+  [ADR 253](0253-the-cloud-is-tested-without-an-account.md), [ADR 254](0254-the-cost-from-the-plan-and-public-prices.md),
+  [ADR 258](0258-the-figures-their-raw-data-and-the-machines-sheet.md), [ADR 259](0259-the-benchmarks-of-the-core.md),
+  [ADR 272](0272-a-short-front-page-that-leads-to-its-proofs.md), [ADR 273](0273-diagrams-as-text-generated-where-they-can-be.md),
+  [ADR 277](0277-what-the-repository-keeps-of-the-captures.md), [ADR 278](0278-lists-that-come-from-the-code.md) and
+  [ADR 279](0279-the-register-of-decisions-is-checked.md)
 - Date: 2026-12-01
 
 ## Context

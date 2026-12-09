@@ -1,6 +1,6 @@
 # 151. Example documents and mobile numbers keep to ranges set apart from people's
 
-- Status: accepted
+- Status: accepted; amended by [ADR 272](0272-a-short-front-page-that-leads-to-its-proofs.md)
 - Date: 2026-12-02
 
 ## Context

@@ -1,7 +1,7 @@
 # 57. Holds and entries that come from an operation are resolved and undone only by their own module
 
-- Status: accepted; amends [ADR 21](0021-journal-entry-model.md), [ADR 28](0028-holds-set-aside-in-the-balance.md)
-  and [ADR 38](0038-returns-with-a-hold.md)
+- Status: accepted; amends [ADR 21](0021-journal-entry-model.md), [ADR 28](0028-holds-set-aside-in-the-balance.md),
+  [ADR 29](0029-single-partial-capture.md) and [ADR 38](0038-returns-with-a-hold.md)
 - Date: 2026-11-26
 
 ## Context

@@ -1,6 +1,6 @@
 # 10. Container images: pinned slim bases, layered builds, no BuildKit features
 
-- Status: accepted
+- Status: accepted; amended by [ADR 187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) and [ADR 188](0188-what-each-image-carries-and-what-it-leaves-out.md)
 - Date: 2026-11-26
 
 ## Context

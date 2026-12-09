@@ -31,7 +31,8 @@ and `make coverage` pass on the machine. The CI's jobs are listed in [testing](d
 Each decision has a record in [docs/adr](docs/adr/README.md), written when the decision is taken: the next number, a file
 `NNNN-a-short-name.md`, and the sections Context, Considered options, Decision and Consequences. A record is history and
 is never rewritten: a decision that changes gets a new record, whose status line says which record it amends or
-supersedes, and the older record's status line says it back. Each record has its row in the index.
+supersedes, and the older record's status line says it back. `make reference` writes the record into the index; its
+topic is written there by hand. `make lint` fails when the numbering, a status or the index is not in order.
 
 ## A migration
 

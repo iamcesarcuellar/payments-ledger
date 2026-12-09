@@ -1,6 +1,6 @@
 # 170. Webhook destinations never point inside a network
 
-- Status: accepted
+- Status: accepted; amends [ADR 81](0081-webhooks.md)
 - Date: 2026-12-02
 
 ## Context

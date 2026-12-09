@@ -1,6 +1,8 @@
 # 234. The commands of the changes of version, and what Terraform declares
 
-- Status: accepted; amends [ADR 203](0203-the-clusters-commands-and-the-deployment-rehearsal.md)
+- Status: accepted; amends [ADR 200](0200-the-clusters-images-are-loaded-never-pulled.md),
+  [ADR 203](0203-the-clusters-commands-and-the-deployment-rehearsal.md) and
+  [ADR 217](0217-the-observability-inside-the-local-cluster.md)
 - Date: 2026-12-05
 
 ## Context

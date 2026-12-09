@@ -1,6 +1,6 @@
 # 256. Load with k6, and the core with JMH
 
-- Status: accepted
+- Status: accepted; amended by [ADR 275](0275-the-code-analysis-compiles-the-java-it-reads.md)
 - Date: 2026-12-07
 
 ## Context

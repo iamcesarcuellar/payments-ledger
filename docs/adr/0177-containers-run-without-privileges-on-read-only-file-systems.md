@@ -1,6 +1,8 @@
 # 177. The containers run without privileges, on read-only file systems
 
-- Status: accepted; amended by [ADR 188](0188-what-each-image-carries-and-what-it-leaves-out.md) and [ADR 216](0216-the-observability-configured-from-the-repository-and-in-the-stack-under-test.md)
+- Status: accepted; amended by [ADR 182](0182-what-a-finding-breaks-and-how-an-exception-is-kept.md),
+  [ADR 188](0188-what-each-image-carries-and-what-it-leaves-out.md) and
+  [ADR 216](0216-the-observability-configured-from-the-repository-and-in-the-stack-under-test.md)
 - Date: 2026-12-02
 
 ## Context

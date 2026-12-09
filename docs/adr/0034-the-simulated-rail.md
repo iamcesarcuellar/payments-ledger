@@ -1,6 +1,6 @@
 # 34. The instant-payment rail is a simulator of this repository: what it is and what it is not
 
-- Status: accepted
+- Status: accepted; amended by [ADR 247](0247-the-way-in-is-a-network-load-balancer.md) and [ADR 251](0251-two-sizes-by-their-values-alone.md)
 - Date: 2026-11-26
 
 ## Context

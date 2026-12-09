@@ -1,6 +1,10 @@
 # 203. The cluster's commands, and the deployment rehearsal
 
-- Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md); amended by [ADR 234](0234-the-commands-of-the-changes-of-version.md)
+- Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md); amended by
+  [ADR 217](0217-the-observability-inside-the-local-cluster.md),
+  [ADR 219](0219-a-node-of-four-processors-for-the-rehearsal.md),
+  [ADR 234](0234-the-commands-of-the-changes-of-version.md) and
+  [ADR 268](0268-what-the-ci-runs-of-the-measures.md)
 - Date: 2026-12-03
 
 ## Context

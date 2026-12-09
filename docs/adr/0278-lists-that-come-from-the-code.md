@@ -1,6 +1,6 @@
 # 278. The documents' lists that come from the code are written by a command and checked
 
-- Status: accepted
+- Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md)
 - Date: 2026-12-08
 
 ## Context

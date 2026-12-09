@@ -1,6 +1,6 @@
 # 227. Every migration leaves the version before working, and a check requires it
 
-- Status: accepted
+- Status: accepted; amends [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
 - Date: 2026-12-05
 
 ## Context

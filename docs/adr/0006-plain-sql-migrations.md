@@ -1,6 +1,6 @@
 # 6. Database migrations in plain SQL, run by the API at start-up
 
-- Status: accepted
+- Status: accepted; amended by [ADR 173](0173-secrets-the-product-reads-back-are-sealed-by-the-application.md), [ADR 176](0176-each-service-connects-with-a-role-of-its-own.md) and [ADR 191](0191-the-migration-is-a-step-of-its-own-in-the-chart.md)
 - Date: 2026-11-26
 
 ## Context

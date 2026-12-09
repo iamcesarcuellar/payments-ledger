@@ -1,6 +1,8 @@
 # 264. Three nodes, on request
 
-- Status: accepted; amends [ADR 195](0195-a-local-cluster-on-kind-with-one-node.md)
+- Status: accepted; amends [ADR 195](0195-a-local-cluster-on-kind-with-one-node.md),
+  [ADR 200](0200-the-clusters-images-are-loaded-never-pulled.md) and
+  [ADR 225](0225-versions-change-blue-green-not-by-percentages.md)
 - Date: 2026-12-07
 
 ## Context

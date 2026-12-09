@@ -1,6 +1,6 @@
 # 277. What the repository keeps of the captures
 
-- Status: accepted
+- Status: accepted; amends [ADR 148](0148-static-analysis-every-warning-is-an-error.md)
 - Date: 2026-12-08
 
 ## Context
