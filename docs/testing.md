@@ -488,19 +488,19 @@ counts its unit tests only.
 | Part | Lines | Branches | Threshold (lines / branches) |
 | --- | ---: | ---: | --- |
 | ledger (money core) | 93.6 % | 76.5 % | 90 % / 75 % |
-| payments (money core) | 92.0 % | 74.0 % | 90 % / 70 % |
-| payouts (money core) | 91.5 % | 71.7 % | 90 % / 70 % |
+| payments (money core) | 91.4 % | 73.2 % | 90 % / 70 % |
+| payouts (money core) | 91.5 % | 71.6 % | 90 % / 70 % |
 | pricing (money core) | 99.3 % | 92.1 % | 95 % / 90 % |
 | reconciliation (money core) | 92.7 % | 73.3 % | 90 % / 70 % |
 | accounts | 97.6 % | 89.1 % | none |
 | common | 86.8 % | 70.6 % | none |
-| identity | 96.1 % | 79.7 % | none |
+| identity | 96.1 % | 80.2 % | none |
 | ledger-api | 76.9 % | 66.9 % | none |
 | ledger-worker | 25.2 % | 22.1 % | none |
 | rail-simulator | 20.4 % | 15.2 % | none |
 | webhooks | 93.1 % | 74.4 % | none |
-| backend, every module | 78.0 % | 62.6 % | none |
-| panel, its unit tests | 3.7 % | 2.7 % | none |
+| backend, every module | 77.9 % | 62.5 % | none |
+| panel, its unit tests | 4.6 % | 2.9 % | none |
 <!-- coverage:end -->
 
 ## Dependencies, licences, secrets and images
