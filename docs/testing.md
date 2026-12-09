@@ -44,7 +44,7 @@ The other checks run in containers of the project too, on a laptop as in the CI,
 | `make test-documents` | the documents' diagrams and pictures alone, in the browser, with no stack |
 | `make captures` | makes [the captures of the panel](#the-captures): its pictures, the front page's GIF and a video; `make capture SCENE=<scene>` makes one alone |
 | `make typecheck` | the panel's types: its code, its tests and its configuration |
-| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart, the Terraform of both environments, the cloud environment's tests and cost, the measured figures of the documents, their diagrams and the front page |
+| `make lint` | every static check, each warning an error: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the chart, the Terraform of both environments, the cloud environment's tests and cost, the measured figures of the documents, their diagrams, the front page and the captures |
 | `make chart` | the chart's checks alone, without a cluster: its shape, its values against its schema, every manifest it draws against Kubernetes' schemas, its own tests and a review of good practices of security |
 | `make cloud-test` | the [cloud environment](operations/cloud.md)'s tests, with no account and no network: every module and the whole, with a simulated provider and the values of each size, the rules its plan keeps, and that nothing the repository runs names a credential of a cloud |
 | `make cloud-bites` | whether those tests bite: each thing that protects the cloud environment taken away on a copy of its code, one at a time, and its check seen to fail |
@@ -420,6 +420,9 @@ end; and FFmpeg turns what the browser saw into files, in `target/captures/<lang
 - The video is measured as it is made: its size and how long it is, that it is never black, and that in the middle of each of
   its parts it shows the picture that the script took for it.
 
+`make test-web`, and with it the CI, runs one scene before its tests, to see that the script runs. It keeps no picture, and
+compares none.
+
 ## Static analysis
 
 `make lint` (ADR 148) runs every check, each a pinned tool in a container, and any warning fails it. Every check runs
@@ -461,6 +464,9 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
   and the ports that the front page names; every number of the front page is in a paragraph, an item or a row that links
   where it comes from; every picture of the documents has its text; the front page is read in five minutes; and the drawings
   are light, run nothing and have their dark theme.
+- `captures` (ADR 277): the files in `docs/captures` are those of its manifest and those that the documents show, with the words
+  that `web/captures/texts` has for each; none weighs more than 200 kB, or 1 MB a GIF, nor all of them more than 4 MB; none has
+  anything but its picture inside; and a GIF lasts fifteen seconds at most, and stays three at its last picture.
 
 A warning is fixed in the code. A suppression carries its reason beside it, and ADR 148 lists every one.
 

@@ -31,7 +31,8 @@ Option 3, in `docs/captures`, with a folder for each language.
   that goes under it. The documents say the same.
 
 `make lint` (`captures`) checks that the files are those of the manifest and those that the documents show, with their words; that
-none weighs too much or carries anything but its picture; and that the GIF ends within fifteen seconds and holds its last picture.
+none weighs too much, or has anything but its picture inside; and that the GIF lasts fifteen seconds at most, and stays three at its
+last picture.
 
 ## Consequences
 

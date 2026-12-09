@@ -2,7 +2,8 @@
 # make test-web (ADR 146, 147): the panel's own tests. First its unit tests, with their coverage, in the panel's tools'
 # container, which needs no stack. Then its tests in a browser: Chromium in the pinned browser image, against the stack
 # under test with its demo data, created afresh and removed at the end: the critical paths, the interface's edge cases,
-# and the mechanical check of every route, dialog and state at four widths, with its automatic accessibility check.
+# and the mechanical check of every route, dialog and state at four widths, with its automatic accessibility check. Before
+# them, while the demo data is as it was loaded, one scene of the captures, to see that their script runs (ADR 276).
 # Then a passive scan of the same stack with ZAP (ADR 183), and a small load, to see that the load's commands run
 # (deploy/load/load.sh, ADR 268). Last, the stack's logs are searched for every secret, cookie, document and account the run
 # used (ADR 179).
@@ -93,8 +94,14 @@ $stack exec -T stack-database psql --quiet --username=ledger --dbname=ledger < d
 $stack run --rm stack-demo
 
 if [ "$scan_only" != "true" ]; then
-  step "the panel in a browser, against the stack under test"
+  step "the browser's image"
   $stack build --quiet web-browser
+
+  step "one scene of the captures, to see that their script runs"
+  $stack run --rm --no-deps -e LEDGER_CAPTURES=/tmp/captures web-browser \
+    playwright test --config captures/playwright.config.ts --grep ' dashboard$'
+
+  step "the panel in a browser, against the stack under test"
   # shellcheck disable=SC2086
   $stack run --rm --no-deps -e LEDGER_NOTED_SECRETS="/deps/$noted" web-browser playwright test $PLAYWRIGHT_ARGS
 fi

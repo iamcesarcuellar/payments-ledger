@@ -32,7 +32,7 @@ a video, from nothing to nothing; `make capture SCENE=<scene>` makes one alone.
   is drawn on it. The words on the films are in one file for each language (`web/captures/texts`), and the script fails if they do
   not fit, or if they go away before they can be read.
 - **FFmpeg** turns the pictures into the files: from a pinned image of 316 MB, under the GPL, beside the product and with no network.
-  The tests' browser can write a picture without loss by itself, but eight times as heavy or more.
+  The tests' browser can write a picture without loss by itself, but seven times as heavy or more.
 - **The CI runs one scene**, in the job that already has the browser, to see that the script runs. It keeps no picture, and compares
   none.
 
