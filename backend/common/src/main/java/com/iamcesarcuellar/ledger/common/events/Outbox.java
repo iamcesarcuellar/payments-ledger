@@ -23,9 +23,10 @@ import tools.jackson.databind.json.JsonMapper;
  * fact commits without its event.
  *
  * <p>The event is stored whole, as it is published: an envelope with its identifier (a UUID version 7 of the instant it
- * was written), its type, the version of its schema, that instant, the organization, its key (an account) and the trace
- * context of whoever produced it, around a body in JSON that carries identifiers, statuses, reasons and amounts in minor
- * units, and never a person's name, an identity document or a bank account number.
+ * was written), its type, the version of its schema, that instant, the organization, its key (an account but for the
+ * exceptions {@link EventCatalog} names) and the trace context of whoever produced it, around a body in JSON that carries
+ * identifiers, statuses, reasons and amounts in minor units, and never a person's name, an identity document or a bank
+ * account number.
  */
 public class Outbox {
 
@@ -57,8 +58,9 @@ public class Outbox {
     }
 
     /**
-     * Writes the event in the caller's transaction and returns its identifier. {@code key} is the account whose order
-     * the event keeps; {@code data} is the event's body, serialized as JSON in its declared order.
+     * Writes the event in the caller's transaction and returns its identifier. {@code key} is what the event keeps its
+     * order by, an account but for the exceptions {@link EventCatalog} names; {@code data} is the event's body,
+     * serialized as JSON in its declared order.
      */
     public UUID append(EventType type, UUID organizationId, UUID key, Object data) {
         Objects.requireNonNull(type, "type");

@@ -1,9 +1,10 @@
 #!/bin/sh
 # make test-iso20022 (docs/testing.md, ADR 145): the simulated rail's messages and the bank's and settlement's files
 # against the official ISO 20022 schemas of their exact versions. The schemas are not copied into the repository or an
-# image: they are downloaded from the official archive when this runs, into the tests' build folder, or taken from
-# ISO20022_SCHEMAS, a folder outside the repository that holds the official files. The check depends on a third party's
-# site; the CI runs it in a workflow of its own, which main does not require.
+# image: they are taken from ISO20022_SCHEMAS, a folder outside the repository where a person put the official files.
+# Without it, this asks the official archive for them, into the tests' build folder; the archive today refuses automated
+# downloads, so it ends by saying what to do (ADR 153). It runs by hand, and in a workflow of its own that main does not
+# require.
 set -eu
 cd "$(dirname "$0")/../.."
 

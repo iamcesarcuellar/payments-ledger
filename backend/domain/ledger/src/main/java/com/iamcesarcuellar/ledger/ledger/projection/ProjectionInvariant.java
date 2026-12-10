@@ -20,12 +20,12 @@ import org.springframework.stereotype.Component;
 
 /**
  * Once the projection has caught up, its movements are the ledger's lines, account by account (ADR 115). The projection is
- * behind by design: a line reaches it through the outbox, Kafka and its consumer. So a movement that is not a line, or
- * differs from its line, is always a failure; a line the projection does not show yet is a failure only when nothing of
- * the organization is still on its way: no movement unpublished in the outbox, none published after the consumer's lag was
- * last measured, that measurement fresh and at zero, nothing waiting in its retry topics. Otherwise the rule cannot be
- * evaluated now, and says why. An event in the consumer's failed topic is not on its way: until it is reprocessed, the line
- * it carries is missing, and the rule fails. A projection being rebuilt cannot be evaluated either.
+ * behind by design: a line reaches it through the outbox, Kafka and its consumer. A projection being rebuilt cannot be
+ * evaluated. Otherwise a movement that is not a line, or differs from its line, is a failure; a line the projection does
+ * not show yet is a failure only when nothing of the organization is still on its way: no movement unpublished in the
+ * outbox, none published after the consumer's lag was last measured, that measurement fresh and at zero, nothing waiting
+ * in its retry topics. Otherwise the rule cannot be evaluated now, and says why. An event in the consumer's failed topic
+ * is not on its way: until it is reprocessed, the line it carries is missing, and the rule fails.
  */
 @Component
 public class ProjectionInvariant implements InvariantCheck {

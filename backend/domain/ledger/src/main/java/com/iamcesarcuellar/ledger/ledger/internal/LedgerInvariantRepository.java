@@ -15,7 +15,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * What the ledger's invariants read (ADR 115), in plain statements over its own schema, in the evaluation's read-only
- * snapshot: never a lock, never another module's table. Each statement walks the organization's whole history; that is
+ * snapshot: never a lock, never another module's table. Most statements walk the organization's whole history; that is
  * the cost of an evaluation, said in the ADR.
  */
 @Repository

@@ -34,9 +34,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Evaluates the invariants of an organization (ADR 115): every rule of the list, each in a read-only snapshot of its own
  * (repeatable read, so the figures a rule compares belong to one moment; read-only, so no row is ever locked and the money
- * path never waits for it), joining the parts its modules check. One evaluation at a time per organization: whoever finds
- * one running is told so and does not start another. The results are kept with the history of failures, counted in the
- * metrics and logged when a rule begins to fail or recovers. Nothing here repairs what a rule finds.
+ * path never waits for it), joining the parts its modules check. An evaluation claims its organization: while the claim
+ * holds, whoever finds one running is told so and does not start another. A claim older than its limit is taken as
+ * abandoned, so an evaluation that outlives it may have a second beside it, which then holds the claim (ADR 229, 294).
+ * The results are kept with the history of failures, counted in the metrics and logged when a rule begins to fail or
+ * recovers. Nothing here repairs what a rule finds.
  */
 public class InvariantEvaluator {
 

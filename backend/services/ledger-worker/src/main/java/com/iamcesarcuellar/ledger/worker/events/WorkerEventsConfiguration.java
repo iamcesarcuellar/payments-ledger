@@ -111,7 +111,7 @@ class WorkerEventsConfiguration {
                     }
                 },
                 null);
-        // The ledger's side of reconciliation (ADR 91): a third group on the movements topic, from its start.
+        // The ledger's side of reconciliation (ADR 91): a second group on the movements topic, from its start.
         ConsumerDefinition clearing = new ConsumerDefinition(
                 LedgerSide.CONSUMER,
                 List.of(EventCatalog.MOVEMENTS.name()),

@@ -53,7 +53,8 @@ ledger:
     job:
       # The worker evaluates, every interval, the invariants of the organizations with activity since their last evaluation,
       # and of those whose last evaluation left a rule that fails or cannot be evaluated now
-      # (ADR 115); the API evaluates only when an owner or an admin asks, and make invariants through this worker.
+      # (ADR 115); the API evaluates only when an owner, an admin or a token with invariants.evaluate asks, and make
+      # invariants through this worker.
       enabled: true
       interval: PT30S
   health:

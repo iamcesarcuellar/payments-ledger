@@ -10,8 +10,9 @@ import java.util.Optional;
  *
  * <p>Keys are accounts: a movement and a hold by the account they touch; a payment, its return, a refund and a payout by
  * the account of their wallet; the facts of reconciliation (files, differences, adjustments) by the organization's rail
- * clearing account. The one exception is a seal of the ledger, keyed by its organization, whose whole chain it follows
- * (ADR 108). The order of the events of one key is kept within its topic (ADR 71, 74, 98).
+ * clearing account. There are two exceptions: a seal of the ledger, keyed by its organization, whose whole chain it
+ * follows (ADR 108); and a payment rejected before any wallet was found, which has no account and is keyed by its own
+ * identifier. The order of the events of one key is kept within its topic (ADR 71, 74, 98).
  */
 public final class EventCatalog {
 

@@ -33,8 +33,9 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * The invariants of the active organization (ADR 115): checks the product makes on its own data, each with its last result
  * and the numbers it compared, and the history of their failures. They detect an inconsistency; they neither prevent nor
- * repair it. Every role reads them; owners and admins evaluate now, waiting at most {@code ledger.invariants.request-wait}
- * (202 when it takes longer, or when another evaluation is running: none is started then).
+ * repair it. Every role reads them; owners, admins and a token with {@code invariants.evaluate} evaluate now, waiting at
+ * most {@code ledger.invariants.request-wait} (202 when it takes longer, or when another evaluation is running: none is
+ * started then).
  */
 @RestController
 @RequestMapping("/api/v1/invariants")

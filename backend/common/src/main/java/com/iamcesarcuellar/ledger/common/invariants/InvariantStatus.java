@@ -5,8 +5,8 @@ import java.util.Locale;
 
 /**
  * The three outcomes of a rule: it holds; it fails, with its numbers and some identifiers as examples; or it cannot be
- * evaluated now, with the reason (something it depends on is behind by design, such as the projection), which is not a
- * failure.
+ * evaluated now, with the reason, which is not a failure: something it depends on is behind by design (the projection),
+ * its check could not run ({@code check_error}), or a module's part of it is missing ({@code part_missing}).
  */
 public enum InvariantStatus {
     HOLDS,

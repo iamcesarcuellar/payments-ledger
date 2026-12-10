@@ -1,6 +1,7 @@
-# The messages of the simulated rail and bank against the official ISO 20022 schemas (ADR 145), downloaded when the
-# check runs. It depends on a third party's site, which today refuses automated downloads, so it runs by hand only,
-# apart from the CI, and main does not require it.
+# The messages of the simulated rail and bank against the official ISO 20022 schemas (ADR 145). The check asks the
+# official archive for them, which today refuses automated downloads, so this workflow runs by hand only, apart from the
+# CI, ends by saying so, and main does not require it. The schemas a person downloads are checked with make
+# test-iso20022 ISO20022_SCHEMAS=<folder> (ADR 153).
 name: ISO 20022 schemas
 
 on:

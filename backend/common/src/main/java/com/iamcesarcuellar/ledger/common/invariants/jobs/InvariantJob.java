@@ -20,8 +20,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 /**
  * Evaluates, every interval ({@code ledger.invariants.job.interval}), the invariants of the organizations with activity
  * since their last evaluation (an event of theirs in the outbox after what that evaluation covered), and those whose last
- * evaluation left a rule that fails or cannot be evaluated now, until every rule holds (ADR 115). Each evaluation reads
- * the organization's whole history, so an organization without new activity whose rules hold is left alone. It keeps the
+ * evaluation left a rule that fails or cannot be evaluated now, until every rule holds (ADR 115). Most rules read the
+ * organization's whole history, so an organization without new activity whose rules hold is left alone. It keeps the
  * gauge {@code ledger.invariants.failing} (organizations in which each rule fails now) up to date.
  */
 public class InvariantJob {

@@ -40,8 +40,9 @@ import org.xml.sax.SAXParseException;
  * The messages of the simulated rail and the bank's and settlement's files against the official ISO 20022 schemas (ADR
  * 145): one example of each, written by the code that writes it in the services (and one more where a writer has
  * another branch), validated with the JDK's validator against the schema of its exact version. The schemas are not in
- * the repository: make test-iso20022 downloads them when it runs, or takes them from a folder (ISO20022_SCHEMAS), and
- * this test reads them from the folder it is given. Every example is left in target/iso20022/examples.
+ * the repository: a person downloads them, since the official archive refuses automated downloads, and make
+ * test-iso20022 takes them from that folder (ISO20022_SCHEMAS, ADR 153); this test reads them from the folder it is
+ * given. Every example is left in target/iso20022/examples.
  */
 @Tag("iso20022")
 class OfficialSchemasTest {

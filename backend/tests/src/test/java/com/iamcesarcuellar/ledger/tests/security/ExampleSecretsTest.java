@@ -15,7 +15,8 @@ import org.springframework.core.env.StandardEnvironment;
 
 /**
  * The repository publishes example secrets for its local stack and its tests, each ending in {@code -local-only},
- * {@code -test-only} or {@code -tests-only}. Every Java service checks its settings before it starts (ADR 160): where
+ * {@code -test-only} or {@code -tests-only}, but for the example keys of the boxes of secrets, in Base64, which the guard
+ * lists by their values. Every Java service checks its settings before it starts (ADR 160): where
  * {@code ledger.environment} is not {@code local} or {@code test}, one of them in a password, a secret, a key or a token
  * stops the start, naming the setting and never its value; the migration jobs check theirs alike.
  */

@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The ledger's side of reconciliation as its consumer writes it (ADR 91): a third consumer of the movements topic, with a
- * group of its own, keeps once each line of an organization's rail clearing account (1100 in COP), with the rail's
+ * The ledger's side of reconciliation as its consumer writes it (ADR 91): a second consumer of the movements topic, with
+ * a group of its own, keeps once each line of an organization's rail clearing account (1100 in COP), with the rail's
  * reference of the operation its entry comes from (asked of payments' public entry point, never its tables). What it
  * keeps is a function of the set of events it has received: a line is keyed by its entry and number, and nothing is
  * matched here; the worker's reconciliation does that, once the copy is complete up to the instant it matches.
