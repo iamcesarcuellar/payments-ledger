@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-[English](../roadmap.md) <!-- source: sha256 28f4004f4ec014d0 -->
+[English](../roadmap.md) <!-- source: sha256 622d4453b97ea510 -->
 
 Lo que el producto no hace, y lo que haría falta, para quien lo sopesa. Nada de esto tiene fecha, y nada de esto está
 prometido.
@@ -49,6 +49,9 @@ lavado de activos, y una conexión real con cualquier riel, banco o institución
   contenedores propios, así que `make coverage` cuenta solo las pruebas que corren en su JVM, y el código propio del
   worker y del simulador, que corre sobre todo en la pila, sale bajo. Haría falta el agente de JaCoCo en los
   contenedores Java de la pila y la cobertura de V8 en el navegador ([cobertura](testing.md#cobertura)).
+- **El caos no está filmado.** [Qué pasa cuando muere una pieza](operations/chaos.md) se cuenta y se mide allí, con sus
+  gráficas. Una película del panel la hace un script, y dos corridas suyas hacen los mismos archivos, byte a byte
+  ([ADR 276](adr/0276-the-captures-come-from-a-script-that-drives-the-panel.md)); no hay dos corridas del caos iguales.
 
 ## Límites conocidos, y lo que los levantaría
 

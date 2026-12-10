@@ -45,6 +45,9 @@ connection to any rail, bank or institution.
   containers of their own, so `make coverage` counts only the tests that run in its JVM, and the worker's and the
   simulator's own code, which runs mostly in the stack, shows low. It would take JaCoCo's agent in the stack's Java
   containers and V8's coverage in the browser ([coverage](testing.md#coverage)).
+- **The chaos is not filmed.** [What happens when a piece dies](operations/chaos.md) is told and measured there, with
+  its charts. A film of the panel is made by a script, and two runs of it make the same files, byte by byte
+  ([ADR 276](adr/0276-the-captures-come-from-a-script-that-drives-the-panel.md)); no two runs of the chaos are alike.
 
 ## Known limits, and what would lift them
 
