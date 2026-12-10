@@ -213,7 +213,8 @@ export function Differences({ organization, fileId }: { organization: Organizati
   const set = (name: string, value: string) => {
     const next = new URLSearchParams(params)
     next.set(name, value)
-    setParams(next, { replace: true })
+    // A filter changes the list, not the screen: the page stays where it was.
+    setParams(next, { replace: true, preventScrollReset: true })
   }
   const differences = useDifferences(organization.id, filters)
   const items = differences.data?.pages.flatMap((page) => page.items) ?? []

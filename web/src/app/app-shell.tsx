@@ -29,7 +29,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Outlet, useLocation, useNavigate, useNavigation } from 'react-router'
+import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useNavigation } from 'react-router'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { menuContentClass, menuItemClass, menuLabelClass, menuSeparatorClass } from '@/components/ui/menu'
 import { api } from '@/lib/api'
@@ -136,6 +136,8 @@ export function AppShell({ me }: { me: Me }) {
             {open ? t('nav.close') : t('nav.open')}
           </button>
         </div>
+        {/* Up here, in sight at any height of the window and with the menu closed on a narrow screen. */}
+        <p className="mx-5 mb-4 rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-600">{t('demo.badge')}</p>
         <div id={navId} className={cn('flex-col lg:flex lg:flex-1', open ? 'flex' : 'hidden')}>
           <div className="px-3">
             <OrganizationSwitcher />
@@ -184,7 +186,6 @@ export function AppShell({ me }: { me: Me }) {
                 {t('nav.simulator')}
               </SidebarLink>
             </section>
-            <p className="rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-600">{t('demo.badge')}</p>
             <LanguageSwitcher className="hidden lg:flex" />
             <UserMenu user={me.user} />
           </div>
@@ -200,6 +201,9 @@ export function AppShell({ me }: { me: Me }) {
           <Outlet />
         </div>
       </main>
+      {/* A screen opened from the menu or a link starts at its top; going back returns where the person was. Outside the
+          router's server rendering it writes no script into the page, which the content security policy would refuse. */}
+      <ScrollRestoration />
     </div>
   )
 }

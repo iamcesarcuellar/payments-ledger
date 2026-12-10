@@ -5,6 +5,30 @@
   "language": {
     "label": "Language"
   },
+  "counts": {
+    "entries_one": "{{count}} entry",
+    "entries_other": "{{count}} entries",
+    "lines_one": "{{count}} line",
+    "lines_other": "{{count}} lines",
+    "seals_one": "{{count}} seal",
+    "seals_other": "{{count}} seals",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "filesPublished_one": "{{count}} file published",
+    "filesPublished_other": "{{count}} files published",
+    "differencesOnPurpose_one": "{{count}} difference put on purpose",
+    "differencesOnPurpose_other": "{{count}} differences put on purpose",
+    "batches_one": "{{count}} batch",
+    "batches_other": "{{count}} batches",
+    "payouts_one": "{{count}} payout",
+    "payouts_other": "{{count}} payouts",
+    "payoutsPaid_one": "{{count}} paid",
+    "payoutsPaid_other": "{{count}} paid",
+    "payoutsRejected_one": "{{count}} rejected",
+    "payoutsRejected_other": "{{count}} rejected",
+    "payoutsReturned_one": "{{count}} returned",
+    "payoutsReturned_other": "{{count}} returned"
+  },
   "demo": {
     "notice": "Demo environment. Every organization, person and figure here is synthetic.",
     "credentials": "Synthetic sample account of this local stack: {{email}}, with the password “{{password}}”.",
@@ -233,7 +257,8 @@
       "openHealth": "See the system's health",
       "hourly": "Payments received, by hour, last 24 hours",
       "daily": "Payments received, by day, last 30 days",
-      "noHistory": "Nothing to show: the organization has no movements in this time yet."
+      "noHistory": "Nothing to show: the organization has no movements in this time yet.",
+      "seeFigures": "See the figures"
     }
   },
   "health": {
@@ -246,7 +271,7 @@
     "neverMeasured": "Not measured yet",
     "nothingWaits": "Nothing waits",
     "seconds": "{{value}} s",
-    "thresholds": "States follow operating limits of this local stack, not performance figures: a measurement is old after {{stale}} s; the outbox asks for attention after {{outboxAttention}} s and is bad after {{outboxBad}} s; a consumer asks for attention from {{lagAttention}} events behind and is bad from {{lagBad}}; a job asks for attention after {{jobAttention}} s and is bad after {{jobBad}} s.",
+    "thresholds": "States follow the operating limits this installation is configured with, not performance figures: a measurement is old after {{stale}} s; the outbox asks for attention after {{outboxAttention}} s and is bad after {{outboxBad}} s; a consumer asks for attention from {{lagAttention}} events behind and is bad from {{lagBad}}; a job asks for attention after {{jobAttention}} s and is bad after {{jobBad}} s.",
     "states": {
       "ok": "Good",
       "attention": "Attention",
@@ -260,7 +285,7 @@
       "title": "This organization's invariants",
       "scope": "Checks the product makes on its own data. They detect an inconsistency; they do not prevent it (the database's constraints and the way the ledger writes do) and they do not repair it. That they hold says the ledger is consistent with itself; whether it matches what happened outside is what the reconciliation says.",
       "rules": "Rules",
-      "meaning": "Each rule holds, fails with its numbers and some identifiers, or cannot be evaluated now, with the reason: that is not a failure. Amounts are integers of the currency's minor unit.",
+      "meaning": "Each rule holds, fails with its numbers and some identifiers, or cannot be evaluated now, with the reason: that is not a failure. Numbers go by their names in the API, and amounts are integers of the currency's minor unit.",
       "never": "Not evaluated yet.",
       "lastEvaluation": "Last evaluated ({{trigger}}) at",
       "evaluate": "Evaluate now",
@@ -402,7 +427,7 @@
       "projection_behind": "The projection has not caught up: some of the organization's movements are still on their way.",
       "projection_rebuilding": "The projection is being rebuilt from the start of its topic.",
       "lag_not_measured": "The consumer's lag has not been measured lately (is the worker running?).",
-      "check_error": "The check could not run; the API's log says why.",
+      "check_error": "The check could not run; the log of the service that evaluated it, the API or the worker, says why.",
       "part_missing": "A module's part of the rule is not there."
     },
     "notes": {
@@ -458,7 +483,7 @@
     "sealedAt": "Sealed",
     "sealedBy": "Sealed by",
     "entries": "Entries",
-    "entryCount": "{{entries}} entries, {{lines}} lines",
+    "entryCount": "{{entries}}, {{lines}}",
     "totals": "What its entries move",
     "entriesSha256": "SHA-256 of its entries",
     "sha256": "Chained fingerprint",
@@ -1585,7 +1610,7 @@
         "title": "Settlement date",
         "hint": "Closing the day writes every participant's file of the date, publishes it in its mailbox and moves the date on. What settles while it closes lands in one day or the next, never both.",
         "date": "Settlement date",
-        "lastClose": "Last close, {{date}}: {{files}} files, {{lines}} lines, {{differences}} differences put on purpose.",
+        "lastClose": "Last close, {{date}}: {{files}}, {{lines}}, {{differences}}.",
         "confirm": "Close the settlement day? Every participant gets the file of this date and the date moves to the next day.",
         "close": "Close the day",
         "closing": "Closing…"
@@ -1663,7 +1688,7 @@
         "title": "Business day",
         "hint": "The bank’s date moves only when its day is closed. Closing it returns what is due, decides the batches received that day in order of arrival and publishes their reports; a batch sent after the close waits for the next one.",
         "businessDate": "Business date",
-        "lastClose": "Last close, {{date}}: {{batches}} batches, {{paid}} paid, {{rejected}} rejected, {{returned}} returned, {{published}} files published.",
+        "lastClose": "Last close, {{date}}: {{batches}}, {{paid}}, {{rejected}}, {{returned}}, {{published}}.",
         "confirm": "Close the bank’s business day? Every batch received today is decided now.",
         "closing": "Closing…",
         "close": "Close the bank’s day"
@@ -2105,6 +2130,7 @@
     "available": "Net available",
     "availableAtOnce": "At once, when it was credited",
     "availableFrom": "From {{date}}, {{delay}} after it was credited",
+    "availableNoLonger": "No longer: the return took it back on {{date}}",
     "releaseHold": "Release schedule",
     "entry": "Entry",
     "undoneNote": "The return undid these charges on {{date}}."
@@ -2163,8 +2189,8 @@
       "closing": "Closing…",
       "confirm": "Close the batch now? Every payout requested so far goes into a batch, which is sent to the bank within seconds.",
       "none": "No payout waited for a batch: no batch was made.",
-      "made_one": "{{numbers}} closed with {{payouts}} payouts.",
-      "made_other": "{{count}} batches closed ({{numbers}}) with {{payouts}} payouts."
+      "made_one": "{{numbers}} closed with {{payouts}}.",
+      "made_other": "{{count}} batches closed ({{numbers}}) with {{payouts}}."
     },
     "filters": {
       "wallet": "Wallet",
@@ -2736,6 +2762,7 @@
     },
     "differenceStates": {
       "open": "Open",
+      "awaitingApproval": "Open: its adjustment waits for approval",
       "adjusted": "Closed by an adjustment",
       "late": "Closed as late",
       "reversed": "Closed by a reversal",
@@ -3177,7 +3204,7 @@
       "fingerprint": "Fingerprint"
     },
     "verification": {
-      "intact": "The chain is intact: {{seals}} seals and {{entries}} entries recomputed from the ledger as it is now.",
+      "intact": "The chain is intact: {{seals}} and {{entries}} recomputed from the ledger as it is now.",
       "broken": "The chain does not match from seal {{number}} on.",
       "at": "Verified {{date}}.",
       "warnings_one": "{{count}} entry was sealed later than the seal before its own by more than the margin. It does not break the chain.",

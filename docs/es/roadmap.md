@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-[English](../roadmap.md) <!-- source: sha256 2eb1c2bfd2d7bfb1 -->
+[English](../roadmap.md) <!-- source: sha256 3b0d6af983809676 -->
 
 Lo que el producto no hace, y lo que haría falta, para quien lo sopesa. Nada de esto tiene fecha, y nada de esto está
 prometido.
@@ -34,6 +34,8 @@ lavado de activos, y una conexión real con cualquier riel, banco o institución
   una dirección, que impediría que la creación de cuentas de usuario revele si una ya está en uso
   ([ADR 185](adr/0185-a-second-factor-other-providers-and-password-recovery-wait.md)).
 - **Los reportes** no se generan en segundo plano, ni en PDF, ni según un horario.
+- **La lista de diferencias** dice cuáles están abiertas, no cuáles de ellas esperan la aprobación de un ajuste: lo dice
+  la página de la propia diferencia. La lista necesitaría un campo de la API para eso.
 - **Los sellos** no llevan firma digital, ni marca de tiempo de un tercero, ni ancla externa, y la verificación no
   compara la cadena con la copia que guarda `ledger.seals.v1` ([ADR 108](adr/0108-the-seal-as-an-event.md)).
 - **Las marcas que llevaba el publicador** (`common.outbox_sent`) se quedan en la base de datos, sin que nadie las

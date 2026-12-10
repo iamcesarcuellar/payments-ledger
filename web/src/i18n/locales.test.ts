@@ -13,6 +13,54 @@ const TEXTS = Object.fromEntries(
 
 const PLURAL = /_(zero|one|two|few|many|other)$/
 
+/** The same files as they are written, and the captures' words: a key said twice in one object is lost to the first. */
+const WRITTEN = {
+  ...import.meta.glob<string>('./locales/*.json', { eager: true, query: '?raw', import: 'default' }),
+  ...import.meta.glob<string>('../../captures/texts/*.json', { eager: true, query: '?raw', import: 'default' }),
+}
+
+/**
+ * The keys that a JSON text says twice in one object, each with the keys of the objects around it. JSON.parse keeps the
+ * last one and says nothing, so a new text written under a key that holds other texts takes their place everywhere.
+ */
+function keysSaidTwice(text: string): string[] {
+  const twice: string[] = []
+  const objects: { path: string; keys: Set<string> }[] = []
+  let key = ''
+  let index = 0
+  while (index < text.length) {
+    const char = text[index]
+    if (char === '"') {
+      let end = index + 1
+      while (end < text.length && text[end] !== '"') {
+        end += text[end] === '\\' ? 2 : 1
+      }
+      const said = JSON.parse(text.slice(index, end + 1)) as string
+      let next = end + 1
+      while (/\s/.test(text[next] ?? '')) {
+        next += 1
+      }
+      const object = objects.at(-1)
+      if (text[next] === ':' && object !== undefined) {
+        key = object.path === '' ? said : `${object.path}.${said}`
+        if (object.keys.has(said)) {
+          twice.push(key)
+        }
+        object.keys.add(said)
+      }
+      index = end + 1
+      continue
+    }
+    if (char === '{') {
+      objects.push({ path: objects.length === 0 ? '' : key, keys: new Set() })
+    } else if (char === '}') {
+      objects.pop()
+    }
+    index += 1
+  }
+  return twice
+}
+
 function flatten(value: unknown, prefix = ''): Map<string, string> {
   if (typeof value === 'string') {
     return new Map([[prefix, value]])
@@ -52,6 +100,16 @@ const OTHERS = LANGUAGES.map(({ code }) => code).filter((code) => code !== 'en')
 describe('the languages of the panel', () => {
   it('have each a file of texts, and no file is of another language', () => {
     expect(Object.keys(TEXTS).sort()).toEqual(LANGUAGES.map(({ code }) => code).sort())
+  })
+
+  it('say no key twice in one object, in their files or in the captures', () => {
+    expect(Object.keys(WRITTEN).length).toBe(2 * LANGUAGES.length)
+    const twice = Object.entries(WRITTEN).flatMap(([path, text]) => keysSaidTwice(text).map((key) => `${path}: ${key}`))
+    expect(twice).toEqual([])
+  })
+
+  it('find a key said twice, wherever it is', () => {
+    expect(keysSaidTwice('{"a": {"b": "1", "c": {"d": "2"}, "b": "3"}, "e": "4", "a": "5"}')).toEqual(['a.b', 'a'])
   })
 
   it.each(OTHERS)('%s has the keys of English, and no other', (language) => {

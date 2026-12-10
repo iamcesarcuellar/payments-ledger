@@ -58,7 +58,10 @@ function SealDetail({ organization, number }: { organization: Organization; numb
               { label: t('seal.sealedBy'), value: <Actor organization={organization} id={data.sealedBy} /> },
               {
                 label: t('seal.entries'),
-                value: t('seal.entryCount', { entries: data.entryCount, lines: data.lineCount }),
+                value: t('seal.entryCount', {
+                  entries: t('counts.entries', { count: data.entryCount }),
+                  lines: t('counts.lines', { count: data.lineCount }),
+                }),
               },
               {
                 label: t('seal.totals'),

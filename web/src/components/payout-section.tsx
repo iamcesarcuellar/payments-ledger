@@ -72,7 +72,9 @@ export function CloseBatchNow({ organization }: { organization: Organization }) 
             ? t('payouts.closeNow.none')
             : t('payouts.closeNow.made', {
                 count: made.length,
-                payouts: made.reduce((total, batch) => total + batch.payoutCount, 0),
+                payouts: t('counts.payouts', {
+                  count: made.reduce((total, batch) => total + batch.payoutCount, 0),
+                }),
                 numbers: made.map((batch) => `#${batch.number}`).join(', '),
               })}
         </Alert>

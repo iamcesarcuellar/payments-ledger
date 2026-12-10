@@ -22,7 +22,7 @@ import { Field } from '@/components/ui/field'
 import { Select } from '@/components/ui/input'
 import { actorName } from '@/lib/actors'
 import { api } from '@/lib/api'
-import { formatDelay } from '@/lib/delays'
+import { availabilityText } from '@/lib/delays'
 import { formatDateTime } from '@/lib/format'
 import { handler } from '@/lib/handler'
 import { useIdempotencyKey } from '@/lib/idempotency'
@@ -376,13 +376,7 @@ function ChargesCard({
           minorUnits,
         )
       : null
-  const delay = formatDelay(t, i18n.language, charges.releaseDelaySeconds)
-  const availability =
-    charges.releaseDelaySeconds === 0
-      ? t('charges.availableAtOnce')
-      : payment.availableAt === null
-        ? delay
-        : t('charges.availableFrom', { date: formatDateTime(payment.availableAt, i18n.language), delay })
+  const availability = availabilityText(t, i18n.language, charges, payment.availableAt)
 
   return (
     <Card className="mt-6">

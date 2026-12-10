@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next'
+import { formatDateTime } from './format'
 
 /**
  * Release delays are whole seconds: zero means the money is available at once; otherwise a delay lasts from 1
@@ -30,6 +31,28 @@ export function formatDelay(t: TFunction, language: string, seconds: number): st
   const unit = exactUnit(seconds)
   const count = unit === undefined ? seconds : seconds / UNIT_SECONDS[unit]
   return t(`delays.${unit ?? 'seconds'}`, { count, value: new Intl.NumberFormat(language).format(count) })
+}
+
+/**
+ * When the net of a payment is or was available, in words: at once, from the instant its delay ended, or after its delay
+ * while that instant is not known; and no longer, since the instant a completed return took it back.
+ */
+export function availabilityText(
+  t: TFunction,
+  language: string,
+  charges: { releaseDelaySeconds: number; undoneAt: string | null },
+  availableAt: string | null,
+): string {
+  if (charges.undoneAt !== null) {
+    return t('charges.availableNoLonger', { date: formatDateTime(charges.undoneAt, language) })
+  }
+  if (charges.releaseDelaySeconds === 0) {
+    return t('charges.availableAtOnce')
+  }
+  const delay = formatDelay(t, language, charges.releaseDelaySeconds)
+  return availableAt === null
+    ? delay
+    : t('charges.availableFrom', { date: formatDateTime(availableAt, language), delay })
 }
 
 /** A delay as its form holds it: available at once, or a whole number of a unit. */

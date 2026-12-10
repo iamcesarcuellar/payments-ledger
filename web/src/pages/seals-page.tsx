@@ -221,7 +221,10 @@ function VerificationResult({ verification }: { verification: SealVerification }
     <Alert tone={verification.intact ? 'success' : 'error'}>
       <p className="font-medium">
         {verification.intact
-          ? t('seals.verification.intact', { seals: verification.seals, entries: verification.entries })
+          ? t('seals.verification.intact', {
+              seals: t('counts.seals', { count: verification.seals }),
+              entries: t('counts.entries', { count: verification.entries }),
+            })
           : t('seals.verification.broken', { number: verification.firstMismatch?.sealNumber ?? 0 })}
       </p>
       <p className="mt-1 text-xs">

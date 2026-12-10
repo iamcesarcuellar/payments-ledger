@@ -61,7 +61,8 @@ function useFilters(): [EntryFilters, (next: Partial<EntryFilters>) => void] {
     for (const [name, value] of Object.entries(merged)) {
       if (value !== '') search.set(name, value)
     }
-    setParams(search, { replace: true })
+    // A filter changes the list, not the screen: the page stays where it was.
+    setParams(search, { replace: true, preventScrollReset: true })
   }
   return [filters, update]
 }
@@ -93,7 +94,8 @@ function Entries({ organization }: { organization: Organization }) {
         )}
       </div>
       <div className="mt-8 flex flex-col gap-6">
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] items-end gap-3">
+        {/* Aligned at the top: the field with a hint under it keeps its box level with the others. */}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] items-start gap-3">
           <div className="col-span-full sm:col-span-2">
             <Field label={t('entries.filters.account')} htmlFor="entryAccount">
               {filters.accountId === '' ? (

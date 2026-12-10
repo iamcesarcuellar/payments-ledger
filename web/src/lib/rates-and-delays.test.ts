@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import i18n from '@/i18n'
-import { delayDraft, draftSeconds, formatDelay, MAX_DELAY, MIN_DELAY } from './delays'
+import { availabilityText, delayDraft, draftSeconds, formatDelay, MAX_DELAY, MIN_DELAY } from './delays'
 import { formatRate, MAX_RATE, parseRate, rateInput } from './rates'
 
 const t = i18n.t.bind(i18n)
@@ -51,5 +51,23 @@ describe('release delays in whole seconds', () => {
     expect(delayDraft(7_200)).toEqual({ atOnce: false, value: '2', unit: 'hours' })
     expect(delayDraft(0)).toEqual({ atOnce: true, value: '', unit: 'days' })
     expect(draftSeconds(delayDraft(5_400))).toBe(5_400)
+  })
+
+  it('says when the net of a payment is available, and that it is not once a return took it back', () => {
+    const credited = { releaseDelaySeconds: 172_800, undoneAt: null }
+    expect(availabilityText(t, 'en', { releaseDelaySeconds: 0, undoneAt: null }, null)).toBe(
+      'At once, when it was credited',
+    )
+    expect(availabilityText(t, 'en', credited, null)).toBe('2 days')
+    expect(availabilityText(t, 'en', credited, '2026-12-03T15:00:00Z')).toMatch(
+      /^From .+, 2 days after it was credited$/,
+    )
+    for (const releaseDelaySeconds of [0, 172_800]) {
+      for (const availableAt of [null, '2026-12-03T15:00:00Z']) {
+        expect(
+          availabilityText(t, 'en', { releaseDelaySeconds, undoneAt: '2026-12-02T10:00:00Z' }, availableAt),
+        ).toMatch(/^No longer: the return took it back on .+$/)
+      }
+    }
   })
 })

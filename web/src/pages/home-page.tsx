@@ -517,6 +517,7 @@ function SeriesChart({
       title={hourly ? t('dashboard.activity.hourly') : t('dashboard.activity.daily')}
       bars={bars}
       emptyText={t('dashboard.activity.noHistory')}
+      figuresText={t('dashboard.activity.seeFigures')}
     />
   )
 }

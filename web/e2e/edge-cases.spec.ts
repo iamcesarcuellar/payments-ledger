@@ -3,9 +3,9 @@ import { activeHold, confirm, open, organizationId, signIn, unique, write } from
 
 /**
  * The interface's edge cases, one test per case (ADR 146): double clicks and double submits, a slow and a fast network,
- * a lost answer and the client's retry, answers that arrive out of order, two tabs at once, and a session that ends in
- * the middle of an action, told apart from a permission the role lacks. Each test works in Demo Wallet SAS, with data of
- * its own.
+ * a lost answer and the client's retry, answers that arrive out of order, two tabs at once, a session that ends in the
+ * middle of an action, told apart from a permission the role lacks, and where a screen starts when the person moves
+ * between screens or filters one. Each test works in Demo Wallet SAS, with data of its own.
  */
 const ORGANIZATION = 'Demo Wallet SAS'
 
@@ -333,6 +333,57 @@ test.describe('a session that ends, and a permission the role lacks', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Wallets' })).toBeVisible()
     await expect(page.locator('#newWalletReference')).not.toHaveValue('')
     expect(new URL(page.url()).pathname).toBe('/wallets')
+  })
+})
+
+test.describe('moving between screens', () => {
+  // The chart of accounts is seen first, so that it shows whole at once when the menu opens it again: a screen that
+  // still loads is shorter than the window, and the browser would put it at its top by itself.
+  test('a screen opened from the menu starts at its top, and going back returns where the person was', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 600 })
+    await signIn(page, 'owner', ORGANIZATION)
+    const menu = page.getByRole('navigation')
+    await open(page, '/accounts', 'Accounts')
+    await expect(page.getByRole('row').nth(1)).toBeVisible()
+    await menu.getByRole('link', { name: 'Entries', exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Entries' }).getByRole('link').first()).toBeVisible()
+    const bottom = await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight)
+      return window.scrollY
+    })
+    expect(bottom, 'the list of entries is longer than the window').toBeGreaterThan(0)
+    await menu.getByRole('link', { name: 'Accounts', exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Accounts' })).toBeVisible()
+    await expect(page.getByRole('row').nth(1)).toBeVisible()
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),
+      'the chart of accounts is longer than the window',
+    ).toBe(true)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 1, name: 'Entries' })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(bottom)
+  })
+
+  // A filter is kept in the address, but it changes the list, not the screen.
+  test('a filter changed further down a screen leaves the screen where it was', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 })
+    await signIn(page, 'owner', ORGANIZATION)
+    await open(page, '/reconciliation', 'Reconciliation')
+    await expect(page.getByRole('region', { name: 'Settlement files' }).getByRole('row').nth(1)).toBeVisible()
+    const type = page.locator('#differenceType')
+    expect(
+      await type.evaluate((select) => select.getBoundingClientRect().top + window.scrollY > window.innerHeight),
+      'the filter of the differences is below the first screen',
+    ).toBe(true)
+    await type.evaluate((select) => select.scrollIntoView({ block: 'start' }))
+    await type.selectOption('missing_in_ledger')
+    await expect(page).toHaveURL(/type=missing_in_ledger/)
+    // The select shows what the address keeps once the screen has drawn it, and with it whatever would move the page.
+    await expect(type).toHaveValue('missing_in_ledger')
+    await expect(type).toBeInViewport()
   })
 })
 

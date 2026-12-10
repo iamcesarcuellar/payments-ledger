@@ -123,7 +123,9 @@ function Difference({
           title={t(`reconciliation.differenceTypes.${difference.type}`)}
           description={t(`reconciliation.differenceTypeNotes.${difference.type}`)}
         />
-        <Badge className={differenceStateTone(difference)}>{differenceState(t, difference)}</Badge>
+        <Badge className={differenceStateTone(difference)}>
+          {differenceState(t, difference, pending !== undefined)}
+        </Badge>
       </div>
       <div className="mt-8 grid gap-6 md:grid-cols-3">
         <Card className="md:col-span-1">

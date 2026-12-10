@@ -31,6 +31,8 @@ connection to any rail, bank or institution.
   device. So does confirming an address, which would stop registration from telling whether one is taken
   ([ADR 185](adr/0185-a-second-factor-other-providers-and-password-recovery-wait.md)).
 - **Reports** are not made in the background, in PDF or on a schedule.
+- **The list of differences** says which ones are open, not which of them wait for the approval of an adjustment: the
+  difference's own page says so. The list would need a field of the API for it.
 - **Seals** carry no digital signature, no third party's timestamp and no external anchor, and the verification does not
   compare the chain with the copy that `ledger.seals.v1` keeps ([ADR 108](adr/0108-the-seal-as-an-event.md)).
 - **The relay's former marks** (`common.outbox_sent`) stay in the database, written by nobody since the relay stopped

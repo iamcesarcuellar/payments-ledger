@@ -69,7 +69,7 @@ run "the_second_step_has_the_product" {
 
   assert {
     condition     = output.url == "https://${var.host}"
-    error_message = "The panel is not under the environment's name."
+    error_message = "The panel is not under the environment's host."
   }
 
   assert {

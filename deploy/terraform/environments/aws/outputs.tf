@@ -6,7 +6,7 @@ output "url" {
 }
 
 output "load_balancer" {
-  description = "The load balancer's own name, which the environment's points to."
+  description = "The load balancer's own name, which the environment's host points to."
   value       = module.entrance.address
 }
 

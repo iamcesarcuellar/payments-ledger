@@ -38,10 +38,15 @@ export function fileTone(status: SettlementFileStatus): string {
   }
 }
 
-/** Where a difference stands, in words: open, or how it closed (with how long the missing part took, when it did). */
-export function differenceState(t: TFunction, difference: ReconciliationDifference): string {
+/**
+ * Where a difference stands, in words: open (and, where the reader knows it, waiting for the approval of its adjustment),
+ * or how it closed (with how long the missing part took, when it did).
+ */
+export function differenceState(t: TFunction, difference: ReconciliationDifference, adjustmentWaits = false): string {
   if (difference.status === 'open') {
-    return t('reconciliation.differenceStates.open')
+    return t(
+      adjustmentWaits ? 'reconciliation.differenceStates.awaitingApproval' : 'reconciliation.differenceStates.open',
+    )
   }
   const how = difference.closedHow ?? 'adjusted'
   if (difference.lateByMs === null) {

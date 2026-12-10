@@ -1,6 +1,6 @@
 # Pruebas
 
-[English](../testing.md) <!-- source: sha256 c15ba6b337c1d5b1 -->
+[English](../testing.md) <!-- source: sha256 964a8a45b359d19e -->
 
 Cómo se prueba y se comprueba el producto, qué puede afirmar cada conjunto de pruebas y cómo se agrega una. Para quien
 cambia el código, o quiere saber qué demuestran sus pruebas.
@@ -384,7 +384,8 @@ Playwright, como un archivo o `--grep`.
 - **Los casos límite** (`web/e2e/edge-cases.spec.ts`), una prueba cada uno: un doble clic y un doble envío; una red
   lenta y una rápida; una respuesta perdida y el reintento del programa cliente con la misma clave; respuestas fuera
   de orden; dos pestañas a la vez, también con la sesión cambiada en una de ellas; una sesión que termina, distinguida
-  de un permiso que le falta al rol.
+  de un permiso que le falta al rol; una pantalla abierta desde el menú, que empieza arriba, mientras que volver atrás
+  regresa adonde estaba la persona; y un filtro cambiado más abajo en una pantalla, que la deja donde estaba.
 - **La comprobación mecánica** (`web/e2e/layout.spec.ts`): cada ruta, cada diálogo y los estados de cada pantalla que
   lee (cargando, error y sin permiso, y vacía para una lista), a 1.280, 1.440, 1.920 y 390 píxeles de ancho y en cada
   idioma del panel, medidos en el DOM: nada se sale de su caja ni de la ventana, salvo lo que se desplaza, lo que se
@@ -400,8 +401,9 @@ Playwright, como un archivo o `--grep`.
   usó el contenedor de cada navegador (ADR 285).
 - **La seguridad del panel** (`web/e2e/security.spec.ts`): los encabezados de las páginas del panel y de las
   respuestas de la API a través de él, transporte estricto solo por HTTPS, la cuenta de usuario de ejemplo nombrada
-  como sintética en una pila local y que conserva la contraseña de la demostración, y un nombre hecho de HTML mostrado
-  como texto.
+  como sintética en una pila local y que conserva la contraseña de la demostración, los datos nombrados como
+  sintéticos a la vista en cada pantalla, también en una ventana baja y con el menú cerrado en una pantalla angosta, y
+  un nombre hecho de HTML mostrado como texto.
 - **El escaneo pasivo** (`deploy/test/scan.yaml`, ADR 183), después del navegador: ZAP rastrea el servidor web del
   panel, envía las solicitudes del plan (las páginas del panel, las respuestas públicas de la API y sus rechazos, la
   consola del simulador), comprueba el estado de cada respuesta, y lee cada respuesta solo con sus reglas pasivas, sin

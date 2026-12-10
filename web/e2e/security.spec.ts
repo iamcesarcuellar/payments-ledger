@@ -6,8 +6,9 @@ import { open, signIn, unique, useOrganization, write } from './helpers'
  * own files, with no inline code, nothing from another origin and no frame of another page; types are never guessed; the
  * referrer and the browser's features are kept to what the panel needs; and strict transport is asked for only over
  * HTTPS, here or at a proxy in front that says so. The server does not name its version. The sign-in page names the
- * demo's sample account only on a local stack, as synthetic (ADR 160), and a sample account keeps the demo's password
- * (ADR 205). And a value made of HTML is shown as the text it is (ADR 169).
+ * demo's sample account only on a local stack, as synthetic (ADR 160), every screen names its data as synthetic where a
+ * person sees it, and a sample account keeps the demo's password (ADR 205). And a value made of HTML is shown as the text
+ * it is (ADR 169).
  */
 function header(answer: APIResponse, name: string): string | undefined {
   return answer.headersArray().find((item) => item.name.toLowerCase() === name.toLowerCase())?.value
@@ -62,6 +63,23 @@ test('on a local stack, the sign-in page names the sample account as synthetic',
   await expect(
     page.getByText('Synthetic sample account of this local stack: demo@example.com, with the password “password”.'),
   ).toBeVisible()
+})
+
+test('every screen names its data as synthetic in sight, in a low window and with a narrow screen’s menu closed', async ({
+  page,
+}) => {
+  await signIn(page, 'owner', 'Demo Wallet SAS')
+  for (const size of [
+    { width: 1280, height: 560 },
+    { width: 390, height: 700 },
+  ]) {
+    await page.setViewportSize(size)
+    await open(page, '/entries', 'Entries')
+    await expect(
+      page.getByText('Synthetic demo data', { exact: true }),
+      `${String(size.width)} × ${String(size.height)} pixels`,
+    ).toBeInViewport()
+  }
 })
 
 test('the API’s answers through the panel carry the API’s own policy, once', async ({ request }) => {

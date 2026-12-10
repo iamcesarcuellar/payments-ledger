@@ -41,7 +41,7 @@ run "the_way_in_is_https_alone" {
 
   assert {
     condition     = aws_acm_certificate.entrance.domain_name == var.host && aws_acm_certificate.entrance.validation_method == "DNS"
-    error_message = "The certificate is not the environment's name's, or AWS cannot renew it by itself."
+    error_message = "The certificate is not the environment's host's, or AWS cannot renew it by itself."
   }
 }
 

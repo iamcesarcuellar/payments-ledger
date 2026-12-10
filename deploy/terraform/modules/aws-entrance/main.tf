@@ -1,8 +1,8 @@
 # The way in from outside (ADR 247): a network load balancer with an address in each public subnet, which takes HTTPS on
-# port 443 from whoever is allowed, with a certificate AWS issues and renews for the environment's name, and nothing on
+# port 443 from whoever is allowed, with a certificate AWS issues and renews for the environment's host, and nothing on
 # any other port. It sends each connection, over TLS again, to the port of the nodes where the cluster's entrance listens
 # (deploy/terraform/modules/entrance, the one the local cluster has), with the address of whoever connected, which the
-# API's limits and its audit read (ADR 161). Every connection is recorded. The name is a record of a zone of Route 53 that
+# API's limits and its audit read (ADR 161). Every connection is recorded. The host is a record of a zone of Route 53 that
 # exists before: the domain is the account's, not the product's.
 
 terraform {
@@ -262,6 +262,6 @@ output "url" {
 }
 
 output "address" {
-  description = "The load balancer's own name, which the environment's points to."
+  description = "The load balancer's own name, which the environment's host points to."
   value       = aws_lb.entrance.dns_name
 }

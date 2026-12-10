@@ -349,7 +349,9 @@ only, with no stack. `PLAYWRIGHT_ARGS` passes arguments to Playwright, such as a
   no action they cannot do; a person who changes their own password and signs in with the new one.
 - **The edge cases** (`web/e2e/edge-cases.spec.ts`), one test each: a double click and a double submit; a slow and a
   fast network; a lost answer and the client's retry with the same key; answers out of order; two tabs at once, also
-  with the session changed in one of them; a session that ends, told apart from a permission the role lacks.
+  with the session changed in one of them; a session that ends, told apart from a permission the role lacks; a screen
+  opened from the menu, which starts at its top while going back returns where the person was; and a filter changed
+  further down a screen, which leaves the screen where it was.
 - **The mechanical check** (`web/e2e/layout.spec.ts`): every route, every dialog and the states of every screen that
   reads (loading, error and no permission, and empty for a list), at 1280, 1440, 1920 and 390 pixels wide and in every
   language of the panel, measured in the DOM: nothing comes out of its box or out of the window, except what scrolls,
@@ -364,7 +366,8 @@ only, with no stack. `PLAYWRIGHT_ARGS` passes arguments to Playwright, such as a
   (ADR 285).
 - **The panel's security** (`web/e2e/security.spec.ts`): the headers of the panel's pages and of the API's answers
   through it, strict transport only over HTTPS, the sample account named as synthetic on a local stack and keeping the
-  demo's password, and a name made of HTML shown as text.
+  demo's password, the data named as synthetic in sight on every screen, also in a low window and with a narrow
+  screen's menu closed, and a name made of HTML shown as text.
 - **The passive scan** (`deploy/test/scan.yaml`, ADR 183), after the browser: ZAP spiders the panel's web server, sends
   the plan's requests (the panel's pages, the API's public answers and its refusals, the simulator's console), checks
   each answer's status, and reads every answer with its passive rules only, sending no attack. Any alert left,

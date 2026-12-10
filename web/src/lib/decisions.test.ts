@@ -4,8 +4,8 @@ import { ApiError } from './api'
 import { FormKeys, randomKey } from './idempotency'
 import { can, type MenuGroup, visibleGroups } from './permissions'
 import { problemMessage } from './problems'
-import { differenceStateTone, differenceTone, fileTone } from './reconciliation'
-import { DIFFERENCE_TYPES, type Permission } from './types'
+import { differenceState, differenceStateTone, differenceTone, fileTone } from './reconciliation'
+import { DIFFERENCE_TYPES, type Permission, type ReconciliationDifference } from './types'
 
 const t = i18n.t.bind(i18n)
 const BASE = 'https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/api/problems.md#'
@@ -68,6 +68,30 @@ describe('where a reconciliation difference stands', () => {
       expect(differenceStateTone({ type, status: 'open' })).toBe(differenceTone(type))
       expect(differenceStateTone({ type, status: 'closed' })).toBe(fileTone('reconciled'))
     }
+  })
+
+  it('says that an open difference waits for the approval of its adjustment, when one waits', () => {
+    const open: ReconciliationDifference = {
+      id: '0193a4b2-0000-7000-8000-000000000001',
+      type: 'amount_mismatch',
+      amount: 150_000,
+      currency: 'COP',
+      reference: null,
+      fileId: '0193a4b2-0000-7000-8000-000000000002',
+      status: 'open',
+      closedHow: null,
+      lateByMs: null,
+      cause: null,
+      undoesDifferenceId: null,
+      dueAt: '2026-12-02T10:00:00Z',
+      openedAt: '2026-12-01T10:00:00Z',
+      closedAt: null,
+    }
+    expect(differenceState(t, open)).toBe('Open')
+    expect(differenceState(t, open, true)).toBe('Open: its adjustment waits for approval')
+    expect(differenceState(t, { ...open, status: 'closed', closedHow: 'adjusted' }, true)).toBe(
+      'Closed by an adjustment',
+    )
   })
 })
 

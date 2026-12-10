@@ -5,6 +5,41 @@
   "language": {
     "label": "Idioma"
   },
+  "counts": {
+    "entries_one": "{{count}} asiento",
+    "entries_many": "{{count}} de asientos",
+    "entries_other": "{{count}} asientos",
+    "lines_one": "{{count}} línea",
+    "lines_many": "{{count}} de líneas",
+    "lines_other": "{{count}} líneas",
+    "seals_one": "{{count}} sello",
+    "seals_many": "{{count}} de sellos",
+    "seals_other": "{{count}} sellos",
+    "files_one": "{{count}} archivo",
+    "files_many": "{{count}} de archivos",
+    "files_other": "{{count}} archivos",
+    "filesPublished_one": "{{count}} archivo publicado",
+    "filesPublished_many": "{{count}} de archivos publicados",
+    "filesPublished_other": "{{count}} archivos publicados",
+    "differencesOnPurpose_one": "{{count}} diferencia puesta a propósito",
+    "differencesOnPurpose_many": "{{count}} de diferencias puestas a propósito",
+    "differencesOnPurpose_other": "{{count}} diferencias puestas a propósito",
+    "batches_one": "{{count}} lote",
+    "batches_many": "{{count}} de lotes",
+    "batches_other": "{{count}} lotes",
+    "payouts_one": "{{count}} dispersión",
+    "payouts_many": "{{count}} de dispersiones",
+    "payouts_other": "{{count}} dispersiones",
+    "payoutsPaid_one": "{{count}} dispersión pagada",
+    "payoutsPaid_many": "{{count}} de dispersiones pagadas",
+    "payoutsPaid_other": "{{count}} dispersiones pagadas",
+    "payoutsRejected_one": "{{count}} rechazada",
+    "payoutsRejected_many": "{{count}} rechazadas",
+    "payoutsRejected_other": "{{count}} rechazadas",
+    "payoutsReturned_one": "{{count}} devuelta",
+    "payoutsReturned_many": "{{count}} devueltas",
+    "payoutsReturned_other": "{{count}} devueltas"
+  },
   "demo": {
     "notice": "Entorno de demostración. Aquí, cada organización, persona y cifra es sintética.",
     "credentials": "Cuenta de usuario de ejemplo, sintética, de esta pila local: {{email}}, con la contraseña «{{password}}».",
@@ -245,7 +280,8 @@
       "openHealth": "Ver la salud del sistema",
       "hourly": "Pagos recibidos, por hora, últimas 24 horas",
       "daily": "Pagos recibidos, por día, últimos 30 días",
-      "noHistory": "Nada que mostrar: la organización todavía no tiene movimientos en este lapso."
+      "noHistory": "Nada que mostrar: la organización todavía no tiene movimientos en este lapso.",
+      "seeFigures": "Ver las cifras"
     }
   },
   "health": {
@@ -258,7 +294,7 @@
     "neverMeasured": "Todavía sin medir",
     "nothingWaits": "Nada espera",
     "seconds": "{{value}} s",
-    "thresholds": "Los estados siguen límites de operación de esta pila local, no cifras de rendimiento: una medición queda desactualizada después de {{stale}} s; la bandeja de salida pide atención después de {{outboxAttention}} s y está mal después de {{outboxBad}} s; un consumidor pide atención desde {{lagAttention}} eventos de atraso y está mal desde {{lagBad}}; un trabajo pide atención después de {{jobAttention}} s y está mal después de {{jobBad}} s.",
+    "thresholds": "Los estados siguen los límites de operación con los que está configurada esta instalación, no cifras de rendimiento: una medición queda desactualizada después de {{stale}} s; la bandeja de salida pide atención después de {{outboxAttention}} s y está mal después de {{outboxBad}} s; un consumidor pide atención desde {{lagAttention}} eventos de atraso y está mal desde {{lagBad}}; un trabajo pide atención después de {{jobAttention}} s y está mal después de {{jobBad}} s.",
     "states": {
       "ok": "Bien",
       "attention": "Atención",
@@ -272,7 +308,7 @@
       "title": "Invariantes de esta organización",
       "scope": "Comprobaciones que el producto hace sobre sus propios datos. Detectan una inconsistencia; no la evitan (eso lo hacen las restricciones de la base de datos y la forma en que escribe el libro mayor) y no la reparan. Que se cumplan dice que el libro mayor es coherente consigo mismo; si coincide con lo que pasó afuera, lo dice la conciliación.",
       "rules": "Reglas",
-      "meaning": "Cada regla se cumple, no se cumple o no se puede evaluar ahora. Si no se cumple, muestra sus cifras y algunos identificadores; si no se puede evaluar, dice el motivo, y eso no es una falla. Los montos son enteros de la unidad menor de la moneda.",
+      "meaning": "Cada regla se cumple, no se cumple o no se puede evaluar ahora. Si no se cumple, muestra sus cifras y algunos identificadores; si no se puede evaluar, dice el motivo, y eso no es una falla. Las cifras van con sus nombres en la API, y los montos son enteros de la unidad menor de la moneda.",
       "never": "Todavía sin evaluar.",
       "lastEvaluation": "Última evaluación ({{trigger}}):",
       "evaluate": "Evaluar ahora",
@@ -425,7 +461,7 @@
       "projection_behind": "La proyección no se ha puesto al día: algunos movimientos de la organización todavía vienen en camino.",
       "projection_rebuilding": "La proyección se está reconstruyendo desde el principio de su tópico.",
       "lag_not_measured": "El atraso del consumidor no se ha medido últimamente (¿el worker está en ejecución?).",
-      "check_error": "La comprobación no se pudo ejecutar; el registro de la API dice por qué.",
+      "check_error": "La comprobación no se pudo ejecutar; el registro del servicio que la evaluó, la API o el worker, dice por qué.",
       "part_missing": "Falta la parte de la regla que le toca a un módulo."
     },
     "notes": {
@@ -481,7 +517,7 @@
     "sealedAt": "Sellado",
     "sealedBy": "Sellado por",
     "entries": "Asientos",
-    "entryCount": "{{entries}} asientos, {{lines}} líneas",
+    "entryCount": "{{entries}}, {{lines}}",
     "totals": "Lo que mueven sus asientos",
     "entriesSha256": "SHA-256 de sus asientos",
     "sha256": "Huella encadenada",
@@ -1609,7 +1645,7 @@
         "title": "Fecha de liquidación",
         "hint": "Cerrar el día escribe, para cada participante, el archivo de la fecha, lo publica en su buzón y avanza la fecha. Lo que se liquida durante el cierre cae en un día o en el siguiente, nunca en los dos.",
         "date": "Fecha de liquidación",
-        "lastClose": "Último cierre, {{date}}: {{files}} archivos, {{lines}} líneas, {{differences}} diferencias puestas a propósito.",
+        "lastClose": "Último cierre, {{date}}: {{files}}, {{lines}}, {{differences}}.",
         "confirm": "¿Cerrar el día de liquidación? Cada participante recibe el archivo de esta fecha y la fecha pasa al día siguiente.",
         "close": "Cerrar el día",
         "closing": "Cerrando…"
@@ -1697,7 +1733,7 @@
         "title": "Día hábil",
         "hint": "La fecha del banco avanza solo cuando se cierra su día. Al cerrarlo, el banco devuelve lo que está por devolver, decide los lotes recibidos ese día en orden de llegada y publica sus reportes; un lote enviado después del cierre espera al siguiente.",
         "businessDate": "Fecha del día hábil",
-        "lastClose": "Último cierre, {{date}}: {{batches}} lotes, {{paid}} dispersiones pagadas, {{rejected}} rechazadas, {{returned}} devueltas, {{published}} archivos publicados.",
+        "lastClose": "Último cierre, {{date}}: {{batches}}, {{paid}}, {{rejected}}, {{returned}}, {{published}}.",
         "confirm": "¿Cerrar el día hábil del banco? Cada lote recibido hoy se decide ahora.",
         "closing": "Cerrando…",
         "close": "Cerrar el día del banco"
@@ -2148,6 +2184,7 @@
     "available": "Neto disponible",
     "availableAtOnce": "De inmediato, cuando se acreditó",
     "availableFrom": "Desde el {{date}}, {{delay}} después de acreditarse",
+    "availableNoLonger": "Ya no: la devolución lo retiró el {{date}}",
     "releaseHold": "Plazo de liberación",
     "entry": "Asiento",
     "undoneNote": "La devolución deshizo estos cargos el {{date}}."
@@ -2206,9 +2243,9 @@
       "closing": "Cerrando…",
       "confirm": "¿Cerrar el lote ahora? Cada dispersión solicitada hasta este momento entra en un lote, que se envía al banco en pocos segundos.",
       "none": "Ninguna dispersión esperaba un lote: no se armó ningún lote.",
-      "made_one": "Lote {{numbers}} cerrado con {{payouts}} dispersiones.",
-      "made_many": "{{count}} de lotes cerrados ({{numbers}}) con {{payouts}} dispersiones.",
-      "made_other": "{{count}} lotes cerrados ({{numbers}}) con {{payouts}} dispersiones."
+      "made_one": "Lote {{numbers}} cerrado con {{payouts}}.",
+      "made_many": "{{count}} de lotes cerrados ({{numbers}}) con {{payouts}}.",
+      "made_other": "{{count}} lotes cerrados ({{numbers}}) con {{payouts}}."
     },
     "filters": {
       "wallet": "Billetera",
@@ -2704,7 +2741,7 @@
     },
     "proof": {
       "title": "Cuadre de la conciliación",
-      "hint": "Se verifica en todo momento: el saldo de la cuenta de compensación en el libro mayor es igual al saldo final del último archivo conciliado, más lo que está en tránsito, menos lo que suman las diferencias abiertas.",
+      "hint": "Se comprueba en todo momento: el saldo de la cuenta de compensación en el libro mayor es igual al saldo final del último archivo conciliado, más lo que está en tránsito, menos lo que suman las diferencias abiertas.",
       "noFile": "Aún no se ha conciliado ningún archivo de liquidación: todo lo que tiene la cuenta de compensación está en tránsito hasta el primero.",
       "ledgerBalance": "Cuenta de compensación (libro mayor)",
       "closingBalance": "Saldo final del archivo {{number}}",
@@ -2714,7 +2751,7 @@
       "openDifferences_other": "{{count}} diferencias abiertas",
       "unexplained": "Sin explicar",
       "equation": "Libro mayor = saldo final del archivo + en tránsito − diferencias abiertas. En tránsito es lo que el libro mayor registró en la cuenta después del corte del archivo y aún no se ha emparejado; cada diferencia cuenta con su signo.",
-      "holds": "El cuadre se cumple con el archivo {{number}} del {{date}} (verificado el {{checkedAt}}).",
+      "holds": "El cuadre se cumple con el archivo {{number}} del {{date}} (comprobado el {{checkedAt}}).",
       "fails": "El cuadre no se cumple: lo que nada explica no es una diferencia más, sino un defecto del producto."
     },
     "files": {
@@ -2783,6 +2820,7 @@
     },
     "differenceStates": {
       "open": "Abierta",
+      "awaitingApproval": "Abierta: su ajuste espera aprobación",
       "adjusted": "Cerrada con un ajuste",
       "late": "Cerrada como tardía",
       "reversed": "Cerrada con una reversión",
@@ -3296,7 +3334,7 @@
       "fingerprint": "Huella"
     },
     "verification": {
-      "intact": "La cadena está intacta: {{seals}} sellos y {{entries}} asientos recalculados a partir del libro mayor tal como está ahora.",
+      "intact": "La cadena está intacta: {{seals}} y {{entries}} recalculados a partir del libro mayor tal como está ahora.",
       "broken": "La cadena no coincide a partir del sello {{number}}.",
       "at": "Verificada el {{date}}.",
       "warnings_one": "{{count}} asiento se selló más tarde que el sello anterior al suyo, por más del margen. No rompe la cadena.",

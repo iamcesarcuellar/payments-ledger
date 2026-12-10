@@ -86,7 +86,7 @@
       "id": 4,
       "type": "stat",
       "title": "Outbox lanes stopped",
-      "description": "Outbox lanes stopped at an event the broker refused for good, with the events after it waiting; a lane stopped for a minute fires an alert.",
+      "description": "Outbox lanes stopped at an event Kafka refused for good, the relay's producer or the broker, with the events after it waiting; a lane stopped for a minute fires an alert.",
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "gridPos": {"h": 5, "w": 3, "x": 17, "y": 0},
       "fieldConfig": {

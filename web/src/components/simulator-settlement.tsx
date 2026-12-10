@@ -120,9 +120,9 @@ function SettlementDayCard() {
             <p className="text-sm text-neutral-600">
               {t('simulator.settlement.day.lastClose', {
                 date: formatDate(railDay(last.settlementDate), i18n.language),
-                files: last.files,
-                lines: last.lines,
-                differences: last.differences,
+                files: t('counts.files', { count: last.files }),
+                lines: t('counts.lines', { count: last.lines }),
+                differences: t('counts.differencesOnPurpose', { count: last.differences }),
               })}
             </p>
           )}

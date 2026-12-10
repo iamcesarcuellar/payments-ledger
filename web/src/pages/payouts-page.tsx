@@ -47,7 +47,8 @@ function useFilters(): [PayoutFilters, (next: Partial<PayoutFilters>) => void] {
     for (const [name, value] of Object.entries(merged)) {
       if (value !== '') search.set(name, value)
     }
-    setParams(search, { replace: true })
+    // A filter changes the list, not the screen: the page stays where it was.
+    setParams(search, { replace: true, preventScrollReset: true })
   }
   return [filters, update]
 }

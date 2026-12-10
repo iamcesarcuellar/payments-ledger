@@ -106,11 +106,11 @@ function BankDay() {
             <p className="text-sm text-neutral-600">
               {t('simulator.bank.day.lastClose', {
                 date: formatDate(`${last.businessDate}T12:00:00Z`, i18n.language),
-                batches: last.batches,
-                paid: last.paid,
-                rejected: last.rejected,
-                returned: last.returned,
-                published: last.published,
+                batches: t('counts.batches', { count: last.batches }),
+                paid: t('counts.payoutsPaid', { count: last.paid }),
+                rejected: t('counts.payoutsRejected', { count: last.rejected }),
+                returned: t('counts.payoutsReturned', { count: last.returned }),
+                published: t('counts.filesPublished', { count: last.published }),
               })}
             </p>
           )}
