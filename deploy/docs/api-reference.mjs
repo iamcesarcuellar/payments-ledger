@@ -35,7 +35,8 @@ const readText = (file) => readFileSync(file, 'utf8')
 const readJson = (file) => JSON.parse(readText(file))
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`
 const code = (text) => `\`${text}\``
-const cell = (text) => String(text ?? '').replace(/\s*\n\s*/g, ' ').replace(/\|/g, '\\|')
+// A backslash is escaped before a pipe, so that a text's own "\|" cannot end the cell.
+const cell = (text) => String(text ?? '').replace(/\s*\n\s*/g, ' ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|')
 const pageOf = (tag) => `${tag.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md`
 
 // --- the words of the pages, in each language ---------------------------------------------------------------------------
