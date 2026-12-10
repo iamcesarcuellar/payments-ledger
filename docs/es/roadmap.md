@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-[English](../roadmap.md) <!-- source: sha256 622d4453b97ea510 -->
+[English](../roadmap.md) <!-- source: sha256 1a8ec4a72f77af73 -->
 
 Lo que el producto no hace, y lo que haría falta, para quien lo sopesa. Nada de esto tiene fecha, y nada de esto está
 prometido.
@@ -49,9 +49,15 @@ lavado de activos, y una conexión real con cualquier riel, banco o institución
   contenedores propios, así que `make coverage` cuenta solo las pruebas que corren en su JVM, y el código propio del
   worker y del simulador, que corre sobre todo en la pila, sale bajo. Haría falta el agente de JaCoCo en los
   contenedores Java de la pila y la cobertura de V8 en el navegador ([cobertura](testing.md#cobertura)).
+- **El panel no tiene tema oscuro.** Se dibuja solo en colores claros, y así son sus imágenes. Un tema oscuro pediría
+  dos imágenes de cada pantalla, y documentos que muestren la del tema del lector.
 - **El caos no está filmado.** [Qué pasa cuando muere una pieza](operations/chaos.md) se cuenta y se mide allí, con sus
   gráficas. Una película del panel la hace un script, y dos corridas suyas hacen los mismos archivos, byte a byte
   ([ADR 276](adr/0276-the-captures-come-from-a-script-that-drives-the-panel.md)); no hay dos corridas del caos iguales.
+- **La imagen de la observabilidad** se queda en `grafana/otel-lgtm` 0.41.1, sobre la que corrieron todas las cifras
+  de las mediciones y todos los ensayos de las alertas, aunque hay tags más nuevos. Tomar uno es un cambio propio:
+  `make test-alert-rules`, `make test-dashboards` y `make test-alerts` vuelven a correr sobre él, y trae 2,8 GB más a
+  la máquina y a las cachés del CI.
 
 ## Límites conocidos, y lo que los levantaría
 

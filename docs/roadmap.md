@@ -45,9 +45,15 @@ connection to any rail, bank or institution.
   containers of their own, so `make coverage` counts only the tests that run in its JVM, and the worker's and the
   simulator's own code, which runs mostly in the stack, shows low. It would take JaCoCo's agent in the stack's Java
   containers and V8's coverage in the browser ([coverage](testing.md#coverage)).
+- **The panel has no dark theme.** It is drawn in light colors only, and so are its pictures. A dark theme would take
+  two pictures of each screen, and documents that show the one of the reader's theme.
 - **The chaos is not filmed.** [What happens when a piece dies](operations/chaos.md) is told and measured there, with
   its charts. A film of the panel is made by a script, and two runs of it make the same files, byte by byte
   ([ADR 276](adr/0276-the-captures-come-from-a-script-that-drives-the-panel.md)); no two runs of the chaos are alike.
+- **The observability image** stays on `grafana/otel-lgtm` 0.41.1, on which every figure of the measures and every
+  rehearsal of the alerts ran, although later tags exist. Taking one is a change of its own: `make test-alert-rules`,
+  `make test-dashboards` and `make test-alerts` run again on it, and it brings 2.8 GB more to the machine and to the
+  CI's caches.
 
 ## Known limits, and what would lift them
 
