@@ -5,7 +5,8 @@
 # its digest: a new digest of the same tag is how the patches of a base's system arrive (ADR 187), applied by hand in
 # the Dockerfile and in compose.yaml's x-base-images, which make lint keeps equal. The checks' tools and the images run
 # as they are published are not here: compose.yaml pins them in anchors, which Dependabot reads but cannot write, so
-# they are updated by hand, when make audit reports one or a new version is wanted.
+# they are updated by hand, when make audit reports one or a new version is wanted. FFmpeg, which only the captures run
+# and compose.yaml does not hold, is pinned in deploy/captures/ffmpeg.Dockerfile, never built, for Dependabot to watch.
 version: 2
 updates:
   - package-ecosystem: maven
@@ -39,7 +40,7 @@ updates:
         versions: [">=6.1.0"]
 
   - package-ecosystem: docker
-    directories: [/backend, /web]
+    directories: [/backend, /web, /deploy/captures]
     schedule:
       interval: weekly
       day: monday

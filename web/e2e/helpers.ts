@@ -144,9 +144,23 @@ export function unique(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${randomInt(1_000_000).toString(36)}`
 }
 
+// What this run of the tests drew, so that it never draws a value twice (ADR 151). The tests that draw run in one
+// browser, one process; the mechanical check, which runs beside it, draws nothing.
+const drawn = new Set<string>()
+
+function fresh(draw: () => string): string {
+  for (;;) {
+    const value = draw()
+    if (!drawn.has(value)) {
+      drawn.add(value)
+      return value
+    }
+  }
+}
+
 /** An account number of ten digits that the simulated bank pays (it ends in none of 0001, 0004, 0006 or 0090). */
 export function accountNumber(): string {
-  return `40${String(randomInt(100_000)).padStart(5, '0')}201`
+  return fresh(() => `40${String(randomInt(100_000)).padStart(5, '0')}201`)
 }
 
 /**
@@ -154,12 +168,12 @@ export function accountNumber(): string {
  * that no fixed example of the demo uses.
  */
 export function mobileNumber(): string {
-  return `399${2_000_000 + randomInt(3_000_000)}`
+  return fresh(() => `399${2_000_000 + randomInt(3_000_000)}`)
 }
 
 /** A citizen's identity number of ten digits, drawn at random between 9992000000 and 9999999999, as the examples are. */
 export function documentNumber(): string {
-  return `999${2_000_000 + randomInt(8_000_000)}`
+  return fresh(() => `999${2_000_000 + randomInt(8_000_000)}`)
 }
 
 /**

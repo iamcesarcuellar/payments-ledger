@@ -295,6 +295,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [221](0221-a-services-heap-takes-half-of-its-containers-memory.md) A service's heap takes half of its container's memory
 - [238](0238-kafka-over-tls-with-a-user-by-configuration.md) Kafka over TLS with a user, by configuration
 - [265](0265-the-authority-of-kafkas-certificates.md) The authority of Kafka's certificates, by configuration
+- [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) FFmpeg's image is watched and hardened as the others are
 
 ### Changes of version
 
@@ -655,7 +656,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [273](0273-diagrams-as-text-generated-where-they-can-be.md) | Diagrams as text, generated where they can be | Accepted; amends 148 |
 | [274](0274-the-documents-pictures-are-checked-in-the-tests-browser.md) | The documents' pictures are checked in the tests' browser | Accepted |
 | [275](0275-the-code-analysis-compiles-the-java-it-reads.md) | The code analysis compiles the Java it reads | Accepted; amends 150, 256 and 259 |
-| [276](0276-the-captures-come-from-a-script-that-drives-the-panel.md) | The captures come from a script that drives the panel | Accepted |
+| [276](0276-the-captures-come-from-a-script-that-drives-the-panel.md) | The captures come from a script that drives the panel | Accepted; amended by 298 |
 | [277](0277-what-the-repository-keeps-of-the-captures.md) | What the repository keeps of the captures | Accepted; amends 148 |
 | [278](0278-lists-that-come-from-the-code.md) | The documents' lists that come from the code are written by a command and checked | Accepted; amends 148 |
 | [279](0279-the-register-of-decisions-is-checked.md) | The register of the decision records is checked, and indexed by topic | Accepted; amends 148 |
@@ -677,4 +678,5 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [295](0295-every-answer-says-what-happened.md) | Every answer says what happened, the same on every path | Accepted; amends 7 |
 | [296](0296-in-the-cloud-a-restore-starts-with-no-worker.md) | In the cloud, a restored database starts with no worker | Accepted; amends 250 |
 | [297](0297-the-document-declares-what-the-api-answers.md) | The API's document declares what the API answers and what it refuses | Accepted; amends 289 |
+| [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) | FFmpeg's image is watched and hardened as the others are | Accepted; amends 276 |
 <!-- /decisions -->

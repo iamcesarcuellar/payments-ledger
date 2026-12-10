@@ -1,8 +1,8 @@
 # 276. Las imágenes del panel salen de un script que maneja el panel
 
-[English](../../adr/0276-the-captures-come-from-a-script-that-drives-the-panel.md) <!-- source: sha256 fe7164b64bf44c70 -->
+[English](../../adr/0276-the-captures-come-from-a-script-that-drives-the-panel.md) <!-- source: sha256 85d1ddbe1a9843ab -->
 
-- Estado: aceptada
+- Estado: aceptada; modificada por [ADR 298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md)
 - Fecha: 8 de diciembre de 2026
 
 ## Contexto

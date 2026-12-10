@@ -136,12 +136,17 @@ class DatabaseUpgradeTest {
             connection.commit();
         }
 
-        // Without the old root, each job refuses to go on rather than lose a participant's key.
-        assertThatThrownBy(() -> LedgerMigrations.run(admin, TestApplication.LEDGER_BOX, null, LEDGER_PASSWORDS))
-                .hasStackTraceContaining("LEDGER_RAIL_SIGNING_SECRET");
+        // Without the old root, or with a blank one, from which anybody could derive every key, each job refuses to go
+        // on rather than lose a participant's key.
+        for (String root : new String[] {null, " "}) {
+            assertThatThrownBy(() -> LedgerMigrations.run(admin, TestApplication.LEDGER_BOX, root, LEDGER_PASSWORDS))
+                    .hasStackTraceContaining("LEDGER_RAIL_SIGNING_SECRET");
+        }
         LedgerMigrations.run(admin, TestApplication.LEDGER_BOX, ROOT, LEDGER_PASSWORDS);
-        assertThatThrownBy(() -> railJob(TestApplication.RAIL_BOX, null))
-                .hasStackTraceContaining("LEDGER_RAIL_SIGNING_SECRET");
+        for (String root : new String[] {null, " "}) {
+            assertThatThrownBy(() -> railJob(TestApplication.RAIL_BOX, root))
+                    .hasStackTraceContaining("LEDGER_RAIL_SIGNING_SECRET");
+        }
         railJob(TestApplication.RAIL_BOX, ROOT);
 
         List<String> sealed = sealedValues(organization, endpoint);

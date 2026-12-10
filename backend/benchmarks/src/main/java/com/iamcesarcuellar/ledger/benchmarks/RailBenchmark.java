@@ -33,7 +33,7 @@ public class RailBenchmark extends CoreBenchmark {
             </DbtrAcct><DbtrAgt><FinInstnId><ClrSysMmbId><MmbId>900001</MmbId></ClrSysMmbId></FinInstnId></DbtrAgt>\
             <CdtrAgt><FinInstnId><ClrSysMmbId><MmbId>900104</MmbId></ClrSysMmbId></FinInstnId></CdtrAgt><Cdtr>\
             <Nm>Synthetic merchant 1</Nm></Cdtr><CdtrAcct><Id><Othr><Id>0198a6d25a12</Id></Othr></Id><Prxy><Tp>\
-            <Prtry>mobile</Prtry></Tp><Id>3992345678</Id></Prxy></CdtrAcct></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>
+            <Prtry>mobile</Prtry></Tp><Id>3995551234</Id></Prxy></CdtrAcct></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>
             """.getBytes(StandardCharsets.UTF_8);
     private final RailSignatures.Signature signature =
             signatures.signRequest("900104", "POST", "/rail/v1/transfers", message);

@@ -548,6 +548,65 @@ class TokenReportAndTrailAnswersTest {
         assertIntactAgain(sealed);
     }
 
+    /**
+     * A rule that fails is said as failing wherever it is read, and kept in its history once it holds again: the
+     * invariants answer it with its failure, the dashboard counts it among what asks for attention, and the health is
+     * bad while it fails. A seal altered under the ledger, then put back, makes it fail.
+     */
+    @Test
+    void aFailingRuleIsSaidWhereverItIsReadAndKeptInItsHistoryOnceItHoldsAgain() throws SQLException {
+        SealedLedger sealed = sealedInTwo();
+        Api api = sealed.api();
+        UUID organizationId = sealed.organization().id;
+        try (Tamper tamper = Tamper.open()) {
+            assertThat(tamper.update(
+                            "UPDATE ledger.seals SET sealed_at = sealed_at + interval '1 millisecond' "
+                                    + "WHERE organization_id = ? AND number = 1",
+                            organizationId))
+                    .isEqualTo(1);
+            try {
+                JsonNode evaluated = api.post("/api/v1/invariants/evaluations", null)
+                        .expect(200)
+                        .json();
+                assertThat(rule(evaluated, "seal-chain-verifies").get("status").asString())
+                        .isEqualTo("fails");
+                assertThat(evaluated.get("failing").asLong()).isEqualTo(1);
+                assertThat(evaluated.get("failures").size()).isEqualTo(1);
+                JsonNode failure = evaluated.at("/failures/0");
+                assertThat(failure.get("invariant").asString()).isEqualTo("seal-chain-verifies");
+                assertThat(failure.get("evaluations").asInt()).isEqualTo(1);
+                assertThat(absent(failure.path("recoveredAt")))
+                        .as("failing still")
+                        .isTrue();
+                assertThat(count(attention(api), "invariants_failing")).isEqualTo(1);
+                JsonNode health = health(api);
+                assertThat(health.at("/invariants/state").asString()).isEqualTo("bad");
+                assertThat(health.at("/invariants/failing").asLong()).isEqualTo(1);
+                assertThat(health.get("state").asString()).isEqualTo("bad");
+            } finally {
+                assertThat(tamper.update(
+                                "UPDATE ledger.seals SET sealed_at = sealed_at - interval '1 millisecond' "
+                                        + "WHERE organization_id = ? AND number = 1",
+                                organizationId))
+                        .isEqualTo(1);
+            }
+        }
+        JsonNode evaluated =
+                api.post("/api/v1/invariants/evaluations", null).expect(200).json();
+        assertThat(evaluated.get("failing").asLong()).isZero();
+        assertThat(evaluated.at("/failures/0/invariant").asString()).isEqualTo("seal-chain-verifies");
+        assertThat(absent(evaluated.at("/failures/0/recoveredAt")))
+                .as("kept in the history, as recovered")
+                .isFalse();
+        assertThat(count(attention(api), "invariants_failing")).isZero();
+        JsonNode health = health(api);
+        assertThat(health.at("/invariants/failing").asLong()).isZero();
+        assertThat(health.at("/invariants/state").asString())
+                .as("no longer bad: what a rule cannot evaluate here asks for attention only")
+                .isNotEqualTo("bad");
+        assertIntactAgain(sealed);
+    }
+
     @Test
     void aSealThatNoLongerNamesTheFingerprintOfTheOneBeforeBreaksTheChain() throws SQLException {
         SealedLedger sealed = sealedInTwo();
@@ -701,6 +760,38 @@ class TokenReportAndTrailAnswersTest {
                         .string("/difference/status"))
                 .isEqualTo("open");
         Invariants.hold(organization.id);
+    }
+
+    /**
+     * A person's own proposal is not among what the dashboard says they may approve, as a token's is not among its
+     * creator's; another person with the right may approve it, and is told so.
+     */
+    @Test
+    void aPersonsOwnProposalIsNotAmongWhatTheDashboardSaysTheyMayApprove() {
+        Reconciled reconciled = reconciledWithTwoDifferences(6_666);
+        TestOrg organization = reconciled.organization();
+        Api owner = organization.owner();
+        Api admin = organization.member(Role.ADMIN);
+        Api.Reply proposed = admin.post(
+                        "/api/v1/reconciliation/differences/" + reconciled.phantom() + "/adjustments",
+                        Map.of("note", "Proposed by a synthetic admin"),
+                        Keys.fresh())
+                .expect(201);
+        assertThat(proposed.string("/proposedByKind")).isEqualTo("person");
+        JsonNode forProposer = item(attention(admin), "adjustments_pending");
+        assertThat(forProposer.get("count").asLong()).isEqualTo(1);
+        assertThat(forProposer.get("canApprove").asLong())
+                .as("never one's own proposal")
+                .isZero();
+        JsonNode forOwner = item(attention(owner), "adjustments_pending");
+        assertThat(forOwner.get("count").asLong()).isEqualTo(1);
+        assertThat(forOwner.get("canApprove").asLong()).isEqualTo(1);
+        Api.Reply refused = admin.post(
+                "/api/v1/reconciliation/adjustments/" + proposed.id() + "/approve",
+                Map.of("note", "Approved by its own proposer"),
+                Keys.fresh());
+        assertThat(refused.status()).as(refused.text()).isEqualTo(403);
+        assertThat(refused.problem()).isEqualTo("own-proposal");
     }
 
     @Test

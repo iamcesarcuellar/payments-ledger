@@ -1,6 +1,6 @@
 # Pruebas
 
-[English](../testing.md) <!-- source: sha256 17e736ed98ffdf96 -->
+[English](../testing.md) <!-- source: sha256 2522c2d3161563ff -->
 
 Cómo se prueba y se comprueba el producto, qué puede afirmar cada conjunto de pruebas y cómo se agrega una. Para quien
 cambia el código, o quiere saber qué demuestran sus pruebas.
@@ -531,7 +531,13 @@ los errores, los límites, los párrafos con los que cierra cada operación), po
 el documento (`ledger-tests.yaml` lo apaga). Lo que escriben se comprueba entero en su lugar: la prueba de los
 contratos de la pila compara el documento servido con [openapi.json](api/openapi.json), y la comprobación
 `api-reference` de `make lint` compara los párrafos de cada operación con sus extensiones, y cada ejemplo grabado con
-la respuesta que declara su operación (ADR 297).
+la respuesta que declara su operación (ADR 297). Del resto de ledger-api, ninguna rama que las pruebas dejan sin
+recorrer decide sobre dinero ni sobre un permiso. Lo que queda son las respuestas del publicador a los fallos más raros
+de Kafka y a un cierre que se retrasa, y una traza que falta. También los valores por defecto de los ajustes del
+publicador (las pruebas fijan cada uno) y su rechazo de un límite fuera de rango. Luego, los estados de la salud de un consumidor
+que falla o cuya medida es vieja, y los medidores de la salud (las pruebas no exportan telemetría). Y por último, una
+evaluación de las invariantes que otra mantiene ocupada, un tópico cuya declaración falla, el arranque del trabajo de
+migración, que corre en un contenedor propio, y un secreto ya sellado cuando corre la migración de los secretos.
 
 <!-- coverage:start -->
 | Parte | Líneas | Ramas | Umbral (líneas / ramas) |
@@ -649,7 +655,8 @@ imágenes. Las del chart: Helm 4.3.2 y helm-unittest 1.3.0, en la imagen propia 
 (`deploy/chart-tools`, donde una versión nueva cambia su URL y su suma de comprobación), kubeconform 0.8.0, como
 imagen, y los esquemas JSON de los objetos de Kubernetes que descarga, de un commit fijado en `deploy/test/chart.sh`,
 con la revisión de Trivy. `make audit` y `make sbom`: Trivy y gitleaks, como imágenes. El escaneo pasivo: ZAP, como
-imagen. Las imágenes del panel: FFmpeg, como imagen, fijada en `deploy/captures/captures.sh`. Solo las usan las
+imagen. Las imágenes del panel: FFmpeg, como imagen, fijada en `deploy/captures/ffmpeg.Dockerfile`, que Dependabot
+vigila ([ADR 298](adr/0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md)). Solo las usan las
 pruebas, las comprobaciones, los inventarios de componentes (`make sbom`) y las imágenes del panel, y están listadas
 con sus licencias en [NOTICE](../../NOTICE), con las imágenes de las herramientas de las comprobaciones (oasdiff, curl y
 la del navegador).

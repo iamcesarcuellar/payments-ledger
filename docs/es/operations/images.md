@@ -1,6 +1,6 @@
 # Las imágenes
 
-[English](../../operations/images.md) <!-- source: sha256 0dbe0fac40d94852 -->
+[English](../../operations/images.md) <!-- source: sha256 281eb3b8c4da567b -->
 
 Qué lleva cada imagen de contenedor y cómo se lista su contenido, para quien las construye, las corre o las audita.
 
@@ -47,7 +47,9 @@ lee su salida.
 
 Los parches del sistema de una base llegan con una base más nueva, nunca con una actualización en cada construcción.
 Dependabot lee los dos Dockerfiles cada semana y propone un digest o un tag más nuevo; el cambio se hace a mano en
-una rama, en el Dockerfile y en `x-base-images` a la vez, y pasa por el CI. `make audit` corre cada vez que se
+una rama, en el Dockerfile y en `x-base-images` a la vez, y pasa por el CI. Lee también la fijación de FFmpeg, que
+solo corren las imágenes del panel, en `deploy/captures/ffmpeg.Dockerfile`
+([ADR 298](../adr/0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md)). `make audit` corre cada vez que se
 suben cambios: un hallazgo alto o crítico en una imagen lo hace fallar, haya o no una corrección publicada
 ([ADR 182](../adr/0182-what-a-finding-breaks-and-how-an-exception-is-kept.md)). Donde la base todavía no trae una
 corrección, el Dockerfile fija el paquete en la versión que cierra el hallazgo, justo debajo de una línea de esta

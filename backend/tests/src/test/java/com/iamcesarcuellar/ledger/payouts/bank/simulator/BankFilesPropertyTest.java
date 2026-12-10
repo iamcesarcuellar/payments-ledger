@@ -185,7 +185,8 @@ class BankFilesPropertyTest {
                     Long.toString(100_000 + random.nextLong(900_000_000_000L)),
                     Property.pick(random, NAMES),
                     DocumentType.CC,
-                    Long.toString(100 + random.nextLong(9_999_999_000L))));
+                    // An identity number of the block that ADR 151 keeps for drawn values, never one of a person's.
+                    Long.toString(9_992_000_000L + random.nextLong(8_000_000L))));
         }
         Instant closed = Instant.ofEpochMilli(1_700_000_000_000L + random.nextLong(100_000_000_000L));
         return new PayoutBank.BatchToPay(

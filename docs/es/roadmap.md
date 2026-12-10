@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-[English](../roadmap.md) <!-- source: sha256 bf4723498e15e472 -->
+[English](../roadmap.md) <!-- source: sha256 2eb1c2bfd2d7bfb1 -->
 
 Lo que el producto no hace, y lo que haría falta, para quien lo sopesa. Nada de esto tiene fecha, y nada de esto está
 prometido.
@@ -43,6 +43,10 @@ lavado de activos, y una conexión real con cualquier riel, banco o institución
   documento de la API ([ADR 297](adr/0297-the-document-declares-what-the-api-answers.md)). Declararlo campo por campo
   exige leer cada campo de las respuestas, y un error haría que un programa cliente generado rechazara una respuesta
   válida.
+- **La cobertura de la pila completa y del panel en un navegador** no se mide. Ahí los servicios corren en
+  contenedores propios, así que `make coverage` cuenta solo las pruebas que corren en su JVM, y el código propio del
+  worker y del simulador, que corre sobre todo en la pila, sale bajo. Haría falta el agente de JaCoCo en los
+  contenedores Java de la pila y la cobertura de V8 en el navegador ([cobertura](testing.md#cobertura)).
 
 ## Límites conocidos, y lo que los levantaría
 
@@ -81,6 +85,12 @@ algunos escalones dos consumidores de los mismos eventos dieron cuentas distinta
 coinciden con lo que dijo la base de datos segundo a segundo, así que no cambia ninguna conclusión de
 [las mediciones](performance/README.md). Haría falta leer las cifras solo cuando cada servicio haya enviado después del
 último evento, y mirar las advertencias del exportador y lo que hacía el contenedor de observabilidad durante la corrida.
+
+**Después de un release que falló, el proveedor de Helm de Terraform dice que su resultado siguiente no es el que
+planeó.** Su versión 3.3.0, todavía la más nueva el 10 de diciembre de 2026, actualiza el release y luego dice que su
+revisión y sus valores no son los que planeó, aunque un plan justo después no encuentra nada que cambiar. El ensayo de
+un cambio de versión acepta ese error solo, y solo cuando lo sigue un plan así (`deploy/cluster/versions.sh`). Un
+proveedor que ya no lo haga dejaría quitar esa excepción.
 
 **Los hallazgos aceptados de la auditoría tienen fecha.** Cada excepción de Trivy (`.trivyignore.yaml`) dice por qué se
 acepta, y las de los manifiestos del chart y las del entorno de nube vencen el 2027-03-01: desde ese día `make audit`

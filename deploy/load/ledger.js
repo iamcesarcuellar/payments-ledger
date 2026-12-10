@@ -171,14 +171,14 @@ function organization(number) {
     return mobileKey(ledger, merchant)
   })
   ledger.payers = ledger.customers.slice(0, Math.max(1, Math.floor(CUSTOMERS / 10))).map((wallet, index) => {
-    // Ten digits, with an ending that the simulated bank pays.
-    const synthetic = `40${String(10_000 + index)}201`
-    document(ledger, wallet, { type: 'cc', number: synthetic })
+    // An identity number of the examples' block, from 9991000000, which nothing draws from (ADR 151); and an account
+    // number of ten digits, with an ending that the simulated bank pays.
+    document(ledger, wallet, { type: 'cc', number: `999${1_000_000 + index}` })
     const destination = expect(
       post(
         ledger,
         `/api/v1/wallets/${wallet.id}/payout-destinations`,
-        { bankCode: '9001', accountType: 'savings', accountNumber: synthetic },
+        { bankCode: '9001', accountType: 'savings', accountNumber: `40${String(10_000 + index)}201` },
         `${RUN}:destination:${number}:${index}`,
       ),
       201,
@@ -225,10 +225,20 @@ function document(ledger, wallet, body) {
   expect(http.put(API + path, JSON.stringify(body), { headers: headers(ledger) }), 200)
 }
 
-/** A key of the rail's directory, a synthetic mobile number: drawn, and drawn again if another run took it. */
+// The mobiles this run drew, so that it never draws one twice (ADR 151): the setup draws them all, in one runtime.
+const drawnMobiles = new Set()
+
+/**
+ * A key of the rail's directory, a synthetic mobile number of the block the tests draw from (ADR 151): drawn from a
+ * strong random source, never twice in one run, and drawn again if another run took it.
+ */
 function mobileKey(ledger, merchant) {
   for (let attempt = 0; attempt < 10; attempt++) {
-    const value = `399${2_000_000 + Math.floor(Math.random() * 3_000_000)}`
+    let value
+    do {
+      value = `399${2_000_000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 3_000_000)}`
+    } while (drawnMobiles.has(value))
+    drawnMobiles.add(value)
     const key = `${RUN}:key:${merchant.id}:${attempt}`
     const answer = post(ledger, `/api/v1/wallets/${merchant.id}/payment-keys`, { type: 'mobile', value }, key)
     if (answer.status === 201) return value

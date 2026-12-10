@@ -14,8 +14,8 @@ set -eu
 cd "$(dirname "$0")/../.."
 
 # FFmpeg, under the GPL: it runs beside the product and never in it, with no network. It is not in compose.yaml, whose images the CI
-# keeps: the CI does not use it.
-ffmpeg_image=mwader/static-ffmpeg:9.0.2-1@sha256:f5d100184884eb3e82b0eb14bb5ebf98da99826ac824989720297fb9ef21c822
+# keeps: the CI does not use it. Its pin is the one line of deploy/captures/ffmpeg.Dockerfile, which Dependabot watches (ADR 298).
+ffmpeg_image=$(sed -n 's/^FROM //p' deploy/captures/ffmpeg.Dockerfile)
 
 LEDGER_TEST_USER=${LEDGER_TEST_USER:-$(id -u):$(id -g)}
 export LEDGER_TEST_USER
@@ -38,11 +38,12 @@ scenes() {
     web-browser playwright test --config captures/playwright.config.ts ${scene:+--grep " $scene\$"} "$@"
 }
 
-# ff ffmpeg ..., or ff ffprobe ..., on the files that were made.
+# ff ffmpeg ..., or ff ffprobe ..., on the files that were made: hardened as compose.yaml's containers are (ADR 177, 298).
 ff() {
   program=$1
   shift
-  docker run --rm --network none --memory 3g --memory-swap 3g --user "$LEDGER_TEST_USER" --volume "$PWD/$made:/captures" \
+  docker run --rm --network none --memory 3g --memory-swap 3g --user "$LEDGER_TEST_USER" --read-only --tmpfs /tmp \
+    --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 512 --volume "$PWD/$made:/captures" \
     --workdir /captures --entrypoint "/$program" "$ffmpeg_image" -hide_banner "$@"
 }
 

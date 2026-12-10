@@ -1,6 +1,6 @@
 # Actas de decisión de arquitectura
 
-[English](../../adr/README.md) <!-- source: sha256 d6150840de63be61 -->
+[English](../../adr/README.md) <!-- source: sha256 c92c255260775f2b -->
 
 Cada decisión que se tomó mientras se construía el producto, con su contexto, las opciones consideradas, la decisión y sus
 consecuencias, en el formato corto de MADR. Para quien quiera saber por qué el código es como es.
@@ -295,6 +295,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [221](0221-a-services-heap-takes-half-of-its-containers-memory.md) El heap de un servicio toma la mitad de la memoria de su contenedor
 - [238](0238-kafka-over-tls-with-a-user-by-configuration.md) Kafka por TLS y con un usuario, según la configuración
 - [265](0265-the-authority-of-kafkas-certificates.md) La autoridad de los certificados de Kafka, por configuración
+- [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) La imagen de FFmpeg se vigila y se blinda como las demás
 
 ### Cambios de versión
 
@@ -655,7 +656,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [273](0273-diagrams-as-text-generated-where-they-can-be.md) | Diagramas como texto, generados donde se puede | Aceptada; modifica 148 |
 | [274](0274-the-documents-pictures-are-checked-in-the-tests-browser.md) | Las imágenes de los documentos se comprueban en el navegador de las pruebas | Aceptada |
 | [275](0275-the-code-analysis-compiles-the-java-it-reads.md) | El análisis de código compila el Java que lee | Aceptada; modifica 150, 256 y 259 |
-| [276](0276-the-captures-come-from-a-script-that-drives-the-panel.md) | Las imágenes del panel salen de un script que maneja el panel | Aceptada |
+| [276](0276-the-captures-come-from-a-script-that-drives-the-panel.md) | Las imágenes del panel salen de un script que maneja el panel | Aceptada; modificada por 298 |
 | [277](0277-what-the-repository-keeps-of-the-captures.md) | Lo que el repositorio guarda de las imágenes del panel | Aceptada; modifica 148 |
 | [278](0278-lists-that-come-from-the-code.md) | Las listas de los documentos que salen del código se escriben con un comando y se comprueban | Aceptada; modifica 148 |
 | [279](0279-the-register-of-decisions-is-checked.md) | El libro de las actas de decisión se comprueba, y se indexa por tema | Aceptada; modifica 148 |
@@ -677,4 +678,5 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [295](0295-every-answer-says-what-happened.md) | Cada respuesta dice lo que pasó, igual en cada camino | Aceptada; modifica 7 |
 | [296](0296-in-the-cloud-a-restore-starts-with-no-worker.md) | En la nube, una base de datos restaurada arranca sin ningún worker | Aceptada; modifica 250 |
 | [297](0297-the-document-declares-what-the-api-answers.md) | El documento de la API declara lo que la API responde y lo que rechaza | Aceptada; modifica 289 |
+| [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) | La imagen de FFmpeg se vigila y se blinda como las demás | Aceptada; modifica 276 |
 <!-- /decisions -->

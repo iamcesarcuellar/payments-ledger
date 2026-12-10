@@ -18,6 +18,9 @@ out=target/sbom
 saved=backend/tests/target/audit
 # The inventory leaves through the container's output (-T keeps its logs apart): the repository is read-only inside.
 trivy="docker compose --profile checks run --rm -T check-trivy"
+# Trivy runs as the host's user (ADR 177): its cache's volume, which Docker creates as root, is handed to that user first.
+docker compose --profile checks run --rm --no-deps -T --user 0:0 --entrypoint chown check-trivy -R "$LEDGER_TEST_USER" /cache \
+  || exit 1
 images="payments-ledger-api payments-ledger-worker payments-ledger-simulator payments-ledger-web"
 
 # The Java runtime of an image as a CycloneDX component, from its release file; nothing for an image without one.

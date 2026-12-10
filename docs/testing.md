@@ -486,7 +486,13 @@ counts its unit tests only. The row of ledger-api counts as missed what only the
 operation), since the tests' application does not serve the document (`ledger-tests.yaml` turns it off). What they
 write is checked whole instead: the stack's test of the contracts compares the served document with
 [openapi.json](api/openapi.json), and `make lint`'s `api-reference` check compares each operation's paragraphs with its
-extensions, and each recorded example with the answer its operation declares (ADR 297).
+extensions, and each recorded example with the answer its operation declares (ADR 297). Of the rest of ledger-api, no
+branch the tests leave unrun decides on money or on a permission. What is left is the relay's answers to Kafka's rarer
+failures and to a close that runs late, and a trace that is missing. It is also the defaults of the relay's settings
+(the tests set each one) and their refusal of a limit out of range. Then come the health's states of a consumer that
+fails or whose measure is old, and the health's gauges (the tests export no telemetry). And last, an evaluation of the
+invariants that another one keeps busy, a topic whose declaration fails, the start of the migration job, which runs in
+a container of its own, and a secret already sealed when the secrets' migration runs.
 
 <!-- coverage:start -->
 | Part | Lines | Branches | Threshold (lines / branches) |
@@ -597,6 +603,7 @@ Prettier, with the panel's tools; and hadolint, actionlint, lychee and Spectral,
 helm-unittest 1.3.0, in the project's own image of them (`deploy/chart-tools`, where a new version changes its URL and
 its checksum), kubeconform 0.8.0, as an image, and the JSON schemas of Kubernetes' objects it downloads, from one commit
 pinned in `deploy/test/chart.sh`, with Trivy's review. `make audit` and `make sbom`: Trivy and gitleaks, as images. The
-passive scan: ZAP, as an image. The captures: FFmpeg, as an image, pinned in `deploy/captures/captures.sh`. They are
+passive scan: ZAP, as an image. The captures: FFmpeg, as an image, pinned in `deploy/captures/ffmpeg.Dockerfile`, which
+Dependabot watches ([ADR 298](adr/0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md)). They are
 used only by the tests, the checks, the inventories of components (`make sbom`) and the captures, and are listed with
 their licences in [NOTICE](../NOTICE), with the images of the checks' tools (oasdiff, curl and the browser's).

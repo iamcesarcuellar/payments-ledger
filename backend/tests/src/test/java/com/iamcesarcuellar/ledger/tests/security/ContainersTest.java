@@ -60,11 +60,21 @@ class ContainersTest {
             Map.entry("check-actionlint", new Kept("a check over the repository, read-only, with no network")),
             Map.entry("check-lychee", new Kept("a check over the repository, read-only, with no network")),
             Map.entry("check-spectral", new Kept("a check over the repository, read-only, with no network")),
-            Map.entry("check-trivy", new Kept("a check of the dependencies and the saved images, with its own cache")),
+            Map.entry(
+                    "check-trivy",
+                    new Kept("a check of the dependencies and the saved images, as the host's user, with a cache of its"
+                            + " own that each script hands to that user first")),
             Map.entry("check-gitleaks", new Kept("a check over the repository, read-only, with no network")),
             Map.entry(
                     "check-iso20022-download",
                     new Kept("downloads the official schemas into the tests' build folder")));
+
+    /** The runners of the tests and the panel's tools; with every check-* service, they run as the host's user. */
+    private static final Set<String> TOOLS =
+            Set.of("tests", "stack-tests", "stack-guide", "stack-load", "stack-figures", "web-tools", "web-browser");
+
+    /** The user every container of the tests and the checks names (ADR 177). */
+    private static final String HOSTS_USER = "${LEDGER_TEST_USER:-1000:1000}";
 
     /** The services that keep data: none publishes a port. */
     private static final Set<String> DATA =
@@ -131,6 +141,23 @@ class ContainersTest {
             }
         });
         assertThat(found).isEmpty();
+    }
+
+    /**
+     * The containers of the tests and the checks keep their images' defaults, but not their user: each runs as the host's
+     * user, so that what it writes is the host's and it holds no privilege it does not need (ADR 177).
+     */
+    @Test
+    void theTestsAndTheChecksRunAsTheHostsUser() {
+        List<String> found = new ArrayList<>();
+        services.forEach((name, service) -> {
+            if ((name.startsWith("check-") || TOOLS.contains(name)) && !HOSTS_USER.equals(service.get("user"))) {
+                found.add(name + ": " + service.get("user"));
+            }
+        });
+        assertThat(found)
+                .as("the containers of the tests and the checks that do not run as the host's user")
+                .isEmpty();
     }
 
     @Test

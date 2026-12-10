@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.iamcesarcuellar.ledger.testing.Api;
 import com.iamcesarcuellar.ledger.testing.Keys;
 import com.iamcesarcuellar.ledger.testing.StackScenario;
+import com.iamcesarcuellar.ledger.testing.Synthetic;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
 import com.iamcesarcuellar.ledger.testing.TestRun;
 import java.io.IOException;
@@ -135,10 +136,11 @@ class AlertRehearsalLoadTest {
             TestOrg.Wallet customer = created.wallet("customer");
             created.fund(customer, 2_000_000_000);
             customers.add(customer);
-            // A destination carries the holder's identity document: drawn, as every value a run uses.
+            // A destination carries the holder's identity document: drawn, as every value a run uses, from the
+            // documents' own block (ADR 151), not from the accounts'.
             api.put(
                             "/api/v1/wallets/" + customer.id() + "/holder/document",
-                            Map.of("type", "cc", "number", StackScenario.accountNumber()))
+                            Map.of("type", "cc", "number", Synthetic.document()))
                     .expect(200);
             destinations.put(
                     customer.id(),

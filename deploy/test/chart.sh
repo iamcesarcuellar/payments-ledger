@@ -99,6 +99,9 @@ templates() {
 security() {
   set -- "$drawn"/*.yaml
   [ -f "$1" ] || { echo "   nothing drawn to review" >&2; return 1; }
+  # Trivy runs as the host's user (ADR 177): its cache's volume, which Docker creates as root, is handed to that user.
+  docker compose --profile checks run --rm --no-deps -T --user 0:0 --entrypoint chown check-trivy -R "$LEDGER_TEST_USER" \
+    /cache || return 1
   docker compose --profile checks run --rm -T check-trivy config --skip-check-update --exit-code 1 --quiet \
     --ignorefile /repository/.trivyignore.yaml "/repository/$drawn"
 }

@@ -63,6 +63,9 @@ review() {
 
 security() {
   result=0
+  # Trivy runs as the host's user (ADR 177): its cache's volume, which Docker creates as root, is handed to that user.
+  docker compose --profile checks run --rm --no-deps -T --user 0:0 --entrypoint chown check-trivy -R "$LEDGER_TEST_USER" \
+    /cache || return 1
   review production || result=1
   review small --severity HIGH,CRITICAL || result=1
   return $result

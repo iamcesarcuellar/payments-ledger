@@ -83,7 +83,7 @@ panel() {
 dockerfiles() {
   docker compose --profile checks run --rm check-hadolint hadolint --failure-threshold style \
     backend/Dockerfile web/Dockerfile web/Dockerfile.tools deploy/chart-tools/Dockerfile deploy/opentofu/Dockerfile \
-    deploy/test/versions/Dockerfile \
+    deploy/test/versions/Dockerfile deploy/captures/ffmpeg.Dockerfile \
     || return 1
   pinned=$(awk '/^x-base-images:/ { inside = 1; next }
     inside && /^[^ #]/ { exit }

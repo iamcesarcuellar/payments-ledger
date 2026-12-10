@@ -2,7 +2,7 @@
 
 [Español](../es/adr/0276-the-captures-come-from-a-script-that-drives-the-panel.md)
 
-- Status: accepted
+- Status: accepted; amended by [ADR 298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md)
 - Date: 2026-12-08
 
 ## Context

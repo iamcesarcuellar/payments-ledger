@@ -39,6 +39,10 @@ connection to any rail, bank or institution.
 - **Which fields may be `null`** is said in the descriptions and once in the API reference, not in each schema of the
   API's document ([ADR 297](adr/0297-the-document-declares-what-the-api-answers.md)). Declaring it field by field takes
   a reading of every field of the answers, and a mistake would make a generated client refuse an answer that is valid.
+- **The coverage of the full stack and of the panel in a browser** is not measured. There the services run in
+  containers of their own, so `make coverage` counts only the tests that run in its JVM, and the worker's and the
+  simulator's own code, which runs mostly in the stack, shows low. It would take JaCoCo's agent in the stack's Java
+  containers and V8's coverage in the browser ([coverage](testing.md#coverage)).
 
 ## Known limits, and what would lift them
 
@@ -74,6 +78,12 @@ consumers of the same events said different counts. The verdicts on the objectiv
 second by second, so no conclusion of [the measures](performance/README.md) changes. It would take reading the figures
 only once every service has sent after the last event, and looking at the exporter's warnings and at what the
 observability container was doing during the run.
+
+**After a release that failed, Terraform's Helm provider calls its next result inconsistent with its plan.** Its
+version 3.3.0, still the newest on 2026-12-10, upgrades the release and then says that its revision and its values are
+not the ones it planned, although a plan right after finds nothing to change. The rehearsal of a change of version
+accepts that error alone, and only when such a plan follows it (`deploy/cluster/versions.sh`). A provider that no longer
+does it would let that exception go.
 
 **The accepted findings of the audit have a date.** Each exception of Trivy (`.trivyignore.yaml`) says why it is
 accepted, and those of the chart's manifests and of the cloud environment expire on 2027-03-01: from that day
