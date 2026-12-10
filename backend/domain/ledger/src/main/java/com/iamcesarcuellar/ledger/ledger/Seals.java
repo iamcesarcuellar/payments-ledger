@@ -148,7 +148,17 @@ public interface Seals {
                             + "entry that the ledger no longer places in it; `totals_changed`: what the "
                             + "seal's entries move is not what the seal kept; `head_mismatch`: the "
                             + "organization's chain names another last seal or fingerprint than the last "
-                            + "seal kept.")
+                            + "seal kept.",
+                    allowableValues = {
+                        "seal_altered",
+                        "chain_broken",
+                        "entry_changed",
+                        "entry_missing",
+                        "entry_extra",
+                        "entry_unplaced",
+                        "totals_changed",
+                        "head_mismatch"
+                    })
             String problem,
 
             @Schema(description = "The entry the finding is about; null when it is about the seal itself.")

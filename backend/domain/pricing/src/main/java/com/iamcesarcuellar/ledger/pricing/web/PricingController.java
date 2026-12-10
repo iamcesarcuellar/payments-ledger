@@ -24,6 +24,7 @@ import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.WithholdingAgentR
 import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.WithholdingRuleResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -81,6 +82,7 @@ public class PricingController {
                     + " own is on. A version applies to the payments credited from its `effectiveFrom` on;"
                     + " customers never pay a fee. Answers 201 with the new version.")
     @ApiProblems({})
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping("/fee")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<FeeTariffResponse> changeFee(
@@ -100,6 +102,7 @@ public class PricingController {
                     + " no VAT is charged. A version applies to the payments credited from its `effectiveFrom` on."
                     + " Answers 201 with the new version.")
     @ApiProblems({})
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping("/vat")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<VatRateResponse> changeVat(
@@ -116,6 +119,7 @@ public class PricingController {
                     + " version exists. A version applies to the payments credited from its `effectiveFrom` on, and"
                     + " customers' money is never set apart. Answers 201 with the new version.")
     @ApiProblems({"release-delay-out-of-range"})
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping("/release")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<ReleaseDelayResponse> changeRelease(
@@ -135,6 +139,7 @@ public class PricingController {
                     + " withholding summary carries the version in force when it is made. Answers 201 with the new"
                     + " version.")
     @ApiProblems({"document-invalid"})
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping("/agent")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<WithholdingAgentResponse> changeAgent(
@@ -159,6 +164,7 @@ public class PricingController {
                     + " 100 %. The version applies to the payments credited from its `effectiveFrom` on. Answers 201"
                     + " with the rule.")
     @ApiProblems({"withholding-agent-required", "too-many-withholding-rules", "withholding-rates-exceed-total"})
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping("/withholdings")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<WithholdingRuleResponse> createRule(
@@ -184,6 +190,7 @@ public class PricingController {
         "too-many-withholding-rules",
         "withholding-rates-exceed-total"
     })
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping("/withholdings/{ruleId}/versions")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<WithholdingRuleResponse> changeRule(

@@ -10,6 +10,7 @@ import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.ItemsResponse;
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.MemberResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -69,6 +70,7 @@ public class MemberController {
                     + "created in it. The security trail keeps the removal and each token revoked. "
                     + "The person's account stays, and so do their other memberships. Answers 204.")
     @ApiProblems({"member-not-found", "last-owner"})
+    @ApiResponse(responseCode = "204", description = "No content")
     @DeleteMapping("/{userId}")
     @RequiresPermission(value = Permission.MEMBERS_MANAGE, also = Permission.OWNERSHIP_MANAGE)
     public ResponseEntity<Void> remove(

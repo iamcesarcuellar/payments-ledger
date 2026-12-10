@@ -160,7 +160,8 @@ public final class ReconciliationResponses {
                             + " before it that is not rejected and does not wait; `validated`: it passed its checks, opening"
                             + " where that file closed, or at zero for the first, and waits to be reconciled; `rejected`: it"
                             + " could not be read or failed a check, as `rejectionReason` says, is never applied and leaves"
-                            + " its number to another file; `reconciled`: compared with the ledger, as `photo` shows.")
+                            + " its number to another file; `reconciled`: compared with the ledger, as `photo` shows.",
+                    allowableValues = {"waiting_previous", "validated", "rejected", "reconciled"})
             String status,
 
             @Schema(description = "Why the file was rejected, in English; null unless it is rejected.")
@@ -236,12 +237,14 @@ public final class ReconciliationResponses {
 
             @Schema(
                     description = "Which way the line moves the organization's position at the simulated rail."
-                            + " `credit`: it adds to it; `debit`: it takes from it.")
+                            + " `credit`: it adds to it; `debit`: it takes from it.",
+                    allowableValues = {"credit", "debit"})
             String direction,
 
             @Schema(
                     description = "What the line is. `transfer`: a transfer the simulated rail settled; `return`: a"
-                            + " return the organization sent, whole or a refund.")
+                            + " return the organization sent, whole or a refund.",
+                    allowableValues = {"transfer", "return"})
             String kind,
 
             @Schema(
@@ -273,7 +276,8 @@ public final class ReconciliationResponses {
             @Schema(
                     description = "What reconciliation made of the line; null until the file is reconciled, and"
                             + " always null in a difference's `fileLine`. `primary`: the first line of the reconciled files"
-                            + " with its reference and direction; `duplicate`: a later one.")
+                            + " with its reference and direction; `duplicate`: a later one.",
+                    allowableValues = {"primary", "duplicate"})
             String role,
 
             @Schema(
@@ -311,7 +315,8 @@ public final class ReconciliationResponses {
             @Schema(
                     description =
                             "What the entry was. `stored`: it brought the file, kept then for the first time,"
-                                    + " rejected or not; `repeated`: the same message with the same content again, with no effect.")
+                                    + " rejected or not; `repeated`: the same message with the same content again, with no effect.",
+                    allowableValues = {"stored", "repeated"})
             String outcome,
 
             @Schema(
@@ -366,7 +371,8 @@ public final class ReconciliationResponses {
                             + " no file carries and no reversal explains; `amount_mismatch`: the same reference and"
                             + " direction on both sides, with another amount; `duplicate`: a line of a file whose reference"
                             + " and direction an earlier line of a reconciled file carries; `late`: what was missing arrived"
-                            + " after its adjustment was approved, and its entry undoes that adjustment.")
+                            + " after its adjustment was approved, and its entry undoes that adjustment.",
+                    allowableValues = {"missing_in_ledger", "missing_in_rail", "amount_mismatch", "duplicate", "late"})
             String type,
 
             @Schema(
@@ -392,14 +398,16 @@ public final class ReconciliationResponses {
 
             @Schema(
                     description = "Where the difference stands. `open`: waiting to be resolved; `closed`:"
-                            + " resolved, as `closedHow` says.")
+                            + " resolved, as `closedHow` says.",
+                    allowableValues = {"open", "closed"})
             String status,
 
             @Schema(
                     description = "How the difference closed; null while it is open. `adjusted`: an approved"
                             + " adjustment recorded its entry; `late`: something it lacked arrived later, in a file or"
                             + " in the ledger, and it closed on its own, the rest, if any, in a new difference; `reversed`:"
-                            + " the reversal of its line of the ledger arrived, and it closed on its own.")
+                            + " the reversal of its line of the ledger arrived, and it closed on its own.",
+                    allowableValues = {"adjusted", "late", "reversed"})
             String closedHow,
 
             @Schema(
@@ -410,7 +418,8 @@ public final class ReconciliationResponses {
             @Schema(
                     description = "What arrived to open a `late` difference; null for every other type. `rail`: a"
                             + " line of a file; `ledger`: a line the ledger recorded; `reversal`: a reversal"
-                            + " the ledger recorded.")
+                            + " the ledger recorded.",
+                    allowableValues = {"rail", "ledger", "reversal"})
             String cause,
 
             @Schema(
@@ -465,7 +474,8 @@ public final class ReconciliationResponses {
 
             @Schema(
                     description = "The line's side in the rail clearing account. `debit`: it adds to the account;"
-                            + " `credit`: it takes from it.")
+                            + " `credit`: it takes from it.",
+                    allowableValues = {"debit", "credit"})
             String side,
 
             @Schema(
@@ -553,7 +563,8 @@ public final class ReconciliationResponses {
                     description = "Where the adjustment stands. `pending`: waiting for a decision; `approved`: its"
                             + " entry was recorded and the difference closed; `rejected`: refused, with a note;"
                             + " `withdrawn`: taken back by whoever proposed it; `cancelled`: cancelled by the system"
-                            + " when the difference closed on its own.")
+                            + " when the difference closed on its own.",
+                    allowableValues = {"pending", "approved", "rejected", "withdrawn", "cancelled"})
             String status,
 
             @Schema(
@@ -609,7 +620,8 @@ public final class ReconciliationResponses {
             @Schema(
                     description = "Why the system cancelled the adjustment; null unless it is cancelled. `late`:"
                             + " something the difference lacked arrived; `reversed`: the reversal of its line of the ledger"
-                            + " arrived.")
+                            + " arrived.",
+                    allowableValues = {"late", "reversed"})
             String cancelReason,
 
             @Schema(
@@ -646,7 +658,9 @@ public final class ReconciliationResponses {
                             "What happened. `opened`: reconciliation opened the difference; `proposed`: an"
                                     + " adjustment was proposed; `approved`: an adjustment was approved and its entry recorded;"
                                     + " `rejected`: an adjustment was rejected; `withdrawn`: an adjustment was withdrawn;"
-                                    + " `cancelled`: the system cancelled a pending adjustment; `closed`: the difference closed.")
+                                    + " `cancelled`: the system cancelled a pending adjustment; `closed`: the difference closed.",
+                    allowableValues = {"opened", "proposed", "approved", "rejected", "withdrawn", "cancelled", "closed"
+                    })
             String what,
 
             @Schema(

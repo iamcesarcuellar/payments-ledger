@@ -29,7 +29,10 @@ import com.iamcesarcuellar.ledger.reconciliation.web.ReconciliationResponses.Pro
 import com.iamcesarcuellar.ledger.reconciliation.web.ReconciliationResponses.ResolutionResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -71,7 +74,7 @@ public class ReconciliationController {
     public record ProposeRequest(
             @Schema(
                     description = "Why the adjustment is proposed, which every member of the organization reads: up"
-                            + " to 500 characters, not blank. The spaces around it are dropped.")
+                            + " to 500 characters, counted as sent, not blank. The spaces around it are dropped.")
             @NotBlank
             @Size(max = 500)
             String note) {}
@@ -79,16 +82,16 @@ public class ReconciliationController {
     /** An approval, with an optional note of up to 500 characters. */
     public record ApproveRequest(
             @Schema(
-                    description = "A note on the approval, up to 500 characters. It may be left out, and a blank note"
-                            + " is kept as none; the spaces around it are dropped.")
+                    description = "A note on the approval, up to 500 characters, counted as sent. It may be left out,"
+                            + " and a blank note is kept as none; the spaces around it are dropped.")
             @Size(max = 500)
             String note) {}
 
     /** A rejection, with its reason in a note of up to 500 characters. */
     public record RejectRequest(
             @Schema(
-                    description = "Why the adjustment is rejected, up to 500 characters, not blank. The spaces around"
-                            + " it are dropped.")
+                    description = "Why the adjustment is rejected, up to 500 characters, counted as sent, not blank."
+                            + " The spaces around it are dropped.")
             @NotBlank
             @Size(max = 500)
             String note) {}
@@ -135,7 +138,12 @@ public class ReconciliationController {
                                             + " the number before it that is not rejected and does not wait; `validated`: it passed its"
                                             + " checks, opening where that file closed or at zero for the first, and waits to be reconciled;"
                                             + " `rejected`: it could not be read or failed a check, as its `rejectionReason` says, is never"
-                                            + " applied and leaves its number to another file; `reconciled`: compared with the ledger.")
+                                            + " applied and leaves its number to another file; `reconciled`: compared with the ledger.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {"waiting_previous", "validated", "rejected", "reconciled"
+                                            }))
                     @RequestParam(required = false)
                     String status,
             @Parameter(description = "The `nextCursor` of the previous page; left out for the first page.")
@@ -182,6 +190,10 @@ public class ReconciliationController {
                     + " unless the file could not be read. The `Repr-Digest` header carries their SHA-256"
                     + " in Base64: the digest the file's `sha256` gives in hexadecimal.")
     @ApiProblems({"settlement-file-not-found"})
+    @ApiResponse(
+            responseCode = "200",
+            description = "OK",
+            content = @Content(mediaType = "application/xml", schema = @Schema(type = "string")))
     @GetMapping("/settlement-files/{fileId}/content")
     @RequiresPermission(Permission.RECONCILIATION_VIEW)
     public ResponseEntity<byte[]> content(
@@ -218,13 +230,27 @@ public class ReconciliationController {
                                     + " same reference and direction on both sides, with another amount; `duplicate`: a line"
                                     + " of a file whose reference and direction an earlier line of a reconciled file carries;"
                                     + " `late`: what was missing arrived after its adjustment was approved, and its entry undoes"
-                                    + " that adjustment.")
+                                    + " that adjustment.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {
+                                                "missing_in_ledger",
+                                                "missing_in_rail",
+                                                "amount_mismatch",
+                                                "duplicate",
+                                                "late"
+                                            }))
                     @RequestParam(required = false)
                     String type,
             @Parameter(
                             description =
                                     "Only the differences in this status. `open`: waiting to be resolved; `closed`:"
-                                            + " resolved, as its `closedHow` says.")
+                                            + " resolved, as its `closedHow` says.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {"open", "closed"}))
                     @RequestParam(required = false)
                     String status,
             @Parameter(
@@ -282,6 +308,11 @@ public class ReconciliationController {
                     + " and nothing is recorded in the ledger until the adjustment is approved. Answers 201 with the"
                     + " pending adjustment, and its address in the `Location` header.")
     @ApiProblems({"difference-not-found", "difference-not-open", "adjustment-pending"})
+    @ApiResponse(
+            responseCode = "201",
+            description = "Created",
+            useReturnTypeSchema = true,
+            headers = @Header(name = "Location", description = "The path the created resource is read at."))
     @PostMapping("/differences/{differenceId}/adjustments")
     @RequiresPermission(Permission.RECONCILIATION_RESOLVE)
     public ResponseEntity<ResolutionResponse> propose(

@@ -21,6 +21,9 @@ import com.iamcesarcuellar.ledger.payouts.web.PayoutsResponses.PayoutPageRespons
 import com.iamcesarcuellar.ledger.payouts.web.PayoutsResponses.PayoutResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.Instant;
@@ -89,7 +92,19 @@ public class PayoutController {
                                     + " `cancelled`: cancelled before any batch; `batched`: in a batch whose file the simulated"
                                     + " bank has not acknowledged; `sent`: in a batch whose file the simulated bank acknowledged;"
                                     + " `paid`: paid by the simulated bank; `rejected`: rejected by the simulated bank;"
-                                    + " `returned`: returned by the simulated bank after it paid it.")
+                                    + " `returned`: returned by the simulated bank after it paid it.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {
+                                                "requested",
+                                                "cancelled",
+                                                "batched",
+                                                "sent",
+                                                "paid",
+                                                "rejected",
+                                                "returned"
+                                            }))
                     @RequestParam(required = false)
                     String status,
             @Parameter(
@@ -172,6 +187,11 @@ public class PayoutController {
         "insufficient-funds",
         "amount-out-of-range"
     })
+    @ApiResponse(
+            responseCode = "201",
+            description = "Created",
+            useReturnTypeSchema = true,
+            headers = @Header(name = "Location", description = "The path the created resource is read at."))
     @PostMapping
     @RequiresPermission(Permission.PAYOUTS_REQUEST)
     public ResponseEntity<PayoutResponse> request(

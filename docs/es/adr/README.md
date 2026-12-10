@@ -1,6 +1,6 @@
 # Actas de decisión de arquitectura
 
-[English](../../adr/README.md) <!-- source: sha256 cfef9322dfd2506c -->
+[English](../../adr/README.md) <!-- source: sha256 d6150840de63be61 -->
 
 Cada decisión que se tomó mientras se construía el producto, con su contexto, las opciones consideradas, la decisión y sus
 consecuencias, en el formato corto de MADR. Para quien quiera saber por qué el código es como es.
@@ -67,6 +67,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [287](0287-the-api-is-described-beside-its-code.md) La API se describe junto a su código, y cada operación termina con los mismos cuatro párrafos
 - [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) El catálogo de errores y las rutas de los simuladores salen del código
 - [295](0295-every-answer-says-what-happened.md) Cada respuesta dice lo que pasó, igual en cada camino
+- [297](0297-the-document-declares-what-the-api-answers.md) El documento de la API declara lo que la API responde y lo que rechaza
 
 ### Cuentas y billeteras
 
@@ -667,7 +668,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) | Cada record que la API lee o responde tiene su propio esquema en el documento OpenAPI | Aceptada |
 | [287](0287-the-api-is-described-beside-its-code.md) | La API se describe junto a su código, y cada operación termina con los mismos cuatro párrafos | Aceptada |
 | [288](0288-the-reference-examples-are-recorded-calls.md) | Los ejemplos de la referencia son llamadas grabadas | Aceptada |
-| [289](0289-the-api-reference-is-written-from-the-document.md) | La referencia de la API se escribe desde el documento, en cada idioma | Aceptada |
+| [289](0289-the-api-reference-is-written-from-the-document.md) | La referencia de la API se escribe desde el documento, en cada idioma | Aceptada; modificada por 297 |
 | [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) | El catálogo de errores y las rutas de los simuladores salen del código | Aceptada |
 | [291](0291-a-retry-that-meets-its-twins-key-answers-it.md) | Un reintento que encuentra la llave que registró su gemelo la responde | Aceptada; modifica 40 |
 | [292](0292-the-relay-no-longer-counts-copies.md) | El publicador ya no cuenta las copias que envía | Aceptada; modifica 74 y 84 |
@@ -675,4 +676,5 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [294](0294-an-evaluation-releases-only-its-own-claim.md) | Una evaluación solo suelta su propio reclamo, y una organización ocupada no es una que falla | Aceptada; modifica 115 |
 | [295](0295-every-answer-says-what-happened.md) | Cada respuesta dice lo que pasó, igual en cada camino | Aceptada; modifica 7 |
 | [296](0296-in-the-cloud-a-restore-starts-with-no-worker.md) | En la nube, una base de datos restaurada arranca sin ningún worker | Aceptada; modifica 250 |
+| [297](0297-the-document-declares-what-the-api-answers.md) | El documento de la API declara lo que la API responde y lo que rechaza | Aceptada; modifica 289 |
 <!-- /decisions -->

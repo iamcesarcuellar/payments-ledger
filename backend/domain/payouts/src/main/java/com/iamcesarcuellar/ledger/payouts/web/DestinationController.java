@@ -14,10 +14,11 @@ import com.iamcesarcuellar.ledger.payouts.web.PayoutsResponses.DestinationListRe
 import com.iamcesarcuellar.ledger.payouts.web.PayoutsResponses.DestinationResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
-import java.net.URI;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -81,6 +82,7 @@ public class DestinationController {
         "rail-unavailable",
         "bank-unavailable"
     })
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping
     @RequiresPermission(Permission.PAYOUTS_REQUEST)
     public ResponseEntity<DestinationResponse> add(
@@ -99,9 +101,8 @@ public class DestinationController {
         NewDestination request = new NewDestination(body.bankCode(), body.accountType(), body.accountNumber());
         return idempotency.execute(idempotencyKey, scope, active.actorId(), () -> {
             DestinationResponse added = DestinationResponse.of(destinations.add(active, walletId, request, bankName));
-            return ResponseEntity.created(
-                            URI.create("/api/v1/wallets/" + walletId + "/payout-destinations/" + added.id()))
-                    .body(added);
+            // No Location: no route reads one destination; the wallet's list does (ADR 297).
+            return ResponseEntity.status(HttpStatus.CREATED).body(added);
         });
     }
 

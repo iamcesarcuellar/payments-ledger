@@ -25,6 +25,9 @@ import com.iamcesarcuellar.ledger.payments.web.PaymentsResponses.RefundListRespo
 import com.iamcesarcuellar.ledger.payments.web.PaymentsResponses.RefundResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.Instant;
@@ -84,7 +87,19 @@ public class PaymentController {
                             description = "Only the payments in this status. `received`: matches none, as a payment is"
                                     + " decided as it arrives; `accepted`: waiting for the rail; `rejected`: refused by the ledger;"
                                     + " `completed`: credited to the wallet; `unapplied`: settled into account 2600; `failed`: not"
-                                    + " settled by the rail; `returned`: given back to the payer.")
+                                    + " settled by the rail; `returned`: given back to the payer.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {
+                                                "received",
+                                                "accepted",
+                                                "rejected",
+                                                "completed",
+                                                "unapplied",
+                                                "failed",
+                                                "returned"
+                                            }))
                     @RequestParam(required = false)
                     String status,
             @Parameter(
@@ -242,6 +257,11 @@ public class PaymentController {
         "account-takes-no-holds",
         "insufficient-available-funds"
     })
+    @ApiResponse(
+            responseCode = "201",
+            description = "Created",
+            useReturnTypeSchema = true,
+            headers = @Header(name = "Location", description = "The path the created resource is read at."))
     @PostMapping("/{paymentId}/refunds")
     @RequiresPermission(Permission.PAYMENTS_REFUND)
     public ResponseEntity<RefundResponse> refundPayment(

@@ -16,6 +16,7 @@ import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.MerchantPricingRe
 import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.ReleaseDelayResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -70,6 +71,7 @@ public class MerchantPricingController {
                     + " merchant again. A version applies to the payments credited from its `effectiveFrom` on."
                     + " Answers 201 with the new version.")
     @ApiProblems({"wallet-not-found", "wallet-not-a-merchant"})
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping("/pricing/fee")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<FeeTariffResponse> changeFee(
@@ -96,6 +98,7 @@ public class MerchantPricingController {
                     + " and the organization's delay applies again. A version applies to the payments credited from"
                     + " its `effectiveFrom` on. Answers 201 with the new version.")
     @ApiProblems({"wallet-not-found", "wallet-not-a-merchant", "release-delay-out-of-range"})
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping("/pricing/release")
     @RequiresPermission(Permission.PRICING_MANAGE)
     public ResponseEntity<ReleaseDelayResponse> changeRelease(

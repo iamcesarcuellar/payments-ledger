@@ -17,6 +17,7 @@ import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +61,8 @@ public class InvariantController {
                     description = "The rule's last result. `holds`: the data meets the rule; "
                             + "`not_evaluable`: it could not be evaluated, and `reason` says why; `fails`: "
                             + "the data does not meet it; `not_evaluated`: it was never evaluated for the "
-                            + "organization.")
+                            + "organization.",
+                    allowableValues = {"holds", "not_evaluable", "fails", "not_evaluated"})
             String status,
 
             @Schema(
@@ -81,14 +83,22 @@ public class InvariantController {
                             + "check ended in an error; `projection_rebuilding`: the movements projection is "
                             + "being rebuilt; `projection_behind`: lines are still on their way to the "
                             + "projection; `lag_not_measured`: the lag of the projection's consumer has no "
-                            + "fresh measurement.")
+                            + "fresh measurement.",
+                    allowableValues = {
+                        "part_missing",
+                        "check_error",
+                        "projection_rebuilding",
+                        "projection_behind",
+                        "lag_not_measured"
+                    })
             String reason,
 
             @Schema(
                     description = "A code that qualifies the result, or null. `not_enrolled`: the "
                             + "organization is not enrolled in the reconciliation, and the rule holds with "
                             + "nothing to check; `no_file_yet`: no settlement file of the organization has "
-                            + "been reconciled yet.")
+                            + "been reconciled yet.",
+                    allowableValues = {"not_enrolled", "no_file_yet"})
             String note,
 
             @Schema(
@@ -103,7 +113,8 @@ public class InvariantController {
             @Schema(
                     description = "What asked for the rule's last evaluation; null before its first. `job`: "
                             + "the background job; `request`: a request to this API; `command`: an "
-                            + "operator's command.")
+                            + "operator's command.",
+                    allowableValues = {"job", "request", "command"})
             String trigger) {}
 
     /** A period during which a rule failed: from when, the numbers of its first and last failing evaluation, until when. */
@@ -173,7 +184,8 @@ public class InvariantController {
             @Schema(
                     description = "What asked for that evaluation; null before the first. `job`: the "
                             + "background job; `request`: a request to this API; `command`: an operator's "
-                            + "command.")
+                            + "command.",
+                    allowableValues = {"job", "request", "command"})
             String trigger,
 
             @Schema(description = "When the evaluation running now started; null when none runs.")
@@ -243,6 +255,8 @@ public class InvariantController {
                     + "the ones kept before. Answers 202 also when another evaluation of the organization runs: "
                     + "none is started, and `evaluation.runningSince` says since when that one runs.")
     @ApiProblems({})
+    @ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "202", description = "Accepted", useReturnTypeSchema = true)
     @PostMapping("/evaluations")
     @RequiresPermission(Permission.INVARIANTS_EVALUATE)
     public ResponseEntity<InvariantsResponse> evaluate(ActiveOrganization active) {

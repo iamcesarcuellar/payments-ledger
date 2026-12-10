@@ -14,6 +14,7 @@ import com.iamcesarcuellar.ledger.identity.web.IdentityRequests.OrganizationName
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.ItemsResponse;
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.OrganizationResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -62,6 +63,7 @@ public class OrganizationController {
                     + "signed-in person its owner. Answers 201 with the organization, the owner role "
                     + "and every permission.")
     @ApiProblems({})
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping("/organizations")
     @PersonOnly
     public ResponseEntity<OrganizationResponse> create(

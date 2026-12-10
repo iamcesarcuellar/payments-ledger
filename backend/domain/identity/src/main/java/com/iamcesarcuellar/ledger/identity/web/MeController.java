@@ -16,6 +16,7 @@ import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.MeResponse;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.Duration;
@@ -95,6 +96,7 @@ public class MeController {
         "password-too-short",
         "password-too-common"
     })
+    @ApiResponse(responseCode = "204", description = "No content")
     @PutMapping("/api/v1/me/password")
     @PersonOnly
     public ResponseEntity<Void> changePassword(

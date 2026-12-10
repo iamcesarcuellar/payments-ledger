@@ -99,7 +99,8 @@ public class ActivityQueries {
             @Schema(
                     description = "Which period it is, each counting today in `timeZone`. `today`: since the "
                             + "start of today; `last_7_days`: since the start of the day 6 days ago; "
-                            + "`last_30_days`: since the start of the day 29 days ago.")
+                            + "`last_30_days`: since the start of the day 29 days ago.",
+                    allowableValues = {"today", "last_7_days", "last_30_days"})
             String name,
 
             @Schema(description = "The start of the period, included: the start of a day in `timeZone`.")

@@ -397,7 +397,8 @@ public final class PricingResponses {
     public record EffectiveFeeResponse(
             @Schema(
                     description = "Where the fee that applies now comes from. `merchant`: the merchant's "
-                            + "exception; `organization`: the organization's fee; `none`: no fee applies.")
+                            + "exception; `organization`: the organization's fee; `none`: no fee applies.",
+                    allowableValues = {"merchant", "organization", "none"})
             String source,
 
             @Schema(description = "The version that applies now; null when `source` is `none`.")
@@ -408,7 +409,8 @@ public final class PricingResponses {
                     description = "Where the release delay that applies now comes from. `merchant`: the "
                             + "merchant's exception; `organization`: the organization's delay; `none`: the "
                             + "merchant has no exception that is on, and the organization has no delay, so "
-                            + "the money is available at once.")
+                            + "the money is available at once.",
+                    allowableValues = {"merchant", "organization", "none"})
             String source,
 
             @Schema(description = "The version that applies now; null when `source` is `none`.")

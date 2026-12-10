@@ -79,7 +79,8 @@ public class HealthController {
             @Schema(
                     description = "The outbox's state. `ok`: nothing waits, or the oldest event has waited "
                             + "less than `outboxAttentionSeconds`; `attention`: it has waited at least that "
-                            + "long; `bad`: it has waited at least `outboxBadSeconds`.")
+                            + "long; `bad`: it has waited at least `outboxBadSeconds`.",
+                    allowableValues = {"ok", "attention", "bad"})
             String state,
 
             @Schema(description = "How many events wait to be published, of every organization.")
@@ -126,7 +127,8 @@ public class HealthController {
                     description = "The consumer's state. `ok`: none of the below; `attention`: its lag "
                             + "reaches `consumerAttentionLag`, or events wait in its retry topics; `bad`: its "
                             + "measurement is old, an event waits in its failed topic, or its lag reaches "
-                            + "`consumerBadLag`.")
+                            + "`consumerBadLag`.",
+                    allowableValues = {"ok", "attention", "bad"})
             String state,
 
             @Schema(description = "How many events of its topics it has not committed yet, over all their partitions.")
@@ -152,12 +154,15 @@ public class HealthController {
             @Schema(description = "The projection's name; `movements` is the only one.")
             String name,
 
-            @Schema(description = "The projection's state. `ok`: no rebuild runs; `attention`: a rebuild " + "runs.")
+            @Schema(
+                    description = "The projection's state. `ok`: no rebuild runs; `attention`: a rebuild runs.",
+                    allowableValues = {"ok", "attention"})
             String state,
 
             @Schema(
                     description = "Where the projection stands. `ready`: no rebuild runs; `rebuilding`: it is "
-                            + "being rebuilt from the start of its topic.")
+                            + "being rebuilt from the start of its topic.",
+                    allowableValues = {"ready", "rebuilding"})
             String status,
 
             @Schema(description = "How many rebuilds of the projection have started: 0 before the first.")
@@ -184,7 +189,8 @@ public class HealthController {
                             + "off, its last run failed, or its oldest pending item has waited, or it has "
                             + "gone without finishing well, for `jobAttentionSeconds`; `bad`: its measurement "
                             + "is old, its oldest pending item has waited `jobBadSeconds`, or, switched on, "
-                            + "it has gone that long without finishing well.")
+                            + "it has gone that long without finishing well.",
+                    allowableValues = {"ok", "attention", "bad"})
             String state,
 
             @Schema(description = "Whether the job is switched on.")
@@ -234,7 +240,8 @@ public class HealthController {
             @Schema(
                     description = "The state of the organization's invariants. `ok`: every rule holds; "
                             + "`attention`: none fails, but one could not be evaluated, or was never "
-                            + "evaluated; `bad`: at least one fails.")
+                            + "evaluated; `bad`: at least one fails.",
+                    allowableValues = {"ok", "attention", "bad"})
             String state,
 
             @Schema(description = "How many rules there are: 9.")
@@ -259,7 +266,8 @@ public class HealthController {
             @Schema(
                     description = "The worst of the parts' states, the invariants' included when they are "
                             + "shown. `ok`: every part is ok; `attention`: a part asks for attention and none "
-                            + "is bad; `bad`: a part is bad.")
+                            + "is bad; `bad`: a part is bad.",
+                    allowableValues = {"ok", "attention", "bad"})
             String state,
 
             @Schema(description = "When the health was read.")

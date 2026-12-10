@@ -58,7 +58,20 @@ public class MovementController {
                             + " money of a payout the bank rejected; `payout_return`: gives back, from the"
                             + " payout bank account, the money of a payout the bank returned after paying"
                             + " it; `reconciliation_adjustment`: settles a difference reconciliation found"
-                            + " between the rail's clearing account and its settlement file.")
+                            + " between the rail's clearing account and its settlement file.",
+                    allowableValues = {
+                        "manual",
+                        "reversal",
+                        "hold_capture",
+                        "incoming_payment",
+                        "payment_return",
+                        "payout_request",
+                        "payout_cancellation",
+                        "payout_settlement",
+                        "payout_rejection",
+                        "payout_return",
+                        "reconciliation_adjustment"
+                    })
             String entryKind,
 
             @Schema(description = "The operation the entry comes from; null for manual entries and reversals.")
@@ -72,7 +85,8 @@ public class MovementController {
             @Schema(
                     description = "The side of the line. `debit`: raises an asset or expense account and"
                             + " lowers the others; `credit`: raises a liability, equity or income account and"
-                            + " lowers the others.")
+                            + " lowers the others.",
+                    allowableValues = {"debit", "credit"})
             String side,
 
             @Schema(description = "The line's amount, in the minor unit of its currency.")
@@ -116,7 +130,8 @@ public class MovementController {
                             + " `incoming_payment`: an incoming payment; `payment_return`: the return of an"
                             + " incoming payment; `payout`: a payout by bank batch;"
                             + " `reconciliation_resolution`: the approved adjustment of a reconciliation"
-                            + " difference.")
+                            + " difference.",
+                    pattern = "^[a-z]+(_[a-z]+)*$")
             String type,
 
             @Schema(
@@ -135,7 +150,8 @@ public class MovementController {
             @Schema(
                     description = "The state of the movements projection. `ready`: it follows the ledger's"
                             + " events as they come; `rebuilding`: it was emptied and is being filled again"
-                            + " from the first event.")
+                            + " from the first event.",
+                    allowableValues = {"ready", "rebuilding"})
             String status,
 
             @Schema(
@@ -169,7 +185,8 @@ public class MovementController {
             @Schema(
                     description = "The side on which the balance grows, set by the type. `debit`: debits"
                             + " raise the balance, for assets and expenses; `credit`: credits raise it, for"
-                            + " the other types.")
+                            + " the other types.",
+                    allowableValues = {"debit", "credit"})
             String normalSide,
 
             @Schema(
@@ -194,7 +211,8 @@ public class MovementController {
             @Schema(
                     description = "The side on which the balance grows, set by the type. `debit`: debits"
                             + " raise the balance, for assets and expenses; `credit`: credits raise it, for"
-                            + " the other types.")
+                            + " the other types.",
+                    allowableValues = {"debit", "credit"})
             String normalSide,
 
             @Schema(

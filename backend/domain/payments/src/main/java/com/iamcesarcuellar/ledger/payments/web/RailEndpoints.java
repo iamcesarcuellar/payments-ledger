@@ -16,6 +16,9 @@ import com.iamcesarcuellar.ledger.payments.rail.simulator.RailMessages;
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailSignatures;
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailSignatures.Signature;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.time.Clock;
@@ -85,8 +88,18 @@ public class RailEndpoints {
                     + " settled: in its settlement notice (POST /rail/v1/status-reports) or in its answer when the"
                     + " ledger asks about it.")
     @ApiProblems({"rail-signature-invalid", "rail-message-invalid"})
+    @ApiResponse(
+            responseCode = "200",
+            description = "OK",
+            content = @Content(mediaType = RailMessages.MEDIA_TYPE, schema = @Schema(type = "string")))
     @PostMapping(path = "/transfers", consumes = RailMessages.MEDIA_TYPE)
-    public ResponseEntity<byte[]> transfer(HttpServletRequest request, @RequestBody(required = false) byte[] body) {
+    public ResponseEntity<byte[]> transfer(
+            HttpServletRequest request,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                            required = true,
+                            content = @Content(mediaType = RailMessages.MEDIA_TYPE, schema = @Schema(type = "string")))
+                    @RequestBody(required = false)
+                    byte[] body) {
         Verified verified = verify(request, body);
         try {
             RailMessages.Transfer transfer = RailMessages.readTransfer(body);
@@ -138,8 +151,15 @@ public class RailEndpoints {
                     + " know. A notice that agrees with how the payment already ended changes nothing. Answers 204"
                     + " with no body once applied, and a refusal with application/problem+json.")
     @ApiProblems({"rail-signature-invalid", "rail-message-rejected", "account-closed", "rail-message-invalid"})
+    @ApiResponse(responseCode = "204", description = "No content", content = @Content)
     @PostMapping(path = "/status-reports", consumes = RailMessages.MEDIA_TYPE)
-    public ResponseEntity<byte[]> statusReport(HttpServletRequest request, @RequestBody(required = false) byte[] body) {
+    public ResponseEntity<byte[]> statusReport(
+            HttpServletRequest request,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                            required = true,
+                            content = @Content(mediaType = RailMessages.MEDIA_TYPE, schema = @Schema(type = "string")))
+                    @RequestBody(required = false)
+                    byte[] body) {
         Verified verified = verify(request, body);
         try {
             RailMessages.StatusReport report = RailMessages.readStatusReport(body);

@@ -26,7 +26,9 @@ import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -72,7 +74,20 @@ public class ReportController {
                             + "`payout_settlement`: settles a payout the simulated bank paid; "
                             + "`payout_rejection`: gives back a payout the bank rejected; `payout_return`: "
                             + "gives back a payout the bank returned after paying it; "
-                            + "`reconciliation_adjustment`: settles a difference that reconciliation found.")
+                            + "`reconciliation_adjustment`: settles a difference that reconciliation found.",
+                    allowableValues = {
+                        "manual",
+                        "reversal",
+                        "hold_capture",
+                        "incoming_payment",
+                        "payment_return",
+                        "payout_request",
+                        "payout_cancellation",
+                        "payout_settlement",
+                        "payout_rejection",
+                        "payout_return",
+                        "reconciliation_adjustment"
+                    })
             String entryKind,
 
             @Schema(
@@ -87,7 +102,8 @@ public class ReportController {
             @Schema(
                     description = "The line's side. `debit`: it debits the account; `credit`: it credits the "
                             + "account. A line on the account's normal side raises its balance; one on the "
-                            + "other side lowers it.")
+                            + "other side lowers it.",
+                    allowableValues = {"debit", "credit"})
             String side,
 
             @Schema(description = "The line's amount, in the minor unit of its currency.")
@@ -111,7 +127,14 @@ public class ReportController {
                             + "start, the balances of debit-side accounts add up to those of credit-side "
                             + "accounts; `closing_debit_balances_equal_credit_balances`: the same at the end; "
                             + "`closing_balances_equal_ledger_balances`, only when the period runs until now: "
-                            + "each posting account's closing balance equals its ledger balance.")
+                            + "each posting account's closing balance equals its ledger balance.",
+                    allowableValues = {
+                        "opening_plus_movements_equals_closing",
+                        "period_debits_equal_credits",
+                        "opening_debit_balances_equal_credit_balances",
+                        "closing_debit_balances_equal_credit_balances",
+                        "closing_balances_equal_ledger_balances"
+                    })
             String name,
 
             @Schema(
@@ -142,7 +165,8 @@ public class ReportController {
             @Schema(
                     description = "Why the statement is not complete; null when it is. `period_not_ended`: the "
                             + "period ends later than now minus the margin; `projection_behind`: the "
-                            + "projection still lacks a line of the account recorded before the end.")
+                            + "projection still lacks a line of the account recorded before the end.",
+                    allowableValues = {"period_not_ended", "projection_behind"})
             String reason,
 
             @Schema(
@@ -155,7 +179,8 @@ public class ReportController {
 
             @Schema(
                     description = "The state of the movements projection. `ready`: no rebuild runs; "
-                            + "`rebuilding`: it is being rebuilt from the start of its topic.")
+                            + "`rebuilding`: it is being rebuilt from the start of its topic.",
+                    allowableValues = {"ready", "rebuilding"})
             String projectionStatus) {
 
         static CoverageResponse of(Coverage coverage) {
@@ -190,7 +215,8 @@ public class ReportController {
 
             @Schema(
                     description = "The side that raises the account's balance. `debit`: for assets and "
-                            + "expenses; `credit`: for liabilities, equity and income.")
+                            + "expenses; `credit`: for liabilities, equity and income.",
+                    allowableValues = {"debit", "credit"})
             String normalSide,
 
             @Schema(description = "The start of the period, included.")
@@ -300,7 +326,8 @@ public class ReportController {
 
             @Schema(
                     description = "The side that raises the account's balance. `debit`: for assets and "
-                            + "expenses; `credit`: for liabilities, equity and income.")
+                            + "expenses; `credit`: for liabilities, equity and income.",
+                    allowableValues = {"debit", "credit"})
             String normalSide,
 
             @Schema(
@@ -447,6 +474,7 @@ public class ReportController {
                     @RequestParam(required = false)
                     UUID walletId,
             @Parameter(
+                            required = true,
                             description = "The start of the period, included. Required, as an instant; the period "
                                     + "lasts at most 366 days unless configured otherwise.")
                     @RequestParam(required = false)
@@ -558,6 +586,10 @@ public class ReportController {
         "report-period-too-long",
         "report-too-many-rows"
     })
+    @ApiResponse(
+            responseCode = "200",
+            description = "OK",
+            content = @Content(mediaType = "text/csv", schema = @Schema(type = "string")))
     @GetMapping("/statement.csv")
     @RequiresPermission(Permission.REPORTS_VIEW)
     public void statementCsv(
@@ -569,6 +601,7 @@ public class ReportController {
                     @RequestParam(required = false)
                     UUID walletId,
             @Parameter(
+                            required = true,
                             description = "The start of the period, included. Required, as an instant; the period "
                                     + "lasts at most 366 days unless configured otherwise.")
                     @RequestParam(required = false)
@@ -613,10 +646,14 @@ public class ReportController {
     @RequiresPermission(Permission.REPORTS_VIEW)
     public TrialBalanceResponse trialBalance(
             ActiveOrganization active,
-            @Parameter(description = "The currency, by its ISO 4217 code. Required, in capital letters.")
+            @Parameter(
+                            required = true,
+                            description = "The currency, by its ISO 4217 code: three letters, in upper or lower case."
+                                    + " Required.")
                     @RequestParam(required = false)
                     String currency,
             @Parameter(
+                            required = true,
                             description = "The start of the period, included. Required, as an instant; the period "
                                     + "lasts at most 366 days unless configured otherwise.")
                     @RequestParam(required = false)
@@ -665,14 +702,22 @@ public class ReportController {
                     + "closing_balance, and whether it holds in holds. Amounts are in the minor unit of the currency, "
                     + "and a text that starts like a spreadsheet formula starts with an apostrophe.")
     @ApiProblems({"report-period-too-long", "report-too-many-rows"})
+    @ApiResponse(
+            responseCode = "200",
+            description = "OK",
+            content = @Content(mediaType = "text/csv", schema = @Schema(type = "string")))
     @GetMapping("/trial-balance.csv")
     @RequiresPermission(Permission.REPORTS_VIEW)
     public void trialBalanceCsv(
             ActiveOrganization active,
-            @Parameter(description = "The currency, by its ISO 4217 code. Required, in capital letters.")
+            @Parameter(
+                            required = true,
+                            description = "The currency, by its ISO 4217 code: three letters, in upper or lower case."
+                                    + " Required.")
                     @RequestParam(required = false)
                     String currency,
             @Parameter(
+                            required = true,
                             description = "The start of the period, included. Required, as an instant; the period "
                                     + "lasts at most 366 days unless configured otherwise.")
                     @RequestParam(required = false)

@@ -1,6 +1,6 @@
 # Webhooks
 
-[English](../../../api/reference/webhooks.md) <!-- source: sha256 b7da09438a888049 -->
+[English](../../../api/reference/webhooks.md) <!-- source: sha256 3a2ee5b616fe21ca -->
 
 Destinos del webhook, sus secretos y sus entregas.
 
@@ -120,7 +120,7 @@ Crea un destino activo: a partir de entonces, cada evento de un tipo que el dest
 | --- | --- | --- |
 | `description` | string, obligatorio | Para qué es el destino: de 1 a 200 caracteres, una vez que se quitan los espacios a su alrededor. |
 | `eventTypes` | string[], obligatorio | Los tipos de evento que recibe el destino: de 1 a 64 nombrados, cada uno entre los que lista `GET /api/v1/webhooks/event-types`. Se quitan los espacios alrededor de cada uno, y un tipo nombrado dos veces se guarda una vez. |
-| `url` | string, obligatorio | Adónde van las entregas: una URL `http` o `https` absoluta, de como mucho 2.000 caracteres, con un host y sin información de usuario, fragmento ni espacios en blanco; se quitan los espacios a su alrededor. Su host debe resolverse, y solo a direcciones públicas, salvo que sea un receptor que nombra una pila local. |
+| `url` | string (uri), obligatorio | Adónde van las entregas: una URL `http` o `https` absoluta, de como mucho 2.000 caracteres, con un host y sin información de usuario, fragmento ni espacios en blanco; se quitan los espacios a su alrededor. Su host debe resolverse, y solo a direcciones públicas, salvo que sea un receptor que nombra una pila local. |
 
 **Respuesta** (`201`, `application/json`)
 

@@ -22,6 +22,9 @@ import com.iamcesarcuellar.ledger.ledger.web.HoldResponses.HoldPageResponse;
 import com.iamcesarcuellar.ledger.ledger.web.HoldResponses.HoldResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.Duration;
@@ -71,6 +74,11 @@ public class HoldController {
         "hold-expiry-out-of-range",
         "insufficient-available-funds"
     })
+    @ApiResponse(
+            responseCode = "201",
+            description = "Created",
+            useReturnTypeSchema = true,
+            headers = @Header(name = "Location", description = "The path the created resource is read at."))
     @PostMapping
     @RequiresPermission(Permission.HOLDS_MANAGE)
     public ResponseEntity<HoldResponse> create(
@@ -112,7 +120,11 @@ public class HoldController {
                             description = "Only the holds with this status; every status when left out. `active`: it "
                                     + "still sets its amount aside; `captured`: an entry took part or all of it, and "
                                     + "the rest is available again; `released`: its whole amount is available again; "
-                                    + "`expired`: its expiry came first, and its whole amount is available again.")
+                                    + "`expired`: its expiry came first, and its whole amount is available again.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {"active", "captured", "released", "expired"}))
                     @RequestParam(required = false)
                     String status,
             @Parameter(description = "The `nextCursor` of the previous page; left out for the first page.")

@@ -1,6 +1,6 @@
 # Pagos
 
-[English](../../../api/reference/payments.md) <!-- source: sha256 e4dc164260a227d5 -->
+[English](../../../api/reference/payments.md) <!-- source: sha256 c6c0df90fd09ec32 -->
 
 Los pagos entrantes por el riel simulado, sus devoluciones y sus reembolsos.
 
@@ -29,8 +29,8 @@ Lee los pagos entrantes que el riel simulado de pagos inmediatos le entregó a l
 | --- | --- | --- | --- |
 | `status` | consulta | string | Solo los pagos en este estado. `received`: no coincide con ninguno, porque un pago se decide en cuanto llega; `accepted`: en espera del riel; `rejected`: rechazado por el libro mayor; `completed`: acreditado en la billetera; `unapplied`: liquidado en la cuenta 2600; `failed`: no liquidado por el riel; `returned`: devuelto al pagador. |
 | `walletId` | consulta | string (uuid) | Solo los pagos a esta billetera; una billetera que la organización no tiene no coincide con ninguno. |
-| `from` | consulta | string | El inicio del periodo, incluido, sobre `receivedAt`: un instante ISO 8601, como 2026-03-01T05:00:00Z. |
-| `to` | consulta | string | El final del periodo, excluido, sobre `receivedAt`: un instante ISO 8601, posterior a `from` cuando se dan los dos. |
+| `from` | consulta | string (date-time) | El inicio del periodo, incluido, sobre `receivedAt`: un instante ISO 8601, como 2026-03-01T05:00:00Z. |
+| `to` | consulta | string (date-time) | El final del periodo, excluido, sobre `receivedAt`: un instante ISO 8601, posterior a `from` cuando se dan los dos. |
 | `cursor` | consulta | string | El `nextCursor` de la página anterior; se omite para la primera página. |
 | `limit` | consulta | integer (int32) | El tamaño de la página, de 1 a 200; 50 si se omite. |
 | `Organization-Id` | encabezado | string (uuid) | La organización sobre la que actúa la solicitud. Se exige con una sesión, cuyo miembro debe pertenecer a ella; con un token de API se puede omitir, y cualquier organización distinta de la del propio token se responde con 404 organization-not-found. |

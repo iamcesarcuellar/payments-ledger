@@ -1,6 +1,6 @@
 # Conciliación
 
-[English](../../../api/reference/reconciliation.md) <!-- source: sha256 14b188be2ecafeb7 -->
+[English](../../../api/reference/reconciliation.md) <!-- source: sha256 ea2071482df2c78a -->
 
 Archivos de liquidación, sus diferencias y ajustes, y el cuadre de la conciliación.
 
@@ -115,7 +115,7 @@ Aprueba un ajuste pendiente: su asiento de ajuste se registra en el libro mayor 
 
 | Campo | Tipo | Descripción |
 | --- | --- | --- |
-| `note` | string | Una nota sobre la aprobación, de hasta 500 caracteres. Se puede omitir, y una nota en blanco se guarda como ninguna; se quitan los espacios a su alrededor. |
+| `note` | string | Una nota sobre la aprobación, de hasta 500 caracteres, contados tal como se envían. Se puede omitir, y una nota en blanco se guarda como ninguna; se quitan los espacios a su alrededor. |
 
 **Respuesta** (`200`, `application/json`)
 
@@ -201,7 +201,7 @@ Rechaza un ajuste pendiente, con una nota: no se registra nada en el libro mayor
 
 | Campo | Tipo | Descripción |
 | --- | --- | --- |
-| `note` | string, obligatorio | Por qué se rechaza el ajuste, de hasta 500 caracteres, no en blanco. Se quitan los espacios a su alrededor. |
+| `note` | string, obligatorio | Por qué se rechaza el ajuste, de hasta 500 caracteres, contados tal como se envían, no en blanco. Se quitan los espacios a su alrededor. |
 
 **Respuesta** (`200`, `application/json`)
 
@@ -737,7 +737,7 @@ Propone el asiento de ajuste de la diferencia, con una nota, para que otro miemb
 
 | Campo | Tipo | Descripción |
 | --- | --- | --- |
-| `note` | string, obligatorio | Por qué se propone el ajuste, una nota que lee cada miembro de la organización: hasta 500 caracteres, no en blanco. Se quitan los espacios a su alrededor. |
+| `note` | string, obligatorio | Por qué se propone el ajuste, una nota que lee cada miembro de la organización: hasta 500 caracteres, contados tal como se envían, no en blanco. Se quitan los espacios a su alrededor. |
 
 **Respuesta** (`201`, `application/json`)
 

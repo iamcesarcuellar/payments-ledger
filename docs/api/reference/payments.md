@@ -29,8 +29,8 @@ Reads the incoming payments the simulated instant-payment rail delivered to the 
 | --- | --- | --- | --- |
 | `status` | query | string | Only the payments in this status. `received`: matches none, as a payment is decided as it arrives; `accepted`: waiting for the rail; `rejected`: refused by the ledger; `completed`: credited to the wallet; `unapplied`: settled into account 2600; `failed`: not settled by the rail; `returned`: given back to the payer. |
 | `walletId` | query | string (uuid) | Only the payments to this wallet; a wallet the organization does not have matches none. |
-| `from` | query | string | The start of the period, included, on `receivedAt`: an ISO 8601 instant, as in 2026-03-01T05:00:00Z. |
-| `to` | query | string | The end of the period, excluded, on `receivedAt`: an ISO 8601 instant, after `from` when both are given. |
+| `from` | query | string (date-time) | The start of the period, included, on `receivedAt`: an ISO 8601 instant, as in 2026-03-01T05:00:00Z. |
+| `to` | query | string (date-time) | The end of the period, excluded, on `receivedAt`: an ISO 8601 instant, after `from` when both are given. |
 | `cursor` | query | string | The `nextCursor` of the previous page; left out for the first page. |
 | `limit` | query | integer (int32) | The page size, from 1 to 200; 50 when left out. |
 | `Organization-Id` | header | string (uuid) | The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found. |

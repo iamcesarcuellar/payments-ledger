@@ -1,6 +1,6 @@
 # Invariantes
 
-[English](../../../api/reference/invariants.md) <!-- source: sha256 08f1652b68730811 -->
+[English](../../../api/reference/invariants.md) <!-- source: sha256 8bd1ffb067e12ad6 -->
 
 Las reglas propias del libro mayor, evaluadas, con sus resultados y sus fallas.
 
@@ -165,7 +165,7 @@ Evalúa ahora cada regla en la organización, y espera los resultados como mucho
 | --- | --- | --- | --- |
 | `Organization-Id` | encabezado | string (uuid) | La organización sobre la que actúa la solicitud. Se exige con una sesión, cuyo miembro debe pertenecer a ella; con un token de API se puede omitir, y cualquier organización distinta de la del propio token se responde con 404 organization-not-found. |
 
-**Respuesta** (`200`, `application/json`)
+**Respuesta** (`200` o `202`, `application/json`)
 
 | Campo | Tipo | Descripción |
 | --- | --- | --- |

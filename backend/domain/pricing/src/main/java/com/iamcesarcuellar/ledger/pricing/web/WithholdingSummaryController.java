@@ -8,6 +8,7 @@ import com.iamcesarcuellar.ledger.pricing.internal.WithholdingSummaryService;
 import com.iamcesarcuellar.ledger.pricing.web.PricingResponses.WithholdingSummaryResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -55,7 +56,8 @@ public class WithholdingSummaryController {
             @Parameter(description = "The identifier of the merchant's wallet.") @RequestParam UUID walletId,
             @Parameter(
                             description = "The year, from 2000 to 9999. It runs from January 1 to December 31 in the "
-                                    + "America/Bogota time zone.")
+                                    + "America/Bogota time zone.",
+                            schema = @Schema(type = "integer", format = "int32", minimum = "2000", maximum = "9999"))
                     @RequestParam
                     int year) {
         return WithholdingSummaryResponse.of(

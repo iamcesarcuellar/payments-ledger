@@ -1,5 +1,6 @@
 package com.iamcesarcuellar.ledger.api;
 
+import com.iamcesarcuellar.ledger.common.events.EventCatalog;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
@@ -9,8 +10,11 @@ import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import com.iamcesarcuellar.ledger.identity.RolePermissions;
 import com.iamcesarcuellar.ledger.identity.web.ActiveOrganizationArgumentResolver;
 import com.iamcesarcuellar.ledger.identity.web.AuthController;
+import com.iamcesarcuellar.ledger.ledger.Holds;
+import com.iamcesarcuellar.ledger.ledger.Money;
 import com.iamcesarcuellar.ledger.payments.rail.simulator.RailSignatures;
 import com.iamcesarcuellar.ledger.payments.web.RailEndpoints;
+import com.iamcesarcuellar.ledger.pricing.PricingLimits;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.headers.Header;
@@ -18,23 +22,45 @@ import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.media.BooleanSchema;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.ObjectSchema;
+import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.media.UUIDSchema;
 import io.swagger.v3.oas.models.parameters.HeaderParameter;
 import io.swagger.v3.oas.models.parameters.Parameter;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.tags.Tag;
+import jakarta.validation.constraints.NotBlank;
+import java.lang.reflect.Field;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.RecordComponent;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.MethodParameter;
+import org.springframework.util.ReflectionUtils;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /**
  * The OpenAPI document, generated from the controllers and served at /api/v1/openapi. It describes the two ways to
@@ -46,6 +72,11 @@ public class OpenApiConfiguration {
 
     private static final String SESSION = "session";
     private static final String API_TOKEN = "apiToken";
+    private static final String PROBLEM = "Problem";
+    private static final String PROBLEM_ANSWER =
+            "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md).";
+    /** The query parameters that carry an instant, read as text by the operations themselves. */
+    private static final Set<String> INSTANTS = Set.of("from", "to");
 
     private static final Tag SESSION_TAG =
             tag("Session", "Registering, signing in and out of the panel, and its CSRF token.");
@@ -203,7 +234,306 @@ public class OpenApiConfiguration {
                                         .type(SecurityScheme.Type.APIKEY)
                                         .in(SecurityScheme.In.HEADER)
                                         .name(RailSignatures.SIGNATURE_HEADER)
-                                        .description("Only for /rail: a participant's signature of each message.")));
+                                        .description("Only for /rail: a participant's signature of each message."))
+                        .addSchemas(PROBLEM, problemSchema()));
+    }
+
+    /**
+     * The body of every error the API answers (RFC 9457), as application/problem+json. Its members beyond these five
+     * depend on the type, and the catalogue (docs/api/problems.md) says each one's.
+     */
+    private static Schema<?> problemSchema() {
+        ObjectSchema problem = new ObjectSchema();
+        problem.addProperty(
+                "type",
+                new StringSchema()
+                        .format("uri")
+                        .description("The type's address: the catalogue of problems (docs/api/problems.md) and, after"
+                                + " #, its identifier, such as insufficient-funds."));
+        problem.addProperty(
+                "title", new StringSchema().description("The type's title, the same for every answer of it."));
+        problem.addProperty(
+                "status", new IntegerSchema().format("int32").description("The answer's HTTP status, repeated."));
+        problem.addProperty("detail", new StringSchema().description("What happened to this request, in a sentence."));
+        problem.addProperty(
+                "instance",
+                new StringSchema().format("uri-reference").description("The path the request was sent to."));
+        problem.setRequired(List.of("type", "title", "status", "detail"));
+        problem.setAdditionalProperties(true);
+        return problem;
+    }
+
+    /**
+     * What each operation answers (ADR 297): the successes it declares with {@code @ApiResponse}, when it declares any,
+     * and no other (springdoc would add a 200 beside them); and every error, of whatever status, as a problem in
+     * application/problem+json, whose types the operation lists in {@code x-problems} beside the common ones.
+     */
+    @Bean
+    OperationCustomizer answers() {
+        return (operation, handlerMethod) -> {
+            Set<String> declared = Arrays.stream(handlerMethod
+                            .getMethod()
+                            .getAnnotationsByType(io.swagger.v3.oas.annotations.responses.ApiResponse.class))
+                    .map(io.swagger.v3.oas.annotations.responses.ApiResponse::responseCode)
+                    .collect(Collectors.toSet());
+            if (!declared.isEmpty()) {
+                operation.getResponses().keySet().removeIf(status -> !declared.contains(status));
+            }
+            boolean rail = handlerMethod.getBeanType() == RailEndpoints.class;
+            operation.getResponses().forEach((status, response) -> {
+                if (response.getHeaders() != null && response.getHeaders().get("Location") != null) {
+                    // The path of what was created, relative to the API's address (@ApiResponse names the header).
+                    response.getHeaders().get("Location").setSchema(new StringSchema().format("uri-reference"));
+                }
+                Set<String> types = response.getContent() == null
+                        ? Set.of()
+                        : response.getContent().keySet();
+                if (!rail && (types.contains("application/xml") || types.contains("text/csv"))) {
+                    // Every file leaves the same way (Downloads, ADR 167); the XML ones also say their digest.
+                    response.addHeaderObject(
+                            "Content-Disposition",
+                            textHeader("attachment, with the file's name in filename: save it, do not open it."));
+                    response.addHeaderObject("Cache-Control", textHeader("no-store: the file is not to be kept."));
+                    response.addHeaderObject(
+                            "X-Content-Type-Options", textHeader("nosniff: the content is of its declared type."));
+                    if (types.contains("application/xml")) {
+                        response.addHeaderObject(
+                                "Repr-Digest",
+                                textHeader("The file's SHA-256 in Base64, as sha-256=:digest: (RFC 9530)."));
+                    }
+                }
+            });
+            for (String statuses : List.of("4XX", "5XX")) {
+                operation
+                        .getResponses()
+                        .addApiResponse(
+                                statuses,
+                                new ApiResponse()
+                                        .description(PROBLEM_ANSWER)
+                                        .content(new Content()
+                                                .addMediaType(
+                                                        org.springframework.http.MediaType
+                                                                .APPLICATION_PROBLEM_JSON_VALUE,
+                                                        new MediaType()
+                                                                .schema(new Schema<>()
+                                                                        .$ref("#/components/schemas/" + PROBLEM)))));
+            }
+            if (rail) {
+                // The rail's answers are signed over their status and body (ADR 42): all of them but the refusal of
+                // a signature, which has no participant to sign for.
+                operation.getResponses().values().forEach(response -> {
+                    response.addHeaderObject(
+                            RailSignatures.PARTICIPANT_HEADER,
+                            textHeader(
+                                    "The participant the answer is signed for; absent when a signature was refused."));
+                    response.addHeaderObject(
+                            RailSignatures.TIMESTAMP_HEADER,
+                            textHeader("When the answer was signed, in Unix seconds; absent when a signature was"
+                                    + " refused."));
+                    response.addHeaderObject(
+                            RailSignatures.SIGNATURE_HEADER,
+                            textHeader("The answer's signature, as the request's header describes it; absent when a"
+                                    + " signature was refused."));
+                });
+            }
+            return operation;
+        };
+    }
+
+    private static Header textHeader(String description) {
+        return new Header().description(description).schema(new StringSchema());
+    }
+
+    /**
+     * An instant in the query is text the operation reads itself, to answer its own problem when it is not one: the
+     * document says what it is, an ISO 8601 instant (date-time).
+     */
+    @Bean
+    OperationCustomizer instants() {
+        return (operation, handlerMethod) -> {
+            if (operation.getParameters() != null) {
+                operation.getParameters().stream()
+                        .filter(parameter -> "query".equals(parameter.getIn())
+                                && INSTANTS.contains(parameter.getName())
+                                && is(parameter.getSchema(), "string")
+                                && parameter.getSchema().getFormat() == null)
+                        .forEach(parameter -> parameter.getSchema().setFormat("date-time"));
+            }
+            return operation;
+        };
+    }
+
+    /**
+     * A page's size goes from 1 to the most its controller serves ({@code MAX_LIMIT}, which it checks before it reads
+     * anything): the document says both bounds. A paged list whose controller has no such bound stops the start.
+     */
+    @Bean
+    OperationCustomizer pageSizes() {
+        return (operation, handlerMethod) -> {
+            if (operation.getParameters() == null) {
+                return operation;
+            }
+            operation.getParameters().stream()
+                    .filter(parameter -> "query".equals(parameter.getIn())
+                            && "limit".equals(parameter.getName())
+                            && is(parameter.getSchema(), "integer"))
+                    .forEach(parameter -> {
+                        Field bound = ReflectionUtils.findField(handlerMethod.getBeanType(), "MAX_LIMIT", int.class);
+                        if (bound == null) {
+                            throw new IllegalStateException(
+                                    handlerMethod.getBeanType().getSimpleName()
+                                            + " serves pages and has no MAX_LIMIT to bound their size");
+                        }
+                        ReflectionUtils.makeAccessible(bound);
+                        parameter.getSchema().setMinimum(BigDecimal.ONE);
+                        parameter.getSchema().setMaximum(BigDecimal.valueOf((int)
+                                ReflectionUtils.getField(bound, null)));
+                    });
+            return operation;
+        };
+    }
+
+    /**
+     * What the annotations cannot say, taken from the code that enforces it (ADR 297): a text that may not be blank has
+     * at least one character (springdoc writes the {@code @Size} minimum, 0, over its {@code @NotBlank}); an entry has
+     * from {@link Money#MIN_LINES} to {@link Money#MAX_LINES} lines and each amount goes from 1 to
+     * {@link Money#MAX_AMOUNT}; a hold lasts from {@link Holds#MIN_EXPIRY} to {@link Holds#MAX_EXPIRY}; a release delay
+     * is at most {@link PricingLimits#MAX_RELEASE_DELAY}; an API token holds one or more scopes, each one a person need
+     * not keep for themselves; a webhook destination takes 1 to 64 types of event (EndpointService), each one offered
+     * to webhooks. A schema or a property named here that the document lacks stops the start.
+     */
+    @Bean
+    OpenApiCustomizer constraints(@Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mappings) {
+        Map<String, Set<String>> notBlank = new TreeMap<>();
+        Set<Class<?>> read = new HashSet<>();
+        mappings.getHandlerMethods()
+                .values()
+                .forEach(method -> Arrays.stream(method.getMethodParameters())
+                        .filter(parameter -> parameter.hasParameterAnnotation(RequestBody.class))
+                        .forEach(parameter -> notBlank(parameter.getParameterType(), notBlank, read)));
+        List<String> scopes = Arrays.stream(Permission.values())
+                .filter(permission -> !RolePermissions.isPeopleOnly(permission))
+                .map(Permission::code)
+                .toList();
+        List<String> eventTypes = EventCatalog.offeredToWebhooks().stream()
+                .map(EventCatalog.EventType::name)
+                .toList();
+        BigDecimal largest = BigDecimal.valueOf(Money.MAX_AMOUNT);
+        return openApi -> {
+            notBlank.forEach((name, fields) -> fields.forEach(field -> {
+                Schema<?> text = property(openApi, name, field);
+                if (text.getMinLength() == null || text.getMinLength() < 1) {
+                    text.setMinLength(1);
+                }
+            }));
+            Schema<?> lines = property(openApi, "CreateEntryRequest", "lines");
+            lines.setMinItems(Money.MIN_LINES);
+            lines.setMaxItems(Money.MAX_LINES);
+            for (String amount :
+                    List.of("LineRequest", "CreateHoldRequest", "CaptureHoldRequest", "CaptureDestinationRequest")) {
+                property(openApi, amount, "amount").minimum(BigDecimal.ONE).maximum(largest);
+            }
+            property(openApi, "CreateHoldRequest", "expiresIn")
+                    .minimum(BigDecimal.valueOf(Holds.MIN_EXPIRY.toSeconds()))
+                    .maximum(BigDecimal.valueOf(Holds.MAX_EXPIRY.toSeconds()));
+            property(openApi, "ReleaseRequest", "delaySeconds")
+                    .minimum(BigDecimal.ZERO)
+                    .maximum(BigDecimal.valueOf(PricingLimits.MAX_RELEASE_DELAY.toSeconds()));
+            Schema<?> asked = property(openApi, "CreateTokenRequest", "scopes");
+            asked.setMinItems(1);
+            closed(asked.getItems(), scopes);
+            openApi.getComponents().getSchemas().get("CreateTokenRequest").addRequiredItem("scopes");
+            closed(property(openApi, "TokenResponse", "scopes").getItems(), scopes);
+            Schema<?> taken = property(openApi, "CreateWebhookRequest", "eventTypes");
+            taken.setMinItems(1);
+            taken.setMaxItems(64);
+            closed(taken.getItems(), eventTypes);
+            closed(property(openApi, "WebhookResponse", "eventTypes").getItems(), eventTypes);
+        };
+    }
+
+    /** The texts of a request record, and of the records it holds, that may not be blank, by schema. */
+    private static void notBlank(Class<?> type, Map<String, Set<String>> found, Set<Class<?>> read) {
+        if (!type.isRecord() || !read.add(type)) {
+            return;
+        }
+        io.swagger.v3.oas.annotations.media.Schema named =
+                type.getAnnotation(io.swagger.v3.oas.annotations.media.Schema.class);
+        String name = named != null && !named.name().isEmpty() ? named.name() : type.getSimpleName();
+        for (RecordComponent component : type.getRecordComponents()) {
+            if (component.getType() == String.class && component.getAccessor().isAnnotationPresent(NotBlank.class)) {
+                found.computeIfAbsent(name, key -> new TreeSet<>()).add(component.getName());
+            }
+            Class<?> held = component.getType();
+            if (List.class.isAssignableFrom(held)
+                    && component.getGenericType() instanceof ParameterizedType list
+                    && list.getActualTypeArguments()[0] instanceof Class<?> item) {
+                held = item;
+            }
+            notBlank(held, found, read);
+        }
+    }
+
+    private static Schema<?> property(OpenAPI openApi, String schema, String name) {
+        Schema<?> owner = openApi.getComponents().getSchemas().get(schema);
+        Schema<?> property = owner == null || owner.getProperties() == null
+                ? null
+                : owner.getProperties().get(name);
+        if (property == null) {
+            throw new IllegalStateException("The OpenAPI document has no " + schema + "." + name);
+        }
+        return property;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void closed(Schema<?> schema, List<String> values) {
+        ((Schema<String>) schema).setEnum(new ArrayList<>(values));
+    }
+
+    /** Whether a schema is of a type, in the 3.0 field springdoc fills or in the 3.1 one. */
+    private static boolean is(Schema<?> schema, String type) {
+        return schema != null
+                && (type.equals(schema.getType())
+                        || (schema.getTypes() != null && schema.getTypes().contains(type)));
+    }
+
+    /**
+     * Each operation's identifier, the same at every start whatever order the controllers are read in: its method's
+     * name, and, when another controller has a method of that name, the resource of its own after it, such as
+     * {@code getHold} beside {@code getPayout} (springdoc would number them: {@code get_1}, {@code get_2}).
+     */
+    @Bean
+    OperationCustomizer operationIds(@Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mappings) {
+        Map<String, Long> controllersByName = mappings.getHandlerMethods().values().stream()
+                .map(method -> method.getBeanType().getName() + "#"
+                        + method.getMethod().getName())
+                .distinct()
+                .collect(Collectors.groupingBy(
+                        handler -> handler.substring(handler.indexOf('#') + 1), Collectors.counting()));
+        return (operation, handlerMethod) -> {
+            String name = handlerMethod.getMethod().getName();
+            if (controllersByName.getOrDefault(name, 1L) > 1) {
+                String resource =
+                        handlerMethod.getBeanType().getSimpleName().replaceFirst("(Controller|Endpoints)$", "");
+                String capitalized = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+                if (resource.endsWith(capitalized)) {
+                    // A resource that already ends in the name says it once: withholdingSummary, not
+                    // summaryWithholdingSummary.
+                    name = Character.toLowerCase(resource.charAt(0)) + resource.substring(1);
+                } else {
+                    name = name + ("list".equals(name) ? plural(resource) : resource);
+                }
+            }
+            operation.setOperationId(name);
+            return operation;
+        };
+    }
+
+    private static String plural(String noun) {
+        if (noun.matches(".*[^aeiou]y")) {
+            return noun.substring(0, noun.length() - 1) + "ies";
+        }
+        return noun.matches(".*(s|x|ch|sh)") ? noun + "es" : noun + "s";
     }
 
     /**

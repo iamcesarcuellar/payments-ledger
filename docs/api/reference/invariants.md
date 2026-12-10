@@ -165,7 +165,7 @@ Evaluates every rule in the organization now, and waits for the results at most 
 | --- | --- | --- | --- |
 | `Organization-Id` | header | string (uuid) | The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found. |
 
-**Response** (`200`, `application/json`)
+**Response** (`200` or `202`, `application/json`)
 
 | Field | Type | Description |
 | --- | --- | --- |

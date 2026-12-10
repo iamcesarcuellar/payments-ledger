@@ -67,6 +67,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [287](0287-the-api-is-described-beside-its-code.md) The API is described beside its code, and every operation ends with the same four paragraphs
 - [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) The catalogue of errors and the simulators' routes come from the code
 - [295](0295-every-answer-says-what-happened.md) Every answer says what happened, the same on every path
+- [297](0297-the-document-declares-what-the-api-answers.md) The API's document declares what the API answers and what it refuses
 
 ### Accounts and wallets
 
@@ -667,7 +668,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) | Each record the API reads or answers has a schema of its own in the OpenAPI document | Accepted |
 | [287](0287-the-api-is-described-beside-its-code.md) | The API is described beside its code, and every operation ends with the same four paragraphs | Accepted |
 | [288](0288-the-reference-examples-are-recorded-calls.md) | The reference's examples are recorded calls | Accepted |
-| [289](0289-the-api-reference-is-written-from-the-document.md) | The API reference is written from the document, in each language | Accepted |
+| [289](0289-the-api-reference-is-written-from-the-document.md) | The API reference is written from the document, in each language | Accepted; amended by 297 |
 | [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) | The catalogue of errors and the simulators' routes come from the code | Accepted |
 | [291](0291-a-retry-that-meets-its-twins-key-answers-it.md) | A retry that meets the key its twin registered answers it | Accepted; amends 40 |
 | [292](0292-the-relay-no-longer-counts-copies.md) | The relay no longer counts the copies it sends | Accepted; amends 74 and 84 |
@@ -675,4 +676,5 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [294](0294-an-evaluation-releases-only-its-own-claim.md) | An evaluation releases only its own claim, and a busy organization is not a failing one | Accepted; amends 115 |
 | [295](0295-every-answer-says-what-happened.md) | Every answer says what happened, the same on every path | Accepted; amends 7 |
 | [296](0296-in-the-cloud-a-restore-starts-with-no-worker.md) | In the cloud, a restored database starts with no worker | Accepted; amends 250 |
+| [297](0297-the-document-declares-what-the-api-answers.md) | The API's document declares what the API answers and what it refuses | Accepted; amends 289 |
 <!-- /decisions -->

@@ -11,6 +11,294 @@ words where oasdiff reports it.
 
 ### 2026-12-10
 
+- Every operation: the document declares what the API answers, and the API does not change
+
+  The document said `200` and `*/*` for every operation. Each one now declares the code it answers (`201`, with a
+  `Location` where a route reads what was created; `202`; `204`, with no body), its type (`application/json`,
+  `text/csv`, `application/xml` or none), and its errors as `4XX` and `5XX`, `application/problem+json`, with the
+  `Problem` schema. Its closed lists are enums, and the bounds, lengths and formats that the code applies are in it:
+  page sizes from 1 to 200, instants as `date-time`, at least 1 character where a text may not be blank, an entry's 2
+  to 100 lines, amounts from 1 to 999,999,999,999,999, a hold's expiry from 60 seconds to 30 days, a release delay of
+  at most 30 days, a year from 2000 to 9999, and a token's scopes and a webhook's event types from their lists. The
+  parameters the reports require, and the rail's bodies, are declared required. The API answered and refused all of
+  this before; only the document changes (ADR 297). A client generated from it expects the codes and types it is
+  really answered, and refuses before sending what the API would refuse.
+
+- GET /api/v1/accounts removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/accounts/{accountId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/accounts/{accountId}/movements removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/accounts/{accountId}/movements/summary removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/attention removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/auth/settings removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/balance removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/currencies removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/entries removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/entries/trail removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/entries/{entryId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/health removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/holds removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/holds/{holdId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/invariants removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/me removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/movements/activity removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/organization removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/organization/invitations removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/organization/members removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/organization/security-events removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/organization/tokens removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/organization/tokens/scopes removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/organization/tokens/{tokenId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/organizations removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/payments removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/payments/{paymentId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/payments/{paymentId}/refunds removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/payments/{paymentId}/refunds/{refundId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/payouts removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/payouts/banks removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/payouts/batches removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/payouts/batches/{batchId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/payouts/batches/{batchId}/file removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/payouts/{payoutId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/pricing removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/reconciliation/adjustments/{adjustmentId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/reconciliation/differences removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/reconciliation/differences/{differenceId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/reconciliation/proof removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/reconciliation/settlement-files removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/reconciliation/settlement-files/{fileId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/reconciliation/settlement-files/{fileId}/content removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/reports/merchant-settlement removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/reports/statement removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/reports/trial-balance removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/reports/withholding-summary removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/seals removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/seals/status removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/seals/verification removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/seals/{number} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/wallets removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/wallets/{walletId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/wallets/{walletId}/payment-keys removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/wallets/{walletId}/payment-keys/{keyId}/qr-code removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/wallets/{walletId}/payout-destinations removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/wallets/{walletId}/pricing removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/webhooks removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/webhooks/event-types removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/webhooks/{webhookId} removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/webhooks/{webhookId}/deliveries removed the media type `*/*` for the response with the status `200`
+- GET /api/v1/webhooks/{webhookId}/deliveries/{deliveryId} removed the media type `*/*` for the response with the status `200`
+- PATCH /api/v1/accounts/{accountId} removed the media type `*/*` for the response with the status `200`
+- PATCH /api/v1/organization removed the media type `*/*` for the response with the status `200`
+- PATCH /api/v1/organization/members/{userId} removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/accounts/{accountId}/close removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/accounts/{accountId}/reopen removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/auth/login removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/holds/{holdId}/capture removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/holds/{holdId}/release removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/invariants/evaluations removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/organization/tokens/{tokenId}/revoke removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/payments/{paymentId}/return removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/payouts/batches removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/payouts/{payoutId}/cancel removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/reconciliation/adjustments/{adjustmentId}/approve removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/reconciliation/adjustments/{adjustmentId}/reject removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/reconciliation/adjustments/{adjustmentId}/withdraw removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/reconciliation/mailbox/read removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/seals removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/wallets/{walletId}/close removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/wallets/{walletId}/payment-keys/{keyId}/cancel removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/wallets/{walletId}/payout-destinations/{destinationId}/deactivate removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/wallets/{walletId}/reopen removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/webhooks/{webhookId}/disable removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/webhooks/{webhookId}/pause removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/webhooks/{webhookId}/resume removed the media type `*/*` for the response with the status `200`
+- POST /api/v1/webhooks/{webhookId}/secret removed the media type `*/*` for the response with the status `200`
+- POST /rail/v1/transfers removed the media type `*/*` for the response with the status `200`
+- PUT /api/v1/wallets/{walletId}/holder/document removed the media type `*/*` for the response with the status `200`
+
+  Each one declares its type instead: `application/json`, or `application/xml` for a batch's file, a settlement file's
+  content and the rail's answer to a transfer.
+
+- DELETE /api/v1/organization/invitations/{invitationId} removed the success response with the status `200`
+- DELETE /api/v1/organization/members/{userId} removed the success response with the status `200`
+- GET /api/v1/auth/csrf removed the success response with the status `200`
+- POST /api/v1/accounts removed the success response with the status `200`
+- POST /api/v1/auth/logout removed the success response with the status `200`
+- POST /api/v1/auth/register removed the success response with the status `200`
+- POST /api/v1/entries removed the success response with the status `200`
+- POST /api/v1/entries/{entryId}/reverse removed the success response with the status `200`
+- POST /api/v1/holds removed the success response with the status `200`
+- POST /api/v1/organization/invitations removed the success response with the status `200`
+- POST /api/v1/organization/tokens removed the success response with the status `200`
+- POST /api/v1/organizations removed the success response with the status `200`
+- POST /api/v1/payments/{paymentId}/refunds removed the success response with the status `200`
+- POST /api/v1/payouts removed the success response with the status `200`
+- POST /api/v1/pricing/agent removed the success response with the status `200`
+- POST /api/v1/pricing/fee removed the success response with the status `200`
+- POST /api/v1/pricing/release removed the success response with the status `200`
+- POST /api/v1/pricing/vat removed the success response with the status `200`
+- POST /api/v1/pricing/withholdings removed the success response with the status `200`
+- POST /api/v1/pricing/withholdings/{ruleId}/versions removed the success response with the status `200`
+- POST /api/v1/reconciliation/differences/{differenceId}/adjustments removed the success response with the status `200`
+- POST /api/v1/wallets removed the success response with the status `200`
+- POST /api/v1/wallets/{walletId}/payment-keys removed the success response with the status `200`
+- POST /api/v1/wallets/{walletId}/payout-destinations removed the success response with the status `200`
+- POST /api/v1/wallets/{walletId}/pricing/fee removed the success response with the status `200`
+- POST /api/v1/wallets/{walletId}/pricing/release removed the success response with the status `200`
+- POST /api/v1/webhooks removed the success response with the status `200`
+- POST /api/v1/webhooks/{webhookId}/deliveries/{deliveryId}/resend removed the success response with the status `200`
+- POST /rail/v1/status-reports removed the success response with the status `200`
+- PUT /api/v1/me/password removed the success response with the status `200`
+
+  Each one declares the code it answers instead: `201` for what it creates, `202` for a delivery sent again, `204` for
+  what answers no body.
+
+- GET /api/v1/accounts/{accountId}/movements for the `query` request parameter `from`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/accounts/{accountId}/movements for the `query` request parameter `to`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/accounts/{accountId}/movements/summary for the `query` request parameter `from`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/accounts/{accountId}/movements/summary for the `query` request parameter `to`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/payments for the `query` request parameter `from`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/payments for the `query` request parameter `to`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/payouts for the `query` request parameter `from`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/payouts for the `query` request parameter `to`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/reports/merchant-settlement for the `query` request parameter `from`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/reports/merchant-settlement for the `query` request parameter `to`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/reports/merchant-settlement.csv for the `query` request parameter `from`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/reports/merchant-settlement.csv for the `query` request parameter `to`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/reports/statement for the `query` request parameter `from`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/reports/statement for the `query` request parameter `to`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/reports/statement.csv for the `query` request parameter `from`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/reports/statement.csv for the `query` request parameter `to`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/reports/trial-balance for the `query` request parameter `from`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/reports/trial-balance for the `query` request parameter `to`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/reports/trial-balance.csv for the `query` request parameter `from`, the `format` was changed from `none` to `date-time`
+- GET /api/v1/reports/trial-balance.csv for the `query` request parameter `to`, the `format` was changed from `none` to `date-time`
+- POST /api/v1/webhooks the `url` request property `format` changed from `none` to `uri`
+- GET /api/v1/reports/merchant-settlement the `query` request parameter `from` became required
+- GET /api/v1/reports/merchant-settlement.csv the `query` request parameter `from` became required
+- GET /api/v1/reports/statement the `query` request parameter `from` became required
+- GET /api/v1/reports/statement.csv the `query` request parameter `from` became required
+- GET /api/v1/reports/trial-balance the `query` request parameter `currency` became required
+- GET /api/v1/reports/trial-balance the `query` request parameter `from` became required
+- GET /api/v1/reports/trial-balance.csv the `query` request parameter `currency` became required
+- GET /api/v1/reports/trial-balance.csv the `query` request parameter `from` became required
+- POST /api/v1/organization/tokens the request property `scopes` became required
+- POST /rail/v1/status-reports request body became required
+- POST /rail/v1/transfers request body became required
+
+  Each was refused before when it was not an instant, a URL or present: a report's period has a start, the trial balance
+  a currency, a token its scopes and a rail message its body.
+
+- GET /api/v1/entries the `query` request parameter `kind` was restricted to a list of enum values
+- GET /api/v1/entries the `query` request parameter `recordedByKind` was restricted to a list of enum values
+- GET /api/v1/holds the `query` request parameter `status` was restricted to a list of enum values
+- GET /api/v1/payments the `query` request parameter `status` was restricted to a list of enum values
+- GET /api/v1/payouts the `query` request parameter `status` was restricted to a list of enum values
+- GET /api/v1/payouts/batches the `query` request parameter `status` was restricted to a list of enum values
+- GET /api/v1/reconciliation/differences the `query` request parameter `status` was restricted to a list of enum values
+- GET /api/v1/reconciliation/differences the `query` request parameter `type` was restricted to a list of enum values
+- GET /api/v1/reconciliation/settlement-files the `query` request parameter `status` was restricted to a list of enum values
+- GET /api/v1/wallets the `query` request parameter `holderKind` was restricted to a list of enum values
+- GET /api/v1/wallets the `query` request parameter `status` was restricted to a list of enum values
+- GET /api/v1/webhooks/{webhookId}/deliveries the `query` request parameter `status` was restricted to a list of enum values
+- POST /api/v1/organization/tokens request property `scopes/items` was restricted to a list of enum values
+- POST /api/v1/webhooks request property `eventTypes/items` was restricted to a list of enum values
+- GET /api/v1/entries added the pattern `^[a-z]+(_[a-z]+)*$` to the `query` request parameter `originType`
+- GET /api/v1/wallets/{walletId}/payment-keys/{keyId}/qr-code added the pattern `^[0-9]{4}$` to the `query` request parameter `merchantCategory`
+- GET /api/v1/wallets/{walletId}/payment-keys/{keyId}/qr-code added the pattern `^[A-Za-z0-9-]{1,25}$` to the `query` request parameter `reference`
+
+  Each list holds the values the operation's description already named, and the only ones it accepted; an origin type
+  stays an open list, of lowercase words joined by underscores.
+
+- GET /api/v1/accounts/{accountId}/movements for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/accounts/{accountId}/movements for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/entries for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/entries for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/holds for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/holds for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/organization/security-events for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/organization/security-events for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/payments for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/payments for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/payouts for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/payouts for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/payouts/batches for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/payouts/batches for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/reconciliation/differences for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/reconciliation/differences for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/reconciliation/settlement-files for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/reconciliation/settlement-files for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/reports/statement for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/reports/statement for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/seals for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/seals for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/wallets for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/wallets for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/webhooks/{webhookId}/deliveries for the `query` request parameter `limit`, the min was set to `1.00`
+- GET /api/v1/webhooks/{webhookId}/deliveries for the `query` request parameter `limit`, the max was set to `200.00`
+- GET /api/v1/reports/withholding-summary for the `query` request parameter `year`, the min was set to `2000.00`
+- GET /api/v1/reports/withholding-summary for the `query` request parameter `year`, the max was set to `9999.00`
+- GET /api/v1/wallets/{walletId}/payment-keys/{keyId}/qr-code for the `query` request parameter `amount`, the min was set to `1.00`
+- POST /api/v1/entries the `lines` request property's minItems was set to `2`
+- POST /api/v1/entries the `lines` request property's maxItems was set to `100`
+- POST /api/v1/entries the `lines/items/amount` request property's min was set to `1.00`
+- POST /api/v1/entries the `lines/items/amount` request property's max was set to `999999999999999.00`
+- POST /api/v1/holds the `amount` request property's min was set to `1.00`
+- POST /api/v1/holds the `amount` request property's max was set to `999999999999999.00`
+- POST /api/v1/holds the `expiresIn` request property's min was set to `60.00`
+- POST /api/v1/holds the `expiresIn` request property's max was set to `2592000.00`
+- POST /api/v1/holds/{holdId}/capture the `amount` request property's min was set to `1.00`
+- POST /api/v1/holds/{holdId}/capture the `amount` request property's max was set to `999999999999999.00`
+- POST /api/v1/holds/{holdId}/capture the `destinations/items/amount` request property's min was set to `1.00`
+- POST /api/v1/holds/{holdId}/capture the `destinations/items/amount` request property's max was set to `999999999999999.00`
+- POST /api/v1/organization/tokens the `scopes` request property's minItems was set to `1`
+- POST /api/v1/pricing/release the `delaySeconds` request property's min was set to `0.00`
+- POST /api/v1/pricing/release the `delaySeconds` request property's max was set to `2592000.00`
+- POST /api/v1/wallets/{walletId}/pricing/release the `delaySeconds` request property's min was set to `0.00`
+- POST /api/v1/wallets/{walletId}/pricing/release the `delaySeconds` request property's max was set to `2592000.00`
+- POST /api/v1/webhooks the `eventTypes` request property's minItems was set to `1`
+- POST /api/v1/webhooks the `eventTypes` request property's maxItems was set to `64`
+- POST /api/v1/webhooks the `description` request property's maxLength was set to `200`
+- POST /api/v1/webhooks the `url` request property's maxLength was set to `2000`
+- PATCH /api/v1/accounts/{accountId} the `name` request property's minLength was set to `1`
+- PATCH /api/v1/organization the `name` request property's minLength was set to `1`
+- POST /api/v1/accounts the `code` request property's minLength was set to `1`
+- POST /api/v1/accounts the `name` request property's minLength was set to `1`
+- POST /api/v1/auth/login the `email` request property's minLength was set to `1`
+- POST /api/v1/auth/login the `password` request property's minLength was set to `1`
+- POST /api/v1/auth/register the `displayName` request property's minLength was set to `1`
+- POST /api/v1/auth/register the `email` request property's minLength was set to `1`
+- POST /api/v1/auth/register the `organizationName` request property's minLength was set to `1`
+- POST /api/v1/auth/register the `password` request property's minLength was set to `1`
+- POST /api/v1/entries the `description` request property's minLength was set to `1`
+- POST /api/v1/holds the `description` request property's minLength was set to `1`
+- POST /api/v1/organization/invitations the `email` request property's minLength was set to `1`
+- POST /api/v1/organization/tokens the `name` request property's minLength was set to `1`
+- POST /api/v1/organizations the `name` request property's minLength was set to `1`
+- POST /api/v1/pricing/agent the `address` request property's minLength was set to `1`
+- POST /api/v1/pricing/agent the `city` request property's minLength was set to `1`
+- POST /api/v1/pricing/agent the `legalName` request property's minLength was set to `1`
+- POST /api/v1/pricing/agent the `nit` request property's minLength was set to `1`
+- POST /api/v1/pricing/withholdings the `name` request property's minLength was set to `1`
+- POST /api/v1/pricing/withholdings/{ruleId}/versions the `name` request property's minLength was set to `1`
+- POST /api/v1/reconciliation/adjustments/{adjustmentId}/reject the `note` request property's minLength was set to `1`
+- POST /api/v1/reconciliation/differences/{differenceId}/adjustments the `note` request property's minLength was set to `1`
+- POST /api/v1/wallets the `holder/document/number` request property's minLength was set to `1`
+- POST /api/v1/wallets the `holder/externalReference` request property's minLength was set to `1`
+- POST /api/v1/wallets the `holder/name` request property's minLength was set to `1`
+- POST /api/v1/webhooks the `description` request property's minLength was set to `1`
+- PUT /api/v1/me/password the `currentPassword` request property's minLength was set to `1`
+- PUT /api/v1/me/password the `newPassword` request property's minLength was set to `1`
+- PUT /api/v1/wallets/{walletId}/holder/document the `number` request property's minLength was set to `1`
+
+  Each bound is one the operation already applied and its description already said; a value outside it was refused
+  before, as it is now.
+
+- POST /api/v1/wallets/{walletId}/payment-keys and POST /api/v1/wallets/{walletId}/payout-destinations answer `201`
+  without a `Location`
+
+  The `Location` they answered was a path that no route reads: a key and a destination are read in their wallet's
+  lists. oasdiff does not see it, since no shape changes; it is declared because a client could notice (ADR 297).
+
 - POST /api/v1/webhooks a body without `url`, `description` or `eventTypes` is refused `400 invalid-request`, with
   the field's pointer
 

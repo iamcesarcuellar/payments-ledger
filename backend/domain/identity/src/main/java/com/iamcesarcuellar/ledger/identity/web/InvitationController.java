@@ -13,6 +13,7 @@ import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.InvitationRespo
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.ItemsResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -66,6 +67,7 @@ public class InvitationController {
                     + "whether or not anyone registered with it. The security trail keeps the "
                     + "invitation. Answers 201 with the invitation.")
     @ApiProblems({"already-a-member", "already-invited"})
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping
     @RequiresPermission(value = Permission.MEMBERS_MANAGE, also = Permission.OWNERSHIP_MANAGE)
     public ResponseEntity<InvitationResponse> invite(
@@ -84,6 +86,7 @@ public class InvitationController {
             description = "Cancels an open invitation, so that it never becomes a membership. The "
                     + "security trail keeps the cancellation. Answers 204.")
     @ApiProblems({"invitation-not-found"})
+    @ApiResponse(responseCode = "204", description = "No content")
     @DeleteMapping("/{invitationId}")
     @RequiresPermission(value = Permission.MEMBERS_MANAGE, also = Permission.OWNERSHIP_MANAGE)
     public ResponseEntity<Void> cancel(

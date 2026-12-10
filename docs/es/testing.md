@@ -1,6 +1,6 @@
 # Pruebas
 
-[English](../testing.md) <!-- source: sha256 e1d00ef6e3d99727 -->
+[English](../testing.md) <!-- source: sha256 17e736ed98ffdf96 -->
 
 Cómo se prueba y se comprueba el producto, qué puede afirmar cada conjunto de pruebas y cómo se agrega una. Para quien
 cambia el código, o quiere saber qué demuestran sus pruebas.
@@ -525,7 +525,13 @@ JaCoCo, módulo por módulo y línea por línea, está en `backend/tests/target/
 
 La cobertura dice qué líneas y ramas corrieron las pruebas, no que las pruebas comprobaran lo que hacen. Las pruebas
 de la pila completa y las pruebas del panel en un navegador corren los servicios en contenedores propios y no se
-miden; la fila del panel cuenta solo sus pruebas unitarias.
+miden; la fila del panel cuenta solo sus pruebas unitarias. La fila de ledger-api cuenta como no recorrido lo que solo
+corren los personalizadores del documento OpenAPI (`OpenApiConfiguration`: los códigos y los tipos de cada respuesta,
+los errores, los límites, los párrafos con los que cierra cada operación), porque la aplicación de las pruebas no sirve
+el documento (`ledger-tests.yaml` lo apaga). Lo que escriben se comprueba entero en su lugar: la prueba de los
+contratos de la pila compara el documento servido con [openapi.json](api/openapi.json), y la comprobación
+`api-reference` de `make lint` compara los párrafos de cada operación con sus extensiones, y cada ejemplo grabado con
+la respuesta que declara su operación (ADR 297).
 
 <!-- coverage:start -->
 | Parte | Líneas | Ramas | Umbral (líneas / ramas) |

@@ -46,6 +46,9 @@ springdoc:
   # The document's members in the order of their names: the same document on every instance and at every start, as
   # docs/api/openapi.json keeps it (ADR 142).
   writer-with-order-by-keys: true
+  # What the API answers when an operation says nothing else: JSON. The CSV and XML answers, and those with no body,
+  # say theirs beside their code (ADR 297).
+  default-produces-media-type: application/json
   api-docs:
     enabled: true
     path: /api/v1/openapi

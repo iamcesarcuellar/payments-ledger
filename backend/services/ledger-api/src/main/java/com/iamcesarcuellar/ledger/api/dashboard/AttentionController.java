@@ -57,7 +57,17 @@ public class AttentionController {
                             + "`invariants_failing`: invariants whose last result fails; "
                             + "`entries_waiting_for_seal`: entries that no seal holds yet, recorded more than "
                             + "a margin ago (1 minute unless configured otherwise); `tokens_expiring`: API "
-                            + "tokens, not revoked, that expire within 7 days unless configured otherwise.")
+                            + "tokens, not revoked, that expire within 7 days unless configured otherwise.",
+                    allowableValues = {
+                        "differences_open",
+                        "adjustments_pending",
+                        "payouts_late",
+                        "webhook_destinations_disabled",
+                        "webhook_deliveries_failed",
+                        "invariants_failing",
+                        "entries_waiting_for_seal",
+                        "tokens_expiring"
+                    })
             String kind,
 
             @Schema(description = "How many there are; 0 when there are none.")

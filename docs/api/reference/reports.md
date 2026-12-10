@@ -29,8 +29,8 @@ Reads, in one snapshot of the ledger, every line of a merchant wallet's account 
 | Name | In | Type | Description |
 | --- | --- | --- | --- |
 | `walletId` | query | string (uuid), required | The identifier of the merchant's wallet. |
-| `from` | query | string | The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise. |
-| `to` | query | string | The end of the period, excluded; now when left out. It comes after `from`. |
+| `from` | query | string (date-time), required | The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise. |
+| `to` | query | string (date-time) | The end of the period, excluded; now when left out. It comes after `from`. |
 | `Organization-Id` | header | string (uuid) | The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found. |
 
 **Response** (`200`, `application/json`)
@@ -289,8 +289,8 @@ Writes the same settlement as a CSV file named `merchant-settlement-<account cod
 | Name | In | Type | Description |
 | --- | --- | --- | --- |
 | `walletId` | query | string (uuid), required | The identifier of the merchant's wallet. |
-| `from` | query | string | The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise. |
-| `to` | query | string | The end of the period, excluded; now when left out. It comes after `from`. |
+| `from` | query | string (date-time), required | The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise. |
+| `to` | query | string (date-time) | The end of the period, excluded; now when left out. It comes after `from`. |
 | `Organization-Id` | header | string (uuid) | The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found. |
 
 **Response** (`200`, `text/csv`)
@@ -343,8 +343,8 @@ Reads the statement of one posting account, or of a wallet's account, for the pe
 | --- | --- | --- | --- |
 | `accountId` | query | string (uuid) | The posting account of the statement; send it or `walletId`, not both. |
 | `walletId` | query | string (uuid) | The wallet whose account the statement is of; send it or `accountId`, not both. |
-| `from` | query | string | The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise. |
-| `to` | query | string | The end of the period, excluded; now when left out. It comes after `from`. |
+| `from` | query | string (date-time), required | The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise. |
+| `to` | query | string (date-time) | The end of the period, excluded; now when left out. It comes after `from`. |
 | `cursor` | query | string | The `nextCursor` of the previous page; left out for the first page. |
 | `limit` | query | integer (int32) | The page size, from 1 to 200; 100 when left out. |
 | `Organization-Id` | header | string (uuid) | The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found. |
@@ -493,8 +493,8 @@ Writes the whole statement of the period, from one snapshot of the movements pro
 | --- | --- | --- | --- |
 | `accountId` | query | string (uuid) | The posting account of the statement; send it or `walletId`, not both. |
 | `walletId` | query | string (uuid) | The wallet whose account the statement is of; send it or `accountId`, not both. |
-| `from` | query | string | The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise. |
-| `to` | query | string | The end of the period, excluded; now when left out. It comes after `from`. |
+| `from` | query | string (date-time), required | The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise. |
+| `to` | query | string (date-time) | The end of the period, excluded; now when left out. It comes after `from`. |
 | `Organization-Id` | header | string (uuid) | The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found. |
 
 **Response** (`200`, `text/csv`)
@@ -545,9 +545,9 @@ Reads the ledger's own lines in one snapshot, never the movements projection: fo
 
 | Name | In | Type | Description |
 | --- | --- | --- | --- |
-| `currency` | query | string | The currency, by its ISO 4217 code. Required, in capital letters. |
-| `from` | query | string | The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise. |
-| `to` | query | string | The end of the period, excluded; now when left out. It comes after `from`. |
+| `currency` | query | string, required | The currency, by its ISO 4217 code: three letters, in upper or lower case. Required. |
+| `from` | query | string (date-time), required | The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise. |
+| `to` | query | string (date-time) | The end of the period, excluded; now when left out. It comes after `from`. |
 | `Organization-Id` | header | string (uuid) | The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found. |
 
 **Response** (`200`, `application/json`)
@@ -705,9 +705,9 @@ Writes the same trial balance as a CSV file named `trial-balance-<currency>-<sta
 
 | Name | In | Type | Description |
 | --- | --- | --- | --- |
-| `currency` | query | string | The currency, by its ISO 4217 code. Required, in capital letters. |
-| `from` | query | string | The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise. |
-| `to` | query | string | The end of the period, excluded; now when left out. It comes after `from`. |
+| `currency` | query | string, required | The currency, by its ISO 4217 code: three letters, in upper or lower case. Required. |
+| `from` | query | string (date-time), required | The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise. |
+| `to` | query | string (date-time) | The end of the period, excluded; now when left out. It comes after `from`. |
 | `Organization-Id` | header | string (uuid) | The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found. |
 
 **Response** (`200`, `text/csv`)

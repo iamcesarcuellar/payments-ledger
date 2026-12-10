@@ -16,6 +16,8 @@ import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.TokenResponse;
 import com.iamcesarcuellar.ledger.identity.web.IdentityResponses.TokenScopesResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.Clock;
@@ -96,6 +98,11 @@ public class TokenController {
                     + "creation. Answers 201 with the token and its secret, and the token's address in "
                     + "the Location header.")
     @ApiProblems({"token-name-taken", "token-scope-not-held", "token-scope-people-only", "token-expiry-out-of-range"})
+    @ApiResponse(
+            responseCode = "201",
+            description = "Created",
+            useReturnTypeSchema = true,
+            headers = @Header(name = "Location", description = "The path the created resource is read at."))
     @PostMapping
     @RequiresPermission(Permission.TOKENS_MANAGE)
     public ResponseEntity<TokenResponse> create(

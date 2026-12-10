@@ -2,7 +2,7 @@
 
 [Español](../es/adr/0289-the-api-reference-is-written-from-the-document.md)
 
-- Status: accepted
+- Status: accepted; amended by [ADR 297](0297-the-document-declares-what-the-api-answers.md)
 - Date: 2026-12-09
 
 ## Context

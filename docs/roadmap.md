@@ -36,6 +36,9 @@ connection to any rail, bank or institution.
 - **The relay's former marks** (`common.outbox_sent`) stay in the database, written by nobody since the relay stopped
   counting copies ([ADR 292](adr/0292-the-relay-no-longer-counts-copies.md)). A later version drops the table, once no
   version that writes it can still run.
+- **Which fields may be `null`** is said in the descriptions and once in the API reference, not in each schema of the
+  API's document ([ADR 297](adr/0297-the-document-declares-what-the-api-answers.md)). Declaring it field by field takes
+  a reading of every field of the answers, and a mistake would make a generated client refuse an answer that is valid.
 
 ## Known limits, and what would lift them
 

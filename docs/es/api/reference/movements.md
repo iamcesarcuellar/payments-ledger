@@ -1,6 +1,6 @@
 # Movimientos
 
-[English](../../../api/reference/movements.md) <!-- source: sha256 bb9e5644540fe113 -->
+[English](../../../api/reference/movements.md) <!-- source: sha256 dd05062395b7e50d -->
 
 Cada línea que movió una cuenta, leída de la proyección de movimientos.
 
@@ -24,8 +24,8 @@ Lista los movimientos de una cuenta auxiliar de la organización, primero los m�
 | Nombre | En | Tipo | Descripción |
 | --- | --- | --- | --- |
 | `accountId` | ruta | string (uuid), obligatorio | El identificador de la cuenta; la cuenta debe ser una cuenta auxiliar. |
-| `from` | consulta | string | El comienzo del periodo, incluido; debe ser anterior a `to`. |
-| `to` | consulta | string | El final del periodo, excluido. |
+| `from` | consulta | string (date-time) | El comienzo del periodo, incluido; debe ser anterior a `to`. |
+| `to` | consulta | string (date-time) | El final del periodo, excluido. |
 | `cursor` | consulta | string | El `nextCursor` de la página anterior; se omite para la primera página. |
 | `limit` | consulta | integer (int32) | El tamaño de la página, de 1 a 200; 50 si se omite. |
 | `Organization-Id` | encabezado | string (uuid) | La organización sobre la que actúa la solicitud. Se exige con una sesión, cuyo miembro debe pertenecer a ella; con un token de API se puede omitir, y cualquier organización distinta de la del propio token se responde con 404 organization-not-found. |
@@ -132,8 +132,8 @@ Resume los movimientos de una cuenta auxiliar de la organización en un periodo:
 | Nombre | En | Tipo | Descripción |
 | --- | --- | --- | --- |
 | `accountId` | ruta | string (uuid), obligatorio | El identificador de la cuenta; la cuenta debe ser una cuenta auxiliar. |
-| `from` | consulta | string | El comienzo del periodo, incluido; si se omite, el periodo empieza en el primer movimiento de la cuenta. Debe ser anterior a `to`, o al momento de la solicitud cuando se omite `to`. |
-| `to` | consulta | string | El final del periodo, excluido; si se omite, el periodo termina en el momento de la solicitud. |
+| `from` | consulta | string (date-time) | El comienzo del periodo, incluido; si se omite, el periodo empieza en el primer movimiento de la cuenta. Debe ser anterior a `to`, o al momento de la solicitud cuando se omite `to`. |
+| `to` | consulta | string (date-time) | El final del periodo, excluido; si se omite, el periodo termina en el momento de la solicitud. |
 | `Organization-Id` | encabezado | string (uuid) | La organización sobre la que actúa la solicitud. Se exige con una sesión, cuyo miembro debe pertenecer a ella; con un token de API se puede omitir, y cualquier organización distinta de la del propio token se responde con 404 organization-not-found. |
 
 **Respuesta** (`200`, `application/json`)

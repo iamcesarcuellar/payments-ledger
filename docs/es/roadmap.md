@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-[English](../roadmap.md) <!-- source: sha256 ae6d9e97a329f66e -->
+[English](../roadmap.md) <!-- source: sha256 bf4723498e15e472 -->
 
 Lo que el producto no hace, y lo que haría falta, para quien lo sopesa. Nada de esto tiene fecha, y nada de esto está
 prometido.
@@ -39,6 +39,10 @@ lavado de activos, y una conexión real con cualquier riel, banco o institución
 - **Las marcas que llevaba el publicador** (`common.outbox_sent`) se quedan en la base de datos, sin que nadie las
   escriba desde que el publicador dejó de contar copias ([ADR 292](adr/0292-the-relay-no-longer-counts-copies.md)). Una
   versión posterior borra la tabla, cuando ya no pueda correr ninguna versión que la escriba.
+- **Qué campos pueden ser `null`** lo dicen las descripciones y, una vez, la referencia de la API, no cada esquema del
+  documento de la API ([ADR 297](adr/0297-the-document-declares-what-the-api-answers.md)). Declararlo campo por campo
+  exige leer cada campo de las respuestas, y un error haría que un programa cliente generado rechazara una respuesta
+  válida.
 
 ## Límites conocidos, y lo que los levantaría
 

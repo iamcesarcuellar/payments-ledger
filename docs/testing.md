@@ -481,7 +481,12 @@ measures below its own. After a run, JaCoCo's report, module by module and line 
 
 Coverage says which lines and branches the tests ran, not that the tests checked what they do. The tests of the full
 stack and the panel's tests in a browser run the services in containers of their own and are not measured; the panel's row
-counts its unit tests only.
+counts its unit tests only. The row of ledger-api counts as missed what only the OpenAPI document's customizers run
+(`OpenApiConfiguration`: each answer's codes and types, the errors, the bounds, the closing paragraphs of each
+operation), since the tests' application does not serve the document (`ledger-tests.yaml` turns it off). What they
+write is checked whole instead: the stack's test of the contracts compares the served document with
+[openapi.json](api/openapi.json), and `make lint`'s `api-reference` check compares each operation's paragraphs with its
+extensions, and each recorded example with the answer its operation declares (ADR 297).
 
 <!-- coverage:start -->
 | Part | Lines | Branches | Threshold (lines / branches) |

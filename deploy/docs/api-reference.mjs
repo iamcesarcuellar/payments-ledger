@@ -91,6 +91,7 @@ const WORDS = {
     parameterHeader: ['Name', 'In', 'Type', 'Description'],
     body: 'Request body',
     response: 'Response',
+    or: ' or ',
     fieldHeader: ['Field', 'Type', 'Description'],
     noFields: 'No body.',
     errors: 'Errors',
@@ -166,6 +167,7 @@ const WORDS = {
     parameterHeader: ['Nombre', 'En', 'Tipo', 'Descripción'],
     body: 'Cuerpo de la solicitud',
     response: 'Respuesta',
+    or: ' o ',
     fieldHeader: ['Campo', 'Tipo', 'Descripción'],
     noFields: 'Sin cuerpo.',
     errors: 'Errores',
@@ -343,6 +345,15 @@ function fieldsOf(document, schema, prefix = '', seen = new Set()) {
 
 const contentOf = (holder) => Object.entries(holder?.content ?? {})[0] ?? [undefined, undefined]
 
+/** An operation's answers that are not errors, by their code: [code, response]. */
+const successesOf = (operation) => Object.entries(operation.responses ?? {}).filter(([status]) => /^2\d\d$/.test(status)).sort(([one], [other]) => one.localeCompare(other))
+
+/** The response an operation declares for an answer's code: its own code first, then its class (4XX, 5XX). */
+const declaredFor = (operation, status) => operation.responses?.[String(status)] ?? operation.responses?.[`${String(status)[0]}XX`]
+
+// The body of every error, the same for every operation: its texts are shared, not of the first group that answers it.
+const PROBLEM_SCHEMA = 'Problem'
+
 // --- the translations ------------------------------------------------------------------------------------------------------
 
 /** Every English text of the document, where its Spanish lives: [file, path in it, English]. */
@@ -368,12 +379,17 @@ function textsOf(document) {
     for (const response of Object.values(operation.responses ?? {})) {
       texts.push([SHARED, ['texts', response.description ?? ''], response.description ?? ''])
       for (const header of Object.values(response.headers ?? {})) texts.push([SHARED, ['texts', header.description ?? ''], header.description ?? ''])
+    }
+    for (const [, response] of successesOf(operation)) {
       const [, content] = contentOf(response)
       if (content !== undefined) schemas.push(content.schema)
     }
     for (const schema of schemas) {
-      for (const { owner } of fieldsOf(document, schema)) if (owner !== undefined && !owners.has(owner)) owners.set(owner, group)
+      for (const { owner } of fieldsOf(document, schema)) if (owner !== undefined && owner !== PROBLEM_SCHEMA && !owners.has(owner)) owners.set(owner, group)
     }
+  }
+  if (document.components.schemas[PROBLEM_SCHEMA] !== undefined) {
+    for (const { description } of fieldsOf(document, { $ref: `#/components/schemas/${PROBLEM_SCHEMA}` })) texts.push([SHARED, ['texts', description], description])
   }
   for (const [owner, group] of [...owners].sort(([one], [other]) => one.localeCompare(other))) {
     for (const [property, schema] of Object.entries(document.components.schemas[owner].properties ?? {})) {
@@ -634,11 +650,17 @@ function operationSection(document, entry, language, context) {
   }
   const recorded = context.examples.get(key) ?? []
   const worked = recorded.find((example) => example.response.status < 300)
-  const [responseType, response] = contentOf(operation.responses?.['200'])
-  const status = worked?.response.status ?? 200
-  const type = worked?.response.type ?? (responseType === '*/*' ? undefined : responseType)
-  out.push(`**${words.response}** (${code(status)}${type === undefined ? '' : `, ${code(type)}`})`, '')
-  out.push((response === undefined ? null : fieldTable(document, response.schema, words, (field) => say(context.fieldText(field)))) ?? words.noContent, '')
+  // The answers that are not errors, as the document declares them; those with the same body are said once.
+  const answers = new Map()
+  for (const [status, response] of successesOf(operation)) {
+    const [type, content] = contentOf(response)
+    const same = JSON.stringify([type, content?.schema])
+    answers.set(same, { statuses: [...(answers.get(same)?.statuses ?? []), status], type, content })
+  }
+  for (const { statuses, type, content } of answers.values()) {
+    out.push(`**${words.response}** (${statuses.map(code).join(words.or)}${type === undefined ? '' : `, ${code(type)}`})`, '')
+    out.push((content === undefined ? null : fieldTable(document, content.schema, words, (field) => say(context.fieldText(field)))) ?? words.noContent, '')
+  }
   const problems = operation['x-problems'] ?? []
   out.push(`**${words.errors}**`, '')
   const kinds = kindsOf(entry).map((kind) => words.kinds[kind][0]).join(', ')
@@ -745,7 +767,10 @@ function build() {
       if (what === 'description') return { file, path: ['operations', entry.key, 'description'], text: ownDescription(entry.operation.description) }
       return { file, path: ['operations', entry.key, 'parameters', `${parameter.in} ${parameter.name}`], text: parameter.description ?? '' }
     },
-    fieldText: (field) => ({ file: owners.get(`${field.owner}\u0000${field.property}`) ?? SHARED, path: ['schemas', field.owner, field.property], text: field.description }),
+    fieldText: (field) =>
+      field.owner === PROBLEM_SCHEMA
+        ? { file: SHARED, path: ['texts', field.description], text: field.description }
+        : { file: owners.get(`${field.owner}\u0000${field.property}`) ?? SHARED, path: ['schemas', field.owner, field.property], text: field.description },
     shared: (text) => ({ file: SHARED, path: ['texts', text ?? ''], text: text ?? '' }),
     reasonText: (key, reason) => ({ file: SHARED, path: ['reasons', key], text: reason, reason: true }),
     say: (marker, language, path, group) => {
@@ -791,6 +816,14 @@ function build() {
       const [, requestBody] = contentOf(operation.requestBody)
       if (example.request.body !== undefined && requestBody !== undefined) for (const said of mismatches(document, example.request.body, requestBody.schema, 'request')) findings.push(`${label}: ${said}`)
       const { status, type, body } = example.response
+      // The answer is one the document declares: its code, or its class for an error, and its type.
+      const declared = declaredFor(operation, status)
+      const declaredTypes = Object.keys(declared?.content ?? {})
+      const answered = type?.split(';')[0].trim()
+      if (declared === undefined) findings.push(`${label}: it is answered ${status}, which the document does not declare`)
+      else if (answered === undefined ? declaredTypes.length > 0 : !declaredTypes.includes(answered)) {
+        findings.push(`${label}: it is answered ${answered ?? 'with no body'}, and the document declares ${declaredTypes.join(', ') || 'no body'} for ${status}`)
+      }
       if (status >= 400) {
         if (type !== 'application/problem+json') findings.push(`${label}: an error is answered as application/problem+json`)
         const problem = /#([a-z0-9-]+)$/.exec(body?.type ?? '')?.[1]
@@ -799,7 +832,7 @@ function build() {
         if (body?.status !== status) findings.push(`${label}: the problem's status is not the answer's`)
         for (const member of PROBLEM) if (member !== 'instance' && body?.[member] === undefined) findings.push(`${label}: the problem lacks its ${member}`)
       } else if (body !== undefined && typeof body !== 'string') {
-        const [, content] = contentOf(operation.responses?.['200'])
+        const content = declared?.content?.[answered]
         if (content === undefined) findings.push(`${label}: the document says no body for its answer`)
         else for (const said of mismatches(document, body, content.schema, 'response')) findings.push(`${label}: ${said}`)
       }

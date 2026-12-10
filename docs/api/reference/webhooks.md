@@ -120,7 +120,7 @@ Creates an active destination: from then on, each event of a type it takes gets 
 | --- | --- | --- |
 | `description` | string, required | What the destination is for: 1 to 200 characters once the spaces around it are dropped. |
 | `eventTypes` | string[], required | The types of event the destination takes: 1 to 64 named, each one that `GET /api/v1/webhooks/event-types` lists. The spaces around each are dropped, and a type named twice is kept once. |
-| `url` | string, required | Where the deliveries go: an absolute `http` or `https` URL of at most 2000 characters, with a host and without user information, a fragment or whitespace; the spaces around it are dropped. Its host must resolve, and only to public addresses, unless it is a receiver a local stack names. |
+| `url` | string (uri), required | Where the deliveries go: an absolute `http` or `https` URL of at most 2000 characters, with a host and without user information, a fragment or whitespace; the spaces around it are dropped. Its host must resolve, and only to public addresses, unless it is a receiver a local stack names. |
 
 **Response** (`201`, `application/json`)
 

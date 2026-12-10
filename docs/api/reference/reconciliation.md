@@ -115,7 +115,7 @@ Approves a pending adjustment: its adjusting entry is recorded in the ledger in 
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `note` | string | A note on the approval, up to 500 characters. It may be left out, and a blank note is kept as none; the spaces around it are dropped. |
+| `note` | string | A note on the approval, up to 500 characters, counted as sent. It may be left out, and a blank note is kept as none; the spaces around it are dropped. |
 
 **Response** (`200`, `application/json`)
 
@@ -201,7 +201,7 @@ Rejects a pending adjustment, with a note: nothing is recorded in the ledger, an
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `note` | string, required | Why the adjustment is rejected, up to 500 characters, not blank. The spaces around it are dropped. |
+| `note` | string, required | Why the adjustment is rejected, up to 500 characters, counted as sent, not blank. The spaces around it are dropped. |
 
 **Response** (`200`, `application/json`)
 
@@ -737,7 +737,7 @@ Proposes the difference's adjusting entry, with a note, for another member to ap
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `note` | string, required | Why the adjustment is proposed, which every member of the organization reads: up to 500 characters, not blank. The spaces around it are dropped. |
+| `note` | string, required | Why the adjustment is proposed, which every member of the organization reads: up to 500 characters, counted as sent, not blank. The spaces around it are dropped. |
 
 **Response** (`201`, `application/json`)
 

@@ -1,6 +1,6 @@
 # Dispersiones
 
-[English](../../../api/reference/payouts.md) <!-- source: sha256 dede288ea2c4101d -->
+[English](../../../api/reference/payouts.md) <!-- source: sha256 6833044a4441001d -->
 
 Las dispersiones a cuentas bancarias, sus cuentas de destino y los lotes en los que viajan.
 
@@ -36,8 +36,8 @@ Lee las dispersiones de la organización, cada una con su billetera, su cuenta d
 | `status` | consulta | string | Solo las dispersiones en este estado. `requested`: en espera de un lote; `cancelled`: cancelada antes de entrar en un lote; `batched`: en un lote de cuyo archivo el banco simulado no ha acusado recibo; `sent`: en un lote de cuyo archivo el banco simulado acusó recibo; `paid`: pagada por el banco simulado; `rejected`: rechazada por el banco simulado; `returned`: devuelta por el banco simulado después de pagarla. |
 | `walletId` | consulta | string (uuid) | Solo las dispersiones de esta billetera; una billetera que la organización no tiene no coincide con ninguna. |
 | `batchId` | consulta | string (uuid) | Solo las dispersiones de este lote; un lote que la organización no tiene no coincide con ninguna. |
-| `from` | consulta | string | El inicio del periodo, incluido, sobre `requestedAt`: un instante ISO 8601, como 2026-03-01T05:00:00Z. |
-| `to` | consulta | string | El final del periodo, excluido, sobre `requestedAt`: un instante ISO 8601, posterior a `from` cuando se dan los dos. |
+| `from` | consulta | string (date-time) | El inicio del periodo, incluido, sobre `requestedAt`: un instante ISO 8601, como 2026-03-01T05:00:00Z. |
+| `to` | consulta | string (date-time) | El final del periodo, excluido, sobre `requestedAt`: un instante ISO 8601, posterior a `from` cuando se dan los dos. |
 | `cursor` | consulta | string | El `nextCursor` de la página anterior; se omite para la primera página. |
 | `limit` | consulta | integer (int32) | El tamaño de la página, de 1 a 200; 50 si se omite. |
 | `Organization-Id` | encabezado | string (uuid) | La organización sobre la que actúa la solicitud. Se exige con una sesión, cuyo miembro debe pertenecer a ella; con un token de API se puede omitir, y cualquier organización distinta de la del propio token se responde con 404 organization-not-found. |
@@ -623,7 +623,7 @@ Pone las dispersiones solicitadas de la organización, tal como las encuentra el
 | --- | --- | --- | --- |
 | `Organization-Id` | encabezado | string (uuid) | La organización sobre la que actúa la solicitud. Se exige con una sesión, cuyo miembro debe pertenecer a ella; con un token de API se puede omitir, y cualquier organización distinta de la del propio token se responde con 404 organization-not-found. |
 
-**Respuesta** (`201`, `application/json`)
+**Respuesta** (`200` o `201`, `application/json`)
 
 | Campo | Tipo | Descripción |
 | --- | --- | --- |

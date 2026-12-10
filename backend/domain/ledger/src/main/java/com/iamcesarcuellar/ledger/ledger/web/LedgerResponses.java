@@ -49,7 +49,8 @@ public final class LedgerResponses {
                             + " incoming payment; `payment_refund`: the refund of part or all of an incoming"
                             + " payment, which only holds come from; `payout`: a payout by bank batch;"
                             + " `reconciliation_resolution`: the approved adjustment of a reconciliation"
-                            + " difference.")
+                            + " difference.",
+                    pattern = "^[a-z]+(_[a-z]+)*$")
             String type,
 
             @Schema(
@@ -183,7 +184,8 @@ public final class LedgerResponses {
 
             @Schema(
                     description = "What the lines do to the balance. `increase`: it grows; `decrease`: it"
-                            + " falls; `none`: it does not change.")
+                            + " falls; `none`: it does not change.",
+                    allowableValues = {"increase", "decrease", "none"})
             String effect) {}
 
     /** In one currency, the debits equal the credits. */

@@ -653,7 +653,8 @@ public final class PaymentsResponses {
             @Schema(
                     description = "Why the simulated rail did not take the key; null unless it is refused. `taken`:"
                             + " the rail's directory gives it to another account; `no_answer`: the rail did not answer, and"
-                            + " the key was taken out of its directory.")
+                            + " the key was taken out of its directory.",
+                    allowableValues = {"taken", "no_answer"})
             String refusal) {
 
         static KeyResponse of(WalletKey key) {
@@ -683,7 +684,8 @@ public final class PaymentsResponses {
     public record QrCodeResponse(
             @Schema(
                     description = "Whether the code carries an amount. `dynamic`: the key, an amount and a reference;"
-                            + " `static`: the key alone, and the payer types the amount.")
+                            + " `static`: the key alone, and the payer types the amount.",
+                    allowableValues = {"dynamic", "static"})
             String kind,
 
             @Schema(

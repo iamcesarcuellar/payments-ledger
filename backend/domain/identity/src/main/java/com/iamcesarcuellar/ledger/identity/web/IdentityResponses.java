@@ -379,7 +379,8 @@ public final class IdentityResponses {
             @Schema(
                     description = "Where the token stands when the answer is made. `revoked`: it no longer works, "
                             + "for good; `expired`: its expiry has come, so it no longer works; `active`: neither "
-                            + "revoked nor expired.")
+                            + "revoked nor expired.",
+                    allowableValues = {"revoked", "expired", "active"})
             String status,
 
             @Schema(description = "The user identifier of the person who created the token.")

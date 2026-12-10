@@ -23,6 +23,7 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -118,6 +119,7 @@ public class AuthController {
             description = "Sets the CSRF cookie when the request carries none, and leaves one it carries "
                     + "as it is. Answers 204 with no body.")
     @ApiProblems({})
+    @ApiResponse(responseCode = "204", description = "No content")
     @GetMapping("/csrf")
     public ResponseEntity<Void> csrf(@Parameter(hidden = true) CsrfToken token) {
         token.getToken();
@@ -155,6 +157,7 @@ public class AuthController {
                     + "is sent to the e-mail address to confirm it. Answers 201 with the person and "
                     + "every organization they belong to.")
     @ApiProblems({"email-already-registered", "password-too-long", "password-too-short", "password-too-common"})
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping("/register")
     public ResponseEntity<MeResponse> register(
             @Valid @RequestBody RegisterRequest body, HttpServletRequest request, HttpServletResponse response) {
@@ -220,6 +223,7 @@ public class AuthController {
                     + "and the CSRF cookie. The security trail keeps the sign-out. Answers 204, also "
                     + "when the request carries no session.")
     @ApiProblems({})
+    @ApiResponse(responseCode = "204", description = "No content")
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
         CurrentUser.find().ifPresent(user -> sessions.signOut(user.credentialId(), user.userId()));

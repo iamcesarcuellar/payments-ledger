@@ -17,6 +17,9 @@ import com.iamcesarcuellar.ledger.payouts.web.PayoutsResponses.BatchPageResponse
 import com.iamcesarcuellar.ledger.payouts.web.PayoutsResponses.BatchResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -61,7 +64,11 @@ public class BatchController {
                             description =
                                     "Only the batches in this status. `closed`: cut, its file not yet acknowledged"
                                             + " by the simulated bank; `sent`: the simulated bank acknowledged its file; `answered`: every"
-                                            + " payout in it has the simulated bank's answer.")
+                                            + " payout in it has the simulated bank's answer.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {"closed", "sent", "answered"}))
                     @RequestParam(required = false)
                     String status,
             @Parameter(description = "The `nextCursor` of the previous page; left out for the first page.")
@@ -94,6 +101,8 @@ public class BatchController {
                     + " the batches made, or 200 with an empty list when it made none: no payout waited, or each one"
                     + " was cancelled or taken by another cut meanwhile.")
     @ApiProblems({"rail-unavailable"})
+    @ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping
     @RequiresPermission(Permission.PAYOUT_BATCHES_CLOSE)
     public ResponseEntity<BatchListResponse> closeNow(ActiveOrganization active) {
@@ -125,6 +134,10 @@ public class BatchController {
                     + " its identifier without hyphens and carries its amount, the destination's bank code, account"
                     + " type and account number, and the holder's name and document, the numbers whole.")
     @ApiProblems({"payout-batch-not-found"})
+    @ApiResponse(
+            responseCode = "200",
+            description = "OK",
+            content = @Content(mediaType = "application/xml", schema = @Schema(type = "string")))
     @GetMapping("/{batchId}/file")
     @RequiresPermission(Permission.PAYOUT_BATCHES_CLOSE)
     public ResponseEntity<byte[]> file(

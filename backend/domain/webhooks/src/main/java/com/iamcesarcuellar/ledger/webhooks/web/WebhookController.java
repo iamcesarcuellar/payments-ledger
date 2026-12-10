@@ -24,7 +24,9 @@ import com.iamcesarcuellar.ledger.webhooks.internal.EndpointService;
 import com.iamcesarcuellar.ledger.webhooks.internal.EndpointService.WithSecret;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
@@ -63,13 +65,17 @@ public class WebhookController {
                     description = "Where the deliveries go: an absolute `http` or `https` URL of at most 2000"
                             + " characters, with a host and without user information, a fragment or whitespace; the spaces"
                             + " around it are dropped. Its host must resolve, and only to public addresses, unless it is a"
-                            + " receiver a local stack names.")
+                            + " receiver a local stack names.",
+                    format = "uri",
+                    maxLength = 2000)
             @NotNull
             String url,
 
             @Schema(
                     description = "What the destination is for: 1 to 200 characters once the spaces around it are"
-                            + " dropped.")
+                            + " dropped.",
+                    minLength = 1,
+                    maxLength = 200)
             @NotNull
             String description,
 
@@ -107,7 +113,8 @@ public class WebhookController {
             @Schema(
                     description = "Who disabled the destination; null unless it is disabled. `by_member`:"
                             + " a member or an API token, by hand; `consecutive_failures`: the system, after"
-                            + " 3 deliveries in a row failed (unless configured otherwise).")
+                            + " 3 deliveries in a row failed (unless configured otherwise).",
+                    allowableValues = {"by_member", "consecutive_failures"})
             String disabledReason,
 
             @Schema(
@@ -305,7 +312,8 @@ public class WebhookController {
             @Schema(
                     description = "How the attempt ended. `delivered`: the destination answered with a 2xx status;"
                             + " `http_error`: it answered with another status; `unreachable`: no answer came, whatever the"
-                            + " reason, and the attempt tells nothing more.")
+                            + " reason, and the attempt tells nothing more.",
+                    allowableValues = {"delivered", "http_error", "unreachable"})
             String outcome,
 
             @Schema(
@@ -376,6 +384,11 @@ public class WebhookController {
                     + " and events arrive in no particular order. Answers 201 with the destination and its secret,"
                     + " which no other answer shows, and its address in the `Location` header.")
     @ApiProblems({"webhook-url-invalid", "webhook-url-not-allowed", "webhook-event-type-not-offered"})
+    @ApiResponse(
+            responseCode = "201",
+            description = "Created",
+            useReturnTypeSchema = true,
+            headers = @Header(name = "Location", description = "The path the created resource is read at."))
     @PostMapping
     @RequiresPermission(Permission.WEBHOOKS_MANAGE)
     public ResponseEntity<WebhookResponse> create(
@@ -511,7 +524,11 @@ public class WebhookController {
                             description =
                                     "Only the deliveries in this status. `pending`: waiting for its next attempt;"
                                             + " `delivered`: an attempt was answered with a 2xx status; `failed`: its attempts ran out, an"
-                                            + " attempt asked for by hand failed, or its destination was disabled while it waited.")
+                                            + " attempt asked for by hand failed, or its destination was disabled while it waited.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {"pending", "delivered", "failed"}))
                     @RequestParam(required = false)
                     String status,
             @Parameter(description = "The `nextCursor` of the previous page; left out for the first page.")
@@ -551,6 +568,7 @@ public class WebhookController {
                     + " moment, the one asked for follows it. Only an active destination's deliveries are resent."
                     + " Answers 202 with the delivery as it stands, its attempts and its event.")
     @ApiProblems({"webhook-not-found", "webhook-delivery-not-found", "webhook-not-active"})
+    @ApiResponse(responseCode = "202", description = "Accepted", useReturnTypeSchema = true)
     @PostMapping("/{webhookId}/deliveries/{deliveryId}/resend")
     @RequiresPermission(Permission.WEBHOOKS_MANAGE)
     public ResponseEntity<DeliveryDetailResponse> resend(

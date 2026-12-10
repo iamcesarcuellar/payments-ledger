@@ -1,6 +1,6 @@
 # Reportes
 
-[English](../../../api/reference/reports.md) <!-- source: sha256 321cc2be8d700eee -->
+[English](../../../api/reference/reports.md) <!-- source: sha256 72a4ad27ff8dc4bf -->
 
 El extracto, el balance de prueba, la liquidación de un comercio y su resumen de retenciones.
 
@@ -29,8 +29,8 @@ Lee, en una sola instantánea del libro mayor, cada línea de la cuenta de la bi
 | Nombre | En | Tipo | Descripción |
 | --- | --- | --- | --- |
 | `walletId` | consulta | string (uuid), obligatorio | El identificador de la billetera del comercio. |
-| `from` | consulta | string | El inicio del periodo, incluido. Obligatorio, como un instante; el periodo dura como mucho 366 días, salvo que se configure otra cosa. |
-| `to` | consulta | string | El fin del periodo, excluido; ahora si se omite. Es posterior a `from`. |
+| `from` | consulta | string (date-time), obligatorio | El inicio del periodo, incluido. Obligatorio, como un instante; el periodo dura como mucho 366 días, salvo que se configure otra cosa. |
+| `to` | consulta | string (date-time) | El fin del periodo, excluido; ahora si se omite. Es posterior a `from`. |
 | `Organization-Id` | encabezado | string (uuid) | La organización sobre la que actúa la solicitud. Se exige con una sesión, cuyo miembro debe pertenecer a ella; con un token de API se puede omitir, y cualquier organización distinta de la del propio token se responde con 404 organization-not-found. |
 
 **Respuesta** (`200`, `application/json`)
@@ -289,8 +289,8 @@ Escribe la misma liquidación como un archivo CSV llamado `merchant-settlement-<
 | Nombre | En | Tipo | Descripción |
 | --- | --- | --- | --- |
 | `walletId` | consulta | string (uuid), obligatorio | El identificador de la billetera del comercio. |
-| `from` | consulta | string | El inicio del periodo, incluido. Obligatorio, como un instante; el periodo dura como mucho 366 días, salvo que se configure otra cosa. |
-| `to` | consulta | string | El fin del periodo, excluido; ahora si se omite. Es posterior a `from`. |
+| `from` | consulta | string (date-time), obligatorio | El inicio del periodo, incluido. Obligatorio, como un instante; el periodo dura como mucho 366 días, salvo que se configure otra cosa. |
+| `to` | consulta | string (date-time) | El fin del periodo, excluido; ahora si se omite. Es posterior a `from`. |
 | `Organization-Id` | encabezado | string (uuid) | La organización sobre la que actúa la solicitud. Se exige con una sesión, cuyo miembro debe pertenecer a ella; con un token de API se puede omitir, y cualquier organización distinta de la del propio token se responde con 404 organization-not-found. |
 
 **Respuesta** (`200`, `text/csv`)
@@ -343,8 +343,8 @@ Lee el extracto de una cuenta auxiliar, o de la cuenta de una billetera, para el
 | --- | --- | --- | --- |
 | `accountId` | consulta | string (uuid) | La cuenta auxiliar del extracto; envía este parámetro o `walletId`, no los dos. |
 | `walletId` | consulta | string (uuid) | La billetera de cuya cuenta es el extracto; envía este parámetro o `accountId`, no los dos. |
-| `from` | consulta | string | El inicio del periodo, incluido. Obligatorio, como un instante; el periodo dura como mucho 366 días, salvo que se configure otra cosa. |
-| `to` | consulta | string | El fin del periodo, excluido; ahora si se omite. Es posterior a `from`. |
+| `from` | consulta | string (date-time), obligatorio | El inicio del periodo, incluido. Obligatorio, como un instante; el periodo dura como mucho 366 días, salvo que se configure otra cosa. |
+| `to` | consulta | string (date-time) | El fin del periodo, excluido; ahora si se omite. Es posterior a `from`. |
 | `cursor` | consulta | string | El `nextCursor` de la página anterior; se omite para la primera página. |
 | `limit` | consulta | integer (int32) | El tamaño de la página, de 1 a 200; 100 si se omite. |
 | `Organization-Id` | encabezado | string (uuid) | La organización sobre la que actúa la solicitud. Se exige con una sesión, cuyo miembro debe pertenecer a ella; con un token de API se puede omitir, y cualquier organización distinta de la del propio token se responde con 404 organization-not-found. |
@@ -493,8 +493,8 @@ Escribe el extracto entero del periodo, a partir de una sola instantánea de la 
 | --- | --- | --- | --- |
 | `accountId` | consulta | string (uuid) | La cuenta auxiliar del extracto; envía este parámetro o `walletId`, no los dos. |
 | `walletId` | consulta | string (uuid) | La billetera de cuya cuenta es el extracto; envía este parámetro o `accountId`, no los dos. |
-| `from` | consulta | string | El inicio del periodo, incluido. Obligatorio, como un instante; el periodo dura como mucho 366 días, salvo que se configure otra cosa. |
-| `to` | consulta | string | El fin del periodo, excluido; ahora si se omite. Es posterior a `from`. |
+| `from` | consulta | string (date-time), obligatorio | El inicio del periodo, incluido. Obligatorio, como un instante; el periodo dura como mucho 366 días, salvo que se configure otra cosa. |
+| `to` | consulta | string (date-time) | El fin del periodo, excluido; ahora si se omite. Es posterior a `from`. |
 | `Organization-Id` | encabezado | string (uuid) | La organización sobre la que actúa la solicitud. Se exige con una sesión, cuyo miembro debe pertenecer a ella; con un token de API se puede omitir, y cualquier organización distinta de la del propio token se responde con 404 organization-not-found. |
 
 **Respuesta** (`200`, `text/csv`)
@@ -545,9 +545,9 @@ Lee las líneas propias del libro mayor en una sola instantánea, nunca la proye
 
 | Nombre | En | Tipo | Descripción |
 | --- | --- | --- | --- |
-| `currency` | consulta | string | La moneda, por su código ISO 4217. Obligatoria, en mayúsculas. |
-| `from` | consulta | string | El inicio del periodo, incluido. Obligatorio, como un instante; el periodo dura como mucho 366 días, salvo que se configure otra cosa. |
-| `to` | consulta | string | El fin del periodo, excluido; ahora si se omite. Es posterior a `from`. |
+| `currency` | consulta | string, obligatorio | La moneda, por su código ISO 4217: tres letras, en mayúsculas o minúsculas. Obligatoria. |
+| `from` | consulta | string (date-time), obligatorio | El inicio del periodo, incluido. Obligatorio, como un instante; el periodo dura como mucho 366 días, salvo que se configure otra cosa. |
+| `to` | consulta | string (date-time) | El fin del periodo, excluido; ahora si se omite. Es posterior a `from`. |
 | `Organization-Id` | encabezado | string (uuid) | La organización sobre la que actúa la solicitud. Se exige con una sesión, cuyo miembro debe pertenecer a ella; con un token de API se puede omitir, y cualquier organización distinta de la del propio token se responde con 404 organization-not-found. |
 
 **Respuesta** (`200`, `application/json`)
@@ -705,9 +705,9 @@ Escribe el mismo balance de prueba como un archivo CSV llamado `trial-balance-<c
 
 | Nombre | En | Tipo | Descripción |
 | --- | --- | --- | --- |
-| `currency` | consulta | string | La moneda, por su código ISO 4217. Obligatoria, en mayúsculas. |
-| `from` | consulta | string | El inicio del periodo, incluido. Obligatorio, como un instante; el periodo dura como mucho 366 días, salvo que se configure otra cosa. |
-| `to` | consulta | string | El fin del periodo, excluido; ahora si se omite. Es posterior a `from`. |
+| `currency` | consulta | string, obligatorio | La moneda, por su código ISO 4217: tres letras, en mayúsculas o minúsculas. Obligatoria. |
+| `from` | consulta | string (date-time), obligatorio | El inicio del periodo, incluido. Obligatorio, como un instante; el periodo dura como mucho 366 días, salvo que se configure otra cosa. |
+| `to` | consulta | string (date-time) | El fin del periodo, excluido; ahora si se omite. Es posterior a `from`. |
 | `Organization-Id` | encabezado | string (uuid) | La organización sobre la que actúa la solicitud. Se exige con una sesión, cuyo miembro debe pertenecer a ella; con un token de API se puede omitir, y cualquier organización distinta de la del propio token se responde con 404 organization-not-found. |
 
 **Respuesta** (`200`, `text/csv`)

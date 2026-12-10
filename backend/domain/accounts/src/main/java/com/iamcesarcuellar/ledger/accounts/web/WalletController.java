@@ -22,6 +22,9 @@ import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.RequiresPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.Locale;
@@ -67,7 +70,12 @@ public class WalletController {
     @RequiresPermission(Permission.WALLETS_VIEW)
     public WalletPageResponse list(
             ActiveOrganization active,
-            @Parameter(description = "Only the wallets whose holder has this kind: `customer` or `merchant`.")
+            @Parameter(
+                            description = "Only the wallets whose holder has this kind: `customer` or `merchant`.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {"customer", "merchant"}))
                     @RequestParam(required = false)
                     String holderKind,
             @Parameter(
@@ -75,7 +83,12 @@ public class WalletController {
                                     + " upper or lower case.")
                     @RequestParam(required = false)
                     String currency,
-            @Parameter(description = "Only the wallets whose account has this status: `active` or `closed`.")
+            @Parameter(
+                            description = "Only the wallets whose account has this status: `active` or `closed`.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {"active", "closed"}))
                     @RequestParam(required = false)
                     String status,
             @Parameter(
@@ -138,6 +151,11 @@ public class WalletController {
         "document-invalid",
         "currency-not-supported"
     })
+    @ApiResponse(
+            responseCode = "201",
+            description = "Created",
+            useReturnTypeSchema = true,
+            headers = @Header(name = "Location", description = "The path the created resource is read at."))
     @PostMapping
     @RequiresPermission(Permission.WALLETS_MANAGE)
     public ResponseEntity<WalletResponse> create(

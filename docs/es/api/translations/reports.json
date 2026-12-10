@@ -119,8 +119,8 @@
       },
       "parameters": {
         "query currency": {
-          "en": "The currency, by its ISO 4217 code. Required, in capital letters.",
-          "es": "La moneda, por su código ISO 4217. Obligatoria, en mayúsculas."
+          "en": "The currency, by its ISO 4217 code: three letters, in upper or lower case. Required.",
+          "es": "La moneda, por su código ISO 4217: tres letras, en mayúsculas o minúsculas. Obligatoria."
         },
         "query from": {
           "en": "The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise.",
@@ -143,8 +143,8 @@
       },
       "parameters": {
         "query currency": {
-          "en": "The currency, by its ISO 4217 code. Required, in capital letters.",
-          "es": "La moneda, por su código ISO 4217. Obligatoria, en mayúsculas."
+          "en": "The currency, by its ISO 4217 code: three letters, in upper or lower case. Required.",
+          "es": "La moneda, por su código ISO 4217: tres letras, en mayúsculas o minúsculas. Obligatoria."
         },
         "query from": {
           "en": "The start of the period, included. Required, as an instant; the period lasts at most 366 days unless configured otherwise.",

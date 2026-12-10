@@ -1,6 +1,6 @@
 # Riel
 
-[English](../../../api/reference/rail.md) <!-- source: sha256 0001357fb801d26d -->
+[English](../../../api/reference/rail.md) <!-- source: sha256 58384f84642d3b90 -->
 
 Las llamadas que hace el riel simulado de pagos inmediatos, cada mensaje firmado por un participante.
 
@@ -27,11 +27,11 @@ Recibe un pacs.002.001.10 en application/xml sobre una transacción que aceptó 
 | `Rail-Timestamp` | encabezado | string, obligatorio | Cuándo se firmó el mensaje, en segundos Unix; se rechaza fuera de una ventana de 30 segundos. |
 | `Rail-Signature` | encabezado | string, obligatorio | v1= y el Base64 seguro para URL de HMAC-SHA256, con el secreto compartido del participante, sobre rail-v1, el participante, la marca de tiempo, el método, la ruta y el SHA-256 hexadecimal del cuerpo, uno por línea. Las respuestas llevan los mismos encabezados, firmados sobre rail-v1-response, el participante, su marca de tiempo, el estado HTTP, la firma de la solicitud y el SHA-256 de su cuerpo. |
 
-**Cuerpo de la solicitud** (`application/xml`)
+**Cuerpo de la solicitud** (`application/xml`, obligatorio)
 
 Sin cuerpo.
 
-**Respuesta** (`200`)
+**Respuesta** (`204`)
 
 Sin cuerpo.
 
@@ -80,11 +80,11 @@ Recibe un pacs.008.001.08 de una transacción en application/xml, con sus identi
 | `Rail-Timestamp` | encabezado | string, obligatorio | Cuándo se firmó el mensaje, en segundos Unix; se rechaza fuera de una ventana de 30 segundos. |
 | `Rail-Signature` | encabezado | string, obligatorio | v1= y el Base64 seguro para URL de HMAC-SHA256, con el secreto compartido del participante, sobre rail-v1, el participante, la marca de tiempo, el método, la ruta y el SHA-256 hexadecimal del cuerpo, uno por línea. Las respuestas llevan los mismos encabezados, firmados sobre rail-v1-response, el participante, su marca de tiempo, el estado HTTP, la firma de la solicitud y el SHA-256 de su cuerpo. |
 
-**Cuerpo de la solicitud** (`application/xml`)
+**Cuerpo de la solicitud** (`application/xml`, obligatorio)
 
 Sin cuerpo.
 
-**Respuesta** (`200`)
+**Respuesta** (`200`, `application/xml`)
 
 Sin cuerpo.
 

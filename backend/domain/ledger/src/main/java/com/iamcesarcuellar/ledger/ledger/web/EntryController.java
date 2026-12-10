@@ -21,6 +21,9 @@ import com.iamcesarcuellar.ledger.ledger.web.LedgerResponses.EntryResponse;
 import com.iamcesarcuellar.ledger.ledger.web.LedgerResponses.EntrySummaryResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.Instant;
@@ -72,6 +75,11 @@ public class EntryController {
         "currency-mismatch",
         "insufficient-funds"
     })
+    @ApiResponse(
+            responseCode = "201",
+            description = "Created",
+            useReturnTypeSchema = true,
+            headers = @Header(name = "Location", description = "The path the created resource is read at."))
     @PostMapping
     @RequiresPermission(Permission.ENTRIES_RECORD)
     public ResponseEntity<EntryResponse> create(
@@ -123,7 +131,23 @@ public class EntryController {
                                     + " money of a payout the bank rejected; `payout_return`: gives back, from the"
                                     + " payout bank account, the money of a payout the bank returned after paying"
                                     + " it; `reconciliation_adjustment`: settles a difference reconciliation found"
-                                    + " between the rail's clearing account and its settlement file.")
+                                    + " between the rail's clearing account and its settlement file.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {
+                                                "manual",
+                                                "reversal",
+                                                "hold_capture",
+                                                "incoming_payment",
+                                                "payment_return",
+                                                "payout_request",
+                                                "payout_cancellation",
+                                                "payout_settlement",
+                                                "payout_rejection",
+                                                "payout_return",
+                                                "reconciliation_adjustment"
+                                            }))
                     @RequestParam(required = false)
                     String kind,
             @Parameter(
@@ -134,7 +158,8 @@ public class EntryController {
             @Parameter(description = "The end of the period, excluded.") @RequestParam(required = false) Instant to,
             @Parameter(
                             description = "Only the entries that come from an operation of this type, in lowercase"
-                                    + " words joined by underscores, such as `payout`.")
+                                    + " words joined by underscores, such as `payout`.",
+                            schema = @Schema(type = "string", pattern = "^[a-z]+(_[a-z]+)*$"))
                     @RequestParam(required = false)
                     String originType,
             @Parameter(description = "Only the entries that come from the operation with this identifier.")
@@ -142,7 +167,11 @@ public class EntryController {
                     UUID originId,
             @Parameter(
                             description = "Only the entries recorded by this kind of actor. `person`: a person signed"
-                                    + " in; `token`: an API token of the organization; `system`: the system itself.")
+                                    + " in; `token`: an API token of the organization; `system`: the system itself.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {"person", "token", "system"}))
                     @RequestParam(required = false)
                     String recordedByKind,
             @Parameter(
@@ -257,6 +286,11 @@ public class EntryController {
         "insufficient-funds",
         "amount-out-of-range"
     })
+    @ApiResponse(
+            responseCode = "201",
+            description = "Created",
+            useReturnTypeSchema = true,
+            headers = @Header(name = "Location", description = "The path the created resource is read at."))
     @PostMapping("/{entryId}/reverse")
     @RequiresPermission(Permission.ENTRIES_RECORD)
     public ResponseEntity<EntryResponse> reverse(

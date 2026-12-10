@@ -24,8 +24,8 @@ Lists the movements of a posting account of the organization, newest first: each
 | Name | In | Type | Description |
 | --- | --- | --- | --- |
 | `accountId` | path | string (uuid), required | The account's identifier; the account must be a posting account. |
-| `from` | query | string | The start of the period, included; it must come before `to`. |
-| `to` | query | string | The end of the period, excluded. |
+| `from` | query | string (date-time) | The start of the period, included; it must come before `to`. |
+| `to` | query | string (date-time) | The end of the period, excluded. |
 | `cursor` | query | string | The `nextCursor` of the previous page; left out for the first page. |
 | `limit` | query | integer (int32) | The page size, from 1 to 200; 50 when left out. |
 | `Organization-Id` | header | string (uuid) | The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found. |
@@ -132,8 +132,8 @@ Summarizes the movements of a posting account of the organization in a period: i
 | Name | In | Type | Description |
 | --- | --- | --- | --- |
 | `accountId` | path | string (uuid), required | The account's identifier; the account must be a posting account. |
-| `from` | query | string | The start of the period, included; left out, the period starts at the account's first movement. It must come before `to`, or before the time of the request when `to` is left out. |
-| `to` | query | string | The end of the period, excluded; left out, the period ends at the time of the request. |
+| `from` | query | string (date-time) | The start of the period, included; left out, the period starts at the account's first movement. It must come before `to`, or before the time of the request when `to` is left out. |
+| `to` | query | string (date-time) | The end of the period, excluded; left out, the period ends at the time of the request. |
 | `Organization-Id` | header | string (uuid) | The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found. |
 
 **Response** (`200`, `application/json`)

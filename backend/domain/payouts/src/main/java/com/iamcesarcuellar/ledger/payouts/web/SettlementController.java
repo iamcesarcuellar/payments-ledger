@@ -19,7 +19,9 @@ import com.iamcesarcuellar.ledger.payouts.internal.SettlementService.Settlement;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -68,7 +70,12 @@ public class SettlementController {
                             + "`closing_equals_ledger_balance`, only when the period runs until now: the "
                             + "closing balance equals the wallet's ledger balance; "
                             + "`payment_charges_as_recorded`: what each payment left in the wallet is the net "
-                            + "recorded for it, its amount minus its fee, VAT and withholdings.")
+                            + "recorded for it, its amount minus its fee, VAT and withholdings.",
+                    allowableValues = {
+                        "opening_plus_additions_minus_subtractions_equals_closing",
+                        "closing_equals_ledger_balance",
+                        "payment_charges_as_recorded"
+                    })
             String name,
 
             @Schema(
@@ -158,7 +165,18 @@ public class SettlementController {
                             + "payout cancelled and given back; `payout_paid`: a payout the simulated bank "
                             + "paid; `payout_rejected`: a payout the bank rejected; `payout_returned`: a "
                             + "payout the bank returned after paying it; `other`: anything else that moved "
-                            + "the wallet, such as a manual entry or a reversal.")
+                            + "the wallet, such as a manual entry or a reversal.",
+                    allowableValues = {
+                        "payment",
+                        "return",
+                        "refund",
+                        "payout_requested",
+                        "payout_cancelled",
+                        "payout_paid",
+                        "payout_rejected",
+                        "payout_returned",
+                        "other"
+                    })
             String type,
 
             @Schema(
@@ -182,7 +200,20 @@ public class SettlementController {
                             + "`payout_settlement`: settles a payout the simulated bank paid; "
                             + "`payout_rejection`: gives back a payout the bank rejected; `payout_return`: "
                             + "gives back a payout the bank returned after paying it; "
-                            + "`reconciliation_adjustment`: settles a difference that reconciliation found.")
+                            + "`reconciliation_adjustment`: settles a difference that reconciliation found.",
+                    allowableValues = {
+                        "manual",
+                        "reversal",
+                        "hold_capture",
+                        "incoming_payment",
+                        "payment_return",
+                        "payout_request",
+                        "payout_cancellation",
+                        "payout_settlement",
+                        "payout_rejection",
+                        "payout_return",
+                        "reconciliation_adjustment"
+                    })
             String entryKind,
 
             @Schema(description = "When the entry was recorded.")
@@ -222,7 +253,8 @@ public class SettlementController {
             @Schema(
                     description = "Where the money of a cancelled, rejected or returned payout went back to; "
                             + "null for the other types. `wallet`: the wallet; `payouts_to_return`: the "
-                            + "account of payouts owed back to the holder of a closed wallet.")
+                            + "account of payouts owed back to the holder of a closed wallet.",
+                    allowableValues = {"wallet", "payouts_to_return"})
             String creditedTo) {
 
         static OperationResponse of(Operation operation) {
@@ -364,6 +396,7 @@ public class SettlementController {
             ActiveOrganization active,
             @Parameter(description = "The identifier of the merchant's wallet.") @RequestParam UUID walletId,
             @Parameter(
+                            required = true,
                             description = "The start of the period, included. Required, as an instant; the period "
                                     + "lasts at most 366 days unless configured otherwise.")
                     @RequestParam(required = false)
@@ -400,12 +433,17 @@ public class SettlementController {
                     + "`operation` per operation, in the columns from operation_type on. Amounts are in the minor unit "
                     + "of the currency, and a text that starts like a spreadsheet formula starts with an apostrophe.")
     @ApiProblems({"wallet-not-found", "wallet-not-a-merchant", "report-period-too-long", "report-too-many-rows"})
+    @ApiResponse(
+            responseCode = "200",
+            description = "OK",
+            content = @Content(mediaType = "text/csv", schema = @Schema(type = "string")))
     @GetMapping("/merchant-settlement.csv")
     @RequiresPermission(Permission.REPORTS_VIEW)
     public void settlementCsv(
             ActiveOrganization active,
             @Parameter(description = "The identifier of the merchant's wallet.") @RequestParam UUID walletId,
             @Parameter(
+                            required = true,
                             description = "The start of the period, included. Required, as an instant; the period "
                                     + "lasts at most 366 days unless configured otherwise.")
                     @RequestParam(required = false)

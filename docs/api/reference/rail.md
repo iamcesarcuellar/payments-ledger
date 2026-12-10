@@ -27,11 +27,11 @@ Takes a pacs.002.001.10 in application/xml about one transaction the ledger acce
 | `Rail-Timestamp` | header | string, required | When the message was signed, in Unix seconds; refused outside a window of 30 seconds. |
 | `Rail-Signature` | header | string, required | v1= and the URL-safe Base64 of HMAC-SHA256, with the participant's shared secret, over rail-v1, the participant, the timestamp, the method, the path and the hexadecimal SHA-256 of the body, one per line. Answers carry the same headers, signed over rail-v1-response, the participant, their timestamp, the HTTP status, the request's signature and the SHA-256 of their body. |
 
-**Request body** (`application/xml`)
+**Request body** (`application/xml`, required)
 
 No body.
 
-**Response** (`200`)
+**Response** (`204`)
 
 No body.
 
@@ -80,11 +80,11 @@ Takes a pacs.008.001.08 of one transaction in application/xml, with its message 
 | `Rail-Timestamp` | header | string, required | When the message was signed, in Unix seconds; refused outside a window of 30 seconds. |
 | `Rail-Signature` | header | string, required | v1= and the URL-safe Base64 of HMAC-SHA256, with the participant's shared secret, over rail-v1, the participant, the timestamp, the method, the path and the hexadecimal SHA-256 of the body, one per line. Answers carry the same headers, signed over rail-v1-response, the participant, their timestamp, the HTTP status, the request's signature and the SHA-256 of their body. |
 
-**Request body** (`application/xml`)
+**Request body** (`application/xml`, required)
 
 No body.
 
-**Response** (`200`)
+**Response** (`200`, `application/xml`)
 
 No body.
 

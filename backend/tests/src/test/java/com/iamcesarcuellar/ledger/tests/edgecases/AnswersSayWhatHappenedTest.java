@@ -6,6 +6,7 @@ import com.iamcesarcuellar.ledger.testing.Api;
 import com.iamcesarcuellar.ledger.testing.Invariants;
 import com.iamcesarcuellar.ledger.testing.Keys;
 import com.iamcesarcuellar.ledger.testing.Scenario;
+import com.iamcesarcuellar.ledger.testing.Synthetic;
 import com.iamcesarcuellar.ledger.testing.TestApplication;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
 import com.iamcesarcuellar.ledger.testing.TestRail;
@@ -20,7 +21,8 @@ import tools.jackson.databind.JsonNode;
  * Answers that say what happened on every path that gives them (ADR 295): a document's number pointed at where the
  * request carried it; a key already the asking wallet's, said so; every 401 with its challenge; a webhook's body checked
  * as declared; the trial balance's currency read in any case; and a cut of payouts with nothing requested, which asks
- * the simulator nothing. Each failed before its change.
+ * the simulator nothing. And, as the API's document declares (ADR 297), a key and a payout destination created without a
+ * Location, since no route reads one alone. Each failed before its change.
  */
 @Tag("edge-cases")
 class AnswersSayWhatHappenedTest {
@@ -118,6 +120,34 @@ class AnswersSayWhatHappenedTest {
         assertThat(lower.get("currency").asString()).isEqualTo("COP");
         assertThat(lower.get("rows")).isEqualTo(upper.get("rows"));
         assertThat(lower.get("balanced").asBoolean()).isTrue();
+    }
+
+    @Test
+    void aKeyAndAPayoutDestinationAreCreatedWithoutAPathThatNoRouteReads() {
+        TestOrg organization = TestOrg.create();
+        Api api = organization.api();
+        TestOrg.Wallet customer = organization.wallet("customer");
+        Api.Reply key = api.post(
+                "/api/v1/wallets/" + customer.id() + "/payment-keys",
+                Map.of("type", "mobile", "value", Synthetic.mobile()),
+                Keys.fresh());
+        assertThat(key.status()).as(key.text()).isEqualTo(201);
+        assertThat(key.headers().firstValue("Location"))
+                .as("no route reads one key: the wallet's list does")
+                .isEmpty();
+        TestOrg.Wallet merchant = organization.wallet("merchant");
+        api.put(
+                        "/api/v1/wallets/" + merchant.id() + "/holder/document",
+                        Map.of("type", "cc", "number", Synthetic.document()))
+                .expect(200);
+        Api.Reply destination = api.post(
+                "/api/v1/wallets/" + merchant.id() + "/payout-destinations",
+                Map.of("bankCode", "9001", "accountType", "savings", "accountNumber", "1234567890"),
+                Keys.fresh());
+        assertThat(destination.status()).as(destination.text()).isEqualTo(201);
+        assertThat(destination.headers().firstValue("Location"))
+                .as("no route reads one destination: the wallet's list does")
+                .isEmpty();
     }
 
     @Test

@@ -36,8 +36,8 @@ Reads the organization's payouts, each with its wallet, its destination, its bat
 | `status` | query | string | Only the payouts in this status. `requested`: waiting for a batch; `cancelled`: cancelled before any batch; `batched`: in a batch whose file the simulated bank has not acknowledged; `sent`: in a batch whose file the simulated bank acknowledged; `paid`: paid by the simulated bank; `rejected`: rejected by the simulated bank; `returned`: returned by the simulated bank after it paid it. |
 | `walletId` | query | string (uuid) | Only the payouts from this wallet; a wallet the organization does not have matches none. |
 | `batchId` | query | string (uuid) | Only the payouts in this batch; a batch the organization does not have matches none. |
-| `from` | query | string | The start of the period, included, on `requestedAt`: an ISO 8601 instant, as in 2026-03-01T05:00:00Z. |
-| `to` | query | string | The end of the period, excluded, on `requestedAt`: an ISO 8601 instant, after `from` when both are given. |
+| `from` | query | string (date-time) | The start of the period, included, on `requestedAt`: an ISO 8601 instant, as in 2026-03-01T05:00:00Z. |
+| `to` | query | string (date-time) | The end of the period, excluded, on `requestedAt`: an ISO 8601 instant, after `from` when both are given. |
 | `cursor` | query | string | The `nextCursor` of the previous page; left out for the first page. |
 | `limit` | query | integer (int32) | The page size, from 1 to 200; 50 when left out. |
 | `Organization-Id` | header | string (uuid) | The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found. |
@@ -623,7 +623,7 @@ Puts the organization's requested payouts, as the cut finds them, in order of ar
 | --- | --- | --- | --- |
 | `Organization-Id` | header | string (uuid) | The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found. |
 
-**Response** (`201`, `application/json`)
+**Response** (`200` or `201`, `application/json`)
 
 | Field | Type | Description |
 | --- | --- | --- |

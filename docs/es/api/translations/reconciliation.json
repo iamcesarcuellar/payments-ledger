@@ -222,8 +222,8 @@
     },
     "ApproveRequest": {
       "note": {
-        "en": "A note on the approval, up to 500 characters. It may be left out, and a blank note is kept as none; the spaces around it are dropped.",
-        "es": "Una nota sobre la aprobación, de hasta 500 caracteres. Se puede omitir, y una nota en blanco se guarda como ninguna; se quitan los espacios a su alrededor."
+        "en": "A note on the approval, up to 500 characters, counted as sent. It may be left out, and a blank note is kept as none; the spaces around it are dropped.",
+        "es": "Una nota sobre la aprobación, de hasta 500 caracteres, contados tal como se envían. Se puede omitir, y una nota en blanco se guarda como ninguna; se quitan los espacios a su alrededor."
       }
     },
     "DifferenceDetailResponse": {
@@ -688,8 +688,8 @@
     },
     "ProposeRequest": {
       "note": {
-        "en": "Why the adjustment is proposed, which every member of the organization reads: up to 500 characters, not blank. The spaces around it are dropped.",
-        "es": "Por qué se propone el ajuste, una nota que lee cada miembro de la organización: hasta 500 caracteres, no en blanco. Se quitan los espacios a su alrededor."
+        "en": "Why the adjustment is proposed, which every member of the organization reads: up to 500 characters, counted as sent, not blank. The spaces around it are dropped.",
+        "es": "Por qué se propone el ajuste, una nota que lee cada miembro de la organización: hasta 500 caracteres, contados tal como se envían, no en blanco. Se quitan los espacios a su alrededor."
       }
     },
     "ReceiptResponse": {
@@ -712,8 +712,8 @@
     },
     "RejectRequest": {
       "note": {
-        "en": "Why the adjustment is rejected, up to 500 characters, not blank. The spaces around it are dropped.",
-        "es": "Por qué se rechaza el ajuste, de hasta 500 caracteres, no en blanco. Se quitan los espacios a su alrededor."
+        "en": "Why the adjustment is rejected, up to 500 characters, counted as sent, not blank. The spaces around it are dropped.",
+        "es": "Por qué se rechaza el ajuste, de hasta 500 caracteres, contados tal como se envían, no en blanco. Se quitan los espacios a su alrededor."
       }
     },
     "ResolutionResponse": {

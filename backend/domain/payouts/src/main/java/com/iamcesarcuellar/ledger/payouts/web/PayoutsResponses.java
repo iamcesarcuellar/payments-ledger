@@ -288,7 +288,8 @@ public final class PayoutsResponses {
     public record BankAnswerResponse(
             @Schema(
                     description = "What the simulated bank said. `paid`: it paid the payout; `rejected`: it "
-                            + "rejected it; `returned`: it returned it after paying it.")
+                            + "rejected it; `returned`: it returned it after paying it.",
+                    allowableValues = {"paid", "rejected", "returned"})
             String answer,
 
             @Schema(
@@ -304,7 +305,8 @@ public final class PayoutsResponses {
                             + "the payout had that answer already, and nothing changed; `contradictory`: it "
                             + "contradicts how the payout ended, and nothing changed; `waiting`: a return "
                             + "of a payout the ledger has not seen paid yet; the ledger applies it once the "
-                            + "payment is recorded, and this answer keeps reading `waiting`.")
+                            + "payment is recorded, and this answer keeps reading `waiting`.",
+                    allowableValues = {"applied", "repeated", "contradictory", "waiting"})
             String outcome,
 
             @Schema(description = "When the ledger recorded the answer.")
@@ -573,7 +575,9 @@ public final class PayoutsResponses {
                             + "YYYYMMDD, and `.xml`.")
             String name,
 
-            @Schema(description = "The file's message type: always `pain.001.001.09`.")
+            @Schema(
+                    description = "The file's message type: always `pain.001.001.09`.",
+                    allowableValues = {"pain.001.001.09"})
             String type,
 
             @Schema(description = "The message's identifier in the file: the batch's identifier without hyphens.")
@@ -728,7 +732,8 @@ public final class PayoutsResponses {
             @Schema(
                     description = "The file's message type. `pain.002.001.10`: a status report, which pays or "
                             + "rejects a batch's payouts; `camt.054.001.08`: a notice of payouts returned "
-                            + "after they were paid.")
+                            + "after they were paid.",
+                    allowableValues = {"pain.002.001.10", "camt.054.001.08"})
             String type,
 
             @Schema(
@@ -743,7 +748,8 @@ public final class PayoutsResponses {
                     description = "What the ledger did with the file. `received`: kept, with some of its "
                             + "transactions not recorded yet; `applied`: every transaction of it recorded; "
                             + "`repeated`: a copy of a message the ledger had applied already, with no "
-                            + "effect.")
+                            + "effect.",
+                    allowableValues = {"received", "applied", "repeated"})
             String status,
 
             @Schema(description = "When the ledger took the file from the simulated bank's outbox.")

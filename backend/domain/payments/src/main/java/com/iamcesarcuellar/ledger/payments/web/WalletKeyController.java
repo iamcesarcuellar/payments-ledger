@@ -19,10 +19,12 @@ import com.iamcesarcuellar.ledger.payments.web.PaymentsResponses.KeyResponse;
 import com.iamcesarcuellar.ledger.payments.web.PaymentsResponses.QrCodeResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
-import java.net.URI;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -90,6 +92,7 @@ public class WalletKeyController {
         "key-value-invalid",
         "rail-unavailable"
     })
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping("/payment-keys")
     @RequiresPermission(Permission.KEYS_MANAGE)
     public ResponseEntity<KeyResponse> register(
@@ -113,8 +116,8 @@ public class WalletKeyController {
         }
         return idempotency.execute(idempotencyKey, scope, active.actorId(), () -> {
             WalletKey key = keys.activate(pending.key().id());
-            return ResponseEntity.created(URI.create("/api/v1/wallets/" + walletId + "/payment-keys/" + key.id()))
-                    .body(KeyResponse.of(key));
+            // No Location: no route reads one key; the wallet's list does (ADR 297).
+            return ResponseEntity.status(HttpStatus.CREATED).body(KeyResponse.of(key));
         });
     }
 
@@ -158,16 +161,20 @@ public class WalletKeyController {
             @Parameter(
                             description = "The amount the payer pays, in the minor unit of its currency: from 1 to the"
                                     + " most an instant payment takes, 1,211,000,000 (COP 12,110,000) by default. Left out, the"
-                                    + " code is static and the payer types the amount.")
+                                    + " code is static and the payer types the amount.",
+                            schema = @Schema(type = "integer", format = "int64", minimum = "1"))
                     @RequestParam(required = false)
                     Long amount,
             @Parameter(
                             description =
                                     "The reference a dynamic code carries: 1 to 25 letters, digits or hyphens, only"
-                                            + " with `amount`. Left out, the ledger generates `QR-` and 8 characters.")
+                                            + " with `amount`. Left out, the ledger generates `QR-` and 8 characters.",
+                            schema = @Schema(type = "string", pattern = "^[A-Za-z0-9-]{1,25}$"))
                     @RequestParam(required = false)
                     String reference,
-            @Parameter(description = "The merchant category the code carries: four digits; `0000` when left out.")
+            @Parameter(
+                            description = "The merchant category the code carries: four digits; `0000` when left out.",
+                            schema = @Schema(type = "string", pattern = "^[0-9]{4}$"))
                     @RequestParam(required = false)
                     String merchantCategory) {
         return QrCodeResponse.of(codes.generate(
