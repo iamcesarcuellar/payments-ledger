@@ -1,6 +1,6 @@
 # 19. Los códigos del plan de cuentas inicial no siguen ningún catálogo oficial
 
-[English](../../adr/0019-starter-chart-codes-follow-no-official-catalogue.md) <!-- source: sha256 e4a371e91e63bf5a -->
+[English](../../adr/0019-starter-chart-codes-follow-no-official-catalogue.md) <!-- source: sha256 2d82d70152e693e3 -->
 
 - Estado: aceptada
 - Fecha: 26 de noviembre de 2026

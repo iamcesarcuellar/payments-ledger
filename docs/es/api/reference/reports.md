@@ -1,6 +1,6 @@
 # Reportes
 
-[English](../../../api/reference/reports.md) <!-- source: sha256 72a4ad27ff8dc4bf -->
+[English](../../../api/reference/reports.md) <!-- source: sha256 106b3bb95f26a189 -->
 
 El extracto, el balance de prueba, la liquidación de un comercio y su resumen de retenciones.
 

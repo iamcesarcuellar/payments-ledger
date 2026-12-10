@@ -41,7 +41,7 @@
         <ledger.tests.excluded>stack,stack-chaos,stack-away,stack-last,stack-alerts,contracts,iso20022,openapi,previous</ledger.tests.excluded>
         <!-- Where the run writes its summary; the stack's runs write one each. -->
         <ledger.tests.summary>${project.build.directory}/test-summary.txt</ledger.tests.summary>
-        <!-- Whether every set of make test runs: only then are the problem types it provoked counted against the catalogue. -->
+        <!-- Whether every set of make test runs: only then are the problem types it provoked counted against the catalog. -->
         <ledger.tests.complete>false</ledger.tests.complete>
         <!-- The stack under test's address, as its runner on the stack's network reaches the panel's web server. -->
         <ledger.tests.api></ledger.tests.api>

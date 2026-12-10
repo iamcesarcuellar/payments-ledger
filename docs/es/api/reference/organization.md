@@ -1,6 +1,6 @@
 # Organización
 
-[English](../../../api/reference/organization.md) <!-- source: sha256 53538b775db6d6bb -->
+[English](../../../api/reference/organization.md) <!-- source: sha256 f37e5c0cce5c37bf -->
 
 Las organizaciones de la persona y la activa.
 

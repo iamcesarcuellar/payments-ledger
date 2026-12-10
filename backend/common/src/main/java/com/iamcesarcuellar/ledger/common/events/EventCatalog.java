@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The catalogue of events (ADR 71): one topic per kind of fact, each with a name and a version, and every type of event
+ * The catalog of events (ADR 71): one topic per kind of fact, each with a name and a version, and every type of event
  * with its own name, the version of its schema and its topic. The schemas and the document that describes each type
  * are in docs/events. A change a reader of the old schema would not understand is a new version, never an edit.
  *

@@ -103,7 +103,7 @@ public class BatchService {
     /**
      * Cuts the organization's requested payouts into batches: those it sees requested now, read once, oldest first, in one
      * batch, or in batches of at most {@code batchSize} when they are more. The organization's participant in the simulator
-     * is learnt next, outside any transaction, and only when there is something to cut: a cut with nothing requested asks
+     * is learned next, outside any transaction, and only when there is something to cut: a cut with nothing requested asks
      * the simulator nothing, and cannot fail for its sake.
      */
     public List<Batch> cut(UUID organizationId, Cutoff cutoff, UUID closedBy) {

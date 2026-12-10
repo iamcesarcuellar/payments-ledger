@@ -23,7 +23,7 @@ in transit, a liability, and 1200, the payout bank, an asset.
 
 Option 2. Requesting a payout records, in the request's transaction and under its Idempotency-Key, one entry of kind
 `payout_request` from the payout: the wallet is debited (its balance goes down) and 2300 is credited (it goes up). The
-ledger refuses the entry when the wallet does not have the amount available, so money set apart by the release schedule
+ledger refuses the entry when the wallet does not have the amount available, so money set apart by the release delay
 or by any other hold never leaves; no hold is placed and no fee is charged. While the payout waits, its money is in
 2300; then the bank's answer moves it on (ADR 60). A cancellation before any batch takes it gives it back.
 

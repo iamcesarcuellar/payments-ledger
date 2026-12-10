@@ -44,7 +44,10 @@ Everything a person reads is written in English and in the Spanish of Colombia
 has its Spanish in `docs/es`, under the same name; the panel's texts have a file per language. When the English changes,
 the Spanish changes with it, and `make fingerprint DOCUMENTS=docs/es/<document>` records that the change was carried
 across: `make lint` fails until then, and when a pair says other figures, links or code. The words are those of
-[the glossary](docs/glossary.md), and [the style sheet](docs/spanish-style.md) says how they are written.
+[the glossary](docs/glossary.md), and [the style sheet](docs/spanish-style.md) says how they are written. The English is
+written in American spelling, with one name for each thing: `make spelling` writes the words of
+[its list](deploy/docs/spelling.txt) so, and `make lint` fails on one written otherwise
+([ADR 300](docs/adr/0300-the-english-is-written-in-american-spelling.md)).
 
 ## A migration
 
@@ -59,6 +62,6 @@ needs its case among the guarantees' tests ([testing](docs/testing.md#adding-a-t
 
 A new type of event is one constant of `EventCatalog`, with its version, its topic and whether webhooks may receive it;
 its body in the JSON Schemas of [docs/events/schemas](docs/events/schemas/); and its row in
-[the catalogue](docs/events/README.md#catalogue), which `make lint` checks against the code.
+[the catalog](docs/events/README.md#catalog), which `make lint` checks against the code.
 [Versions and compatibility](docs/events/README.md#versions-and-compatibility) says when a change needs a new version, and
 `make test-contracts` compares the schemas with main's ([the contracts](docs/testing.md#the-contracts)).

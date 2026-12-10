@@ -19,7 +19,7 @@ import org.springframework.security.core.context.SecurityContextHolderStrategy;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Authenticates each request with the first credential resolver that recognises it: the API token, then the session.
+ * Authenticates each request with the first credential resolver that recognizes it: the API token, then the session.
  * Requests without a credential continue anonymously and the authorization rules decide what they reach; a request whose
  * API token is not valid is answered 401 at once. Each request is counted by the kind of credential it carried.
  */

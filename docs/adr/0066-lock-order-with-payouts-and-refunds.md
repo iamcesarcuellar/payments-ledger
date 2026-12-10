@@ -25,7 +25,7 @@ Option 2, in READ COMMITTED. ADR 58's order holds, and its third place grows:
 3. **Payment and payout rows.** A payment's row `FOR UPDATE`, then its return's row, then its refund's row (the refunds'
    trigger locks the payment's row again, which the transaction already holds). For payouts: the organization's batch
    counter first, then a batch's row, then payouts' rows in identifier order. A cut takes the counter, then the requested
-   payouts it batches (`ORDER BY id ... FOR UPDATE`); the bank's acknowledgement takes the batch, then its payouts; a
+   payouts it batches (`ORDER BY id ... FOR UPDATE`); the bank's acknowledgment takes the batch, then its payouts; a
    request takes no payout row (its payout is a new row, written after its entry); a cancellation and each of the bank's
    answers take one payout's row; marking a batch answered takes only the batch's row and reads its payouts without a
    lock. No transaction moves the money of two payouts.

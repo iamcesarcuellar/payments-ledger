@@ -47,8 +47,8 @@ import tools.jackson.databind.JsonNode;
  * deltas are folded; two expiry jobs over the same holds; a hold placed and a capture made while their wallet
  * closes; a release at the instant of the expiry; a key registration retried while the janitor settles it, and one
  * key value asked by two organizations; a wallet closed while the worker credits its payment; a return resolved by
- * its request and by the worker; returns of a payment its release schedule keeps apart, and a return at the instant
- * that schedule ends; payments credited by the worker while the fee changes, and a fee changed while a return undoes
+ * its request and by the worker; returns of a payment its release delay keeps apart, and a return at the instant
+ * that delay ends; payments credited by the worker while the fee changes, and a fee changed while a return undoes
  * the charges; the bank's answers about one batch applied at once, and a wallet closed while its payout is answered;
  * an approval racing the late line that closes its difference; a member removed while their token works; and
  * evaluations of the invariants asked through the API while the worker's job evaluates.
@@ -685,10 +685,10 @@ class MoreRacesConcurrencyTest {
     }
 
     /**
-     * Several returns of one payment at once, the payment's net still kept apart by its merchant's release schedule:
-     * each locks the payment's row first; the one that gets it lets the schedule's hold go, sets the net apart in a
+     * Several returns of one payment at once, the payment's net still kept apart by its merchant's release delay:
+     * each locks the payment's row first; the one that gets it lets the delay's hold go, sets the net apart in a
      * hold of its own and sends the return, and the others find it in progress or done. One return completes and is
-     * answered 200, the others are refused with 409, the schedule's hold is released once and the return's hold is
+     * answered 200, the others are refused with 409, the delay's hold is released once and the return's hold is
      * captured by one entry.
      */
     @Test
@@ -704,10 +704,10 @@ class MoreRacesConcurrencyTest {
             UUID payment = Scenario.pay(api, key, 40_000L + round);
             UUID schedule = releaseHold(payment);
             assertThat(holdStatus(api, schedule))
-                    .as("the release schedule keeps the net apart")
+                    .as("the release delay keeps the net apart")
                     .isEqualTo("active");
             List<Api.Reply> raced = Concurrency.round(
-                    "returns at once of a payment its schedule keeps apart",
+                    "returns at once of a payment its release delay keeps apart",
                     returning,
                     returning,
                     number -> Concurrency.noServerError(
@@ -728,9 +728,7 @@ class MoreRacesConcurrencyTest {
                 }
             }
             assertThat(paymentStatus(payment)).isEqualTo("returned");
-            assertThat(holdStatus(api, schedule))
-                    .as("the schedule's hold, let go")
-                    .isEqualTo("released");
+            assertThat(holdStatus(api, schedule)).as("the delay's hold, let go").isEqualTo("released");
             assertThat(resolutionEvents(organization.id, schedule))
                     .as("events that ended it")
                     .isEqualTo(1);
@@ -745,9 +743,9 @@ class MoreRacesConcurrencyTest {
     }
 
     /**
-     * A return asked at the very instant its payment's release schedule ends, while the expiry job runs: the return
-     * lets the schedule's hold go before it sets the net apart (and leaves it as it is when it already ended), the
-     * job expires the holds whose instant has come. One of them ends the schedule's hold, once; the return is
+     * A return asked at the very instant its payment's release delay ends, while the expiry job runs: the return
+     * lets the delay's hold go before it sets the net apart (and leaves it as it is when it already ended), the
+     * job expires the holds whose instant has come. One of them ends the delay's hold, once; the return is
      * answered 200 whichever it was, the payment is returned, and nothing of the wallet stays held.
      */
     @Test
@@ -767,7 +765,7 @@ class MoreRacesConcurrencyTest {
             List<Api.Reply> raced;
             TestApplication.CLOCK.freezeAt(expiry);
             try {
-                raced = Concurrency.round("a return at the instant its release schedule ends", 2, 2, number -> {
+                raced = Concurrency.round("a return at the instant its release delay ends", 2, 2, number -> {
                     if (number == 0) {
                         Jobs.expireHolds();
                         return null;
@@ -786,7 +784,7 @@ class MoreRacesConcurrencyTest {
                     .as("the return → " + raced.get(1).text())
                     .isEqualTo(200);
             assertThat(paymentStatus(payment)).isEqualTo("returned");
-            assertThat(holdStatus(api, schedule)).as("the schedule's hold").isIn("released", "expired");
+            assertThat(holdStatus(api, schedule)).as("the delay's hold").isIn("released", "expired");
             assertThat(resolutionEvents(organization.id, schedule))
                     .as("events that ended it")
                     .isEqualTo(1);
@@ -1453,7 +1451,7 @@ class MoreRacesConcurrencyTest {
                 .single();
     }
 
-    /** The hold with which the payment's release schedule keeps its net apart. */
+    /** The hold with which the payment's release delay keeps its net apart. */
     private static UUID releaseHold(UUID payment) {
         return TestApplication.jdbc()
                 .sql("""

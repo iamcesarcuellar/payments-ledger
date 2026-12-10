@@ -53,7 +53,7 @@ picture() {
     -map_metadata -1 -fflags +bitexact "$1.webp"
 }
 
-# A GIF, with colours of its own, whose last picture stays for as long as the script said.
+# A GIF, with colors of its own, whose last picture stays for as long as the script said.
 gif() {
   last=$(awk '$1 == "duration" { last = $2 } END { printf "%.0f", last * 100 }' "$made/$1/pictures.txt")
   ff ffmpeg -loglevel error -y -f concat -safe 0 -i "$1/pictures.txt" -fps_mode passthrough -filter_complex \

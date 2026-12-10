@@ -56,7 +56,7 @@
     },
     "POST /api/v1/holds/{holdId}/capture": {
       "description": {
-        "en": "Captures an active hold before its expiry, once. One entry of kind `hold_capture` takes the captured amount out of the held account and puts it into the destinations, and the rest of the hold is available again. Without `amount`, the whole hold is captured. A hold that comes from an operation, such as a return or a payment's release schedule, is captured only by that operation. The answer is the captured hold, with the entry's identifier.",
+        "en": "Captures an active hold before its expiry, once. One entry of kind `hold_capture` takes the captured amount out of the held account and puts it into the destinations, and the rest of the hold is available again. Without `amount`, the whole hold is captured. A hold that comes from an operation, such as a return or a payment's release delay, is captured only by that operation. The answer is the captured hold, with the entry's identifier.",
         "es": "Captura una reserva activa antes de su vencimiento, una sola vez. Un asiento de tipo `hold_capture` saca el monto capturado de la cuenta de la reserva y lo pone en los destinos, y el resto de la reserva vuelve a estar disponible. Sin `amount`, se captura toda la reserva. Una reserva que viene de una operación, como una devolución o el plazo de liberación de un pago, solo la captura esa operación. La respuesta es la reserva capturada, con el identificador del asiento."
       },
       "parameters": {
@@ -148,7 +148,7 @@
         "es": "El nombre de la cuenta en el plan de cuentas."
       },
       "origin": {
-        "en": "Who manages the account. `system`: the system's catalogue of accounts; `custom`: the organization, which created it; `wallet`: a wallet, which opened it.",
+        "en": "Who manages the account. `system`: the system's catalog of accounts; `custom`: the organization, which created it; `wallet`: a wallet, which opened it.",
         "es": "Quién gestiona la cuenta. `system`: el catálogo de cuentas del sistema; `custom`: la organización, que la creó; `wallet`: una billetera, que la abrió."
       },
       "purpose": {
@@ -216,7 +216,7 @@
         "es": "El identificador de la reserva."
       },
       "origin": {
-        "en": "The operation that placed the hold: type `incoming_payment` for a payment's release schedule, `payment_return` for a return, or `payment_refund` for a refund. Null for a hold placed through the holds endpoints.",
+        "en": "The operation that placed the hold: type `incoming_payment` for a payment's release delay, `payment_return` for a return, or `payment_refund` for a refund. Null for a hold placed through the holds endpoints.",
         "es": "La operación que creó la reserva: tipo `incoming_payment` para el plazo de liberación de un pago, `payment_return` para una devolución, o `payment_refund` para un reembolso. Null para una reserva creada por los endpoints de las reservas."
       },
       "releasedAmount": {

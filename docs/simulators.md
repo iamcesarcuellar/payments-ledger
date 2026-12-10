@@ -18,7 +18,7 @@ schemas ([testing](testing.md#the-official-iso-20022-schemas),
 
 ## The simulated instant-payment rail
 
-The rail is modelled on the public architecture of Bre-B, the interoperable instant-payment system of the Banco de la República,
+The rail is modeled on the public architecture of Bre-B, the interoperable instant-payment system of the Banco de la República,
 operating since 6 October 2025: a centralized key directory (DICE) and an operational mechanism for settlement (MOL), which settles
 each order gross and in real time with central bank money. Like Bre-B, it knows five kinds of key (the identity document's number,
 the mobile number, the email address, an alphanumeric identifier that starts with @ and the code of a merchant's establishment),

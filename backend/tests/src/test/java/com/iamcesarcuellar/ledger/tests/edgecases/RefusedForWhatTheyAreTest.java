@@ -60,7 +60,7 @@ class RefusedForWhatTheyAreTest {
     }
 
     /**
-     * A return lets its payment's release schedule go inside its own transaction. When the schedule's hold ended
+     * A return lets its payment's release delay go inside its own transaction. When the delay's hold ended
      * meanwhile (the worker expired it first), asking to release it and catching the refusal marked that transaction for
      * rollback, and the return was answered 500; the release that says whether it released anything refuses nothing.
      */

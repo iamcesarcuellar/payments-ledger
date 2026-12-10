@@ -1,6 +1,6 @@
 # 208. Ninguna señal por organización
 
-[English](../../adr/0208-no-signal-by-organization.md) <!-- source: sha256 82766cdde00719ad -->
+[English](../../adr/0208-no-signal-by-organization.md) <!-- source: sha256 5d37fba1edafce4c -->
 
 - Estado: aceptada
 - Fecha: 4 de diciembre de 2026

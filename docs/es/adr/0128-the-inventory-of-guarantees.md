@@ -1,6 +1,6 @@
 # 128. El inventario de garantías, y una prueba para cada una
 
-[English](../../adr/0128-the-inventory-of-guarantees.md) <!-- source: sha256 318c80ec4ee49c81 -->
+[English](../../adr/0128-the-inventory-of-guarantees.md) <!-- source: sha256 3ba9a33d8cc85eaa -->
 
 - Estado: aceptada
 - Fecha: 28 de noviembre de 2026

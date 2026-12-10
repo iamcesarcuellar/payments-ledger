@@ -38,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The prices of the active organization: the fee on incoming payments of each rail, the VAT on the fee, the
- * withholding rules, the release schedule of merchants and the details of the organization as withholding agent.
+ * withholding rules, the release delay of merchants and the details of the organization as withholding agent.
  * A change never edits a price: it adds a version that applies to the payments credited after it (ADR 49). Changes
  * accept an Idempotency-Key.
  */

@@ -1,6 +1,6 @@
 # 292. El publicador ya no cuenta las copias que envía
 
-[English](../../adr/0292-the-relay-no-longer-counts-copies.md) <!-- source: sha256 2386f83a5024c6b7 -->
+[English](../../adr/0292-the-relay-no-longer-counts-copies.md) <!-- source: sha256 a6e6b1eaa6c68692 -->
 
 - Estado: aceptada; modifica [ADR 74](0074-the-relay-keeps-the-order-of-each-key.md) y [ADR 84](0084-lock-order-with-events-and-webhooks.md)
 - Fecha: 10 de diciembre de 2026

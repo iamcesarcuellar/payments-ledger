@@ -563,7 +563,7 @@
   },
   "tag": {
     "description": {
-      "en": "Fees, VAT, withholdings and the release schedule, the organization's and each merchant's.",
+      "en": "Fees, VAT, withholdings and the release delay, the organization's and each merchant's.",
       "es": "Comisiones, IVA, retenciones y el plazo de liberación, los de la organización y los de cada comercio."
     },
     "name": {

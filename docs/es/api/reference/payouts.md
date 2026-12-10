@@ -1,6 +1,6 @@
 # Dispersiones
 
-[English](../../../api/reference/payouts.md) <!-- source: sha256 6833044a4441001d -->
+[English](../../../api/reference/payouts.md) <!-- source: sha256 a2ac34e4b2e844a8 -->
 
 Las dispersiones a cuentas bancarias, sus cuentas de destino y los lotes en los que viajan.
 

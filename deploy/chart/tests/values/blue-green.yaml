@@ -1,5 +1,5 @@
 # The blue-green form of the changes of version (ADR 225), over everything.yaml: every service a Rollout of Argo
-# Rollouts, the API's new version analysed before and after it takes the traffic, against this Prometheus.
+# Rollouts, the API's new version analyzed before and after it takes the traffic, against this Prometheus.
 versionChange:
   strategy: blueGreen
   blueGreen:

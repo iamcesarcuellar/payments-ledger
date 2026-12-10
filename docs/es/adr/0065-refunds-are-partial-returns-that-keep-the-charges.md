@@ -1,6 +1,6 @@
 # 65. Un reembolso, devolución parcial por el riel, conserva los cargos y nunca se mezcla con una devolución completa
 
-[English](../../adr/0065-refunds-are-partial-returns-that-keep-the-charges.md) <!-- source: sha256 c5ad63288f6c91e1 -->
+[English](../../adr/0065-refunds-are-partial-returns-that-keep-the-charges.md) <!-- source: sha256 9bf8c69a05fc6650 -->
 
 - Estado: aceptada; modifica [ADR 38](0038-returns-with-a-hold.md)
 - Fecha: 26 de noviembre de 2026

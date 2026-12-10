@@ -1,6 +1,6 @@
 # Lo que hace el producto
 
-[English](../product.md) <!-- source: sha256 12a46aa73fb3c475 -->
+[English](../product.md) <!-- source: sha256 730775302633ad2d -->
 
 Todo lo que funciona hoy, área por área, para quien quiera saber qué hace el producto; cada área nombra el documento o
 la decisión que dice más. El riel, el banco y los datos son [simulados](simulators.md); lo que el producto no hace está

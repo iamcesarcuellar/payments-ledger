@@ -3,7 +3,7 @@
 # its own, the Secrets the chart names with the local stack's example values, an entrance over HTTPS with a certificate
 # of its own, and the product from its chart; when asked (var.observability), the observability container and its
 # Alertmanager in a namespace of their own, and the product's telemetry towards them (ADR 217); when asked
-# (var.blue_green), Argo Rollouts' controller and the product in the blue-green form of the changes of version, analysed
+# (var.blue_green), Argo Rollouts' controller and the product in the blue-green form of the changes of version, analyzed
 # against that Prometheus (ADR 225, 226, 228); and when asked (var.nodes), three nodes instead of one, and instead of that
 # Kafka one of three brokers, one on each node, run by Strimzi's operator, which the product reaches over TLS and with a
 # user for each service (ADR 262 to 265). Everything lives inside the cluster and dies with it. It is the only environment
@@ -297,7 +297,7 @@ module "product" {
   environment = "local"
   # With the observability container up, the services export their telemetry to its collector, which the chart's
   # network policies name as the only peer it leaves towards. In the blue-green form, the services are Rollouts whose
-  # API is analysed before and after it takes the traffic, against the observability's Prometheus (ADR 225, 228). With
+  # API is analyzed before and after it takes the traffic, against the observability's Prometheus (ADR 225, 228). With
   # three brokers, Kafka's address is theirs, with the user of each service and the authority they trust for it (ADR 265),
   # and its topics keep three copies, two of them at least with each event acknowledged (ADR 262). On their three nodes the
   # pods reserve what they take, and not all they may: two nodes hold both versions of a change while the third is emptied

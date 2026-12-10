@@ -1,6 +1,6 @@
 # Tokens de API
 
-[English](../../../api/reference/api-tokens.md) <!-- source: sha256 d663fd96517747b3 -->
+[English](../../../api/reference/api-tokens.md) <!-- source: sha256 9aff1225dc5b17b9 -->
 
 Los tokens de API de la organización: creados en persona, mostrados una sola vez, revocados.
 

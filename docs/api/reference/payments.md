@@ -41,7 +41,7 @@ Reads the incoming payments the simulated instant-payment rail delivered to the 
 | --- | --- | --- |
 | `items` | object[] | The page's payments, newest first. |
 | `items[].amount` | integer (int64) | The payment's amount, in the minor unit of its currency; null only for a rejected payment whose amount could not be read. |
-| `items[].availableAt` | string (date-time) | When the payment's net became or becomes available in the wallet, once its release schedule lets it go; null when nothing reached a wallet. |
+| `items[].availableAt` | string (date-time) | When the payment's net became or becomes available in the wallet, once its release delay lets it go; null when nothing reached a wallet. |
 | `items[].charges` | object | What the payment was charged when it was credited to a wallet; null when its money reached no wallet, and for payments credited before charges existed. |
 | `items[].charges.amount` | integer (int64) | The payment's amount, in the minor unit of its currency; it equals `net` plus `charged`. |
 | `items[].charges.charged` | integer (int64) | What the organization charged, in the minor unit of its currency: the sum of the charges. |
@@ -62,7 +62,7 @@ Reads the incoming payments the simulated instant-payment rail delivered to the 
 | `items[].charges.items[].tax` | string | The tax a withholding is withheld on account of, as its rule labels it; null for the fee and its VAT. `income`: income tax; `vat`: VAT; `ica`: ICA. |
 | `items[].charges.items[].versionId` | string (uuid) | The version of the price the charge came from: a version of the fee, of the VAT rate or of the withholding rule. |
 | `items[].charges.net` | integer (int64) | What the wallet kept after the charges, in the minor unit of its currency. |
-| `items[].charges.releaseDelaySeconds` | integer (int64) | How long the release schedule keeps the net apart after the payment is credited, in seconds: 0 (available at once) or from 60 to 2,592,000. Always 0 on a customer's wallet. |
+| `items[].charges.releaseDelaySeconds` | integer (int64) | How long the release delay keeps the net apart after the payment is credited, in seconds: 0 (available at once) or from 60 to 2,592,000. Always 0 on a customer's wallet. |
 | `items[].charges.undoneAt` | string (date-time) | When a completed return undid the charges; null until then. |
 | `items[].charges.undoneBy` | string (uuid) | The identifier of the return that undid the charges; null until then. |
 | `items[].currency` | string | The currency, by its ISO 4217 code: COP for every payment the ledger accepted; a rejected one keeps what the transfer said, which may be empty. |
@@ -100,7 +100,7 @@ Reads the incoming payments the simulated instant-payment rail delivered to the 
 | `items[].reference` | string | The reference the transfer carried, such as a dynamic QR code's; null when it carried none. |
 | `items[].refundPendingAmount` | integer (int64) | What the payment's refunds waiting for the simulated rail keep apart, in the minor unit of its currency. With `refundedAmount`, it never exceeds `amount`. |
 | `items[].refundedAmount` | integer (int64) | What the payment's completed refunds gave back, in the minor unit of its currency. |
-| `items[].releaseHoldId` | string (uuid) | The hold of the release schedule that keeps the net apart until `availableAt`; null when nothing was kept apart. |
+| `items[].releaseHoldId` | string (uuid) | The hold of the release delay that keeps the net apart until `availableAt`; null when nothing was kept apart. |
 | `items[].returnedAt` | string (date-time) | When a completed return gave the money back; null unless the payment is returned. |
 | `items[].settledAt` | string (date-time) | When the ledger recorded what the simulated rail settled; null unless the payment is completed, unapplied or returned. |
 | `items[].status` | string | Where the payment stands. `received`: never seen, as the ledger decides a payment in the transaction that records it; `accepted`: waiting for the simulated rail to settle it; `rejected`: the ledger refused it, `reason` says why, and no money moved; `completed`: settled and credited to the wallet; `unapplied`: settled, but the wallet was closed, so the money waits in account 2600 to go back; `failed`: the rail did not settle it, `reason` says why; `returned`: a completed return gave the money back to the payer. |
@@ -342,7 +342,7 @@ Reads one incoming payment of the organization, with its wallet, its charges, it
 | Field | Type | Description |
 | --- | --- | --- |
 | `amount` | integer (int64) | The payment's amount, in the minor unit of its currency; null only for a rejected payment whose amount could not be read. |
-| `availableAt` | string (date-time) | When the payment's net became or becomes available in the wallet, once its release schedule lets it go; null when nothing reached a wallet. |
+| `availableAt` | string (date-time) | When the payment's net became or becomes available in the wallet, once its release delay lets it go; null when nothing reached a wallet. |
 | `charges` | object | What the payment was charged when it was credited to a wallet; null when its money reached no wallet, and for payments credited before charges existed. |
 | `charges.amount` | integer (int64) | The payment's amount, in the minor unit of its currency; it equals `net` plus `charged`. |
 | `charges.charged` | integer (int64) | What the organization charged, in the minor unit of its currency: the sum of the charges. |
@@ -363,7 +363,7 @@ Reads one incoming payment of the organization, with its wallet, its charges, it
 | `charges.items[].tax` | string | The tax a withholding is withheld on account of, as its rule labels it; null for the fee and its VAT. `income`: income tax; `vat`: VAT; `ica`: ICA. |
 | `charges.items[].versionId` | string (uuid) | The version of the price the charge came from: a version of the fee, of the VAT rate or of the withholding rule. |
 | `charges.net` | integer (int64) | What the wallet kept after the charges, in the minor unit of its currency. |
-| `charges.releaseDelaySeconds` | integer (int64) | How long the release schedule keeps the net apart after the payment is credited, in seconds: 0 (available at once) or from 60 to 2,592,000. Always 0 on a customer's wallet. |
+| `charges.releaseDelaySeconds` | integer (int64) | How long the release delay keeps the net apart after the payment is credited, in seconds: 0 (available at once) or from 60 to 2,592,000. Always 0 on a customer's wallet. |
 | `charges.undoneAt` | string (date-time) | When a completed return undid the charges; null until then. |
 | `charges.undoneBy` | string (uuid) | The identifier of the return that undid the charges; null until then. |
 | `currency` | string | The currency, by its ISO 4217 code: COP for every payment the ledger accepted; a rejected one keeps what the transfer said, which may be empty. |
@@ -401,7 +401,7 @@ Reads one incoming payment of the organization, with its wallet, its charges, it
 | `reference` | string | The reference the transfer carried, such as a dynamic QR code's; null when it carried none. |
 | `refundPendingAmount` | integer (int64) | What the payment's refunds waiting for the simulated rail keep apart, in the minor unit of its currency. With `refundedAmount`, it never exceeds `amount`. |
 | `refundedAmount` | integer (int64) | What the payment's completed refunds gave back, in the minor unit of its currency. |
-| `releaseHoldId` | string (uuid) | The hold of the release schedule that keeps the net apart until `availableAt`; null when nothing was kept apart. |
+| `releaseHoldId` | string (uuid) | The hold of the release delay that keeps the net apart until `availableAt`; null when nothing was kept apart. |
 | `returnedAt` | string (date-time) | When a completed return gave the money back; null unless the payment is returned. |
 | `settledAt` | string (date-time) | When the ledger recorded what the simulated rail settled; null unless the payment is completed, unapplied or returned. |
 | `status` | string | Where the payment stands. `received`: never seen, as the ledger decides a payment in the transaction that records it; `accepted`: waiting for the simulated rail to settle it; `rejected`: the ledger refused it, `reason` says why, and no money moved; `completed`: settled and credited to the wallet; `unapplied`: settled, but the wallet was closed, so the money waits in account 2600 to go back; `failed`: the rail did not settle it, `reason` says why; `returned`: a completed return gave the money back to the payer. |
@@ -596,7 +596,7 @@ Content-Type: application/json
 
 **Refunds part or all of a payment to its payer**
 
-Sends part or all of a completed payment back to its payer through the simulated instant-payment rail; a payment may have several refunds, and its charges stay as they were. The amount is first set apart in the wallet with a hold, from what is available: money the release schedule keeps apart does not count, and nothing is sent when the amount is not there. A payment returned whole, or with a return waiting for the rail, is not refunded, and its refunds pending and completed never add up to more than its amount. When the rail settles the refund, the hold is captured into the rail's clearing account (1100); when it rejects it, the hold is released; without an answer the refund stays pending until the ledger asks the rail again. Answers 201 with the refund as the rail left it.
+Sends part or all of a completed payment back to its payer through the simulated instant-payment rail; a payment may have several refunds, and its charges stay as they were. The amount is first set apart in the wallet with a hold, from what is available: money the release delay keeps apart does not count, and nothing is sent when the amount is not there. A payment returned whole, or with a return waiting for the rail, is not refunded, and its refunds pending and completed never add up to more than its amount. When the rail settles the refund, the hold is captured into the rail's clearing account (1100); when it rejects it, the hold is released; without an answer the refund stays pending until the ledger asks the rail again. Answers 201 with the refund as the rail left it.
 
 | Permission | Idempotency-Key | Pages |
 | --- | --- | --- |
@@ -738,7 +738,7 @@ Content-Type: application/json
 
 **Returns an incoming payment to its payer, whole**
 
-Sends the whole payment back to its payer through the simulated instant-payment rail, once: only a completed or unapplied payment without refunds pending or completed is returned. A completed payment's net is first set apart in the wallet with a hold, in place of the release schedule's hold if one still keeps it apart, and nothing is sent when the net is not available. When the rail settles the return, the hold is captured into the rail's clearing account (1100), or an unapplied payment's money goes there from 2600, the charges are undone and given back from 4100, 2400 and 2500, and the payment becomes returned. When the rail rejects it, the hold is released, the charges stay and the payment may be returned again; without an answer the return stays pending, its money apart, until the ledger asks the rail again. Answers with the payment and its latest return, both as the rail left them.
+Sends the whole payment back to its payer through the simulated instant-payment rail, once: only a completed or unapplied payment without refunds pending or completed is returned. A completed payment's net is first set apart in the wallet with a hold, in place of the release delay's hold if one still keeps it apart, and nothing is sent when the net is not available. When the rail settles the return, the hold is captured into the rail's clearing account (1100), or an unapplied payment's money goes there from 2600, the charges are undone and given back from 4100, 2400 and 2500, and the payment becomes returned. When the rail rejects it, the hold is released, the charges stay and the payment may be returned again; without an answer the return stays pending, its money apart, until the ledger asks the rail again. Answers with the payment and its latest return, both as the rail left them.
 
 | Permission | Idempotency-Key | Pages |
 | --- | --- | --- |
@@ -763,7 +763,7 @@ Sends the whole payment back to its payer through the simulated instant-payment 
 | Field | Type | Description |
 | --- | --- | --- |
 | `amount` | integer (int64) | The payment's amount, in the minor unit of its currency; null only for a rejected payment whose amount could not be read. |
-| `availableAt` | string (date-time) | When the payment's net became or becomes available in the wallet, once its release schedule lets it go; null when nothing reached a wallet. |
+| `availableAt` | string (date-time) | When the payment's net became or becomes available in the wallet, once its release delay lets it go; null when nothing reached a wallet. |
 | `charges` | object | What the payment was charged when it was credited to a wallet; null when its money reached no wallet, and for payments credited before charges existed. |
 | `charges.amount` | integer (int64) | The payment's amount, in the minor unit of its currency; it equals `net` plus `charged`. |
 | `charges.charged` | integer (int64) | What the organization charged, in the minor unit of its currency: the sum of the charges. |
@@ -784,7 +784,7 @@ Sends the whole payment back to its payer through the simulated instant-payment 
 | `charges.items[].tax` | string | The tax a withholding is withheld on account of, as its rule labels it; null for the fee and its VAT. `income`: income tax; `vat`: VAT; `ica`: ICA. |
 | `charges.items[].versionId` | string (uuid) | The version of the price the charge came from: a version of the fee, of the VAT rate or of the withholding rule. |
 | `charges.net` | integer (int64) | What the wallet kept after the charges, in the minor unit of its currency. |
-| `charges.releaseDelaySeconds` | integer (int64) | How long the release schedule keeps the net apart after the payment is credited, in seconds: 0 (available at once) or from 60 to 2,592,000. Always 0 on a customer's wallet. |
+| `charges.releaseDelaySeconds` | integer (int64) | How long the release delay keeps the net apart after the payment is credited, in seconds: 0 (available at once) or from 60 to 2,592,000. Always 0 on a customer's wallet. |
 | `charges.undoneAt` | string (date-time) | When a completed return undid the charges; null until then. |
 | `charges.undoneBy` | string (uuid) | The identifier of the return that undid the charges; null until then. |
 | `currency` | string | The currency, by its ISO 4217 code: COP for every payment the ledger accepted; a rejected one keeps what the transfer said, which may be empty. |
@@ -822,7 +822,7 @@ Sends the whole payment back to its payer through the simulated instant-payment 
 | `reference` | string | The reference the transfer carried, such as a dynamic QR code's; null when it carried none. |
 | `refundPendingAmount` | integer (int64) | What the payment's refunds waiting for the simulated rail keep apart, in the minor unit of its currency. With `refundedAmount`, it never exceeds `amount`. |
 | `refundedAmount` | integer (int64) | What the payment's completed refunds gave back, in the minor unit of its currency. |
-| `releaseHoldId` | string (uuid) | The hold of the release schedule that keeps the net apart until `availableAt`; null when nothing was kept apart. |
+| `releaseHoldId` | string (uuid) | The hold of the release delay that keeps the net apart until `availableAt`; null when nothing was kept apart. |
 | `returnedAt` | string (date-time) | When a completed return gave the money back; null unless the payment is returned. |
 | `settledAt` | string (date-time) | When the ledger recorded what the simulated rail settled; null unless the payment is completed, unapplied or returned. |
 | `status` | string | Where the payment stands. `received`: never seen, as the ledger decides a payment in the transaction that records it; `accepted`: waiting for the simulated rail to settle it; `rejected`: the ledger refused it, `reason` says why, and no money moved; `completed`: settled and credited to the wallet; `unapplied`: settled, but the wallet was closed, so the money waits in account 2600 to go back; `failed`: the rail did not settle it, `reason` says why; `returned`: a completed return gave the money back to the payer. |

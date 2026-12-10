@@ -65,7 +65,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [206](0206-a-refusal-of-the-database-is-answered-for-the-rule-that-refused-it.md) A refusal of the database is answered for the rule that refused it
 - [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) Each record the API reads or answers has a schema of its own in the OpenAPI document
 - [287](0287-the-api-is-described-beside-its-code.md) The API is described beside its code, and every operation ends with the same four paragraphs
-- [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) The catalogue of errors and the simulators' routes come from the code
+- [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) The catalog of errors and the simulators' routes come from the code
 - [295](0295-every-answer-says-what-happened.md) Every answer says what happened, the same on every path
 - [297](0297-the-document-declares-what-the-api-answers.md) The API's document declares what the API answers and what it refuses
 
@@ -73,8 +73,8 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 
 - [14](0014-chart-of-accounts-model.md) Chart of accounts: five classes, groups and posting accounts, system purposes, reserved codes
 - [15](0015-wallets-are-ledger-accounts.md) Wallets are ledger accounts: one per holder and currency, numbered by a per-organization counter
-- [16](0016-starter-chart-with-the-organization.md) The starter chart is written with the organization, and a versioned catalogue upgrades old charts
-- [19](0019-starter-chart-codes-follow-no-official-catalogue.md) The starter chart's codes follow no official catalogue
+- [16](0016-starter-chart-with-the-organization.md) The starter chart is written with the organization, and a versioned catalog upgrades old charts
+- [19](0019-starter-chart-codes-follow-no-official-catalogue.md) The starter chart's codes follow no official catalog
 - [236](0236-the-chart-upgrader-runs-every-minute.md) The charts' upgrade runs every minute, not only when the API starts
 
 ### Entries, balances and holds
@@ -124,14 +124,14 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [174](0174-each-participant-brings-its-own-key-to-the-rail.md) Each participant brings its own key to the rail
 - [291](0291-a-retry-that-meets-its-twins-key-answers-it.md) A retry that meets the key its twin registered answers it
 
-### Charges, taxes and the release schedule
+### Charges, taxes and the release delay
 
 - [49](0049-prices-are-versions-in-force-from-an-instant.md) Prices are versions in force from an instant, ordered against payments by the organization's price lock
 - [50](0050-charges-written-for-good.md) What a payment was charged is written once, with its base, rate and version, and never changes
 - [51](0051-charges-in-integers-withholdings-first.md) Charges are computed in integers, each rounded half up, and withholdings come first when they do not fit
 - [52](0052-charges-are-lines-of-the-payment-entry.md) A payment's charges are lines of its one entry
 - [53](0053-one-account-for-every-withholding.md) Every withholding is credited to one account, 2500; its tax is told by the charge
-- [54](0054-release-schedule-with-holds.md) The release schedule keeps a payment's net apart with a hold that expires on its release date
+- [54](0054-release-schedule-with-holds.md) The release delay keeps a payment's net apart with a hold that expires on its release date
 - [55](0055-a-return-undoes-the-charges.md) A return gives the payer the whole amount and undoes the payment's charges
 - [56](0056-the-withholding-summary.md) The withholding summary gathers what a certificate needs; it is not a certificate
 
@@ -277,7 +277,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [10](0010-container-images.md) Container images: pinned slim bases, layered builds, no BuildKit features
 - [187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) Image bases pinned by digest, patched by a new base
 - [188](0188-what-each-image-carries-and-what-it-leaves-out.md) What each image carries, and what it leaves out
-- [189](0189-an-inventory-of-components-checked-against-the-licences.md) An inventory of components, checked against the licences
+- [189](0189-an-inventory-of-components-checked-against-the-licences.md) An inventory of components, checked against the licenses
 - [190](0190-the-charts-shape-and-what-it-leaves-outside.md) The chart's shape, and what it leaves outside
 - [191](0191-the-migration-is-a-step-of-its-own-in-the-chart.md) The migration is a step of its own in the chart
 - [192](0192-the-charts-secrets-by-reference-and-its-example-values-local-only.md) The chart's secrets by reference, and its example values local only
@@ -375,6 +375,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [284](0284-the-demo-data-and-the-captures-in-each-language.md) The demo data and the captures, in each language
 - [288](0288-the-reference-examples-are-recorded-calls.md) The reference's examples are recorded calls
 - [289](0289-the-api-reference-is-written-from-the-document.md) The API reference is written from the document, in each language
+- [300](0300-the-english-is-written-in-american-spelling.md) The English is written in American spelling, with one name for each thing
 <!-- /decisions -->
 
 ## By number
@@ -397,10 +398,10 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [13](0013-explicit-sql-on-the-money-path.md) | Explicit SQL on the money path, Spring Data JPA for administrative data | Accepted |
 | [14](0014-chart-of-accounts-model.md) | Chart of accounts: five classes, groups and posting accounts, system purposes, reserved codes | Accepted |
 | [15](0015-wallets-are-ledger-accounts.md) | Wallets are ledger accounts: one per holder and currency, numbered by a per-organization counter | Accepted; amended by 134 |
-| [16](0016-starter-chart-with-the-organization.md) | The starter chart is written with the organization, and a versioned catalogue upgrades old charts | Accepted; amended by 236 |
+| [16](0016-starter-chart-with-the-organization.md) | The starter chart is written with the organization, and a versioned catalog upgrades old charts | Accepted; amended by 236 |
 | [17](0017-demo-data-through-the-api.md) | Demo data: people by SQL, everything with ledger rules through the API | Superseded by 20; supersedes 12 |
 | [18](0018-cursor-pagination.md) | Cursor pagination and trigram search for long lists | Accepted |
-| [19](0019-starter-chart-codes-follow-no-official-catalogue.md) | The starter chart's codes follow no official catalogue | Accepted |
+| [19](0019-starter-chart-codes-follow-no-official-catalogue.md) | The starter chart's codes follow no official catalog | Accepted |
 | [20](0020-demo-data-loader-in-a-container.md) | Demo data loaded by a dependency-free script in a one-off container | Accepted; supersedes 17 |
 | [21](0021-journal-entry-model.md) | Journal entries: balanced, numbered lines that the database checks and never lets change | Accepted; amended by 57 |
 | [22](0022-balances-and-hot-accounts.md) | Balances: updated in place where they may not go negative, folded from deltas everywhere else | Accepted; amended by 28 and 132 |
@@ -435,7 +436,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [51](0051-charges-in-integers-withholdings-first.md) | Charges are computed in integers, each rounded half up, and withholdings come first when they do not fit | Accepted |
 | [52](0052-charges-are-lines-of-the-payment-entry.md) | A payment's charges are lines of its one entry | Accepted; amends 35 |
 | [53](0053-one-account-for-every-withholding.md) | Every withholding is credited to one account, 2500; its tax is told by the charge | Accepted |
-| [54](0054-release-schedule-with-holds.md) | The release schedule keeps a payment's net apart with a hold that expires on its release date | Accepted; amends 35 |
+| [54](0054-release-schedule-with-holds.md) | The release delay keeps a payment's net apart with a hold that expires on its release date | Accepted; amends 35 |
 | [55](0055-a-return-undoes-the-charges.md) | A return gives the payer the whole amount and undoes the payment's charges | Accepted; amends 38 |
 | [56](0056-the-withholding-summary.md) | The withholding summary gathers what a certificate needs; it is not a certificate | Accepted; amended by 114 and 180 |
 | [57](0057-operations-resolve-their-own-holds-and-entries.md) | Holds and entries that come from an operation are resolved and undone only by their own module | Accepted; amends 21, 28, 29 and 38 |
@@ -570,7 +571,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [186](0186-the-systems-health-stays-in-sight-of-every-role.md) | The system's health stays in sight of every role | Accepted |
 | [187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) | Image bases pinned by digest, patched by a new base | Accepted; amends 10, 148 and 150 |
 | [188](0188-what-each-image-carries-and-what-it-leaves-out.md) | What each image carries, and what it leaves out | Accepted; amends 10 and 177; amended by 221 |
-| [189](0189-an-inventory-of-components-checked-against-the-licences.md) | An inventory of components, checked against the licences | Accepted; amends 150 |
+| [189](0189-an-inventory-of-components-checked-against-the-licences.md) | An inventory of components, checked against the licenses | Accepted; amends 150 |
 | [190](0190-the-charts-shape-and-what-it-leaves-outside.md) | The chart's shape, and what it leaves outside | Accepted; amends 47; amended by 225 and 238 |
 | [191](0191-the-migration-is-a-step-of-its-own-in-the-chart.md) | The migration is a step of its own in the chart | Accepted; amends 6 |
 | [192](0192-the-charts-secrets-by-reference-and-its-example-values-local-only.md) | The chart's secrets by reference, and its example values local only | Accepted |
@@ -671,7 +672,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [287](0287-the-api-is-described-beside-its-code.md) | The API is described beside its code, and every operation ends with the same four paragraphs | Accepted |
 | [288](0288-the-reference-examples-are-recorded-calls.md) | The reference's examples are recorded calls | Accepted |
 | [289](0289-the-api-reference-is-written-from-the-document.md) | The API reference is written from the document, in each language | Accepted; amended by 297 |
-| [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) | The catalogue of errors and the simulators' routes come from the code | Accepted |
+| [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) | The catalog of errors and the simulators' routes come from the code | Accepted |
 | [291](0291-a-retry-that-meets-its-twins-key-answers-it.md) | A retry that meets the key its twin registered answers it | Accepted; amends 40 |
 | [292](0292-the-relay-no-longer-counts-copies.md) | The relay no longer counts the copies it sends | Accepted; amends 74 and 84 |
 | [293](0293-identifiers-of-one-millisecond-keep-their-order.md) | Identifiers of one millisecond keep the order they were made in | Accepted; amends 5 |
@@ -681,4 +682,5 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [297](0297-the-document-declares-what-the-api-answers.md) | The API's document declares what the API answers and what it refuses | Accepted; amends 289 |
 | [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) | FFmpeg's image is watched and hardened as the others are | Accepted; amends 276 |
 | [299](0299-the-mechanical-check-resizes-the-window-for-every-width.md) | The mechanical check opens each screen once and resizes the window for every width | Accepted |
+| [300](0300-the-english-is-written-in-american-spelling.md) | The English is written in American spelling, with one name for each thing | Accepted |
 <!-- /decisions -->

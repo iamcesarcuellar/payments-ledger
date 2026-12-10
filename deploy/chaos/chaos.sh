@@ -394,7 +394,7 @@ drain() {
     sleep 1
   done
   target=$(emptied)
-  note "the new version is up beside the one that serves, and is analysed; the node $target, which runs the API, is emptied"
+  note "the new version is up beside the one that serves, and is analyzed; the node $target, which runs the API, is emptied"
   fault=$(now)
   cordoned=$target
   if ! kubectl drain "$target" --ignore-daemonsets --delete-emptydir-data --timeout=300s > "$folder/drain.txt" 2>&1; then

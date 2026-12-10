@@ -1,6 +1,6 @@
 # Glosario
 
-[English](../glossary.md) <!-- source: sha256 30984ddf711e9b6a -->
+[English](../glossary.md) <!-- source: sha256 9fb9ca5f74443b5a -->
 
 Las palabras del producto, cada una con un solo significado, la única palabra que tiene en el español de Colombia y el
 nombre que lleva en el código: una clase, una tabla, un valor de un enum o un comando. Para quien lee los documentos, la
@@ -87,7 +87,7 @@ se eligió y por qué.
 | IVA | VAT | El impuesto sobre la comisión. | `ChargeConcept.VAT`, `pricing.vat_rates` |
 | retención en la fuente | withholding | Un impuesto que se le retiene al pago de un comercio y que se le debe a la autoridad tributaria, acreditado en la cuenta 2500 ([ADR 53](adr/0053-one-account-for-every-withholding.md)). | `ChargeConcept.WITHHOLDING`, `WithholdingTax`, `pricing.withholding_rules` |
 | resumen de retenciones | withholding summary | Lo que se le retuvo a un comercio en un periodo, con lo que necesita un certificado; no es un certificado ([ADR 56](adr/0056-the-withholding-summary.md)). | `WithholdingSummaryService` |
-| plazo de liberación | release schedule | El plazo tras el cual se puede gastar el pago de un comercio: una reserva aparta su neto hasta la fecha de liberación ([ADR 54](adr/0054-release-schedule-with-holds.md)). | `pricing.release_delays`, `ReleaseDelay` |
+| plazo de liberación | release delay | El plazo tras el cual se puede gastar el pago de un comercio: una reserva aparta su neto hasta la fecha de liberación ([ADR 54](adr/0054-release-schedule-with-holds.md)). | `pricing.release_delays`, `ReleaseDelay` |
 
 ## Dispersiones y el banco
 
@@ -189,7 +189,7 @@ término del producto, como las imágenes del panel, está en [la hoja de estilo
 - **fault**: «falla simulada», porque «falla» sola es cualquier falla, como la dice el panel.
 - **price**: «tarifa», como un servicio de pagos llama a lo que cobra por pago, un porcentaje más un monto fijo; lo que en inglés es un rate es aquí un «porcentaje», y «tasa» queda para lo que se mide, como las solicitudes por segundo.
 - **withholding**: «retención en la fuente», o «retención» para abreviar; nada más es una «retención».
-- **release schedule**: «plazo de liberación», no «calendario», porque es un plazo y no unas fechas.
+- **release delay**: «plazo de liberación», no «retraso» ni «demora», porque es un plazo fijado de antemano y no una tardanza.
 - **payout**: «dispersión», como se llaman los pagos a cuentas bancarias; «retiro» es sacar efectivo, y «giro» es una remesa.
 - **destination**: «cuenta de destino», porque es una cuenta bancaria; aquello a lo que envían una captura o un webhook es un «destino».
 - **bank file**: «archivo bancario», porque es el archivo del lote o la respuesta del banco; «archivo del banco» se lee como solo el del banco.

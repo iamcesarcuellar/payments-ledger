@@ -1,6 +1,6 @@
 # 46. Las escrituras idempotentes que esperan al riel guardan su respuesta después de la respuesta del riel
 
-[English](../../adr/0046-idempotent-writes-that-wait-for-the-rail.md) <!-- source: sha256 8906aee5cd30817d -->
+[English](../../adr/0046-idempotent-writes-that-wait-for-the-rail.md) <!-- source: sha256 8d4b50967578e022 -->
 
 - Estado: aceptada; modifica [ADR 24](0024-idempotency-by-header-and-fingerprint.md)
 - Fecha: 26 de noviembre de 2026

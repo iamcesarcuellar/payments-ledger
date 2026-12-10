@@ -1,6 +1,6 @@
 # 159. El token CSRF se lee solo de su encabezado
 
-[English](../../adr/0159-the-csrf-token-is-read-only-from-its-header.md) <!-- source: sha256 89f50e0d4f5f823f -->
+[English](../../adr/0159-the-csrf-token-is-read-only-from-its-header.md) <!-- source: sha256 3a1119914647dd41 -->
 
 - Estado: aceptada; modifica [ADR 139](0139-the-csrf-token-lasts-as-long-as-its-session.md)
 - Fecha: 2 de diciembre de 2026

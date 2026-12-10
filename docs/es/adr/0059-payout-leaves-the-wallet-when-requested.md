@@ -1,6 +1,6 @@
 # 59. El dinero de una dispersión sale de la billetera cuando se solicita, con un asiento
 
-[English](../../adr/0059-payout-leaves-the-wallet-when-requested.md) <!-- source: sha256 64a63c7040144177 -->
+[English](../../adr/0059-payout-leaves-the-wallet-when-requested.md) <!-- source: sha256 eb4d593748c8f772 -->
 
 - Estado: aceptada
 - Fecha: 26 de noviembre de 2026

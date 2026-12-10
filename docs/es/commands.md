@@ -1,6 +1,6 @@
 # Comandos
 
-[English](../commands.md) <!-- source: sha256 93804de347d66829 -->
+[English](../commands.md) <!-- source: sha256 5a436e1a88074fd5 -->
 
 Todos los comandos que lista `make help`, agrupados según lo que quieres hacer, cada uno con sus palabras. Para quien
 trabaja en el repositorio o lo corre en un portátil.
@@ -84,11 +84,11 @@ Las mismas comprobaciones que corre el CI: [análisis estático, cobertura y el 
 
 | Comando | Qué hace |
 | --- | --- |
-| `make lint` | Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and its Spanish, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the API reference, the decision records, the two languages, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some) |
+| `make lint` | Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and its Spanish, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the API reference, the decision records, the two languages, the spelling, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some) |
 | `make format` | Write the format of the Java sources (palantir-java-format) and of the panel (Prettier) |
 | `make chart` | Check the chart without a cluster: its shape, its values against its schema, every manifest but Argo Rollouts' against Kubernetes' schemas, its own tests and a review of security |
 | `make coverage` | Measure the coverage of every backend test and of the panel's unit tests, write it into docs/testing.md and the README, and fail when the money core is below its threshold |
-| `make audit` | Look for known vulnerabilities in the dependencies and the images, binding licences, packages shipped without their line in NOTICE, and secrets in the history and the files (AUDIT_ONLY=<check>,... for some) |
+| `make audit` | Look for known vulnerabilities in the dependencies and the images, binding licenses, packages shipped without their line in NOTICE, and secrets in the history and the files (AUDIT_ONLY=<check>,... for some) |
 | `make sbom` | Write the inventory of components (CycloneDX) of each image and of the repository into target/sbom |
 
 ## Escribe lo que muestran los documentos
@@ -104,6 +104,7 @@ Las partes generadas de los documentos: cada una la escribe su comando, y la com
 | `make openapi` | Write docs/api/openapi.json from what the API serves (an API and a database of their own, removed at the end) |
 | `make examples` | Record an example of each operation of the API against the stack under test with the demo data, into docs/api/examples (the stack is removed at the end) |
 | `make api-reference` | Write the API reference's pages from the OpenAPI document and its recorded examples, in English and in Spanish, and the document in Spanish |
+| `make spelling` | Write the English in American spelling, with one name for each thing, as deploy/docs/spelling.txt lists the words |
 | `make fingerprint` | Write in Spanish documents the fingerprint of their English as it is now, once its change is carried across (DOCUMENTS=docs/es/<document>...) |
 | `make captures` | Make the panel's pictures, the front page's GIF and the video, with a script that drives the panel, in each language (CAPTURE_LANGUAGE="en es", CAPTURE_THEMES=light,dark) |
 | `make capture` | Make one of them alone: SCENE=dashboard, payment, t-accounts, settlement, reconciliation, difference, health, simulator, payment-arrives (the GIF) or tour (the video) |
@@ -132,7 +133,7 @@ y [cambios de versión](operations/versions.md).
 | `make cluster-tools` | Download kind, kubectl, Terraform and the charts of Argo Rollouts and of Strimzi into LOCALBIN, each at its pinned version and checked against its published checksum |
 | `make cluster-up` | Bring up the local cluster with Terraform from this machine's images (make up builds them), and wait for every workload (CLUSTER_OBSERVABILITY=on with the observability inside it, CLUSTER_BLUE_GREEN=on in the blue-green form of the changes of version, CLUSTER_ANALYSIS=rehearsal with its analyses' short windows, CLUSTER_CPUS=<n> with a node of n processors, CLUSTER_NODES=3 with three nodes and a Kafka of three brokers) |
 | `make cluster-down` | Destroy the local cluster with Terraform, its data with it, and check that nothing of it is left |
-| `make cluster-change` | Change the local cluster to this machine's images, blue-green: the new version analysed before and after it takes the traffic, which goes back by itself if an indicator breaks |
+| `make cluster-change` | Change the local cluster to this machine's images, blue-green: the new version analyzed before and after it takes the traffic, which goes back by itself if an indicator breaks |
 | `make cluster-versions` | Say which version the local cluster serves, which one waits, and what each analysis of the API said |
 | `make test-cluster` | Rehearse the deployment on a local cluster from nothing: build, create, load, apply, check, kill pieces, destroy (CLUSTER_OBSERVABILITY=on and CLUSTER_CPUS=4, as the CI runs it) |
 | `make test-versions` | Rehearse the changes of version on a local cluster from nothing, under load: to a good version, to one broken from birth, to one that breaks once it serves (VERSIONS_CASE=a\|b\|c for one case on the cluster that is up, VERSIONS_BITE=no-before\|no-after\|always-true\|migration to show a check bites, VERSIONS_HALFWAY=migration\|controller\|image for a change that cannot go on) |

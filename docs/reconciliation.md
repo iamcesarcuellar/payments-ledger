@@ -166,7 +166,7 @@ rail for a day (late) shows as missing in the rail until the next file brings it
 ## Resolving: the adjusting entry
 
 Nobody types accounts or amounts: the difference fixes them (ADR 94). The entry has two lines, for the absolute value of
-the difference's amount, on accounts of the product's example chart (not the PUC nor any official catalogue):
+the difference's amount, on accounts of the product's example chart (not the PUC nor any official catalog):
 
 | Case | Debit | Credit | Why |
 | --- | --- | --- | --- |

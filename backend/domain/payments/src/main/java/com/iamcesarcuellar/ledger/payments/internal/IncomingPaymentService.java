@@ -51,7 +51,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>Only the rail's word that it settled credits the money: one entry of kind incoming_payment debits the
  *       rail's clearing account (1100) and credits the wallet, and takes from the wallet what a merchant pays (its
  *       fee, the VAT on it and its withholdings), in the transaction that leaves the payment completed; a merchant's
- *       release schedule may then keep the net apart in a hold until its date. If the wallet no longer takes it, the
+ *       release delay may then keep the net apart in a hold until its date. If the wallet no longer takes it, the
  *       entry credits 2600 and the payment is unapplied. If the rail says it did not settle, the payment fails with
  *       no entry.</li>
  *   <li>Each answer of the rail has one effect: the payment's row is locked first and its status decides; a
@@ -252,7 +252,7 @@ public class IncomingPaymentService {
      * wallet credited with the whole amount, and, for each charge the payment pays (ADR 52), the wallet debited and
      * the charge's account credited (the fee to 4100, its VAT to 2400, each withholding to 2500), a charge of zero
      * leaving no line; the charges are computed and written by pricing with the prices in force now, in this same
-     * transaction, after the payment's lock (ADR 49, 50). Then, if the merchant's release schedule keeps the net apart,
+     * transaction, after the payment's lock (ADR 49, 50). Then, if the merchant's release delay keeps the net apart,
      * a hold of the net that comes from this payment and expires at its release date (ADR 54). Into 2600 when the
      * wallet no longer takes it: no charges and no schedule. The wallet's status is read here, before the ledger locks
      * its balance; if the wallet closes in between, the ledger refuses the entry, this transaction rolls back, and the

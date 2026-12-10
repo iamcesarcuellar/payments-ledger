@@ -19,7 +19,7 @@ import type { MerchantSettlement, Organization, SettlementCategory, SettlementOp
 
 /**
  * A merchant's settlement for a period: what its payments were credited and charged, its returns and refunds, its
- * payouts, what the release schedule still keeps apart at the end, and the wallet's balances, with the equality that ties
+ * payouts, what the release delay still keeps apart at the end, and the wallet's balances, with the equality that ties
  * it to the ledger and every operation with its identifiers. A management report of this product, with no payer's name.
  */
 export function MerchantSettlementCard({

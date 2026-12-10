@@ -1,6 +1,6 @@
 # 57. Las reservas y los asientos que vienen de una operación solo los resuelve y los deshace su propio módulo
 
-[English](../../adr/0057-operations-resolve-their-own-holds-and-entries.md) <!-- source: sha256 25e328c14603b9e5 -->
+[English](../../adr/0057-operations-resolve-their-own-holds-and-entries.md) <!-- source: sha256 d0a63efcf3f7ba67 -->
 
 - Estado: aceptada; modifica [ADR 21](0021-journal-entry-model.md), [ADR 28](0028-holds-set-aside-in-the-balance.md),
   [ADR 29](0029-single-partial-capture.md) y [ADR 38](0038-returns-with-a-hold.md)

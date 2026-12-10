@@ -1,6 +1,6 @@
 # 290. El catálogo de errores y las rutas de los simuladores salen del código
 
-[English](../../adr/0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) <!-- source: sha256 a1d2b7a967469bc3 -->
+[English](../../adr/0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) <!-- source: sha256 5da0e4a1e5201678 -->
 
 - Estado: aceptada
 - Fecha: 9 de diciembre de 2026

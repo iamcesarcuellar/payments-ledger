@@ -1,6 +1,6 @@
 # Las imágenes
 
-[English](../../operations/images.md) <!-- source: sha256 281eb3b8c4da567b -->
+[English](../../operations/images.md) <!-- source: sha256 92a62844492fe81c -->
 
 Qué lleva cada imagen de contenedor y cómo se lista su contenido, para quien las construye, las corre o las audita.
 

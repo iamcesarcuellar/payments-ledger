@@ -1,6 +1,6 @@
 # Se detuvo un carril de la bandeja de salida
 
-[English](../../../operations/runbooks/outbox-lane-stopped.md) <!-- source: sha256 d8c10cbaed920c08 -->
+[English](../../../operations/runbooks/outbox-lane-stopped.md) <!-- source: sha256 55f5362c09345538 -->
 
 Para quien opera el producto: qué significa la alerta de abajo, cómo confirmarla, qué hacer y cómo saber que ya pasó.
 

@@ -21,7 +21,7 @@ impossible by design.
 ## Decision
 
 Option 2. A new system account, 2600 "Incoming payments to return" (a liability in COP under 2000, purpose
-`incoming_payments_to_return`), joins the starter chart; its catalogue version rises to 2, so the API adds it to
+`incoming_payments_to_return`), joins the starter chart; its catalog version rises to 2, so the API adds it to
 every existing organization when it starts (ADR 16). When the confirmation finds the wallet closed, the payment's
 entry debits 1100 and credits 2600, and the payment is unapplied. The wallet's status is read before the ledger
 locks its balance; if it closes in between, the ledger refuses the entry, the transaction rolls back and the

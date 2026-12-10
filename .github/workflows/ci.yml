@@ -380,7 +380,7 @@ jobs:
         run: make ci-images-load
         env:
           IMAGES_CACHE: ${{ runner.temp }}/images
-      # Known vulnerabilities of the dependencies and of the four images, binding licences, packages an image carries
+      # Known vulnerabilities of the dependencies and of the four images, binding licenses, packages an image carries
       # without their line in NOTICE, and secrets in the history.
       - name: make audit
         run: make audit

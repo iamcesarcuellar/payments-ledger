@@ -10,7 +10,7 @@
 ADR 44 ordered the locks of payments, returns, entries, holds, closing, reopening and folding. Pricing adds two locks:
 the organization's price lock (ADR 49), shared by each merchant payment that is priced and exclusive for each change of
 a price, and the row of a payment's charges, locked when a return undoes them (ADR 55). A return now also releases the
-payment's release-schedule hold before placing its own (ADR 54).
+payment's release-delay hold before placing its own (ADR 54).
 
 ## Considered options
 

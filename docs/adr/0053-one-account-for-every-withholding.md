@@ -10,7 +10,7 @@
 Withholding rules carry a tax (income, VAT or ICA) as the label they show on the withholding summary, and an organization may
 have up to ten of them on. Their money is owed to the tax authorities until it is paid, which this product does not do.
 The starter chart has one system account for withholdings payable (2500) and adds system accounts only through its
-catalogue (ADR 16).
+catalog (ADR 16).
 
 ## Considered options
 
@@ -27,4 +27,4 @@ and its base (ADR 50), and that is where withholding summaries and any report by
 
 - No new system account and no chart upgrade; the balance of 2500 is everything withheld and not given back.
 - What is owed per tax comes from the charges, not from a balance.
-- Splitting 2500 by tax later is a catalogue upgrade and a transfer entry, if paying the authorities ever needs it.
+- Splitting 2500 by tax later is a catalog upgrade and a transfer entry, if paying the authorities ever needs it.

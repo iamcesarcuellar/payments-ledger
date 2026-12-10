@@ -18,7 +18,7 @@ would have broken the serving version until the switch.
 
 1. A rule written down, with no check.
 2. Read each migration for statements that drop or rename: a list of statements is never complete, and a migration
-   that changes a constraint or a function's behaviour breaks the old code without either.
+   that changes a constraint or a function's behavior breaks the old code without either.
 3. Run the version before's own tests against the new schema.
 
 ## Decision

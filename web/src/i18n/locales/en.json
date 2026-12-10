@@ -1335,7 +1335,7 @@
     "capturedNote": "An entry moved the captured amount out of the account.",
     "openEntry": "Open the capture entry",
     "originNotes": {
-      "incoming_payment": "This hold is the release schedule of an incoming payment: it sets the payment’s net apart until it becomes available. Its operation resolves it, and the worker releases it at its expiry; it is not captured or released by hand.",
+      "incoming_payment": "This hold is the release delay of an incoming payment: it sets the payment’s net apart until it becomes available. Its operation resolves it, and the worker releases it at its expiry; it is not captured or released by hand.",
       "payment_return": "This hold sets apart the money of a payment’s return. Its operation resolves it, and the worker releases it at its expiry; it is not captured or released by hand.",
       "payment_refund": "This hold sets apart the money of a payment’s refund until the rail answers. Its operation resolves it, and the worker releases it at its expiry; it is not captured or released by hand.",
       "other": "This hold comes from an operation, which resolves it, and the worker releases it at its expiry; it is not captured or released by hand."
@@ -1433,7 +1433,7 @@
   },
   "returnReasons": {
     "requested_by_holder": "The holder asked for it",
-    "not_recognized": "The holder does not recognise it",
+    "not_recognized": "The holder does not recognize it",
     "duplicate_payment": "Paid twice",
     "suspected_fraud": "Suspected fraud",
     "wallet_closed": "The wallet was closed",
@@ -2047,11 +2047,11 @@
       }
     },
     "release": {
-      "title": "Release schedule",
+      "title": "Release delay",
       "hint": "How long the net of an incoming payment stays set apart in a merchant’s wallet before it becomes available, unless the merchant has an exception.",
-      "change": "New schedule",
-      "formTitle": "New release schedule",
-      "submit": "Save the schedule"
+      "change": "New delay",
+      "formTitle": "New release delay",
+      "submit": "Save the delay"
     },
     "agent": {
       "title": "Withholding agent",
@@ -2089,7 +2089,7 @@
       "removeConfirm": "Remove this merchant’s fee exception? Its payments credited from now on will pay the organization’s default."
     },
     "release": {
-      "title": "Release schedule",
+      "title": "Release delay",
       "set": "Set an exception",
       "change": "New exception",
       "formTitle": "Release exception for this merchant",
@@ -2131,7 +2131,7 @@
     "availableAtOnce": "At once, when it was credited",
     "availableFrom": "From {{date}}, {{delay}} after it was credited",
     "availableNoLonger": "No longer: the return took it back on {{date}}",
-    "releaseHold": "Release schedule",
+    "releaseHold": "Release delay",
     "entry": "Entry",
     "undoneNote": "The return undid these charges on {{date}}."
   },
@@ -2335,7 +2335,7 @@
   },
   "requestPayout": {
     "title": "Request a payout",
-    "hint": "The amount leaves the wallet now and waits in payouts in transit until the bank answers. Money set apart by holds, the release schedule included, is not available. No fee is charged.",
+    "hint": "The amount leaves the wallet now and waits in payouts in transit until the bank answers. Money set apart by holds, the release delay included, is not available. No fee is charged.",
     "available": "Available now:",
     "noDestination": "Add an active bank account first.",
     "destination": "To the bank account",
@@ -2441,7 +2441,7 @@
     "openHold": "Open its hold",
     "openEntry": "Open its entry",
     "formTitle": "Refund the payment",
-    "formHint": "The amount is set apart in the wallet and goes back to the payer through the rail. It must be available: money the release schedule keeps apart does not count.",
+    "formHint": "The amount is set apart in the wallet and goes back to the payer through the rail. It must be available: money the release delay keeps apart does not count.",
     "amount": "Amount",
     "amountHint": "Up to {{amount}}, with a dot before the centavos.",
     "reason": "Reason",
@@ -2989,7 +2989,7 @@
       "title": "New token",
       "hint": "Give the token only the scopes the system needs. You can give it only permissions your role grants.",
       "name": "Name",
-      "nameHint": "So that you recognise it in this list, such as the system that will use it.",
+      "nameHint": "So that you recognize it in this list, such as the system that will use it.",
       "expiry": "Expires",
       "lifetimes": {
         "never": "Never",
@@ -3149,7 +3149,7 @@
     "payoutsPaid": "Paid",
     "payoutsRejected": "Rejected",
     "payoutsReturned": "Returned",
-    "releaseHeld": "Kept apart by the release schedule at the end of the period ({{count}} holds):",
+    "releaseHeld": "Kept apart by the release delay at the end of the period ({{count}} holds):",
     "toPayoutsToReturn": "to account 2700",
     "operations": {
       "payment": "Payment",

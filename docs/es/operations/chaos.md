@@ -1,6 +1,6 @@
 # Caos: qué pasa cuando muere una pieza
 
-[English](../../operations/chaos.md) <!-- source: sha256 87843bb6cc71e31a -->
+[English](../../operations/chaos.md) <!-- source: sha256 e408bc4b4117df30 -->
 
 Seis experimentos, para quien quiera saber qué hace el producto cuando muere una de sus piezas. Cada uno hace pasar una
 carga de programas cliente por la entrada del [clúster local](cluster.md), le quita una pieza al producto, y mide lo

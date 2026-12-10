@@ -1,6 +1,6 @@
 # 54. El plazo de liberación mantiene aparte el neto de un pago con una reserva que vence en su fecha de liberación
 
-[English](../../adr/0054-release-schedule-with-holds.md) <!-- source: sha256 8af7d04b7fe55b31 -->
+[English](../../adr/0054-release-schedule-with-holds.md) <!-- source: sha256 fbb2819c2bfa040d -->
 
 - Estado: aceptada; modifica [ADR 35](0035-accept-then-credit-on-settlement.md)
 - Fecha: 26 de noviembre de 2026

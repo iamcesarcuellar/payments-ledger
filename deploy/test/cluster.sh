@@ -18,7 +18,7 @@
 #   https       through the entrance, as a browser on this machine: strict transport on the panel and the API, the
 #               cookies Secure under the __Host- prefix, no plain HTTP, the panel's forwarding of the simulator's API and
 #               of the API's paths, and the client's address as the API recorded it (the proxy it trusts), a forged
-#               X-Forwarded-For not travelling;
+#               X-Forwarded-For not traveling;
 #   telemetry   with the observability inside the cluster (CLUSTER_OBSERVABILITY=on, as the CI runs it, ADR 217): one
 #               trace of a movement goes from its request through the outbox and Kafka to its consumer, and every
 #               objective's series is computed from what the services sent; off, it says so;

@@ -8,7 +8,7 @@ import java.util.UUID;
 /**
  * An incoming payment as the ledger keeps it: what the rail delivered, what the ledger decided, how it ended. A payment
  * credited to a wallet since charges exist says when its net is available ({@code availableAt}) and, when the release
- * schedule set it apart, which hold keeps it ({@code releaseHoldId}).
+ * delay set it apart, which hold keeps it ({@code releaseHoldId}).
  */
 public record IncomingPayment(
         UUID id,

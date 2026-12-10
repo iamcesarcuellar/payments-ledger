@@ -1,6 +1,6 @@
 # 34. El riel de pagos inmediatos es un simulador de este repositorio: lo que es y lo que no es
 
-[English](../../adr/0034-the-simulated-rail.md) <!-- source: sha256 aeeb85ad344bf60f -->
+[English](../../adr/0034-the-simulated-rail.md) <!-- source: sha256 a78fdcee50715380 -->
 
 - Estado: aceptada; modificada por [ADR 247](0247-the-way-in-is-a-network-load-balancer.md) y [ADR 251](0251-two-sizes-by-their-values-alone.md)
 - Fecha: 26 de noviembre de 2026

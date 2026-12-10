@@ -1,6 +1,6 @@
 # 197. El entorno local descrito en Terraform
 
-[English](../../adr/0197-the-local-environment-described-in-terraform.md) <!-- source: sha256 d7fda2f055b6db45 -->
+[English](../../adr/0197-the-local-environment-described-in-terraform.md) <!-- source: sha256 40c8fec2a53c594e -->
 
 - Estado: aceptada; modifica [ADR 148](0148-static-analysis-every-warning-is-an-error.md); modificada por
   [ADR 217](0217-the-observability-inside-the-local-cluster.md),
@@ -26,8 +26,8 @@ ninguna cuenta.
 
 ## Decisión
 
-La opción 2. Terraform 1.17.3 (ADR 196), bajo la Business Source Licence 1.1, que deja gratuito este uso y no pide
-ninguna cuenta; OpenTofu, su bifurcación de código abierto bajo la Mozilla Public Licence 2.0, valida los mismos
+La opción 2. Terraform 1.17.3 (ADR 196), bajo la Business Source License 1.1, que deja gratuito este uso y no pide
+ninguna cuenta; OpenTofu, su bifurcación de código abierto bajo la Mozilla Public License 2.0, valida los mismos
 archivos en cada cambio, así que la descripción no queda atada a uno de los dos.
 
 - **Módulos** en `deploy/terraform/modules`: `kind-cluster`, `loaded-images`, `postgresql`, `kafka`, `entrance` y

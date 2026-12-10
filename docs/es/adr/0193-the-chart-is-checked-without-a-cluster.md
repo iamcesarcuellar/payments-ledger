@@ -1,6 +1,6 @@
 # 193. El chart se comprueba sin un clúster
 
-[English](../../adr/0193-the-chart-is-checked-without-a-cluster.md) <!-- source: sha256 9754ebc98b394f18 -->
+[English](../../adr/0193-the-chart-is-checked-without-a-cluster.md) <!-- source: sha256 64479665c90a6086 -->
 
 - Estado: aceptada; modifica [ADR 148](0148-static-analysis-every-warning-is-an-error.md); modificada por
   [ADR 195](0195-a-local-cluster-on-kind-with-one-node.md),

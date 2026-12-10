@@ -22,7 +22,7 @@ variable "observability" {
 }
 
 variable "blue_green" {
-  description = "Installs Argo Rollouts' controller and the product in the blue-green form of the changes of version, analysed against the observability's Prometheus (ADR 225, 226)."
+  description = "Installs Argo Rollouts' controller and the product in the blue-green form of the changes of version, analyzed against the observability's Prometheus (ADR 225, 226)."
   type        = bool
   default     = false
 

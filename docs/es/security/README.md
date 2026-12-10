@@ -1,6 +1,6 @@
 # Seguridad
 
-[English](../../security/README.md) <!-- source: sha256 7ddf5b1e17a84900 -->
+[English](../../security/README.md) <!-- source: sha256 7b3386d28391e3e8 -->
 
 Lo que el producto hace por su seguridad y lo que le deja a quien lo opera, para quien lo revisa.
 

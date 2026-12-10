@@ -8,7 +8,7 @@
 
 ## Context
 
-A hold placed by an operation (a return's, a payment's release schedule) could be captured or released by hand through
+A hold placed by an operation (a return's, a payment's release delay) could be captured or released by hand through
 the holds API. Released by hand while its return waits for the rail, the return can no longer complete when the rail
 settles it, and the ledger and the rail stop agreeing. In the same way, the entries API reversed the entry of a payment,
 of a return or of the capture of such a hold, taking money out of a wallet without telling the rail.

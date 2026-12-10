@@ -42,5 +42,5 @@ the same message and the same content.
 ## Consequences
 
 - The check compares the simulator's list with reconciliation's differences, one by one.
-- What it costs: the choice favours the earliest lines of a day, and a day with few lines may not take every kind asked.
+- What it costs: the choice favors the earliest lines of a day, and a day with few lines may not take every kind asked.
 - These kinds are this simulator's, not a description of how any real rail fails.

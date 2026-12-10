@@ -1,6 +1,6 @@
 # 227. Cada migración deja funcionando la versión anterior, y una comprobación lo exige
 
-[English](../../adr/0227-every-migration-leaves-the-version-before-working.md) <!-- source: sha256 689f3a5970e64145 -->
+[English](../../adr/0227-every-migration-leaves-the-version-before-working.md) <!-- source: sha256 5d9c0538d9f8c356 -->
 
 - Estado: aceptada; modifica [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
 - Fecha: 5 de diciembre de 2026

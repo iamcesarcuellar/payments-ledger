@@ -154,7 +154,7 @@ public class PaymentRepository {
 
     /**
      * Completed or unapplied, with the entry that recorded what the rail settled; a completed payment also with the
-     * instant its net is available and the hold of its release schedule, if one keeps the net apart until then.
+     * instant its net is available and the hold of its release delay, if one keeps the net apart until then.
      */
     public void settled(
             UUID paymentId, PaymentStatus status, UUID entryId, Instant now, UUID releaseHoldId, Instant availableAt) {

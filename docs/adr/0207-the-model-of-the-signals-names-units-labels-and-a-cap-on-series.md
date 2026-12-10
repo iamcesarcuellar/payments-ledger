@@ -39,7 +39,7 @@ What an operator lacked, for four questions:
 
 ## Decision
 
-Option 2. The catalogue of signals ([signals](../operations/signals.md)) holds the model's lists.
+Option 2. The catalog of signals ([signals](../operations/signals.md)) holds the model's lists.
 
 - **Names and units.** An instrument is named with dots: under `ledger.` in the ledger's services, under `rail.` and
   `bank.` in the simulator; the libraries' keep their names (`http.server.request.duration`, `jvm.*`, `hikaricp.*`,
@@ -50,7 +50,7 @@ Option 2. The catalogue of signals ([signals](../operations/signals.md)) holds t
   the pod's host name, so that two replicas never write the same series) and `deployment.environment.name`. Prometheus
   makes these four labels, and no other attribute of the resource.
 - **Labels.** A label is allowed when its values come from a closed list the code holds: an enumeration, a route or an
-  address template, a constant list of names. The catalogue names each label with the most values it may take on one
+  address template, a constant list of names. The catalog names each label with the most values it may take on one
   metric. Never a label: anything that identifies a customer or what is theirs (ADR 208), that is an organization, a
   user, a person's name, document, phone or address, an account, a wallet, a payment, an entry, a key or an
   idempotency key; nor an amount, a path or a whole address, free text, an exception's message, or a time.
@@ -62,9 +62,9 @@ Option 2. The catalogue of signals ([signals](../operations/signals.md)) holds t
 - **A cap on series**: 2,500 at once for one process, 12,000 for the whole stack under test. After one whole run on the
   development machine, chaos included, the stack under test had exported 3,544 series, 3,502 of them still at its end
   from six processes, the most from one 931. `SignalsTest` counts them after every other test of the stack, and
-  fails when a process or the stack passes its cap; when a label is not in the catalogue, or takes on one metric more
-  values than the catalogue allows; when a metric exported is not in the catalogue; or when one the catalogue names was
-  never exported, unless the catalogue says it appears only on its first event, and then the code must still name it.
+  fails when a process or the stack passes its cap; when a label is not in the catalog, or takes on one metric more
+  values than the catalog allows; when a metric exported is not in the catalog; or when one the catalog names was
+  never exported, unless the catalog says it appears only on its first event, and then the code must still name it.
 
 Option 1 leaves the series to grow unseen. Option 3 ties the code to one store and to its suffixes.
 
@@ -72,9 +72,9 @@ Option 1 leaves the series to grow unseen. Option 3 ties the code to one store a
 
 - A label that could grow with the business fails the check of the stack under test before it reaches an operator's
   store, and the cap holds for any number of organizations (ADR 208).
-- A new instrument or label needs its row in the catalogue, or the check fails; a row whose signal the code no longer
+- A new instrument or label needs its row in the catalog, or the check fails; a row whose signal the code no longer
   emits fails it too.
-- Some bounds of the catalogue are estimates, for sets the code does not close (exception classes, status codes, the
-  JVM's collectors); the catalogue says which.
+- Some bounds of the catalog are estimates, for sets the code does not close (exception classes, status codes, the
+  JVM's collectors); the catalog says which.
 - The check counts what one run exported. That it found no label beyond its bound says that run's values kept to the
-  catalogue, not that no other run could produce more.
+  catalog, not that no other run could produce more.

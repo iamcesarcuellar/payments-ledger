@@ -9,7 +9,7 @@
 
 The simulated rail's messages (pacs.008, pacs.002, pacs.004, pacs.028), the simulated bank's files (pain.001, pain.002,
 camt.054) and the settlement file (camt.053) follow the structure of ISO 20022 in their exact versions. ADR 39 settled
-that the schemas' licence allows using them to validate but not redistributing them, so they cannot live in the
+that the schemas' license allows using them to validate but not redistributing them, so they cannot live in the
 repository or in an image. The official archive is a site of a third party: it may be slow, change its addresses, or
 refuse automated downloads.
 

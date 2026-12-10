@@ -27,10 +27,10 @@ import tools.jackson.databind.JsonNode;
 /**
  * What the services exported as metrics during the whole run, counted after every other test of the stack, its chaos
  * included (ADR 207). No process exports more series than the cap, and the stack no more than its own; every label the
- * services put on a series is in the catalogue of signals (docs/operations/signals.md) and takes, on any one metric over
- * the whole run, no more values than the catalogue allows it, so that an identifier of a person, an organization or a
- * payment could not become a label unseen (ADR 208, 215); every metric exported is in the catalogue; and every metric the
- * catalogue names was exported, unless the catalogue says it appears only on its first event, and then the code still
+ * services put on a series is in the catalog of signals (docs/operations/signals.md) and takes, on any one metric over
+ * the whole run, no more values than the catalog allows it, so that an identifier of a person, an organization or a
+ * payment could not become a label unseen (ADR 208, 215); every metric exported is in the catalog; and every metric the
+ * catalog names was exported, unless the catalog says it appears only on its first event, and then the code still
  * names it. Every check is made and reported, and the figures printed, before the test fails for any of them.
  */
 @Tag("stack-last")
@@ -95,7 +95,7 @@ class SignalsTest {
 
         // Every series of the run, also those of a process the chaos killed: each label's values are counted per
         // metric,
-        // as the catalogue bounds them.
+        // as the catalog bounds them.
         List<Map<String, String>> run = Telemetry.series(PRODUCT);
         Map<String, Map<String, Set<String>>> valuesByLabel = new TreeMap<>();
         Set<String> exported = new TreeSet<>();
@@ -114,7 +114,7 @@ class SignalsTest {
         Set<String> unknown = new TreeSet<>(valuesByLabel.keySet());
         unknown.removeAll(catalog.labels().keySet());
         checks.assertThat(unknown)
-                .as("labels the services send that the catalogue does not name")
+                .as("labels the services send that the catalog does not name")
                 .isEmpty();
         Map<String, Integer> taken = new TreeMap<>();
         List<String> beyond = new ArrayList<>();
@@ -130,7 +130,7 @@ class SignalsTest {
             }
         });
         checks.assertThat(beyond)
-                .as("labels beyond the values the catalogue allows them on one metric")
+                .as("labels beyond the values the catalog allows them on one metric")
                 .isEmpty();
 
         exported.removeAll(TRANSLATION);
@@ -144,7 +144,7 @@ class SignalsTest {
             }
         }
         checks.assertThat(notCatalogued)
-                .as("metrics the services export that the catalogue does not name")
+                .as("metrics the services export that the catalog does not name")
                 .isEmpty();
 
         List<String> neverExported = new ArrayList<>();
@@ -170,7 +170,7 @@ class SignalsTest {
             }
         }
         checks.assertThat(neverExported)
-                .as("metrics the catalogue names that the services never exported")
+                .as("metrics the catalog names that the services never exported")
                 .isEmpty();
 
         System.out.println("telemetry: " + inAll + " series now from " + perProcess.size()
@@ -178,10 +178,10 @@ class SignalsTest {
                 + perProcess.values().stream().mapToInt(Integer::intValue).max().orElse(0)
                 + " (caps " + SERIES_PER_PROCESS + " per process, " + SERIES_IN_ALL + " in all); " + run.size()
                 + " series over the whole run; " + exported.size()
-                + " metric names exported, " + catalog.metrics().size() + " instruments in the catalogue, "
-                + notYetSeen.size() + " of them not seen in this run, as the catalogue allows: " + notYetSeen);
+                + " metric names exported, " + catalog.metrics().size() + " instruments in the catalog, "
+                + notYetSeen.size() + " of them not seen in this run, as the catalog allows: " + notYetSeen);
         System.out.println("telemetry: the most values each label took on one metric over the run, against the "
-                + "catalogue's bound: " + bounds(taken, catalog));
+                + "catalog's bound: " + bounds(taken, catalog));
         checks.assertAll();
     }
 
@@ -192,7 +192,7 @@ class SignalsTest {
         return String.join(", ", each);
     }
 
-    /** The instrument names an exported name may come from, in the catalogue's form: dots for every underscore. */
+    /** The instrument names an exported name may come from, in the catalog's form: dots for every underscore. */
     static Set<String> instruments(String exported) {
         List<String> forms = List.of(exported);
         for (List<String> level : SUFFIXES) {
@@ -237,8 +237,8 @@ class SignalsTest {
                 }
             }
         }
-        assertThat(labels).as("the labels of the catalogue of signals").isNotEmpty();
-        assertThat(metrics).as("the metrics of the catalogue of signals").isNotEmpty();
+        assertThat(labels).as("the labels of the catalog of signals").isNotEmpty();
+        assertThat(metrics).as("the metrics of the catalog of signals").isNotEmpty();
         return new Catalog(labels, metrics);
     }
 

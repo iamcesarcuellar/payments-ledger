@@ -1,6 +1,6 @@
 # 288. Los ejemplos de la referencia son llamadas grabadas
 
-[English](../../adr/0288-the-reference-examples-are-recorded-calls.md) <!-- source: sha256 6225f8fb19c5ecea -->
+[English](../../adr/0288-the-reference-examples-are-recorded-calls.md) <!-- source: sha256 f4d73487899524b6 -->
 
 - Estado: aceptada
 - Fecha: 9 de diciembre de 2026

@@ -42,7 +42,7 @@ Option 2.
   decimals. What is computed for a fixed region stays as it is, such as the cutoffs' days in Colombia's time zone
   ([ADR 117](0117-the-dashboard.md)).
 - A problem is shown with the title of its type in the reader's language (`problemTitles`, one for each type of the
-  catalogue); a type the panel does not know keeps the title as it arrived. Its detail was already said by its type.
+  catalog); a type the panel does not know keeps the title as it arrived. Its detail was already said by its type.
 - A text of the backend is matched against the English shapes (`systemTexts`), the longest first, and said in the
   reader's language with the values it carried. A value is said in the reader's language too when it has a shape of its
   own, such as an account at a bank or a rail reference. No shape has two places side by side: where one value ends and

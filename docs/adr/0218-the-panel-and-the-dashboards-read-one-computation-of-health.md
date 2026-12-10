@@ -32,7 +32,7 @@ gauge. `HealthMetricsTest` requires the gauge's rows to be exactly the screen's 
 The computation in the API rules. The raw numbers the dashboards show beside the states (a consumer's lag, the events
 waiting in the outbox) come from the same measurements the database keeps (the worker's lag monitor writes its table
 and its gauges at once; the relay measures the outbox it reads), taken at their own moments: a dashboard may show them
-a few seconds apart from the screen, never with another judgement.
+a few seconds apart from the screen, never with another judgment.
 
 The panel never reads a metric: with the observability off, its health screen is the same.
 

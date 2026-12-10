@@ -37,7 +37,7 @@ logging:
 
 ledger:
   idempotency:
-    # How long a key is honoured after its first use (ADR 24); the worker deletes it afterwards.
+    # How long a key is honored after its first use (ADR 24); the worker deletes it afterwards.
     key-lifetime: 24h
   telemetry:
     # Off unless the observability container is running: nothing is exported and nothing complains.

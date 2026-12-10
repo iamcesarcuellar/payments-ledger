@@ -1,4 +1,4 @@
-# 19. The starter chart's codes follow no official catalogue
+# 19. The starter chart's codes follow no official catalog
 
 [Español](../es/adr/0019-starter-chart-codes-follow-no-official-catalogue.md)
 
@@ -17,7 +17,7 @@ exists yet, so the codes can still change at no cost.
 
 1. The PUC's own codes for each system account.
 2. Codes shaped like the PUC's, with meanings of the product's own (the chart as it was).
-3. A numbering of the product's own that resembles no catalogue.
+3. A numbering of the product's own that resembles no catalog.
 
 ## Decision
 
@@ -26,9 +26,9 @@ hundred inside its class, and the second currency of the same account takes the 
 1100 rail clearing, 1200 and 1201 payout bank in COP and USD, 2100 and 2200 the wallet groups, 2300 and
 2301 payouts in transit, 2400 VAT payable, 2500 withholdings payable, 3100 capital, 4100 fee income,
 5100 rail costs, 5200 and 5201 bank costs, 5300 reconciliation adjustments. Names, types, purposes and
-currencies stay as they were, and so does the catalogue version (1).
+currencies stay as they were, and so does the catalog version (1).
 
-No migration carries the change: the catalogue lives in code and is written when each organization is
+No migration carries the change: the catalog lives in code and is written when each organization is
 created, no database has been deployed, and the local one is recreated once.
 
 ## Consequences
@@ -36,5 +36,5 @@ created, no database has been deployed, and the local one is recreated once.
 - Nobody can mistake a system account for a PUC account with a different meaning.
 - Wallet accounts take the new group codes (`2100.0000001`, `2200.0000001`); accounts an organization
   creates keep the parent's code, a dot and a segment.
-- Mapping the chart onto an official catalogue, if a report ever needs it, is a separate table, not
+- Mapping the chart onto an official catalog, if a report ever needs it, is a separate table, not
   the codes.

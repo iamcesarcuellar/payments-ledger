@@ -16,7 +16,7 @@
     <description>Signed webhook delivery with retries.</description>
 
     <!--
-        Webhooks know events only through the common catalogue and envelope: no domain module is a dependency. The worker's
+        Webhooks know events only through the common catalog and envelope: no domain module is a dependency. The worker's
         consumer hands them each event; the API serves their destinations and deliveries.
     -->
     <dependencies>

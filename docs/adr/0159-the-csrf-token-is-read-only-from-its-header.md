@@ -30,7 +30,7 @@ ADR 139 made the CSRF token last as long as its session. Read again as an attack
 ## Decision
 
 Option 2. The double submit is enough against another site, which can neither read the cookie nor send the header; what
-was left was the token travelling where it is logged, now refused, and a planted cookie, which the prefix prevents. A
+was left was the token traveling where it is logged, now refused, and a planted cookie, which the prefix prevents. A
 token per request would bring back the conflicts ADR 139 removed and would stop nothing a script in the origin cannot
 do anyway; the content security policy (ADR 163) is what keeps such a script out.
 

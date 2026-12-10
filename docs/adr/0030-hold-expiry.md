@@ -7,7 +7,7 @@
 
 ## Context
 
-Every hold must end even if nobody resolves it, and the release schedule of merchants will rely on that:
+Every hold must end even if nobody resolves it, and the release delay of merchants will rely on that:
 their money enters held and becomes available on its date. Past its date a hold must not be captured,
 whether or not anything has run yet, and money must never become available early by mistake. A
 deployment of three services has no scheduler inside the database.
@@ -45,5 +45,5 @@ and puts the job where the code cannot follow it.
 
 - Money returns a few seconds after the date, never before it.
 - A stopped worker keeps money held longer, never spends it; the age gauge keeps growing.
-- A release schedule longer than 30 days, or a hold that must outlive the maximum, needs a new decision.
+- A release delay longer than 30 days, or a hold that must outlive the maximum, needs a new decision.
 - Short holds (a minute) serve instant payments; the default suits two-phase purchases.

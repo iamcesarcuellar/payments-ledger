@@ -1,6 +1,6 @@
 # Eventos
 
-[English](../../events/README.md) <!-- source: sha256 f86ce624f717af13 -->
+[English](../../events/README.md) <!-- source: sha256 7f1b550e3319d001 -->
 
 Cada hecho del libro mayor sale de él como un evento: cada línea de un asiento, cada cambio de una reserva, cada paso de
 un pago, una devolución, un reembolso o una dispersión, cada hecho de la conciliación con el riel y cada sello. Esta

@@ -526,7 +526,7 @@ export function useWalletKeys(organizationId: string, walletId: string, enabled 
   })
 }
 
-/** The fee, its VAT, the withholding rules, the release schedule and the withholding agent, each with its history. */
+/** The fee, its VAT, the withholding rules, the release delay and the withholding agent, each with its history. */
 export function usePricing(organizationId: string) {
   return useQuery({
     queryKey: queryKeys.pricing(organizationId),

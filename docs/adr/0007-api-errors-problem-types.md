@@ -15,7 +15,7 @@ unreadable bodies, security failures) in formats of its own.
 
 1. Ad hoc error bodies per endpoint.
 2. RFC 9457 problems with `about:blank` everywhere and a custom `code` member.
-3. RFC 9457 problems whose `type` is an absolute URI pointing to an entry of a problem catalogue.
+3. RFC 9457 problems whose `type` is an absolute URI pointing to an entry of a problem catalog.
 
 ## Decision
 
@@ -24,11 +24,11 @@ such as `.../docs/api/problems.md#organization-not-found`; the fragment is the s
 clients and translations use. Validation failures add an `errors` member with a JSON Pointer and
 the failed constraint for each field. One advice renders handler errors, the security entry point
 and access-denied handler delegate to it, and a replacement error controller covers anything raised
-outside the handlers. The catalogue lives in [docs/api/problems.md](../api/problems.md).
+outside the handlers. The catalog lives in [docs/api/problems.md](../api/problems.md).
 
 ## Consequences
 
 - Clients switch on a documented identifier; humans get a link to its explanation.
 - `title` and `detail` stay in English for developers; interfaces translate from the slug.
-- A new failure needs a catalogue entry and a translation key.
+- A new failure needs a catalog entry and a translation key.
 - The type URIs resolve once the repository is public.

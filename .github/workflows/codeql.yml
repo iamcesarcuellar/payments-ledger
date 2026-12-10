@@ -1,6 +1,6 @@
 # GitHub's code analysis (ADR 150, 271, 275), apart from the CI: the Java, read as it is compiled, and the TypeScript of the
 # panel, which needs no building, on every push to a branch, on every pull request and once a week. What it finds on a
-# branch is read, and fixed, before main moves to it. Dependabot's branches are analysed by their pull request: in a push
+# branch is read, and fixed, before main moves to it. Dependabot's branches are analyzed by their pull request: in a push
 # of Dependabot's, the token may not keep the results.
 # The Java is compiled on the runner itself, the only place where the analysis sees a compiler run, with what the runner and
 # the CI already have: the runner's JDK 25 and the Maven repository that the CI's static analysis keeps on main (ADR 224).

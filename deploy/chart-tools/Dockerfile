@@ -1,6 +1,6 @@
 # The tools of the chart's checks (make lint, ADR 193): Helm, and the plugin that runs the chart's own tests of its
 # templates, from the archives their projects publish, each checked against the checksum published with it; the build
-# fails on any other. Never part of a service: two static programs, the plugin's manifest and their licences, run as
+# fails on any other. Never part of a service: two static programs, the plugin's manifest and their licenses, run as
 # the host's user over the repository mounted read-only, with no network. BASE_IMAGE is the pinned Node image of
 # compose.yaml, used only to download and unpack the archives. A new version changes its URL and its checksum here.
 ARG BASE_IMAGE

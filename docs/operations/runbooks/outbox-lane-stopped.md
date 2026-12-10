@@ -25,7 +25,7 @@ Until the stop is cleared:
 - The consumers do not see the refused event, and of the events after it they see at most those sent before the lane
   stopped: the movements projection, the webhooks and the ledger's side of reconciliation stop, for the keys of that
   lane.
-- The outbox's oldest event keeps ageing, and [the backlog's objective](event-backlog.md) burns.
+- The outbox's oldest event keeps aging, and [the backlog's objective](event-backlog.md) burns.
 
 Errors that may pass (retriable ones, timeouts) and errors of a whole topic or connection (authorization, an unknown
 topic) do not stop a lane: they hold back every later event as well.
@@ -48,7 +48,7 @@ topic) do not stop a lane: they hold back every later event as well.
    ```
 
 3. Grafana at <http://127.0.0.1:8703>, folder Payments ledger: Events. The panel's System health screen
-   (<http://127.0.0.1:8701/health>) shows the outbox's oldest event ageing.
+   (<http://127.0.0.1:8701/health>) shows the outbox's oldest event aging.
 
 ## What to do
 

@@ -28,7 +28,7 @@ first part, their name or the product's name, whatever the case. `GET /api/v1/au
 the panel can say them before a form is sent.
 
 New hashes are Argon2id with 19 MiB of memory, 2 passes and 1 lane, the smallest of the settings commonly recommended,
-from Bouncy Castle (MIT licence). At most 4 are computed at once in an instance, so that sign-ins cannot take more than
+from Bouncy Castle (MIT license). At most 4 are computed at once in an instance, so that sign-ins cannot take more than
 76 MiB of a container of 768 MiB. A bcrypt hash is still verified, and replaced by an Argon2id one at the person's next
 successful sign-in.
 

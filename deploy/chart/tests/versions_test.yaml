@@ -129,7 +129,7 @@ tests:
           value: [rollouts-pod-template-hash]
         template: templates/worker.yaml
 
-  - it: switches the API's traffic by itself once the analysis before holds, and analyses it after
+  - it: switches the API's traffic by itself once the analysis before holds, and analyzes it after
     documentSelector:
       path: kind
       value: Rollout

@@ -38,7 +38,7 @@ const MAX_DESTINATIONS = 99
 
 /**
  * One hold: its status, its amounts, its account and expiry, the capture's entry, and the actions on it. A hold
- * that comes from an operation (a payment's release schedule, a return's money) is resolved by that operation or
+ * that comes from an operation (a payment's release delay, a return's money) is resolved by that operation or
  * released by the worker at its expiry, never by hand, so it shows no actions.
  */
 export function HoldPage() {

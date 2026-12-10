@@ -1,0 +1,148 @@
+# The English of the repository writes each word one way (ADR 300): in American spelling, and with one name for each thing.
+# make spelling writes each form on the left of an arrow as the one on its right, and make lint fails on any form on the
+# left that comes back. A form is a whole word or phrase, in lower case or with a capital first letter; the words of a
+# phrase may be split across lines.
+#
+# A form changes only where it is prose. Not inside a name of code: joined to a letter, a digit, an underscore, a hyphen, a
+# slash or a dot, or to the parenthesis of a call after it, or to one of @ # $ = , : before it; nor in capitals. Not in
+# Markdown's code, nor in the path of a link, whose fragment follows the heading it names; nor in an address. Not in a file
+# that is outside, and not in a text that is kept: the names of code that are words of their own, which nothing tells
+# apart from prose. A kept text that is no longer in its file is a finding too.
+
+# --- the American spelling --------------------------------------------------------------------------------------------
+acknowledgement → acknowledgment
+acknowledgements → acknowledgments
+ageing → aging
+amongst → among
+analyse → analyze
+analysed → analyzed
+analyser → analyzer
+analysers → analyzers
+and analyses it → and analyzes it
+analysing → analyzing
+artefact → artifact
+artefacts → artifacts
+authorisation → authorization
+authorise → authorize
+authorised → authorized
+behaviour → behavior
+behaviours → behaviors
+catalogue → catalog
+catalogued → cataloged
+catalogues → catalogs
+centre → center
+centres → centers
+colour → color
+coloured → colored
+colours → colors
+customise → customize
+customised → customized
+defence → defense
+defences → defenses
+emphasise → emphasize
+enrol → enroll
+enrolment → enrollment
+enrolments → enrollments
+enrols → enrolls
+favour → favor
+favoured → favored
+favours → favors
+finalise → finalize
+finalised → finalized
+fulfil → fulfill
+fulfilment → fulfillment
+grey → gray
+greys → grays
+honour → honor
+honoured → honored
+honouring → honoring
+honours → honors
+initialise → initialize
+initialised → initialized
+instalment → installment
+instalments → installments
+judgement → judgment
+labelled → labeled
+labelling → labeling
+learnt → learned
+licence → license
+licences → licenses
+minimise → minimize
+modelled → modeled
+modelling → modeling
+normalise → normalize
+normalised → normalized
+offence → offense
+optimise → optimize
+optimised → optimized
+organisation → organization
+organisations → organizations
+organise → organize
+organised → organized
+prioritise → prioritize
+programme → program
+realise → realize
+realised → realized
+recognisable → recognizable
+recognise → recognize
+recognised → recognized
+recognises → recognizes
+recognising → recognizing
+serialise → serialize
+serialised → serialized
+standardise → standardize
+summarise → summarize
+summarised → summarized
+travelled → traveled
+traveller → traveler
+travellers → travelers
+travelling → traveling
+utilise → utilize
+whilst → while
+
+# --- one name for each thing ------------------------------------------------------------------------------------------
+# The time a payment's net waits before it can be spent is its release delay, the setting's name in the API and the code
+# (ReleaseDelay, release-delay-out-of-range).
+funds-release schedule → release delay
+release schedule → release delay
+release schedules → release delays
+release-schedule hold → release-delay hold
+
+# --- outside ----------------------------------------------------------------------------------------------------------
+# This list.
+outside deploy/docs/spelling.txt
+# The passwords people use most, as they were published.
+outside **/common-passwords.txt
+# A migration does not change once it is applied: Flyway checks each one by its checksum.
+outside backend/**/db/**/V*__*.sql
+# What the runs of the measures wrote, as they wrote it.
+outside docs/performance/data/**
+# The names of the third parties' works and of their licenses, as they write them.
+outside NOTICE
+
+# --- kept -------------------------------------------------------------------------------------------------------------
+# The CI's job, by the name main's rules require.
+kept .github/workflows/ci.yml: name: Dependencies, licences, secrets and images
+# The texts the backend writes into what the API answers, values of its contract that the panel knows by their shape, in
+# the code, in the panel's shapes and in a recorded answer (ADR 283).
+kept backend/domain/payments/src/main/java/com/iamcesarcuellar/ledger/payments/internal/IncomingPaymentService.java: "Release schedule of the incoming payment "
+kept web/src/i18n/locales/en.json: "Release schedule of the incoming payment {{transaction}}"
+kept docs/api/examples/holds.json: "description": "Release schedule of the incoming payment
+kept backend/domain/payouts/src/main/java/com/iamcesarcuellar/ledger/payouts/bank/simulator/SimulatorBank.java: "an acknowledgement without a file"
+kept web/src/i18n/locales/en.json: "no_answer: an acknowledgement without a file"
+# make audit's check of the licenses, by its name (AUDIT_ONLY=licences).
+kept deploy/test/audit.sh: - licences: no dependency
+kept deploy/test/audit.sh: (exceptions, dependencies, licences, secrets, images, inventory)
+kept deploy/test/audit.sh: check licences licences
+# The variables of the programs inside the scripts.
+kept deploy/test/inventory.sh: licence = $0; sub(/^[^ ]+ [^ ]+ /, "", licence)
+kept deploy/test/inventory.sh: split(licence, choice, " OR ")
+kept deploy/test/inventory.sh: ": " licence " asks more
+kept deploy/test/inventory.sh: for (licence in count) printf "%s%s (%d)", (said++ ? ", " : ""), licence, count[licence]
+kept deploy/captures/check.mjs: const colours = (flags)
+kept deploy/captures/captures.sh: palettegen[colours];[all][colours]paletteuse
+kept deploy/docs/reference.mjs: const catalogue = (sectionRows
+kept deploy/docs/reference.mjs: const cells of catalogue)
+kept backend/tests/src/test/java/com/iamcesarcuellar/ledger/testing/ProblemsSeen.java: Path catalogue = Path.of
+kept backend/tests/src/test/java/com/iamcesarcuellar/ledger/testing/ProblemsSeen.java: readAllLines(catalogue, StandardCharsets
+kept backend/tests/src/test/java/com/iamcesarcuellar/ledger/testing/ProblemsSeen.java: + catalogue, unreadable

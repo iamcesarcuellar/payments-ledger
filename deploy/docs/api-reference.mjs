@@ -10,7 +10,7 @@
 //                                                its list of problem types, or an example of a call that worked or the
 //                                                reason it has none; when a parameter or a field lacks its description;
 //                                                when an example does not match its schema; when a problem type is not one
-//                                                of the catalogue; when the four standard paragraphs of a description are
+//                                                of the catalog; when the four standard paragraphs of a description are
 //                                                not those its extensions give; or when an English text lacks its Spanish,
 //                                                or its Spanish does not say the same code, numbers or links.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -55,7 +55,7 @@ const WORDS = {
       'Amounts are JSON integers of the currency\'s minor unit: centavos for COP and cents for USD. Rates are JSON integers in thousandths of a percent: `1200` is 1.2 %.',
       'Instants are ISO 8601 in UTC. A period is `[from, to)`: `from` included, `to` excluded.',
       'An answer writes a member that has no value as `null`: it does not leave it out.',
-      'Every error is an RFC 9457 problem, `application/problem+json`, whose `type` ends in `#` and its identifier: the [catalogue](../problems.md) says each one.',
+      'Every error is an RFC 9457 problem, `application/problem+json`, whose `type` ends in `#` and its identifier: the [catalog](../problems.md) says each one.',
     ],
     resources: 'Resources',
     resourceHeader: ['Resource', 'Operations', 'What it covers'],
@@ -495,7 +495,7 @@ const PROBLEM = new Set(['type', 'title', 'status', 'detail', 'instance'])
 
 // --- the pages -------------------------------------------------------------------------------------------------------------
 
-/** The rows of the catalogue: identifier → status. */
+/** The rows of the catalog: identifier → status. */
 function catalogue() {
   const statuses = new Map()
   for (const [, slug_, status] of readText(CATALOGUE).matchAll(/^\| \[([a-z0-9-]+)\]\(#[a-z0-9-]+\) \| (\d{3}) \|/gm)) statuses.set(slug_, Number(status))
@@ -802,7 +802,7 @@ function build() {
     else if (operation.summary.length > 80 || /\.$/.test(operation.summary) || operation.summary.includes('\n')) findings.push(`${DOCUMENT}: ${key}: a summary is one line of at most 80 characters, with no final period`)
     if (ownDescription(operation.description) === '') findings.push(`${DOCUMENT}: ${key} needs its description (@Operation)`)
     if (operation['x-problems'] === undefined) findings.push(`${DOCUMENT}: ${key} needs its list of problem types (@ApiProblems)`)
-    for (const problem of operation['x-problems'] ?? []) if (!statuses.has(problem)) findings.push(`${DOCUMENT}: ${key} lists ${problem}, which the catalogue does not have`)
+    for (const problem of operation['x-problems'] ?? []) if (!statuses.has(problem)) findings.push(`${DOCUMENT}: ${key} lists ${problem}, which the catalog does not have`)
     const paragraphs = (operation.description ?? '').slice((operation.description ?? '').indexOf('**Permission:**'))
     if (paragraphs !== paragraphsOf(operation, 'en')) findings.push(`${DOCUMENT}: ${key}: the standard paragraphs of its description are not those its extensions give`)
     for (const parameter of operation.parameters ?? []) if (!parameter.description) findings.push(`${DOCUMENT}: ${key}: the parameter ${parameter.name} needs its description (@Parameter)`)
@@ -827,7 +827,7 @@ function build() {
       if (status >= 400) {
         if (type !== 'application/problem+json') findings.push(`${label}: an error is answered as application/problem+json`)
         const problem = /#([a-z0-9-]+)$/.exec(body?.type ?? '')?.[1]
-        if (problem !== undefined && !statuses.has(problem)) findings.push(`${label}: ${problem} is not in the catalogue`)
+        if (problem !== undefined && !statuses.has(problem)) findings.push(`${label}: ${problem} is not in the catalog`)
         if (problem !== undefined && statuses.get(problem) !== status) findings.push(`${label}: ${problem} is answered ${statuses.get(problem)}, not ${status}`)
         if (body?.status !== status) findings.push(`${label}: the problem's status is not the answer's`)
         for (const member of PROBLEM) if (member !== 'instance' && body?.[member] === undefined) findings.push(`${label}: the problem lacks its ${member}`)

@@ -1,6 +1,6 @@
 # 189. Un inventario de componentes, cotejado con las licencias
 
-[English](../../adr/0189-an-inventory-of-components-checked-against-the-licences.md) <!-- source: sha256 6f9487466be12689 -->
+[English](../../adr/0189-an-inventory-of-components-checked-against-the-licences.md) <!-- source: sha256 055878a05bae7036 -->
 
 - Estado: aceptada; modifica [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
 - Fecha: 3 de diciembre de 2026

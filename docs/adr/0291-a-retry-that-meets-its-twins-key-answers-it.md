@@ -22,7 +22,7 @@ key was registered, once, as the request wanted, and the client was told it was 
 1. Serialize the requests of one `Idempotency-Key` before they reach the key: a lock on the key while the rail answers.
 2. Answer as a replay would: a key that is the wallet's own, active and registered under the same `Idempotency-Key`, is the
    key this request asked for.
-3. Leave it, and say in the catalogue that a retry may be told the key is taken.
+3. Leave it, and say in the catalog that a retry may be told the key is taken.
 
 ## Decision
 

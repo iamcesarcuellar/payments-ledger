@@ -27,7 +27,7 @@ an index, with the groups, how to read a page, and the errors every operation of
 page for each group of the document. Each operation has its own section, whose anchor is its method and path: its
 summary, what it does, who may call it (its permission, and whether a token, a session or the rail's signature may),
 whether it reads an `Idempotency-Key`, whether it pages, its parameters, the fields it reads and those it answers (each
-with its type, whether it is required and its description), the problem types it can answer with links to the catalogue,
+with its type, whether it is required and its description), the problem types it can answer with links to the catalog,
 and its example: the call as a `curl` that can be copied, and the answer, with each list cut to its first items and a
 link to the whole file.
 

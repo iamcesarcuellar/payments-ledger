@@ -1,6 +1,6 @@
 # Conciliación contra el archivo de liquidación del riel
 
-[English](../reconciliation.md) <!-- source: sha256 c23231ecd9d3ed95 -->
+[English](../reconciliation.md) <!-- source: sha256 4bc7f240d6f427cb -->
 
 Cómo se comprueba el libro mayor cada día contra el riel, para quien opera la conciliación o la revisa.
 

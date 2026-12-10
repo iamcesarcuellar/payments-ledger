@@ -49,7 +49,7 @@ Option 3.
   locked (`FOR SHARE`) before the child (`FOR UPDATE`), so these checks hold under concurrency.
 
 The starter chart is the product's own example (see ADR 16). It is not Colombia's PUC nor any
-official catalogue.
+official catalog.
 
 ## Consequences
 

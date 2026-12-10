@@ -60,11 +60,11 @@ public enum Permission {
     /** Register and cancel the payment keys of wallets, and generate their QR codes. */
     KEYS_MANAGE,
     /**
-     * See the fee on incoming payments, the VAT on it, the withholding rules, the release schedule, the withholding
+     * See the fee on incoming payments, the VAT on it, the withholding rules, the release delay, the withholding
      * agent's details, merchants' exceptions and their withholding summaries.
      */
     PRICING_VIEW,
-    /** Change the fee, the VAT on it, the withholding rules, the release schedule, the agent's details and exceptions. */
+    /** Change the fee, the VAT on it, the withholding rules, the release delay, the agent's details and exceptions. */
     PRICING_MANAGE,
     /** See the webhook destinations, never their secrets, and their deliveries with every attempt. */
     WEBHOOKS_VIEW,

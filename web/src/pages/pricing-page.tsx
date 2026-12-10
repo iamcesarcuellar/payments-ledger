@@ -49,7 +49,7 @@ import {
 
 /**
  * The organization's pricing for incoming payments through the instant-payment rail: the fee, its VAT, the
- * withholding rules, the release schedule for merchants and the withholding agent's details. Each is a history
+ * withholding rules, the release delay for merchants and the withholding agent's details. Each is a history
  * of versions; those who manage pricing add a version, and what payments were already charged never changes.
  */
 export function PricingPage() {

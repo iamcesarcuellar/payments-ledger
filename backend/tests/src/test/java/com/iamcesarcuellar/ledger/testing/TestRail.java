@@ -17,7 +17,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The rail as the ledger's port sees it, in the tests (ADR 130): what the ledger asks the rail (enrolments, keys, returns,
+ * The rail as the ledger's port sees it, in the tests (ADR 130): what the ledger asks the rail (enrollments, keys, returns,
  * status queries) is answered here, in memory, the way the simulated rail answers, and each test may script the next
  * answers of a participant: a rejection, no answer at all, or an answer lost after the rail did the work (it settles,
  * the ledger is not told, and a later status query says so). What the rail sends the ledger (transfers and their

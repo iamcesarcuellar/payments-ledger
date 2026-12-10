@@ -1,6 +1,6 @@
 # 291. Un reintento que encuentra la llave que registró su gemelo la responde
 
-[English](../../adr/0291-a-retry-that-meets-its-twins-key-answers-it.md) <!-- source: sha256 9dc74f628ab4fbe8 -->
+[English](../../adr/0291-a-retry-that-meets-its-twins-key-answers-it.md) <!-- source: sha256 63728f03416c2905 -->
 
 - Estado: aceptada; modifica [ADR 40](0040-payment-keys-and-holder-documents.md)
 - Fecha: 10 de diciembre de 2026

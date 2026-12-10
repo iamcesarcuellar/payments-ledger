@@ -1,6 +1,6 @@
 # 97. Las diferencias que el simulador pone a propósito en un archivo, elegidas solo por los datos
 
-[English](../../adr/0097-differences-the-simulator-puts-on-purpose.md) <!-- source: sha256 2c64272ddcb6b6d4 -->
+[English](../../adr/0097-differences-the-simulator-puts-on-purpose.md) <!-- source: sha256 acfa378bed9bbfe1 -->
 
 - Estado: aceptada
 - Fecha: 27 de noviembre de 2026

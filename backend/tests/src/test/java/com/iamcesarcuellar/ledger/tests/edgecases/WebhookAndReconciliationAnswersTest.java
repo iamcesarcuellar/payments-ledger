@@ -166,7 +166,7 @@ class WebhookAndReconciliationAnswersTest {
                 .hasSize(2000);
     }
 
-    /** Movements, holds, seals and names outside the catalogue are not offered: the answer names what it refused. */
+    /** Movements, holds, seals and names outside the catalog are not offered: the answer names what it refused. */
     @Test
     void aDestinationThatAsksForTypesNotOfferedIsRefusedAndTheAnswerNamesThem() {
         TestOrg organization = TestOrg.create();

@@ -1,6 +1,6 @@
 # 80. Los esquemas de los eventos son archivos JSON Schema versionados en el repositorio
 
-[English](../../adr/0080-event-schemas-in-the-repository.md) <!-- source: sha256 a65d97204cabe5de -->
+[English](../../adr/0080-event-schemas-in-the-repository.md) <!-- source: sha256 22b26ca37e9fcedb -->
 
 - Estado: aceptada; modificada por [ADR 140](0140-the-events-say-adjustment.md) y [ADR 142](0142-contracts-live-in-the-repository-and-are-compared-with-main.md)
 - Fecha: 27 de noviembre de 2026

@@ -7,7 +7,7 @@ import org.springframework.http.HttpStatus;
 /**
  * The problems of payouts, their destinations and their batches. Each slug is documented in docs/api/problems.md.
  * Requesting a payout also reports the ledger's own problems: insufficient-funds when the wallet does not have the
- * amount available (money held by the release schedule or by any other hold does not count), and account-closed when
+ * amount available (money held by the release delay or by any other hold does not count), and account-closed when
  * the wallet closed meanwhile.
  */
 public final class PayoutsProblems {

@@ -153,7 +153,7 @@ public class PaymentController {
     /**
      * Returns the payment to its payer through the rail, whole and once, undoing what it was charged. A completed
      * payment's net (what the wallet kept after its charges) is first set apart in the wallet with a hold, after the
-     * release schedule lets it go (422 insufficient-available-funds, with nothing sent, when it is no longer
+     * release delay lets it go (422 insufficient-available-funds, with nothing sent, when it is no longer
      * available; no hold when the net was zero); the organization gives back what it charged when the rail settles;
      * an unapplied payment's money waits in 2600. The answer is the payment with its return as the rail left it:
      * completed, rejected (the hold released, the charges in place; it may be asked again) or pending (no answer
@@ -164,7 +164,7 @@ public class PaymentController {
             description = "Sends the whole payment back to its payer through the simulated instant-payment rail,"
                     + " once: only a completed or unapplied payment without refunds pending or completed is"
                     + " returned. A completed payment's net is first set apart in the wallet with a hold, in place of"
-                    + " the release schedule's hold if one still keeps it apart, and nothing is sent when the net is"
+                    + " the release delay's hold if one still keeps it apart, and nothing is sent when the net is"
                     + " not available. When the rail settles the return, the hold is captured into the rail's"
                     + " clearing account (1100), or an unapplied payment's money goes there from 2600, the charges"
                     + " are undone and given back from 4100, 2400 and 2500, and the payment becomes returned. When"
@@ -234,7 +234,7 @@ public class PaymentController {
     /**
      * Refunds part or all of a completed payment to its payer through the rail. The amount is first set apart in the
      * wallet with a hold that comes from the refund (422 insufficient-available-funds, with nothing sent, when the wallet
-     * does not have it available: money the release schedule keeps apart does not count); the payment's charges stay. The
+     * does not have it available: money the release delay keeps apart does not count); the payment's charges stay. The
      * refunds pending and completed of a payment never add up to more than its amount (409 refund-exceeds-payment). The
      * answer is the refund as the rail left it: completed (the hold captured into 1100), rejected (the hold released) or
      * pending (no answer yet: the worker asks the rail).
@@ -244,7 +244,7 @@ public class PaymentController {
             description = "Sends part or all of a completed payment back to its payer through the simulated"
                     + " instant-payment rail; a payment may have several refunds, and its charges stay as they"
                     + " were. The amount is first set apart in the wallet with a hold, from what is available:"
-                    + " money the release schedule keeps apart does not count, and nothing is sent when the amount"
+                    + " money the release delay keeps apart does not count, and nothing is sent when the amount"
                     + " is not there. A payment returned whole, or with a return waiting for the rail, is not"
                     + " refunded, and its refunds pending and completed never add up to more than its amount. When"
                     + " the rail settles the refund, the hold is captured into the rail's clearing account (1100);"

@@ -51,7 +51,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class ApiTokenService {
 
-    /** The recognisable start of every secret of this product. */
+    /** The recognizable start of every secret of this product. */
     public static final String PREFIX = "plt_";
 
     private static final Logger log = LoggerFactory.getLogger(ApiTokenService.class);

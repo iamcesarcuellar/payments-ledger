@@ -1,6 +1,6 @@
 # 218. El panel y los tableros leen un solo cálculo de la salud
 
-[English](../../adr/0218-the-panel-and-the-dashboards-read-one-computation-of-health.md) <!-- source: sha256 ffa09893740d7c87 -->
+[English](../../adr/0218-the-panel-and-the-dashboards-read-one-computation-of-health.md) <!-- source: sha256 9b018fcd5100b0d9 -->
 
 - Estado: aceptada
 - Fecha: 4 de diciembre de 2026

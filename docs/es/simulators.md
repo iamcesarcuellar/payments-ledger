@@ -1,6 +1,6 @@
 # Lo que se simula
 
-[English](../simulators.md) <!-- source: sha256 3fc8c1837ec7a0fa -->
+[English](../simulators.md) <!-- source: sha256 c282a7b9342a5ee7 -->
 
 Lo que hace las veces del mundo exterior, para quien corre el producto o sopesa lo que afirma. El riel de pagos
 inmediatos, el banco y el receptor de prueba de webhooks de la pila local son simuladores que viven en este

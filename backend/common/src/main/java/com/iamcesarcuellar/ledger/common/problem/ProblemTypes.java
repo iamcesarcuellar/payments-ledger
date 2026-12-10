@@ -4,7 +4,7 @@ import java.net.URI;
 
 /**
  * Problem type identifiers (RFC 9457). Each type is an absolute URI that points to its entry in the
- * problem catalogue of the API documentation; clients compare the whole URI, or the fragment after '#'.
+ * problem catalog of the API documentation; clients compare the whole URI, or the fragment after '#'.
  */
 public final class ProblemTypes {
 

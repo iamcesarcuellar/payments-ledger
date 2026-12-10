@@ -1,6 +1,6 @@
 # 232. Las señales nombran la versión que las emite
 
-[English](../../adr/0232-the-signals-name-the-version-that-emits-them.md) <!-- source: sha256 8a8590e3682cc948 -->
+[English](../../adr/0232-the-signals-name-the-version-that-emits-them.md) <!-- source: sha256 04f704d50ffa4f36 -->
 
 - Estado: aceptada; modifica [ADR 207](0207-the-model-of-the-signals-names-units-labels-and-a-cap-on-series.md)
 - Fecha: 5 de diciembre de 2026

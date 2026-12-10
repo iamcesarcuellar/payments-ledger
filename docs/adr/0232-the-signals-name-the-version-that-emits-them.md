@@ -28,7 +28,7 @@ field of every line of their standard output. Prometheus keeps it as the label `
 ## Consequences
 
 - One value per process, so it adds no series of its own; two run at once only during a change, and each change adds a
-  value that stays until the retention drops it. The catalogue bounds it at four, what the rehearsal of the changes of
+  value that stays until the retention drops it. The catalog bounds it at four, what the rehearsal of the changes of
   version leaves in one Prometheus, and the cap on series counts it like any label.
 - The analyses select the new version's pods by their names, which carry the hash; the version is for people, the
   dashboards and the logs.

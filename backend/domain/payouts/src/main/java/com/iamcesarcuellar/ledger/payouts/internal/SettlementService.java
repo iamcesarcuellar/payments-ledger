@@ -39,7 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
  * ties it to the ledger: the opening balance, plus what the report adds, minus what it subtracts, gives the closing
  * balance, which is the ledger's balance of the wallet at the end; with the period running until now it is also the
  * wallet's materialized balance in the same snapshot. Payouts paid, and those the bank rejected or returned after the
- * wallet was closed (credited to 2700), are shown too, but do not move the wallet. What the release schedule still keeps
+ * wallet was closed (credited to 2700), are shown too, but do not move the wallet. What the release delay still keeps
  * apart at the end is shown apart: it is in the balance, not in what is available. Payments' and pricing's tables are
  * never read here: their figures come through payments' entry point, and the ledger's through its own.
  */

@@ -1,6 +1,6 @@
 # 182. Lo que un hallazgo hace fallar, y cómo se lleva una excepción
 
-[English](../../adr/0182-what-a-finding-breaks-and-how-an-exception-is-kept.md) <!-- source: sha256 241a67d164ec8696 -->
+[English](../../adr/0182-what-a-finding-breaks-and-how-an-exception-is-kept.md) <!-- source: sha256 d393b6bbc7ee8d87 -->
 
 - Estado: aceptada; modifica [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) y
   [ADR 177](0177-containers-run-without-privileges-on-read-only-file-systems.md)

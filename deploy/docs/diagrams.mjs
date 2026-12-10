@@ -127,7 +127,7 @@ function modules(root) {
   ].join('\n')
 }
 
-// --- the topics, who writes their events and who reads them: the catalogue, the outbox's callers and the worker ----------------
+// --- the topics, who writes their events and who reads them: the catalog, the outbox's callers and the worker ----------------
 
 const CATALOGUE = 'backend/common/src/main/java/com/iamcesarcuellar/ledger/common/events/EventCatalog.java'
 const CONSUMERS = 'backend/services/ledger-worker/src/main/java/com/iamcesarcuellar/ledger/worker/events/WorkerEventsConfiguration.java'

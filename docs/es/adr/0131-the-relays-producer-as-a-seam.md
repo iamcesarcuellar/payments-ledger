@@ -1,6 +1,6 @@
 # 131. El publicador recibe su productor; no lo construye él
 
-[English](../../adr/0131-the-relays-producer-as-a-seam.md) <!-- source: sha256 ac2391354bdcd10f -->
+[English](../../adr/0131-the-relays-producer-as-a-seam.md) <!-- source: sha256 1ced0f345e167dbd -->
 
 - Estado: aceptada
 - Fecha: 28 de noviembre de 2026

@@ -1,6 +1,6 @@
 # 188. Lo que lleva cada imagen, y lo que deja por fuera
 
-[English](../../adr/0188-what-each-image-carries-and-what-it-leaves-out.md) <!-- source: sha256 c8260f4592d229bf -->
+[English](../../adr/0188-what-each-image-carries-and-what-it-leaves-out.md) <!-- source: sha256 1e3bdc3a7c0bc319 -->
 
 - Estado: aceptada; modifica [ADR 10](0010-container-images.md) y [ADR 177](0177-containers-run-without-privileges-on-read-only-file-systems.md); modificada por [ADR 221](0221-a-services-heap-takes-half-of-its-containers-memory.md)
 - Fecha: 3 de diciembre de 2026

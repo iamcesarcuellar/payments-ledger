@@ -41,7 +41,7 @@ public final class FaultAgent {
     /**
      * The chaos's bite acks (docs/operations/chaos.md): the API's relay asks Kafka to confirm an event as soon as one
      * broker has it, instead of every one in step, and gives up being idempotent, which Kafka allows only with every one.
-     * In {@code RelaySettings.newProducer}, the acknowledgements' value {@code all} becomes {@code 1}, and the name of the
+     * In {@code RelaySettings.newProducer}, the acknowledgments' value {@code all} becomes {@code 1}, and the name of the
      * idempotence setting one that Kafka does not know, and so ignores.
      */
     private static final class OneAcknowledgement implements ClassFileTransformer {

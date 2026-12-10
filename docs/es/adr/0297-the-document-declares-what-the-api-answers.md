@@ -1,6 +1,6 @@
 # 297. El documento de la API declara lo que la API responde y lo que rechaza
 
-[English](../../adr/0297-the-document-declares-what-the-api-answers.md) <!-- source: sha256 e3486018bb0b02bb -->
+[English](../../adr/0297-the-document-declares-what-the-api-answers.md) <!-- source: sha256 82607556e51456ef -->
 
 - Estado: aceptada; modifica [ADR 289](0289-the-api-reference-is-written-from-the-document.md)
 - Fecha: 10 de diciembre de 2026

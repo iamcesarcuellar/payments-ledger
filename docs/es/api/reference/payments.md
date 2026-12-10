@@ -1,6 +1,6 @@
 # Pagos
 
-[English](../../../api/reference/payments.md) <!-- source: sha256 c6c0df90fd09ec32 -->
+[English](../../../api/reference/payments.md) <!-- source: sha256 a1e1f00d472cbe48 -->
 
 Los pagos entrantes por el riel simulado, sus devoluciones y sus reembolsos.
 

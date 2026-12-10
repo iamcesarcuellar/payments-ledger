@@ -14,7 +14,7 @@ breaks a reader must be visible and never silent. Nothing may cost money or need
 
 1. An external schema registry service, with binary formats.
 2. Schemas inferred from the code, undocumented.
-3. JSON Schema files in the repository, one per type and version, with a document that describes the catalogue.
+3. JSON Schema files in the repository, one per type and version, with a document that describes the catalog.
 
 ## Decision
 

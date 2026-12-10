@@ -32,7 +32,7 @@ import tools.jackson.databind.JsonNode;
 class FlowsTest {
 
     /**
-     * A payment comes in through the rail and is charged its fee and VAT; its net is held by the release schedule and
+     * A payment comes in through the rail and is charged its fee and VAT; its net is held by the release delay and
      * released by the worker; a payout is requested, its batch is closed and sent, and the bank pays it; the rail's
      * settlement file arrives with a line the ledger lacks, the file is reconciled, an adjustment is proposed by one
      * person and approved by another; the ledger is sealed and its chain verifies.
@@ -56,7 +56,7 @@ class FlowsTest {
                 .isPositive();
         assertThat(net).isEqualTo(1_500_000 - payment.at("/charges/charged").asLong());
         assertThat(payment.path("releaseHoldId").asString(null))
-                .as("the release schedule keeps the net apart")
+                .as("the release delay keeps the net apart")
                 .isNotNull();
         String release = payment.path("releaseHoldId").asString();
         Await.until(

@@ -1,6 +1,6 @@
 # Pruebas
 
-[English](../testing.md) <!-- source: sha256 964a8a45b359d19e -->
+[English](../testing.md) <!-- source: sha256 416a8aa7aefa07c4 -->
 
 Cómo se prueba y se comprueba el producto, qué puede afirmar cada conjunto de pruebas y cómo se agrega una. Para quien
 cambia el código, o quiere saber qué demuestran sus pruebas.
@@ -516,6 +516,12 @@ ellas.
   diagramas; un documento en inglés que espera su español está en la lista de `deploy/docs/untranslated.txt`, con su
   razón; y los textos del panel y de las capturas tienen las mismas claves y los mismos huecos para los valores en cada
   idioma, con las formas de plural que necesita cada uno.
+- `spelling` (ADR 300): el inglés de cada archivo que sigue el repositorio está escrito con la ortografía de Estados
+  Unidos, y con un solo nombre para cada cosa: no queda, donde es prosa, ninguna palabra ni frase que
+  [su lista](../../deploy/docs/spelling.txt) escriba de otra forma (`make spelling` las escribe). Una palabra dentro de
+  un nombre de código, el código de Markdown, una dirección, y los archivos y textos que la lista guarda con sus razones
+  se quedan como están, como el trabajo del CI que las reglas de main exigen por su nombre y los textos que responde la
+  API.
 
 Una advertencia se corrige en el código. El ADR 148 lista las supresiones que permite, cada una con su motivo.
 

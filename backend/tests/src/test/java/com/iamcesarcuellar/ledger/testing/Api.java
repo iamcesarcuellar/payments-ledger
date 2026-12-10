@@ -315,7 +315,7 @@ public final class Api {
             if (!omitted.contains("x-forwarded-for")) {
                 builder.header("X-Forwarded-For", origin);
             }
-            // setHeader, not header: a test's own value replaces the client's instead of travelling as a second one.
+            // setHeader, not header: a test's own value replaces the client's instead of traveling as a second one.
             headers.forEach(builder::setHeader);
             if (body != null) {
                 if (contentType != null) {

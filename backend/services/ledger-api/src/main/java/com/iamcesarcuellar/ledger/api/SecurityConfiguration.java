@@ -95,7 +95,7 @@ public class SecurityConfiguration {
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
                 // The API answers data, never a page (ADR 163): nothing may run, load or frame from its answers, and no
-                // address leaves in a Referer. Strict transport is sent on answers that travelled over HTTPS.
+                // address leaves in a Referer. Strict transport is sent on answers that traveled over HTTPS.
                 .headers(headers -> headers.contentSecurityPolicy(policy -> policy.policyDirectives(
                                 "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"))
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))

@@ -9,7 +9,7 @@
 
 A return sends the whole payment back to its payer through the rail, once (ADR 38). With charges, the wallet holds
 only the net: the rest went to fee income, VAT payable and withholdings payable. The rail takes the whole amount back,
-so 1100 must give back the whole amount. Meanwhile the net may still be set apart by the release schedule, and the net
+so 1100 must give back the whole amount. Meanwhile the net may still be set apart by the release delay, and the net
 may be zero. V009 required a hold in every return of a completed payment.
 
 ## Considered options
@@ -22,14 +22,14 @@ may be zero. V009 required a hold in every return of a completed payment.
 
 Option 3.
 
-- **Asking.** With the payment's row locked: if the release schedule still keeps the net apart, its hold is released,
+- **Asking.** With the payment's row locked: if the release delay still keeps the net apart, its hold is released,
   then a hold of the net is placed for the return, both in the same transaction (none when the net is zero). The return
   writes what the organization gives back (`charges_amount`, the amount minus the net).
 - **Settled by the rail.** In one transaction: the charges are marked undone (once, ADR 50); the return's hold is
   captured into 1100; and one entry of kind `payment_return`, from the return, debits 4100, 2400 and 2500 with what each
   charge took and credits 1100 with their sum. Between the two, 1100 gives back the whole amount. With a net of zero
   only that last entry exists. The return names both entries; the payment is returned.
-- **Rejected by the rail.** The hold is released, the charges stay, and the money is available: the release schedule
+- **Rejected by the rail.** The hold is released, the charges stay, and the money is available: the release delay
   is not set again.
 - **In the database** (V011): a completed payment's return has a hold exactly when its net is not zero; it names its
   capture when it has a hold (or its entry from 2600 when unapplied), and the entry that gives the charges back when

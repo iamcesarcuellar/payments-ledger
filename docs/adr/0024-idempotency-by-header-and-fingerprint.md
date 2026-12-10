@@ -26,7 +26,7 @@ Option 3, in `common` (`Idempotency`, `IdempotencyKey`), with its table `common.
 schema of its own, created by migration V004.
 
 - **Which writes.** Required on recording an entry and reversing one (400 `idempotency-key-required`
-  without it); accepted and honoured on creating organizations, members, accounts and wallets. Actions
+  without it); accepted and honored on creating organizations, members, accounts and wallets. Actions
   that are idempotent by nature (close, reopen, rename, change a role) take none.
 - **Shape.** 8 to 128 letters, digits, dots, underscores, colons or hyphens; bare or as a Structured
   Field string, as the draft defines the header. Anything else is 400 `idempotency-key-invalid`.
@@ -42,7 +42,7 @@ schema of its own, created by migration V004.
   `idempotency-key-reused` and executes nothing. Two identical requests at once: the second waits on the
   key's unique index until the first ends, then replays its answer (or executes, if the first failed),
   where the draft suggests a 409; the claiming transaction is short, so waiting is the better answer.
-- **Lifetime.** A key is honoured for 24 hours from its first use; after that the same key starts a new
+- **Lifetime.** A key is honored for 24 hours from its first use; after that the same key starts a new
   request. The worker deletes expired keys in batches.
 
 ## Consequences

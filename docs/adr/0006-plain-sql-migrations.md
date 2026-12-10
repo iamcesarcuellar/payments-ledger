@@ -8,7 +8,7 @@
 ## Context
 
 The money path relies on what only the database can guarantee: constraints, exact types, lock
-behaviour and, later, tables that refuse UPDATE and DELETE. The schema must be reviewable as the
+behavior and, later, tables that refuse UPDATE and DELETE. The schema must be reviewable as the
 SQL that PostgreSQL will run, and applied the same way on a laptop, in CI and in a cluster.
 
 ## Considered options

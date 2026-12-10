@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Writes target/guarantees.md from the inventory of the migrated test database (ADR 128), for {@code make
  * guarantees-doc} to copy into docs/guarantees.md. Nothing in it is written by hand: the rules and their counts are the
- * catalogue's, and the cases that try each rule are the guarantee tests'.
+ * catalog's, and the cases that try each rule are the guarantee tests'.
  */
 @Tag("guarantees")
 class GuaranteeDocument {
@@ -47,7 +47,7 @@ class GuaranteeDocument {
         StringBuilder text = new StringBuilder();
         text.append("# The database's guarantees\n\n")
                 .append("The rules that the database enforces by itself, whatever a service does, for whoever ")
-                .append("wants to know what it refuses. Written by `make guarantees-doc` from the catalogue of the ")
+                .append("wants to know what it refuses. Written by `make guarantees-doc` from the catalog of the ")
                 .append("migrated test database; do not edit it by hand. Every guarantee below is broken on purpose ")
                 .append("by at least one case of `make test-guarantees`, which checks that the refusal came from ")
                 .append("that guarantee (ADR 128). The Cases columns count the cases that break a guarantee and the ")
@@ -105,7 +105,7 @@ class GuaranteeDocument {
         Files.writeString(target, text.toString());
     }
 
-    /** The rule as the catalogue gives it, on one line of a table: a trigger by its timing and its function. */
+    /** The rule as the catalog gives it, on one line of a table: a trigger by its timing and its function. */
     private static String cell(Catalog.Guarantee guarantee) {
         String definition = guarantee.definition();
         if ("trigger".equals(guarantee.kind())) {

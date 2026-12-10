@@ -125,7 +125,7 @@ public final class HoldProblems {
     }
 
     /**
-     * The hold comes from an operation (a return, a payment's release schedule): only the module that placed it
+     * The hold comes from an operation (a return, a payment's release delay): only the module that placed it
      * captures or releases it, and the worker still releases it at its expiry (ADR 57).
      */
     public static ApiProblem holdFromOperation(UUID holdId, Origin origin) {

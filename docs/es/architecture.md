@@ -1,6 +1,6 @@
 # Arquitectura
 
-[English](../architecture.md) <!-- source: sha256 07be1ea21db1c0c1 -->
+[English](../architecture.md) <!-- source: sha256 a5de7f98a830e08c -->
 
 De qué está hecho el producto, un diagrama para cada pregunta, para quien quiera orientarse en el código. Los que
 pueden salir del código salen de él: `make diagrams` los escribe, y `make lint` falla cuando uno no es lo que da el

@@ -20,7 +20,7 @@ The menu has its groups in this order, and shows each person only what their rol
   seal), Holds and Seals (what waits for a seal, the chain, sealing now and verifying it).
 - **Money in and out.** Payments (what the simulated rail delivered, with returns, refunds and the trail of each payment), Payouts
   (requests, batches and the bank's answers, with each payout's trail) and Pricing (fees, VAT, withholdings and the release
-  schedule).
+  delay).
 - **Control.** Reconciliation (the proof of balance, the settlement files and the differences, with their adjustments to propose
   and approve), Reports (the trial balance) and System health, below.
 - **Integrations.** Webhooks (destinations and their deliveries) and Tokens (owners and admins create, list and revoke API tokens).

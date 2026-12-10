@@ -1,6 +1,6 @@
 # 157. Contraseñas: largas, ninguna de las más comunes, con hash Argon2id
 
-[English](../../adr/0157-passwords-long-not-common-and-argon2id.md) <!-- source: sha256 dd562b3e2a66a334 -->
+[English](../../adr/0157-passwords-long-not-common-and-argon2id.md) <!-- source: sha256 17a3fa75daae8935 -->
 
 - Estado: aceptada
 - Fecha: 2 de diciembre de 2026

@@ -30,7 +30,7 @@ and why.
 
 | Term | In Spanish | What it is | In the code |
 | --- | --- | --- | --- |
-| chart of accounts | plan de cuentas | An organization's accounts, written with the organization from a versioned catalogue that also upgrades it ([ADR 16](adr/0016-starter-chart-with-the-organization.md)). | `accounts.charts`, `ChartInstaller`, `ChartUpgrader` |
+| chart of accounts | plan de cuentas | An organization's accounts, written with the organization from a versioned catalog that also upgrades it ([ADR 16](adr/0016-starter-chart-with-the-organization.md)). | `accounts.charts`, `ChartInstaller`, `ChartUpgrader` |
 | account | cuenta | Where the ledger records money, of one account type. | `accounts.accounts` |
 | account type | clase de cuenta | Asset, liability, equity, income or expense; it gives an account its normal side. | `AccountType`, `NormalSide` |
 | group account | cuenta agrupadora | An account that gathers others and takes no entries. | `AccountKind.GROUP` |
@@ -87,7 +87,7 @@ and why.
 | VAT | IVA | The tax on the fee. | `ChargeConcept.VAT`, `pricing.vat_rates` |
 | withholding | retención en la fuente | A tax withheld from a merchant's payment and owed to the tax authority, credited to account 2500 ([ADR 53](adr/0053-one-account-for-every-withholding.md)). | `ChargeConcept.WITHHOLDING`, `WithholdingTax`, `pricing.withholding_rules` |
 | withholding summary | resumen de retenciones | What a merchant was withheld in a period, with what a certificate needs; it is not a certificate ([ADR 56](adr/0056-the-withholding-summary.md)). | `WithholdingSummaryService` |
-| release schedule | plazo de liberación | The delay after which a merchant's payment may be spent: a hold keeps its net until the release date ([ADR 54](adr/0054-release-schedule-with-holds.md)). | `pricing.release_delays`, `ReleaseDelay` |
+| release delay | plazo de liberación | The time a merchant's payment waits before it may be spent: a hold keeps its net until the release date ([ADR 54](adr/0054-release-schedule-with-holds.md)). | `pricing.release_delays`, `ReleaseDelay` |
 
 ## Payouts and the bank
 
@@ -184,12 +184,12 @@ product, such as the screenshots of the panel, is in [the Spanish style sheet](s
 - **hold**: «reserva», as payment services say it (reservar, then capturar); «retención» is only the tax, «bloqueo» is a lock of the database, and «congelamiento» reads as a freeze by an authority.
 - **capture**: «captura», the trade's word for taking a reserved amount; so the panel's screenshots are «imágenes del panel», and «cobrar» stays with what a payment is charged.
 - **expiry**: «vencimiento», as banking says of what ends at its date, not «expiración» or «caducidad».
-- **payment key**: «llave», as the instant-payment system that the rail is modelled on calls its aliases.
+- **payment key**: «llave», as the instant-payment system that the rail is modeled on calls its aliases.
 - **unapplied payment**: «pago sin aplicar», not «partida por aplicar», since it is a payment, not a line of the books.
 - **fault**: «falla simulada», since «falla» alone is any failure, as the panel says it.
 - **price**: «tarifa», what a payment service calls what it charges per payment, a percentage plus a fixed amount; a rate inside it is «porcentaje», and «tasa» stays with measured rates, such as requests per second.
 - **withholding**: «retención en la fuente», or «retención» for short; nothing else is a «retención».
-- **release schedule**: «plazo de liberación», not «calendario», since it is a delay, not dates.
+- **release delay**: «plazo de liberación», not «retraso» or «demora», since it is a period set in advance, not a lateness.
 - **payout**: «dispersión», as payments to bank accounts are called; «retiro» is cash taken out, and «giro» a remittance.
 - **destination**: «cuenta de destino», since it is a bank account; what a capture or a webhook sends to is a «destino».
 - **bank file**: «archivo bancario», since it is the batch's file or the bank's answer; «archivo del banco» reads as the bank's alone.

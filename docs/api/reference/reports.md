@@ -18,7 +18,7 @@ The statement, the trial balance, a merchant's settlement and withholding summar
 
 **Reads a merchant's settlement for a period**
 
-Reads, in one snapshot of the ledger, every line of a merchant wallet's account in the period, each in its place: the payments credited with the fee, the VAT on the fee and the withholdings recorded for them, the returns and refunds, the payouts requested, cancelled, paid, rejected and returned, and anything else. The answer ties the opening balance, plus what was added, minus what was subtracted, to the closing balance in the ledger, shows what the release schedule still sets aside at the end, and lists every operation with its identifiers. It holds no payer's name and no document. It is a management report of this product, not a financial statement and not a certificate.
+Reads, in one snapshot of the ledger, every line of a merchant wallet's account in the period, each in its place: the payments credited with the fee, the VAT on the fee and the withholdings recorded for them, the returns and refunds, the payouts requested, cancelled, paid, rejected and returned, and anything else. The answer ties the opening balance, plus what was added, minus what was subtracted, to the closing balance in the ledger, shows what the release delay still sets aside at the end, and lists every operation with its identifiers. It holds no payer's name and no document. It is a management report of this product, not a financial statement and not a certificate.
 
 | Permission | Idempotency-Key | Pages |
 | --- | --- | --- |
@@ -102,8 +102,8 @@ Reads, in one snapshot of the ledger, every line of a merchant wallet's account 
 | `refunds` | object | Refunds of the wallet's payments: how many, and what they took out of the wallet. |
 | `refunds.amount` | integer (int64) | What they add up to, in the minor unit of its currency. |
 | `refunds.count` | integer (int64) | How many operations. |
-| `releaseHeld` | integer (int64) | What the release schedule's holds still set aside at the end of the period, in the minor unit of its currency: part of the balance, but not available. |
-| `releaseHolds` | integer (int32) | How many of the release schedule's holds are still active at the end. |
+| `releaseHeld` | integer (int64) | What the release delay's holds still set aside at the end of the period, in the minor unit of its currency: part of the balance, but not available. |
+| `releaseHolds` | integer (int32) | How many of the release delay's holds are still active at the end. |
 | `returns` | object | Returns of the wallet's payments: how many, and what they took out of the wallet. |
 | `returns.amount` | integer (int64) | What they add up to, in the minor unit of its currency. |
 | `returns.count` | integer (int64) | How many operations. |

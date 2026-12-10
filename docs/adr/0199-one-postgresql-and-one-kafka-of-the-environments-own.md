@@ -11,7 +11,7 @@
 The chart takes the database and Kafka as given, by their addresses and the Secrets of their credentials (ADR 190): a
 real environment would bring its own, run by whoever runs it. The local environment has none to name, and must bring
 up the same PostgreSQL and Kafka the development stack runs, with nothing that asks for an account, a subscription or
-a licence key, and lose them with the cluster.
+a license key, and lose them with the cluster.
 
 ## Considered options
 

@@ -1,6 +1,6 @@
 # 8. Una organización activa por solicitud, elegida por un encabezado
 
-[English](../../adr/0008-active-organization.md) <!-- source: sha256 2a286b793920849d -->
+[English](../../adr/0008-active-organization.md) <!-- source: sha256 44173dd7226e1880 -->
 
 - Estado: aceptada
 - Fecha: 26 de noviembre de 2026

@@ -4,7 +4,7 @@
 
 How the product tells another system what happened, for whoever writes the receiver. A webhook sends the events of an
 organization's payments, returns, refunds, payouts and reconciliation to an address of its choice over HTTP, each request signed with a secret that only the ledger and the receiver know. The body of every
-request is the event exactly as [the catalogue](README.md) describes it.
+request is the event exactly as [the catalog](README.md) describes it.
 
 ## Destinations
 
@@ -15,7 +15,7 @@ one has:
 - a **description**;
 - the **types** it subscribes to, among those of payments, their returns, refunds, payouts and reconciliation: every
   type of `ledger.payments.v1`, `ledger.payouts.v1` and `ledger.reconciliation.v1` in the
-  [catalogue](README.md#catalogue). Movements and holds are not offered;
+  [catalog](README.md#catalog). Movements and holds are not offered;
 - a **status**: `active`, `paused` or `disabled`;
 - a **secret**, shown once: when the destination is created, and each time the secret is rotated.
 
@@ -72,7 +72,7 @@ answer that is lost or comes too late makes the attempt fail, and the delivery i
 resent by hand. Events can arrive out of order too: a retry or a resend comes after events that happened later. A
 receiver must therefore be idempotent by the event's identifier, `Ledger-Event-Id` (the envelope's `id`). Each body
 carries the whole state of its payment, return, refund or payout after the change, and statuses only move forward (each
-family's lifecycle is in [the catalogue](README.md#bodies)), so a receiver can keep the furthest status it has seen of
+family's lifecycle is in [the catalog](README.md#bodies)), so a receiver can keep the furthest status it has seen of
 each operation and ignore one that arrives behind it.
 
 ## The request
@@ -91,8 +91,8 @@ Ledger-Signature: v1=<HMAC-SHA256 in lowercase hexadecimal, 64 characters>
 {"id":"01a20e15-e300-7e07-b6d4-0f8a3c92e15b","type":"payment.completed","schemaVersion":1,"occurredAt":"2026-11-24T15:04:05.120Z","organizationId":"019f3c1e-7a42-7d10-8b6e-2c5d9f0a41e7","key":"01a0b52d-4c1a-7f02-8d41-0e7b3a95c6f2","traceparent":"00-5f3a9c0e7b214d8e9a6c3f1e0b7d2a48-3c9e1f7a0b2d4e65-01","data":{"paymentId":"01a20e15-e0c2-7b19-8e3d-5a0c7f21d964","walletId":"01a0b52d-4c19-7e83-9a27-61f4d08c3b95","accountId":"01a0b52d-4c1a-7f02-8d41-0e7b3a95c6f2","status":"completed","reason":null,"amount":15000000,"currency":"COP","railTransactionId":"TX20261124150404546731","entryId":"01a20e15-e2fe-7c55-9b0a-d73e4f6182ac","netAmount":14328750,"chargesAmount":671250,"availableAt":"2026-11-25T15:04:05.118Z","releaseHoldId":"01a20e15-e2fe-7d8a-a4c1-29b05e7f3d60","returnId":null}}
 ```
 
-- **Body**: the event's envelope as JSON, exactly the message of the catalogue, with its `schemaVersion`; here, the
-  `payment.completed` of the catalogue's [example](README.md#payments).
+- **Body**: the event's envelope as JSON, exactly the message of the catalog, with its `schemaVersion`; here, the
+  `payment.completed` of the catalog's [example](README.md#payments).
 - **`Content-Type`**: `application/json`.
 - **`Ledger-Event-Id`**: the event's `id`.
 - **`Ledger-Event-Type`**: the event's `type`.

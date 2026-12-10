@@ -1003,7 +1003,7 @@
             "type" : "string"
           },
           "scopes" : {
-            "description" : "What the token may do: from 1 to 64 permission codes, each granted by the creator's role; a code given twice is kept once. The token keeps them in the order listed here. `organization.view`: see the organization; `organization.rename`: change its name; `members.view`: see the members and their roles; `accounts.view`: see the chart of accounts and the currencies; `accounts.manage`: create, rename, close and reopen the organization's own accounts; `wallets.view`: see wallets and their holders; `wallets.manage`: create, close and reopen wallets; `personal.data.view`: see a merchant's identity document whole on the withholding summary; `entries.view`: see journal entries and balances; `entries.record`: record manual journal entries and reverse entries; `holds.view`: see holds; `holds.manage`: place, capture and release holds; `payments.view`: see incoming payments, their entries and their returns; `payments.return`: return an incoming payment to its payer; `payments.refund`: refund part or all of an incoming payment to its payer; `payouts.view`: see payouts, their batches and files, and the bank accounts wallets are paid out to; `payouts.request`: request and cancel payouts, and add and deactivate those bank accounts; `payout.batches.close`: close the payout batch before its scheduled cutoff and download batch files; `keys.view`: see the payment keys of wallets; `keys.manage`: register and cancel payment keys and generate their QR codes; `pricing.view`: see the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details, merchants' exceptions and their withholding summaries; `pricing.manage`: change the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details and merchants' exceptions; `webhooks.view`: see webhook destinations, never their secrets, and their deliveries with every attempt; `webhooks.manage`: create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries; `events.view`: see the system's health; `reconciliation.view`: see the reconciliation against the simulated instant-payment rail; `reconciliation.resolve`: propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now; `reports.view`: see and download the reports: statements, the trial balance and merchants' settlements; `seals.view`: see the ledger's seals; `seals.manage`: seal waiting entries now and verify the chain of seals; `invariants.view`: see the invariants' results and their failures; `invariants.evaluate`: evaluate the invariants now; `dashboard.view`: see the dashboard. `members.manage`, `ownership.manage`, `reconciliation.approve`, `tokens.view`, `tokens.manage` and `security.view` are refused: only a person holds them.",
+            "description" : "What the token may do: from 1 to 64 permission codes, each granted by the creator's role; a code given twice is kept once. The token keeps them in the order listed here. `organization.view`: see the organization; `organization.rename`: change its name; `members.view`: see the members and their roles; `accounts.view`: see the chart of accounts and the currencies; `accounts.manage`: create, rename, close and reopen the organization's own accounts; `wallets.view`: see wallets and their holders; `wallets.manage`: create, close and reopen wallets; `personal.data.view`: see a merchant's identity document whole on the withholding summary; `entries.view`: see journal entries and balances; `entries.record`: record manual journal entries and reverse entries; `holds.view`: see holds; `holds.manage`: place, capture and release holds; `payments.view`: see incoming payments, their entries and their returns; `payments.return`: return an incoming payment to its payer; `payments.refund`: refund part or all of an incoming payment to its payer; `payouts.view`: see payouts, their batches and files, and the bank accounts wallets are paid out to; `payouts.request`: request and cancel payouts, and add and deactivate those bank accounts; `payout.batches.close`: close the payout batch before its scheduled cutoff and download batch files; `keys.view`: see the payment keys of wallets; `keys.manage`: register and cancel payment keys and generate their QR codes; `pricing.view`: see the fee and its VAT, the withholding rules, the release delay, the withholding agent's details, merchants' exceptions and their withholding summaries; `pricing.manage`: change the fee and its VAT, the withholding rules, the release delay, the withholding agent's details and merchants' exceptions; `webhooks.view`: see webhook destinations, never their secrets, and their deliveries with every attempt; `webhooks.manage`: create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries; `events.view`: see the system's health; `reconciliation.view`: see the reconciliation against the simulated instant-payment rail; `reconciliation.resolve`: propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now; `reports.view`: see and download the reports: statements, the trial balance and merchants' settlements; `seals.view`: see the ledger's seals; `seals.manage`: seal waiting entries now and verify the chain of seals; `invariants.view`: see the invariants' results and their failures; `invariants.evaluate`: evaluate the invariants now; `dashboard.view`: see the dashboard. `members.manage`, `ownership.manage`, `reconciliation.approve`, `tokens.view`, `tokens.manage` and `security.view` are refused: only a person holds them.",
             "items" : {
               "enum" : [ "organization.view", "organization.rename", "members.view", "accounts.view", "accounts.manage", "wallets.view", "wallets.manage", "personal.data.view", "entries.view", "entries.record", "holds.view", "holds.manage", "payments.view", "payments.return", "payments.refund", "payouts.view", "payouts.request", "payout.batches.close", "keys.view", "keys.manage", "pricing.view", "pricing.manage", "webhooks.view", "webhooks.manage", "events.view", "reconciliation.view", "reconciliation.resolve", "reports.view", "seals.view", "seals.manage", "invariants.view", "invariants.evaluate", "dashboard.view" ],
               "type" : "string"
@@ -2479,7 +2479,7 @@
             "type" : "string"
           },
           "origin" : {
-            "description" : "Who manages the account. `system`: the system's catalogue of accounts; `custom`: the organization, which created it; `wallet`: a wallet, which opened it.",
+            "description" : "Who manages the account. `system`: the system's catalog of accounts; `custom`: the organization, which created it; `wallet`: a wallet, which opened it.",
             "enum" : [ "system", "custom", "wallet" ],
             "type" : "string"
           },
@@ -2568,7 +2568,7 @@
           },
           "origin" : {
             "$ref" : "#/components/schemas/OriginResponse",
-            "description" : "The operation that placed the hold: type `incoming_payment` for a payment's release schedule, `payment_return` for a return, or `payment_refund` for a refund. Null for a hold placed through the holds endpoints."
+            "description" : "The operation that placed the hold: type `incoming_payment` for a payment's release delay, `payment_return` for a return, or `payment_refund` for a refund. Null for a hold placed through the holds endpoints."
           },
           "releasedAmount" : {
             "description" : "What became available again, in the minor unit of its currency: 0 while the hold is active, the amount minus the captured amount after a capture, and the whole amount once released or expired.",
@@ -3579,7 +3579,7 @@
             "type" : "string"
           },
           "permissions" : {
-            "description" : "What the caller may do in the organization: for a person, every permission their role grants; for an API token, its scopes that its creator's role grants, never one only a person holds. The codes come in the order listed here. `organization.view`: see the organization; `organization.rename`: change its name; `members.view`: see the members and their roles; `members.manage`: invite members, cancel invitations, change roles and remove members; `ownership.manage`: grant the owner role, or change or remove an owner; `accounts.view`: see the chart of accounts and the currencies; `accounts.manage`: create, rename, close and reopen the organization's own accounts; `wallets.view`: see wallets and their holders; `wallets.manage`: create, close and reopen wallets; `personal.data.view`: see a merchant's identity document whole on the withholding summary; `entries.view`: see journal entries and balances; `entries.record`: record manual journal entries and reverse entries; `holds.view`: see holds; `holds.manage`: place, capture and release holds; `payments.view`: see incoming payments, their entries and their returns; `payments.return`: return an incoming payment to its payer; `payments.refund`: refund part or all of an incoming payment to its payer; `payouts.view`: see payouts, their batches and files, and the bank accounts wallets are paid out to; `payouts.request`: request and cancel payouts, and add and deactivate those bank accounts; `payout.batches.close`: close the payout batch before its scheduled cutoff and download batch files; `keys.view`: see the payment keys of wallets; `keys.manage`: register and cancel payment keys and generate their QR codes; `pricing.view`: see the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details, merchants' exceptions and their withholding summaries; `pricing.manage`: change the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details and merchants' exceptions; `webhooks.view`: see webhook destinations, never their secrets, and their deliveries with every attempt; `webhooks.manage`: create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries; `events.view`: see the system's health; `reconciliation.view`: see the reconciliation against the simulated instant-payment rail; `reconciliation.resolve`: propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now; `reconciliation.approve`: approve or reject another member's proposed adjustment, which records its entry when approved; `tokens.view`: see the organization's API tokens; `tokens.manage`: create and revoke API tokens; `security.view`: read the security trail; `reports.view`: see and download the reports: statements, the trial balance and merchants' settlements; `seals.view`: see the ledger's seals; `seals.manage`: seal waiting entries now and verify the chain of seals; `invariants.view`: see the invariants' results and their failures; `invariants.evaluate`: evaluate the invariants now; `dashboard.view`: see the dashboard.",
+            "description" : "What the caller may do in the organization: for a person, every permission their role grants; for an API token, its scopes that its creator's role grants, never one only a person holds. The codes come in the order listed here. `organization.view`: see the organization; `organization.rename`: change its name; `members.view`: see the members and their roles; `members.manage`: invite members, cancel invitations, change roles and remove members; `ownership.manage`: grant the owner role, or change or remove an owner; `accounts.view`: see the chart of accounts and the currencies; `accounts.manage`: create, rename, close and reopen the organization's own accounts; `wallets.view`: see wallets and their holders; `wallets.manage`: create, close and reopen wallets; `personal.data.view`: see a merchant's identity document whole on the withholding summary; `entries.view`: see journal entries and balances; `entries.record`: record manual journal entries and reverse entries; `holds.view`: see holds; `holds.manage`: place, capture and release holds; `payments.view`: see incoming payments, their entries and their returns; `payments.return`: return an incoming payment to its payer; `payments.refund`: refund part or all of an incoming payment to its payer; `payouts.view`: see payouts, their batches and files, and the bank accounts wallets are paid out to; `payouts.request`: request and cancel payouts, and add and deactivate those bank accounts; `payout.batches.close`: close the payout batch before its scheduled cutoff and download batch files; `keys.view`: see the payment keys of wallets; `keys.manage`: register and cancel payment keys and generate their QR codes; `pricing.view`: see the fee and its VAT, the withholding rules, the release delay, the withholding agent's details, merchants' exceptions and their withholding summaries; `pricing.manage`: change the fee and its VAT, the withholding rules, the release delay, the withholding agent's details and merchants' exceptions; `webhooks.view`: see webhook destinations, never their secrets, and their deliveries with every attempt; `webhooks.manage`: create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries; `events.view`: see the system's health; `reconciliation.view`: see the reconciliation against the simulated instant-payment rail; `reconciliation.resolve`: propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now; `reconciliation.approve`: approve or reject another member's proposed adjustment, which records its entry when approved; `tokens.view`: see the organization's API tokens; `tokens.manage`: create and revoke API tokens; `security.view`: read the security trail; `reports.view`: see and download the reports: statements, the trial balance and merchants' settlements; `seals.view`: see the ledger's seals; `seals.manage`: seal waiting entries now and verify the chain of seals; `invariants.view`: see the invariants' results and their failures; `invariants.evaluate`: evaluate the invariants now; `dashboard.view`: see the dashboard.",
             "items" : {
               "enum" : [ "organization.view", "organization.rename", "members.view", "members.manage", "ownership.manage", "accounts.view", "accounts.manage", "wallets.view", "wallets.manage", "personal.data.view", "entries.view", "entries.record", "holds.view", "holds.manage", "payments.view", "payments.return", "payments.refund", "payouts.view", "payouts.request", "payout.batches.close", "keys.view", "keys.manage", "pricing.view", "pricing.manage", "webhooks.view", "webhooks.manage", "events.view", "reconciliation.view", "reconciliation.resolve", "reconciliation.approve", "tokens.view", "tokens.manage", "security.view", "reports.view", "seals.view", "seals.manage", "invariants.view", "invariants.evaluate", "dashboard.view" ],
               "type" : "string"
@@ -3723,7 +3723,7 @@
             "type" : "integer"
           },
           "releaseDelaySeconds" : {
-            "description" : "How long the release schedule keeps the net apart after the payment is credited, in seconds: 0 (available at once) or from 60 to 2,592,000. Always 0 on a customer's wallet.",
+            "description" : "How long the release delay keeps the net apart after the payment is credited, in seconds: 0 (available at once) or from 60 to 2,592,000. Always 0 on a customer's wallet.",
             "format" : "int64",
             "type" : "integer"
           },
@@ -3777,7 +3777,7 @@
             "type" : "integer"
           },
           "availableAt" : {
-            "description" : "When the payment's net became or becomes available in the wallet, once its release schedule lets it go; null when nothing reached a wallet.",
+            "description" : "When the payment's net became or becomes available in the wallet, once its release delay lets it go; null when nothing reached a wallet.",
             "format" : "date-time",
             "type" : "string"
           },
@@ -3859,7 +3859,7 @@
             "type" : "integer"
           },
           "releaseHoldId" : {
-            "description" : "The hold of the release schedule that keeps the net apart until `availableAt`; null when nothing was kept apart.",
+            "description" : "The hold of the release delay that keeps the net apart until `availableAt`; null when nothing was kept apart.",
             "format" : "uuid",
             "type" : "string"
           },
@@ -4347,7 +4347,7 @@
             "type" : "string"
           },
           "type" : {
-            "description" : "The type's address: the catalogue of problems (docs/api/problems.md) and, after #, its identifier, such as insufficient-funds.",
+            "description" : "The type's address: the catalog of problems (docs/api/problems.md) and, after #, its identifier, such as insufficient-funds.",
             "format" : "uri",
             "type" : "string"
           }
@@ -5384,12 +5384,12 @@
             "description" : "Refunds of the wallet's payments: how many, and what they took out of the wallet."
           },
           "releaseHeld" : {
-            "description" : "What the release schedule's holds still set aside at the end of the period, in the minor unit of its currency: part of the balance, but not available.",
+            "description" : "What the release delay's holds still set aside at the end of the period, in the minor unit of its currency: part of the balance, but not available.",
             "format" : "int64",
             "type" : "integer"
           },
           "releaseHolds" : {
-            "description" : "How many of the release schedule's holds are still active at the end.",
+            "description" : "How many of the release delay's holds are still active at the end.",
             "format" : "int32",
             "type" : "integer"
           },
@@ -5887,7 +5887,7 @@
             "type" : "string"
           },
           "scopes" : {
-            "description" : "The permissions the token may use, as codes; what it does is also bounded by its creator's role now. The codes come in the order listed here. `organization.view`: see the organization; `organization.rename`: change its name; `members.view`: see the members and their roles; `accounts.view`: see the chart of accounts and the currencies; `accounts.manage`: create, rename, close and reopen the organization's own accounts; `wallets.view`: see wallets and their holders; `wallets.manage`: create, close and reopen wallets; `personal.data.view`: see a merchant's identity document whole on the withholding summary; `entries.view`: see journal entries and balances; `entries.record`: record manual journal entries and reverse entries; `holds.view`: see holds; `holds.manage`: place, capture and release holds; `payments.view`: see incoming payments, their entries and their returns; `payments.return`: return an incoming payment to its payer; `payments.refund`: refund part or all of an incoming payment to its payer; `payouts.view`: see payouts, their batches and files, and the bank accounts wallets are paid out to; `payouts.request`: request and cancel payouts, and add and deactivate those bank accounts; `payout.batches.close`: close the payout batch before its scheduled cutoff and download batch files; `keys.view`: see the payment keys of wallets; `keys.manage`: register and cancel payment keys and generate their QR codes; `pricing.view`: see the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details, merchants' exceptions and their withholding summaries; `pricing.manage`: change the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details and merchants' exceptions; `webhooks.view`: see webhook destinations, never their secrets, and their deliveries with every attempt; `webhooks.manage`: create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries; `events.view`: see the system's health; `reconciliation.view`: see the reconciliation against the simulated instant-payment rail; `reconciliation.resolve`: propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now; `reports.view`: see and download the reports: statements, the trial balance and merchants' settlements; `seals.view`: see the ledger's seals; `seals.manage`: seal waiting entries now and verify the chain of seals; `invariants.view`: see the invariants' results and their failures; `invariants.evaluate`: evaluate the invariants now; `dashboard.view`: see the dashboard.",
+            "description" : "The permissions the token may use, as codes; what it does is also bounded by its creator's role now. The codes come in the order listed here. `organization.view`: see the organization; `organization.rename`: change its name; `members.view`: see the members and their roles; `accounts.view`: see the chart of accounts and the currencies; `accounts.manage`: create, rename, close and reopen the organization's own accounts; `wallets.view`: see wallets and their holders; `wallets.manage`: create, close and reopen wallets; `personal.data.view`: see a merchant's identity document whole on the withholding summary; `entries.view`: see journal entries and balances; `entries.record`: record manual journal entries and reverse entries; `holds.view`: see holds; `holds.manage`: place, capture and release holds; `payments.view`: see incoming payments, their entries and their returns; `payments.return`: return an incoming payment to its payer; `payments.refund`: refund part or all of an incoming payment to its payer; `payouts.view`: see payouts, their batches and files, and the bank accounts wallets are paid out to; `payouts.request`: request and cancel payouts, and add and deactivate those bank accounts; `payout.batches.close`: close the payout batch before its scheduled cutoff and download batch files; `keys.view`: see the payment keys of wallets; `keys.manage`: register and cancel payment keys and generate their QR codes; `pricing.view`: see the fee and its VAT, the withholding rules, the release delay, the withholding agent's details, merchants' exceptions and their withholding summaries; `pricing.manage`: change the fee and its VAT, the withholding rules, the release delay, the withholding agent's details and merchants' exceptions; `webhooks.view`: see webhook destinations, never their secrets, and their deliveries with every attempt; `webhooks.manage`: create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries; `events.view`: see the system's health; `reconciliation.view`: see the reconciliation against the simulated instant-payment rail; `reconciliation.resolve`: propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now; `reports.view`: see and download the reports: statements, the trial balance and merchants' settlements; `seals.view`: see the ledger's seals; `seals.manage`: seal waiting entries now and verify the chain of seals; `invariants.view`: see the invariants' results and their failures; `invariants.evaluate`: evaluate the invariants now; `dashboard.view`: see the dashboard.",
             "items" : {
               "enum" : [ "organization.view", "organization.rename", "members.view", "accounts.view", "accounts.manage", "wallets.view", "wallets.manage", "personal.data.view", "entries.view", "entries.record", "holds.view", "holds.manage", "payments.view", "payments.return", "payments.refund", "payouts.view", "payouts.request", "payout.batches.close", "keys.view", "keys.manage", "pricing.view", "pricing.manage", "webhooks.view", "webhooks.manage", "events.view", "reconciliation.view", "reconciliation.resolve", "reports.view", "seals.view", "seals.manage", "invariants.view", "invariants.evaluate", "dashboard.view" ],
               "type" : "string"
@@ -5909,7 +5909,7 @@
       "TokenScopesResponse" : {
         "properties" : {
           "grantable" : {
-            "description" : "The permissions an API token may be given, the same whatever the caller's role, in the order listed here. `organization.view`: see the organization; `organization.rename`: change its name; `members.view`: see the members and their roles; `accounts.view`: see the chart of accounts and the currencies; `accounts.manage`: create, rename, close and reopen the organization's own accounts; `wallets.view`: see wallets and their holders; `wallets.manage`: create, close and reopen wallets; `personal.data.view`: see a merchant's identity document whole on the withholding summary; `entries.view`: see journal entries and balances; `entries.record`: record manual journal entries and reverse entries; `holds.view`: see holds; `holds.manage`: place, capture and release holds; `payments.view`: see incoming payments, their entries and their returns; `payments.return`: return an incoming payment to its payer; `payments.refund`: refund part or all of an incoming payment to its payer; `payouts.view`: see payouts, their batches and files, and the bank accounts wallets are paid out to; `payouts.request`: request and cancel payouts, and add and deactivate those bank accounts; `payout.batches.close`: close the payout batch before its scheduled cutoff and download batch files; `keys.view`: see the payment keys of wallets; `keys.manage`: register and cancel payment keys and generate their QR codes; `pricing.view`: see the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details, merchants' exceptions and their withholding summaries; `pricing.manage`: change the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details and merchants' exceptions; `webhooks.view`: see webhook destinations, never their secrets, and their deliveries with every attempt; `webhooks.manage`: create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries; `events.view`: see the system's health; `reconciliation.view`: see the reconciliation against the simulated instant-payment rail; `reconciliation.resolve`: propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now; `reports.view`: see and download the reports: statements, the trial balance and merchants' settlements; `seals.view`: see the ledger's seals; `seals.manage`: seal waiting entries now and verify the chain of seals; `invariants.view`: see the invariants' results and their failures; `invariants.evaluate`: evaluate the invariants now; `dashboard.view`: see the dashboard.",
+            "description" : "The permissions an API token may be given, the same whatever the caller's role, in the order listed here. `organization.view`: see the organization; `organization.rename`: change its name; `members.view`: see the members and their roles; `accounts.view`: see the chart of accounts and the currencies; `accounts.manage`: create, rename, close and reopen the organization's own accounts; `wallets.view`: see wallets and their holders; `wallets.manage`: create, close and reopen wallets; `personal.data.view`: see a merchant's identity document whole on the withholding summary; `entries.view`: see journal entries and balances; `entries.record`: record manual journal entries and reverse entries; `holds.view`: see holds; `holds.manage`: place, capture and release holds; `payments.view`: see incoming payments, their entries and their returns; `payments.return`: return an incoming payment to its payer; `payments.refund`: refund part or all of an incoming payment to its payer; `payouts.view`: see payouts, their batches and files, and the bank accounts wallets are paid out to; `payouts.request`: request and cancel payouts, and add and deactivate those bank accounts; `payout.batches.close`: close the payout batch before its scheduled cutoff and download batch files; `keys.view`: see the payment keys of wallets; `keys.manage`: register and cancel payment keys and generate their QR codes; `pricing.view`: see the fee and its VAT, the withholding rules, the release delay, the withholding agent's details, merchants' exceptions and their withholding summaries; `pricing.manage`: change the fee and its VAT, the withholding rules, the release delay, the withholding agent's details and merchants' exceptions; `webhooks.view`: see webhook destinations, never their secrets, and their deliveries with every attempt; `webhooks.manage`: create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries; `events.view`: see the system's health; `reconciliation.view`: see the reconciliation against the simulated instant-payment rail; `reconciliation.resolve`: propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now; `reports.view`: see and download the reports: statements, the trial balance and merchants' settlements; `seals.view`: see the ledger's seals; `seals.manage`: seal waiting entries now and verify the chain of seals; `invariants.view`: see the invariants' results and their failures; `invariants.evaluate`: evaluate the invariants now; `dashboard.view`: see the dashboard.",
             "items" : {
               "enum" : [ "organization.view", "organization.rename", "members.view", "members.manage", "ownership.manage", "accounts.view", "accounts.manage", "wallets.view", "wallets.manage", "personal.data.view", "entries.view", "entries.record", "holds.view", "holds.manage", "payments.view", "payments.return", "payments.refund", "payouts.view", "payouts.request", "payout.batches.close", "keys.view", "keys.manage", "pricing.view", "pricing.manage", "webhooks.view", "webhooks.manage", "events.view", "reconciliation.view", "reconciliation.resolve", "reconciliation.approve", "tokens.view", "tokens.manage", "security.view", "reports.view", "seals.view", "seals.manage", "invariants.view", "invariants.evaluate", "dashboard.view" ],
               "type" : "string"
@@ -6723,7 +6723,7 @@
       "name" : "payments-ledger",
       "url" : "https://github.com/iamcesarcuellar/payments-ledger"
     },
-    "description" : "Double-entry ledger and payments engine, with incoming payments over a simulated instant-payment rail, their refunds, and what merchants are charged on them: a fee, the VAT on the fee, withholdings and a release schedule; and payouts to bank accounts in batches that a simulated bank answers when it closes its business day. Every fact is published as an event, at least once (docs/events describes each type and which order holds); an account's movements are read from a projection built from those events, and webhooks deliver the events of payments, returns, refunds, payouts and reconciliation, signed and in no particular order, trying each delivery again until it succeeds or its attempts run out. The ledger is sealed in lots, each seal chained to the one before, and its reports are a statement, a trial balance and a merchant's settlement. Errors follow RFC 9457. A request is authenticated by the panel's session cookie or by an API token of the organization in the Authorization header (Bearer scheme): a bearer credential with scopes of this product's own, not OAuth; each operation says the permission it asks for. Organization data is scoped by the Organization-Id header (an API token's own organization when it is left out). Amounts are JSON integers of each currency's minor unit; rates are JSON integers in thousandths of a percent (1200 is 1.2 %). Each write says whether it requires an Idempotency-Key header, accepts one or reads none. Requests are counted against their session or API token, or against the client's address when they carry neither, and failed sign-ins per account and per address as well: past a count the answer is 429 too-many-requests with a Retry-After header. A request body has at most 1 MiB. The guide is in docs/api.",
+    "description" : "Double-entry ledger and payments engine, with incoming payments over a simulated instant-payment rail, their refunds, and what merchants are charged on them: a fee, the VAT on the fee, withholdings and a release delay; and payouts to bank accounts in batches that a simulated bank answers when it closes its business day. Every fact is published as an event, at least once (docs/events describes each type and which order holds); an account's movements are read from a projection built from those events, and webhooks deliver the events of payments, returns, refunds, payouts and reconciliation, signed and in no particular order, trying each delivery again until it succeeds or its attempts run out. The ledger is sealed in lots, each seal chained to the one before, and its reports are a statement, a trial balance and a merchant's settlement. Errors follow RFC 9457. A request is authenticated by the panel's session cookie or by an API token of the organization in the Authorization header (Bearer scheme): a bearer credential with scopes of this product's own, not OAuth; each operation says the permission it asks for. Organization data is scoped by the Organization-Id header (an API token's own organization when it is left out). Amounts are JSON integers of each currency's minor unit; rates are JSON integers in thousandths of a percent (1200 is 1.2 %). Each write says whether it requires an Idempotency-Key header, accepts one or reads none. Requests are counted against their session or API token, or against the client's address when they carry neither, and failed sign-ins per account and per address as well: past a count the answer is 429 too-many-requests with a Retry-After header. A request body has at most 1 MiB. The guide is in docs/api.",
     "license" : {
       "name" : "MIT",
       "url" : "https://opensource.org/license/mit"
@@ -6766,7 +6766,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -6776,7 +6776,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -6858,7 +6858,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -6868,7 +6868,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -6926,7 +6926,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -6936,7 +6936,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -7002,7 +7002,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7012,7 +7012,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -7070,7 +7070,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7080,7 +7080,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -7176,7 +7176,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7186,7 +7186,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -7262,7 +7262,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7272,7 +7272,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -7330,7 +7330,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7340,7 +7340,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -7389,7 +7389,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7399,7 +7399,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -7431,7 +7431,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7441,7 +7441,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ ],
@@ -7485,7 +7485,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7495,7 +7495,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ ],
@@ -7522,7 +7522,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7532,7 +7532,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ ],
@@ -7576,7 +7576,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7586,7 +7586,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ ],
@@ -7620,7 +7620,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7630,7 +7630,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ ],
@@ -7674,7 +7674,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7684,7 +7684,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -7733,7 +7733,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7743,7 +7743,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -7884,7 +7884,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7894,7 +7894,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -7976,7 +7976,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -7986,7 +7986,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8046,7 +8046,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8056,7 +8056,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8114,7 +8114,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8124,7 +8124,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8216,7 +8216,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8226,7 +8226,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8275,7 +8275,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8285,7 +8285,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8372,7 +8372,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8382,7 +8382,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8464,7 +8464,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8474,7 +8474,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8532,7 +8532,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8542,7 +8542,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8560,7 +8560,7 @@
     },
     "/api/v1/holds/{holdId}/capture" : {
       "post" : {
-        "description" : "Captures an active hold before its expiry, once. One entry of kind `hold_capture` takes the captured amount out of the held account and puts it into the destinations, and the rest of the hold is available again. Without `amount`, the whole hold is captured. A hold that comes from an operation, such as a return or a payment's release schedule, is captured only by that operation. The answer is the captured hold, with the entry's identifier.\n\n**Permission:** `holds.manage`. With a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.\n\n**Idempotency-Key:** required: a request without it is refused, and a retry with the same key and body is not executed again.\n\n**Pages:** none.\n\n**Errors:** `hold-not-found`, `hold-from-operation`, `hold-expired`, `hold-not-active`, `amount-out-of-range`, `capture-exceeds-hold`, `capture-destinations-mismatch`, `unknown-account`, `not-a-posting-account`, `account-closed`, `currency-mismatch` and `insufficient-funds`, and the common ones (docs/api/reference).",
+        "description" : "Captures an active hold before its expiry, once. One entry of kind `hold_capture` takes the captured amount out of the held account and puts it into the destinations, and the rest of the hold is available again. Without `amount`, the whole hold is captured. A hold that comes from an operation, such as a return or a payment's release delay, is captured only by that operation. The answer is the captured hold, with the entry's identifier.\n\n**Permission:** `holds.manage`. With a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.\n\n**Idempotency-Key:** required: a request without it is refused, and a retry with the same key and body is not executed again.\n\n**Pages:** none.\n\n**Errors:** `hold-not-found`, `hold-from-operation`, `hold-expired`, `hold-not-active`, `amount-out-of-range`, `capture-exceeds-hold`, `capture-destinations-mismatch`, `unknown-account`, `not-a-posting-account`, `account-closed`, `currency-mismatch` and `insufficient-funds`, and the common ones (docs/api/reference).",
         "operationId" : "capture",
         "parameters" : [ {
           "description" : "The hold's identifier.",
@@ -8627,7 +8627,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8637,7 +8637,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8695,7 +8695,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8705,7 +8705,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8754,7 +8754,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8764,7 +8764,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8823,7 +8823,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8833,7 +8833,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8872,7 +8872,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8882,7 +8882,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8922,7 +8922,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8932,7 +8932,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -8979,7 +8979,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -8989,7 +8989,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9038,7 +9038,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9048,7 +9048,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9105,7 +9105,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9115,7 +9115,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9164,7 +9164,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9174,7 +9174,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9248,7 +9248,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9258,7 +9258,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9309,7 +9309,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9319,7 +9319,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9368,7 +9368,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9378,7 +9378,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9429,7 +9429,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9439,7 +9439,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9505,7 +9505,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9515,7 +9515,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9584,7 +9584,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9594,7 +9594,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9642,7 +9642,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9652,7 +9652,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9733,7 +9733,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9743,7 +9743,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9791,7 +9791,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9801,7 +9801,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9858,7 +9858,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9868,7 +9868,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9925,7 +9925,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9935,7 +9935,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -9973,7 +9973,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -9983,7 +9983,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -10046,7 +10046,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -10056,7 +10056,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -10159,7 +10159,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -10169,7 +10169,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -10227,7 +10227,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -10237,7 +10237,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -10295,7 +10295,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -10305,7 +10305,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -10321,7 +10321,7 @@
         "x-problems" : [ "payment-not-found" ]
       },
       "post" : {
-        "description" : "Sends part or all of a completed payment back to its payer through the simulated instant-payment rail; a payment may have several refunds, and its charges stay as they were. The amount is first set apart in the wallet with a hold, from what is available: money the release schedule keeps apart does not count, and nothing is sent when the amount is not there. A payment returned whole, or with a return waiting for the rail, is not refunded, and its refunds pending and completed never add up to more than its amount. When the rail settles the refund, the hold is captured into the rail's clearing account (1100); when it rejects it, the hold is released; without an answer the refund stays pending until the ledger asks the rail again. Answers 201 with the refund as the rail left it.\n\n**Permission:** `payments.refund`. With a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.\n\n**Idempotency-Key:** required: a request without it is refused, and a retry with the same key and body is not executed again.\n\n**Pages:** none.\n\n**Errors:** `payment-not-found`, `payment-not-refundable`, `refund-exceeds-payment`, `account-takes-no-holds` and `insufficient-available-funds`, and the common ones (docs/api/reference).",
+        "description" : "Sends part or all of a completed payment back to its payer through the simulated instant-payment rail; a payment may have several refunds, and its charges stay as they were. The amount is first set apart in the wallet with a hold, from what is available: money the release delay keeps apart does not count, and nothing is sent when the amount is not there. A payment returned whole, or with a return waiting for the rail, is not refunded, and its refunds pending and completed never add up to more than its amount. When the rail settles the refund, the hold is captured into the rail's clearing account (1100); when it rejects it, the hold is released; without an answer the refund stays pending until the ledger asks the rail again. Answers 201 with the refund as the rail left it.\n\n**Permission:** `payments.refund`. With a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.\n\n**Idempotency-Key:** required: a request without it is refused, and a retry with the same key and body is not executed again.\n\n**Pages:** none.\n\n**Errors:** `payment-not-found`, `payment-not-refundable`, `refund-exceeds-payment`, `account-takes-no-holds` and `insufficient-available-funds`, and the common ones (docs/api/reference).",
         "operationId" : "refundPayment",
         "parameters" : [ {
           "description" : "The payment's identifier.",
@@ -10396,7 +10396,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -10406,7 +10406,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -10473,7 +10473,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -10483,7 +10483,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -10501,7 +10501,7 @@
     },
     "/api/v1/payments/{paymentId}/return" : {
       "post" : {
-        "description" : "Sends the whole payment back to its payer through the simulated instant-payment rail, once: only a completed or unapplied payment without refunds pending or completed is returned. A completed payment's net is first set apart in the wallet with a hold, in place of the release schedule's hold if one still keeps it apart, and nothing is sent when the net is not available. When the rail settles the return, the hold is captured into the rail's clearing account (1100), or an unapplied payment's money goes there from 2600, the charges are undone and given back from 4100, 2400 and 2500, and the payment becomes returned. When the rail rejects it, the hold is released, the charges stay and the payment may be returned again; without an answer the return stays pending, its money apart, until the ledger asks the rail again. Answers with the payment and its latest return, both as the rail left them.\n\n**Permission:** `payments.return`. With a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.\n\n**Idempotency-Key:** required: a request without it is refused, and a retry with the same key and body is not executed again.\n\n**Pages:** none.\n\n**Errors:** `payment-not-found`, `payment-already-returned`, `payment-return-in-progress`, `payment-not-returnable`, `payment-has-refunds`, `account-takes-no-holds` and `insufficient-available-funds`, and the common ones (docs/api/reference).",
+        "description" : "Sends the whole payment back to its payer through the simulated instant-payment rail, once: only a completed or unapplied payment without refunds pending or completed is returned. A completed payment's net is first set apart in the wallet with a hold, in place of the release delay's hold if one still keeps it apart, and nothing is sent when the net is not available. When the rail settles the return, the hold is captured into the rail's clearing account (1100), or an unapplied payment's money goes there from 2600, the charges are undone and given back from 4100, 2400 and 2500, and the payment becomes returned. When the rail rejects it, the hold is released, the charges stay and the payment may be returned again; without an answer the return stays pending, its money apart, until the ledger asks the rail again. Answers with the payment and its latest return, both as the rail left them.\n\n**Permission:** `payments.return`. With a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.\n\n**Idempotency-Key:** required: a request without it is refused, and a retry with the same key and body is not executed again.\n\n**Pages:** none.\n\n**Errors:** `payment-not-found`, `payment-already-returned`, `payment-return-in-progress`, `payment-not-returnable`, `payment-has-refunds`, `account-takes-no-holds` and `insufficient-available-funds`, and the common ones (docs/api/reference).",
         "operationId" : "returnPayment",
         "parameters" : [ {
           "description" : "The payment's identifier.",
@@ -10568,7 +10568,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -10578,7 +10578,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -10692,7 +10692,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -10702,7 +10702,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -10718,7 +10718,7 @@
         "x-problems" : [ ]
       },
       "post" : {
-        "description" : "Takes the amount out of an active wallet in COP at once, to pay it to one of the wallet's active destinations. One entry of kind `payout_request` moves it from the wallet to payouts in transit (2300), so the wallet must have it available: what a hold sets apart, the release schedule's included, does not count. The payout then waits for a batch and for the simulated bank's answer; no fee is charged. Answers 201 with the requested payout.\n\n**Permission:** `payouts.request`. With a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.\n\n**Idempotency-Key:** required: a request without it is refused, and a retry with the same key and body is not executed again.\n\n**Pages:** none.\n\n**Errors:** `wallet-not-found`, `payout-destination-not-found`, `payout-amount-out-of-range`, `wallet-takes-no-payouts`, `payout-destination-inactive`, `account-closed`, `insufficient-funds` and `amount-out-of-range`, and the common ones (docs/api/reference).",
+        "description" : "Takes the amount out of an active wallet in COP at once, to pay it to one of the wallet's active destinations. One entry of kind `payout_request` moves it from the wallet to payouts in transit (2300), so the wallet must have it available: what a hold sets apart, the release delay's included, does not count. The payout then waits for a batch and for the simulated bank's answer; no fee is charged. Answers 201 with the requested payout.\n\n**Permission:** `payouts.request`. With a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.\n\n**Idempotency-Key:** required: a request without it is refused, and a retry with the same key and body is not executed again.\n\n**Pages:** none.\n\n**Errors:** `wallet-not-found`, `payout-destination-not-found`, `payout-amount-out-of-range`, `wallet-takes-no-payouts`, `payout-destination-inactive`, `account-closed`, `insufficient-funds` and `amount-out-of-range`, and the common ones (docs/api/reference).",
         "operationId" : "request",
         "parameters" : [ {
           "description" : "The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found.",
@@ -10784,7 +10784,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -10794,7 +10794,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -10843,7 +10843,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -10853,7 +10853,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -10931,7 +10931,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -10941,7 +10941,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -10998,7 +10998,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11008,7 +11008,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -11066,7 +11066,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11076,7 +11076,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -11160,7 +11160,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11170,7 +11170,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -11228,7 +11228,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11238,7 +11238,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -11296,7 +11296,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11306,7 +11306,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -11355,7 +11355,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11365,7 +11365,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -11441,7 +11441,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11451,7 +11451,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -11527,7 +11527,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11537,7 +11537,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -11613,7 +11613,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11623,7 +11623,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -11699,7 +11699,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11709,7 +11709,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -11785,7 +11785,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11795,7 +11795,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -11880,7 +11880,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11890,7 +11890,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -11948,7 +11948,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -11958,7 +11958,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -12043,7 +12043,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -12053,7 +12053,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -12137,7 +12137,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -12147,7 +12147,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -12230,7 +12230,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -12240,7 +12240,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -12336,7 +12336,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -12346,7 +12346,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -12404,7 +12404,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -12414,7 +12414,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -12507,7 +12507,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -12517,7 +12517,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -12566,7 +12566,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -12576,7 +12576,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -12625,7 +12625,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -12635,7 +12635,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -12713,7 +12713,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -12723,7 +12723,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -12781,7 +12781,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -12791,7 +12791,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -12875,7 +12875,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -12885,7 +12885,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -12903,7 +12903,7 @@
     },
     "/api/v1/reports/merchant-settlement" : {
       "get" : {
-        "description" : "Reads, in one snapshot of the ledger, every line of a merchant wallet's account in the period, each in its place: the payments credited with the fee, the VAT on the fee and the withholdings recorded for them, the returns and refunds, the payouts requested, cancelled, paid, rejected and returned, and anything else. The answer ties the opening balance, plus what was added, minus what was subtracted, to the closing balance in the ledger, shows what the release schedule still sets aside at the end, and lists every operation with its identifiers. It holds no payer's name and no document. It is a management report of this product, not a financial statement and not a certificate.\n\n**Permission:** `reports.view`. With a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.\n\n**Idempotency-Key:** not read.\n\n**Pages:** none.\n\n**Errors:** `wallet-not-found`, `wallet-not-a-merchant`, `report-period-too-long` and `report-too-many-rows`, and the common ones (docs/api/reference).",
+        "description" : "Reads, in one snapshot of the ledger, every line of a merchant wallet's account in the period, each in its place: the payments credited with the fee, the VAT on the fee and the withholdings recorded for them, the returns and refunds, the payouts requested, cancelled, paid, rejected and returned, and anything else. The answer ties the opening balance, plus what was added, minus what was subtracted, to the closing balance in the ledger, shows what the release delay still sets aside at the end, and lists every operation with its identifiers. It holds no payer's name and no document. It is a management report of this product, not a financial statement and not a certificate.\n\n**Permission:** `reports.view`. With a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.\n\n**Idempotency-Key:** not read.\n\n**Pages:** none.\n\n**Errors:** `wallet-not-found`, `wallet-not-a-merchant`, `report-period-too-long` and `report-too-many-rows`, and the common ones (docs/api/reference).",
         "operationId" : "settlement",
         "parameters" : [ {
           "description" : "The identifier of the merchant's wallet.",
@@ -12961,7 +12961,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -12971,7 +12971,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -13067,7 +13067,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -13077,7 +13077,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -13182,7 +13182,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -13192,7 +13192,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -13297,7 +13297,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -13307,7 +13307,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -13382,7 +13382,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -13392,7 +13392,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -13487,7 +13487,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -13497,7 +13497,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -13566,7 +13566,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -13576,7 +13576,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -13646,7 +13646,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -13656,7 +13656,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -13703,7 +13703,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -13713,7 +13713,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -13762,7 +13762,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -13772,7 +13772,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -13821,7 +13821,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -13831,7 +13831,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -13889,7 +13889,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -13899,7 +13899,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14002,7 +14002,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14012,7 +14012,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14094,7 +14094,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14104,7 +14104,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14162,7 +14162,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14172,7 +14172,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14230,7 +14230,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14240,7 +14240,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14308,7 +14308,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14318,7 +14318,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14376,7 +14376,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14386,7 +14386,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14469,7 +14469,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14479,7 +14479,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14546,7 +14546,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14556,7 +14556,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14651,7 +14651,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14661,7 +14661,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14719,7 +14719,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14729,7 +14729,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14812,7 +14812,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14822,7 +14822,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14889,7 +14889,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14899,7 +14899,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -14957,7 +14957,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -14967,7 +14967,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15052,7 +15052,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15062,7 +15062,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15147,7 +15147,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15157,7 +15157,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15215,7 +15215,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15225,7 +15225,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15274,7 +15274,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15284,7 +15284,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15366,7 +15366,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15376,7 +15376,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15425,7 +15425,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15435,7 +15435,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15493,7 +15493,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15503,7 +15503,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15590,7 +15590,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15600,7 +15600,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15667,7 +15667,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15677,7 +15677,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15761,7 +15761,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15771,7 +15771,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15829,7 +15829,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15839,7 +15839,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15897,7 +15897,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15907,7 +15907,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -15965,7 +15965,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -15975,7 +15975,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -16050,7 +16050,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           },
           "5XX" : {
             "content" : {
@@ -16060,7 +16060,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md)."
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md)."
           }
         },
         "security" : [ {
@@ -16078,7 +16078,7 @@
     },
     "/rail/v1/status-reports" : {
       "post" : {
-        "description" : "Takes a pacs.002.001.10 in application/xml about one transaction the ledger accepted (OrgnlTxId): TxSts ACSC when the rail settled it, or RJCT with its reason in StsRsnInf/Rsn/Cd when it did not. ACSC records one entry that debits the rail's clearing account (1100) and credits the wallet, takes the merchant's charges from it into 4100, 2400 and 2500, and leaves the payment completed, its net held apart while a release schedule keeps it; a closed wallet's money goes to 2600 instead, and the payment is unapplied. RJCT leaves the payment failed with the rail's reason, or MS03 for a code the ledger does not know. A notice that agrees with how the payment already ended changes nothing. Answers 204 with no body once applied, and a refusal with application/problem+json.\n\n**Permission:** none: the simulated instant-payment rail calls it. Its body is an ISO 20022 message, signed by one of its participants, and so is the answer.\n\n**Idempotency-Key:** not read.\n\n**Pages:** none.\n\n**Errors:** `rail-signature-invalid`, `rail-message-rejected`, `account-closed` and `rail-message-invalid`, and the common ones (docs/api/reference).",
+        "description" : "Takes a pacs.002.001.10 in application/xml about one transaction the ledger accepted (OrgnlTxId): TxSts ACSC when the rail settled it, or RJCT with its reason in StsRsnInf/Rsn/Cd when it did not. ACSC records one entry that debits the rail's clearing account (1100) and credits the wallet, takes the merchant's charges from it into 4100, 2400 and 2500, and leaves the payment completed, its net held apart while a release delay keeps it; a closed wallet's money goes to 2600 instead, and the payment is unapplied. RJCT leaves the payment failed with the rail's reason, or MS03 for a code the ledger does not know. A notice that agrees with how the payment already ended changes nothing. Answers 204 with no body once applied, and a refusal with application/problem+json.\n\n**Permission:** none: the simulated instant-payment rail calls it. Its body is an ISO 20022 message, signed by one of its participants, and so is the answer.\n\n**Idempotency-Key:** not read.\n\n**Pages:** none.\n\n**Errors:** `rail-signature-invalid`, `rail-message-rejected`, `account-closed` and `rail-message-invalid`, and the common ones (docs/api/reference).",
         "operationId" : "statusReport",
         "parameters" : [ {
           "description" : "The participant of the ledger the message is for: six digits.",
@@ -16149,7 +16149,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md).",
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md).",
             "headers" : {
               "Rail-Participant" : {
                 "description" : "The participant the answer is signed for; absent when a signature was refused.",
@@ -16179,7 +16179,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md).",
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md).",
             "headers" : {
               "Rail-Participant" : {
                 "description" : "The participant the answer is signed for; absent when a signature was refused.",
@@ -16292,7 +16292,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md).",
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md).",
             "headers" : {
               "Rail-Participant" : {
                 "description" : "The participant the answer is signed for; absent when a signature was refused.",
@@ -16322,7 +16322,7 @@
                 }
               }
             },
-            "description" : "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md).",
+            "description" : "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md).",
             "headers" : {
               "Rail-Participant" : {
                 "description" : "The participant the answer is signed for; absent when a signature was refused.",
@@ -16403,7 +16403,7 @@
     "description" : "Payouts to bank accounts, their destinations and the batches they travel in.",
     "name" : "Payouts"
   }, {
-    "description" : "Fees, VAT, withholdings and the release schedule, the organization's and each merchant's.",
+    "description" : "Fees, VAT, withholdings and the release delay, the organization's and each merchant's.",
     "name" : "Pricing"
   }, {
     "description" : "Called by the simulated instant-payment rail, each message signed by a participant.",

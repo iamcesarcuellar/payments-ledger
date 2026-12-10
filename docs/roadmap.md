@@ -8,7 +8,7 @@ promised.
 ## Left out of version 1
 
 - **Currency conversion.** Entries balance in each currency, and nothing turns one into another.
-- **Credit**, with instalments, daily interest and arrears.
+- **Credit**, with installments, daily interest and arrears.
 - **Cards**, with authorization, capture, chargebacks and disputes.
 - **Risk**: limits and rules, with a queue for a person to review.
 - **For merchants**: a portal of their own, client SDKs and a sandbox.
@@ -27,7 +27,7 @@ connection to any rail, bank or institution.
   as it is.
 - **API tokens** have no automatic rotation, and cannot be limited to some addresses.
 - **Signing in** is with a password alone. A second factor, signing in through another provider and recovering a password by e-mail
-  need services or flows that this version does not run: an e-mail sender, an identity provider, the enrolment and the recovery of a
+  need services or flows that this version does not run: an e-mail sender, an identity provider, the enrollment and the recovery of a
   device. So does confirming an address, which would stop registration from telling whether one is taken
   ([ADR 185](adr/0185-a-second-factor-other-providers-and-password-recovery-wait.md)).
 - **Reports** are not made in the background, in PDF or on a schedule.

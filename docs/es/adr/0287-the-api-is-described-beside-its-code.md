@@ -1,6 +1,6 @@
 # 287. La API se describe junto a su código, y cada operación termina con los mismos cuatro párrafos
 
-[English](../../adr/0287-the-api-is-described-beside-its-code.md) <!-- source: sha256 e3fa3e970e31fae4 -->
+[English](../../adr/0287-the-api-is-described-beside-its-code.md) <!-- source: sha256 5ee4cfc5f63430ed -->
 
 - Estado: aceptada
 - Fecha: 9 de diciembre de 2026

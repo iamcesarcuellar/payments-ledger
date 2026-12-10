@@ -15,7 +15,7 @@ import org.yaml.snakeyaml.Yaml;
 
 /**
  * The settings each service starts with, as its own application.yaml and the shared ledger-defaults.yaml set them. The
- * tests' application reads ledger-tests.yaml instead, so no test of behaviour sees these two files: this one keeps the
+ * tests' application reads ledger-tests.yaml instead, so no test of behavior sees these two files: this one keeps the
  * values a deployment starts with those that docs/security/controls.md names.
  */
 @Tag("security")

@@ -11,7 +11,7 @@ the others, it checks the names that they use ([ADR 273](adr/0273-diagrams-as-te
 | [What surrounds it?](#what-surrounds-it) | drawn by hand |
 | [What is deployed?](#what-is-deployed) | `compose.yaml` and the panel's web server |
 | [Which module uses which?](#which-module-uses-which) | the modules' `pom.xml` |
-| [Where does each event go?](#where-does-each-event-go) | the catalogue of events, and the code that writes and reads them |
+| [Where does each event go?](#where-does-each-event-go) | the catalog of events, and the code that writes and reads them |
 | [What states does a payment go through?](#what-states-does-a-payment-go-through) And a payout? | the rules of the database |
 | [What path does a payment follow?](../README.md#how-money-moves) | drawn by hand, on the front page |
 | [How does a version change?](operations/versions.md#in-a-diagram) | drawn by hand |
@@ -122,7 +122,7 @@ them.
 ## Where does each event go
 
 A module writes its events into the outbox, in the transaction of what each announces; the relay of `ledger-api` sends them to their
-topic; and each consumer applies them once ([the catalogue of events](events/README.md)). A topic with no arrow out of it
+topic; and each consumer applies them once ([the catalog of events](events/README.md)). A topic with no arrow out of it
 is for other systems, or for the record: none of the product's consumers reads it.
 
 <!-- diagram: topics -->

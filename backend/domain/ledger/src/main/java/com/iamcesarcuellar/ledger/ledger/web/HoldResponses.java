@@ -34,7 +34,7 @@ public final class HoldResponses {
             String name,
 
             @Schema(
-                    description = "Who manages the account. `system`: the system's catalogue of accounts; "
+                    description = "Who manages the account. `system`: the system's catalog of accounts; "
                             + "`custom`: the organization, which created it; `wallet`: a wallet, which opened "
                             + "it.")
             AccountOrigin origin,
@@ -156,7 +156,7 @@ public final class HoldResponses {
 
             @Schema(
                     description = "The operation that placed the hold: type `incoming_payment` for a payment's "
-                            + "release schedule, `payment_return` for a return, or `payment_refund` for a "
+                            + "release delay, `payment_return` for a return, or `payment_refund` for a "
                             + "refund. Null for a hold placed through the holds endpoints.")
             OriginResponse origin) {
 

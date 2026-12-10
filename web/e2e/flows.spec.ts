@@ -170,7 +170,7 @@ test('a viewer sees no action they cannot do', async ({ page }) => {
     ['/entries', 'Entries', ['New entry']],
     ['/holds', 'Holds', ['New hold']],
     ['/payouts', 'Payouts', ['Close the batch now']],
-    ['/pricing', 'Pricing', ['New tariff', 'Remove the fee', 'New rate', 'New rule', 'New schedule']],
+    ['/pricing', 'Pricing', ['New tariff', 'Remove the fee', 'New rate', 'New rule', 'New delay']],
     ['/reconciliation', 'Reconciliation', ['Read the mailbox now']],
     ['/seals', 'Seals', ['Seal now', 'Verify']],
     ['/health', 'System health', ['Evaluate now']],

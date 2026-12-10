@@ -35,7 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>A payout's money leaves the wallet the moment it is requested (ADR 59): one entry of kind payout_request debits the
  * wallet and credits 2300, and the ledger refuses it when the wallet does not have the amount available, so money set
- * apart by the release schedule or by any other hold never leaves. Every later step that moves money is one more entry
+ * apart by the release delay or by any other hold never leaves. Every later step that moves money is one more entry
  * from the payout (ADR 60). A cancellation gives the money back to the wallet, or to 2700 when the wallet no longer
  * takes entries. No fee is charged. Locks follow ADR 66: the payout's row, then the balances through the ledger.
  */

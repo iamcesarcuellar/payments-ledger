@@ -1,6 +1,6 @@
 # 37. Los pagos sin aplicar esperan en la cuenta 2600 hasta que se devuelven
 
-[English](../../adr/0037-unapplied-payments.md) <!-- source: sha256 8ad119eed7bafa0f -->
+[English](../../adr/0037-unapplied-payments.md) <!-- source: sha256 922f0715f200bdc0 -->
 
 - Estado: aceptada
 - Fecha: 26 de noviembre de 2026

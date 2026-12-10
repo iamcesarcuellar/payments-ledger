@@ -8,7 +8,7 @@
 ## Context
 
 The ledger serves many organizations from one deployment. An operator who sees a fault wants to know whom it touches:
-which organization's invariant fails, whose reconciliation has differences, whose events wait. A metric labelled with
+which organization's invariant fails, whose reconciliation has differences, whose events wait. A metric labeled with
 the organization answers that on a dashboard at once.
 
 Such a label grows with every customer: each organization multiplies every series that carries it, and the observability
@@ -26,7 +26,7 @@ stores and forwards the metrics.
 ## Decision
 
 Option 3. No metric, and no label of one, names an organization, a user, a wallet, an account, a payment, an entry or a
-key. Where a fault is per organization, the metric counts the organizations in that state, labelled by the rule or the
+key. Where a fault is per organization, the metric counts the organizations in that state, labeled by the rule or the
 part at fault: `ledger.invariants.failing` by invariant, `ledger.reconciliation.unexplained.organizations`, the
 consumers' failed events by consumer. Whom it touches is read in the product's own places, with the access the product
 already controls:
@@ -36,8 +36,8 @@ already controls:
 - the logs and the traces of the moment, which carry the identifiers of the events they handle and stay inside the
   operator's own observability, with its retention (ADR 216).
 
-The catalogue of signals (docs/operations/signals.md) lists what is never a label, and the series' check fails on a label
-outside the catalogue or beyond its bound (ADR 207).
+The catalog of signals (docs/operations/signals.md) lists what is never a label, and the series' check fails on a label
+outside the catalog or beyond its bound (ADR 207).
 
 Option 1 makes the number of series a function of the number of clients and puts customers' identifiers into the
 metrics. Option 2 still names the largest clients, and its "top" changes the series as their activity changes.

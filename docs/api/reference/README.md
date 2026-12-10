@@ -12,7 +12,7 @@ Every page is written from the OpenAPI document, [openapi.json](../openapi.json)
 - Amounts are JSON integers of the currency's minor unit: centavos for COP and cents for USD. Rates are JSON integers in thousandths of a percent: `1200` is 1.2 %.
 - Instants are ISO 8601 in UTC. A period is `[from, to)`: `from` included, `to` excluded.
 - An answer writes a member that has no value as `null`: it does not leave it out.
-- Every error is an RFC 9457 problem, `application/problem+json`, whose `type` ends in `#` and its identifier: the [catalogue](../problems.md) says each one.
+- Every error is an RFC 9457 problem, `application/problem+json`, whose `type` ends in `#` and its identifier: the [catalog](../problems.md) says each one.
 
 ## Resources
 
@@ -32,7 +32,7 @@ Every page is written from the OpenAPI document, [openapi.json](../openapi.json)
 | [Payment keys](payment-keys.md) | 4 | A wallet's keys at the simulated instant-payment rail, and its QR codes. |
 | [Payments](payments.md) | 6 | Incoming payments through the simulated rail, their returns and their refunds. |
 | [Payouts](payouts.md) | 12 | Payouts to bank accounts, their destinations and the batches they travel in. |
-| [Pricing](pricing.md) | 10 | Fees, VAT, withholdings and the release schedule, the organization's and each merchant's. |
+| [Pricing](pricing.md) | 10 | Fees, VAT, withholdings and the release delay, the organization's and each merchant's. |
 | [Rail](rail.md) | 2 | Called by the simulated instant-payment rail, each message signed by a participant. |
 | [Reconciliation](reconciliation.md) | 12 | Settlement files, their differences and adjustments, and the proof of balance. |
 | [Reports](reports.md) | 7 | The statement, the trial balance, a merchant's settlement and withholding summary. |

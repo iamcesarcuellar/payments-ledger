@@ -1,6 +1,6 @@
 # 236. La actualización de los planes de cuentas corre cada minuto, no solo cuando arranca la API
 
-[English](../../adr/0236-the-chart-upgrader-runs-every-minute.md) <!-- source: sha256 ae389bf0c4ef4ac3 -->
+[English](../../adr/0236-the-chart-upgrader-runs-every-minute.md) <!-- source: sha256 62935ad7470e193b -->
 
 - Estado: aceptada; modifica [ADR 16](0016-starter-chart-with-the-organization.md)
 - Fecha: 5 de diciembre de 2026

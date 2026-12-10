@@ -1,6 +1,6 @@
 # Actas de decisión de arquitectura
 
-[English](../../adr/README.md) <!-- source: sha256 d73b1714961648af -->
+[English](../../adr/README.md) <!-- source: sha256 63d28101c696cbab -->
 
 Cada decisión que se tomó mientras se construía el producto, con su contexto, las opciones consideradas, la decisión y sus
 consecuencias, en el formato corto de MADR. Para quien quiera saber por qué el código es como es.
@@ -375,6 +375,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [284](0284-the-demo-data-and-the-captures-in-each-language.md) Los datos de demostración y las imágenes del panel, en cada idioma
 - [288](0288-the-reference-examples-are-recorded-calls.md) Los ejemplos de la referencia son llamadas grabadas
 - [289](0289-the-api-reference-is-written-from-the-document.md) La referencia de la API se escribe desde el documento, en cada idioma
+- [300](0300-the-english-is-written-in-american-spelling.md) El inglés se escribe con la ortografía de Estados Unidos, con un solo nombre para cada cosa
 <!-- /decisions -->
 
 ## Por número
@@ -681,4 +682,5 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [297](0297-the-document-declares-what-the-api-answers.md) | El documento de la API declara lo que la API responde y lo que rechaza | Aceptada; modifica 289 |
 | [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) | La imagen de FFmpeg se vigila y se blinda como las demás | Aceptada; modifica 276 |
 | [299](0299-the-mechanical-check-resizes-the-window-for-every-width.md) | La comprobación mecánica abre cada pantalla una vez y cambia el tamaño de la ventana para cada ancho | Aceptada |
+| [300](0300-the-english-is-written-in-american-spelling.md) | El inglés se escribe con la ortografía de Estados Unidos, con un solo nombre para cada cosa | Aceptada |
 <!-- /decisions -->

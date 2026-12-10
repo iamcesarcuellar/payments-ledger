@@ -55,9 +55,9 @@ Option 3, in `deploy/observability/rules/alerts.yaml`.
 No alert reads a log line or a level: PostgreSQL logs an error for every refusal by a constraint, such as an ordinary
 `insufficient-funds`, and the clients of Kafka warn at every reconnection, so an alert on errors in the logs would fire
 on ordinary work. Some known faults have no alert of their own because an objective already sees them: an account
-whose folding stopped (ADR 132) leaves its deltas pending and ageing, so the balance-folding job turns bad and
+whose folding stopped (ADR 132) leaves its deltas pending and aging, so the balance-folding job turns bad and
 background-work's budget burns, and the Background work dashboard shows the gauge `ledger.balances.folding.stopped`; a
-Kafka that is away leaves the outbox ageing, which event-backlog's budget sees. The turnover limit of ADR 132 is the
+Kafka that is away leaves the outbox aging, which event-backlog's budget sees. The turnover limit of ADR 132 is the
 range of a 64-bit integer, in minor units: nothing measures an account's approach to it, and the database refuses an
 entry that would pass it.
 

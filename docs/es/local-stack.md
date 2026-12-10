@@ -1,6 +1,6 @@
 # La pila local
 
-[English](../local-stack.md) <!-- source: sha256 794f851dd264bfca -->
+[English](../local-stack.md) <!-- source: sha256 f5909769066a3572 -->
 
 Todo el producto en una sola máquina, para quien quiera correrlo: la API, el worker, el panel, el simulador del riel y
 del banco, PostgreSQL y Kafka, cada uno en un contenedor. Necesitas Docker con Compose, y `make`.

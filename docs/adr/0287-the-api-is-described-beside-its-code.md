@@ -43,13 +43,13 @@ not valid, a missing or unknown credential, CSRF, a permission, the organization
 in the reference's index, and each operation names its kinds. Two people read every text against the code: one wrote it,
 and another, who did not, checked it, and what neither could confirm was not written. The merchant settlement's two
 operations are shown with the other reports. `make lint` fails when an operation has no summary or no list of errors,
-when a parameter or a field has no description, when an operation names a type the catalogue does not have, or when one
+when a parameter or a field has no description, when an operation names a type the catalog does not have, or when one
 of the four paragraphs is not the one its extensions give.
 
 ## Consequences
 
 - The document says what each operation does and answers, and the contract did not change: no route, field, response
-  or behaviour; the comparison with main ([ADR 142](0142-contracts-live-in-the-repository-and-are-compared-with-main.md))
+  or behavior; the comparison with main ([ADR 142](0142-contracts-live-in-the-repository-and-are-compared-with-main.md))
   finds no change of the contract.
 - An operation or a field added without its text fails `make lint`.
 - A list of errors is as certain as the reading of the code: a type the code can answer but the list does not name is

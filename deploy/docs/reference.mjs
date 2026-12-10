@@ -15,7 +15,7 @@
 //   problems       every problem type the code answers: its status and its title, as the API answers them and the panel
 //                  shows them in each language; what it means is written by hand (docs/api/problems.md).
 // And what is checked, not written: every command of make help is in a row of docs/commands.md, once, with the words make
-// help gives it; every topic and every type of event of the catalogue is in docs/events/README.md, with its version and its
+// help gives it; every topic and every type of event of the catalog is in docs/events/README.md, with its version and its
 // topic; every dashboard is in docs/operations/observability.md; and a chain of links leads from docs/README.md to every
 // document of the repository.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -541,13 +541,13 @@ function permissions(root) {
   return { findings, body: table(['Permission', 'What it allows', ...roles.map(({ name }) => code(name)), 'A token may hold it'], rows) }
 }
 
-// --- the problems' catalogue ----------------------------------------------------------------------------------------------------
+// --- the problems' catalog ----------------------------------------------------------------------------------------------------
 
 const PANEL_EN = 'web/src/i18n/locales/en.json'
 const PANEL_ES = 'web/src/i18n/locales/es.json'
 
 /**
- * Every problem type the code answers (deploy/docs/problems.mjs), by status and in the catalogue's order: its identifier,
+ * Every problem type the code answers (deploy/docs/problems.mjs), by status and in the catalog's order: its identifier,
  * its status and its title as the API answers them, the title being the panel's too; what it means is written by hand
  * (docs/api/problems.md). Each type has its section in each language, where the address of the type leads (ADR 290).
  */
@@ -569,11 +569,11 @@ function problems(root) {
     if (titles.size !== 1) findings.push(`${PROBLEMS}: the code gives ${slug} ${titles.size === 0 ? 'no title this reading finds' : `the titles ${[...titles].join(' and ')}`}`)
     const title = [...titles][0] ?? ''
     if (english[slug] !== title) findings.push(`${PANEL_EN}: problemTitles.${slug} is not «${title}», the title the API answers`)
-    if (!kept.has(slug)) findings.push(`${PROBLEMS}: the code answers ${slug}, which the catalogue does not list`)
+    if (!kept.has(slug)) findings.push(`${PROBLEMS}: the code answers ${slug}, which the catalog does not list`)
     else if (kept.get(slug) === '') findings.push(`${PROBLEMS}: ${slug} needs its meaning, written by hand`)
     rows.push({ slug, status: [...statuses][0] ?? 0, title, meaning: kept.get(slug) ?? '' })
   }
-  for (const slug of order) if (!inCode.has(slug)) findings.push(`${PROBLEMS}: the catalogue lists ${slug}, which the code no longer answers`)
+  for (const slug of order) if (!inCode.has(slug)) findings.push(`${PROBLEMS}: the catalog lists ${slug}, which the code no longer answers`)
   for (const document of [PROBLEMS, SPANISH[PROBLEMS]].filter((file) => existsSync(`${root}/${file}`))) {
     const sections = all(read(root, document), /^### ([a-z0-9-]+)$/gm).map(([, slug]) => slug)
     for (const slug of inCode.keys()) if (!sections.includes(slug)) findings.push(`${document}: ${slug} needs its section, ### ${slug}, where its address leads`)
@@ -640,7 +640,7 @@ function commands(root) {
   return findings
 }
 
-// --- the catalogue of events and the dashboards: checked only -----------------------------------------------------------------
+// --- the catalog of events and the dashboards: checked only -----------------------------------------------------------------
 
 const CATALOGUE = 'backend/common/src/main/java/com/iamcesarcuellar/ledger/common/events/EventCatalog.java'
 
@@ -651,12 +651,12 @@ function events(root) {
   const types = all(source, /new EventType\(\s*"([^"]+)",\s*(\d+),\s*(\w+),\s*(?:true|false)\)/g).map(([, name, version, topic]) => ({ name, version, topic: topics.get(topic) }))
   const text = read(root, EVENTS)
   const listedTopics = (sectionRows(text, '## Topics') ?? []).slice(1).map((cells) => nameIn(cells[0]))
-  const catalogue = (sectionRows(text, '## Catalogue') ?? []).slice(1)
+  const catalogue = (sectionRows(text, '## Catalog') ?? []).slice(1)
   for (const topic of topics.values()) if (!listedTopics.includes(topic)) findings.push(`${EVENTS}: the topic ${topic} is not in the table of topics`)
   for (const topic of listedTopics) if (![...topics.values()].includes(topic)) findings.push(`${EVENTS}: ${topic} is not a topic of EventCatalog`)
   for (const { name, version, topic } of types) {
     const row = catalogue.find((cells) => nameIn(cells[0]) === name)
-    if (row === undefined) findings.push(`${EVENTS}: the event ${name} is not in the catalogue`)
+    if (row === undefined) findings.push(`${EVENTS}: the event ${name} is not in the catalog`)
     else if (row[1] !== version || nameIn(row[2]) !== topic) findings.push(`${EVENTS}: ${name} is of version ${version}, on ${topic}`)
   }
   for (const cells of catalogue) if (!types.some(({ name }) => name === nameIn(cells[0]))) findings.push(`${EVENTS}: ${nameIn(cells[0])} is not an event of EventCatalog`)

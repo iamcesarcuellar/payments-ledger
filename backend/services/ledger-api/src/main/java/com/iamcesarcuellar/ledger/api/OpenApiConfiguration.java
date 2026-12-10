@@ -74,7 +74,7 @@ public class OpenApiConfiguration {
     private static final String API_TOKEN = "apiToken";
     private static final String PROBLEM = "Problem";
     private static final String PROBLEM_ANSWER =
-            "An error, as a problem (RFC 9457): its type names it in the catalogue of problems (docs/api/problems.md).";
+            "An error, as a problem (RFC 9457): its type names it in the catalog of problems (docs/api/problems.md).";
     /** The query parameters that carry an instant, read as text by the operations themselves. */
     private static final Set<String> INSTANTS = Set.of("from", "to");
 
@@ -83,7 +83,7 @@ public class OpenApiConfiguration {
     private static final Tag PAYOUTS_TAG =
             tag("Payouts", "Payouts to bank accounts, their destinations and the batches they travel in.");
     private static final Tag PRICING_TAG =
-            tag("Pricing", "Fees, VAT, withholdings and the release schedule, the organization's and each merchant's.");
+            tag("Pricing", "Fees, VAT, withholdings and the release delay, the organization's and each merchant's.");
     private static final Tag RECONCILIATION_TAG =
             tag("Reconciliation", "Settlement files, their differences and adjustments, and the proof of balance.");
     private static final Tag REPORTS_TAG =
@@ -173,7 +173,7 @@ public class OpenApiConfiguration {
                         .version("v1")
                         .description("Double-entry ledger and payments engine, with incoming payments over a simulated "
                                 + "instant-payment rail, their refunds, and what merchants are charged on them: a fee, the "
-                                + "VAT on the fee, withholdings and a release schedule; and payouts to bank accounts in "
+                                + "VAT on the fee, withholdings and a release delay; and payouts to bank accounts in "
                                 + "batches that a simulated bank answers when it closes its business day. Every fact is "
                                 + "published as an event, at least once (docs/events describes each type and which order "
                                 + "holds); an account's movements are read from a projection built from those events, and "
@@ -240,7 +240,7 @@ public class OpenApiConfiguration {
 
     /**
      * The body of every error the API answers (RFC 9457), as application/problem+json. Its members beyond these five
-     * depend on the type, and the catalogue (docs/api/problems.md) says each one's.
+     * depend on the type, and the catalog (docs/api/problems.md) says each one's.
      */
     private static Schema<?> problemSchema() {
         ObjectSchema problem = new ObjectSchema();
@@ -248,7 +248,7 @@ public class OpenApiConfiguration {
                 "type",
                 new StringSchema()
                         .format("uri")
-                        .description("The type's address: the catalogue of problems (docs/api/problems.md) and, after"
+                        .description("The type's address: the catalog of problems (docs/api/problems.md) and, after"
                                 + " #, its identifier, such as insufficient-funds."));
         problem.addProperty(
                 "title", new StringSchema().description("The type's title, the same for every answer of it."));

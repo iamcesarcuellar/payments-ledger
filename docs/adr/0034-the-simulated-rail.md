@@ -28,7 +28,7 @@ Pagos Inmediatos Interoperado de Colombia" (February 2026).
 ## Considered options
 
 1. Mock the rail inside the ledger, as an in-process fake.
-2. A simulator of the repository's own, as a separate service, modelled on that public architecture.
+2. A simulator of the repository's own, as a separate service, modeled on that public architecture.
 3. A third-party sandbox of some institution.
 
 ## Decision

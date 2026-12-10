@@ -1,6 +1,6 @@
 # Trabajos de fondo
 
-[English](../../operations/jobs.md) <!-- source: sha256 caeb69eb2e52b0e8 -->
+[English](../../operations/jobs.md) <!-- source: sha256 392601d0dcfbc329 -->
 
 Cada trabajo que corre por sí solo: dónde corre, cada cuánto, qué hace y qué pasa cuando falla. Para quien opera los
 servicios o lee la pantalla Salud del sistema del panel.

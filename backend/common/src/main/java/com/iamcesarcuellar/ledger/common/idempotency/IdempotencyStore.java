@@ -74,7 +74,7 @@ public class IdempotencyStore {
         throw new IllegalStateException("The idempotency key could be neither claimed nor found");
     }
 
-    /** The response stored under a key that is still honoured, without claiming it; nothing for an unused or expired key. */
+    /** The response stored under a key that is still honored, without claiming it; nothing for an unused or expired key. */
     Optional<StoredResponse> findCompleted(IdempotencyScope scope, String key, Instant now) {
         return jdbc.sql("""
                         SELECT fingerprint, status_code, location, body FROM common.idempotency_keys

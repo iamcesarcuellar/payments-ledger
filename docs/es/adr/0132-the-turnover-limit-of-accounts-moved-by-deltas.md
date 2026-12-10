@@ -1,6 +1,6 @@
 # 132. El límite de los totales acumulados de las cuentas que se mueven por deltas
 
-[English](../../adr/0132-the-turnover-limit-of-accounts-moved-by-deltas.md) <!-- source: sha256 c2de1adbb72bfa29 -->
+[English](../../adr/0132-the-turnover-limit-of-accounts-moved-by-deltas.md) <!-- source: sha256 45c89eed12f69abd -->
 
 - Estado: aceptada; modifica [ADR 22](0022-balances-and-hot-accounts.md) y [ADR 25](0025-money-in-integers.md)
 - Fecha: 28 de noviembre de 2026

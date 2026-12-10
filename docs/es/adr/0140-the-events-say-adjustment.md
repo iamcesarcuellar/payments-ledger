@@ -1,6 +1,6 @@
 # 140. Los eventos dicen «adjustment» antes de que se congelen sus contratos
 
-[English](../../adr/0140-the-events-say-adjustment.md) <!-- source: sha256 6199bbfdbcce7d40 -->
+[English](../../adr/0140-the-events-say-adjustment.md) <!-- source: sha256 f9bf3a16caed0c2f -->
 
 - Estado: aceptada; modifica [ADR 80](0080-event-schemas-in-the-repository.md) y [ADR 114](0114-the-names-of-the-api.md)
 - Fecha: 1 de diciembre de 2026

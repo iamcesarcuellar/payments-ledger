@@ -15,7 +15,7 @@ collector too. What the services send to the observability container must be hel
 ## Considered options
 
 1. Rely on review.
-2. Remove the attributes known to carry identifiers, bound the labels in a catalogue, and search everything the services
+2. Remove the attributes known to carry identifiers, bound the labels in a catalog, and search everything the services
    sent, before any sampling, for the values a run used.
 
 ## Decision
@@ -25,9 +25,9 @@ Option 2.
 - **Spans** name their route, never their address: `url.path`, `url.full`, `url.query`, `http.url` and `http.target` are
   removed before a span is exported (`TelemetryConfiguration.ADDRESSES`). Statements keep their SQL text with its
   placeholders, never the bound values (ADR 9).
-- **Labels** are the ones the catalogue (`docs/operations/signals.md`) lists, each with the most values it may take; no
+- **Labels** are the ones the catalog (`docs/operations/signals.md`) lists, each with the most values it may take; no
   label names a person, an organization, a payment or any record (ADR 208), and the series' check fails on a label
-  outside the catalogue or beyond its bound (ADR 207).
+  outside the catalog or beyond its bound (ADR 207).
 - **The search.** In the stack under test, the collector also writes everything it receives, before any sampling, to
   files inside its container (`deploy/observability/otelcol-dump.yaml`): every span with its attributes, every series
   with its labels, every log record. After the stack's tests, the check of the logs (`deploy/test/logs.sh`) searches

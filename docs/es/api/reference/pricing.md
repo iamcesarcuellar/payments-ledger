@@ -1,6 +1,6 @@
 # Tarifas
 
-[English](../../../api/reference/pricing.md) <!-- source: sha256 a7f4845ef20e1d35 -->
+[English](../../../api/reference/pricing.md) <!-- source: sha256 e9a0a2ec895c7066 -->
 
 Comisiones, IVA, retenciones y el plazo de liberación, los de la organización y los de cada comercio.
 

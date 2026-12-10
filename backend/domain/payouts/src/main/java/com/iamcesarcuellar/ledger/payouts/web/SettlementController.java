@@ -38,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * A merchant's settlement (ADR 105): for a merchant's wallet and a period [from, to), what its payments were credited and
- * charged, its returns and refunds, its payouts, what the release schedule still keeps apart at the end, and the wallet's
+ * charged, its returns and refunds, its payouts, what the release delay still keeps apart at the end, and the wallet's
  * opening and closing balances, with the equality that ties it to the ledger and the detail of every operation with its
  * identifiers. No payer's name, no document. A management report of this product: not a financial statement, not a
  * certificate, not a report for any authority.
@@ -281,7 +281,7 @@ public class SettlementController {
      * The settlement. {@code added} and {@code subtracted} are everything that raised and lowered the wallet's balance in
      * the period; {@code computedClosing} is the opening plus the one minus the other, and {@code closingBalance} the
      * ledger's balance of the wallet at the end ({@code ledgerBalance} its materialized balance when the period runs
-     * until now). {@code releaseHeld} is what the release schedule still keeps apart at the end.
+     * until now). {@code releaseHeld} is what the release delay still keeps apart at the end.
      */
     public record SettlementResponse(
             @Schema(description = "The merchant's wallet.") SettlementWalletResponse wallet,
@@ -347,11 +347,11 @@ public class SettlementController {
             Long ledgerBalance,
 
             @Schema(
-                    description = "What the release schedule's holds still set aside at the end of the period, "
+                    description = "What the release delay's holds still set aside at the end of the period, "
                             + "in the minor unit of its currency: part of the balance, but not available.")
             long releaseHeld,
 
-            @Schema(description = "How many of the release schedule's holds are still active at the end.")
+            @Schema(description = "How many of the release delay's holds are still active at the end.")
             int releaseHolds,
 
             @Schema(
@@ -386,7 +386,7 @@ public class SettlementController {
                     + "withholdings recorded for them, the returns and refunds, the payouts requested, cancelled, "
                     + "paid, rejected and returned, and anything else. The answer ties the opening balance, plus what "
                     + "was added, minus what was subtracted, to the closing balance in the ledger, shows what the "
-                    + "release schedule still sets aside at the end, and lists every operation with its identifiers. "
+                    + "release delay still sets aside at the end, and lists every operation with its identifiers. "
                     + "It holds no payer's name and no document. It is a management report of this product, not a "
                     + "financial statement and not a certificate.")
     @ApiProblems({"wallet-not-found", "wallet-not-a-merchant", "report-period-too-long", "report-too-many-rows"})

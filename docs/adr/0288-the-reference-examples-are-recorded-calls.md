@@ -50,13 +50,13 @@ duration measured in the background (how late a difference closed, how long a de
 one, and a merchant code, which the ledger draws at random, a fixed one too. Each secret becomes one that says it is not
 real (`plt_EXAMPLE-not-a-real-token-1`), and each hash a fixed pattern. Before the reports and the deliveries, the
 recorder waits until the worker measures every consumer caught up, so that what they show does not depend on how fast
-the events travelled. Besides the operations, it records the errors a client meets most: a field that is not valid,
+the events traveled. Besides the operations, it records the errors a client meets most: a field that is not valid,
 a missing permission, the same key with another body, and funds that do not reach. An operation it does not call, or
 calls only to show its commonest error, carries its reason in the file: the rail's two operations take a signature only
 the rail holds.
 
 `make lint` fails when an example's request or response does not match its schema in the document, when an error is not
-a problem of the catalogue with its status, and when an operation has no example of a call that worked and no reason.
+a problem of the catalog with its status, and when an operation has no example of a call that worked and no reason.
 Recording is not the CI's work: it needs the stack, and the CI checks the saved files.
 
 ## Consequences

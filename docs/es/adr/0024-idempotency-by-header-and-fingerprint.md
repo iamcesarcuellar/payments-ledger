@@ -1,6 +1,6 @@
 # 24. Idempotencia por encabezado y huella, guardada con el efecto
 
-[English](../../adr/0024-idempotency-by-header-and-fingerprint.md) <!-- source: sha256 77dc9ae889cfb7b8 -->
+[English](../../adr/0024-idempotency-by-header-and-fingerprint.md) <!-- source: sha256 1f96c0864889c726 -->
 
 - Estado: aceptada; modificada por [ADR 46](0046-idempotent-writes-that-wait-for-the-rail.md), [ADR 86](0086-replays-without-the-secret.md), [ADR 134](0134-rules-the-database-takes-over.md) y [ADR 156](0156-people-join-through-invitations.md)
 - Fecha: 26 de noviembre de 2026

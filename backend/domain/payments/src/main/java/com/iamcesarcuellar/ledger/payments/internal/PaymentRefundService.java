@@ -44,7 +44,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <ol>
  *   <li>the refund is written pending, with its money set apart by a hold on the wallet that comes from the refund and
  *       lasts longer than any refund takes; it is taken from what the wallet has available, so money the release
- *       schedule still keeps apart is not used (the schedule's hold is left as it is), and a wallet without the amount
+ *       delay still keeps apart is not used (the delay's hold is left as it is), and a wallet without the amount
  *       available is refused with nothing sent;</li>
  *   <li>the return message goes to the rail, outside any transaction;</li>
  *   <li>the rail's answer resolves it: settled captures the hold into the rail's clearing account (1100), rejected

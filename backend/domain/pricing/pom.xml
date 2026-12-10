@@ -13,7 +13,7 @@
 
     <artifactId>pricing</artifactId>
     <name>pricing</name>
-    <description>Fees, taxes on fees, withholdings and the funds-release schedule.</description>
+    <description>Fees, taxes on fees, withholdings and the release delay.</description>
 
     <dependencies>
         <dependency>

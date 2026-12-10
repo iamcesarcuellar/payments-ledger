@@ -16,7 +16,7 @@
 From the day the repository is public, a change reaches main only after the CI passes on a branch, and main moves by
 fast-forward with signed commits. The CI must run what a laptop runs, with no secret, with the least access each job
 needs, and within a time that is set in advance. The static analysis (ADR 148), the core's tests and their coverage
-(ADR 149), the full stack (ADR 143), the contracts (ADR 142), the panel (ADR 146, 147), and the dependencies, licences,
+(ADR 149), the full stack (ADR 143), the contracts (ADR 142), the panel (ADR 146, 147), and the dependencies, licenses,
 secrets and images each need a job.
 
 ## Considered options
@@ -33,18 +33,18 @@ Option 2. A failure in the CI is reproduced on a laptop by the same make target.
 - **The workflow** (`.github/workflows/ci.yml`) runs on every push to any branch, on every pull request and by hand.
   Its jobs: static analysis (`make lint`), the core's tests with their coverage (`make coverage`), the full stack
   (`make test-stack`), the contracts against main (`make test-contracts`), the panel (`make test-web`), and the
-  dependencies, licences, secrets and images (`make audit`).
+  dependencies, licenses, secrets and images (`make audit`).
 - **`make audit`** (`deploy/test/audit.sh`): Trivy looks for known vulnerabilities of high or critical severity that
   have a fixed version, in the poms, in the panel's lockfile and in the four images this project builds (read from
-  files that `docker save` writes, never through the Docker socket), and for licences of its forbidden and restricted
+  files that `docker save` writes, never through the Docker socket), and for licenses of its forbidden and restricted
   categories among the dependencies; gitleaks looks for secrets in the whole history of every branch and in the changes
   not committed yet. Trivy downloads its database of vulnerabilities when it runs (public, no account), and reads the
   dependencies' poms from the project's own Maven repository, never from Maven's public repositories, which answer a
   scanner's many requests by refusing the address for a while. What gitleaks flags that is no secret (identifiers of
   the documents' examples, made-up values of the tests) is allowed in `.gitleaks.toml`, each with its reason; no rule is
-  switched off. The licences Trivy flags that do not bind this project's own (libraries offered under a choice of
-  licences, or under the GPL with the Classpath Exception) are accepted in `.trivyignore.yaml`, each with its reason; a
-  vulnerability is never accepted there. The panel's licences are read from its packages, not from the system of the
+  switched off. The licenses Trivy flags that do not bind this project's own (libraries offered under a choice of
+  licenses, or under the GPL with the Classpath Exception) are accepted in `.trivyignore.yaml`, each with its reason; a
+  vulnerability is never accepted there. The panel's licenses are read from its packages, not from the system of the
   tools' image, which ships nowhere.
 - **The images' packages.** The images this project builds bring their base image's packages to the fixes Alpine has
   published when they are built, so that a fix reaches them before the base image is rebuilt; and the backend pins the

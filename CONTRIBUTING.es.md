@@ -1,6 +1,6 @@
 # Cómo contribuir
 
-[English](CONTRIBUTING.md) <!-- source: sha256 b9cd4d5ee3508f19 -->
+[English](CONTRIBUTING.md) <!-- source: sha256 3e9e61765fd7ef74 -->
 
 Cómo se trabaja en este repositorio: correrlo, sus pruebas, el camino a main, y cómo se agrega una decisión, un
 documento, una migración o un evento. Para quien lea el código o quiera reportar algo.
@@ -47,7 +47,9 @@ Todo lo que una persona lee se escribe en inglés y en el español de Colombia
 inglés cambia, el español cambia con él, y `make fingerprint DOCUMENTS=docs/es/<document>` anota que el cambio se llevó
 al español: `make lint` falla hasta entonces, y cuando un par dice otras cifras, otros enlaces u otro código. Las
 palabras son las del [Glosario](docs/es/glossary.md), y la [Hoja de estilo del español](docs/es/spanish-style.md) dice
-cómo se escriben.
+cómo se escriben. El inglés se escribe con la ortografía de Estados Unidos, con un solo nombre para cada cosa:
+`make spelling` escribe así las palabras de [su lista](deploy/docs/spelling.txt), y `make lint` falla con una escrita de
+otra forma ([ADR 300](docs/es/adr/0300-the-english-is-written-in-american-spelling.md)).
 
 ## Una migración
 

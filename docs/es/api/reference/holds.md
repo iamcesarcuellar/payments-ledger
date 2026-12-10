@@ -1,6 +1,6 @@
 # Reservas
 
-[English](../../../api/reference/holds.md) <!-- source: sha256 bda582025329ef4b -->
+[English](../../../api/reference/holds.md) <!-- source: sha256 be3c848da7456f55 -->
 
 Reservas que apartan dinero: creadas, capturadas, liberadas o vencidas.
 

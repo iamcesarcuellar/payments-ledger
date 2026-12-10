@@ -45,6 +45,6 @@ is done. All of it is synthetic, and the rates are examples.
 
 The operations of the events, the seals and the invariants are in [their group](commands.md#operate-it); each also runs
 on the [local cluster](operations/cluster.md#step-by-step) with `ON=cluster`, and
-[the catalogue of events](events/README.md#consumers) says what the operations of the events do. `make seals-verify`
+[the catalog of events](events/README.md#consumers) says what the operations of the events do. `make seals-verify`
 prints the first seal of each chain that does not match, and what changed, is missing or is extra; `make invariants`
 prints the rules that fail or cannot be evaluated now, with their numbers ([invariants](invariants.md)).

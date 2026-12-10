@@ -1,6 +1,6 @@
 # 283. El panel habla el idioma de quien lo lee, y dice el inglés de la API según su tipo o su forma
 
-[English](../../adr/0283-the-panel-speaks-its-readers-language.md) <!-- source: sha256 4ebec6159df7aa9a -->
+[English](../../adr/0283-the-panel-speaks-its-readers-language.md) <!-- source: sha256 4ce862a1404ea888 -->
 
 - Estado: aceptada
 - Fecha: 9 de diciembre de 2026

@@ -13,7 +13,7 @@ RUN npm install --global --no-fund --no-audit pnpm@12.23.0
 # Layer 2: dependencies, which change only with the lockfile.
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
-# The package.json and the licence files of every package the bundle may carry (the production dependencies, as the
+# The package.json and the license files of every package the bundle may carry (the production dependencies, as the
 # lockfile installs them), which the image keeps beside the bundle: their notices travel with their code, and the
 # inventory of components finds each package with its version (ADR 189). The build fails if one is not kept.
 RUN pnpm list --prod --depth Infinity --parseable > /tmp/packages \

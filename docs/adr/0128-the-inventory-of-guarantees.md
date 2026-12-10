@@ -17,7 +17,7 @@ rule that no test breaks can be lost in a later migration without anyone noticin
 
 ## Decision
 
-Option 2. The inventory reads every constraint and every trigger of the project's schemas from the catalogue. Each one
+Option 2. The inventory reads every constraint and every trigger of the project's schemas from the catalog. Each one
 is a guarantee with an identifier (`schema.table.name`), and each has at least one case that breaks it, inside a
 transaction that is rolled back, and checks that the refusal came from that rule (its constraint, or its trigger's
 function) and from no other. Where an edge is meaningful (a limit, a state that is allowed), a case also shows that the

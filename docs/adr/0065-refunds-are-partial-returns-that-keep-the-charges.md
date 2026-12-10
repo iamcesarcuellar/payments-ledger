@@ -27,7 +27,7 @@ Option 2, and refunds and whole returns exclude each other.
   this product (`requested_by_payer`, `goods_returned`, `order_cancelled`, `overpayment`, `other`). A payment may have
   several.
 - **Where the money comes from.** The wallet's available balance, set apart by a hold that comes from the refund
-  (`payment_refund`); the release schedule's hold is left as it is, so money it keeps apart does not count, and without
+  (`payment_refund`); the release delay's hold is left as it is, so money it keeps apart does not count, and without
   enough available the refund is refused for funds with nothing sent. Three steps, as a return's: prepare (the payment's
   row locked, the hold placed, the refund written pending), send with no transaction open, resolve (settled captures the
   hold into 1100; rejected releases it; no answer leaves it pending until the worker asks the rail).

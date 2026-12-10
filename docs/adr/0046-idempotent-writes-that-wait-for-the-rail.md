@@ -23,7 +23,7 @@ must be the first one, byte for byte.
 
 Option 3. `Idempotency.replay` returns the stored answer of an earlier request with the same key and fingerprint
 (422 idempotency-key-reused with another fingerprint), without claiming the key. When there is none, the operation
-prepares its effect in a transaction of its own that a retry recognises (the pending key or return carries the
+prepares its effect in a transaction of its own that a retry recognizes (the pending key or return carries the
 request's key), asks the rail, and calls `Idempotency.execute` to complete the effect and store the answer together.
 Two identical requests at once meet on the key's unique index in that last step, as in ADR 24. Failures are never
 stored: a refused key is refused in a transaction of its own and answered with its problem.

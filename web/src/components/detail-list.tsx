@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /**
- * A short list of labelled values, as used on detail pages: side by side where there is room, and on a narrow screen
+ * A short list of labeled values, as used on detail pages: side by side where there is room, and on a narrow screen
  * each label above its value, so that a long label never leaves its value no room.
  */
 export function DetailList({ items }: { items: { label: string; value: ReactNode }[] }) {

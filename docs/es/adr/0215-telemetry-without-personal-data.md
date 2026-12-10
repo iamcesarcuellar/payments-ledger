@@ -1,6 +1,6 @@
 # 215. Telemetría sin datos personales
 
-[English](../../adr/0215-telemetry-without-personal-data.md) <!-- source: sha256 19e0c5483027b548 -->
+[English](../../adr/0215-telemetry-without-personal-data.md) <!-- source: sha256 1bbdbe277f59e0e8 -->
 
 - Estado: aceptada; modifica [ADR 143](0143-the-full-stack-under-test-is-a-compose-profile.md)
 - Fecha: 4 de diciembre de 2026

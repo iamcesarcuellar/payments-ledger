@@ -1,6 +1,6 @@
 # Un paseo por el panel
 
-[English](../panel.md) <!-- source: sha256 09fefc8a7fdf43c6 -->
+[English](../panel.md) <!-- source: sha256 3c6fcd2ecbfac7f5 -->
 
 Lo que muestra cada pantalla del panel, para quien lo abre por primera vez. Con la [pila local](local-stack.md) en
 marcha y sus datos de demostración, el panel está en <http://127.0.0.1:8701>. Las imágenes son de esos datos: todos

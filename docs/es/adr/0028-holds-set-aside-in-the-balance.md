@@ -1,6 +1,6 @@
 # 28. Las reservas apartan dinero en el saldo; no son asientos
 
-[English](../../adr/0028-holds-set-aside-in-the-balance.md) <!-- source: sha256 f72ac75cf006a8b3 -->
+[English](../../adr/0028-holds-set-aside-in-the-balance.md) <!-- source: sha256 1730750ed25e1048 -->
 
 - Estado: aceptada; modifica [ADR 22](0022-balances-and-hot-accounts.md) y [ADR 25](0025-money-in-integers.md); modificada por [ADR 57](0057-operations-resolve-their-own-holds-and-entries.md)
 - Fecha: 26 de noviembre de 2026

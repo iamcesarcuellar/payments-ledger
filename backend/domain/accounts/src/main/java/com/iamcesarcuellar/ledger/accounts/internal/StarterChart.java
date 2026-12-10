@@ -27,7 +27,7 @@ import java.util.List;
 
 /**
  * The system accounts every organization has from the moment it is created. This is the product's own
- * example chart, not Colombia's PUC nor any official catalogue. System accounts carry no balance
+ * example chart, not Colombia's PUC nor any official catalog. System accounts carry no balance
  * constraint: the busiest of them must never make the ledger wait.
  *
  * <p>To add a system account: append an entry (after its parent) and raise {@link #VERSION} by one.

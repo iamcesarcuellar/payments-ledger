@@ -140,7 +140,7 @@
     },
     "POST /api/v1/payouts": {
       "description": {
-        "en": "Takes the amount out of an active wallet in COP at once, to pay it to one of the wallet's active destinations. One entry of kind `payout_request` moves it from the wallet to payouts in transit (2300), so the wallet must have it available: what a hold sets apart, the release schedule's included, does not count. The payout then waits for a batch and for the simulated bank's answer; no fee is charged. Answers 201 with the requested payout.",
+        "en": "Takes the amount out of an active wallet in COP at once, to pay it to one of the wallet's active destinations. One entry of kind `payout_request` moves it from the wallet to payouts in transit (2300), so the wallet must have it available: what a hold sets apart, the release delay's included, does not count. The payout then waits for a batch and for the simulated bank's answer; no fee is charged. Answers 201 with the requested payout.",
         "es": "Saca de inmediato el monto de una billetera activa en COP, para pagarlo a una de las cuentas de destino activas de la billetera. Un asiento de tipo `payout_request` lo mueve de la billetera a dispersiones en tránsito (2300), así que la billetera debe tenerlo disponible: lo que aparta una reserva, incluida la del plazo de liberación, no cuenta. Luego la dispersión espera un lote y la respuesta del banco simulado; no se cobra comisión. Responde 201 con la dispersión solicitada."
       },
       "summary": {

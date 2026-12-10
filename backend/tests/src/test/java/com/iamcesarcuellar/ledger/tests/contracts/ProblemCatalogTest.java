@@ -20,7 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 
 /**
- * The problems' catalogue, docs/api/problems.md, and the code say the same (ADR 142): every type the code can answer is
+ * The problems' catalog, docs/api/problems.md, and the code say the same (ADR 142): every type the code can answer is
  * documented there, and every type documented there is one the code answers. The code's types are the identifiers that
  * the problem classes name and the ones written where a problem is built. That each type is provoked by the tests is
  * counted by the runs themselves (make test, make test-stack).
@@ -75,7 +75,7 @@ class ProblemCatalogTest {
                 .isSubsetOf(documented);
     }
 
-    /** The type no request reaches today is still answered as the catalogue says, should a request ever reach it. */
+    /** The type no request reaches today is still answered as the catalog says, should a request ever reach it. */
     @Test
     void anAccessRefusalOfTheSecurityFiltersIsAnsweredAsDocumented() {
         ResponseEntity<ProblemDetail> answer =

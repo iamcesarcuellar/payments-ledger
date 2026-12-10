@@ -1,6 +1,6 @@
 # 14. Plan de cuentas: cinco clases, cuentas agrupadoras y auxiliares, funciones de sistema, códigos exclusivos
 
-[English](../../adr/0014-chart-of-accounts-model.md) <!-- source: sha256 005d198240a33cf3 -->
+[English](../../adr/0014-chart-of-accounts-model.md) <!-- source: sha256 39e0efdbf6249573 -->
 
 - Estado: aceptada
 - Fecha: 26 de noviembre de 2026

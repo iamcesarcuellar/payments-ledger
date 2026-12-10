@@ -1,6 +1,6 @@
 # 289. La referencia de la API se escribe desde el documento, en cada idioma
 
-[English](../../adr/0289-the-api-reference-is-written-from-the-document.md) <!-- source: sha256 2eaf4b40bfa193d5 -->
+[English](../../adr/0289-the-api-reference-is-written-from-the-document.md) <!-- source: sha256 2ab8331ad6d53f26 -->
 
 - Estado: aceptada; modificada por [ADR 297](0297-the-document-declares-what-the-api-answers.md)
 - Fecha: 9 de diciembre de 2026

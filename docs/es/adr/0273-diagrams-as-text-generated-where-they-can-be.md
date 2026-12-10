@@ -1,6 +1,6 @@
 # 273. Diagramas como texto, generados donde se puede
 
-[English](../../adr/0273-diagrams-as-text-generated-where-they-can-be.md) <!-- source: sha256 fe584ca0e3e32320 -->
+[English](../../adr/0273-diagrams-as-text-generated-where-they-can-be.md) <!-- source: sha256 f98a52494f4bf61f -->
 
 - Estado: aceptada; modifica [ADR 148](0148-static-analysis-every-warning-is-an-error.md)
 - Fecha: 8 de diciembre de 2026

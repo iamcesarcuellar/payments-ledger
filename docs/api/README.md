@@ -135,8 +135,8 @@ the two differ ([ADR 278](../adr/0278-lists-that-come-from-the-code.md)).
 | `payout.batches.close` | Close the payout batch at once, before the scheduled cutoff, and download batch files, which carry the holders' documents and bank account numbers. | ✓ | ✓ |  |  | ✓ |
 | `keys.view` | See the payment keys of wallets. | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `keys.manage` | Register and cancel the payment keys of wallets, and generate their QR codes. | ✓ | ✓ | ✓ |  | ✓ |
-| `pricing.view` | See the fee on incoming payments, the VAT on it, the withholding rules, the release schedule, the withholding agent's details, merchants' exceptions and their withholding summaries. | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `pricing.manage` | Change the fee, the VAT on it, the withholding rules, the release schedule, the agent's details and exceptions. | ✓ | ✓ |  |  | ✓ |
+| `pricing.view` | See the fee on incoming payments, the VAT on it, the withholding rules, the release delay, the withholding agent's details, merchants' exceptions and their withholding summaries. | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `pricing.manage` | Change the fee, the VAT on it, the withholding rules, the release delay, the agent's details and exceptions. | ✓ | ✓ |  |  | ✓ |
 | `webhooks.view` | See the webhook destinations, never their secrets, and their deliveries with every attempt. | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `webhooks.manage` | Create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries. | ✓ | ✓ |  |  | ✓ |
 | `events.view` | See the system's health: what waits in the outbox, how far behind each consumer is, the projections and the background jobs, as counts and ages of the whole system, never another organization's data (ADR 116). | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -186,7 +186,7 @@ Field string, and a random UUID is usual; the OpenAPI document shows it on each 
 record money movements require it, except a payout's cancellation, which answers a payout already cancelled as it is.
 Sending the same request again with the same key answers the first response again, byte for byte but without a secret
 shown once, with `Idempotent-Replayed: true`, and executes nothing; the same key with another request is `422 idempotency-key-reused`. Keys are compared within the organization and
-for the caller (the member, or the API token), and honoured for 24 hours.
+for the caller (the member, or the API token), and honored for 24 hours.
 
 ```sh
 CAFE_ACCOUNT=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/wallets?q=Manila" | grep -o '"account":{"id":"[^"]*"' | sed -n 1p | cut -d'"' -f6)

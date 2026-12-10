@@ -6,7 +6,7 @@ import java.util.UUID;
 
 /**
  * The entry point of holds for every module that sets money aside before it moves (payments, payouts, the
- * release schedule of merchants) and for holds placed by hand. Like {@link Ledger}, it works inside the
+ * release delay of merchants) and for holds placed by hand. Like {@link Ledger}, it works inside the
  * caller's transaction, which must exist, so that the hold, the caller's own rows and the idempotency key
  * commit or roll back together. Failures are {@link HoldProblems} or {@link LedgerProblems}, thrown before
  * anything is committed. Callers check their own permissions.

@@ -1,6 +1,6 @@
 # 58. Un solo orden de los bloqueos para pagos, tarifas, cargos, devoluciones, asientos, reservas, cierre y reapertura
 
-[English](../../adr/0058-lock-order-with-prices-and-charges.md) <!-- source: sha256 34756275e4012650 -->
+[English](../../adr/0058-lock-order-with-prices-and-charges.md) <!-- source: sha256 967562d2aa4790ee -->
 
 - Estado: aceptada; reemplaza [ADR 44](0044-lock-order-with-payments.md); modificada por [ADR 66](0066-lock-order-with-payouts-and-refunds.md)
 - Fecha: 26 de noviembre de 2026

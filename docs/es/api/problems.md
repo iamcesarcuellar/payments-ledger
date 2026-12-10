@@ -1,6 +1,6 @@
 # Tipos de problema
 
-[English](../../api/problems.md) <!-- source: sha256 9cd46ba8e5824dff -->
+[English](../../api/problems.md) <!-- source: sha256 ff4335f15e0993d6 -->
 
 El catálogo de los errores de la API: cada tipo de problema que la API y sus simuladores pueden responder, con su estado
 HTTP, su título y lo que significa, y luego, tipo por tipo, cuándo llega y qué hace al respecto un programa cliente. Es

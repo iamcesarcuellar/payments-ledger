@@ -21,7 +21,7 @@ document or the decision that says more. The rail, the bank and the data are [si
 ## Organizations, accounts and wallets
 
 People sign in, and belong to organizations with a role in each; they join one by invitation. Every organization has its chart
-of accounts, in COP and USD: a starter chart of the product's own, not Colombia's PUC nor any official catalogue. The wallets of
+of accounts, in COP and USD: a starter chart of the product's own, not Colombia's PUC nor any official catalog. The wallets of
 customers and merchants are accounts of the ledger; a holder's identity document is optional
 ([ADR 14](adr/0014-chart-of-accounts-model.md), [ADR 15](adr/0015-wallets-are-ledger-accounts.md),
 [ADR 40](adr/0040-payment-keys-and-holder-documents.md)).
@@ -59,7 +59,7 @@ the fee, and the withholdings that the organization decides to apply. Every rate
 ([ADR 49](adr/0049-prices-are-versions-in-force-from-an-instant.md)), and every charge is written for good with its payment and
 its entry ([ADR 50](adr/0050-charges-written-for-good.md)). A return gives the payer the whole amount, and undoes the charges.
 
-A release schedule can keep a merchant's money apart until its date. A merchant with an identity document has a summary of
+A release delay can keep a merchant's money apart until its date. A merchant with an identity document has a summary of
 its withholdings per year once its organization has given its details as withholding agent; it is not a certificate,
 since it carries no signature.
 
@@ -93,7 +93,7 @@ topic, wherever a lock puts the transactions in order; the key is the account fo
 Three consumers read them: one keeps the movements projection, which the API reads with the balance after each
 movement and the summary of a period, and which a rebuild by replay gives back with the same fingerprint; one keeps
 the lines of each organization's rail clearing account, for the reconciliation; and one creates the webhooks'
-deliveries. [The catalogue of events](events/README.md) has every type, its key, its order case by case and its body.
+deliveries. [The catalog of events](events/README.md) has every type, its key, its order case by case and its body.
 
 ## Webhooks
 

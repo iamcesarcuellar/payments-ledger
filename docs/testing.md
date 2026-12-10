@@ -125,9 +125,9 @@ and none restarts. Its phases, in order:
 7. The simulator is stopped while the ledger is asked to use it, and started again.
 8. Last, a record the broker refuses stops its lane until the cause is fixed, and every problem type that only the stack
    can provoke must have been provoked by the run. Then the series (`SignalsTest`, ADR 207): what the services export at
-   the end of the run keeps to the cap of series per process and in all; every label is in the [catalogue of signals](operations/signals.md)
-   and takes on one metric no more values than the catalogue allows it; every metric exported is in the catalogue; and
-   every metric the catalogue names was exported, unless the catalogue says it appears on its first event, and then the
+   the end of the run keeps to the cap of series per process and in all; every label is in the [catalog of signals](operations/signals.md)
+   and takes on one metric no more values than the catalog allows it; every metric exported is in the catalog; and
+   every metric the catalog names was exported, unless the catalog says it appears on its first event, and then the
    code still names it.
 9. The logs of every service are searched for every value the run used: the stack's secrets, the tokens, passwords,
    cookies and once-shown secrets its tests noted, and the documents and accounts in its database. So is everything the
@@ -205,7 +205,7 @@ every workload waited for by its probes), and then checks, each check running ev
    Secure under the `__Host-` prefix, no plain HTTP, the panel's own forwarding of the simulator's API and of the
    API's paths (its resolver, and each Service by its full name; the latter through a port kubectl forwards, as the
    entrance sends those paths to the API itself), and the sign-in recorded from the machine's address, a forged
-   `X-Forwarded-For` not travelling (the proxy the API trusts).
+   `X-Forwarded-For` not traveling (the proxy the API trusts).
 9. `telemetry`, with `CLUSTER_OBSERVABILITY=on`, as the CI runs it (ADR 217): the observability inside the cluster
    received a movement's whole trace (the API's request, the relay's message and the consumer, from the API and the
    worker) and the signals of every objective (the money operations' latency buckets, the delivery delay, the jobs'
@@ -288,7 +288,7 @@ leave the version before serving with its schema as it was. The summary is in
 `backend/tests/target/versions-summary.txt`, each check's report and each change's output in
 `backend/tests/target/versions`.
 
-Each defence, taken away alone with `VERSIONS_BITE`, makes its check fail:
+Each defense, taken away alone with `VERSIONS_BITE`, makes its check fail:
 
 | Taken away | Caught by |
 | --- | --- |
@@ -311,7 +311,7 @@ and each version of the events' schemas, which may only gain optional fields unl
   every record of the full stack's six topics of facts at the end of its chaos (`ChaosTest`).
 - A run of every set fails when a problem type of [api/problems.md](api/problems.md) was never provoked (except the
   ones only the full stack provokes, and `access-denied`, which no request reaches today, ADR 142) or when the API
-  answered one the catalogue does not have; and the catalogue and the code must name the same types.
+  answered one the catalog does not have; and the catalog and the code must name the same types.
 - Both examples of verification in [events/webhooks.md](events/webhooks.md) are run against a real delivery.
 - An architecture test keeps each module within its boundaries and each module's SQL within its own schema.
 
@@ -459,7 +459,7 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
   anything but its picture inside; and a GIF lasts fifteen seconds at most, and stays three at its last picture.
 - `reference` (ADR 278, 290): the documents' lists that come from the code are what it gives today (`make reference`
   writes them): the configuration, the background jobs, the permissions, the problem types, the simulators' routes and the
-  commands' words from `make help`; every problem type the code answers has its section in the catalogue of errors, in
+  commands' words from `make help`; every problem type the code answers has its section in the catalog of errors, in
   both languages, and every section is a type it answers; and every document can be reached.
 - `api-reference` (ADR 287, 288, 289): [the API reference](api/reference/README.md)'s pages and the Spanish OpenAPI
   document are what `make api-reference` writes today from the OpenAPI document and its recorded examples; every
@@ -473,6 +473,11 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
   diagrams; an English document that waits for its Spanish is listed, with its reason, in
   `deploy/docs/untranslated.txt`; and the texts of the panel and of the captures have the same keys and placeholders in
   each language, with the plural forms each one needs.
+- `spelling` (ADR 300): the English of every file the repository tracks is written in American spelling, and with one
+  name for each thing: no word or phrase that [its list](../deploy/docs/spelling.txt) writes otherwise is left where it
+  is prose (`make spelling` writes them). A word inside a name of code, Markdown's code, an address, and the files and
+  texts the list keeps with their reasons stay as they are, such as the CI job that main's rules require by its name and
+  the texts the API answers.
 
 A warning is fixed in the code. ADR 148 lists the suppressions it allows, each with its reason.
 
@@ -520,13 +525,13 @@ a container of its own, and a secret already sealed when the secrets' migration 
 | panel, its unit tests | 5.7 % | 3.4 % | none |
 <!-- coverage:end -->
 
-## Dependencies, licences, secrets and images
+## Dependencies, licenses, secrets and images
 
 `make audit` (ADR 150) runs six checks, each a pinned tool in a container or a few lines of the script;
 `AUDIT_ONLY=<check>,...` runs some of them. A known vulnerability of high or critical severity breaks it, with a fixed
 version published or not; medium and low ones do not, and GitHub lists them as Dependabot's alerts. A finding is fixed
 by updating what brings it, or excepted in `.trivyignore.yaml` with why and a review date, at most three months ahead
-for a vulnerability and a year for a licence (ADR 182).
+for a vulnerability and a year for a license (ADR 182).
 
 - `exceptions`: every exception of `.trivyignore.yaml` has its statement and its review date (`expired_at`), every
   alert the passive scan accepts (`deploy/test/scan.yaml`) its reason and its review date, and every update Dependabot
@@ -535,8 +540,8 @@ for a vulnerability and a year for a licence (ADR 182).
   ([how patches arrive](operations/images.md#how-patches-arrive), ADR 187).
 - `dependencies`: Trivy over the poms and the panel's lockfile, for known vulnerabilities of high or critical
   severity.
-- `licences`: Trivy over the backend's dependencies and the panel's installed packages, for licences of its forbidden
-  and restricted categories. The licences accepted because they do not bind this project's own are in
+- `licences`: Trivy over the backend's dependencies and the panel's installed packages, for licenses of its forbidden
+  and restricted categories. The licenses accepted because they do not bind this project's own are in
   `.trivyignore.yaml`, each with its reason.
 - `secrets`: gitleaks over the whole history of every branch, and over the changes not committed yet. What it flags
   that is no secret is allowed in `.gitleaks.toml`, each with its reason.
@@ -544,7 +549,7 @@ for a vulnerability and a year for a licence (ADR 182).
   read by Trivy (never through the Docker socket), for known vulnerabilities of high or critical severity.
 - `inventory`: the inventories of components, which it writes again as `make sbom` does (ADR 189), against NOTICE:
   every package found in an image, besides the project's own modules, has its line in NOTICE's list of the images'
-  packages, every line there names a package some image carries, and every licence of that list that asks more than
+  packages, every line there names a package some image carries, and every license of that list that asks more than
   keeping a notice is accepted in `.trivyignore.yaml`.
 
 Trivy downloads its database of vulnerabilities when it runs (public, no account) and keeps it in a volume of the
@@ -613,4 +618,4 @@ pinned in `deploy/test/chart.sh`, with Trivy's review. `make audit` and `make sb
 passive scan: ZAP, as an image. The captures: FFmpeg, as an image, pinned in `deploy/captures/ffmpeg.Dockerfile`, which
 Dependabot watches ([ADR 298](adr/0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md)). They are
 used only by the tests, the checks, the inventories of components (`make sbom`) and the captures, and are listed with
-their licences in [NOTICE](../NOTICE), with the images of the checks' tools (oasdiff, curl and the browser's).
+their licenses in [NOTICE](../NOTICE), with the images of the checks' tools (oasdiff, curl and the browser's).

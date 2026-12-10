@@ -1,6 +1,6 @@
 # 66. Un solo orden de los bloqueos para dispersiones, lotes, reembolsos, pagos, tarifas, cargos, devoluciones, asientos, reservas, cierre y reapertura
 
-[English](../../adr/0066-lock-order-with-payouts-and-refunds.md) <!-- source: sha256 554b1d51e8a2adbc -->
+[English](../../adr/0066-lock-order-with-payouts-and-refunds.md) <!-- source: sha256 527d59c4aac57bd9 -->
 
 - Estado: aceptada; modifica [ADR 58](0058-lock-order-with-prices-and-charges.md); modificada por [ADR 84](0084-lock-order-with-events-and-webhooks.md)
 - Fecha: 26 de noviembre de 2026

@@ -39,7 +39,7 @@ Option 2.
 - **The panel's image** (`web/Dockerfile`) carries nginx, the libraries it links to and the files that name the
   distribution, with the package database kept to those; its configuration, whole in the image, where the API's and
   the simulator's addresses are files of their own (`conf.d`) that the chart replaces; the built panel; and the
-  `package.json` and licence files of every package the bundle may carry, under `/usr/share/licenses/web`, so that
+  `package.json` and license files of every package the bundle may carry, under `/usr/share/licenses/web`, so that
   their notices travel with their code and the inventory finds each one. nginx stops on `SIGQUIT`, its own graceful
   stop.
 - **Users.** The Java images run as 10001 and the panel's as 10101 (it was 101): both above 10000, so that neither is
@@ -48,7 +48,7 @@ Option 2.
   and the lockfile alone, before the sources are copied, and each service's jar is copied as its layers (dependencies,
   Spring Boot's loader, snapshot dependencies, the tools, the application). No cache mounts and no heredocs: the
   Dockerfiles build with the engine's own builder and with the classic one alike.
-- **Labels.** Each image carries the OCI labels of its title, description, source, URL, licence (MIT), version and
+- **Labels.** Each image carries the OCI labels of its title, description, source, URL, license (MIT), version and
   commit, the commit marked `-dirty` when the working tree has changes not committed. No person's name or address.
 - **The image tested is the image that runs.** `make test-stack` and `make test-web` keep each image's identifier
   right after their build and check that every container of the stack under test runs that very image, at the start

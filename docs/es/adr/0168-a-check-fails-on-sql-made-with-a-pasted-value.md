@@ -1,6 +1,6 @@
 # 168. Una comprobación falla ante el SQL armado con un valor pegado
 
-[English](../../adr/0168-a-check-fails-on-sql-made-with-a-pasted-value.md) <!-- source: sha256 1d098b3053ae4d3b -->
+[English](../../adr/0168-a-check-fails-on-sql-made-with-a-pasted-value.md) <!-- source: sha256 44218f9563a61f5b -->
 
 - Estado: aceptada
 - Fecha: 2 de diciembre de 2026

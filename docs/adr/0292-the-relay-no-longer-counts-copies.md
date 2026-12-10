@@ -19,7 +19,7 @@ show each event has one effect count the records in the topics.
 ## Considered options
 
 1. Count the copies exactly: a column on each event with the times it was sent, written before every send.
-2. Keep the mark and say in the catalogue that the counter overcounts.
+2. Keep the mark and say in the catalog that the counter overcounts.
 3. Take the counter away, and with it the mark the relay wrote for it.
 
 ## Decision
@@ -35,4 +35,4 @@ money path for a figure nobody reads.
 - One write fewer, in its own transaction, before every round of the relay.
 - A copy sent again is still absorbed by the consumers' inboxes, and still shows in the topics, where the experiments count
   it.
-- The signals' catalogue no longer lists the counter.
+- The signals' catalog no longer lists the counter.

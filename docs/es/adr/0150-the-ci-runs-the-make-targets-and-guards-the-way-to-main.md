@@ -1,6 +1,6 @@
 # 150. El CI corre los targets de make del repositorio, y vigila el camino a main
 
-[English](../../adr/0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) <!-- source: sha256 213f57efd2839480 -->
+[English](../../adr/0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) <!-- source: sha256 416a337890d55140 -->
 
 - Estado: aceptada; modificada por [ADR 182](0182-what-a-finding-breaks-and-how-an-exception-is-kept.md),
   [ADR 187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md), [ADR 189](0189-an-inventory-of-components-checked-against-the-licences.md),

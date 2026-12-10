@@ -49,7 +49,7 @@ public record ConsumedEvent(
                 || fields.organizationId() == null
                 || fields.key() == null) {
             throw new IllegalArgumentException(
-                    "The message is not an event of the catalogue: its envelope is incomplete");
+                    "The message is not an event of the catalog: its envelope is incomplete");
         }
         return new ConsumedEvent(
                 fields.id(),

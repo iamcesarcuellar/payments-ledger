@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 /**
- * What the chart of accounts, the wallets and the entries answer through the API, one behaviour per
+ * What the chart of accounts, the wallets and the entries answer through the API, one behavior per
  * test: custom accounts created, renamed, closed and reopened, and every refusal of the chart (its
  * parent, its code, its currency, the accounts it never changes, the money closing would hide);
  * balances and the totals of groups; wallets closed and reopened, a holder's kind, a wallet's
@@ -528,7 +528,7 @@ class ChartAndEntryAnswersTest {
     /**
      * The wallet search looks for the text inside the holder's name and reference, whatever its case.
      * It is not accent-insensitive: a holder named Gómez is found by "Gómez" and by "gómez", and
-     * "Gomez" finds nothing. The test records that behaviour as it stands.
+     * "Gomez" finds nothing. The test records that behavior as it stands.
      */
     @Test
     void aHolderNamedWithAnAccentIsFoundByTheNameWithItsAccentAndNotWithoutIt() {
@@ -935,7 +935,7 @@ class ChartAndEntryAnswersTest {
     }
 
     /**
-     * A key's lifetime: it is kept until 24 hours after its first use and honoured within them, the
+     * A key's lifetime: it is kept until 24 hours after its first use and honored within them, the
      * purge leaving it; once they have passed, the worker's purge deletes it and the same key runs a
      * new write.
      */

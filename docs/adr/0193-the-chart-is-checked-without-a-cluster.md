@@ -40,7 +40,7 @@ even when one before it failed, and the end names those that failed.
   (ADR 182): one today, a check that trusts no registry named in full, since which registries a cluster trusts is its
   own admission's matter.
 - **The tools.** Helm 4.3.2 and helm-unittest 1.3.0 in an image of the project, `deploy/chart-tools`, built from the
-  archives their projects publish, each checked against its published checksum: two static programs, their licences
+  archives their projects publish, each checked against its published checksum: two static programs, their licenses
   and the plugin's manifest, in an empty image of 133 MB, where the plugin's own published image weighs 1.2 GB with the
   programs of seven platforms. kubeconform 0.8.0 as its published image. The schemas of Kubernetes' objects come from
   one pinned commit of their public repository and are kept under `target/chart`. Helm runs with no network, over the

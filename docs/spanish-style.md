@@ -156,7 +156,7 @@ The Spanish of the words around the glossary's, in the documents and in the pane
 | breakdown; concept; net | desglose; concepto; neto |
 | payout bank; payouts in transit | banco de dispersiones; dispersiones en tránsito |
 | end-to-end identifier; merchant code; external reference; rail reference | identificador de extremo a extremo; código de comercio; referencia externa; referencia del riel |
-| control sum; status query; the acknowledgement of a file | suma de control; consulta de estado; acuse de recibo |
+| control sum; status query; the acknowledgment of a file | suma de control; consulta de estado; acuse de recibo |
 | a client of the bank; business date; the bank's close | cliente del banco; fecha del día hábil; cierre del banco |
 | signing secret; to rotate; masked | secreto de firma; rotar; enmascarado |
 | read model; event log; materialized balance; the generation of a projection | modelo de lectura; registro de eventos; saldo materializado; generación |
@@ -176,7 +176,7 @@ The Spanish of the words around the glossary's, in the documents and in the pane
 | to push; push protection; a commit, a fast-forward (of git) | subir; protección de push; commit, fast-forward |
 | to commit a transaction or an offset | confirmar, confirmación («commit» is git's) |
 | check (of make lint, of the CI); mechanical check; health check, healthy | comprobación («verificación» is the seals'); comprobación mecánica; comprobación de salud, sano |
-| a bite, to bite (a defence lowered on purpose to show that a check fails) | mordida, morder |
+| a bite, to bite (a defense lowered on purpose to show that a check fails) | mordida, morder |
 | smoke test; property test; seed; edge case; set of tests | prueba de humo; prueba de propiedades; semilla; caso límite; conjunto de pruebas |
 | build (of the code); build (of an image); target (of make) | compilación; construcción; target |
 | tag (of an image, of git, of AWS); label | tag; etiqueta |
@@ -218,7 +218,7 @@ The Spanish of the words around the glossary's, in the documents and in the pane
 | measures (of the load, of the chaos); flight recording; native memory tracking | mediciones; grabación de vuelo; seguimiento de la memoria nativa |
 | to register, registration (a person); to remove a member | registrarse, creación de la cuenta de usuario; quitar |
 | endpoint; management endpoint; the API's edge | endpoint; endpoint de gestión; perímetro de la API |
-| threat model; asset (that it protects); boundary; security control; second line of defence | modelo de amenazas; bien protegido; frontera; control de seguridad; segunda barrera |
+| threat model; asset (that it protects); boundary; security control; second line of defense | modelo de amenazas; bien protegido; frontera; control de seguridad; segunda barrera |
 | scan, passive scan; finding | escaneo, escaneo pasivo; hallazgo |
 | owner (of the database's objects); rights, grants | dueño («propietario» is the role); privilegios, privilegios otorgados |
 | bearer token; query string; origin | token de portador; cadena de consulta; origen |

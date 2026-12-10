@@ -1,6 +1,6 @@
 # 16. El plan de cuentas inicial se escribe con la organización, y un catálogo versionado actualiza los planes viejos
 
-[English](../../adr/0016-starter-chart-with-the-organization.md) <!-- source: sha256 26de12d96a0466b6 -->
+[English](../../adr/0016-starter-chart-with-the-organization.md) <!-- source: sha256 92cda6c7f3095209 -->
 
 - Estado: aceptada; modificada por [ADR 236](0236-the-chart-upgrader-runs-every-minute.md)
 - Fecha: 26 de noviembre de 2026

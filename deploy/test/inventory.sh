@@ -1,18 +1,18 @@
 #!/bin/sh
-# The inventories of components against the licences (ADR 189), after make sbom has written them into target/sbom:
+# The inventories of components against the licenses (ADR 189), after make sbom has written them into target/sbom:
 #   - every package Trivy finds in an image this project builds, besides the project's own modules, has its line in
-#     NOTICE's list of the images' packages (kind, name and licence, without versions), and every line of that list
+#     NOTICE's list of the images' packages (kind, name and license, without versions), and every line of that list
 #     names a package some image carries: a package added, removed or renamed changes the list in the same commit;
-#   - every licence of that list that asks more than keeping a notice (the EPL, the LGPL, the GPL with an exception,
+#   - every license of that list that asks more than keeping a notice (the EPL, the LGPL, the GPL with an exception,
 #     and any other not named below) is accepted in .trivyignore.yaml, with its reason and its review date (ADR 182).
-#     Where a package is offered under a choice of licences (OR), one choice that passes is enough.
-# The licences of the list are read from each package's own declaration: Trivy's findings help, but it does not see
+#     Where a package is offered under a choice of licenses (OR), one choice that passes is enough.
+# The licenses of the list are read from each package's own declaration: Trivy's findings help, but it does not see
 # some (the Java libraries inside an image, the Java runtime) and splits others into words (nginx's).
 set -eu
 cd "$(dirname "$0")/../.."
 
 sboms=target/sbom
-# The licences that ask only that their notice be kept with the code, by their SPDX identifiers.
+# The licenses that ask only that their notice be kept with the code, by their SPDX identifiers.
 notice_only="MIT MIT-0 Apache-2.0 BSD-2-Clause BSD-3-Clause ISC 0BSD Zlib CC0-1.0 Unlicense PostgreSQL BSL-1.0 Unicode-3.0"
 
 set -- "$sboms"/payments-ledger-*.cdx.json
@@ -70,7 +70,7 @@ if [ -s "$work/twice" ]; then
   result=1
 fi
 
-# The licences accepted in .trivyignore.yaml, and each line's licence against them.
+# The licenses accepted in .trivyignore.yaml, and each line's license against them.
 awk '/^[a-z]+:/ { kind = $1; next } kind == "licenses:" && /^  - id:/ { sub(/^  - id: */, ""); print }' \
   .trivyignore.yaml > "$work/accepted"
 awk -v notice_only=" $notice_only " '
@@ -109,4 +109,4 @@ awk -v notice_only=" $notice_only " '
 per_image=$(awk '{ count[$3]++ } END { for (image in count) printf "%s %d, ", image, count[image] }' "$work/found")
 beyond=$(cat "$work/beyond" 2>/dev/null || true)
 echo "   $(wc -l < "$work/shipped") packages in the four images (${per_image%, }), each with its line in NOTICE"
-echo "   licences beyond a notice, accepted with their reason: ${beyond:-none}"
+echo "   licenses beyond a notice, accepted with their reason: ${beyond:-none}"

@@ -72,8 +72,8 @@ CycloneDX 1.7 (JSON), as Trivy finds them ([ADR 189](../adr/0189-an-inventory-of
 | `payments-ledger-web.cdx.json` | the base's packages the image keeps (apk) and the packages of the panel's bundle (npm) |
 | `repository.cdx.json` | the backend's dependencies as its poms declare them, and the panel's, from its lockfile, those of its build and tests included |
 
-Each package has its name, its version, its package URL (`purl`) and the licences Trivy finds for it, which are none
-for some Java libraries. The Java runtime is added by `make sbom` itself, with its licence, since no package database
+Each package has its name, its version, its package URL (`purl`) and the licenses Trivy finds for it, which are none
+for some Java libraries. The Java runtime is added by `make sbom` itself, with its license, since no package database
 names it: its component carries the property `payments-ledger:AddedBy`. To list what an image carries, or to look for known vulnerabilities in it again later from its inventory alone:
 
 ```sh
@@ -82,7 +82,7 @@ docker compose --profile checks run --rm -T check-trivy sbom --quiet /repository
 ```
 
 `make audit` writes them again and checks them against [NOTICE](../../NOTICE), as
-[testing](../testing.md#dependencies-licences-secrets-and-images) says.
+[testing](../testing.md#dependencies-licenses-secrets-and-images) says.
 
 An inventory says what a tool found in an image on the day it ran: it is not a certification, nor a promise that
 nothing in it is vulnerable.

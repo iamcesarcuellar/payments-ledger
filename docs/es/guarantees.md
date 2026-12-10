@@ -1,6 +1,6 @@
 # Las garantías de la base de datos
 
-[English](../guarantees.md) <!-- source: sha256 e89baa7c2530f28f -->
+[English](../guarantees.md) <!-- source: sha256 05abf9df3490d114 -->
 
 Las reglas que la base de datos hace cumplir por sí misma, haga lo que haga un servicio, para quien quiera saber qué rechaza. Las escribe `make guarantees-doc` a partir del catálogo de la base de datos de pruebas ya migrada; no se editan a mano. Cada garantía de abajo la rompe a propósito al menos un caso de `make test-guarantees`, que comprueba que el rechazo vino de esa garantía (ADR 128). Las columnas «Casos» cuentan los casos que rompen una garantía y los que muestran que la base de datos acepta un valor en su borde.
 

@@ -1,6 +1,6 @@
 # 105. La liquidación del comercio: armada con las líneas de la billetera, atada al libro mayor
 
-[English](../../adr/0105-the-merchant-settlement.md) <!-- source: sha256 b435a94dcdfecaab -->
+[English](../../adr/0105-the-merchant-settlement.md) <!-- source: sha256 7dc8123c297ecf7b -->
 
 - Estado: aceptada
 - Fecha: 27 de noviembre de 2026

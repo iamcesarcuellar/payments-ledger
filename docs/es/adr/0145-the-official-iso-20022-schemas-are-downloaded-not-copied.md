@@ -1,6 +1,6 @@
 # 145. Los esquemas oficiales de ISO 20022 se descargan cuando corre la comprobación, nunca se copian
 
-[English](../../adr/0145-the-official-iso-20022-schemas-are-downloaded-not-copied.md) <!-- source: sha256 1ea048afd8072527 -->
+[English](../../adr/0145-the-official-iso-20022-schemas-are-downloaded-not-copied.md) <!-- source: sha256 0159874d2976e7a2 -->
 
 - Estado: aceptada; modificada por [ADR 153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md)
 - Fecha: 1 de diciembre de 2026

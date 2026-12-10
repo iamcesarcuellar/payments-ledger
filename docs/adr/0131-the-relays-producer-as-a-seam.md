@@ -26,4 +26,4 @@ once.
 ## Consequences
 
 - The relay's rules are tested without a broker, with failures chosen by the test.
-- The real producer's own behaviour (idempotence, acknowledgement by all replicas) is still tested against a broker.
+- The real producer's own behavior (idempotence, acknowledgment by all replicas) is still tested against a broker.

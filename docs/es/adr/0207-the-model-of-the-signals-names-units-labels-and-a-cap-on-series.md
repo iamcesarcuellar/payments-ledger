@@ -1,6 +1,6 @@
 # 207. El modelo de las señales: nombres, unidades, etiquetas y un tope de series
 
-[English](../../adr/0207-the-model-of-the-signals-names-units-labels-and-a-cap-on-series.md) <!-- source: sha256 daf2a07731cde924 -->
+[English](../../adr/0207-the-model-of-the-signals-names-units-labels-and-a-cap-on-series.md) <!-- source: sha256 80aeea4b38d9aa6c -->
 
 - Estado: aceptada; modifica [ADR 143](0143-the-full-stack-under-test-is-a-compose-profile.md); modificada por
   [ADR 232](0232-the-signals-name-the-version-that-emits-them.md)

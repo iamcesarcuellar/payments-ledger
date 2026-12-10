@@ -9,7 +9,7 @@ import { problemMessage } from '@/lib/problems'
 /**
  * The four states every screen that loads data shows, the same everywhere: loading, empty (with what can be done), an
  * error (the API's problem, translated by its type, with its status, the title of its type and a way to try again) and no
- * permission. Each says itself in words and with an icon: colour is never the only sign.
+ * permission. Each says itself in words and with an icon: color is never the only sign.
  */
 export function LoadingState({ className }: { className?: string }) {
   const { t } = useTranslation()

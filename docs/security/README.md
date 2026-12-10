@@ -34,7 +34,7 @@ which are their own tests:
   logs, and the telemetry of the stack under test, searched for the secrets, documents and accounts a test run used
   ([which ones](../testing.md#the-full-stack-under-test)).
 - **A trail** of security events, for owners and admins.
-- **The CI** stops on a known vulnerability of high or critical severity, a binding licence, a secret in the history or
+- **The CI** stops on a known vulnerability of high or critical severity, a binding license, a secret in the history or
   an alert of a passive scan of the stack.
 
 ## What there is not

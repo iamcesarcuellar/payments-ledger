@@ -1,6 +1,6 @@
 # 212. Alertas por el gasto del presupuesto, y unas pocas por causa
 
-[English](../../adr/0212-alerts-by-the-spending-of-the-budget-and-a-few-by-cause.md) <!-- source: sha256 4ff943b00a90016a -->
+[English](../../adr/0212-alerts-by-the-spending-of-the-budget-and-a-few-by-cause.md) <!-- source: sha256 ad014c4158c0032e -->
 
 - Estado: aceptada; modifica [ADR 143](0143-the-full-stack-under-test-is-a-compose-profile.md)
 - Fecha: 4 de diciembre de 2026

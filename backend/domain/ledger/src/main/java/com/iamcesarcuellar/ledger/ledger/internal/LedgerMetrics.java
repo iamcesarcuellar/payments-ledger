@@ -61,7 +61,7 @@ public class LedgerMetrics {
     void holdResolved(HoldStatus outcome, Origin origin) {
         afterCommit(() -> Counter.builder("ledger.holds.resolved")
                 .description("Holds resolved, by outcome (captured, released or expired) and by the type of operation "
-                        + "they come from: a release schedule's holds come from an incoming_payment")
+                        + "they come from: a release delay's holds come from an incoming_payment")
                 .tag("outcome", outcome.code())
                 .tag("origin", originTag(origin))
                 .register(meters)

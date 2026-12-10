@@ -23,7 +23,7 @@ Option 3, with no new dependency.
 
 - The menu has groups, the dashboard first: Overview (Dashboard), Ledger (Accounts, Wallets, Entries, Holds, Seals),
   Money in and out (Payments, Payouts, Pricing), Control (Reconciliation, Reports, System health), Integrations
-  (Webhooks, Tokens) and Organization. The simulator sits apart, at the bottom, in a dashed amber frame labelled
+  (Webhooks, Tokens) and Organization. The simulator sits apart, at the bottom, in a dashed amber frame labeled
   "Simulated rail and bank" and "Not part of the product". An entry shows only to whoever holds its permission. On a
   narrow screen the menu folds behind a button; a link skips to the content.
 - States (`components/ui/states`): `LoadingState`, `EmptyState` (with what can be done), `ErrorState` (the problem,
@@ -38,7 +38,7 @@ Option 3, with no new dependency.
   its icon); the formatting functions under them are the only ones.
 - What every control follows, by construction: it is reached with the keyboard and its focus is visible; it has a name
   (labels, `aria-label` on icon buttons); dialogs trap the focus and give it back; tables have header cells with their
-  scope; a state is never told by colour alone; text is at least the neutral-500 grey on white. Long values break or are
+  scope; a state is never told by color alone; text is at least the neutral-500 gray on white. Long values break or are
   cut, and grids use columns that let their content shrink.
 
 ## Consequences

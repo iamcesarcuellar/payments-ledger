@@ -1,6 +1,6 @@
 # 94. El asiento de ajuste: lo fija la diferencia, en dos cuentas, y un sobrante no es un ingreso
 
-[English](../../adr/0094-the-adjusting-entry-and-its-two-accounts.md) <!-- source: sha256 9fc724d70cb4c76a -->
+[English](../../adr/0094-the-adjusting-entry-and-its-two-accounts.md) <!-- source: sha256 62ad4de96e91107b -->
 
 - Estado: aceptada
 - Fecha: 27 de noviembre de 2026

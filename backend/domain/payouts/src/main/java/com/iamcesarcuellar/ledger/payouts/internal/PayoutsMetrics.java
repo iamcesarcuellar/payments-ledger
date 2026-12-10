@@ -99,7 +99,7 @@ public class PayoutsMetrics {
                 .increment();
         if (attempt > 1) {
             Counter.builder("ledger.payouts.bank.files.retries")
-                    .description("Batch files sent again after an earlier attempt got no acknowledgement")
+                    .description("Batch files sent again after an earlier attempt got no acknowledgment")
                     .register(meters)
                     .increment();
         }

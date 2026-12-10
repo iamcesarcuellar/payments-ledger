@@ -1,6 +1,6 @@
 # 137. Un carril de la bandeja de salida se detiene en un evento que Kafka rechaza de forma definitiva
 
-[English](../../adr/0137-a-lane-stops-at-an-event-refused-for-good.md) <!-- source: sha256 cc470bb92878e1de -->
+[English](../../adr/0137-a-lane-stops-at-an-event-refused-for-good.md) <!-- source: sha256 2ca60818be1f0914 -->
 
 - Estado: aceptada; modifica [ADR 74](0074-the-relay-keeps-the-order-of-each-key.md) y [ADR 87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md)
 - Fecha: 28 de noviembre de 2026

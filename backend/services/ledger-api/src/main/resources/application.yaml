@@ -62,7 +62,7 @@ ledger:
     keys: ${LEDGER_SECRETS_KEYS}
     active-key: ${LEDGER_SECRETS_ACTIVEKEY}
   accounts:
-    # Only the API brings charts up to date with the system catalogue, once the migration job has run, and again every
+    # Only the API brings charts up to date with the system catalog, once the migration job has run, and again every
     # minute while it runs: a chart the version before created during a change of version is caught up (ADR 236).
     upgrade-charts-at-start: true
     upgrade-charts-every: PT1M

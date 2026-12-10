@@ -139,7 +139,7 @@ others of the table are payments, which the simulated rail answers.
 
 **Expected:** emptying a node in the middle of a change of version leaves the service serving, and the change ends by itself.
 
-A [change of version](versions.md) begins; when the new version is up beside the one that serves, and is being analysed, one
+A [change of version](versions.md) begins; when the new version is up beside the one that serves, and is being analyzed, one
 of the nodes that run the API is emptied (`kubectl drain`), as when its machine is to be turned off: a broker and a controller
 of Kafka leave with the product's pods. The change of version ended by itself. Of the clients' attempts <!-- figure: chaos/drain clients.failedAttempts -->12<!-- end --> failed, all
 of them payments sent to the simulated rail. One pod of it serves, and it was on that node: nobody answered in its place

@@ -140,7 +140,7 @@
           "$ref": "#/$defs/instant"
         },
         "origin": {
-          "description": "The operation that placed the hold: a payment's release schedule (incoming_payment), a return (payment_return) or a refund (payment_refund); null for a hold placed by hand.",
+          "description": "The operation that placed the hold: a payment's release delay (incoming_payment), a return (payment_return) or a refund (payment_refund); null for a hold placed by hand.",
           "$ref": "#/$defs/origin"
         },
         "capturedAmount": {

@@ -57,7 +57,7 @@ The first time takes longer, because it downloads and builds everything. Then op
 ## What it is not
 
 - **Not in production.** It has never run there, nor served real traffic.
-- **Not connected to anything.** The rail is modelled on the public architecture of Bre-B, the instant-payment system of Colombia's
+- **Not connected to anything.** The rail is modeled on the public architecture of Bre-B, the instant-payment system of Colombia's
   central bank, the Banco de la República. Nothing here connects to either of them or to any institution, and the Bre-B seal is not
   used ([what is simulated](docs/simulators.md)).
 - **Not in the cloud.** Its AWS environment is written as code that was never applied: no resource was created, and no account was

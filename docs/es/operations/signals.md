@@ -1,6 +1,6 @@
 # Señales
 
-[English](../../operations/signals.md) <!-- source: sha256 85fbe806b99cfa49 -->
+[English](../../operations/signals.md) <!-- source: sha256 cf9d00e5007d328c -->
 
 Esta página lista cada señal que emiten los tres servicios (ledger-api, ledger-worker y rail-simulator): sus métricas,
 los spans de sus trazas y sus registros. También lista las etiquetas que llevan las métricas y quién lee cada una. Para

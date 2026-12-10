@@ -1,6 +1,6 @@
 # 55. Una devolución le da al pagador el monto completo y deshace los cargos del pago
 
-[English](../../adr/0055-a-return-undoes-the-charges.md) <!-- source: sha256 13b4e0bec1babbe5 -->
+[English](../../adr/0055-a-return-undoes-the-charges.md) <!-- source: sha256 67f51abe93493d10 -->
 
 - Estado: aceptada; modifica [ADR 38](0038-returns-with-a-hold.md)
 - Fecha: 26 de noviembre de 2026

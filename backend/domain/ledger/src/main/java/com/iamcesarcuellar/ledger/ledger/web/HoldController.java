@@ -158,14 +158,14 @@ public class HoldController {
     /**
      * Captures the hold, once and before its expiry: one entry moves the captured amount (all of the hold
      * when absent) from the held account to the destinations, and the rest of the hold is released. A hold that
-     * comes from an operation (a return, a payment's release schedule) is captured only by it: 409 hold-from-operation.
+     * comes from an operation (a return, a payment's release delay) is captured only by it: 409 hold-from-operation.
      */
     @Operation(
             summary = "Captures a hold",
             description = "Captures an active hold before its expiry, once. One entry of kind `hold_capture` takes the "
                     + "captured amount out of the held account and puts it into the destinations, and the rest of the "
                     + "hold is available again. Without `amount`, the whole hold is captured. A hold that comes from "
-                    + "an operation, such as a return or a payment's release schedule, is captured only by that "
+                    + "an operation, such as a return or a payment's release delay, is captured only by that "
                     + "operation. The answer is the captured hold, with the entry's identifier.")
     @ApiProblems({
         "hold-not-found",

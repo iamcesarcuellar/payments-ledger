@@ -6,7 +6,7 @@
 # The API (compose's api): the panel's and the clients' API, and the relay of the outbox to Kafka, which several
 # instances share (ADR 74), those of two versions too while a change lasts (ADR 230). It starts after the migration
 # jobs, which run before the services of an install or an upgrade (ADR 191). In the blue-green form its new version is
-# analysed before and after it takes the traffic (ADR 228).
+# analyzed before and after it takes the traffic (ADR 228).
 {{ include "payments-ledger.workloadKind" . }}
 metadata:
   namespace: {{ $.Release.Namespace }}

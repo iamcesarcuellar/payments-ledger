@@ -1,6 +1,6 @@
 # 199. Un PostgreSQL y un Kafka propios del entorno
 
-[English](../../adr/0199-one-postgresql-and-one-kafka-of-the-environments-own.md) <!-- source: sha256 bf6dc3dd31a7dce3 -->
+[English](../../adr/0199-one-postgresql-and-one-kafka-of-the-environments-own.md) <!-- source: sha256 83d6f4081b02baa9 -->
 
 - Estado: aceptada; modificada por [ADR 262](0262-three-brokers-and-the-copies-of-an-event.md),
   [ADR 263](0263-strimzis-operator-runs-the-three-brokers.md) y [ADR 266](0266-the-chaos-experiments.md)

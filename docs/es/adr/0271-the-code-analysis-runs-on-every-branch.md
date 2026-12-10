@@ -1,6 +1,6 @@
 # 271. El análisis de código corre en cada rama
 
-[English](../../adr/0271-the-code-analysis-runs-on-every-branch.md) <!-- source: sha256 7c6da619246944bd -->
+[English](../../adr/0271-the-code-analysis-runs-on-every-branch.md) <!-- source: sha256 d32b90ef607c3e66 -->
 
 - Estado: aceptada; modifica [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
 - Fecha: 8 de diciembre de 2026

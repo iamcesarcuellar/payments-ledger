@@ -15,7 +15,7 @@ flows from requests, which runs in the CI, might notice it later.
 ## Considered options
 
 1. Review.
-2. A static analyser that knows SQL: the free ones know `JdbcTemplate` but not `JdbcClient`, which the product uses
+2. A static analyzer that knows SQL: the free ones know `JdbcTemplate` but not `JdbcClient`, which the product uses
    most.
 3. A test of our own that reads every main source, finds every place that hands SQL text to the database (`JdbcClient`,
    the Spring templates, JDBC and JPA), and fails unless the text is made only of literals, constants, the branches of a

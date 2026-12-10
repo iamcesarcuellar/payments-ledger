@@ -7,7 +7,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** One chart per organization: the catalogue version it holds and the counter that numbers wallet accounts. */
+/** One chart per organization: the catalog version it holds and the counter that numbers wallet accounts. */
 @Repository
 public class ChartRepository {
 

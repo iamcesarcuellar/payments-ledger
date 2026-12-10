@@ -1,6 +1,6 @@
 # 30. Las reservas vencen en su fecha para las capturas; el worker vuelve a dejar disponible el dinero
 
-[English](../../adr/0030-hold-expiry.md) <!-- source: sha256 4b12179eec2595aa -->
+[English](../../adr/0030-hold-expiry.md) <!-- source: sha256 da709b961a9b09ad -->
 
 - Estado: aceptada; modifica [ADR 29](0029-single-partial-capture.md)
 - Fecha: 26 de noviembre de 2026

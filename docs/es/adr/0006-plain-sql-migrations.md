@@ -1,6 +1,6 @@
 # 6. Migraciones de la base de datos en SQL simple, que la API ejecuta al arrancar
 
-[English](../../adr/0006-plain-sql-migrations.md) <!-- source: sha256 d749324b81983789 -->
+[English](../../adr/0006-plain-sql-migrations.md) <!-- source: sha256 251f1a6db04bfc7e -->
 
 - Estado: aceptada; modificada por [ADR 173](0173-secrets-the-product-reads-back-are-sealed-by-the-application.md), [ADR 176](0176-each-service-connects-with-a-role-of-its-own.md) y [ADR 191](0191-the-migration-is-a-step-of-its-own-in-the-chart.md)
 - Fecha: 26 de noviembre de 2026

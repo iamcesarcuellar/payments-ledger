@@ -1,6 +1,6 @@
 # Guía de la API
 
-[English](../../api/README.md) <!-- source: sha256 3dd73ae9f179fc42 -->
+[English](../../api/README.md) <!-- source: sha256 6ad7728b8591b520 -->
 
 Cómo se usa la API del producto, para quien escribe un sistema que se conecta a ella. Todo lo que hace el panel, salvo
 su sección Simulador, pasa por esta API, bajo `/api/v1`, y un sistema puede hacer lo mismo con un token de API de la

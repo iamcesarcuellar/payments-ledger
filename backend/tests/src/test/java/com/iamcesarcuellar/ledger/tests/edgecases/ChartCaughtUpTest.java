@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A chart the version before created while two versions ran at once, during a change of version, is behind the
- * catalogue of the version that serves after it: the API brings it up to date while it runs, with no restart (ADR 236).
+ * catalog of the version that serves after it: the API brings it up to date while it runs, with no restart (ADR 236).
  * The chart of an organization is put one version back, as the version before would have left it, and the running API
  * takes it up again by itself.
  */
@@ -27,12 +27,10 @@ class ChartCaughtUpTest {
     void aChartLeftBehindIsBroughtUpToDateWhileTheApiRuns() {
         TestOrg organization = TestOrg.create();
         int current = version(organization.id);
-        assertThat(current)
-                .as("the catalogue version of a chart the API created")
-                .isPositive();
+        assertThat(current).as("the catalog version of a chart the API created").isPositive();
         update(organization.id, current - 1);
         Await.until(
-                "the chart brought back to catalogue version " + current,
+                "the chart brought back to catalog version " + current,
                 Duration.ofSeconds(60),
                 () -> version(organization.id) == current);
     }

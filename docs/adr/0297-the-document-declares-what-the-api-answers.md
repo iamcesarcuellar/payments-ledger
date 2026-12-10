@@ -30,19 +30,19 @@ Option 2.
 - Every answer declares its type: `application/json` unless it says otherwise; `text/csv` for the reports' files;
   `application/xml` for a batch's file, a settlement file's content and the rail's answer; none for a `204`. The errors
   are declared as `4XX` and `5XX`, `application/problem+json`, with the schema `Problem`: the members of RFC 9457, and
-  those that a type adds, which [the catalogue](../api/problems.md) says.
+  those that a type adds, which [the catalog](../api/problems.md) says.
 - A closed list is an enum with its values, in an answer and in a parameter. An origin's type stays an open list, with
   its pattern.
 - A bound comes from the constant that the code applies: the page size of each list, the lines and amounts of an entry,
   a hold's expiry, a release delay, a token's scopes from the permissions, a webhook's event types from the event
-  catalogue. The document cannot say another number than the code. A limit that each deployment configures (a payout's
+  catalog. The document cannot say another number than the code. A limit that each deployment configures (a payout's
   least and most, a QR code's most, the password policy, a token's longest life, a report's longest period) stays in the
   description, since the document is the same for every deployment.
 - Where two handlers share a name, the operation's identifier adds its resource (`listWallets`, `cancelPayout`) instead
   of a number that changed with the order of the classes.
 - The reference's pages say each declared answer, and their check fails when a recorded example is answered with a
   code or a type that its operation does not declare.
-- `access-denied` stays in the catalogue as the security filters' last resort, as it already says: no rule answers it
+- `access-denied` stays in the catalog as the security filters' last resort, as it already says: no rule answers it
   today, and without it a refusal of the filters that no other type explains would have no type.
 - Whether a field may be `null` is not declared field by field. The reference says once that an answer writes `null`
   rather than leaving a member out, and the descriptions say when; declaring it in each schema is on

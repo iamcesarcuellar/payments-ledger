@@ -1,6 +1,6 @@
 # Trivy (make audit and make lint's chart check, ADR 150, 182, 193): what it flags that is accepted, each with why
 # (statement) and its review date (expired_at), at most three months ahead for a vulnerability or a check of the chart's
-# manifests and a year for a licence. From that date Trivy counts the finding again, and the audit fails on an exception
+# manifests and a year for a license. From that date Trivy counts the finding again, and the audit fails on an exception
 # past its date until it is reviewed.
 misconfigurations:
   - id: KSV-0125
@@ -59,7 +59,7 @@ licenses:
   - id: LGPL-2.1-only
     statement: >-
       Logback, which Spring Boot brings for the logs, is offered under the EPL 2.0 or the LGPL 2.1; either lets an
-      application use it as a library without binding the application's own licence.
+      application use it as a library without binding the application's own license.
     expired_at: 2027-12-01
   - id: EPL-2.0
     statement: >-
@@ -70,13 +70,13 @@ licenses:
   - id: GPL-2.0-only WITH Classpath-exception-2.0
     statement: >-
       The Java runtime of the Java images (OpenJDK, as Eclipse Temurin builds it) is under the GPL 2.0 with the
-      Classpath Exception, which lets programs run on it and link to its classes without binding their own licence. An
+      Classpath Exception, which lets programs run on it and link to its classes without binding their own license. An
       image given to others carries its texts under /opt/java/openjdk/legal and the release file that names the
       sources it was built from.
     expired_at: 2027-12-01
   - id: GPL-2.0-with-classpath-exception
     statement: >-
       The Jakarta annotation and transaction APIs are offered under the EPL 2.0 or the GPL 2.0 with the Classpath
-      Exception, which lets code link to them without binding its own licence. JMH, which measures the core's benchmarks
+      Exception, which lets code link to them without binding its own license. JMH, which measures the core's benchmarks
       and goes into no image (ADR 256), is under the second.
     expired_at: 2027-12-01

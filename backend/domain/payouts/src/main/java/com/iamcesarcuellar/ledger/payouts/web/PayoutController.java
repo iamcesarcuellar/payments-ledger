@@ -168,14 +168,14 @@ public class PayoutController {
      * Requests a payout from an active wallet in COP to one of its active destinations, from COP 1,000 to COP
      * 50,000,000 (properties of this product). The money leaves the wallet at once, with one entry into 2300, and waits
      * there for the batch and the bank's answer; the wallet must have the amount available (422 insufficient-funds), and
-     * what the release schedule or any other hold sets apart is not available. No fee is charged.
+     * what the release delay or any other hold sets apart is not available. No fee is charged.
      */
     @Operation(
             summary = "Requests a payout from a wallet to a bank account",
             description = "Takes the amount out of an active wallet in COP at once, to pay it to one of the wallet's"
                     + " active destinations. One entry of kind `payout_request` moves it from the wallet to payouts"
                     + " in transit (2300), so the wallet must have it available: what a hold sets apart, the release"
-                    + " schedule's included, does not count. The payout then waits for a batch and for the simulated"
+                    + " delay's included, does not count. The payout then waits for a batch and for the simulated"
                     + " bank's answer; no fee is charged. Answers 201 with the requested payout.")
     @ApiProblems({
         "wallet-not-found",

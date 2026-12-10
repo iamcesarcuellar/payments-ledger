@@ -31,4 +31,4 @@ will belong to a single organization, which then is the active one.
 - Resource paths stay short and identical for panel sessions and API tokens.
 - The panel switches organization by changing one header; two tabs can work on two organizations.
 - Scoping is explicit in every query; row-level security in PostgreSQL remains a possible second
-  line of defence.
+  line of defense.

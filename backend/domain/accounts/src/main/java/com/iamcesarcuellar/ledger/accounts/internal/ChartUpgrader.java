@@ -105,7 +105,7 @@ public class ChartUpgrader implements ApplicationRunner, DisposableBean {
         } while (batch[0] == BATCH_SIZE);
         if (upgradedCharts > 0) {
             log.info(
-                    "Upgraded {} charts to catalogue version {}, adding {} system accounts",
+                    "Upgraded {} charts to catalog version {}, adding {} system accounts",
                     upgradedCharts,
                     StarterChart.VERSION,
                     addedAccounts);

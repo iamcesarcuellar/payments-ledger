@@ -24,7 +24,7 @@ Option 3. When the first event of a round that failed was refused for good (`Rec
 `RecordBatchTooLargeException`, `InvalidRecordException`, `SerializationException`), the relay stops its lane in the
 round's transaction: `common.outbox_lanes` keeps when, which event and why (V038). No relay claims a stopped lane; the
 other lanes go on. The relay logs the stop once as an error and the gauge `ledger.events.outbox.lanes.stopped` counts
-the stopped lanes; the outbox's oldest pending event keeps ageing, which the system's health shows. Once the cause is
+the stopped lanes; the outbox's oldest pending event keeps aging, which the system's health shows. Once the cause is
 fixed, an operator clears the stop (the three columns back to NULL) and the lane goes on from the refused event, in
 order. Errors that may pass (retriable ones, timeouts) and errors of a whole topic or connection (authorization, an
 unknown topic) do not stop a lane: they hold back every later event as well, so the lane's order is not at stake.

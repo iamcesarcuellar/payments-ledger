@@ -38,7 +38,7 @@ Option 3: no paid service, no external registry.
   or a line in `docs/events/declared-changes.txt` that names the path and says why.
 - **The problems.** `docs/api/problems.md` and the code must name the same types. A run of every set of tests counts
   the types it provoked and fails when a documented one was never provoked, or when the API answered one the
-  catalogue does not have; the few that only the full stack can provoke are provoked by its own tests. A type no
+  catalog does not have; the few that only the full stack can provoke are provoked by its own tests. A type no
   request of today's configuration can reach (`access-denied`, the answer to an access refusal of the security
   filters, which no rule produces today) is listed in the tests with its reason, and a unit test checks that its
   answer is the documented one.

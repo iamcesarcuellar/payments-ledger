@@ -397,7 +397,7 @@ Which dashboard reads what:
 
 ## Traces
 
-A trace follows one operation across the services: HTTP between them, the outbox, Kafka and the consumers. The W3C `traceparent` travels in HTTP headers, in a column of the outbox row and in a Kafka record header. A service honours a `traceparent` that comes in, so a call from one service to another continues the caller's trace, except a webhook's delivery, which carries none.
+A trace follows one operation across the services: HTTP between them, the outbox, Kafka and the consumers. The W3C `traceparent` travels in HTTP headers, in a column of the outbox row and in a Kafka record header. A service honors a `traceparent` that comes in, so a call from one service to another continues the caller's trace, except a webhook's delivery, which carries none.
 
 Spans by kind:
 

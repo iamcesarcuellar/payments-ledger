@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* A sober panel: neutral greys, generous spacing and a single accent colour. */
+/* A sober panel: neutral grays, generous spacing and a single accent color. */
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --color-accent-50: oklch(0.97 0.014 255);

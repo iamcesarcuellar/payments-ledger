@@ -13,7 +13,7 @@ main. Two alerts were found there, and they cost another change and another whol
 
 ## Considered options
 
-1. Leave it: main is analysed, and an alert is fixed by the next change.
+1. Leave it: main is analyzed, and an alert is fixed by the next change.
 2. Open a pull request for each change, so that the analysis runs on it.
 3. Run it on the push of any branch.
 

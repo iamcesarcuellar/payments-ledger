@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The gauge of the system's health (ADR 218) says what the panel's health screen says, because both read one
  * computation: every part the screen shows (the outbox, each consumer, the projection, each job) is a row of
- * ledger.health.state, labelled by its part and its name, with its state as 0, 1 or 2; and nothing else is. The test
+ * ledger.health.state, labeled by its part and its name, with its state as 0, 1 or 2; and nothing else is. The test
  * records two consumers and two jobs of its own, in different states, and removes them at its end.
  */
 @Tag("edge-cases")

@@ -16,7 +16,7 @@
 #   6. make invariants over every organization of the stack, and over one;
 #   7. the simulator is stopped while a test checks what the ledger answers without it, and started again;
 #   8. last, a record the broker refuses stops its lane, and the problem types only the stack provokes are checked; and
-#      the series of the metrics are counted against their cap, each label against its own, and against the catalogue
+#      the series of the metrics are counted against their cap, each label against its own, and against the catalog
 #      of signals (ADR 207);
 #   9. the services' logs, and every attribute, label and log the services sent as telemetry before any sampling, are
 #      searched for every secret, token, password, cookie, document and account the run used (ADR 179, 215).

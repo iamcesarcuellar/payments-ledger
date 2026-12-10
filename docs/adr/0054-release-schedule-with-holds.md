@@ -1,4 +1,4 @@
-# 54. The release schedule keeps a payment's net apart with a hold that expires on its release date
+# 54. The release delay keeps a payment's net apart with a hold that expires on its release date
 
 [Español](../es/adr/0054-release-schedule-with-holds.md)
 

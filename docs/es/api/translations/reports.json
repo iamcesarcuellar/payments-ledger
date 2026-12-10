@@ -2,7 +2,7 @@
   "operations": {
     "GET /api/v1/reports/merchant-settlement": {
       "description": {
-        "en": "Reads, in one snapshot of the ledger, every line of a merchant wallet's account in the period, each in its place: the payments credited with the fee, the VAT on the fee and the withholdings recorded for them, the returns and refunds, the payouts requested, cancelled, paid, rejected and returned, and anything else. The answer ties the opening balance, plus what was added, minus what was subtracted, to the closing balance in the ledger, shows what the release schedule still sets aside at the end, and lists every operation with its identifiers. It holds no payer's name and no document. It is a management report of this product, not a financial statement and not a certificate.",
+        "en": "Reads, in one snapshot of the ledger, every line of a merchant wallet's account in the period, each in its place: the payments credited with the fee, the VAT on the fee and the withholdings recorded for them, the returns and refunds, the payouts requested, cancelled, paid, rejected and returned, and anything else. The answer ties the opening balance, plus what was added, minus what was subtracted, to the closing balance in the ledger, shows what the release delay still sets aside at the end, and lists every operation with its identifiers. It holds no payer's name and no document. It is a management report of this product, not a financial statement and not a certificate.",
         "es": "Lee, en una sola instantánea del libro mayor, cada línea de la cuenta de la billetera de un comercio en el periodo, cada una en su lugar: los pagos acreditados, con la comisión, el IVA sobre la comisión y las retenciones registradas para ellos, las devoluciones y los reembolsos, las dispersiones solicitadas, canceladas, pagadas, rechazadas y devueltas, y todo lo demás. La respuesta ata el saldo inicial, más lo que se sumó, menos lo que se restó, al saldo final en el libro mayor, muestra lo que el plazo de liberación todavía aparta al final, y lista cada operación con sus identificadores. No lleva el nombre de ningún pagador ni ningún documento. Es un informe gerencial de este producto, no un estado financiero ni un certificado."
       },
       "parameters": {
@@ -422,11 +422,11 @@
         "es": "Los reembolsos de los pagos de la billetera: cuántos, y lo que sacaron de la billetera."
       },
       "releaseHeld": {
-        "en": "What the release schedule's holds still set aside at the end of the period, in the minor unit of its currency: part of the balance, but not available.",
+        "en": "What the release delay's holds still set aside at the end of the period, in the minor unit of its currency: part of the balance, but not available.",
         "es": "Lo que las reservas del plazo de liberación todavía apartan al final del periodo, en la unidad menor de su moneda: parte del saldo, pero no disponible."
       },
       "releaseHolds": {
-        "en": "How many of the release schedule's holds are still active at the end.",
+        "en": "How many of the release delay's holds are still active at the end.",
         "es": "Cuántas de las reservas del plazo de liberación siguen activas al final."
       },
       "returns": {

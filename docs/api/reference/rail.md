@@ -13,7 +13,7 @@ Called by the simulated instant-payment rail, each message signed by a participa
 
 **Applies the simulated rail's settlement notice of a delivered transfer**
 
-Takes a pacs.002.001.10 in application/xml about one transaction the ledger accepted (OrgnlTxId): TxSts ACSC when the rail settled it, or RJCT with its reason in StsRsnInf/Rsn/Cd when it did not. ACSC records one entry that debits the rail's clearing account (1100) and credits the wallet, takes the merchant's charges from it into 4100, 2400 and 2500, and leaves the payment completed, its net held apart while a release schedule keeps it; a closed wallet's money goes to 2600 instead, and the payment is unapplied. RJCT leaves the payment failed with the rail's reason, or MS03 for a code the ledger does not know. A notice that agrees with how the payment already ended changes nothing. Answers 204 with no body once applied, and a refusal with application/problem+json.
+Takes a pacs.002.001.10 in application/xml about one transaction the ledger accepted (OrgnlTxId): TxSts ACSC when the rail settled it, or RJCT with its reason in StsRsnInf/Rsn/Cd when it did not. ACSC records one entry that debits the rail's clearing account (1100) and credits the wallet, takes the merchant's charges from it into 4100, 2400 and 2500, and leaves the payment completed, its net held apart while a release delay keeps it; a closed wallet's money goes to 2600 instead, and the payment is unapplied. RJCT leaves the payment failed with the rail's reason, or MS03 for a code the ledger does not know. A notice that agrees with how the payment already ended changes nothing. Answers 204 with no body once applied, and a refusal with application/problem+json.
 
 | Permission | Idempotency-Key | Pages |
 | --- | --- | --- |

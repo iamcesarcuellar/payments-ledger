@@ -8,7 +8,7 @@
 #     ADR 187); none is past its date (ADR 182);
 #   - dependencies: the known vulnerabilities of the backend's and the panel's dependencies, of high or critical
 #     severity, with a fixed version published or not (Trivy, over the poms and the panel's lockfile);
-#   - licences: no dependency under a licence that would bind this project's own (Trivy's forbidden and restricted
+#   - licences: no dependency under a license that would bind this project's own (Trivy's forbidden and restricted
 #     categories), in the backend and in the panel's installed packages;
 #   - secrets: none in the whole history of every branch, nor in the changes not committed yet (gitleaks, with the
 #     allowances of .gitleaks.toml, each with its reason);
@@ -16,7 +16,7 @@
 #     fixed version published or not (Trivy);
 #   - inventory: make sbom writes the inventory of components of each image and of the repository (CycloneDX, into
 #     target/sbom), and every package found in an image has its line in NOTICE, every line names a package an image
-#     carries, and every licence there that asks more than keeping a notice is accepted (ADR 189).
+#     carries, and every license there that asks more than keeping a notice is accepted (ADR 189).
 # A finding is fixed, or excepted in .trivyignore.yaml with its reason and its review date (ADR 182).
 # Trivy's database of vulnerabilities is downloaded when it runs (public, no account) and kept in a volume of the
 # project. Trivy never asks Maven's repositories (--offline-scan): it reads the poms of the dependencies from the
@@ -141,7 +141,7 @@ dependencies() {
 }
 
 # The backend's dependencies and the panel's installed packages (the packages of its tools' image, not the image's own
-# system, which ships nowhere), each scanned also when the other has findings. The licences accepted, each with its
+# system, which ships nowhere), each scanned also when the other has findings. The licenses accepted, each with its
 # reason, are in .trivyignore.yaml.
 licences() {
   status=0
@@ -180,7 +180,7 @@ images() {
   [ -z "$found" ] || { echo "   images with findings:$found"; return 1; }
 }
 
-# The inventories of components, written as make sbom writes them, against NOTICE and the licences accepted.
+# The inventories of components, written as make sbom writes them, against NOTICE and the licenses accepted.
 inventory() {
   sh deploy/test/sbom.sh && sh deploy/test/inventory.sh
 }

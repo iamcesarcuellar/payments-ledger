@@ -1,6 +1,6 @@
 # Los controles y sus pruebas
 
-[English](../../security/controls.md) <!-- source: sha256 6a8f0b8d006801b1 -->
+[English](../../security/controls.md) <!-- source: sha256 1436452d3ba002f1 -->
 
 Cada control que tiene el producto contra las amenazas del [Modelo de amenazas](threat-model.md), para quien los
 revisa: qué hace, dónde vive, la prueba que falla cuando se quita y la decisión que lo explica. Un control sin una

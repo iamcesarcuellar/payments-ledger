@@ -1,6 +1,6 @@
 # 142. Los contratos viven en el repositorio y se comparan con main
 
-[English](../../adr/0142-contracts-live-in-the-repository-and-are-compared-with-main.md) <!-- source: sha256 3be3912f576a9996 -->
+[English](../../adr/0142-contracts-live-in-the-repository-and-are-compared-with-main.md) <!-- source: sha256 c13c07747bddeb84 -->
 
 - Estado: aceptada; modifica [ADR 2](0002-module-boundaries.md) y [ADR 80](0080-event-schemas-in-the-repository.md)
 - Fecha: 1 de diciembre de 2026

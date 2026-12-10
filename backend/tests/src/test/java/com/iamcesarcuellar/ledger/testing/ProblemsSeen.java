@@ -48,7 +48,7 @@ public final class ProblemsSeen {
     /**
      * The documented types no request of today's configuration can provoke, each with why. They stay documented, and a
      * unit test checks that their answer is the documented one, so that a change that makes them reachable answers
-     * them as the catalogue says.
+     * them as the catalog says.
      */
     public static final Map<String, String> NO_REQUEST_REACHES = Map.of(
             "access-denied",
@@ -72,7 +72,7 @@ public final class ProblemsSeen {
         return new TreeSet<>(SEEN);
     }
 
-    /** The types the problems' catalogue lists, from its table. */
+    /** The types the problems' catalog lists, from its table. */
     public static Set<String> documented() {
         Path catalogue = Path.of(System.getProperty("ledger.tests.docs", "/docs"), "api", "problems.md");
         Set<String> types = new TreeSet<>();
@@ -84,7 +84,7 @@ public final class ProblemsSeen {
                 }
             }
         } catch (IOException unreadable) {
-            throw new UncheckedIOException("The problems' catalogue cannot be read at " + catalogue, unreadable);
+            throw new UncheckedIOException("The problems' catalog cannot be read at " + catalogue, unreadable);
         }
         return types;
     }

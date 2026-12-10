@@ -1,6 +1,6 @@
 # Webhooks
 
-[English](../../events/webhooks.md) <!-- source: sha256 582724fec69393b2 -->
+[English](../../events/webhooks.md) <!-- source: sha256 503c7408f12615fe -->
 
 Cómo el producto le cuenta a otro sistema lo que pasó, para quien escribe el receptor. Un webhook envía por HTTP los
 eventos de los pagos, las devoluciones, los reembolsos, las dispersiones y la conciliación de una organización a una

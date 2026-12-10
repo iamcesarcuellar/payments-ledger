@@ -1,6 +1,6 @@
 # 119. Un menú por grupos, y componentes compartidos para cada estado, tabla, lista y confirmación
 
-[English](../../adr/0119-the-menu-and-the-shared-components.md) <!-- source: sha256 a28d5f327f54e51d -->
+[English](../../adr/0119-the-menu-and-the-shared-components.md) <!-- source: sha256 38e93036e19a3430 -->
 
 - Estado: aceptada; modificada por [ADR 205](0205-a-person-changes-their-own-password.md)
 - Fecha: 27 de noviembre de 2026

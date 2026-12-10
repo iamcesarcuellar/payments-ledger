@@ -33,7 +33,7 @@ Option 3 (migration V026).
 - The folder never stops for one account. When a batch's total would take an account past the limit, it leaves that
   account's deltas pending, marks the account (`folding_stopped_at`, once and for good), and folds every other one. Reads
   still add the pending deltas up, so balances stay exact; a marked account takes no more entries; the gauge
-  `ledger.balances.folding.stopped` counts the marked accounts, and the oldest pending delta keeps ageing.
+  `ledger.balances.folding.stopped` counts the marked accounts, and the oldest pending delta keeps aging.
 
 ## Consequences
 

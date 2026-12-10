@@ -8,7 +8,7 @@
 ## Context
 
 A merchant's settlement for a period gathers what it was paid and charged, what was returned and refunded, what it was
-paid out, what the release schedule still keeps apart, and its wallet's balances. Its figures live in four modules
+paid out, what the release delay still keeps apart, and its wallet's balances. Its figures live in four modules
 (payments, pricing, payouts, the ledger), and no module reads another's schema. It must add up to the ledger, and say so.
 
 ## Considered options

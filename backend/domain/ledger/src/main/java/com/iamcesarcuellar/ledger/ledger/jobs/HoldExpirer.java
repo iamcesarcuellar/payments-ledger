@@ -29,7 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * locked with {@code FOR UPDATE SKIP LOCKED}; then the balances of their accounts, in account order, before
  * any of them moves; then what each balance holds goes down and the holds are marked expired (ADR 44).
  * Until a hold is marked, its money stays held: a late run only keeps money apart longer, never spends it. The
- * holds of a release schedule (ADR 54) end here, on their date, like every other hold; expiries are counted by the
+ * holds of a release delay (ADR 54) end here, on their date, like every other hold; expiries are counted by the
  * type of operation each hold comes from.
  */
 class HoldExpirer {
@@ -129,7 +129,7 @@ class HoldExpirer {
         }
         byOrigin.forEach((origin, count) -> Counter.builder("ledger.holds.resolved")
                 .description("Holds resolved, by outcome (captured, released or expired) and by the type of operation "
-                        + "they come from: a release schedule's holds come from an incoming_payment")
+                        + "they come from: a release delay's holds come from an incoming_payment")
                 .tag("outcome", "expired")
                 .tag("origin", origin)
                 .register(meters)

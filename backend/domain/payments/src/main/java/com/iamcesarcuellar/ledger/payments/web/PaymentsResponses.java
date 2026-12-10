@@ -309,7 +309,7 @@ public final class PaymentsResponses {
 
             @Schema(
                     description =
-                            "How long the release schedule keeps the net apart after the payment is credited,"
+                            "How long the release delay keeps the net apart after the payment is credited,"
                                     + " in seconds: 0 (available at once) or from 60 to 2,592,000. Always 0 on a customer's wallet.")
             long releaseDelaySeconds,
 
@@ -348,7 +348,7 @@ public final class PaymentsResponses {
      * payer's order, {@code receivedAt} when the order reached the ledger. {@code charges} is what it was charged when
      * it was credited to a wallet (null for unapplied payments and those credited before charges existed);
      * {@code availableAt} is when its net became or becomes available (null when nothing reached a wallet), and
-     * {@code releaseHoldId} the hold of the release schedule that keeps the net apart until then. {@code refundedAmount}
+     * {@code releaseHoldId} the hold of the release delay that keeps the net apart until then. {@code refundedAmount}
      * is what its completed refunds gave back and {@code refundPendingAmount} what its refunds waiting for the rail keep
      * apart; together they never exceed {@code amount}.
      */
@@ -445,11 +445,11 @@ public final class PaymentsResponses {
 
             @Schema(
                     description = "When the payment's net became or becomes available in the wallet, once its"
-                            + " release schedule lets it go; null when nothing reached a wallet.")
+                            + " release delay lets it go; null when nothing reached a wallet.")
             Instant availableAt,
 
             @Schema(
-                    description = "The hold of the release schedule that keeps the net apart until `availableAt`;"
+                    description = "The hold of the release delay that keeps the net apart until `availableAt`;"
                             + " null when nothing was kept apart.")
             UUID releaseHoldId,
 
@@ -496,7 +496,7 @@ public final class PaymentsResponses {
                     detail.refunds().pending());
         }
 
-        /** A payment credited to a wallet before release schedules existed was available at once, when credited. */
+        /** A payment credited to a wallet before release delays existed was available at once, when credited. */
         private static Instant availableAt(PaymentDetail detail) {
             IncomingPayment payment = detail.payment();
             if (payment.availableAt() != null) {

@@ -272,7 +272,7 @@ Its lists are cut here to their first 3 items; [the example's file](../examples/
 
 **Requests a payout from a wallet to a bank account**
 
-Takes the amount out of an active wallet in COP at once, to pay it to one of the wallet's active destinations. One entry of kind `payout_request` moves it from the wallet to payouts in transit (2300), so the wallet must have it available: what a hold sets apart, the release schedule's included, does not count. The payout then waits for a batch and for the simulated bank's answer; no fee is charged. Answers 201 with the requested payout.
+Takes the amount out of an active wallet in COP at once, to pay it to one of the wallet's active destinations. One entry of kind `payout_request` moves it from the wallet to payouts in transit (2300), so the wallet must have it available: what a hold sets apart, the release delay's included, does not count. The payout then waits for a batch and for the simulated bank's answer; no fee is charged. Answers 201 with the requested payout.
 
 | Permission | Idempotency-Key | Pages |
 | --- | --- | --- |

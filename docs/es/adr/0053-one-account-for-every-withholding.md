@@ -1,6 +1,6 @@
 # 53. Cada retención se acredita a una sola cuenta, la 2500; su impuesto lo dice el cargo
 
-[English](../../adr/0053-one-account-for-every-withholding.md) <!-- source: sha256 555dd86765f9ecf0 -->
+[English](../../adr/0053-one-account-for-every-withholding.md) <!-- source: sha256 a7a5a28a2350dd66 -->
 
 - Estado: aceptada
 - Fecha: 26 de noviembre de 2026

@@ -4,7 +4,7 @@
 
 Every fact of the ledger leaves it as an event: each line of a journal entry, each change of a hold, each step of a
 payment, a return, a refund or a payout, each fact of the reconciliation against the rail, and each seal. This page is
-their catalogue (ADR 71), for whoever consumes them or adds one: the envelope they share, their topics, keys and
+their catalog (ADR 71), for whoever consumes them or adds one: the envelope they share, their topics, keys and
 order, every type with its body, and how a type changes version. The JSON Schema of every type is in
 [schemas](schemas/); [webhooks](webhooks.md) describes how the events of payments, returns, refunds, payouts and
 reconciliation reach other systems over HTTP.
@@ -31,7 +31,7 @@ inboxes absorb them.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `id` | uuid | The event's identifier: a UUID version 7, which carries the instant the event was written. A copy of an event has the same `id`. |
-| `type` | string | The event's type, such as `payment.completed` (see the [catalogue](#catalogue)). |
+| `type` | string | The event's type, such as `payment.completed` (see the [catalog](#catalog)). |
 | `schemaVersion` | integer | The version of the type's schema that the event follows. |
 | `occurredAt` | instant | When the event was written, in the transaction of its fact. |
 | `organizationId` | uuid | The organization the fact belongs to. |
@@ -138,7 +138,7 @@ of their entries and of their lines. `ledger.movements.v1` therefore holds every
 movements projection is complete. Holds, payments, returns, refunds and payouts that happened before then were not
 published: their events start then, and their earlier history is read through the API.
 
-## Catalogue
+## Catalog
 
 Webhooks may subscribe to every type of `ledger.payments.v1`, `ledger.payouts.v1` and `ledger.reconciliation.v1`;
 movements, holds and seals are not offered.
@@ -257,7 +257,7 @@ does not. It ends once, captured by an entry, released, or expired at its date: 
 | `currency` | string | The account's currency. |
 | `createdAt` | instant | When the hold was placed. |
 | `expiresAt` | instant | When the hold expires if it is still active. |
-| `origin` | object or null | The operation that placed it: a payment's release schedule (`incoming_payment`), a return (`payment_return`) or a refund (`payment_refund`); null for a hold placed by hand. |
+| `origin` | object or null | The operation that placed it: a payment's release delay (`incoming_payment`), a return (`payment_return`) or a refund (`payment_refund`); null for a hold placed by hand. |
 | `capturedAmount` | integer | What a capture took out of the account; zero otherwise. |
 | `releasedAmount` | integer | What became available again: the part a capture did not take, or the whole amount of a hold released or expired; zero while active. |
 | `captureEntryId` | uuid or null | The entry of the capture; null unless the hold was captured. |
@@ -331,7 +331,7 @@ The reason codes, with the meaning they have in this product:
 | `MS03` | Any other reason |
 
 The payment of the movement above, completed: of its COP 150,000.00 the merchant keeps COP 143,287.50, after COP
-6,712.50 of charges (the fee, the VAT on the fee and a withholding), and the release schedule keeps the net apart for a
+6,712.50 of charges (the fee, the VAT on the fee and a withholding), and the release delay keeps the net apart for a
 day.
 
 ```json

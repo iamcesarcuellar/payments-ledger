@@ -26,7 +26,7 @@ Option 4. `make diagrams` writes these, between their marks, in whatever documen
 | --- | --- |
 | `pieces`: what is deployed and who talks to whom | `compose.yaml`'s services and settings, and the panel's web server; the words are the script's |
 | `modules`: which module uses which | the `pom.xml` of each module, without the arrows that others imply |
-| `topics`: who writes each topic and who reads it | the catalogue of events, the classes that call the outbox, and the worker's consumers |
+| `topics`: who writes each topic and who reads it | the catalog of events, the classes that call the outbox, and the worker's consumers |
 | `payment-states`, `payout-states` | the triggers of the database that let each step happen |
 
 `make lint` (`diagrams`) fails when one of them is not what the code gives, or is in no document.
@@ -35,7 +35,7 @@ The others tell an idea: what surrounds the system, a payment's path, a change o
 names the files that its names come from (`<!-- names: ... -->`); the check fails when a name is not in its file, and when the
 diagram says something that looks like a name of the code and is not listed.
 
-No colour is written in them: GitHub gives them the reader's theme.
+No color is written in them: GitHub gives them the reader's theme.
 
 ## Consequences
 

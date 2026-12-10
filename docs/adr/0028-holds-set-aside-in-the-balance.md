@@ -12,7 +12,7 @@ balance). A payment waiting for its confirmation, a payout waiting for the bank'
 or a merchant's sales waiting for their release date must not be spent, yet that money has not moved.
 Three things must hold even under thousands of concurrent operations: nobody spends held money, a hold is
 resolved once and only once, and nothing breaks the lock order of the ledger. Payments, payouts and the release
-schedule will all place holds from their own transactions.
+delay will all place holds from their own transactions.
 
 ## Considered options
 
@@ -57,7 +57,7 @@ change after they are written, which ADR 21 rules out.
 - A hold costs one in-place update of its balance row and one insert; resolving it, one more update of
   each. Holds on the same wallet wait for each other and for its entries, as entries already do.
 - `held` is kept by the code that places and resolves holds, in their transaction. That it equals the sum
-  of the account's active holds is not checked at commit: a merchant under a release schedule may have
+  of the account's active holds is not checked at commit: a merchant under a release delay may have
   thousands of active holds, and summing them on every hold would cost more than it guards.
 - The journal shows only what moved. Statements and reconciliation will read holds on their own.
 - System accounts never take holds: they are never updated in place (ADR 22).

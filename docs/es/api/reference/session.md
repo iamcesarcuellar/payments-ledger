@@ -1,6 +1,6 @@
 # Sesión
 
-[English](../../../api/reference/session.md) <!-- source: sha256 4458fe9ec4073a1f -->
+[English](../../../api/reference/session.md) <!-- source: sha256 5d0cc0a7ab54410c -->
 
 La creación de cuentas de usuario, el inicio y el cierre de sesión en el panel, y su token CSRF.
 

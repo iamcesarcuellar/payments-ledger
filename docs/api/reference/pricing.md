@@ -2,7 +2,7 @@
 
 [Español](../../es/api/reference/pricing.md)
 
-Fees, VAT, withholdings and the release schedule, the organization's and each merchant's.
+Fees, VAT, withholdings and the release delay, the organization's and each merchant's.
 
 | Operation | Summary |
 | --- | --- |

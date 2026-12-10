@@ -16,7 +16,7 @@ public interface AccountActivity {
     /**
      * The account's activity; {@code to} null runs until the caller's snapshot, and then {@code ledgerBalance} is the
      * account's materialized balance in that snapshot, which must equal {@code closingBalance}. {@code heldOrigin} names
-     * the type of origin whose active holds at the end are added up, such as incoming_payment for a release schedule.
+     * the type of origin whose active holds at the end are added up, such as incoming_payment for a release delay.
      */
     Activity read(UUID organizationId, UUID accountId, Instant from, Instant to, String heldOrigin);
 

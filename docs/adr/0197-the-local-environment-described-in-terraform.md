@@ -25,8 +25,8 @@ second environment could reuse. The tool that applies it must be free for this u
 
 ## Decision
 
-Option 2. Terraform 1.17.3 (ADR 196), under the Business Source Licence 1.1, which leaves this use free and asks for no
-account; OpenTofu, its open-source fork under the Mozilla Public Licence 2.0, validates the same files at every change,
+Option 2. Terraform 1.17.3 (ADR 196), under the Business Source License 1.1, which leaves this use free and asks for no
+account; OpenTofu, its open-source fork under the Mozilla Public License 2.0, validates the same files at every change,
 so the description does not depend on one of the two.
 
 - **Modules** in `deploy/terraform/modules`: `kind-cluster`, `loaded-images`, `postgresql`, `kafka`, `entrance` and

@@ -167,7 +167,7 @@ export LEDGER_TEST_USER := $(shell id -u):$(shell id -g)
 export LEDGER_TEST_DATABASE_SPACE ?= 1200m
 export LEDGER_TEST_DATABASE_MEMORY ?= 2g
 TEST_COMPOSE := $(COMPOSE) $(TEST)
-# A run of every set counts the problem types it provoked against the catalogue (ADR 142).
+# A run of every set counts the problem types it provoked against the catalog (ADR 142).
 TEST_COMPLETE := $(if $(or $(TEST_GROUPS),$(TEST_ONLY)),false,true)
 # make coverage runs the same tests with JaCoCo's agent (ADR 149).
 TEST_COVERAGE ?=
@@ -292,7 +292,7 @@ capture: ## Make one of them alone: SCENE=dashboard, payment, t-accounts, settle
 	@sh deploy/captures/captures.sh
 
 # The static checks (docs/testing.md, ADR 148): every warning is an error, and the CI runs this same target.
-lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and its Spanish, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the API reference, the decision records, the two languages, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some)
+lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and its Spanish, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the API reference, the decision records, the two languages, the spelling, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some)
 	@sh deploy/test/lint.sh
 
 # The chart's checks alone (ADR 193), as make lint runs them: without a cluster, each tool pinned in a container.
@@ -315,7 +315,7 @@ format: ## Write the format of the Java sources (palantir-java-format) and of th
 	@$(COMPOSE) --profile checks run --rm web-tools prettier --write --log-level warn .
 
 # What the repository depends on and what it ships (docs/testing.md, ADR 150), the same here and in the CI.
-audit: ## Look for known vulnerabilities in the dependencies and the images, binding licences, packages shipped without their line in NOTICE, and secrets in the history and the files (AUDIT_ONLY=<check>,... for some)
+audit: ## Look for known vulnerabilities in the dependencies and the images, binding licenses, packages shipped without their line in NOTICE, and secrets in the history and the files (AUDIT_ONLY=<check>,... for some)
 	@sh deploy/test/audit.sh
 
 # The inventory of components of each image and of the repository (ADR 189), into target/sbom, which git ignores.
@@ -365,6 +365,10 @@ api-reference: ## Write the API reference's pages from the OpenAPI document and 
 examples: ## Record an example of each operation of the API against the stack under test with the demo data, into docs/api/examples (the stack is removed at the end)
 	@sh deploy/docs/examples.sh
 
+# The English, each word written one way (ADR 300): make lint fails on a word of the list written otherwise.
+spelling: ## Write the English in American spelling, with one name for each thing, as deploy/docs/spelling.txt lists the words
+	@sh deploy/docs/spelling.sh
+
 # The two languages (docs/spanish-style.md, ADR 282): make lint fails when an English document changed after its Spanish
 # was written; once the change is carried across, this records it.
 fingerprint: ## Write in Spanish documents the fingerprint of their English as it is now, once its change is carried across (DOCUMENTS=docs/es/<document>...)
@@ -387,7 +391,7 @@ cluster-down: ## Destroy the local cluster with Terraform, its data with it, and
 
 # The changes of version in the blue-green form (docs/operations/versions.md, ADR 225 to 234): the cluster brought up
 # with CLUSTER_BLUE_GREEN=on.
-cluster-change: ## Change the local cluster to this machine's images, blue-green: the new version analysed before and after it takes the traffic, which goes back by itself if an indicator breaks
+cluster-change: ## Change the local cluster to this machine's images, blue-green: the new version analyzed before and after it takes the traffic, which goes back by itself if an indicator breaks
 	@sh deploy/cluster/versions.sh change
 
 cluster-versions: ## Say which version the local cluster serves, which one waits, and what each analysis of the API said

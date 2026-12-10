@@ -21,7 +21,7 @@ Two other names carry the earlier word or an older one and are written where the
 
 ## Considered options
 
-1. Keep `resolutionId` in version 1 for good, and explain it in the catalogue.
+1. Keep `resolutionId` in version 1 for good, and explain it in the catalog.
 2. Rename the fields now, in version 1, before the contracts are frozen; readers take both names.
 3. Publish version 2 of the five types with the new names, side by side with version 1.
 
@@ -29,12 +29,12 @@ Two other names carry the earlier word or an older one and are written where the
 
 Option 2. In the bodies of `reconciliation_difference.closed` and of the four `reconciliation_adjustment` types,
 `resolutionId` becomes `adjustmentId` and `cancelledResolutionId` becomes `cancelledAdjustmentId`: in the producer, the
-schema of version 1 and the catalogue. The readers of this repository take both names: the rule of events counts an
+schema of version 1 and the catalog. The readers of this repository take both names: the rule of events counts an
 event under either (the outbox's fact fields accept a name and its earlier one, the first present is taken), and the
 webhooks consumer never reads the body, it forwards it as it was written. Option 3 would publish a second version of
 types no one has consumed, to keep a name that was never released.
 
-The origin type `reconciliation_resolution` and the three permission codes stay; the guide and the catalogue say why in
+The origin type `reconciliation_resolution` and the three permission codes stay; the guide and the catalog say why in
 one line each.
 
 ## Consequences

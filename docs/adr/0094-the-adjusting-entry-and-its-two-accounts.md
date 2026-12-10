@@ -20,7 +20,7 @@ bears until it recovers it.
 
 ## Decision
 
-Option 2. The accounts, of the product's example chart (not the PUC nor any official catalogue): 1100 "Instant-payment
+Option 2. The accounts, of the product's example chart (not the PUC nor any official catalog): 1100 "Instant-payment
 rail clearing" (an asset in COP, up with debits); 5300 "Reconciliation adjustments" (an expense in COP, up with debits);
 and 2800 "Unidentified rail funds", a liability in COP, up with credits, purpose `unidentified_rail_funds`, under
 Liabilities, added to the starter chart in its version 4 (existing charts get it when the API starts).

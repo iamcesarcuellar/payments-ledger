@@ -51,14 +51,14 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <ol>
  *   <li>the return is written pending, after its money is set apart: a completed payment's net in a hold on the
  *       wallet that lasts longer than any return takes (refused at once, with nothing sent, when the wallet no longer
- *       has it available), once the payment's release schedule, if it still keeps the net apart, has let it go; no
+ *       has it available), once the payment's release delay, if it still keeps the net apart, has let it go; no
  *       hold when the net was zero; an unapplied payment's money is in 2600 already;</li>
  *   <li>the return message goes to the rail, outside any transaction;</li>
  *   <li>the rail's answer resolves it: settled undoes the payment's charges, captures the hold into the rail's
  *       clearing account (or records an entry from 2600 to it), and records one more entry that takes what was charged
  *       out of 4100, 2400 and 2500 into 1100, so that 1100 gives back the whole amount; the payment is returned.
- *       Rejected releases the hold, the charges stay, and the payment may be returned again (the schedule is not set
- *       again); no answer leaves it pending, with the money apart, until the worker asks the rail.</li>
+ *       Rejected releases the hold, the charges stay, and the payment may be returned again (the release delay is not
+ *       set again); no answer leaves it pending, with the money apart, until the worker asks the rail.</li>
  * </ol>
  *
  * Locks follow ADR 58: the payment's row, then the return's, then the payment's charges, then the holds and
@@ -205,7 +205,7 @@ public class PaymentReturnService {
     }
 
     /**
-     * Lets the payment's release schedule go when it still keeps the net apart, in the transaction that sets the net
+     * Lets the payment's release delay go when it still keeps the net apart, in the transaction that sets the net
      * apart for the return. A hold that expired meanwhile (its date came, and the worker took it first) is left as it is,
      * and the release says so rather than refusing: a refusal here would roll the return's whole transaction back.
      */

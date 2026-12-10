@@ -29,7 +29,7 @@ works through the panel's address inside the compose network, as a browser does.
 
 Every step stays safe to repeat: organizations are found by name, existing members and wallets answer
 409, and each demo entry carries a fixed idempotency key and is skipped when an entry with its
-description exists already (keys are honoured for a day; descriptions last).
+description exists already (keys are honored for a day; descriptions last).
 
 ## Consequences
 

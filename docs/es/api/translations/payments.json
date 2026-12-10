@@ -90,7 +90,7 @@
     },
     "POST /api/v1/payments/{paymentId}/refunds": {
       "description": {
-        "en": "Sends part or all of a completed payment back to its payer through the simulated instant-payment rail; a payment may have several refunds, and its charges stay as they were. The amount is first set apart in the wallet with a hold, from what is available: money the release schedule keeps apart does not count, and nothing is sent when the amount is not there. A payment returned whole, or with a return waiting for the rail, is not refunded, and its refunds pending and completed never add up to more than its amount. When the rail settles the refund, the hold is captured into the rail's clearing account (1100); when it rejects it, the hold is released; without an answer the refund stays pending until the ledger asks the rail again. Answers 201 with the refund as the rail left it.",
+        "en": "Sends part or all of a completed payment back to its payer through the simulated instant-payment rail; a payment may have several refunds, and its charges stay as they were. The amount is first set apart in the wallet with a hold, from what is available: money the release delay keeps apart does not count, and nothing is sent when the amount is not there. A payment returned whole, or with a return waiting for the rail, is not refunded, and its refunds pending and completed never add up to more than its amount. When the rail settles the refund, the hold is captured into the rail's clearing account (1100); when it rejects it, the hold is released; without an answer the refund stays pending until the ledger asks the rail again. Answers 201 with the refund as the rail left it.",
         "es": "Envía de vuelta a su pagador una parte o la totalidad de un pago completado, por el riel simulado de pagos inmediatos; un pago puede tener varios reembolsos, y sus cargos quedan como estaban. Primero, el monto se aparta en la billetera con una reserva, de lo disponible: el dinero que el plazo de liberación mantiene aparte no cuenta, y no se envía nada si el monto no está. Un pago devuelto entero, o con una devolución en espera del riel, no se reembolsa, y sus reembolsos pendientes y completados nunca suman más que su monto. Cuando el riel liquida el reembolso, la reserva se captura hacia la cuenta de compensación del riel (1100); cuando lo rechaza, la reserva se libera; sin respuesta, el reembolso sigue pendiente hasta que el libro mayor le pregunta otra vez al riel. Responde 201 con el reembolso tal como lo dejó el riel."
       },
       "parameters": {
@@ -106,7 +106,7 @@
     },
     "POST /api/v1/payments/{paymentId}/return": {
       "description": {
-        "en": "Sends the whole payment back to its payer through the simulated instant-payment rail, once: only a completed or unapplied payment without refunds pending or completed is returned. A completed payment's net is first set apart in the wallet with a hold, in place of the release schedule's hold if one still keeps it apart, and nothing is sent when the net is not available. When the rail settles the return, the hold is captured into the rail's clearing account (1100), or an unapplied payment's money goes there from 2600, the charges are undone and given back from 4100, 2400 and 2500, and the payment becomes returned. When the rail rejects it, the hold is released, the charges stay and the payment may be returned again; without an answer the return stays pending, its money apart, until the ledger asks the rail again. Answers with the payment and its latest return, both as the rail left them.",
+        "en": "Sends the whole payment back to its payer through the simulated instant-payment rail, once: only a completed or unapplied payment without refunds pending or completed is returned. A completed payment's net is first set apart in the wallet with a hold, in place of the release delay's hold if one still keeps it apart, and nothing is sent when the net is not available. When the rail settles the return, the hold is captured into the rail's clearing account (1100), or an unapplied payment's money goes there from 2600, the charges are undone and given back from 4100, 2400 and 2500, and the payment becomes returned. When the rail rejects it, the hold is released, the charges stay and the payment may be returned again; without an answer the return stays pending, its money apart, until the ledger asks the rail again. Answers with the payment and its latest return, both as the rail left them.",
         "es": "Envía de vuelta a su pagador el pago entero, por el riel simulado de pagos inmediatos, una sola vez: solo se devuelve un pago completado o sin aplicar que no tenga reembolsos pendientes ni completados. Primero, el neto de un pago completado se aparta en la billetera con una reserva, en lugar de la reserva del plazo de liberación si alguna todavía lo mantiene aparte, y no se envía nada si el neto no está disponible. Cuando el riel liquida la devolución, la reserva se captura hacia la cuenta de compensación del riel (1100), o el dinero de un pago sin aplicar va allí desde la 2600, los cargos se deshacen y se devuelven desde la 4100, la 2400 y la 2500, y el pago queda devuelto. Cuando el riel la rechaza, la reserva se libera, los cargos se quedan y el pago se puede devolver otra vez; sin respuesta, la devolución sigue pendiente, con su dinero aparte, hasta que el libro mayor le pregunta otra vez al riel. Responde con el pago y su última devolución, los dos tal como los dejó el riel."
       },
       "parameters": {
@@ -216,7 +216,7 @@
         "es": "Lo que conservó la billetera después de los cargos, en la unidad menor de su moneda."
       },
       "releaseDelaySeconds": {
-        "en": "How long the release schedule keeps the net apart after the payment is credited, in seconds: 0 (available at once) or from 60 to 2,592,000. Always 0 on a customer's wallet.",
+        "en": "How long the release delay keeps the net apart after the payment is credited, in seconds: 0 (available at once) or from 60 to 2,592,000. Always 0 on a customer's wallet.",
         "es": "Cuánto tiempo mantiene aparte el neto el plazo de liberación después de que se acredita el pago, en segundos: 0 (disponible de inmediato) o de 60 a 2.592.000. Siempre 0 en la billetera de un cliente."
       },
       "undoneAt": {
@@ -254,7 +254,7 @@
         "es": "El monto del pago, en la unidad menor de su moneda; null solo para un pago rechazado cuyo monto no se pudo leer."
       },
       "availableAt": {
-        "en": "When the payment's net became or becomes available in the wallet, once its release schedule lets it go; null when nothing reached a wallet.",
+        "en": "When the payment's net became or becomes available in the wallet, once its release delay lets it go; null when nothing reached a wallet.",
         "es": "Cuándo el neto del pago quedó o queda disponible en la billetera, una vez que su plazo de liberación lo suelta; null cuando nada llegó a una billetera."
       },
       "charges": {
@@ -326,7 +326,7 @@
         "es": "Lo que devolvieron los reembolsos completados del pago, en la unidad menor de su moneda."
       },
       "releaseHoldId": {
-        "en": "The hold of the release schedule that keeps the net apart until `availableAt`; null when nothing was kept apart.",
+        "en": "The hold of the release delay that keeps the net apart until `availableAt`; null when nothing was kept apart.",
         "es": "La reserva del plazo de liberación que mantiene aparte el neto hasta `availableAt`; null cuando no se apartó nada."
       },
       "returnedAt": {

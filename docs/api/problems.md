@@ -2,7 +2,7 @@
 
 [Español](../es/api/problems.md)
 
-The catalogue of the API's errors: every type of problem the API and its simulators can answer, with its HTTP status, its
+The catalog of the API's errors: every type of problem the API and its simulators can answer, with its HTTP status, its
 title and what it means, and then, type by type, when it comes and what a client does about it. It is for whoever
 writes a system against the API and has to tell one error from another. The [API reference](reference/README.md) lists
 the types each operation can answer, and the [API guide](README.md#errors) says in what order a request is checked.
@@ -378,7 +378,7 @@ how it was resolved: `captured`, `released` or `expired`.
 
 ### hold-from-operation
 
-The hold comes from an operation: a payment's release schedule (origin type `incoming_payment`), a return
+The hold comes from an operation: a payment's release delay (origin type `incoming_payment`), a return
 (`payment_return`) or a refund (`payment_refund`). Only the module that placed it captures or releases it, so that the
 ledger and the rail never disagree on what is set apart; at its expiry the worker still expires it, and its amount is
 available again. Capturing or releasing it by hand is refused. The `holdId`, `originType` and `originId` members name the hold and the operation.
@@ -483,7 +483,7 @@ The account may not go negative (wallets, for instance), and the entry would tak
 below zero: its balance minus what its holds set aside. Held money cannot be spent by an entry until its
 hold is captured, released or expired. The database refused it and nothing was recorded. The `accountId` and
 `currency` members name the account and the currency. A payout answers it when the wallet does not have its amount
-available: money set apart by the release schedule or by any other hold does not leave.
+available: money set apart by the release delay or by any other hold does not leave.
 
 ### account-takes-no-holds
 
@@ -650,7 +650,7 @@ The instant-payment rail did not answer in time. Nothing was left half-done: a k
 taken out of its directory, and an operation it may have settled is asked about and completed by the ledger on its
 own. Try again in a moment. Reading the mailbox now (`POST /api/v1/reconciliation/mailbox/read`) answers it too when the
 rail does not answer; the worker reads every mailbox again on its own. Listing the banks, adding a payout destination
-and cutting a batch of payouts answer it when the organization's enrolment at the simulated rail fails: nothing is
+and cutting a batch of payouts answer it when the organization's enrollment at the simulated rail fails: nothing is
 settled later then, and the request is sent again.
 
 ### rail-signature-invalid
@@ -843,7 +843,7 @@ only a local stack may. Nothing was created.
 
 A destination takes the events of payments, their returns, refunds, payouts and reconciliation
 (`GET /api/v1/webhooks/event-types` lists them); movements, holds and seals are not offered, and a type that is not in
-the catalogue of events is refused. The
+the catalog of events is refused. The
 `eventTypes` member lists the types that were refused. Nothing was created.
 
 ### webhook-receiver-not-found

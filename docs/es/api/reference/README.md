@@ -1,6 +1,6 @@
 # Referencia de la API
 
-[English](../../../api/reference/README.md) <!-- source: sha256 61dcffdbf801802c -->
+[English](../../../api/reference/README.md) <!-- source: sha256 598b14f6f056a3b9 -->
 
 Lo que hace cada operación de la API, quién puede llamarla, lo que lee y lo que responde, campo por campo, sus errores propios y un ejemplo de una llamada que respondió una pila con los datos de demostración. Es para quien escribe un programa cliente de la API. La [guía](../README.md) dice cómo autenticarse, elegir la organización, reintentar sin riesgo y paginar, y corre sus ejemplos contra la pila local.
 

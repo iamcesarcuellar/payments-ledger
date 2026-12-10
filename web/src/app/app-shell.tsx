@@ -49,7 +49,7 @@ interface NavItem {
 
 /**
  * The menu by groups (ADR 119), the dashboard first. The simulator is not part of the product: it is the simulated rail
- * and bank, so it sits apart, below everything else, framed and labelled as such.
+ * and bank, so it sits apart, below everything else, framed and labeled as such.
  */
 const GROUPS: { id: string; items: NavItem[] }[] = [
   {

@@ -1,6 +1,6 @@
 # 20. Datos de demostración cargados por un script sin dependencias en un contenedor de un solo uso
 
-[English](../../adr/0020-demo-data-loader-in-a-container.md) <!-- source: sha256 91248cb6be39fb48 -->
+[English](../../adr/0020-demo-data-loader-in-a-container.md) <!-- source: sha256 c07b579980acfc14 -->
 
 - Estado: aceptada; reemplaza [ADR 17](0017-demo-data-through-the-api.md)
 - Fecha: 26 de noviembre de 2026

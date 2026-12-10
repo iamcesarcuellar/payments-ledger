@@ -24,8 +24,8 @@
 #                         CLUSTER_ANALYSIS=rehearsal), with a load of its own, and the cluster left as it was: the
 #                         version that served, serving, with the repository's chart, and the case's migration taken back
 #                         out of the cluster's database.
-#   VERSIONS_BITE=<bite>  one case on the cluster that is up, with one of the rehearsal's defences taken away, left as it
-#                         was the same way; it passes only when the check that defence keeps fails (the bites change a
+#   VERSIONS_BITE=<bite>  one case on the cluster that is up, with one of the rehearsal's defenses taken away, left as it
+#                         was the same way; it passes only when the check that defense keeps fails (the bites change a
 #                         copy of the chart in CLUSTER_DIR, never the chart, or build a version of their own):
 #                           no-before    no analysis before: case b, whose check that the broken version never
 #                                        answered the entrance fails;
@@ -991,7 +991,7 @@ ready_for_a_case() {
   [ -z "$waiting" ] || { echo "A change of version is under way, or was left halfway: $waiting (make cluster-versions)." >&2; exit 1; }
 }
 
-# The bite's copy of the chart, with one defence taken away; checked to differ from the chart where it must.
+# The bite's copy of the chart, with one defense taken away; checked to differ from the chart where it must.
 bite_chart() {
   copy=$CLUSTER_DIR/bite/chart
   rm -rf "$CLUSTER_DIR/bite"
