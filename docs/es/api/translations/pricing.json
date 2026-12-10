@@ -1,0 +1,574 @@
+{
+  "operations": {
+    "GET /api/v1/pricing": {
+      "description": {
+        "en": "Reads every price of the organization, each with the version in force and every version: the fee merchants pay on incoming payments of the simulated instant-payment rail, the VAT rate on the fee, the withholding rules with their limits, the release delay of merchants' money, and the organization's details as withholding agent. A merchant's own exceptions are read through `GET /api/v1/wallets/{walletId}/pricing`.",
+        "es": "Lee cada tarifa de la organización, cada una con la versión vigente y todas sus versiones: la comisión que pagan los comercios sobre los pagos entrantes del riel simulado de pagos inmediatos, el porcentaje de IVA sobre la comisión, las reglas de retención con sus límites, el plazo de liberación del dinero de los comercios y los datos de la organización como agente de retención. Las excepciones propias de un comercio se leen con `GET /api/v1/wallets/{walletId}/pricing`."
+      },
+      "summary": {
+        "en": "Reads the organization's prices with their history",
+        "es": "Lee las tarifas de la organización con su historial"
+      }
+    },
+    "GET /api/v1/wallets/{walletId}/pricing": {
+      "description": {
+        "en": "Reads a merchant's exceptions to the organization's fee and release delay, each with its history, and what applies to the merchant now: its exception while it is on, otherwise the organization's default while it is on, otherwise nothing.",
+        "es": "Lee las excepciones de un comercio a la comisión y al plazo de liberación de la organización, cada una con su historial, y lo que se le aplica ahora al comercio: su excepción mientras está activa; si no, el valor general de la organización mientras está activo; si no, nada."
+      },
+      "parameters": {
+        "path walletId": {
+          "en": "The identifier of the merchant's wallet.",
+          "es": "El identificador de la billetera del comercio."
+        }
+      },
+      "summary": {
+        "en": "Reads a merchant's price exceptions and what applies now",
+        "es": "Lee las excepciones de tarifas de un comercio y lo que se aplica ahora"
+      }
+    },
+    "POST /api/v1/pricing/agent": {
+      "description": {
+        "en": "Adds a version of the organization's details as withholding agent: legal name, NIT, address and city. Withholding rules are switched on only once these details exist, and each withholding summary carries the version in force when it is made. Answers 201 with the new version.",
+        "es": "Agrega una versión de los datos de la organización como agente de retención: razón social, NIT, dirección y ciudad. Las reglas de retención se activan solo cuando existen estos datos, y cada resumen de retenciones lleva la versión vigente cuando se genera. Responde 201 con la versión nueva."
+      },
+      "summary": {
+        "en": "Sets a new version of the withholding agent's details",
+        "es": "Define una versión nueva de los datos del agente de retención"
+      }
+    },
+    "POST /api/v1/pricing/fee": {
+      "description": {
+        "en": "Adds a version of the fee the organization's merchants pay on each incoming payment of the simulated instant-payment rail: its rate of the payment's amount, rounded half up, plus a fixed part, the sum raised to the minimum and lowered to the maximum when they are given. With `enabled` false the version ends the fee: merchants pay none, unless an exception of their own is on. A version applies to the payments credited from its `effectiveFrom` on; customers never pay a fee. Answers 201 with the new version.",
+        "es": "Agrega una versión de la comisión que pagan los comercios de la organización sobre cada pago entrante del riel simulado de pagos inmediatos: su porcentaje del monto del pago, redondeado con la mitad hacia arriba, más una parte fija, y la suma subida al mínimo y bajada al máximo cuando se dan. Con `enabled` en false, la versión termina la comisión: los comercios no pagan ninguna, salvo que tengan activa una excepción propia. Una versión se aplica a los pagos acreditados desde su `effectiveFrom`; los clientes nunca pagan comisión. Responde 201 con la versión nueva."
+      },
+      "summary": {
+        "en": "Sets a new version of the organization's fee",
+        "es": "Define una versión nueva de la comisión de la organización"
+      }
+    },
+    "POST /api/v1/pricing/release": {
+      "description": {
+        "en": "Adds a version of how long a merchant's money from an incoming payment stays set apart with a hold after the payment is credited, for every merchant whose own delay is not on. The organization's delay is always on: 0 makes the money available at once, as it is before any version exists. A version applies to the payments credited from its `effectiveFrom` on, and customers' money is never set apart. Answers 201 with the new version.",
+        "es": "Agrega una versión de cuánto tiempo queda apartado con una reserva el dinero de un comercio que viene de un pago entrante, después de que el pago se acredita, para cada comercio cuyo plazo propio no está activo. El plazo de la organización siempre está activo: 0 deja el dinero disponible de inmediato, como está antes de que exista alguna versión. Una versión se aplica a los pagos acreditados desde su `effectiveFrom`, y el dinero de los clientes nunca se aparta. Responde 201 con la versión nueva."
+      },
+      "summary": {
+        "en": "Sets a new version of the organization's release delay",
+        "es": "Define una versión nueva del plazo de liberación de la organización"
+      }
+    },
+    "POST /api/v1/pricing/vat": {
+      "description": {
+        "en": "Adds a version of the VAT rate charged together with the fee: its rate of the fee charged, rounded half up, on each payment that pays a fee. Zero is allowed; before any version exists, no VAT is charged. A version applies to the payments credited from its `effectiveFrom` on. Answers 201 with the new version.",
+        "es": "Agrega una versión del porcentaje de IVA que se cobra junto con la comisión: su porcentaje de la comisión cobrada, redondeado con la mitad hacia arriba, en cada pago que paga una comisión. Se admite cero; antes de que exista alguna versión, no se cobra IVA. Una versión se aplica a los pagos acreditados desde su `effectiveFrom`. Responde 201 con la versión nueva."
+      },
+      "summary": {
+        "en": "Sets a new version of the VAT rate on the fee",
+        "es": "Define una versión nueva del porcentaje de IVA sobre la comisión"
+      }
+    },
+    "POST /api/v1/pricing/withholdings": {
+      "description": {
+        "en": "Creates a withholding rule with its first version: a rule that is on withholds its rate of the amount of every incoming payment a merchant receives, rounded half up. The rule is on unless `enabled` is false. A rule is switched on only once the organization's details as withholding agent exist, at most 10 rules are on at once, and their rates add up to at most 100 %. The version applies to the payments credited from its `effectiveFrom` on. Answers 201 with the rule.",
+        "es": "Crea una regla de retención con su primera versión: una regla activa retiene su porcentaje del monto de cada pago entrante que recibe un comercio, redondeado con la mitad hacia arriba. La regla queda activa salvo que `enabled` sea false. Una regla se activa solo cuando existen los datos de la organización como agente de retención, como mucho 10 reglas están activas a la vez, y sus porcentajes suman como mucho 100 %. La versión se aplica a los pagos acreditados desde su `effectiveFrom`. Responde 201 con la regla."
+      },
+      "summary": {
+        "en": "Creates a withholding rule",
+        "es": "Crea una regla de retención"
+      }
+    },
+    "POST /api/v1/pricing/withholdings/{ruleId}/versions": {
+      "description": {
+        "en": "Adds a version of a withholding rule: its name, its rate and whether it is on; its tax never changes. A version with `enabled` true follows the same limits as a new rule: the withholding agent's details exist, at most 10 rules are on at once, and their rates add up to at most 100 %. The version applies to the payments credited from its `effectiveFrom` on. Answers 201 with the rule, the new version as its `current`.",
+        "es": "Agrega una versión de una regla de retención: su nombre, su porcentaje y si está activa; su impuesto nunca cambia. Una versión con `enabled` en true sigue los mismos límites que una regla nueva: existen los datos del agente de retención, como mucho 10 reglas están activas a la vez, y sus porcentajes suman como mucho 100 %. La versión se aplica a los pagos acreditados desde su `effectiveFrom`. Responde 201 con la regla, con la versión nueva como su `current`."
+      },
+      "parameters": {
+        "path ruleId": {
+          "en": "The withholding rule's identifier.",
+          "es": "El identificador de la regla de retención."
+        }
+      },
+      "summary": {
+        "en": "Sets a new version of a withholding rule",
+        "es": "Define una versión nueva de una regla de retención"
+      }
+    },
+    "POST /api/v1/wallets/{walletId}/pricing/fee": {
+      "description": {
+        "en": "Adds a version of the merchant's exception to the organization's fee, which replaces the default entirely while it is on: its rate of the payment's amount, rounded half up, plus a fixed part, the sum raised to the minimum and lowered to the maximum when they are given. With `enabled` false the exception ends, and the organization's fee, if it is on, applies to the merchant again. A version applies to the payments credited from its `effectiveFrom` on. Answers 201 with the new version.",
+        "es": "Agrega una versión de la excepción del comercio a la comisión de la organización, que reemplaza por completo el valor general mientras está activa: su porcentaje del monto del pago, redondeado con la mitad hacia arriba, más una parte fija, y la suma subida al mínimo y bajada al máximo cuando se dan. Con `enabled` en false, la excepción termina, y la comisión de la organización, si está activa, se le aplica otra vez al comercio. Una versión se aplica a los pagos acreditados desde su `effectiveFrom`. Responde 201 con la versión nueva."
+      },
+      "parameters": {
+        "path walletId": {
+          "en": "The identifier of the merchant's wallet.",
+          "es": "El identificador de la billetera del comercio."
+        }
+      },
+      "summary": {
+        "en": "Sets a new version of a merchant's fee exception",
+        "es": "Define una versión nueva de la excepción de comisión de un comercio"
+      }
+    },
+    "POST /api/v1/wallets/{walletId}/pricing/release": {
+      "description": {
+        "en": "Adds a version of the merchant's own release delay, which replaces the organization's while it is on: how long its money from an incoming payment stays set apart with a hold after the payment is credited, 0 for available at once. With `enabled` false the exception ends and the organization's delay applies again. A version applies to the payments credited from its `effectiveFrom` on. Answers 201 with the new version.",
+        "es": "Agrega una versión del plazo de liberación propio del comercio, que reemplaza el de la organización mientras está activo: cuánto tiempo queda apartado con una reserva su dinero de un pago entrante después de que el pago se acredita, 0 para disponible de inmediato. Con `enabled` en false, la excepción termina y el plazo de la organización se aplica otra vez. Una versión se aplica a los pagos acreditados desde su `effectiveFrom`. Responde 201 con la versión nueva."
+      },
+      "parameters": {
+        "path walletId": {
+          "en": "The identifier of the merchant's wallet.",
+          "es": "El identificador de la billetera del comercio."
+        }
+      },
+      "summary": {
+        "en": "Sets a new version of a merchant's release delay",
+        "es": "Define una versión nueva del plazo de liberación de un comercio"
+      }
+    }
+  },
+  "schemas": {
+    "AgentRequest": {
+      "address": {
+        "en": "The organization's address: at most 200 characters, not blank; the spaces around it are dropped.",
+        "es": "La dirección de la organización: 200 caracteres como mucho, no en blanco; los espacios a su alrededor se quitan."
+      },
+      "city": {
+        "en": "The city of the address: at most 100 characters, not blank; the spaces around it are dropped. Withholding summaries carry it as their `city`.",
+        "es": "La ciudad de la dirección: 100 caracteres como mucho, no en blanco; los espacios a su alrededor se quitan. Los resúmenes de retenciones la llevan como su `city`."
+      },
+      "legalName": {
+        "en": "The organization's legal name: at most 200 characters, not blank; the spaces around it are dropped.",
+        "es": "La razón social de la organización: 200 caracteres como mucho, no en blanco; los espacios a su alrededor se quitan."
+      },
+      "nit": {
+        "en": "The organization's NIT, at most 40 characters: 5 to 15 digits and the check digit the number gives, with or without a hyphen between them; dots and spaces are dropped. It is kept as the digits, a hyphen and the check digit, as in 999000222-3.",
+        "es": "El NIT de la organización, de 40 caracteres como mucho: de 5 a 15 dígitos y el dígito de verificación que da el número, con o sin un guion entre ellos; los puntos y los espacios se quitan. Se guarda como los dígitos, un guion y el dígito de verificación, como en 999000222-3."
+      }
+    },
+    "CreateRuleRequest": {
+      "enabled": {
+        "en": "Whether the rule is on; true when left out.",
+        "es": "Si la regla está activa; true si se omite."
+      },
+      "name": {
+        "en": "The rule's name, which withholding summaries carry as a line's concept: at most 120 characters, not blank; the spaces around it are dropped.",
+        "es": "El nombre de la regla, que los resúmenes de retenciones llevan como concepto de una línea: 120 caracteres como mucho, no en blanco; los espacios a su alrededor se quitan."
+      },
+      "rate": {
+        "en": "The rule's rate of each payment's amount, in thousandths of a percent (1200 is 1.2 %): from 1 to 100,000.",
+        "es": "El porcentaje de la regla sobre el monto de cada pago, en milésimas de punto porcentual (1200 es 1,2 %): de 1 a 100.000."
+      },
+      "tax": {
+        "en": "The tax the rule withholds on account of, the label it carries on withholding summaries; it never changes. `income`: income tax; `vat`: VAT; `ica`: ICA.",
+        "es": "El impuesto a título del cual retiene la regla, la etiqueta que lleva en los resúmenes de retenciones; nunca cambia. `income`: renta; `vat`: IVA; `ica`: ICA."
+      }
+    },
+    "EffectiveFeeResponse": {
+      "source": {
+        "en": "Where the fee that applies now comes from. `merchant`: the merchant's exception; `organization`: the organization's fee; `none`: no fee applies.",
+        "es": "De dónde viene la comisión que se aplica ahora. `merchant`: la excepción del comercio; `organization`: la comisión de la organización; `none`: no se aplica ninguna comisión."
+      },
+      "tariff": {
+        "en": "The version that applies now; null when `source` is `none`.",
+        "es": "La versión que se aplica ahora; null cuando `source` es `none`."
+      }
+    },
+    "EffectiveReleaseResponse": {
+      "delay": {
+        "en": "The version that applies now; null when `source` is `none`.",
+        "es": "La versión que se aplica ahora; null cuando `source` es `none`."
+      },
+      "source": {
+        "en": "Where the release delay that applies now comes from. `merchant`: the merchant's exception; `organization`: the organization's delay; `none`: the merchant has no exception that is on, and the organization has no delay, so the money is available at once.",
+        "es": "De dónde viene el plazo de liberación que se aplica ahora. `merchant`: la excepción del comercio; `organization`: el plazo de la organización; `none`: el comercio no tiene ninguna excepción activa y la organización no tiene plazo, así que el dinero está disponible de inmediato."
+      }
+    },
+    "FeeRequest": {
+      "enabled": {
+        "en": "Whether the version sets a fee; true when left out. False ends it: for the organization's fee, merchants without an exception that is on pay none; for an exception, the organization's fee, if it is on, applies to the merchant again.",
+        "es": "Si la versión define una comisión; true si se omite. False la termina: para la comisión de la organización, los comercios sin una excepción activa no pagan ninguna; para una excepción, la comisión de la organización, si está activa, se le aplica otra vez al comercio."
+      },
+      "fixedAmount": {
+        "en": "The fee's fixed part, added to what the rate gives, in the minor unit of its currency: from 0 to 999,999,999,999,999. Required while `enabled` is true; a version with `enabled` false keeps none.",
+        "es": "La parte fija de la comisión, sumada a lo que da el porcentaje, en la unidad menor de su moneda: de 0 a 999.999.999.999.999. Obligatoria mientras `enabled` sea true; una versión con `enabled` en false no guarda ninguna."
+      },
+      "maximumAmount": {
+        "en": "What the fee is lowered to when the rate and the fixed part give more, in the minor unit of its currency: from 0 to 999,999,999,999,999. No maximum when left out; a version with `enabled` false keeps none.",
+        "es": "El monto al que se baja la comisión cuando el porcentaje y la parte fija dan más, en la unidad menor de su moneda: de 0 a 999.999.999.999.999. Sin máximo si se omite; una versión con `enabled` en false no guarda ninguno."
+      },
+      "minimumAmount": {
+        "en": "What the fee is raised to when the rate and the fixed part give less, in the minor unit of its currency: from 0 to 999,999,999,999,999, and not above `maximumAmount`. No minimum when left out; a version with `enabled` false keeps none.",
+        "es": "El monto al que se sube la comisión cuando el porcentaje y la parte fija dan menos, en la unidad menor de su moneda: de 0 a 999.999.999.999.999, y no por encima de `maximumAmount`. Sin mínimo si se omite; una versión con `enabled` en false no guarda ninguno."
+      },
+      "rail": {
+        "en": "The rail the fee is for; `instant` when left out. `instant`: the simulated instant-payment rail.",
+        "es": "El riel al que corresponde la comisión; `instant` si se omite. `instant`: el riel simulado de pagos inmediatos."
+      },
+      "rate": {
+        "en": "The fee's rate of the payment's amount, in thousandths of a percent (1200 is 1.2 %): from 0 to 100,000. Required while `enabled` is true; a version with `enabled` false keeps none.",
+        "es": "El porcentaje de la comisión sobre el monto del pago, en milésimas de punto porcentual (1200 es 1,2 %): de 0 a 100.000. Obligatorio mientras `enabled` sea true; una versión con `enabled` en false no guarda ninguno."
+      }
+    },
+    "FeeTariffResponse": {
+      "createdBy": {
+        "en": "Who set the version: a member's identifier or an API token's.",
+        "es": "Quién definió la versión: el identificador de un miembro o el de un token de API."
+      },
+      "createdByKind": {
+        "en": "The kind of actor `createdBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `createdBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code: always COP.",
+        "es": "La moneda, por su código ISO 4217: siempre COP."
+      },
+      "effectiveFrom": {
+        "en": "When the version takes effect: it applies to the payments credited from then on, until a newer version takes effect.",
+        "es": "Cuándo entra en vigor la versión: se aplica a los pagos acreditados desde entonces, hasta que entra en vigor una versión más reciente."
+      },
+      "enabled": {
+        "en": "Whether the version sets a fee. False ends it: for the organization's fee, merchants without an exception that is on pay none; for an exception, the organization's fee, if it is on, applies to the merchant again.",
+        "es": "Si la versión define una comisión. False la termina: para la comisión de la organización, los comercios sin una excepción activa no pagan ninguna; para una excepción, la comisión de la organización, si está activa, se le aplica otra vez al comercio."
+      },
+      "fixedAmount": {
+        "en": "The fee's fixed part, added to what the rate gives, in the minor unit of its currency; null when `enabled` is false.",
+        "es": "La parte fija de la comisión, sumada a lo que da el porcentaje, en la unidad menor de su moneda; null cuando `enabled` es false."
+      },
+      "id": {
+        "en": "The version's identifier.",
+        "es": "El identificador de la versión."
+      },
+      "maximumAmount": {
+        "en": "What the fee is lowered to when the rate and the fixed part give more, in the minor unit of its currency; null when there is none.",
+        "es": "El monto al que se baja la comisión cuando el porcentaje y la parte fija dan más, en la unidad menor de su moneda; null cuando no hay ninguno."
+      },
+      "minimumAmount": {
+        "en": "What the fee is raised to when the rate and the fixed part give less, in the minor unit of its currency; null when there is none.",
+        "es": "El monto al que se sube la comisión cuando el porcentaje y la parte fija dan menos, en la unidad menor de su moneda; null cuando no hay ninguno."
+      },
+      "rail": {
+        "en": "The rail the fee is for. `instant`: the simulated instant-payment rail.",
+        "es": "El riel al que corresponde la comisión. `instant`: el riel simulado de pagos inmediatos."
+      },
+      "rate": {
+        "en": "The fee's rate of the payment's amount, in thousandths of a percent (1200 is 1.2 %); null when `enabled` is false.",
+        "es": "El porcentaje de la comisión sobre el monto del pago, en milésimas de punto porcentual (1200 es 1,2 %); null cuando `enabled` es false."
+      },
+      "walletId": {
+        "en": "The identifier of the merchant's wallet, for a merchant's exception; null for the organization's fee.",
+        "es": "El identificador de la billetera del comercio, para la excepción de un comercio; null para la comisión de la organización."
+      }
+    },
+    "HistoryResponseFeeTariffResponse": {
+      "current": {
+        "en": "The version in force: the latest; null when there was never one.",
+        "es": "La versión vigente: la más reciente; null cuando nunca hubo una."
+      },
+      "versions": {
+        "en": "Every version, newest first.",
+        "es": "Cada versión, primero la más reciente."
+      }
+    },
+    "HistoryResponseReleaseDelayResponse": {
+      "current": {
+        "en": "The version in force: the latest; null when there was never one.",
+        "es": "La versión vigente: la más reciente; null cuando nunca hubo una."
+      },
+      "versions": {
+        "en": "Every version, newest first.",
+        "es": "Cada versión, primero la más reciente."
+      }
+    },
+    "HistoryResponseVatRateResponse": {
+      "current": {
+        "en": "The version in force: the latest; null when there was never one.",
+        "es": "La versión vigente: la más reciente; null cuando nunca hubo una."
+      },
+      "versions": {
+        "en": "Every version, newest first.",
+        "es": "Cada versión, primero la más reciente."
+      }
+    },
+    "HistoryResponseWithholdingAgentResponse": {
+      "current": {
+        "en": "The version in force: the latest; null when there was never one.",
+        "es": "La versión vigente: la más reciente; null cuando nunca hubo una."
+      },
+      "versions": {
+        "en": "Every version, newest first.",
+        "es": "Cada versión, primero la más reciente."
+      }
+    },
+    "MerchantFeeResponse": {
+      "effective": {
+        "en": "The fee that applies to the merchant now.",
+        "es": "La comisión que se le aplica ahora al comercio."
+      },
+      "exception": {
+        "en": "The merchant's exception to the organization's fee, with its history.",
+        "es": "La excepción del comercio a la comisión de la organización, con su historial."
+      }
+    },
+    "MerchantPricingResponse": {
+      "fee": {
+        "en": "The merchant's fee: its exception and what applies now.",
+        "es": "La comisión del comercio: su excepción y lo que se aplica ahora."
+      },
+      "release": {
+        "en": "The merchant's release delay: its exception and what applies now.",
+        "es": "El plazo de liberación del comercio: su excepción y lo que se aplica ahora."
+      },
+      "walletId": {
+        "en": "The identifier of the merchant's wallet.",
+        "es": "El identificador de la billetera del comercio."
+      }
+    },
+    "MerchantReleaseResponse": {
+      "effective": {
+        "en": "The release delay that applies to the merchant now.",
+        "es": "El plazo de liberación que se le aplica ahora al comercio."
+      },
+      "exception": {
+        "en": "The merchant's exception to the organization's release delay, with its history.",
+        "es": "La excepción del comercio al plazo de liberación de la organización, con su historial."
+      }
+    },
+    "PricingResponse": {
+      "agent": {
+        "en": "The organization's details as withholding agent, with their history.",
+        "es": "Los datos de la organización como agente de retención, con su historial."
+      },
+      "fee": {
+        "en": "The organization's fee on the rail's incoming payments, with its history.",
+        "es": "La comisión de la organización sobre los pagos entrantes del riel, con su historial."
+      },
+      "rail": {
+        "en": "The rail of `fee`. `instant`: the simulated instant-payment rail.",
+        "es": "El riel de `fee`. `instant`: el riel simulado de pagos inmediatos."
+      },
+      "release": {
+        "en": "The organization's release delay of merchants' money, with its history.",
+        "es": "El plazo de liberación de la organización para el dinero de los comercios, con su historial."
+      },
+      "vat": {
+        "en": "The VAT rate on the fee, with its history.",
+        "es": "El porcentaje de IVA sobre la comisión, con su historial."
+      },
+      "withholdings": {
+        "en": "The withholding rules, with their limits.",
+        "es": "Las reglas de retención, con sus límites."
+      }
+    },
+    "ReleaseDelayResponse": {
+      "createdBy": {
+        "en": "Who set the version: a member's identifier or an API token's.",
+        "es": "Quién definió la versión: el identificador de un miembro o el de un token de API."
+      },
+      "createdByKind": {
+        "en": "The kind of actor `createdBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `createdBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "delaySeconds": {
+        "en": "How long a merchant's money from a payment stays set apart after the payment is credited, in seconds: 0 for available at once, or from 60 to 2,592,000 (one minute to 30 days). Null when `enabled` is false.",
+        "es": "Cuánto tiempo queda apartado el dinero de un comercio que viene de un pago después de que el pago se acredita, en segundos: 0 para disponible de inmediato, o de 60 a 2.592.000 (de un minuto a 30 días). Null cuando `enabled` es false."
+      },
+      "effectiveFrom": {
+        "en": "When the version takes effect: it applies to the payments credited from then on, until a newer version takes effect.",
+        "es": "Cuándo entra en vigor la versión: se aplica a los pagos acreditados desde entonces, hasta que entra en vigor una versión más reciente."
+      },
+      "enabled": {
+        "en": "Whether the version sets a delay. Always true for the organization's; false ends a merchant's exception, and the organization's delay applies again.",
+        "es": "Si la versión define un plazo. Siempre true para el de la organización; false termina la excepción de un comercio, y el plazo de la organización se aplica otra vez."
+      },
+      "id": {
+        "en": "The version's identifier.",
+        "es": "El identificador de la versión."
+      },
+      "walletId": {
+        "en": "The identifier of the merchant's wallet, for a merchant's exception; null for the organization's delay.",
+        "es": "El identificador de la billetera del comercio, para la excepción de un comercio; null para el plazo de la organización."
+      }
+    },
+    "ReleaseRequest": {
+      "delaySeconds": {
+        "en": "How long a merchant's money from a payment stays set apart after the payment is credited, in seconds: 0 for available at once, or from 60 to 2,592,000 (one minute to 30 days). Required while `enabled` is true; a version with `enabled` false keeps none.",
+        "es": "Cuánto tiempo queda apartado el dinero de un comercio que viene de un pago después de que el pago se acredita, en segundos: 0 para disponible de inmediato, o de 60 a 2.592.000 (de un minuto a 30 días). Obligatorio mientras `enabled` sea true; una versión con `enabled` en false no guarda ninguno."
+      },
+      "enabled": {
+        "en": "Whether the version sets a delay; true when left out. The organization's delay is always on, so false is refused for it; for a merchant, false ends its exception, and the organization's delay applies again.",
+        "es": "Si la versión define un plazo; true si se omite. El plazo de la organización siempre está activo, así que para él se rechaza false; para un comercio, false termina su excepción, y el plazo de la organización se aplica otra vez."
+      }
+    },
+    "RuleVersionRequest": {
+      "enabled": {
+        "en": "Whether the rule is on from this version on.",
+        "es": "Si la regla está activa a partir de esta versión."
+      },
+      "name": {
+        "en": "The rule's name from this version on: at most 120 characters, not blank; the spaces around it are dropped.",
+        "es": "El nombre de la regla a partir de esta versión: 120 caracteres como mucho, no en blanco; los espacios a su alrededor se quitan."
+      },
+      "rate": {
+        "en": "The rule's rate from this version on, in thousandths of a percent (1200 is 1.2 %): from 1 to 100,000.",
+        "es": "El porcentaje de la regla a partir de esta versión, en milésimas de punto porcentual (1200 es 1,2 %): de 1 a 100.000."
+      }
+    },
+    "VatRateResponse": {
+      "createdBy": {
+        "en": "Who set the version: a member's identifier or an API token's.",
+        "es": "Quién definió la versión: el identificador de un miembro o el de un token de API."
+      },
+      "createdByKind": {
+        "en": "The kind of actor `createdBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `createdBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "effectiveFrom": {
+        "en": "When the version takes effect: it applies to the payments credited from then on, until a newer version takes effect.",
+        "es": "Cuándo entra en vigor la versión: se aplica a los pagos acreditados desde entonces, hasta que entra en vigor una versión más reciente."
+      },
+      "id": {
+        "en": "The version's identifier.",
+        "es": "El identificador de la versión."
+      },
+      "rate": {
+        "en": "The VAT rate on the fee, in thousandths of a percent (1200 is 1.2 %).",
+        "es": "El porcentaje de IVA sobre la comisión, en milésimas de punto porcentual (1200 es 1,2 %)."
+      }
+    },
+    "VatRequest": {
+      "rate": {
+        "en": "The VAT rate on the fee, in thousandths of a percent (1200 is 1.2 %): from 0 to 100,000.",
+        "es": "El porcentaje de IVA sobre la comisión, en milésimas de punto porcentual (1200 es 1,2 %): de 0 a 100.000."
+      }
+    },
+    "WithholdingAgentResponse": {
+      "address": {
+        "en": "The organization's address.",
+        "es": "La dirección de la organización."
+      },
+      "city": {
+        "en": "The city of the address.",
+        "es": "La ciudad de la dirección."
+      },
+      "createdBy": {
+        "en": "Who set the version: a member's identifier or an API token's.",
+        "es": "Quién definió la versión: el identificador de un miembro o el de un token de API."
+      },
+      "createdByKind": {
+        "en": "The kind of actor `createdBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `createdBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "effectiveFrom": {
+        "en": "When the version takes effect; a withholding summary carries the version in force when it is made.",
+        "es": "Cuándo entra en vigor la versión; un resumen de retenciones lleva la versión vigente cuando se genera."
+      },
+      "id": {
+        "en": "The version's identifier.",
+        "es": "El identificador de la versión."
+      },
+      "legalName": {
+        "en": "The organization's legal name.",
+        "es": "La razón social de la organización."
+      },
+      "nit": {
+        "en": "The organization's NIT: the digits, a hyphen and the check digit.",
+        "es": "El NIT de la organización: los dígitos, un guion y el dígito de verificación."
+      }
+    },
+    "WithholdingRuleResponse": {
+      "createdAt": {
+        "en": "When the rule was created.",
+        "es": "Cuándo se creó la regla."
+      },
+      "createdBy": {
+        "en": "Who created the rule: a member's identifier or an API token's.",
+        "es": "Quién creó la regla: el identificador de un miembro o el de un token de API."
+      },
+      "createdByKind": {
+        "en": "The kind of actor `createdBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `createdBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "current": {
+        "en": "The version in force: the latest.",
+        "es": "La versión vigente: la más reciente."
+      },
+      "id": {
+        "en": "The rule's identifier.",
+        "es": "El identificador de la regla."
+      },
+      "tax": {
+        "en": "The tax the rule withholds on account of, the label it carries on withholding summaries; it never changes. `income`: income tax; `vat`: VAT; `ica`: ICA.",
+        "es": "El impuesto a título del cual retiene la regla, la etiqueta que lleva en los resúmenes de retenciones; nunca cambia. `income`: renta; `vat`: IVA; `ica`: ICA."
+      },
+      "versions": {
+        "en": "Every version of the rule, newest first.",
+        "es": "Cada versión de la regla, primero la más reciente."
+      }
+    },
+    "WithholdingVersionResponse": {
+      "createdBy": {
+        "en": "Who set the version: a member's identifier or an API token's.",
+        "es": "Quién definió la versión: el identificador de un miembro o el de un token de API."
+      },
+      "createdByKind": {
+        "en": "The kind of actor `createdBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `createdBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "effectiveFrom": {
+        "en": "When the version takes effect: it applies to the payments credited from then on, until a newer version takes effect.",
+        "es": "Cuándo entra en vigor la versión: se aplica a los pagos acreditados desde entonces, hasta que entra en vigor una versión más reciente."
+      },
+      "enabled": {
+        "en": "Whether the rule is on in this version.",
+        "es": "Si la regla está activa en esta versión."
+      },
+      "id": {
+        "en": "The version's identifier.",
+        "es": "El identificador de la versión."
+      },
+      "name": {
+        "en": "The rule's name in this version, which withholding summaries carry as a line's concept.",
+        "es": "El nombre de la regla en esta versión, que los resúmenes de retenciones llevan como concepto de una línea."
+      },
+      "rate": {
+        "en": "The rule's rate of each payment's amount in this version, in thousandths of a percent (1200 is 1.2 %).",
+        "es": "El porcentaje de la regla sobre el monto de cada pago en esta versión, en milésimas de punto porcentual (1200 es 1,2 %)."
+      },
+      "ruleId": {
+        "en": "The identifier of the version's rule.",
+        "es": "El identificador de la regla de la versión."
+      }
+    },
+    "WithholdingsResponse": {
+      "enabledCount": {
+        "en": "How many rules are on, by their versions in force.",
+        "es": "Cuántas reglas están activas, según sus versiones vigentes."
+      },
+      "enabledRate": {
+        "en": "What the rates of the rules that are on add up to, in thousandths of a percent (1200 is 1.2 %).",
+        "es": "Lo que suman los porcentajes de las reglas activas, en milésimas de punto porcentual (1200 es 1,2 %)."
+      },
+      "maxEnabled": {
+        "en": "The most rules that may be on at once: 10.",
+        "es": "El máximo de reglas que pueden estar activas a la vez: 10."
+      },
+      "maxTotalRate": {
+        "en": "The most that the rates of the rules that are on may add up to, in thousandths of a percent (1200 is 1.2 %): 100,000, which is 100 %.",
+        "es": "Lo máximo que pueden sumar los porcentajes de las reglas activas, en milésimas de punto porcentual (1200 es 1,2 %): 100.000, que es 100 %."
+      },
+      "rules": {
+        "en": "The withholding rules, oldest first: the order in which a payment's withholdings are taken, each cut to what is left when they do not fit in its amount.",
+        "es": "Las reglas de retención, primero la más antigua: el orden en el que se toman las retenciones de un pago, cada una recortada a lo que queda cuando no caben en su monto."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "Fees, VAT, withholdings and the release schedule, the organization's and each merchant's.",
+      "es": "Comisiones, IVA, retenciones y el plazo de liberación, los de la organización y los de cada comercio."
+    },
+    "name": {
+      "en": "Pricing",
+      "es": "Tarifas"
+    }
+  }
+}

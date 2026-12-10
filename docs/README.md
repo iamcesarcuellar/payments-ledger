@@ -26,6 +26,7 @@ What there is to read, by what you came for. [The front page](../README.md) sums
 | --- | --- |
 | [The local stack](local-stack.md) | How to have one to call, with its demo data |
 | [API guide](api/README.md) | Signing in, tokens, the permissions of each role, amounts, idempotency, pages and errors, with examples that are run as they are written |
+| [API reference](api/reference/README.md) | Every operation: what it does, who may call it, its fields, its errors, and an example recorded from a call |
 | [openapi.json](api/openapi.json) | Every operation, with its fields |
 | [Problems](api/problems.md) | Every type of error that the API documents, and what it means |
 | [Declared changes](api/declared-changes.md) | What changed in the API in a way that could break whoever uses it |

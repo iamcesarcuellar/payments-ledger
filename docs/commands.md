@@ -83,7 +83,7 @@ The same checks that the CI runs: [static analysis, coverage and the CI](testing
 
 | Command | What it does |
 | --- | --- |
-| `make lint` | Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the decision records, the two languages, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some) |
+| `make lint` | Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and its Spanish, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the API reference, the decision records, the two languages, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some) |
 | `make format` | Write the format of the Java sources (palantir-java-format) and of the panel (Prettier) |
 | `make chart` | Check the chart without a cluster: its shape, its values against its schema, every manifest but Argo Rollouts' against Kubernetes' schemas, its own tests and a review of security |
 | `make coverage` | Measure the coverage of every backend test and of the panel's unit tests, write it into docs/testing.md and the README, and fail when the money core is below its threshold |
@@ -102,6 +102,7 @@ The documents' generated parts: each is written by its command and checked by `m
 | `make guarantees-doc` | Write docs/guarantees.md and its Spanish from the inventory of the test database's guarantees |
 | `make openapi` | Write docs/api/openapi.json from what the API serves (an API and a database of their own, removed at the end) |
 | `make examples` | Record an example of each operation of the API against the stack under test with the demo data, into docs/api/examples (the stack is removed at the end) |
+| `make api-reference` | Write the API reference's pages from the OpenAPI document and its recorded examples, in English and in Spanish, and the document in Spanish |
 | `make fingerprint` | Write in Spanish documents the fingerprint of their English as it is now, once its change is carried across (DOCUMENTS=docs/es/<document>...) |
 | `make captures` | Make the panel's pictures, the front page's GIF and the video, with a script that drives the panel, in each language (CAPTURE_LANGUAGE="en es", CAPTURE_THEMES=light,dark) |
 | `make capture` | Make one of them alone: SCENE=dashboard, payment, t-accounts, settlement, reconciliation, difference, health, simulator, payment-arrives (the GIF) or tour (the video) |

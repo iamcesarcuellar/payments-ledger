@@ -8,7 +8,7 @@
 ## Contexto
 
 Cada error de la API es un problema con un tipo documentado ([ADR 7](0007-api-errors-problem-types.md)), y
-[el catálogo](../../api/problems.md) los lista: identificador, estado, título y significado en una tabla escrita a mano, y
+[el catálogo](../api/problems.md) los lista: identificador, estado, título y significado en una tabla escrita a mano, y
 una sección para cada tipo. Una prueba unitaria compara los tipos que arma el código con los del catálogo, en los dos
 sentidos ([ADR 142](0142-contracts-live-in-the-repository-and-are-compared-with-main.md)), pero corre con las pruebas,
 minutos después de empezar el CI, y no comparaba estados ni títulos. El panel muestra el título de cada error en su

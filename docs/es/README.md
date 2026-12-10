@@ -1,6 +1,6 @@
 # Los documentos
 
-[English](../README.md) <!-- source: sha256 45ef913573a4e978 -->
+[English](../README.md) <!-- source: sha256 a84c69c761f016fb -->
 
 Qué hay para leer, según lo que viniste a buscar. [La portada](../../README.es.md) resume el producto.
 
@@ -26,8 +26,9 @@ Qué hay para leer, según lo que viniste a buscar. [La portada](../../README.es
 | --- | --- |
 | [La pila local](local-stack.md) | Cómo tener una a la cual llamar, con sus datos de demostración |
 | [Guía de la API](api/README.md) | El inicio de sesión, los tokens, los permisos de cada rol, los montos, la idempotencia, las páginas y los errores, con ejemplos que se ejecutan tal como están escritos |
-| [openapi.json](../api/openapi.json) | Cada operación, con sus campos |
-| [Problemas](../api/problems.md) | Cada tipo de error que documenta la API, y qué significa |
+| [Referencia de la API](api/reference/README.md) | Cada operación: qué hace, quién puede llamarla, sus campos, sus errores y un ejemplo grabado de una llamada |
+| [openapi.json](api/openapi.json) | Cada operación, con sus campos |
+| [Problemas](api/problems.md) | Cada tipo de error que documenta la API, y qué significa |
 | [Cambios declarados](api/declared-changes.md) | Lo que cambió en la API de una forma que podría romperle algo a quien la usa |
 | [Eventos](events/README.md) | Cada evento con su cuerpo, sus tópicos, claves y orden |
 | [Webhooks](events/webhooks.md) | Cómo llegan, y cómo verificar uno |

@@ -29,7 +29,7 @@ como fallido y se vuelve a intentar con la serie de reintentos de siempre.
 Un destino es un receptor en internet. Su host debe resolverse, y solo a direcciones públicas: una dirección privada, de
 loopback, de enlace local, compartida, reservada, de multicast o de documentación, entre ellas la dirección de metadatos
 de una nube, o un nombre que se resuelva a una de ellas, se rechaza cuando se crea el destino
-([webhook-url-not-allowed](../../api/problems.md#webhook-url-not-allowed)). Cada intento vuelve a verificar el host, en las
+([webhook-url-not-allowed](../api/problems.md#webhook-url-not-allowed)). Cada intento vuelve a verificar el host, en las
 direcciones a las que su nombre se resuelve en ese momento, y se conecta solo a esas: no se llega a un nombre que, después
 de creado el destino, pase a resolverse a una dirección dentro de la red. Las redirecciones no se siguen: una respuesta
 `3xx` es un intento fallido, como cualquier respuesta fuera de `2xx`.

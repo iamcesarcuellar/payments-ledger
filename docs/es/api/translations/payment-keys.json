@@ -1,0 +1,208 @@
+{
+  "operations": {
+    "GET /api/v1/wallets/{walletId}/payment-keys": {
+      "description": {
+        "en": "Reads every payment key the wallet has had at the simulated instant-payment rail, whatever its status.",
+        "es": "Lee cada llave que ha tenido la billetera en el riel simulado de pagos inmediatos, sea cual sea su estado."
+      },
+      "parameters": {
+        "path walletId": {
+          "en": "The wallet's identifier.",
+          "es": "El identificador de la billetera."
+        }
+      },
+      "summary": {
+        "en": "Lists the payment keys of a wallet",
+        "es": "Lista las llaves de una billetera"
+      }
+    },
+    "GET /api/v1/wallets/{walletId}/payment-keys/{keyId}/qr-code": {
+      "description": {
+        "en": "Answers JSON (application/json), not an image: `content` is the text to encode in a QR image, made of data objects that carry the key, the holder's name, a city and a merchant category, closed by a CRC-16 checksum. Without `amount` the code is static and the payer types the amount; with one it is dynamic and also carries the amount and a reference, which reaches the ledger with the payment. The key travels under an identifier of the simulator's own, so only the simulated instant-payment rail reads the code. Nothing is recorded.",
+        "es": "Responde JSON (application/json), no una imagen: `content` es el texto que se codifica en una imagen QR, hecho de objetos de datos que llevan la llave, el nombre del titular, una ciudad y una categoría de comercio, y cerrado por una suma de comprobación CRC-16. Sin `amount`, el código es estático y el pagador escribe el monto; con uno, es dinámico y también lleva el monto y una referencia, que llega al libro mayor con el pago. La llave viaja bajo un identificador propio del simulador, así que solo el riel simulado de pagos inmediatos lee el código. No se registra nada."
+      },
+      "parameters": {
+        "path keyId": {
+          "en": "The key's identifier.",
+          "es": "El identificador de la llave."
+        },
+        "path walletId": {
+          "en": "The wallet's identifier.",
+          "es": "El identificador de la billetera."
+        },
+        "query amount": {
+          "en": "The amount the payer pays, in the minor unit of its currency: from 1 to the most an instant payment takes, 1,211,000,000 (COP 12,110,000) by default. Left out, the code is static and the payer types the amount.",
+          "es": "El monto que paga el pagador, en la unidad menor de su moneda: de 1 al máximo que admite un pago inmediato, 1.211.000.000 (COP 12.110.000) de forma predeterminada. Si se omite, el código es estático y el pagador escribe el monto."
+        },
+        "query merchantCategory": {
+          "en": "The merchant category the code carries: four digits; `0000` when left out.",
+          "es": "La categoría de comercio que lleva el código: cuatro dígitos; `0000` si se omite."
+        },
+        "query reference": {
+          "en": "The reference a dynamic code carries: 1 to 25 letters, digits or hyphens, only with `amount`. Left out, the ledger generates `QR-` and 8 characters.",
+          "es": "La referencia que lleva un código dinámico: de 1 a 25 letras, dígitos o guiones, solo con `amount`. Si se omite, el libro mayor genera `QR-` y 8 caracteres."
+        }
+      },
+      "summary": {
+        "en": "Generates the content of a QR code for an active payment key",
+        "es": "Genera el contenido de un código QR para una llave activa"
+      }
+    },
+    "POST /api/v1/wallets/{walletId}/payment-keys": {
+      "description": {
+        "en": "Registers a key that names the wallet at the simulated instant-payment rail: in the ledger and in the rail's directory, or in neither. Only an active wallet in COP takes keys, and the organization's first key also enrolls it as a participant of the rail. The ledger writes the value of `document` (the holder's document), `alphanumeric` and `merchant_code` keys; `mobile` and `email` keys take the value given. When the rail gives the key to another account, the key ends refused; when the rail does not answer, the key stays pending, and the ledger later takes it out of the rail's directory and refuses it, unless a retry of the same request registers it first. Answers 201 with the key active.",
+        "es": "Registra una llave que nombra la billetera en el riel simulado de pagos inmediatos: en el libro mayor y en el directorio del riel, o en ninguno de los dos. Solo una billetera activa en COP admite llaves, y con su primera llave la organización también queda inscrita como participante del riel. El libro mayor escribe el valor de las llaves `document` (el documento del titular), `alphanumeric` y `merchant_code`; las llaves `mobile` y `email` toman el valor que se da. Cuando el riel le da la llave a otra cuenta, la llave termina rechazada; cuando el riel no responde, la llave sigue pendiente, y más tarde el libro mayor la saca del directorio del riel y la rechaza, salvo que antes un reintento de la misma solicitud la registre. Responde 201 con la llave activa."
+      },
+      "parameters": {
+        "path walletId": {
+          "en": "The wallet's identifier.",
+          "es": "El identificador de la billetera."
+        }
+      },
+      "summary": {
+        "en": "Registers a payment key for a wallet",
+        "es": "Registra una llave para una billetera"
+      }
+    },
+    "POST /api/v1/wallets/{walletId}/payment-keys/{keyId}/cancel": {
+      "description": {
+        "en": "Takes an active key out of use: from the moment it is cancelling no payment reaches it, and it is cancelled once the simulated instant-payment rail has taken it out of its directory. A cancelled key is answered as it is; for a key still cancelling, the rail is asked again. When the rail does not answer, the key stays cancelling until the ledger finishes the cancellation with the rail.",
+        "es": "Saca de uso una llave activa: desde el momento en que está en cancelación, ningún pago le llega, y queda cancelada una vez que el riel simulado de pagos inmediatos la ha sacado de su directorio. Una llave cancelada se responde tal como está; por una llave que sigue en cancelación, se le pregunta otra vez al riel. Cuando el riel no responde, la llave sigue en cancelación hasta que el libro mayor termina la cancelación con el riel."
+      },
+      "parameters": {
+        "path keyId": {
+          "en": "The key's identifier.",
+          "es": "El identificador de la llave."
+        },
+        "path walletId": {
+          "en": "The wallet's identifier.",
+          "es": "El identificador de la billetera."
+        }
+      },
+      "summary": {
+        "en": "Cancels a payment key of a wallet",
+        "es": "Cancela una llave de una billetera"
+      }
+    }
+  },
+  "schemas": {
+    "KeyListResponse": {
+      "items": {
+        "en": "The wallet's keys, newest first, whatever their status.",
+        "es": "Las llaves de la billetera, primero la más reciente, sea cual sea su estado."
+      }
+    },
+    "KeyResponse": {
+      "activatedAt": {
+        "en": "When the simulated rail registered the key; null for a pending or refused key.",
+        "es": "Cuándo el riel simulado registró la llave; null para una llave pendiente o rechazada."
+      },
+      "cancelledAt": {
+        "en": "When the key was cancelled; null unless it is cancelled.",
+        "es": "Cuándo se canceló la llave; null salvo que esté cancelada."
+      },
+      "createdAt": {
+        "en": "When the key was created.",
+        "es": "Cuándo se creó la llave."
+      },
+      "createdBy": {
+        "en": "Who registered the key: a member's or an API token's identifier.",
+        "es": "Quién registró la llave: el identificador de un miembro o de un token de API."
+      },
+      "createdByKind": {
+        "en": "The kind of actor `createdBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `createdBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "id": {
+        "en": "The key's identifier.",
+        "es": "El identificador de la llave."
+      },
+      "refusal": {
+        "en": "Why the simulated rail did not take the key; null unless it is refused. `taken`: the rail's directory gives it to another account; `no_answer`: the rail did not answer, and the key was taken out of its directory.",
+        "es": "Por qué el riel simulado no tomó la llave; null salvo que esté rechazada. `taken`: el directorio del riel se la da a otra cuenta; `no_answer`: el riel no respondió, y la llave se sacó de su directorio."
+      },
+      "status": {
+        "en": "Where the key stands. `pending`: the simulated rail is registering it; `active`: the ledger and the rail both have it, and only an active key receives payments; `cancelling`: the rail is taking it out of its directory, and no payment reaches it; `cancelled`: neither has it any more; `refused`: the rail did not take it, and `refusal` says why.",
+        "es": "En qué estado está la llave. `pending`: el riel simulado la está registrando; `active`: la tienen tanto el libro mayor como el riel, y solo una llave activa recibe pagos; `cancelling`: el riel la está sacando de su directorio, y ningún pago le llega; `cancelled`: ya no la tiene ninguno de los dos; `refused`: el riel no la tomó, y `refusal` dice por qué."
+      },
+      "type": {
+        "en": "The kind of key. `document`: the holder's identity document number; `mobile`: a mobile number, 10 digits that start with 3; `email`: an email address, in lower case; `alphanumeric`: @, up to ten letters or digits of the holder's name, and four random ones; `merchant_code`: 10 random digits, for a merchant's wallet only.",
+        "es": "El tipo de llave. `document`: el número del documento de identidad del titular; `mobile`: un número de celular, 10 dígitos que empiezan por 3; `email`: un correo electrónico, en minúsculas; `alphanumeric`: @, hasta diez letras o dígitos del nombre del titular, y cuatro aleatorios; `merchant_code`: 10 dígitos aleatorios, solo para la billetera de un comercio."
+      },
+      "value": {
+        "en": "The key's value; a `document` key's value is masked: four asterisks and its last characters (at most four, and never more than half).",
+        "es": "El valor de la llave; el valor de una llave `document` va enmascarado: cuatro asteriscos y sus últimos caracteres (como mucho cuatro, y nunca más de la mitad)."
+      },
+      "walletId": {
+        "en": "The identifier of the wallet the key belongs to.",
+        "es": "El identificador de la billetera a la que pertenece la llave."
+      }
+    },
+    "QrCodeResponse": {
+      "amount": {
+        "en": "The amount the payer pays, in the minor unit of its currency; null for a static code.",
+        "es": "El monto que paga el pagador, en la unidad menor de su moneda; null para un código estático."
+      },
+      "content": {
+        "en": "The text a QR image encodes, for the simulated rail only: data objects of a two-digit identifier, a two-digit length and a value, closed by a CRC-16 checksum (63). They carry the format (00, and 01: 11 static or 12 dynamic), the key under the simulator's own identifier (26), the category (52), the currency (53: 170), the amount in pesos with two decimals (54, dynamic only), the country (58: CO), the name (59), the city (60) and the reference (62, dynamic only).",
+        "es": "El texto que codifica una imagen QR, solo para el riel simulado: objetos de datos de un identificador de dos dígitos, una longitud de dos dígitos y un valor, cerrados por una suma de comprobación CRC-16 (63). Llevan el formato (00, y 01: 11 estático o 12 dinámico), la llave bajo el identificador propio del simulador (26), la categoría (52), la moneda (53: 170), el monto en pesos con dos decimales (54, solo dinámico), el país (58: CO), el nombre (59), la ciudad (60) y la referencia (62, solo dinámico)."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code: always COP.",
+        "es": "La moneda, por su código ISO 4217: siempre COP."
+      },
+      "keyId": {
+        "en": "The key's identifier.",
+        "es": "El identificador de la llave."
+      },
+      "keyType": {
+        "en": "The kind of key. `document`: the holder's identity document number; `mobile`: a mobile number, 10 digits that start with 3; `email`: an email address, in lower case; `alphanumeric`: @, up to ten letters or digits of the holder's name, and four random ones; `merchant_code`: 10 random digits, for a merchant's wallet only.",
+        "es": "El tipo de llave. `document`: el número del documento de identidad del titular; `mobile`: un número de celular, 10 dígitos que empiezan por 3; `email`: un correo electrónico, en minúsculas; `alphanumeric`: @, hasta diez letras o dígitos del nombre del titular, y cuatro aleatorios; `merchant_code`: 10 dígitos aleatorios, solo para la billetera de un comercio."
+      },
+      "keyValue": {
+        "en": "The key's value, whole, as the code carries it: a `document` key's value is not masked here.",
+        "es": "El valor de la llave, completo, tal como lo lleva el código: aquí el valor de una llave `document` no va enmascarado."
+      },
+      "kind": {
+        "en": "Whether the code carries an amount. `dynamic`: the key, an amount and a reference; `static`: the key alone, and the payer types the amount.",
+        "es": "Si el código lleva un monto. `dynamic`: la llave, un monto y una referencia; `static`: solo la llave, y el pagador escribe el monto."
+      },
+      "merchantCategory": {
+        "en": "The merchant category the code carries: four digits, `0000` when none was asked for.",
+        "es": "La categoría de comercio que lleva el código: cuatro dígitos, `0000` cuando no se pidió ninguna."
+      },
+      "merchantCity": {
+        "en": "The city the code carries, in printable ASCII and at most 15 characters: Medellin unless the ledger is configured otherwise.",
+        "es": "La ciudad que lleva el código, en ASCII imprimible y con 15 caracteres como mucho: Medellin, salvo que el libro mayor esté configurado de otra forma."
+      },
+      "merchantName": {
+        "en": "The name the code carries: the wallet holder's name in printable ASCII without accents, cut to 25 characters, or `NA` when nothing is left.",
+        "es": "El nombre que lleva el código: el nombre del titular de la billetera en ASCII imprimible sin tildes, recortado a 25 caracteres, o `NA` cuando no queda nada."
+      },
+      "reference": {
+        "en": "The reference the code carries to the ledger with the payment: the one asked for, or `QR-` and 8 generated characters; null for a static code.",
+        "es": "La referencia que el código lleva al libro mayor con el pago: la que se pidió, o `QR-` y 8 caracteres generados; null para un código estático."
+      }
+    },
+    "RegisterKeyRequest": {
+      "type": {
+        "en": "The kind of key to register; the ledger writes the value of `document`, `alphanumeric` and `merchant_code` keys itself. `document`: the holder's identity document number; `mobile`: a mobile number, 10 digits that start with 3; `email`: an email address, in lower case; `alphanumeric`: @, up to ten letters or digits of the holder's name, and four random ones; `merchant_code`: 10 random digits, for a merchant's wallet only.",
+        "es": "El tipo de llave que se registra; el libro mayor mismo escribe el valor de las llaves `document`, `alphanumeric` y `merchant_code`. `document`: el número del documento de identidad del titular; `mobile`: un número de celular, 10 dígitos que empiezan por 3; `email`: un correo electrónico, en minúsculas; `alphanumeric`: @, hasta diez letras o dígitos del nombre del titular, y cuatro aleatorios; `merchant_code`: 10 dígitos aleatorios, solo para la billetera de un comercio."
+      },
+      "value": {
+        "en": "The key's value, at most 254 characters: given for `mobile` and `email` keys, and left out for the others, whose value the ledger writes. A mobile number is 10 digits that start with 3, once spaces, parentheses, hyphens and a leading +57 are dropped; an email address is at most 64 characters, with one @ and a dot after it, and is kept in lower case.",
+        "es": "El valor de la llave, de 254 caracteres como mucho: se da para las llaves `mobile` y `email`, y se omite para las demás, cuyo valor escribe el libro mayor. Un número de celular son 10 dígitos que empiezan por 3, una vez quitados los espacios, los paréntesis, los guiones y un +57 al principio; un correo electrónico tiene como mucho 64 caracteres, con una @ y un punto después de ella, y se guarda en minúsculas."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "A wallet's keys at the simulated instant-payment rail, and its QR codes.",
+      "es": "Las llaves de una billetera en el riel simulado de pagos inmediatos, y sus códigos QR."
+    },
+    "name": {
+      "en": "Payment keys",
+      "es": "Llaves de pago"
+    }
+  }
+}

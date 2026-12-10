@@ -6,8 +6,9 @@ How to use the product's API, for whoever writes a system against it. Everything
 section, goes through this API, under `/api/v1`, and a system can do the same with an API token of the organization and
 the scopes it needs, except what only a person does. There is one API: no second set of routes for tokens. The OpenAPI
 document is served at `/api/v1/openapi`; it names, in each operation, the permission it asks for and
-whether an API token may call it. The errors are listed in [problems.md](problems.md), the events in
-[docs/events](../events/README.md).
+whether an API token may call it. [The API reference](reference/README.md) shows every operation of that document, with
+its fields, its errors and an example recorded from a call. The errors are listed in [problems.md](problems.md), the
+events in [docs/events](../events/README.md).
 
 The examples run against the local stack with the demo data (`make demo`), from a shell with `curl` and the usual text
 tools (`awk`, `grep`, `sed`, `cut`), which pick a field out of an answer. Every organization, person and figure in them is

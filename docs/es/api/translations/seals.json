@@ -1,0 +1,312 @@
+{
+  "operations": {
+    "GET /api/v1/seals": {
+      "description": {
+        "en": "Reads the organization's seals, each with its totals by currency and its fingerprints, without the identifiers of its entries.",
+        "es": "Lee los sellos de la organización, cada uno con sus totales por moneda y sus huellas, sin los identificadores de sus asientos."
+      },
+      "parameters": {
+        "query before": {
+          "en": "Only the seals numbered below this one: the `nextBefore` of the previous page; left out for the first page.",
+          "es": "Solo los sellos con un número menor que este: el `nextBefore` de la página anterior; se omite para la primera página."
+        },
+        "query limit": {
+          "en": "The page size, from 1 to 200; 50 when left out.",
+          "es": "El tamaño de la página, de 1 a 200; 50 si se omite."
+        }
+      },
+      "summary": {
+        "en": "Lists the organization's seals",
+        "es": "Lista los sellos de la organización"
+      }
+    },
+    "GET /api/v1/seals/status": {
+      "description": {
+        "en": "Reads how many of the organization's entries no seal holds yet and how long the oldest of them has waited, with the number, the instant and the fingerprint of the last seal. It seals nothing.",
+        "es": "Lee cuántos asientos de la organización todavía no están en ningún sello y cuánto ha esperado el más antiguo de ellos, con el número, el instante y la huella del último sello. No sella nada."
+      },
+      "summary": {
+        "en": "Reads what waits for a seal and the head of the chain",
+        "es": "Lee lo que espera un sello y la cabeza de la cadena"
+      }
+    },
+    "GET /api/v1/seals/verification": {
+      "description": {
+        "en": "Recomputes every seal of the organization, in one snapshot, from its entries as they are now: each entry's digest, each seal's fingerprints, the numbers and links of the chain, the totals, and which entries the ledger places in each seal. The answer says whether the chain is intact, what does not match, the entries sealed late, and what waits for a seal. It changes nothing. It finds a sealed entry that no longer matches its seal; it does not prevent the change, it is no digital signature, and it does not detect a rewrite of the whole chain.",
+        "es": "Vuelve a calcular cada sello de la organización, en una sola instantánea, a partir de sus asientos tal como están ahora: el digest de cada asiento, las huellas de cada sello, los números y los enlaces de la cadena, los totales, y qué asientos pone el libro mayor en cada sello. La respuesta dice si la cadena está intacta, qué no coincide, los asientos sellados tarde y lo que espera un sello. No cambia nada. Encuentra un asiento sellado que ya no coincide con su sello; no impide el cambio, no es una firma digital y no detecta una reescritura de toda la cadena."
+      },
+      "summary": {
+        "en": "Verifies the organization's chain of seals",
+        "es": "Verifica la cadena de sellos de la organización"
+      }
+    },
+    "GET /api/v1/seals/{number}": {
+      "description": {
+        "en": "Reads one seal of the organization by its number, with its totals, its fingerprints and the identifiers of its entries.",
+        "es": "Lee un sello de la organización por su número, con sus totales, sus huellas y los identificadores de sus asientos."
+      },
+      "parameters": {
+        "path number": {
+          "en": "The seal's number in the organization, from 1.",
+          "es": "El número del sello en la organización, desde 1."
+        }
+      },
+      "summary": {
+        "en": "Reads a seal with its entries",
+        "es": "Lee un sello con sus asientos"
+      }
+    },
+    "POST /api/v1/seals": {
+      "description": {
+        "en": "Seals the organization's entries that no seal holds yet, oldest identifier first, without waiting for the scheduled sealing. Each seal is made in a transaction of its own and holds at most the configured number of entries (1,000 unless configured otherwise); one call makes at most 50 seals. When nothing waits, it makes none. It takes no lock that a payment, a payout or an entry waits for.",
+        "es": "Sella los asientos de la organización que todavía no están en ningún sello, primero el identificador más antiguo, sin esperar el sellado programado. Cada sello se hace en una transacción propia y contiene como mucho el número de asientos configurado (1.000, salvo que se configure otra cosa); una llamada hace como mucho 50 sellos. Cuando nada espera, no hace ninguno. No toma ningún bloqueo por el que espere un pago, una dispersión o un asiento."
+      },
+      "summary": {
+        "en": "Seals the entries that wait now",
+        "es": "Sella los asientos que esperan ahora"
+      }
+    }
+  },
+  "schemas": {
+    "Mismatch": {
+      "detail": {
+        "en": "The finding, in an English sentence.",
+        "es": "El hallazgo, en una oración en inglés."
+      },
+      "entryId": {
+        "en": "The entry the finding is about; null when it is about the seal itself.",
+        "es": "El asiento del que trata el hallazgo; null cuando trata del propio sello."
+      },
+      "problem": {
+        "en": "What does not match. `seal_altered`: the seal's own fields, or the digests it keeps of its entries, no longer give its fingerprints, or it names a version of the text form that this version does not know; `chain_broken`: the seal does not name the fingerprint of the seal before it, or seals are missing before it; `entry_changed`: an entry is not as it was sealed; `entry_missing`: an entry of the seal is no longer in the ledger; `entry_extra`: the ledger places an entry in the seal that the seal does not list; `entry_unplaced`: the seal lists an entry that the ledger no longer places in it; `totals_changed`: what the seal's entries move is not what the seal kept; `head_mismatch`: the organization's chain names another last seal or fingerprint than the last seal kept.",
+        "es": "Qué no coincide. `seal_altered`: los campos propios del sello, o los digests que guarda de sus asientos, ya no dan sus huellas, o nombra una versión de la forma de texto que esta versión no conoce; `chain_broken`: el sello no nombra la huella del sello anterior, o faltan sellos antes de él; `entry_changed`: un asiento no está como se selló; `entry_missing`: un asiento del sello ya no está en el libro mayor; `entry_extra`: el libro mayor pone en el sello un asiento que el sello no lista; `entry_unplaced`: el sello lista un asiento que el libro mayor ya no pone en él; `totals_changed`: lo que mueven los asientos del sello no es lo que guardó el sello; `head_mismatch`: la cadena de la organización nombra un último sello o una huella distintos de los del último sello guardado."
+      },
+      "sealNumber": {
+        "en": "The number of the seal the finding is about; for `head_mismatch`, the number of the last seal kept, 0 when there is none.",
+        "es": "El número del sello del que trata el hallazgo; para `head_mismatch`, el número del último sello guardado, 0 cuando no hay ninguno."
+      }
+    },
+    "SealNowResponse": {
+      "created": {
+        "en": "The seals this call made, oldest first, without the identifiers of their entries; empty when nothing waited.",
+        "es": "Los sellos que hizo esta llamada, primero el más antiguo, sin los identificadores de sus asientos; una lista vacía cuando nada esperaba."
+      },
+      "waitingEntries": {
+        "en": "How many of the organization's entries still wait for a seal after this call.",
+        "es": "Cuántos asientos de la organización siguen esperando un sello después de esta llamada."
+      }
+    },
+    "SealPageResponse": {
+      "items": {
+        "en": "The page's seals, newest first, without the identifiers of their entries.",
+        "es": "Los sellos de la página, primero el más reciente, sin los identificadores de sus asientos."
+      },
+      "nextBefore": {
+        "en": "The `number` of the page's last seal, passed back as `before` for the next page; null on the last page.",
+        "es": "El `number` del último sello de la página, que se envía de vuelta como `before` para la página siguiente; null en la última página."
+      }
+    },
+    "SealResponse": {
+      "entriesSha256": {
+        "en": "The SHA-256 of the digests of the seal's entries, taken in identifier order, in hexadecimal. Each digest is the SHA-256 of the entry's fixed text form: every field and every line.",
+        "es": "El SHA-256 de los digests de los asientos del sello, tomados en el orden de sus identificadores, en hexadecimal. Cada digest es el SHA-256 de la forma de texto fija del asiento: cada campo y cada línea."
+      },
+      "entryCount": {
+        "en": "How many entries the seal holds, from 1 to 5,000.",
+        "es": "Cuántos asientos contiene el sello, de 1 a 5.000."
+      },
+      "entryIds": {
+        "en": "The identifiers of the seal's entries, in identifier order. Only when one seal is read by its number; null in a list of seals and in the answer of sealing now.",
+        "es": "Los identificadores de los asientos del sello, en el orden de los identificadores. Solo cuando se lee un sello por su número; null en una lista de sellos y en la respuesta de sellar ahora."
+      },
+      "firstEntryId": {
+        "en": "The identifier of the seal's first entry, in identifier order.",
+        "es": "El identificador del primer asiento del sello, en el orden de los identificadores."
+      },
+      "formatVersion": {
+        "en": "The version of the fixed text form of entries and seals that the fingerprints are computed over; 1 is the only version.",
+        "es": "La versión de la forma de texto fija de los asientos y los sellos sobre la que se calculan las huellas; 1 es la única versión."
+      },
+      "lastEntryId": {
+        "en": "The identifier of the seal's last entry, in identifier order.",
+        "es": "El identificador del último asiento del sello, en el orden de los identificadores."
+      },
+      "lineCount": {
+        "en": "How many lines those entries have, at least two per entry.",
+        "es": "Cuántas líneas tienen esos asientos, al menos dos por asiento."
+      },
+      "number": {
+        "en": "The seal's number in the organization: consecutive, from 1.",
+        "es": "El número del sello en la organización: consecutivo, desde 1."
+      },
+      "previousSha256": {
+        "en": "The `sha256` of the seal before, in hexadecimal; null for seal 1.",
+        "es": "El `sha256` del sello anterior, en hexadecimal; null para el sello 1."
+      },
+      "sealedAt": {
+        "en": "When the seal was made; never before the seal before it.",
+        "es": "Cuándo se hizo el sello; nunca antes que el sello anterior."
+      },
+      "sealedBy": {
+        "en": "Who made the seal: a member's identifier, an API token's, or the nil UUID for the system's scheduled sealing.",
+        "es": "Quién hizo el sello: el identificador de un miembro, el de un token de API, o el UUID nulo para el sellado programado del sistema."
+      },
+      "sealedByKind": {
+        "en": "The kind of actor that made the seal. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the system's scheduled sealing.",
+        "es": "El tipo de actor que hizo el sello. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el sellado programado del sistema."
+      },
+      "sha256": {
+        "en": "The seal's chained fingerprint, in hexadecimal: the SHA-256 of the seal's fixed text form, which holds its fields, its totals, `entriesSha256` and `previousSha256`.",
+        "es": "La huella encadenada del sello, en hexadecimal: el SHA-256 de la forma de texto fija del sello, que contiene sus campos, sus totales, `entriesSha256` y `previousSha256`."
+      },
+      "totals": {
+        "en": "The seal's totals, one per currency its entries move, by currency code.",
+        "es": "Los totales del sello, uno por cada moneda que mueven sus asientos, por código de moneda."
+      }
+    },
+    "SealStatusResponse": {
+      "checkedAt": {
+        "en": "When these figures were read.",
+        "es": "Cuándo se leyeron estas cifras."
+      },
+      "lastNumber": {
+        "en": "The number of the organization's last seal; 0 before the first seal.",
+        "es": "El número del último sello de la organización; 0 antes del primer sello."
+      },
+      "lastSealedAt": {
+        "en": "When the last seal was made; null before the first seal.",
+        "es": "Cuándo se hizo el último sello; null antes del primer sello."
+      },
+      "lastSha256": {
+        "en": "The last seal's chained fingerprint, in hexadecimal; null before the first seal.",
+        "es": "La huella encadenada del último sello, en hexadecimal; null antes del primer sello."
+      },
+      "oldestWaitingAt": {
+        "en": "When the oldest of those entries was recorded; null when no entry waits.",
+        "es": "Cuándo se registró el más antiguo de esos asientos; null cuando ningún asiento espera."
+      },
+      "oldestWaitingSeconds": {
+        "en": "How long the oldest of those entries has waited, in whole seconds, never below 0; null when no entry waits.",
+        "es": "Cuánto ha esperado el más antiguo de esos asientos, en segundos enteros, nunca menos de 0; null cuando ningún asiento espera."
+      },
+      "waitingEntries": {
+        "en": "How many of the organization's entries no seal holds yet.",
+        "es": "Cuántos asientos de la organización todavía no están en ningún sello."
+      },
+      "waitingLines": {
+        "en": "How many lines those entries have.",
+        "es": "Cuántas líneas tienen esos asientos."
+      }
+    },
+    "Total": {
+      "credits": {
+        "en": "What the credit lines of the seal's entries add up to in this currency, in the minor unit of its currency; always equal to `debits`.",
+        "es": "Lo que suman en esta moneda las líneas crédito de los asientos del sello, en la unidad menor de su moneda; siempre igual a `debits`."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code.",
+        "es": "La moneda, por su código ISO 4217."
+      },
+      "debits": {
+        "en": "What the debit lines of the seal's entries add up to in this currency, in the minor unit of its currency.",
+        "es": "Lo que suman en esta moneda las líneas débito de los asientos del sello, en la unidad menor de su moneda."
+      }
+    },
+    "Verification": {
+      "entries": {
+        "en": "How many of the entries the seals list are still in the ledger.",
+        "es": "Cuántos de los asientos que listan los sellos siguen en el libro mayor."
+      },
+      "firstMismatch": {
+        "en": "The first finding of `mismatches`; null when the chain is intact.",
+        "es": "El primer hallazgo de `mismatches`; null cuando la cadena está intacta."
+      },
+      "intact": {
+        "en": "Whether every seal matches its entries and the chain: true when `mismatches` is empty. Warnings do not make it false.",
+        "es": "Si cada sello coincide con sus asientos y con la cadena: true cuando `mismatches` está vacío. Las advertencias no lo vuelven false."
+      },
+      "lastNumber": {
+        "en": "The number of the last seal kept; null when the organization has no seal.",
+        "es": "El número del último sello guardado; null cuando la organización no tiene ningún sello."
+      },
+      "lastSha256": {
+        "en": "The chained fingerprint of the last seal kept, in hexadecimal; null when the organization has no seal.",
+        "es": "La huella encadenada del último sello guardado, en hexadecimal; null cuando la organización no tiene ningún sello."
+      },
+      "lines": {
+        "en": "How many lines those entries have now.",
+        "es": "Cuántas líneas tienen ahora esos asientos."
+      },
+      "mismatches": {
+        "en": "The findings, in the order of the seals, at most 100; empty when the chain is intact.",
+        "es": "Los hallazgos, en el orden de los sellos, como mucho 100; una lista vacía cuando la cadena está intacta."
+      },
+      "organizationId": {
+        "en": "The organization's identifier.",
+        "es": "El identificador de la organización."
+      },
+      "seals": {
+        "en": "How many seals the organization has.",
+        "es": "Cuántos sellos tiene la organización."
+      },
+      "verifiedAt": {
+        "en": "When the verification ended.",
+        "es": "Cuándo terminó la verificación."
+      },
+      "waiting": {
+        "en": "What waits for a seal, read in the same snapshot.",
+        "es": "Lo que espera un sello, leído en la misma instantánea."
+      },
+      "warnings": {
+        "en": "The entries sealed late, in the order of the seals, at most 100. They do not break the chain.",
+        "es": "Los asientos sellados tarde, en el orden de los sellos, como mucho 100. No rompen la cadena."
+      }
+    },
+    "Waiting": {
+      "entries": {
+        "en": "How many of the organization's entries no seal holds yet.",
+        "es": "Cuántos asientos de la organización todavía no están en ningún sello."
+      },
+      "lines": {
+        "en": "How many lines those entries have.",
+        "es": "Cuántas líneas tienen esos asientos."
+      },
+      "oldestRecordedAt": {
+        "en": "When the oldest of those entries was recorded; null when no entry waits.",
+        "es": "Cuándo se registró el más antiguo de esos asientos; null cuando ningún asiento espera."
+      }
+    },
+    "Warning": {
+      "entryId": {
+        "en": "The late entry's identifier.",
+        "es": "El identificador del asiento sellado tarde."
+      },
+      "previousSealedAt": {
+        "en": "When the previous seal was made.",
+        "es": "Cuándo se hizo el sello anterior."
+      },
+      "problem": {
+        "en": "Always `late_entry`: the entry was recorded more than a margin (1 minute unless configured otherwise) before the previous seal was made, which did not take it.",
+        "es": "Siempre `late_entry`: el asiento se registró más de un margen (1 minuto, salvo que se configure otra cosa) antes de que se hiciera el sello anterior, que no lo tomó."
+      },
+      "recordedAt": {
+        "en": "When the entry was recorded.",
+        "es": "Cuándo se registró el asiento."
+      },
+      "sealNumber": {
+        "en": "The number of the seal that holds the entry.",
+        "es": "El número del sello que contiene el asiento."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "The sealed ledger: what waits for a seal, the chain and its check.",
+      "es": "El libro mayor sellado: lo que espera un sello, la cadena y su verificación."
+    },
+    "name": {
+      "en": "Seals",
+      "es": "Sellos"
+    }
+  }
+}

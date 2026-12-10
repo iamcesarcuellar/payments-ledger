@@ -1,5 +1,7 @@
 # Problem types
 
+[Español](../es/api/problems.md)
+
 The catalogue of the API's errors: every type of problem the API and its simulators can answer, with its HTTP status, its
 title and what it means, and then, type by type, when it comes and what a client does about it. It is for whoever
 writes a system against the API and has to tell one error from another. The [API reference](reference/README.md) lists

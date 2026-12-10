@@ -1,0 +1,254 @@
+{
+  "operations": {
+    "GET /api/v1/holds": {
+      "description": {
+        "en": "Reads the organization's holds, whatever their status, each with the account it is on as that account is now.",
+        "es": "Lee las reservas de la organización, sea cual sea su estado, cada una con la cuenta en la que está, tal como está esa cuenta ahora."
+      },
+      "parameters": {
+        "query accountId": {
+          "en": "Only the holds on this account; holds on every account when left out.",
+          "es": "Solo las reservas en esta cuenta; las reservas de todas las cuentas si se omite."
+        },
+        "query cursor": {
+          "en": "The `nextCursor` of the previous page; left out for the first page.",
+          "es": "El `nextCursor` de la página anterior; se omite para la primera página."
+        },
+        "query limit": {
+          "en": "The page size, from 1 to 200; 50 when left out.",
+          "es": "El tamaño de la página, de 1 a 200; 50 si se omite."
+        },
+        "query status": {
+          "en": "Only the holds with this status; every status when left out. `active`: it still sets its amount aside; `captured`: an entry took part or all of it, and the rest is available again; `released`: its whole amount is available again; `expired`: its expiry came first, and its whole amount is available again.",
+          "es": "Solo las reservas con este estado; todos los estados si se omite. `active`: todavía aparta su monto; `captured`: un asiento tomó una parte o todo, y el resto vuelve a estar disponible; `released`: todo su monto vuelve a estar disponible; `expired`: su vencimiento llegó primero, y todo su monto vuelve a estar disponible."
+        }
+      },
+      "summary": {
+        "en": "Lists the organization's holds",
+        "es": "Lista las reservas de la organización"
+      }
+    },
+    "GET /api/v1/holds/{holdId}": {
+      "description": {
+        "en": "Reads one hold of the organization, with the account it is on as that account is now and, once the hold is resolved, when and by whom.",
+        "es": "Lee una reserva de la organización, con la cuenta en la que está, tal como está esa cuenta ahora, y, una vez resuelta la reserva, cuándo y por quién."
+      },
+      "parameters": {
+        "path holdId": {
+          "en": "The hold's identifier.",
+          "es": "El identificador de la reserva."
+        }
+      },
+      "summary": {
+        "en": "Reads a hold",
+        "es": "Lee una reserva"
+      }
+    },
+    "POST /api/v1/holds": {
+      "description": {
+        "en": "Sets an amount aside on an active posting account that may not go negative, in the account's currency. The account's balance stays the same and its available balance goes down by the amount, until the hold is captured, released or expires. No entry is recorded. Answers 201 with the created hold.",
+        "es": "Aparta un monto en una cuenta auxiliar activa que no puede quedar en negativo, en la moneda de la cuenta. El saldo de la cuenta sigue igual y su saldo disponible baja en ese monto, hasta que la reserva se captura, se libera o vence. No se registra ningún asiento. Responde 201 con la reserva creada."
+      },
+      "summary": {
+        "en": "Places a hold on an account",
+        "es": "Crea una reserva en una cuenta"
+      }
+    },
+    "POST /api/v1/holds/{holdId}/capture": {
+      "description": {
+        "en": "Captures an active hold before its expiry, once. One entry of kind `hold_capture` takes the captured amount out of the held account and puts it into the destinations, and the rest of the hold is available again. Without `amount`, the whole hold is captured. A hold that comes from an operation, such as a return or a payment's release schedule, is captured only by that operation. The answer is the captured hold, with the entry's identifier.",
+        "es": "Captura una reserva activa antes de su vencimiento, una sola vez. Un asiento de tipo `hold_capture` saca el monto capturado de la cuenta de la reserva y lo pone en los destinos, y el resto de la reserva vuelve a estar disponible. Sin `amount`, se captura toda la reserva. Una reserva que viene de una operación, como una devolución o el plazo de liberación de un pago, solo la captura esa operación. La respuesta es la reserva capturada, con el identificador del asiento."
+      },
+      "parameters": {
+        "path holdId": {
+          "en": "The hold's identifier.",
+          "es": "El identificador de la reserva."
+        }
+      },
+      "summary": {
+        "en": "Captures a hold",
+        "es": "Captura una reserva"
+      }
+    },
+    "POST /api/v1/holds/{holdId}/release": {
+      "description": {
+        "en": "Releases an active hold: its whole amount is available again on the held account, and no entry is recorded. A hold that is already released is answered as it is. A hold that comes from an operation is released only by that operation, or expires.",
+        "es": "Libera una reserva activa: todo su monto vuelve a estar disponible en la cuenta de la reserva, y no se registra ningún asiento. Una reserva que ya está liberada se responde tal como está. Una reserva que viene de una operación solo la libera esa operación, o vence."
+      },
+      "parameters": {
+        "path holdId": {
+          "en": "The hold's identifier.",
+          "es": "El identificador de la reserva."
+        }
+      },
+      "summary": {
+        "en": "Releases a hold",
+        "es": "Libera una reserva"
+      }
+    }
+  },
+  "schemas": {
+    "CaptureDestinationRequest": {
+      "accountId": {
+        "en": "The account that receives this part: an active posting account of the organization, in the hold's currency, other than the held account. Each destination names a different account.",
+        "es": "La cuenta que recibe esta parte: una cuenta auxiliar activa de la organización, en la moneda de la reserva, distinta de la cuenta de la reserva. Cada destino nombra una cuenta distinta."
+      },
+      "amount": {
+        "en": "This part of the capture, in the minor unit of its currency, from 1 to 999,999,999,999,999. The parts add up to the captured amount.",
+        "es": "Esta parte de la captura, en la unidad menor de su moneda, de 1 a 999.999.999.999.999. Las partes suman el monto capturado."
+      }
+    },
+    "CaptureHoldRequest": {
+      "amount": {
+        "en": "How much of the hold to capture, in the minor unit of its currency: from 1 to the hold's amount. The whole hold is captured when left out.",
+        "es": "Cuánto de la reserva se captura, en la unidad menor de su moneda: de 1 al monto de la reserva. Si se omite, se captura toda la reserva."
+      },
+      "description": {
+        "en": "The description of the capture's entry, at most 200 characters; the hold's description when left out or blank.",
+        "es": "La descripción del asiento de la captura, de 200 caracteres como mucho; la descripción de la reserva si se omite o está en blanco."
+      },
+      "destinations": {
+        "en": "Where the captured amount goes: 1 to 99 parts whose amounts add up to the captured amount.",
+        "es": "Adónde va el monto capturado: de 1 a 99 partes cuyos montos suman el monto capturado."
+      }
+    },
+    "CreateHoldRequest": {
+      "accountId": {
+        "en": "The account to set the amount aside on: an active posting account of the organization that may not go negative.",
+        "es": "La cuenta en la que se aparta el monto: una cuenta auxiliar activa de la organización que no puede quedar en negativo."
+      },
+      "amount": {
+        "en": "The amount to set aside, in the minor unit of its currency: from 1 to 999,999,999,999,999, and at most the account's available balance.",
+        "es": "El monto que se aparta, en la unidad menor de su moneda: de 1 a 999.999.999.999.999, y como mucho el saldo disponible de la cuenta."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code. It must be the account's; lower-case letters are taken as capitals.",
+        "es": "La moneda, por su código ISO 4217. Debe ser la de la cuenta; las minúsculas se toman como mayúsculas."
+      },
+      "description": {
+        "en": "What the hold is for, from 1 to 200 characters; spaces at either end are removed.",
+        "es": "Para qué es la reserva, de 1 a 200 caracteres; se quitan los espacios de los dos extremos."
+      },
+      "expiresIn": {
+        "en": "How long the hold lasts before it expires, in seconds: from 60 (1 minute) to 2,592,000 (30 days); 604,800 (7 days) when left out.",
+        "es": "Cuánto dura la reserva antes de vencer, en segundos: de 60 (1 minuto) a 2.592.000 (30 días); 604.800 (7 días) si se omite."
+      }
+    },
+    "HoldAccountResponse": {
+      "code": {
+        "en": "The account's code in the chart of accounts.",
+        "es": "El código de la cuenta en el plan de cuentas."
+      },
+      "id": {
+        "en": "The account's identifier.",
+        "es": "El identificador de la cuenta."
+      },
+      "name": {
+        "en": "The account's name in the chart of accounts.",
+        "es": "El nombre de la cuenta en el plan de cuentas."
+      },
+      "origin": {
+        "en": "Who manages the account. `system`: the system's catalogue of accounts; `custom`: the organization, which created it; `wallet`: a wallet, which opened it.",
+        "es": "Quién gestiona la cuenta. `system`: el catálogo de cuentas del sistema; `custom`: la organización, que la creó; `wallet`: una billetera, que la abrió."
+      },
+      "purpose": {
+        "en": "The role of a system account; null for any other account. `assets`: the assets group; `rail_clearing`: money in transit through the simulated instant-payment rail until it settles; `payout_bank`: the account at the simulated bank that payouts are paid from, one per currency; `liabilities`: the liabilities group; `customer_wallets`: the group of customers' wallet accounts; `merchant_wallets`: the group of merchants' wallet accounts; `payouts_in_transit`: payouts that left their wallet and that the bank has not paid or rejected yet; `vat_payable`: the VAT charged on fees, still owed; `withholdings_payable`: the taxes withheld, still owed; `incoming_payments_to_return`: incoming payments the rail settled for a wallet that no longer took them, owed back to the payer; `payouts_to_return`: payouts that came back when their wallet no longer took entries, owed to its holder; `unidentified_rail_funds`: money the rail's settlement file shows and the ledger has not identified, owed until it is; `equity`: the equity group; `capital`: the capital the owners contributed; `income`: the income group; `fee_income`: the fees merchants are charged on incoming payments; `expenses`: the expenses group; `rail_costs`: what the rail charges, which no operation posts to; `bank_costs`: what the bank charges for batches, which no operation posts to; `reconciliation_adjustments`: the adjusting entries that settle reconciliation differences.",
+        "es": "La función de una cuenta de sistema; null para cualquier otra cuenta. `assets`: la cuenta agrupadora de los activos; `rail_clearing`: el dinero en tránsito por el riel de pagos inmediatos simulado hasta que se liquida; `payout_bank`: la cuenta en el banco simulado desde la que se pagan las dispersiones, una por moneda; `liabilities`: la cuenta agrupadora de los pasivos; `customer_wallets`: la cuenta agrupadora de las cuentas de las billeteras de los clientes; `merchant_wallets`: la cuenta agrupadora de las cuentas de las billeteras de los comercios; `payouts_in_transit`: las dispersiones que salieron de su billetera y que el banco todavía no ha pagado ni rechazado; `vat_payable`: el IVA cobrado sobre las comisiones, que todavía se debe; `withholdings_payable`: los impuestos retenidos, que todavía se deben; `incoming_payments_to_return`: los pagos entrantes que el riel liquidó para una billetera que ya no los recibía, que se le deben devolver al pagador; `payouts_to_return`: las dispersiones que volvieron cuando su billetera ya no recibía asientos, que se le deben a su titular; `unidentified_rail_funds`: el dinero que muestra el archivo de liquidación del riel y que el libro mayor no ha identificado, que se debe hasta que se identifique; `equity`: la cuenta agrupadora del patrimonio; `capital`: el capital que aportaron los socios; `income`: la cuenta agrupadora de los ingresos; `fee_income`: las comisiones que se les cobran a los comercios sobre los pagos entrantes; `expenses`: la cuenta agrupadora de los gastos; `rail_costs`: lo que cobra el riel, cuenta en la que no registra ninguna operación; `bank_costs`: lo que cobra el banco por los lotes, cuenta en la que no registra ninguna operación; `reconciliation_adjustments`: los asientos de ajuste que cierran las diferencias de la conciliación."
+      },
+      "walletId": {
+        "en": "The wallet's identifier when the account is a wallet's; null otherwise.",
+        "es": "El identificador de la billetera cuando la cuenta es de una billetera; null en otro caso."
+      }
+    },
+    "HoldPageResponse": {
+      "items": {
+        "en": "The page's holds, newest first.",
+        "es": "Las reservas de la página, primero las más recientes."
+      },
+      "nextCursor": {
+        "en": "The cursor of the next page, passed back as `cursor`; null on the last page.",
+        "es": "El cursor de la página siguiente, que se envía de vuelta como `cursor`; null en la última página."
+      }
+    },
+    "HoldResponse": {
+      "account": {
+        "en": "The account the hold is on, as it is now.",
+        "es": "La cuenta en la que está la reserva, tal como está ahora."
+      },
+      "amount": {
+        "en": "What the hold sets aside, in the minor unit of its currency.",
+        "es": "Lo que aparta la reserva, en la unidad menor de su moneda."
+      },
+      "captureEntryId": {
+        "en": "The identifier of the capture's entry, of kind `hold_capture`; null unless the hold is captured.",
+        "es": "El identificador del asiento de la captura, de tipo `hold_capture`; null salvo que la reserva esté capturada."
+      },
+      "capturedAmount": {
+        "en": "What the capture took out of the account, in the minor unit of its currency; 0 unless the hold is captured.",
+        "es": "Lo que la captura sacó de la cuenta, en la unidad menor de su moneda; 0 salvo que la reserva esté capturada."
+      },
+      "createdAt": {
+        "en": "When the hold was created.",
+        "es": "Cuándo se creó la reserva."
+      },
+      "createdBy": {
+        "en": "Who placed the hold: a member's identifier, an API token's, or the nil UUID for the system.",
+        "es": "Quién creó la reserva: el identificador de un miembro, el de un token de API, o el UUID nulo para el sistema."
+      },
+      "createdByKind": {
+        "en": "The kind of actor that placed the hold. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the system itself, such as a scheduled job or an answer of the simulated instant-payment rail.",
+        "es": "El tipo de actor que creó la reserva. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio sistema, como un trabajo programado o una respuesta del riel de pagos inmediatos simulado."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code.",
+        "es": "La moneda, por su código ISO 4217."
+      },
+      "description": {
+        "en": "What the hold is for.",
+        "es": "Para qué es la reserva."
+      },
+      "expiresAt": {
+        "en": "When the hold expires, from 1 minute to 30 days after it was placed; from then on it can no longer be captured.",
+        "es": "Cuándo vence la reserva, de 1 minuto a 30 días después de que se creó; desde entonces ya no se puede capturar."
+      },
+      "id": {
+        "en": "The hold's identifier.",
+        "es": "El identificador de la reserva."
+      },
+      "origin": {
+        "en": "The operation that placed the hold: type `incoming_payment` for a payment's release schedule, `payment_return` for a return, or `payment_refund` for a refund. Null for a hold placed through the holds endpoints.",
+        "es": "La operación que creó la reserva: tipo `incoming_payment` para el plazo de liberación de un pago, `payment_return` para una devolución, o `payment_refund` para un reembolso. Null para una reserva creada por los endpoints de las reservas."
+      },
+      "releasedAmount": {
+        "en": "What became available again, in the minor unit of its currency: 0 while the hold is active, the amount minus the captured amount after a capture, and the whole amount once released or expired.",
+        "es": "Lo que volvió a estar disponible, en la unidad menor de su moneda: 0 mientras la reserva está activa, el monto menos el monto capturado después de una captura, y todo el monto una vez liberada o vencida."
+      },
+      "resolvedAt": {
+        "en": "When the hold was captured, released or expired; null while it is active.",
+        "es": "Cuándo se capturó, se liberó o venció la reserva; null mientras está activa."
+      },
+      "resolvedBy": {
+        "en": "Who captured or released the hold, in the form of `createdBy`; null while the hold is active, and for a hold that expired.",
+        "es": "Quién capturó o liberó la reserva, en la forma de `createdBy`; null mientras la reserva está activa, y para una reserva que venció."
+      },
+      "resolvedByKind": {
+        "en": "The kind of actor that captured or released the hold, with the values of `createdByKind`; null when `resolvedBy` is.",
+        "es": "El tipo de actor que capturó o liberó la reserva, con los valores de `createdByKind`; null cuando `resolvedBy` lo es."
+      },
+      "status": {
+        "en": "Where the hold stands. `active`: it still sets its amount aside; `captured`: an entry took part or all of it, and the rest is available again; `released`: its whole amount is available again; `expired`: its expiry came first, and its whole amount is available again.",
+        "es": "En qué punto está la reserva. `active`: todavía aparta su monto; `captured`: un asiento tomó una parte o todo, y el resto vuelve a estar disponible; `released`: todo su monto vuelve a estar disponible; `expired`: su vencimiento llegó primero, y todo su monto vuelve a estar disponible."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "Holds that set money apart: placed, captured, released or expired.",
+      "es": "Reservas que apartan dinero: creadas, capturadas, liberadas o vencidas."
+    },
+    "name": {
+      "en": "Holds",
+      "es": "Reservas"
+    }
+  }
+}

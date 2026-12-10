@@ -1,4 +1,3 @@
 # The English documents whose Spanish is not written yet, each with its reason: make lint's parity check accepts them while
 # they are here, and fails once one has its Spanish and is still here (ADR 282). An entry is a document, or a folder that
 # ends in /, for every document under it that has no Spanish yet.
-docs/api/problems.md: the catalogue of the API's problems belongs to the API's reference, which gets its Spanish together with the OpenAPI document

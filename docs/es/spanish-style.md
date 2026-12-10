@@ -55,7 +55,7 @@ y cómo `make lint` lo mantiene junto al inglés.
 - El código y sus comentarios: un bloque de código es el mismo en los dos idiomas.
 - Los nombres de comandos, archivos y carpetas, claves, campos, valores, métricas, eventos, tópicos y parámetros de la
   configuración; la ayuda de `make`; los registros; los encabezados de un CSV; y el
-  [documento OpenAPI](../api/openapi.json).
+  [documento OpenAPI](api/openapi.json).
 - Los nombres de los servicios (`ledger-api`, `ledger-worker`, `rail-simulator`) y de los productos y las herramientas
   (Kafka, PostgreSQL, Grafana).
 - El nombre del archivo de un documento: el español de `docs/architecture.md` es `docs/es/architecture.md`. El nombre es

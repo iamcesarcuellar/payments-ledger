@@ -1,0 +1,286 @@
+{
+  "operations": {
+    "GET /api/v1/health": {
+      "description": {
+        "en": "Reads what waits in the outbox now, how far behind each consumer is as last measured, where the movements projection stands, and each background job as last measured. Each part has a state, `ok`, `attention` or `bad`; those of the outbox, the consumers and the jobs come from thresholds that are settings, and a measurement older than the stale threshold is marked as old instead of passing for a figure of now. These figures are counts and ages over every organization, never one organization's data; only the invariants, shown to a caller who may see them, are the organization's own. Answering never waits for Kafka or for the worker.",
+        "es": "Lee lo que espera ahora en la bandeja de salida, qué tan atrasado va cada consumidor según la última medición, en qué punto está la proyección de movimientos, y cada trabajo de fondo según la última medición. Cada parte tiene un estado, `ok`, `attention` o `bad`; los de la bandeja de salida, los consumidores y los trabajos salen de umbrales que son parámetros, y una medición más antigua que el umbral de antigüedad se marca como antigua en lugar de pasar por una cifra de ahora. Estas cifras son conteos y edades de todas las organizaciones, nunca datos de una sola organización; solo las invariantes, que se muestran a quien llama si puede verlas, son de la propia organización. Responder nunca espera a Kafka ni al worker."
+      },
+      "summary": {
+        "en": "Reads the health of the system",
+        "es": "Lee la salud del sistema"
+      }
+    }
+  },
+  "schemas": {
+    "ConsumerResponse": {
+      "consumer": {
+        "en": "The consumer's name.",
+        "es": "El nombre del consumidor."
+      },
+      "failed": {
+        "en": "How many events wait in its failed topic, not reprocessed yet.",
+        "es": "Cuántos eventos esperan en su tópico de fallidos, todavía sin reprocesar."
+      },
+      "lag": {
+        "en": "How many events of its topics it has not committed yet, over all their partitions.",
+        "es": "Cuántos eventos de sus tópicos todavía no ha confirmado, en todas sus particiones."
+      },
+      "measuredAt": {
+        "en": "When the oldest measurement of its partitions was taken.",
+        "es": "Cuándo se tomó la medición más antigua de sus particiones."
+      },
+      "partitions": {
+        "en": "The partitions it reads, by topic and partition number.",
+        "es": "Las particiones que lee, por tópico y número de partición."
+      },
+      "retrying": {
+        "en": "How many events wait in its retry topics.",
+        "es": "Cuántos eventos esperan en sus tópicos de reintentos."
+      },
+      "stale": {
+        "en": "Whether its measurement is old: older than `staleAfterSeconds`.",
+        "es": "Si su medición es antigua: más antigua que `staleAfterSeconds`."
+      },
+      "state": {
+        "en": "The consumer's state. `ok`: none of the below; `attention`: its lag reaches `consumerAttentionLag`, or events wait in its retry topics; `bad`: its measurement is old, an event waits in its failed topic, or its lag reaches `consumerBadLag`.",
+        "es": "El estado del consumidor. `ok`: nada de lo siguiente; `attention`: su atraso llega a `consumerAttentionLag`, o hay eventos esperando en sus tópicos de reintentos; `bad`: su medición es antigua, un evento espera en su tópico de fallidos, o su atraso llega a `consumerBadLag`."
+      }
+    },
+    "HealthInvariantsResponse": {
+      "evaluatedAt": {
+        "en": "When the latest of those results was evaluated; null before the first evaluation.",
+        "es": "Cuándo se evaluó el más reciente de esos resultados; null antes de la primera evaluación."
+      },
+      "failing": {
+        "en": "How many rules failed at their last evaluation.",
+        "es": "Cuántas reglas no se cumplieron en su última evaluación."
+      },
+      "holding": {
+        "en": "How many rules held at their last evaluation.",
+        "es": "Cuántas reglas se cumplieron en su última evaluación."
+      },
+      "notEvaluable": {
+        "en": "How many rules could not be evaluated at their last evaluation.",
+        "es": "Cuántas reglas no se pudieron evaluar en su última evaluación."
+      },
+      "notEvaluated": {
+        "en": "How many rules were never evaluated for the organization.",
+        "es": "Cuántas reglas nunca se evaluaron para la organización."
+      },
+      "organizationId": {
+        "en": "The organization's identifier.",
+        "es": "El identificador de la organización."
+      },
+      "rules": {
+        "en": "How many rules there are: 9.",
+        "es": "Cuántas reglas hay: 9."
+      },
+      "state": {
+        "en": "The state of the organization's invariants. `ok`: every rule holds; `attention`: none fails, but one could not be evaluated, or was never evaluated; `bad`: at least one fails.",
+        "es": "El estado de las invariantes de la organización. `ok`: cada regla se cumple; `attention`: ninguna deja de cumplirse, pero una no se pudo evaluar, o nunca se evaluó; `bad`: al menos una no se cumple."
+      }
+    },
+    "HealthResponse": {
+      "checkedAt": {
+        "en": "When the health was read.",
+        "es": "Cuándo se leyó la salud."
+      },
+      "consumers": {
+        "en": "The consumers, as last measured, by name.",
+        "es": "Los consumidores, según la última medición, por nombre."
+      },
+      "invariants": {
+        "en": "The organization's invariants, by their last results; null for a caller who may not see invariants.",
+        "es": "Las invariantes de la organización, según sus últimos resultados; null si quien llama no puede ver las invariantes."
+      },
+      "jobs": {
+        "en": "The background jobs, as last measured, by name.",
+        "es": "Los trabajos de fondo, según la última medición, por nombre."
+      },
+      "outbox": {
+        "en": "What waits in the outbox, read now.",
+        "es": "Lo que espera en la bandeja de salida, leído ahora."
+      },
+      "projections": {
+        "en": "The projections: only `movements`.",
+        "es": "Las proyecciones: solo `movements`."
+      },
+      "state": {
+        "en": "The worst of the parts' states, the invariants' included when they are shown. `ok`: every part is ok; `attention`: a part asks for attention and none is bad; `bad`: a part is bad.",
+        "es": "El peor de los estados de las partes, incluido el de las invariantes cuando se muestran. `ok`: cada parte está bien; `attention`: una parte pide atención y ninguna está mal; `bad`: una parte está mal."
+      },
+      "thresholds": {
+        "en": "The thresholds the states are set by, as configured.",
+        "es": "Los umbrales con los que se fijan los estados, tal como están configurados."
+      }
+    },
+    "JobResponse": {
+      "details": {
+        "en": "Other counts of the job, by name.",
+        "es": "Otros conteos del trabajo, por nombre."
+      },
+      "enabled": {
+        "en": "Whether the job is switched on.",
+        "es": "Si el trabajo está encendido."
+      },
+      "job": {
+        "en": "The job's name.",
+        "es": "El nombre del trabajo."
+      },
+      "lastFailedAt": {
+        "en": "When the job last failed; null if it never did.",
+        "es": "Cuándo falló el trabajo por última vez; null si nunca falló."
+      },
+      "lastFailure": {
+        "en": "The name of the class of the job's last failure, without its package (an anonymous class keeps it, and a failure with no exception is `Unknown`); null if it never failed.",
+        "es": "El nombre de la clase de la última falla del trabajo, sin su paquete (una clase anónima lo conserva, y una falla sin excepción es `Unknown`); null si nunca falló."
+      },
+      "lastSucceededAt": {
+        "en": "When the job last finished well; null if it never did.",
+        "es": "Cuándo terminó bien el trabajo por última vez; null si nunca lo hizo."
+      },
+      "measuredAt": {
+        "en": "When the job was last measured.",
+        "es": "Cuándo se midió el trabajo por última vez."
+      },
+      "oldestPendingAgeSeconds": {
+        "en": "How long the oldest of them has waited, in seconds to the millisecond; 0 when none waits.",
+        "es": "Cuánto ha esperado el más antiguo de ellos, en segundos, con precisión de milisegundo; 0 cuando ninguno espera."
+      },
+      "oldestPendingAt": {
+        "en": "Since when the oldest of them waits; null when none waits.",
+        "es": "Desde cuándo espera el más antiguo de ellos; null cuando ninguno espera."
+      },
+      "pending": {
+        "en": "How many items wait for the job.",
+        "es": "Cuántos elementos esperan al trabajo."
+      },
+      "stale": {
+        "en": "Whether the measurement is old: older than `staleAfterSeconds`.",
+        "es": "Si la medición es antigua: más antigua que `staleAfterSeconds`."
+      },
+      "state": {
+        "en": "The job's state. `ok`: none of the below; `attention`: it is switched off, its last run failed, or its oldest pending item has waited, or it has gone without finishing well, for `jobAttentionSeconds`; `bad`: its measurement is old, its oldest pending item has waited `jobBadSeconds`, or, switched on, it has gone that long without finishing well.",
+        "es": "El estado del trabajo. `ok`: nada de lo siguiente; `attention`: está apagado, su última corrida falló, o su elemento pendiente más antiguo ha esperado `jobAttentionSeconds`, o ha pasado ese tiempo sin terminar bien; `bad`: su medición es antigua, su elemento pendiente más antiguo ha esperado `jobBadSeconds`, o, encendido, ha pasado ese mismo tiempo sin terminar bien."
+      }
+    },
+    "OutboxResponse": {
+      "measuredAt": {
+        "en": "When the outbox was read: now.",
+        "es": "Cuándo se leyó la bandeja de salida: ahora."
+      },
+      "oldestPendingAgeSeconds": {
+        "en": "How long the oldest of them has waited, in seconds to the millisecond; 0 when none waits.",
+        "es": "Cuánto ha esperado el más antiguo de ellos, en segundos, con precisión de milisegundo; 0 cuando ninguno espera."
+      },
+      "oldestPendingAt": {
+        "en": "When the oldest of them was written; null when none waits.",
+        "es": "Cuándo se escribió el más antiguo de ellos; null cuando ninguno espera."
+      },
+      "pending": {
+        "en": "How many events wait to be published, of every organization.",
+        "es": "Cuántos eventos esperan para publicarse, de todas las organizaciones."
+      },
+      "stale": {
+        "en": "Always false: the outbox is read now, never from an old measurement.",
+        "es": "Siempre false: la bandeja de salida se lee ahora, nunca de una medición antigua."
+      },
+      "state": {
+        "en": "The outbox's state. `ok`: nothing waits, or the oldest event has waited less than `outboxAttentionSeconds`; `attention`: it has waited at least that long; `bad`: it has waited at least `outboxBadSeconds`.",
+        "es": "El estado de la bandeja de salida. `ok`: nada espera, o el evento más antiguo ha esperado menos de `outboxAttentionSeconds`; `attention`: ha esperado al menos ese tiempo; `bad`: ha esperado al menos `outboxBadSeconds`."
+      }
+    },
+    "PartitionResponse": {
+      "committedOffset": {
+        "en": "The offset the consumer has committed in the partition.",
+        "es": "El offset que el consumidor ha confirmado en la partición."
+      },
+      "endOffset": {
+        "en": "The partition's end offset when it was measured.",
+        "es": "El offset final de la partición cuando se midió."
+      },
+      "lag": {
+        "en": "`endOffset` minus `committedOffset`, never below 0.",
+        "es": "`endOffset` menos `committedOffset`, nunca por debajo de 0."
+      },
+      "partition": {
+        "en": "The partition's number in the topic, from 0.",
+        "es": "El número de la partición en el tópico, desde 0."
+      },
+      "topic": {
+        "en": "The topic's name.",
+        "es": "El nombre del tópico."
+      }
+    },
+    "ProjectionResponse": {
+      "generation": {
+        "en": "How many rebuilds of the projection have started: 0 before the first.",
+        "es": "Cuántas reconstrucciones de la proyección han empezado: 0 antes de la primera."
+      },
+      "measuredAt": {
+        "en": "When the projection's state was read: now.",
+        "es": "Cuándo se leyó el estado de la proyección: ahora."
+      },
+      "name": {
+        "en": "The projection's name; `movements` is the only one.",
+        "es": "El nombre de la proyección; `movements` es la única."
+      },
+      "rebuildFinishedAt": {
+        "en": "When the last rebuild finished; null while one runs, and before the first.",
+        "es": "Cuándo terminó la última reconstrucción; null mientras hay una en curso, y antes de la primera."
+      },
+      "rebuildStartedAt": {
+        "en": "When the last rebuild started; null before the first.",
+        "es": "Cuándo empezó la última reconstrucción; null antes de la primera."
+      },
+      "state": {
+        "en": "The projection's state. `ok`: no rebuild runs; `attention`: a rebuild runs.",
+        "es": "El estado de la proyección. `ok`: no hay ninguna reconstrucción en curso; `attention`: hay una reconstrucción en curso."
+      },
+      "status": {
+        "en": "Where the projection stands. `ready`: no rebuild runs; `rebuilding`: it is being rebuilt from the start of its topic.",
+        "es": "En qué punto está la proyección. `ready`: no hay ninguna reconstrucción en curso; `rebuilding`: se está reconstruyendo desde el principio de su tópico."
+      }
+    },
+    "ThresholdsResponse": {
+      "consumerAttentionLag": {
+        "en": "The lag, in events, from which a consumer asks for attention: 100 unless configured otherwise.",
+        "es": "El atraso, en eventos, a partir del cual un consumidor pide atención: 100, salvo que se configure otro valor."
+      },
+      "consumerBadLag": {
+        "en": "The lag, in events, from which a consumer is bad: 1,000 unless configured otherwise.",
+        "es": "El atraso, en eventos, a partir del cual un consumidor está mal: 1.000, salvo que se configure otro valor."
+      },
+      "jobAttentionSeconds": {
+        "en": "How long, in seconds, a job's oldest pending item may wait, or the job go without finishing well, before it asks for attention: 120 unless configured otherwise.",
+        "es": "Cuánto tiempo, en segundos, puede esperar el elemento pendiente más antiguo de un trabajo, o pasar el trabajo sin terminar bien, antes de que pida atención: 120, salvo que se configure otro valor."
+      },
+      "jobBadSeconds": {
+        "en": "How long, in seconds, a job's oldest pending item may wait, or a job that is switched on go without finishing well, before it is bad: 600 unless configured otherwise.",
+        "es": "Cuánto tiempo, en segundos, puede esperar el elemento pendiente más antiguo de un trabajo, o pasar sin terminar bien un trabajo que está encendido, antes de que esté mal: 600, salvo que se configure otro valor."
+      },
+      "outboxAttentionSeconds": {
+        "en": "How long the oldest event may wait in the outbox, in seconds, before the outbox asks for attention: 30 unless configured otherwise.",
+        "es": "Cuánto tiempo puede esperar el evento más antiguo en la bandeja de salida, en segundos, antes de que la bandeja de salida pida atención: 30, salvo que se configure otro valor."
+      },
+      "outboxBadSeconds": {
+        "en": "How long the oldest event may wait in the outbox, in seconds, before the outbox is bad: 120 unless configured otherwise.",
+        "es": "Cuánto tiempo puede esperar el evento más antiguo en la bandeja de salida, en segundos, antes de que la bandeja de salida esté mal: 120, salvo que se configure otro valor."
+      },
+      "staleAfterSeconds": {
+        "en": "How old a measurement may be, in seconds, before it is marked as old: 60 unless configured otherwise.",
+        "es": "Qué tan antigua puede ser una medición, en segundos, antes de que se marque como antigua: 60, salvo que se configure otro valor."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "The system's health: the outbox, the consumers, the projections and the jobs.",
+      "es": "La salud del sistema: la bandeja de salida, los consumidores, las proyecciones y los trabajos."
+    },
+    "name": {
+      "en": "Health",
+      "es": "Salud"
+    }
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "operations": {
+    "GET /api/v1/attention": {
+      "description": {
+        "en": "Reads, from each module the caller may see, what asks for attention now: open reconciliation differences and adjustments that wait for a decision, late payouts, disabled webhook destinations and failed deliveries, failing invariants, entries that wait for a seal longer than a margin, and API tokens about to expire. What the caller may not see is neither read nor answered. Each item says how many and, when it has one, its oldest or soonest instant.",
+        "es": "Lee, de cada módulo que quien llama puede ver, lo que pide atención ahora: las diferencias de conciliación abiertas y los ajustes que esperan una decisión, las dispersiones demoradas, los destinos del webhook desactivados y las entregas fallidas, las invariantes que no se cumplen, los asientos que esperan un sello por más tiempo que un margen, y los tokens de API a punto de vencer. Lo que quien llama no puede ver no se lee ni se responde. Cada elemento dice cuántos hay y, cuando lo tiene, su instante más antiguo o más próximo."
+      },
+      "summary": {
+        "en": "Lists what asks for attention in the organization",
+        "es": "Lista lo que pide atención en la organización"
+      }
+    },
+    "GET /api/v1/movements/activity": {
+      "description": {
+        "en": "Reads, from the movements projection in one snapshot, what moved in each currency today, in the last 7 days and in the last 30 days, with a series by hour of the last 24 hours and by day of the last 30 days, in the time zone of the product's cutoffs. For each period, hour and day, it counts and adds up the payments received, returns, refunds, payouts requested and paid, and fees charged, and adds up the fees taken back, income, expenses and their result. The answer also says how far behind the ledger the projection is. Currencies are never added together.",
+        "es": "Lee, de la proyección de movimientos en una sola instantánea, lo que se movió en cada moneda hoy, en los últimos 7 días y en los últimos 30 días, con una serie por hora de las últimas 24 horas y por día de los últimos 30 días, en la zona horaria de los cortes del producto. Para cada periodo, hora y día, cuenta y suma los pagos recibidos, las devoluciones, los reembolsos, las dispersiones solicitadas y pagadas, y las comisiones cobradas, y suma las comisiones deshechas, los ingresos, los gastos y su resultado. La respuesta también dice qué tan atrás del libro mayor va la proyección. Las monedas nunca se suman entre sí."
+      },
+      "summary": {
+        "en": "Reads the organization's activity by period, hour and day",
+        "es": "Lee la actividad de la organización por periodo, hora y día"
+      }
+    }
+  },
+  "schemas": {
+    "AttentionResponse": {
+      "asOf": {
+        "en": "When the items were read.",
+        "es": "Cuándo se leyeron los elementos."
+      },
+      "items": {
+        "en": "The items, in the order of `kind`.",
+        "es": "Los elementos, en el orden de `kind`."
+      },
+      "organizationId": {
+        "en": "The organization's identifier.",
+        "es": "El identificador de la organización."
+      }
+    },
+    "Bucket": {
+      "currencies": {
+        "en": "The activity of each currency that moved in the hour or the day, by currency code; empty when nothing moved.",
+        "es": "La actividad de cada moneda que se movió en la hora o en el día, por código de moneda; vacía cuando nada se movió."
+      },
+      "from": {
+        "en": "When the hour or the day starts: on the hour, or at the start of a day in `timeZone`.",
+        "es": "Cuándo empieza la hora o el día: a una hora en punto, o al comienzo de un día en `timeZone`."
+      }
+    },
+    "Freshness": {
+      "consumerLag": {
+        "en": "How many events of the movements topic the projection's consumer has not committed yet, over all its partitions and for every organization, as last measured; 0 when it was never measured.",
+        "es": "Cuántos eventos del tópico de movimientos todavía no ha confirmado el consumidor de la proyección, en todas sus particiones y para todas las organizaciones, según la última medición; 0 cuando nunca se midió."
+      },
+      "lagMeasuredAt": {
+        "en": "When the oldest of those measurements was taken; null when the lag was never measured.",
+        "es": "Cuándo se tomó la más antigua de esas mediciones; null cuando el atraso nunca se midió."
+      },
+      "missingLines": {
+        "en": "How many of the organization's ledger lines the projection does not show yet.",
+        "es": "Cuántas de las líneas del libro mayor de la organización todavía no muestra la proyección."
+      },
+      "upToDate": {
+        "en": "Until when the projection shows every line of the organization: the instant of the oldest entry it lacks a line of, or when the activity was read if it lacks none.",
+        "es": "Hasta cuándo la proyección muestra cada línea de la organización: el instante del asiento más antiguo del que le falta una línea, o cuándo se leyó la actividad si no le falta ninguna."
+      }
+    },
+    "ItemResponse": {
+      "canApprove": {
+        "en": "How many of the adjustments that wait the caller may approve: none they proposed, nor one an API token they created proposed; 0 for a caller who may not approve adjustments. Null for the other kinds.",
+        "es": "Cuántos de los ajustes que esperan puede aprobar quien llama: ninguno que haya propuesto, ni uno que haya propuesto un token de API que creó; 0 si quien llama no puede aprobar ajustes. Null para los demás tipos."
+      },
+      "count": {
+        "en": "How many there are; 0 when there are none.",
+        "es": "Cuántos hay; 0 cuando no hay ninguno."
+      },
+      "kind": {
+        "en": "What the item counts. An item appears only to a caller who may see what it is about, even when its count is 0, and the two reconciliation items only when the organization takes part in reconciliation. `differences_open`: reconciliation differences still open; `adjustments_pending`: adjustments that wait for a decision; `payouts_late`: payouts still requested, batched or sent that were requested before the cutoff before the last one that has passed; `webhook_destinations_disabled`: webhook destinations that are disabled; `webhook_deliveries_failed`: webhook deliveries that failed; `invariants_failing`: invariants whose last result fails; `entries_waiting_for_seal`: entries that no seal holds yet, recorded more than a margin ago (1 minute unless configured otherwise); `tokens_expiring`: API tokens, not revoked, that expire within 7 days unless configured otherwise.",
+        "es": "Lo que cuenta el elemento. Un elemento solo aparece para quien llama si puede ver aquello de lo que trata, aun cuando su conteo es 0, y los dos elementos de la conciliación solo cuando la organización participa en la conciliación. `differences_open`: las diferencias de conciliación todavía abiertas; `adjustments_pending`: los ajustes que esperan una decisión; `payouts_late`: las dispersiones que siguen solicitadas, incluidas en un lote o enviadas y que se solicitaron antes del corte anterior al último que ya pasó; `webhook_destinations_disabled`: los destinos del webhook que están desactivados; `webhook_deliveries_failed`: las entregas de webhooks que fallaron; `invariants_failing`: las invariantes que no se cumplen en su último resultado; `entries_waiting_for_seal`: los asientos que todavía no están en ningún sello, registrados hace más de un margen (1 minuto, salvo que se configure otro valor); `tokens_expiring`: los tokens de API, sin revocar, que vencen dentro de 7 días, salvo que se configure otro valor."
+      },
+      "since": {
+        "en": "When the oldest open difference was opened, the oldest late payout was requested, the oldest waiting entry was recorded, or the first of the tokens expires. Null for the other kinds, and when the count is 0.",
+        "es": "Cuándo se abrió la diferencia abierta más antigua, se solicitó la dispersión demorada más antigua, se registró el asiento en espera más antiguo, o vence el primero de los tokens. Null para los demás tipos, y cuando el conteo es 0."
+      }
+    },
+    "OrganizationActivity": {
+      "asOf": {
+        "en": "When the activity was read: the end of every period.",
+        "es": "Cuándo se leyó la actividad: el final de cada periodo."
+      },
+      "currencies": {
+        "en": "The currencies the organization has posting accounts in, by currency code.",
+        "es": "Las monedas en las que la organización tiene cuentas auxiliares, por código de moneda."
+      },
+      "daily": {
+        "en": "The days of the last 30 in `timeZone`, today included, oldest first, from the day of the organization's first movement when that is later; empty when it has none.",
+        "es": "Los días de los últimos 30 en `timeZone`, incluido hoy, primero el más antiguo, desde el día del primer movimiento de la organización cuando ese día es posterior; una lista vacía cuando no tiene ninguno."
+      },
+      "hourly": {
+        "en": "The hours of the last 24, oldest first, from the hour of the organization's first movement when that is later; empty when it has none.",
+        "es": "Las horas de las últimas 24, primero la más antigua, desde la hora del primer movimiento de la organización cuando esa hora es posterior; una lista vacía cuando no tiene ninguno."
+      },
+      "organizationId": {
+        "en": "The organization's identifier.",
+        "es": "El identificador de la organización."
+      },
+      "periods": {
+        "en": "The three periods, in this order: `today`, `last_7_days` and `last_30_days`.",
+        "es": "Los tres periodos, en este orden: `today`, `last_7_days` y `last_30_days`."
+      },
+      "projection": {
+        "en": "How far behind the ledger the movements projection is.",
+        "es": "Qué tan atrás del libro mayor va la proyección de movimientos."
+      },
+      "timeZone": {
+        "en": "The time zone of the periods and the days, as an IANA name: America/Bogota unless configured otherwise.",
+        "es": "La zona horaria de los periodos y de los días, como un nombre de la IANA: America/Bogota, salvo que se configure otro valor."
+      }
+    },
+    "Period": {
+      "currencies": {
+        "en": "The activity of each currency that moved in the period, by currency code; empty when nothing moved.",
+        "es": "La actividad de cada moneda que se movió en el periodo, por código de moneda; vacía cuando nada se movió."
+      },
+      "from": {
+        "en": "The start of the period, included: the start of a day in `timeZone`.",
+        "es": "El comienzo del periodo, incluido: el comienzo de un día en `timeZone`."
+      },
+      "name": {
+        "en": "Which period it is, each counting today in `timeZone`. `today`: since the start of today; `last_7_days`: since the start of the day 6 days ago; `last_30_days`: since the start of the day 29 days ago.",
+        "es": "Qué periodo es, cada uno contando hoy en `timeZone`. `today`: desde el comienzo de hoy; `last_7_days`: desde el comienzo del día de hace 6 días; `last_30_days`: desde el comienzo del día de hace 29 días."
+      },
+      "to": {
+        "en": "The end of the period: when the activity was read.",
+        "es": "El final del periodo: cuándo se leyó la actividad."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "What asks for attention, and the activity of recent periods.",
+      "es": "Lo que pide atención, y la actividad de los periodos recientes."
+    },
+    "name": {
+      "en": "Dashboard",
+      "es": "Tablero"
+    }
+  }
+}

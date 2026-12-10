@@ -417,7 +417,8 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
 - `dockerfiles` (hadolint, and the bases of the images this project builds: every `FROM` of a registry's image pinned
   by its digest, and named as `compose.yaml`'s `x-base-images` names it, ADR 187), `compose` (`docker compose config`
   over every profile), `workflows` (actionlint), `links` (lychee: the repository's own links and their anchors, without
-  the network) and `openapi` (Spectral's rules for OpenAPI, over `docs/api/openapi.json`).
+  the network) and `openapi` (Spectral's rules for OpenAPI, over `docs/api/openapi.json` and its Spanish,
+  `docs/es/api/openapi.json`).
 - `chart` (`make chart` runs it alone, ADR 193): the chart in `deploy/chart`, without a cluster, drawn with four sets
   of values (the least a deployment must give, every feature on, the local cluster's example, and every feature on in
   the blue-green form). `lint`: `helm lint --strict`; `schema`: each set drawn, which checks it against
@@ -449,6 +450,22 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
 - `captures` (ADR 277): the files in `docs/captures` are those of its manifest and those that the documents show, with the words
   that `web/captures/texts` has for each; none weighs more than 200 kB, or 1 MB a GIF, nor all of them more than 4 MB; none has
   anything but its picture inside; and a GIF lasts fifteen seconds at most, and stays three at its last picture.
+- `reference` (ADR 278, 290): the documents' lists that come from the code are what it gives today (`make reference`
+  writes them): the configuration, the background jobs, the permissions, the problem types, the simulators' routes and the
+  commands' words from `make help`; every problem type the code answers has its section in the catalogue of errors, in
+  both languages, and every section is a type it answers; and every document can be reached.
+- `api-reference` (ADR 287, 288, 289): [the API reference](api/reference/README.md)'s pages and the Spanish OpenAPI
+  document are what `make api-reference` writes today from the OpenAPI document and its recorded examples; every
+  operation has its summary, its description and its list of problem types, and every parameter and field its
+  description; every example matches its schema, and an operation without one has its reason; and every English text has
+  its Spanish, with the same numbers, code and links.
+- `decisions` (ADR 279): the decision records are numbered, each with its status in one form and the same in both
+  languages, linked both ways and listed in their indexes, whose tables `make reference` writes.
+- `parity` (ADR 282): every English document has its Spanish pair, which carries under its title the link to its English
+  and the fingerprint of the English it translates, and says the same: its headings, code, numbers, links, pictures and
+  diagrams; an English document that waits for its Spanish is listed, with its reason, in
+  `deploy/docs/untranslated.txt`; and the texts of the panel and of the captures have the same keys and placeholders in
+  each language, with the plural forms each one needs.
 
 A warning is fixed in the code. ADR 148 lists the suppressions it allows, each with its reason.
 
@@ -470,18 +487,18 @@ counts its unit tests only.
 | Part | Lines | Branches | Threshold (lines / branches) |
 | --- | ---: | ---: | --- |
 | ledger (money core) | 93.6 % | 76.5 % | 90 % / 75 % |
-| payments (money core) | 92.0 % | 74.0 % | 90 % / 70 % |
+| payments (money core) | 91.4 % | 72.7 % | 90 % / 70 % |
 | payouts (money core) | 91.5 % | 71.6 % | 90 % / 70 % |
 | pricing (money core) | 99.3 % | 92.1 % | 95 % / 90 % |
 | reconciliation (money core) | 92.7 % | 73.3 % | 90 % / 70 % |
 | accounts | 97.6 % | 89.1 % | none |
 | common | 86.8 % | 70.6 % | none |
-| identity | 96.1 % | 79.7 % | none |
-| ledger-api | 76.9 % | 66.9 % | none |
+| identity | 96.1 % | 80.2 % | none |
+| ledger-api | 73.8 % | 58.6 % | none |
 | ledger-worker | 25.2 % | 22.1 % | none |
 | rail-simulator | 20.4 % | 15.2 % | none |
 | webhooks | 93.1 % | 74.4 % | none |
-| backend, every module | 78.0 % | 62.6 % | none |
+| backend, every module | 77.8 % | 62.1 % | none |
 | panel, its unit tests | 5.7 % | 3.4 % | none |
 <!-- coverage:end -->
 

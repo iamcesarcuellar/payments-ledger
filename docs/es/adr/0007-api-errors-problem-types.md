@@ -24,7 +24,7 @@ La opción 3. Cada error que devuelve la API es `application/problem+json`. Una 
 y las traducciones. Las fallas de validación agregan un miembro `errors` que trae, por cada campo, un JSON Pointer y
 la restricción que no se cumplió. Un solo advice arma la respuesta de los errores de los manejadores; el punto de
 entrada de seguridad y el manejador de acceso denegado delegan en él, y un controlador de errores de reemplazo cubre
-todo lo que se lance fuera de los manejadores. El catálogo vive en [docs/api/problems.md](../../api/problems.md).
+todo lo que se lance fuera de los manejadores. El catálogo vive en [docs/api/problems.md](../api/problems.md).
 
 ## Consecuencias
 

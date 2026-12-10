@@ -1,0 +1,184 @@
+{
+  "operations": {
+    "GET /api/v1/auth/csrf": {
+      "description": {
+        "en": "Sets the CSRF cookie when the request carries none, and leaves one it carries as it is. Answers 204 with no body.",
+        "es": "Pone la cookie CSRF cuando la solicitud no trae ninguna, y deja como está la que trae. Responde 204 sin cuerpo."
+      },
+      "summary": {
+        "en": "Sets the CSRF cookie",
+        "es": "Pone la cookie CSRF"
+      }
+    },
+    "GET /api/v1/auth/settings": {
+      "description": {
+        "en": "Answers what the panel shows before anyone signs in: the shortest and the longest a new password may be, and whether the API runs as a local stack, where the demo's sample accounts may exist. Registration and a change of password apply these limits.",
+        "es": "Responde lo que muestra el panel antes de que alguien inicie sesión: lo más corta y lo más larga que puede ser una contraseña nueva, y si la API corre como una pila local, donde pueden existir las cuentas de usuario de ejemplo de la demostración. La creación de una cuenta de usuario y el cambio de contraseña aplican estos límites."
+      },
+      "summary": {
+        "en": "Gives the password's limits and whether sample accounts may exist",
+        "es": "Da los límites de la contraseña y si pueden existir cuentas de usuario de ejemplo"
+      }
+    },
+    "GET /api/v1/me": {
+      "description": {
+        "en": "Answers the signed-in person and every organization they belong to, with their role and the permissions it grants in each. Open invitations of their e-mail address become memberships first, and the security trail keeps each acceptance.",
+        "es": "Responde la persona con sesión iniciada y cada organización a la que pertenece, con su rol y los permisos que ese rol concede en cada una. Las invitaciones abiertas de su correo electrónico se vuelven membresías primero, y la bitácora de seguridad guarda cada aceptación."
+      },
+      "summary": {
+        "en": "Describes the signed-in person and the organizations they belong to",
+        "es": "Describe a la persona con sesión iniciada y las organizaciones a las que pertenece"
+      }
+    },
+    "POST /api/v1/auth/login": {
+      "description": {
+        "en": "Checks the e-mail address and the password, then opens a session: the answer sets its cookie and a new CSRF cookie, and any session the request carried ends. The session ends 12 hours after sign-in, or after 2 hours without use, with the server's defaults. Open invitations of the e-mail address become memberships, and the security trail keeps the sign-in. The answer holds the person and every organization they belong to.",
+        "es": "Comprueba el correo electrónico y la contraseña, y luego abre una sesión: la respuesta pone su cookie y una cookie CSRF nueva, y termina cualquier sesión que traía la solicitud. La sesión termina 12 horas después del inicio de sesión, o después de 2 horas sin uso, con los valores predeterminados del servidor. Las invitaciones abiertas del correo electrónico se vuelven membresías, y la bitácora de seguridad guarda el inicio de sesión. La respuesta trae a la persona y cada organización a la que pertenece."
+      },
+      "summary": {
+        "en": "Signs a person in with their e-mail address and password",
+        "es": "Inicia la sesión de una persona con su correo electrónico y su contraseña"
+      }
+    },
+    "POST /api/v1/auth/logout": {
+      "description": {
+        "en": "Ends the session the request carries, if any, and clears the session cookie and the CSRF cookie. The security trail keeps the sign-out. Answers 204, also when the request carries no session.",
+        "es": "Termina la sesión que trae la solicitud, si trae una, y borra la cookie de sesión y la cookie CSRF. La bitácora de seguridad guarda el cierre de sesión. Responde 204, también cuando la solicitud no trae ninguna sesión."
+      },
+      "summary": {
+        "en": "Signs the person out and clears the session's cookies",
+        "es": "Cierra la sesión de la persona y borra las cookies de la sesión"
+      }
+    },
+    "POST /api/v1/auth/register": {
+      "description": {
+        "en": "Creates the person's account and a new organization that they own, with its starter chart of accounts; open invitations of their e-mail address become memberships too. Then it signs the person in: it opens a session, sets its cookie and a new CSRF cookie, and ends any session the request carried. Nothing is sent to the e-mail address to confirm it. Answers 201 with the person and every organization they belong to.",
+        "es": "Crea la cuenta de usuario de la persona y una organización nueva de la que es propietaria, con su plan de cuentas inicial; las invitaciones abiertas de su correo electrónico también se vuelven membresías. Luego inicia la sesión de la persona: abre una sesión, pone su cookie y una cookie CSRF nueva, y termina cualquier sesión que traía la solicitud. No se envía nada al correo electrónico para confirmarlo. Responde 201 con la persona y cada organización a la que pertenece."
+      },
+      "summary": {
+        "en": "Registers a person with their first organization and signs them in",
+        "es": "Registra a una persona con su primera organización e inicia su sesión"
+      }
+    },
+    "PUT /api/v1/me/password": {
+      "description": {
+        "en": "Checks the signed-in person's current password, then replaces it with the new one, which follows the rules of a registration. Every other session of the person ends, and the one that made the change goes on. A wrong current password counts as a failed sign-in of the account and of the IP address it came from. The security trail keeps the change, or the failure. Answers 204.",
+        "es": "Comprueba la contraseña actual de la persona con sesión iniciada, y luego la reemplaza por la nueva, que sigue las reglas de la creación de una cuenta de usuario. Cada una de las otras sesiones de la persona termina, y la que hizo el cambio continúa. Una contraseña actual equivocada cuenta como un inicio de sesión fallido de la cuenta de usuario y de la dirección IP de donde vino. La bitácora de seguridad guarda el cambio, o la falla. Responde 204."
+      },
+      "summary": {
+        "en": "Changes the signed-in person's own password",
+        "es": "Cambia la contraseña propia de la persona con sesión iniciada"
+      }
+    }
+  },
+  "schemas": {
+    "AuthSettingsResponse": {
+      "passwordMaxLength": {
+        "en": "The most characters a new password may have, counted as Unicode code points: 128 with the server's defaults.",
+        "es": "La mayor cantidad de caracteres que puede tener una contraseña nueva, contados como puntos de código Unicode: 128 con los valores predeterminados del servidor."
+      },
+      "passwordMinLength": {
+        "en": "The fewest characters a new password may have, counted as Unicode code points: 15 with the server's defaults.",
+        "es": "La menor cantidad de caracteres que puede tener una contraseña nueva, contados como puntos de código Unicode: 15 con los valores predeterminados del servidor."
+      },
+      "sampleAccounts": {
+        "en": "True when the API runs as a local stack, where the demo's sample accounts, whose password is published, may exist; false otherwise.",
+        "es": "True cuando la API corre como una pila local, donde pueden existir las cuentas de usuario de ejemplo de la demostración, cuya contraseña está publicada; si no, false."
+      }
+    },
+    "ChangePasswordRequest": {
+      "currentPassword": {
+        "en": "The person's current password; at most 1,024 characters.",
+        "es": "La contraseña actual de la persona; 1.024 caracteres como mucho."
+      },
+      "newPassword": {
+        "en": "The new password, under the rules of a registration: from 15 to 128 characters with the server's defaults, counted as Unicode code points. Refused when, ignoring case and the spaces around it, it is a common password, one piece written again and again (a common password or up to four characters), the person's e-mail address or its part before the @, their name, or `payments-ledger` or `paymentsledger`.",
+        "es": "La contraseña nueva, con las reglas de la creación de una cuenta de usuario: de 15 a 128 caracteres con los valores predeterminados del servidor, contados como puntos de código Unicode. Se rechaza cuando, sin distinguir mayúsculas de minúsculas y sin contar los espacios a su alrededor, es una contraseña común, un fragmento escrito una y otra vez (una contraseña común o hasta cuatro caracteres), el correo electrónico de la persona o su parte antes de la @, su nombre, o `payments-ledger` o `paymentsledger`."
+      }
+    },
+    "LoginRequest": {
+      "email": {
+        "en": "The e-mail address the person registered with, compared trimmed and in lower case; at most 254 characters.",
+        "es": "El correo electrónico con el que se registró la persona, que se compara sin los espacios a su alrededor y en minúsculas; 254 caracteres como mucho."
+      },
+      "password": {
+        "en": "The person's password; at most 1,024 characters.",
+        "es": "La contraseña de la persona; 1.024 caracteres como mucho."
+      }
+    },
+    "MeResponse": {
+      "organizations": {
+        "en": "The organizations the person belongs to, by name, each with their role and the permissions it grants; empty when they belong to none.",
+        "es": "Las organizaciones a las que pertenece la persona, por nombre, cada una con su rol y los permisos que este concede; vacío cuando no pertenece a ninguna."
+      },
+      "user": {
+        "en": "The signed-in person.",
+        "es": "La persona con sesión iniciada."
+      }
+    },
+    "OrganizationResponse": {
+      "createdAt": {
+        "en": "When the organization was created.",
+        "es": "Cuándo se creó la organización."
+      },
+      "id": {
+        "en": "The organization's identifier; send it in the `Organization-Id` header to act on the organization.",
+        "es": "El identificador de la organización; envíalo en el encabezado `Organization-Id` para actuar sobre la organización."
+      },
+      "name": {
+        "en": "The organization's name.",
+        "es": "El nombre de la organización."
+      },
+      "permissions": {
+        "en": "What the caller may do in the organization: for a person, every permission their role grants; for an API token, its scopes that its creator's role grants, never one only a person holds. The codes come in the order listed here. `organization.view`: see the organization; `organization.rename`: change its name; `members.view`: see the members and their roles; `members.manage`: invite members, cancel invitations, change roles and remove members; `ownership.manage`: grant the owner role, or change or remove an owner; `accounts.view`: see the chart of accounts and the currencies; `accounts.manage`: create, rename, close and reopen the organization's own accounts; `wallets.view`: see wallets and their holders; `wallets.manage`: create, close and reopen wallets; `personal.data.view`: see a merchant's identity document whole on the withholding summary; `entries.view`: see journal entries and balances; `entries.record`: record manual journal entries and reverse entries; `holds.view`: see holds; `holds.manage`: place, capture and release holds; `payments.view`: see incoming payments, their entries and their returns; `payments.return`: return an incoming payment to its payer; `payments.refund`: refund part or all of an incoming payment to its payer; `payouts.view`: see payouts, their batches and files, and the bank accounts wallets are paid out to; `payouts.request`: request and cancel payouts, and add and deactivate those bank accounts; `payout.batches.close`: close the payout batch before its scheduled cutoff and download batch files; `keys.view`: see the payment keys of wallets; `keys.manage`: register and cancel payment keys and generate their QR codes; `pricing.view`: see the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details, merchants' exceptions and their withholding summaries; `pricing.manage`: change the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details and merchants' exceptions; `webhooks.view`: see webhook destinations, never their secrets, and their deliveries with every attempt; `webhooks.manage`: create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries; `events.view`: see the system's health; `reconciliation.view`: see the reconciliation against the simulated instant-payment rail; `reconciliation.resolve`: propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now; `reconciliation.approve`: approve or reject another member's proposed adjustment, which records its entry when approved; `tokens.view`: see the organization's API tokens; `tokens.manage`: create and revoke API tokens; `security.view`: read the security trail; `reports.view`: see and download the reports: statements, the trial balance and merchants' settlements; `seals.view`: see the ledger's seals; `seals.manage`: seal waiting entries now and verify the chain of seals; `invariants.view`: see the invariants' results and their failures; `invariants.evaluate`: evaluate the invariants now; `dashboard.view`: see the dashboard.",
+        "es": "Lo que quien llama puede hacer en la organización: para una persona, cada permiso que concede su rol; para un token de API, aquellos de sus alcances que concede el rol de su creador, nunca uno que solo tiene una persona. Los códigos vienen en el orden en que se listan aquí. `organization.view`: ver la organización; `organization.rename`: cambiar su nombre; `members.view`: ver los miembros y sus roles; `members.manage`: invitar miembros, cancelar invitaciones, cambiar roles y quitar miembros; `ownership.manage`: dar el rol de propietario, o cambiar o quitar a un propietario; `accounts.view`: ver el plan de cuentas y las monedas; `accounts.manage`: crear, cambiar de nombre, cerrar y reabrir las cuentas propias de la organización; `wallets.view`: ver las billeteras y sus titulares; `wallets.manage`: crear, cerrar y reabrir billeteras; `personal.data.view`: ver completo el documento de identidad de un comercio en el resumen de retenciones; `entries.view`: ver los asientos contables y los saldos; `entries.record`: registrar asientos contables manuales y reversar asientos; `holds.view`: ver las reservas; `holds.manage`: crear, capturar y liberar reservas; `payments.view`: ver los pagos entrantes, sus asientos y sus devoluciones; `payments.return`: devolver un pago entrante a su pagador; `payments.refund`: reembolsar una parte o todo un pago entrante a su pagador; `payouts.view`: ver las dispersiones, sus lotes y archivos, y las cuentas bancarias a las que van las dispersiones de las billeteras; `payouts.request`: solicitar y cancelar dispersiones, y agregar y desactivar esas cuentas bancarias; `payout.batches.close`: cerrar el lote de dispersiones antes de su corte programado y descargar los archivos de los lotes; `keys.view`: ver las llaves de las billeteras; `keys.manage`: registrar y cancelar llaves y generar sus códigos QR; `pricing.view`: ver la comisión y su IVA, las reglas de retención, el plazo de liberación, los datos del agente de retención, las excepciones de los comercios y sus resúmenes de retenciones; `pricing.manage`: cambiar la comisión y su IVA, las reglas de retención, el plazo de liberación, los datos del agente de retención y las excepciones de los comercios; `webhooks.view`: ver los destinos del webhook, nunca sus secretos, y sus entregas con cada intento; `webhooks.manage`: crear, pausar, reanudar y desactivar destinos del webhook, rotar sus secretos y reenviar entregas; `events.view`: ver la salud del sistema; `reconciliation.view`: ver la conciliación con el riel simulado de pagos inmediatos; `reconciliation.resolve`: proponer el asiento de ajuste de una diferencia, retirar la propuesta propia y leer ahora el buzón del riel; `reconciliation.approve`: aprobar o rechazar el ajuste que propuso otro miembro, lo que registra su asiento cuando se aprueba; `tokens.view`: ver los tokens de API de la organización; `tokens.manage`: crear y revocar tokens de API; `security.view`: leer la bitácora de seguridad; `reports.view`: ver y descargar los reportes: los extractos, el balance de prueba y las liquidaciones de los comercios; `seals.view`: ver los sellos del libro mayor; `seals.manage`: sellar ahora los asientos que esperan y verificar la cadena de sellos; `invariants.view`: ver los resultados de las invariantes y sus fallas; `invariants.evaluate`: evaluar ahora las invariantes; `dashboard.view`: ver el tablero."
+      },
+      "role": {
+        "en": "The caller's role in the organization; for an API token, the role its creator holds now. `owner`: every permission; `admin`: every permission but `ownership.manage`; `operator`: a viewer's permissions, plus `wallets.manage`, `payments.refund`, `payouts.request`, `keys.manage` and `reconciliation.resolve`; `viewer`: every permission ending in `.view` but `personal.data.view`, `tokens.view` and `security.view`.",
+        "es": "El rol de quien llama en la organización; para un token de API, el rol que tiene ahora su creador. `owner`: todos los permisos; `admin`: todos los permisos salvo `ownership.manage`; `operator`: los permisos de un observador, más `wallets.manage`, `payments.refund`, `payouts.request`, `keys.manage` y `reconciliation.resolve`; `viewer`: todos los permisos que terminan en `.view` salvo `personal.data.view`, `tokens.view` y `security.view`."
+      }
+    },
+    "RegisterRequest": {
+      "displayName": {
+        "en": "The person's name, as the panel shows it; at most 120 characters, kept without the spaces around it.",
+        "es": "El nombre de la persona, como lo muestra el panel; 120 caracteres como mucho, y se guarda sin los espacios a su alrededor."
+      },
+      "email": {
+        "en": "The e-mail address the person will sign in with; at most 254 characters, kept trimmed and in lower case. No other account may have it.",
+        "es": "El correo electrónico con el que la persona iniciará sesión; 254 caracteres como mucho, y se guarda sin los espacios a su alrededor y en minúsculas. Ninguna otra cuenta de usuario puede tenerlo."
+      },
+      "organizationName": {
+        "en": "The name of the person's first organization, which they will own; at most 120 characters, kept without the spaces around it.",
+        "es": "El nombre de la primera organización de la persona, de la que será propietaria; 120 caracteres como mucho, y se guarda sin los espacios a su alrededor."
+      },
+      "password": {
+        "en": "The password, from 15 to 128 characters with the server's defaults, counted as Unicode code points; `GET /api/v1/auth/settings` answers the limits. Refused when, ignoring case and the spaces around it, it is a common password, one piece written again and again (a common password or up to four characters), the e-mail address or its part before the @, the name given, or `payments-ledger` or `paymentsledger`.",
+        "es": "La contraseña, de 15 a 128 caracteres con los valores predeterminados del servidor, contados como puntos de código Unicode; `GET /api/v1/auth/settings` responde los límites. Se rechaza cuando, sin distinguir mayúsculas de minúsculas y sin contar los espacios a su alrededor, es una contraseña común, un fragmento escrito una y otra vez (una contraseña común o hasta cuatro caracteres), el correo electrónico o su parte antes de la @, el nombre dado, o `payments-ledger` o `paymentsledger`."
+      }
+    },
+    "UserResponse": {
+      "displayName": {
+        "en": "The person's name, as given at registration, without the spaces around it.",
+        "es": "El nombre de la persona, tal como lo dio al crear su cuenta de usuario, sin los espacios a su alrededor."
+      },
+      "email": {
+        "en": "The e-mail address the person signs in with, trimmed and in lower case.",
+        "es": "El correo electrónico con el que inicia sesión la persona, sin los espacios a su alrededor y en minúsculas."
+      },
+      "id": {
+        "en": "The user's identifier.",
+        "es": "El identificador del usuario."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "Registering, signing in and out of the panel, and its CSRF token.",
+      "es": "La creación de cuentas de usuario, el inicio y el cierre de sesión en el panel, y su token CSRF."
+    },
+    "name": {
+      "en": "Session",
+      "es": "Sesión"
+    }
+  }
+}

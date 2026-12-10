@@ -1,6 +1,6 @@
 # Pruebas
 
-[English](../testing.md) <!-- source: sha256 f0f328be5f5fe2d0 -->
+[English](../testing.md) <!-- source: sha256 c5400b50a57ed7ab -->
 
 Cómo se prueba y se comprueba el producto, qué puede afirmar cada conjunto de pruebas y cómo se agrega una. Para quien
 cambia el código, o quiere saber qué demuestran sus pruebas.
@@ -336,7 +336,7 @@ compara con otra base. Junto a él:
   de la pila comprueban que la API sirve exactamente ese archivo.
 - Cada evento que el emisor de las pruebas (`TestEvents`) toma de la bandeja de salida se valida contra su esquema, y
   lo mismo cada mensaje de los seis tópicos de hechos de la pila completa al final de su caos (`ChaosTest`).
-- Una corrida de todos los conjuntos falla cuando un tipo de problema de [api/problems.md](../api/problems.md) nunca se
+- Una corrida de todos los conjuntos falla cuando un tipo de problema de [api/problems.md](api/problems.md) nunca se
   provocó (salvo los que solo provoca la pila completa, y `access-denied`, al que hoy no llega ninguna solicitud,
   ADR 142) o cuando la API respondió uno que el catálogo no tiene; y el catálogo y el código deben nombrar los mismos
   tipos.
@@ -457,7 +457,7 @@ ellas.
   registry, fijado por su digest y nombrado como lo nombra `x-base-images` de `compose.yaml`, ADR 187), `compose`
   (`docker compose config` sobre cada perfil), `workflows` (actionlint), `links` (lychee: los enlaces propios del
   repositorio y sus anclas, sin red) y `openapi` (las reglas de Spectral para OpenAPI, sobre
-  `docs/api/openapi.json`).
+  `docs/api/openapi.json` y su español, `docs/es/api/openapi.json`).
 - `chart` (`make chart` la corre sola, ADR 193): el chart de `deploy/chart`, sin un clúster, generado con cuatro
   conjuntos de valores (lo mínimo que debe dar un despliegue, todas las funciones encendidas, el ejemplo del clúster
   local, y todas las funciones encendidas en la forma azul-verde). `lint`: `helm lint --strict`; `schema`: cada
@@ -492,6 +492,23 @@ ellas.
   con las palabras que tiene `web/captures/texts` para cada uno; ninguno pesa más de 200 kB, o 1 MB un GIF, ni todos
   juntos más de 4 MB; ninguno tiene adentro nada más que su imagen; y un GIF dura quince segundos como mucho, y se
   queda tres en su última imagen.
+- `reference` (ADR 278, 290): las listas de los documentos que salen del código son lo que el código da hoy
+  (`make reference` las escribe): la configuración, los trabajos de fondo, los permisos, los tipos de problema, las
+  rutas de los simuladores y las palabras de los comandos de `make help`; cada tipo de problema que responde el código
+  tiene su sección en el catálogo de errores, en los dos idiomas, y cada sección es un tipo que responde; y a cada
+  documento se puede llegar.
+- `api-reference` (ADR 287, 288, 289): las páginas de [la referencia de la API](api/reference/README.md) y el
+  documento OpenAPI en español son lo que `make api-reference` escribe hoy a partir del documento OpenAPI y de sus
+  ejemplos grabados; cada operación tiene su resumen, su descripción y su lista de tipos de problema, y cada parámetro y
+  cada campo, su descripción; cada ejemplo cumple su esquema, y una operación sin ejemplo tiene su razón; y cada texto
+  en inglés tiene su español, con los mismos números, el mismo código y los mismos enlaces.
+- `decisions` (ADR 279): las actas de decisión están numeradas, cada una con su estado en una sola forma y el mismo en
+  los dos idiomas, enlazadas en los dos sentidos y en sus índices, cuyas tablas escribe `make reference`.
+- `parity` (ADR 282): cada documento en inglés tiene su par en español, que lleva bajo su título el enlace a su inglés y
+  la huella del inglés que traduce, y dice lo mismo: sus títulos, su código, sus números, sus enlaces, sus imágenes y sus
+  diagramas; un documento en inglés que espera su español está en la lista de `deploy/docs/untranslated.txt`, con su
+  razón; y los textos del panel y de las capturas tienen las mismas claves y los mismos huecos para los valores en cada
+  idioma, con las formas de plural que necesita cada uno.
 
 Una advertencia se corrige en el código. El ADR 148 lista las supresiones que permite, cada una con su motivo.
 
@@ -513,18 +530,18 @@ miden; la fila del panel cuenta solo sus pruebas unitarias.
 | Parte | Líneas | Ramas | Umbral (líneas / ramas) |
 | --- | ---: | ---: | --- |
 | ledger (núcleo del dinero) | 93,6 % | 76,5 % | 90 % / 75 % |
-| payments (núcleo del dinero) | 92,0 % | 74,0 % | 90 % / 70 % |
+| payments (núcleo del dinero) | 91,4 % | 72,7 % | 90 % / 70 % |
 | payouts (núcleo del dinero) | 91,5 % | 71,6 % | 90 % / 70 % |
 | pricing (núcleo del dinero) | 99,3 % | 92,1 % | 95 % / 90 % |
 | reconciliation (núcleo del dinero) | 92,7 % | 73,3 % | 90 % / 70 % |
 | accounts | 97,6 % | 89,1 % | ninguno |
 | common | 86,8 % | 70,6 % | ninguno |
-| identity | 96,1 % | 79,7 % | ninguno |
-| ledger-api | 76,9 % | 66,9 % | ninguno |
+| identity | 96,1 % | 80,2 % | ninguno |
+| ledger-api | 73,8 % | 58,6 % | ninguno |
 | ledger-worker | 25,2 % | 22,1 % | ninguno |
 | rail-simulator | 20,4 % | 15,2 % | ninguno |
 | webhooks | 93,1 % | 74,4 % | ninguno |
-| backend, todos los módulos | 78,0 % | 62,6 % | ninguno |
+| backend, todos los módulos | 77,8 % | 62,1 % | ninguno |
 | panel, sus pruebas unitarias | 5,7 % | 3,4 % | ninguno |
 <!-- coverage:end -->
 

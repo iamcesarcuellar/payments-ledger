@@ -1,0 +1,800 @@
+{
+  "operations": {
+    "GET /api/v1/reconciliation/adjustments/{adjustmentId}": {
+      "description": {
+        "en": "Reads one adjustment of the organization's reconciliation, whatever its status: the difference it resolves, its accounts and amount, its proposal and its decision. Once it is approved, it names the journal entry it recorded, whose origin is the adjustment.",
+        "es": "Lee un ajuste de la conciliación de la organización, sea cual sea su estado: la diferencia que resuelve, sus cuentas y su monto, su propuesta y su decisión. Una vez aprobado, nombra el asiento contable que registró, cuyo origen es el ajuste."
+      },
+      "parameters": {
+        "path adjustmentId": {
+          "en": "The adjustment's identifier.",
+          "es": "El identificador del ajuste."
+        }
+      },
+      "summary": {
+        "en": "Gets a proposed adjustment",
+        "es": "Obtiene un ajuste propuesto"
+      }
+    },
+    "GET /api/v1/reconciliation/differences": {
+      "description": {
+        "en": "Reads the differences reconciliation found between the organization's rail clearing account (1100) and its settlement files, open and closed, newest first. The filters combine: a difference must match every filter given.",
+        "es": "Lee las diferencias que encontró la conciliación entre la cuenta de compensación del riel de la organización (1100) y sus archivos de liquidación, abiertas y cerradas, primero la más reciente. Los filtros se combinan: una diferencia debe cumplir cada filtro que se envíe."
+      },
+      "parameters": {
+        "query cursor": {
+          "en": "The `nextCursor` of the previous page; left out for the first page.",
+          "es": "El `nextCursor` de la página anterior; se omite para la primera página."
+        },
+        "query fileId": {
+          "en": "Only the differences found with this settlement file; a file the organization does not have matches none.",
+          "es": "Solo las diferencias encontradas con este archivo de liquidación; un archivo que la organización no tiene no coincide con ninguna."
+        },
+        "query limit": {
+          "en": "The page size, from 1 to 200; 50 when left out.",
+          "es": "El tamaño de la página, de 1 a 200; 50 si se omite."
+        },
+        "query status": {
+          "en": "Only the differences in this status. `open`: waiting to be resolved; `closed`: resolved, as its `closedHow` says.",
+          "es": "Solo las diferencias en este estado. `open`: a la espera de resolverse; `closed`: resuelta, como dice su `closedHow`."
+        },
+        "query type": {
+          "en": "Only the differences of this type. `missing_in_ledger`: a line of a file that no line of the ledger answers; `missing_in_rail`: a line of the ledger, recorded before a file's cut, that no file carries and no reversal explains; `amount_mismatch`: the same reference and direction on both sides, with another amount; `duplicate`: a line of a file whose reference and direction an earlier line of a reconciled file carries; `late`: what was missing arrived after its adjustment was approved, and its entry undoes that adjustment.",
+          "es": "Solo las diferencias de este tipo. `missing_in_ledger`: una línea de un archivo a la que no responde ninguna línea del libro mayor; `missing_in_rail`: una línea del libro mayor, registrada antes del corte de un archivo, que ningún archivo trae y que ninguna reversión explica; `amount_mismatch`: la misma referencia y el mismo sentido en los dos lados, con otro monto; `duplicate`: una línea de un archivo cuya referencia y cuyo sentido trae una línea anterior de un archivo conciliado; `late`: lo que faltaba llegó después de que se aprobó su ajuste, y su asiento deshace ese ajuste."
+        }
+      },
+      "summary": {
+        "en": "Lists the differences reconciliation found",
+        "es": "Lista las diferencias que encontró la conciliación"
+      }
+    },
+    "GET /api/v1/reconciliation/differences/{differenceId}": {
+      "description": {
+        "en": "Reads one difference with the line of a file and the lines of the ledger that formed it, the adjusting entry its adjustment records, the file it was found with, the adjustments proposed for it and its history; for a late difference, also the difference it undoes.",
+        "es": "Lee una diferencia con la línea de un archivo y las líneas del libro mayor que la formaron, el asiento de ajuste que registra su ajuste, el archivo con el que se encontró, los ajustes propuestos para ella y su historial; para una diferencia tardía, también la diferencia que deshace."
+      },
+      "parameters": {
+        "path differenceId": {
+          "en": "The difference's identifier.",
+          "es": "El identificador de la diferencia."
+        }
+      },
+      "summary": {
+        "en": "Gets a difference with both sides, its entry and its history",
+        "es": "Obtiene una diferencia con los dos lados, su asiento y su historial"
+      }
+    },
+    "GET /api/v1/reconciliation/proof": {
+      "description": {
+        "en": "Reads, in one snapshot, the balance of the rail clearing account (1100) in the ledger now and checks it against the last reconciled settlement file: its closing balance, plus what is in transit, minus what the open differences add up to. What the equality leaves over is `unexplained`. Before any file is reconciled, the whole balance counts as in transit; until the ledger first reads the organization's mailbox at the rail, every figure is zero.",
+        "es": "Lee, en una sola instantánea, el saldo que tiene ahora en el libro mayor la cuenta de compensación del riel (1100) y lo comprueba contra el último archivo de liquidación conciliado: su saldo final, más lo que está en tránsito, menos lo que suman las diferencias abiertas. Lo que sobra de la igualdad es `unexplained`. Antes de que se concilie algún archivo, todo el saldo cuenta como en tránsito; hasta que el libro mayor lea por primera vez el buzón de la organización en el riel, cada cifra es cero."
+      },
+      "summary": {
+        "en": "Reads the proof of balance of the rail clearing account",
+        "es": "Lee el cuadre de la conciliación de la cuenta de compensación del riel"
+      }
+    },
+    "GET /api/v1/reconciliation/settlement-files": {
+      "description": {
+        "en": "Reads the settlement files the ledger took from the organization's mailbox at the simulated instant-payment rail, newest first, rejected ones included: what each states, where it stands and, once it is reconciled, what its reconciliation left on it.",
+        "es": "Lee los archivos de liquidación que el libro mayor tomó del buzón de la organización en el riel simulado de pagos inmediatos, primero el más reciente, incluidos los rechazados: lo que dice cada uno, en qué estado está y, una vez conciliado, lo que su conciliación dejó en él."
+      },
+      "parameters": {
+        "query cursor": {
+          "en": "The `nextCursor` of the previous page; left out for the first page.",
+          "es": "El `nextCursor` de la página anterior; se omite para la primera página."
+        },
+        "query limit": {
+          "en": "The page size, from 1 to 200; 50 when left out.",
+          "es": "El tamaño de la página, de 1 a 200; 50 si se omite."
+        },
+        "query status": {
+          "en": "Only the files in this status. `waiting_previous`: it waits for a file with the number before it that is not rejected and does not wait; `validated`: it passed its checks, opening where that file closed or at zero for the first, and waits to be reconciled; `rejected`: it could not be read or failed a check, as its `rejectionReason` says, is never applied and leaves its number to another file; `reconciled`: compared with the ledger.",
+          "es": "Solo los archivos en este estado. `waiting_previous`: espera un archivo con el número anterior al suyo que no esté rechazado ni en espera; `validated`: pasó sus comprobaciones, abre donde cerró ese archivo o en cero si es el primero, y espera a que se concilie; `rejected`: no se pudo leer o no pasó una comprobación, como dice su `rejectionReason`, nunca se aplica y deja su número a otro archivo; `reconciled`: comparado con el libro mayor."
+        }
+      },
+      "summary": {
+        "en": "Lists the organization's settlement files",
+        "es": "Lista los archivos de liquidación de la organización"
+      }
+    },
+    "GET /api/v1/reconciliation/settlement-files/{fileId}": {
+      "description": {
+        "en": "Reads one settlement file of the organization with its lines and what reconciliation made of each, the differences found with it and the entries of the rail's mailbox that carried it.",
+        "es": "Lee un archivo de liquidación de la organización con sus líneas y lo que la conciliación hizo con cada una, las diferencias encontradas con él y las entradas del buzón del riel que lo trajeron."
+      },
+      "parameters": {
+        "path fileId": {
+          "en": "The settlement file's identifier.",
+          "es": "El identificador del archivo de liquidación."
+        }
+      },
+      "summary": {
+        "en": "Gets a settlement file with its lines, differences and mailbox entries",
+        "es": "Obtiene un archivo de liquidación con sus líneas, sus diferencias y sus entradas del buzón"
+      }
+    },
+    "GET /api/v1/reconciliation/settlement-files/{fileId}/content": {
+      "description": {
+        "en": "Answers the file's bytes exactly as the ledger took them from the simulated instant-payment rail, the same on every request, as an `application/xml` attachment named after its number and settlement date, such as `settlement-file-000002-20261128.xml`, or after its identifier when it could not be read. They are a camt.053.001.08 statement, unless the file could not be read. The `Repr-Digest` header carries their SHA-256 in Base64: the digest the file's `sha256` gives in hexadecimal.",
+        "es": "Responde los bytes del archivo exactamente como el libro mayor los tomó del riel simulado de pagos inmediatos, los mismos en cada solicitud, como un adjunto `application/xml` con un nombre hecho de su número y su fecha de liquidación, como `settlement-file-000002-20261128.xml`, o de su identificador cuando no se pudo leer. Son un archivo de liquidación camt.053.001.08, salvo que el archivo no se haya podido leer. El encabezado `Repr-Digest` lleva su SHA-256 en Base64: el digest que el `sha256` del archivo da en hexadecimal."
+      },
+      "parameters": {
+        "path fileId": {
+          "en": "The settlement file's identifier.",
+          "es": "El identificador del archivo de liquidación."
+        }
+      },
+      "summary": {
+        "en": "Downloads the bytes of a settlement file",
+        "es": "Descarga los bytes de un archivo de liquidación"
+      }
+    },
+    "POST /api/v1/reconciliation/adjustments/{adjustmentId}/approve": {
+      "description": {
+        "en": "Approves a pending adjustment: its adjusting entry is recorded in the ledger in the same transaction, and the difference closes as `adjusted`. Whoever proposed it, or created the API token that proposed it, cannot approve it. If the ledger refuses the entry, nothing is approved.",
+        "es": "Aprueba un ajuste pendiente: su asiento de ajuste se registra en el libro mayor en la misma transacción, y la diferencia se cierra como `adjusted`. Quien lo propuso, o quien creó el token de API que lo propuso, no puede aprobarlo. Si el libro mayor rechaza el asiento, no se aprueba nada."
+      },
+      "parameters": {
+        "path adjustmentId": {
+          "en": "The adjustment's identifier.",
+          "es": "El identificador del ajuste."
+        }
+      },
+      "summary": {
+        "en": "Approves a proposed adjustment and records its entry",
+        "es": "Aprueba un ajuste propuesto y registra su asiento"
+      }
+    },
+    "POST /api/v1/reconciliation/adjustments/{adjustmentId}/reject": {
+      "description": {
+        "en": "Rejects a pending adjustment, with a note: nothing is recorded in the ledger, and the difference stays open and takes another proposal. Whoever proposed it, or created the API token that proposed it, cannot reject it.",
+        "es": "Rechaza un ajuste pendiente, con una nota: no se registra nada en el libro mayor, y la diferencia sigue abierta y admite otra propuesta. Quien lo propuso, o quien creó el token de API que lo propuso, no puede rechazarlo."
+      },
+      "parameters": {
+        "path adjustmentId": {
+          "en": "The adjustment's identifier.",
+          "es": "El identificador del ajuste."
+        }
+      },
+      "summary": {
+        "en": "Rejects a proposed adjustment",
+        "es": "Rechaza un ajuste propuesto"
+      }
+    },
+    "POST /api/v1/reconciliation/adjustments/{adjustmentId}/withdraw": {
+      "description": {
+        "en": "Withdraws a pending adjustment; only the member or the API token that proposed it may. Nothing is recorded in the ledger, and the difference stays open and takes another proposal. The body may be left out.",
+        "es": "Retira un ajuste pendiente; solo puede hacerlo el miembro o el token de API que lo propuso. No se registra nada en el libro mayor, y la diferencia sigue abierta y admite otra propuesta. El cuerpo se puede omitir."
+      },
+      "parameters": {
+        "path adjustmentId": {
+          "en": "The adjustment's identifier.",
+          "es": "El identificador del ajuste."
+        }
+      },
+      "summary": {
+        "en": "Withdraws a proposed adjustment",
+        "es": "Retira un ajuste propuesto"
+      }
+    },
+    "POST /api/v1/reconciliation/differences/{differenceId}/adjustments": {
+      "description": {
+        "en": "Proposes the difference's adjusting entry, with a note, for another member to approve or reject. Nobody chooses its accounts or its amount: the difference fixes them, as the difference's `entry` shows. Only an open difference without a pending adjustment takes one, and nothing is recorded in the ledger until the adjustment is approved. Answers 201 with the pending adjustment, and its address in the `Location` header.",
+        "es": "Propone el asiento de ajuste de la diferencia, con una nota, para que otro miembro lo apruebe o lo rechace. Nadie elige sus cuentas ni su monto: los fija la diferencia, como muestra el `entry` de la diferencia. Solo una diferencia abierta sin un ajuste pendiente admite uno, y no se registra nada en el libro mayor hasta que se apruebe el ajuste. Responde 201 con el ajuste pendiente, y su dirección en el encabezado `Location`."
+      },
+      "parameters": {
+        "path differenceId": {
+          "en": "The difference's identifier.",
+          "es": "El identificador de la diferencia."
+        }
+      },
+      "summary": {
+        "en": "Proposes the adjusting entry of a difference",
+        "es": "Propone el asiento de ajuste de una diferencia"
+      }
+    },
+    "POST /api/v1/reconciliation/mailbox/read": {
+      "description": {
+        "en": "Asks the simulated instant-payment rail for the entries of the organization's mailbox after the last one taken, up to a number the server sets (50 unless configured otherwise), and keeps each new settlement file whole, with its lines, once; no transaction is held while the rail answers. A file that fails a check is kept rejected, one that cannot follow the file before it yet waits, the same message with the same content changes nothing, and a message or number kept already with other content is refused, a rejected file's number apart. `entries` counts every entry the rail answered, also those a read running at the same time took first, and one whose download failed or did not match its SHA-256, with those after it, so only `stored`, `repeated`, `conflicts` and `rejected` say what this read did. `rejected` counts the files this read kept rejected, not a waiting file rejected when the one before it arrives. The worker reconciles the validated files in order, and reads every mailbox, on its own.",
+        "es": "Le pide al riel simulado de pagos inmediatos las entradas del buzón de la organización posteriores a la última que se tomó, hasta un número que fija el servidor (50, salvo que se configure otra cosa), y guarda cada archivo de liquidación nuevo entero, con sus líneas, una sola vez; ninguna transacción queda abierta mientras el riel responde. Un archivo que no pasa una comprobación se guarda como rechazado, uno que todavía no puede seguir al archivo anterior espera, el mismo mensaje con el mismo contenido no cambia nada, y un mensaje o un número ya guardados con otro contenido se rechazan, salvo el número de un archivo rechazado. `entries` cuenta cada entrada que respondió el riel, también las que tomó primero una lectura que corría al mismo tiempo, y una cuya descarga falló o no coincidió con su SHA-256, con las que vienen después de ella, así que solo `stored`, `repeated`, `conflicts` y `rejected` dicen lo que hizo esta lectura. `rejected` cuenta los archivos que esta lectura guardó como rechazados, no un archivo en espera que se rechaza cuando llega el anterior. El worker concilia los archivos validados en orden, y lee cada buzón, por sí solo."
+      },
+      "summary": {
+        "en": "Reads the organization's mailbox at the rail now",
+        "es": "Lee ahora el buzón de la organización en el riel"
+      }
+    }
+  },
+  "schemas": {
+    "AccountRef": {
+      "code": {
+        "en": "The account's code in the chart of accounts.",
+        "es": "El código de la cuenta en el plan de cuentas."
+      },
+      "id": {
+        "en": "The account's identifier.",
+        "es": "El identificador de la cuenta."
+      },
+      "name": {
+        "en": "The account's name, as it is now.",
+        "es": "El nombre de la cuenta, tal como está ahora."
+      }
+    },
+    "ApproveRequest": {
+      "note": {
+        "en": "A note on the approval, up to 500 characters. It may be left out, and a blank note is kept as none; the spaces around it are dropped.",
+        "es": "Una nota sobre la aprobación, de hasta 500 caracteres. Se puede omitir, y una nota en blanco se guarda como ninguna; se quitan los espacios a su alrededor."
+      }
+    },
+    "DifferenceDetailResponse": {
+      "adjustments": {
+        "en": "The adjustments proposed for the difference, oldest first, whatever their status.",
+        "es": "Los ajustes propuestos para la diferencia, primero el más antiguo, sea cual sea su estado."
+      },
+      "difference": {
+        "en": "The difference.",
+        "es": "La diferencia."
+      },
+      "entry": {
+        "en": "The adjusting entry an approved adjustment records for the difference, fixed by it, whatever the difference's status.",
+        "es": "El asiento de ajuste que registra para la diferencia un ajuste aprobado, fijado por ella, sea cual sea el estado de la diferencia."
+      },
+      "file": {
+        "en": "The settlement file the difference was found with.",
+        "es": "El archivo de liquidación con el que se encontró la diferencia."
+      },
+      "fileLine": {
+        "en": "The line of a file of the difference's operation when it opened, without what reconciliation made of it: its `role` and `openDifferenceId` are null. Null when no file carried one, as for `missing_in_rail`.",
+        "es": "La línea de un archivo de la operación de la diferencia cuando se abrió, sin lo que la conciliación hizo con ella: su `role` y su `openDifferenceId` son null. Null cuando ningún archivo trajo una, como en `missing_in_rail`."
+      },
+      "history": {
+        "en": "Every change of the difference, oldest first.",
+        "es": "Cada cambio de la diferencia, primero el más antiguo."
+      },
+      "ledgerLines": {
+        "en": "The lines of the rail clearing account that formed the difference when it opened, in the order they were recorded; empty when none did, as for `missing_in_ledger`.",
+        "es": "Las líneas de la cuenta de compensación del riel que formaron la diferencia cuando se abrió, en el orden en que se registraron; una lista vacía cuando ninguna la formó, como en `missing_in_ledger`."
+      },
+      "undoes": {
+        "en": "The difference whose adjustment a `late` difference undoes; null for every other type.",
+        "es": "La diferencia cuyo ajuste deshace una diferencia `late`; null para cualquier otro tipo."
+      }
+    },
+    "DifferencePageResponse": {
+      "items": {
+        "en": "The page's differences, newest first.",
+        "es": "Las diferencias de la página, primero la más reciente."
+      },
+      "nextCursor": {
+        "en": "The cursor of the next page, passed back as `cursor`; null on the last page.",
+        "es": "El cursor de la página siguiente, que se envía de vuelta como `cursor`; null en la última página."
+      }
+    },
+    "DifferenceResponse": {
+      "amount": {
+        "en": "What the difference lacks, in the minor unit of its currency, as an effect on the organization's position at the rail: what the file says minus what the ledger says, minus what approved adjustments added. Positive when the rail says there is more; never zero.",
+        "es": "Lo que le falta a la diferencia, en la unidad menor de su moneda, como efecto en la posición de la organización en el riel: lo que dice el archivo menos lo que dice el libro mayor, menos lo que sumaron los ajustes aprobados. Positivo cuando el riel dice que hay más; nunca cero."
+      },
+      "cause": {
+        "en": "What arrived to open a `late` difference; null for every other type. `rail`: a line of a file; `ledger`: a line the ledger recorded; `reversal`: a reversal the ledger recorded.",
+        "es": "Lo que llegó y abrió una diferencia `late`; null para cualquier otro tipo. `rail`: una línea de un archivo; `ledger`: una línea que registró el libro mayor; `reversal`: una reversión que registró el libro mayor."
+      },
+      "closedAt": {
+        "en": "When the difference closed; null while it is open.",
+        "es": "Cuándo se cerró la diferencia; null mientras está abierta."
+      },
+      "closedHow": {
+        "en": "How the difference closed; null while it is open. `adjusted`: an approved adjustment recorded its entry; `late`: something it lacked arrived later, in a file or in the ledger, and it closed on its own, the rest, if any, in a new difference; `reversed`: the reversal of its line of the ledger arrived, and it closed on its own.",
+        "es": "Cómo se cerró la diferencia; null mientras está abierta. `adjusted`: un ajuste aprobado registró su asiento; `late`: algo que le faltaba llegó después, en un archivo o en el libro mayor, y se cerró sola, con el resto, si lo hay, en una diferencia nueva; `reversed`: llegó la reversión de su línea del libro mayor, y se cerró sola."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code: always COP.",
+        "es": "La moneda, por su código ISO 4217: siempre COP."
+      },
+      "dueAt": {
+        "en": "When what the difference lacks was due: the cut of a file, or when the ledger recorded the line that brought it after a cut. `lateByMs` counts from it.",
+        "es": "Cuándo se esperaba lo que le falta a la diferencia: el corte de un archivo, o cuándo registró el libro mayor la línea que la trajo después de un corte. `lateByMs` cuenta desde ese momento."
+      },
+      "fileId": {
+        "en": "The settlement file the difference was found with: the file being reconciled, or the last one reconciled when what formed it arrived after that file's cut.",
+        "es": "El archivo de liquidación con el que se encontró la diferencia: el archivo que se estaba conciliando, o el último conciliado cuando lo que la formó llegó después del corte de ese archivo."
+      },
+      "id": {
+        "en": "The difference's identifier.",
+        "es": "El identificador de la diferencia."
+      },
+      "lateByMs": {
+        "en": "How long what arrived took, in milliseconds from `dueAt`; null unless the difference closed `late` or `reversed`.",
+        "es": "Cuánto tardó lo que llegó, en milisegundos desde `dueAt`; null salvo que la diferencia se haya cerrado como `late` o `reversed`."
+      },
+      "openedAt": {
+        "en": "When the difference opened.",
+        "es": "Cuándo se abrió la diferencia."
+      },
+      "reference": {
+        "en": "The rail's reference of the operation: a transfer's transaction identifier at the simulated rail, or the identifier the organization gave a return; null for a line of the ledger without one.",
+        "es": "La referencia del riel de la operación: el identificador de transacción de una transferencia en el riel simulado, o el identificador que la organización le dio a una devolución; null para una línea del libro mayor que no tiene ninguna."
+      },
+      "status": {
+        "en": "Where the difference stands. `open`: waiting to be resolved; `closed`: resolved, as `closedHow` says.",
+        "es": "En qué estado está la diferencia. `open`: a la espera de resolverse; `closed`: resuelta, como dice `closedHow`."
+      },
+      "type": {
+        "en": "The difference's type. `missing_in_ledger`: a line of a file that no line of the ledger answers; `missing_in_rail`: a line of the ledger, recorded before a file's cut, that no file carries and no reversal explains; `amount_mismatch`: the same reference and direction on both sides, with another amount; `duplicate`: a line of a file whose reference and direction an earlier line of a reconciled file carries; `late`: what was missing arrived after its adjustment was approved, and its entry undoes that adjustment.",
+        "es": "El tipo de la diferencia. `missing_in_ledger`: una línea de un archivo a la que no responde ninguna línea del libro mayor; `missing_in_rail`: una línea del libro mayor, registrada antes del corte de un archivo, que ningún archivo trae y que ninguna reversión explica; `amount_mismatch`: la misma referencia y el mismo sentido en los dos lados, con otro monto; `duplicate`: una línea de un archivo cuya referencia y cuyo sentido trae una línea anterior de un archivo conciliado; `late`: lo que faltaba llegó después de que se aprobó su ajuste, y su asiento deshace ese ajuste."
+      },
+      "undoesDifferenceId": {
+        "en": "The difference whose approved adjustment a `late` difference's entry undoes; null for every other type.",
+        "es": "La diferencia cuyo ajuste aprobado deshace el asiento de una diferencia `late`; null para cualquier otro tipo."
+      }
+    },
+    "FileDetailResponse": {
+      "differences": {
+        "en": "The differences found with the file, newest first: the newest 1,000 at most.",
+        "es": "Las diferencias encontradas con el archivo, primero la más reciente: como mucho las 1.000 más recientes."
+      },
+      "file": {
+        "en": "The settlement file.",
+        "es": "El archivo de liquidación."
+      },
+      "lines": {
+        "en": "The file's lines, in the file's order, each with what reconciliation made of it.",
+        "es": "Las líneas del archivo, en el orden del archivo, cada una con lo que la conciliación hizo con ella."
+      },
+      "receipts": {
+        "en": "The entries of the rail's mailbox that carried the file, in the mailbox's order.",
+        "es": "Las entradas del buzón del riel que trajeron el archivo, en el orden del buzón."
+      }
+    },
+    "FileLineResponse": {
+      "amount": {
+        "en": "The line's amount, in the minor unit of its currency; `direction` says which way it goes.",
+        "es": "El monto de la línea, en la unidad menor de su moneda; `direction` dice en qué sentido va."
+      },
+      "bookedAt": {
+        "en": "When the simulated rail booked the line, as the file states it.",
+        "es": "Cuándo registró la línea el riel simulado, como lo dice el archivo."
+      },
+      "direction": {
+        "en": "Which way the line moves the organization's position at the simulated rail. `credit`: it adds to it; `debit`: it takes from it.",
+        "es": "En qué sentido mueve la línea la posición de la organización en el riel simulado. `credit`: le suma; `debit`: le resta."
+      },
+      "endToEndId": {
+        "en": "A transfer's end-to-end identifier, as the file carries it; null for a return, and when the file carries none.",
+        "es": "El identificador de extremo a extremo de una transferencia, como lo trae el archivo; null para una devolución, y cuando el archivo no trae ninguno."
+      },
+      "kind": {
+        "en": "What the line is. `transfer`: a transfer the simulated rail settled; `return`: a return the organization sent, whole or a refund.",
+        "es": "Qué es la línea. `transfer`: una transferencia que liquidó el riel simulado; `return`: una devolución que envió la organización, entera o un reembolso."
+      },
+      "lineNo": {
+        "en": "The line's number in the file, from 1, in the file's order.",
+        "es": "El número de la línea en el archivo, desde 1, en el orden del archivo."
+      },
+      "openDifferenceId": {
+        "en": "The open difference the line belongs to, if any, among the organization's newest 10,000 open differences: its operation's for a `primary` line, its own for a `duplicate` one. Null otherwise, until the file is reconciled, and always in a difference's `fileLine`.",
+        "es": "La diferencia abierta a la que pertenece la línea, si la hay, entre las 10.000 diferencias abiertas más recientes de la organización: la de su operación para una línea `primary`, la suya propia para una `duplicate`. Null en otro caso, hasta que se concilie el archivo, y siempre en el `fileLine` de una diferencia."
+      },
+      "originalTransactionId": {
+        "en": "The rail's transaction identifier of the transfer a return gives back; null for a transfer, and when the file carries none.",
+        "es": "El identificador de transacción del riel de la transferencia que devuelve una devolución; null para una transferencia, y cuando el archivo no trae ninguno."
+      },
+      "reference": {
+        "en": "What both sides know the operation by: the rail's transaction identifier of a transfer, or the identifier the organization gave a return.",
+        "es": "Aquello por lo que los dos lados conocen la operación: el identificador de transacción del riel de una transferencia, o el identificador que la organización le dio a una devolución."
+      },
+      "role": {
+        "en": "What reconciliation made of the line; null until the file is reconciled, and always null in a difference's `fileLine`. `primary`: the first line of the reconciled files with its reference and direction; `duplicate`: a later one.",
+        "es": "Lo que la conciliación hizo con la línea; null hasta que se concilie el archivo, y siempre null en el `fileLine` de una diferencia. `primary`: la primera línea de los archivos conciliados con su referencia y su sentido; `duplicate`: una posterior."
+      },
+      "settlementDate": {
+        "en": "The settlement date of the simulated rail the line settled on.",
+        "es": "La fecha de liquidación del riel simulado en la que se liquidó la línea."
+      }
+    },
+    "FilePageResponse": {
+      "items": {
+        "en": "The page's settlement files, newest first.",
+        "es": "Los archivos de liquidación de la página, primero el más reciente."
+      },
+      "nextCursor": {
+        "en": "The cursor of the next page, passed back as `cursor`; null on the last page.",
+        "es": "El cursor de la página siguiente, que se envía de vuelta como `cursor`; null en la última página."
+      }
+    },
+    "FileResponse": {
+      "closingBalance": {
+        "en": "The closing balance the file states, in the minor unit of its currency, negative for a debit balance; null when the file could not be read.",
+        "es": "El saldo final que dice el archivo, en la unidad menor de su moneda, negativo para un saldo débito; null cuando el archivo no se pudo leer."
+      },
+      "creditCount": {
+        "en": "How many of its lines are credits, counted from its lines; null when the file could not be read.",
+        "es": "Cuántas de sus líneas son créditos, contadas a partir de sus líneas; null cuando el archivo no se pudo leer."
+      },
+      "creditSum": {
+        "en": "What its credit lines add up to, in the minor unit of its currency, counted from its lines; null when the file could not be read.",
+        "es": "Lo que suman sus líneas crédito, en la unidad menor de su moneda, contado a partir de sus líneas; null cuando el archivo no se pudo leer."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code, as the file states it: COP unless the file was rejected; null when it could not be read.",
+        "es": "La moneda, por su código ISO 4217, como la dice el archivo: COP salvo que el archivo se haya rechazado; null cuando no se pudo leer."
+      },
+      "debitCount": {
+        "en": "How many of its lines are debits, counted from its lines; null when the file could not be read.",
+        "es": "Cuántas de sus líneas son débitos, contadas a partir de sus líneas; null cuando el archivo no se pudo leer."
+      },
+      "debitSum": {
+        "en": "What its debit lines add up to, in the minor unit of its currency, counted from its lines; null when the file could not be read.",
+        "es": "Lo que suman sus líneas débito, en la unidad menor de su moneda, contado a partir de sus líneas; null cuando el archivo no se pudo leer."
+      },
+      "id": {
+        "en": "The settlement file's identifier.",
+        "es": "El identificador del archivo de liquidación."
+      },
+      "lineCount": {
+        "en": "How many lines the file has, counted, not taken from the totals it states; null when the file could not be read.",
+        "es": "Cuántas líneas tiene el archivo, contadas, no tomadas de los totales que dice; null cuando el archivo no se pudo leer."
+      },
+      "messageId": {
+        "en": "The message identifier the file carries; for a file that could not be read, the one its mailbox entry gave.",
+        "es": "El identificador de mensaje que trae el archivo; para un archivo que no se pudo leer, el que dio su entrada del buzón."
+      },
+      "openingBalance": {
+        "en": "The opening balance the file states, in the minor unit of its currency, negative for a debit balance; null when the file could not be read.",
+        "es": "El saldo inicial que dice el archivo, en la unidad menor de su moneda, negativo para un saldo débito; null cuando el archivo no se pudo leer."
+      },
+      "periodFrom": {
+        "en": "The start of the file's period, as it states it; null when the file could not be read.",
+        "es": "El inicio del periodo del archivo, como lo dice; null cuando el archivo no se pudo leer."
+      },
+      "periodTo": {
+        "en": "The end of the file's period, its cut: the ledger compares the file with the lines of 1100 recorded before it. Null when the file could not be read.",
+        "es": "El fin del periodo del archivo, su corte: el libro mayor compara el archivo con las líneas de 1100 registradas antes de él. Null cuando el archivo no se pudo leer."
+      },
+      "photo": {
+        "en": "What the file's reconciliation left on it; null until the file is reconciled.",
+        "es": "Lo que la conciliación del archivo dejó en él; null hasta que se concilie el archivo."
+      },
+      "receivedAt": {
+        "en": "When the ledger took the file from the mailbox.",
+        "es": "Cuándo tomó el libro mayor el archivo del buzón."
+      },
+      "reconciledAt": {
+        "en": "When the file was reconciled; null until then.",
+        "es": "Cuándo se concilió el archivo; null hasta entonces."
+      },
+      "rejectionReason": {
+        "en": "Why the file was rejected, in English; null unless it is rejected.",
+        "es": "Por qué se rechazó el archivo, en inglés; null salvo que esté rechazado."
+      },
+      "sequence": {
+        "en": "The file's number, as it states it; the first file is 1. Null when the file could not be read.",
+        "es": "El número del archivo, como lo dice; el primer archivo es el 1. Null cuando el archivo no se pudo leer."
+      },
+      "settlementDate": {
+        "en": "The settlement date of the simulated instant-payment rail the file closes, the date of its closing balance; null when the file could not be read.",
+        "es": "La fecha de liquidación del riel simulado de pagos inmediatos que cierra el archivo, la fecha de su saldo final; null cuando el archivo no se pudo leer."
+      },
+      "sha256": {
+        "en": "The SHA-256 of the file's bytes, in lowercase hexadecimal: the digest of what the content download answers.",
+        "es": "El SHA-256 de los bytes del archivo, en hexadecimal en minúsculas: el digest de lo que responde la descarga del contenido."
+      },
+      "size": {
+        "en": "How many bytes the file has.",
+        "es": "Cuántos bytes tiene el archivo."
+      },
+      "status": {
+        "en": "Where the file stands. `waiting_previous`: it waits for a file with the number before it that is not rejected and does not wait; `validated`: it passed its checks, opening where that file closed, or at zero for the first, and waits to be reconciled; `rejected`: it could not be read or failed a check, as `rejectionReason` says, is never applied and leaves its number to another file; `reconciled`: compared with the ledger, as `photo` shows.",
+        "es": "En qué estado está el archivo. `waiting_previous`: espera un archivo con el número anterior al suyo que no esté rechazado ni en espera; `validated`: pasó sus comprobaciones, abre donde cerró ese archivo, o en cero si es el primero, y espera a que se concilie; `rejected`: no se pudo leer o no pasó una comprobación, como dice `rejectionReason`, nunca se aplica y deja su número a otro archivo; `reconciled`: comparado con el libro mayor, como muestra `photo`."
+      },
+      "validatedAt": {
+        "en": "When the file was validated; null while it waits for the file before it, and for a rejected file.",
+        "es": "Cuándo se validó el archivo; null mientras espera el archivo anterior, y para un archivo rechazado."
+      }
+    },
+    "HistoryResponse": {
+      "actor": {
+        "en": "Who did it: a member's or an API token's identifier, or the nil identifier for what the system did: opening the difference, cancelling an adjustment, closing it on its own.",
+        "es": "Quién lo hizo: el identificador de un miembro o de un token de API, o el identificador nulo para lo que hizo el sistema: abrir la diferencia, cancelar un ajuste, cerrarla por sí sola."
+      },
+      "actorKind": {
+        "en": "The kind of actor `actor` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `actor`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "adjustmentId": {
+        "en": "The adjustment it concerns; null for `opened`, and for `closed` when the difference closed on its own.",
+        "es": "El ajuste del que trata; null para `opened`, y para `closed` cuando la diferencia se cerró sola."
+      },
+      "at": {
+        "en": "When it happened.",
+        "es": "Cuándo pasó."
+      },
+      "detail": {
+        "en": "More about it: for `opened`, the difference's type; for `cancelled` and `closed`, how the difference closed (`adjusted`, `late` or `reversed`); null otherwise.",
+        "es": "Más sobre lo que pasó: para `opened`, el tipo de la diferencia; para `cancelled` y `closed`, cómo se cerró la diferencia (`adjusted`, `late` o `reversed`); null en otro caso."
+      },
+      "what": {
+        "en": "What happened. `opened`: reconciliation opened the difference; `proposed`: an adjustment was proposed; `approved`: an adjustment was approved and its entry recorded; `rejected`: an adjustment was rejected; `withdrawn`: an adjustment was withdrawn; `cancelled`: the system cancelled a pending adjustment; `closed`: the difference closed.",
+        "es": "Qué pasó. `opened`: la conciliación abrió la diferencia; `proposed`: se propuso un ajuste; `approved`: se aprobó un ajuste y se registró su asiento; `rejected`: se rechazó un ajuste; `withdrawn`: se retiró un ajuste; `cancelled`: el sistema canceló un ajuste pendiente; `closed`: se cerró la diferencia."
+      }
+    },
+    "LedgerLineResponse": {
+      "amount": {
+        "en": "The line's amount, in the minor unit of its currency; `side` says which way it goes.",
+        "es": "El monto de la línea, en la unidad menor de su moneda; `side` dice en qué sentido va."
+      },
+      "entryId": {
+        "en": "The identifier of the journal entry the line belongs to.",
+        "es": "El identificador del asiento contable al que pertenece la línea."
+      },
+      "entryKind": {
+        "en": "The kind of the line's entry, such as `incoming_payment`, `hold_capture`, `payment_return`, `manual` or `reversal`; never `reconciliation_adjustment`, whose lines belong to their difference.",
+        "es": "El tipo del asiento de la línea, como `incoming_payment`, `hold_capture`, `payment_return`, `manual` o `reversal`; nunca `reconciliation_adjustment`, cuyas líneas pertenecen a su diferencia."
+      },
+      "lineNo": {
+        "en": "The line's number in its entry.",
+        "es": "El número de la línea en su asiento."
+      },
+      "recordedAt": {
+        "en": "When the ledger recorded the line's entry.",
+        "es": "Cuándo registró el libro mayor el asiento de la línea."
+      },
+      "reference": {
+        "en": "The rail's reference of the operation the line's entry comes from: of an incoming payment, the rail's transaction identifier; of a return or a refund, the identifier the organization gave it. Null when the entry comes from none, as a manual entry or a reversal.",
+        "es": "La referencia del riel de la operación de la que viene el asiento de la línea: de un pago entrante, el identificador de transacción del riel; de una devolución o de un reembolso, el identificador que le dio la organización. Null cuando el asiento no viene de ninguna, como un asiento manual o una reversión."
+      },
+      "side": {
+        "en": "The line's side in the rail clearing account. `debit`: it adds to the account; `credit`: it takes from it.",
+        "es": "El lado de la línea en la cuenta de compensación del riel. `debit`: le suma a la cuenta; `credit`: le resta."
+      }
+    },
+    "PhotoResponse": {
+      "differencesOpened": {
+        "en": "How many differences the file's reconciliation opened, keyed by type (such as `missing_in_ledger`); a type with none is left out, and the map is empty when none opened.",
+        "es": "Cuántas diferencias abrió la conciliación del archivo, con el tipo como clave (por ejemplo, `missing_in_ledger`); un tipo sin ninguna se omite, y el mapa queda vacío cuando no se abrió ninguna."
+      },
+      "inTransit": {
+        "en": "What was in transit when the file was reconciled: what the ledger had recorded in 1100 from the file's cut on and reconciliation had not matched or put in a difference yet, adjustments apart, in the minor unit of its currency.",
+        "es": "Lo que estaba en tránsito cuando se concilió el archivo: lo que el libro mayor había registrado en 1100 desde el corte del archivo y que la conciliación todavía no había emparejado ni puesto en una diferencia, sin contar los ajustes, en la unidad menor de su moneda."
+      },
+      "ledgerBalance": {
+        "en": "The balance of the rail clearing account (1100) in the ledger when the file was reconciled, debits minus credits, in the minor unit of its currency.",
+        "es": "El saldo de la cuenta de compensación del riel (1100) en el libro mayor cuando se concilió el archivo, débitos menos créditos, en la unidad menor de su moneda."
+      },
+      "matchedLines": {
+        "en": "How many of the file's lines matched the ledger when it was reconciled: lines that were the first of their operation in any file, whose operation had lines in the ledger and no open difference.",
+        "es": "Cuántas de las líneas del archivo se emparejaron con el libro mayor cuando se concilió: líneas que eran las primeras de su operación en cualquier archivo, cuya operación tenía líneas en el libro mayor y ninguna diferencia abierta."
+      },
+      "openAmount": {
+        "en": "What the organization's open differences added up to when the file was reconciled, each with its sign, in the minor unit of its currency.",
+        "es": "Lo que sumaban las diferencias abiertas de la organización cuando se concilió el archivo, cada una con su signo, en la unidad menor de su moneda."
+      },
+      "unexplained": {
+        "en": "What the proof of balance left over when the file was reconciled, in the minor unit of its currency: zero when the equality held.",
+        "es": "Lo que sobró del cuadre de la conciliación cuando se concilió el archivo, en la unidad menor de su moneda: cero cuando la igualdad se cumplía."
+      }
+    },
+    "PlannedEntryResponse": {
+      "amount": {
+        "en": "The entry's amount, the difference's amount without its sign, in the minor unit of its currency.",
+        "es": "El monto del asiento, el monto de la diferencia sin su signo, en la unidad menor de su moneda."
+      },
+      "credit": {
+        "en": "The account the entry credits: 2800 for a positive difference, 1100 for a negative one, and for a late difference the account the undone adjustment debited.",
+        "es": "La cuenta que acredita el asiento: 2800 para una diferencia positiva, 1100 para una negativa y, para una diferencia tardía, la cuenta que debitó el ajuste deshecho."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code: always COP.",
+        "es": "La moneda, por su código ISO 4217: siempre COP."
+      },
+      "debit": {
+        "en": "The account the entry debits: 1100 for a positive difference, 5300 for a negative one, and for a late difference the account the undone adjustment credited.",
+        "es": "La cuenta que debita el asiento: 1100 para una diferencia positiva, 5300 para una negativa y, para una diferencia tardía, la cuenta que acreditó el ajuste deshecho."
+      }
+    },
+    "PollResponse": {
+      "answered": {
+        "en": "Whether the simulated rail answered: always true, since a read the rail does not answer is answered 503 `rail-unavailable`.",
+        "es": "Si el riel simulado respondió: siempre true, porque una lectura que el riel no responde se responde con 503 `rail-unavailable`."
+      },
+      "conflicts": {
+        "en": "How many entries brought a message kept already, or the number of a kept file that is not rejected, with other content: refused.",
+        "es": "Cuántas entradas trajeron, con otro contenido, un mensaje ya guardado o el número de un archivo guardado que no está rechazado: se rechazaron."
+      },
+      "entries": {
+        "en": "How many entries the rail listed after the organization's cursor, up to the server's limit: also those a read running at the same time took first, and one whose download failed or did not match its SHA-256, with those after it. Only `stored`, `repeated`, `conflicts` and `rejected` say what this read did.",
+        "es": "Cuántas entradas listó el riel después del cursor de la organización, hasta el límite del servidor: también las que tomó primero una lectura que corría al mismo tiempo, y una cuya descarga falló o no coincidió con su SHA-256, con las que vienen después de ella. Solo `stored`, `repeated`, `conflicts` y `rejected` dicen lo que hizo esta lectura."
+      },
+      "lastSequence": {
+        "en": "The number of the last mailbox entry this read went through, those another read took first included; the number it started after when it went through none.",
+        "es": "El número de la última entrada del buzón que recorrió esta lectura, incluidas las que otra lectura tomó primero; el número tras el cual empezó, cuando no recorrió ninguna."
+      },
+      "rejected": {
+        "en": "How many of the new files this read kept were kept rejected, also counted in `stored`. A file that waited and is rejected when the one before it arrives is not counted.",
+        "es": "Cuántos de los archivos nuevos que guardó esta lectura se guardaron como rechazados, que también se cuentan en `stored`. No se cuenta un archivo que esperaba y que se rechaza cuando llega el anterior."
+      },
+      "repeated": {
+        "en": "How many entries brought a message kept already, with the same content: no effect.",
+        "es": "Cuántas entradas trajeron un mensaje ya guardado, con el mismo contenido: sin efecto."
+      },
+      "stored": {
+        "en": "How many new settlement files this read kept, rejected ones included.",
+        "es": "Cuántos archivos de liquidación nuevos guardó esta lectura, incluidos los rechazados."
+      }
+    },
+    "ProofFileResponse": {
+      "cut": {
+        "en": "The end of the file's period: what the ledger recorded in 1100 from then on, adjustments apart, is in transit until reconciliation matches it or puts it in a difference.",
+        "es": "El fin del periodo del archivo: lo que el libro mayor registró en 1100 desde entonces, sin contar los ajustes, está en tránsito hasta que la conciliación lo empareje o lo ponga en una diferencia."
+      },
+      "id": {
+        "en": "The settlement file's identifier.",
+        "es": "El identificador del archivo de liquidación."
+      },
+      "sequence": {
+        "en": "The file's number.",
+        "es": "El número del archivo."
+      },
+      "settlementDate": {
+        "en": "The settlement date of the simulated rail the file closes.",
+        "es": "La fecha de liquidación del riel simulado que cierra el archivo."
+      }
+    },
+    "ProofResponse": {
+      "checkedAt": {
+        "en": "When the proof was read.",
+        "es": "Cuándo se leyó el cuadre."
+      },
+      "closingBalance": {
+        "en": "The closing balance of the last reconciled file, in the minor unit of its currency; 0 before the first one.",
+        "es": "El saldo final del último archivo conciliado, en la unidad menor de su moneda; 0 antes del primero."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code: always COP.",
+        "es": "La moneda, por su código ISO 4217: siempre COP."
+      },
+      "file": {
+        "en": "The last reconciled settlement file, which the proof stands on; null before the first one.",
+        "es": "El último archivo de liquidación conciliado, en el que se apoya el cuadre; null antes del primero."
+      },
+      "holds": {
+        "en": "Whether the equality holds: true when `unexplained` is zero.",
+        "es": "Si se cumple la igualdad: true cuando `unexplained` es cero."
+      },
+      "inTransit": {
+        "en": "What the ledger recorded in 1100 from the file's cut on and reconciliation has not matched or put in a difference yet, adjustments apart, in the minor unit of its currency; before the first reconciled file, the whole balance.",
+        "es": "Lo que el libro mayor registró en 1100 desde el corte del archivo y que la conciliación todavía no ha emparejado ni puesto en una diferencia, sin contar los ajustes, en la unidad menor de su moneda; antes del primer archivo conciliado, todo el saldo."
+      },
+      "ledgerBalance": {
+        "en": "The balance of the rail clearing account (1100) in the ledger now, debits minus credits, in the minor unit of its currency.",
+        "es": "El saldo que tiene ahora en el libro mayor la cuenta de compensación del riel (1100), débitos menos créditos, en la unidad menor de su moneda."
+      },
+      "openAmount": {
+        "en": "What the open differences add up to, each with its sign, in the minor unit of its currency.",
+        "es": "Lo que suman las diferencias abiertas, cada una con su signo, en la unidad menor de su moneda."
+      },
+      "openDifferences": {
+        "en": "How many differences of the organization are open.",
+        "es": "Cuántas diferencias de la organización están abiertas."
+      },
+      "reconciled": {
+        "en": "Whether a settlement file of the organization was reconciled; false before the first one, when the whole balance counts as in transit.",
+        "es": "Si ya se concilió algún archivo de liquidación de la organización; false antes del primero, cuando todo el saldo cuenta como en tránsito."
+      },
+      "unexplained": {
+        "en": "What the equality leaves over, in the minor unit of its currency: `ledgerBalance` minus `closingBalance` and `inTransit`, plus `openAmount`. Zero when the equality holds.",
+        "es": "Lo que sobra de la igualdad, en la unidad menor de su moneda: `ledgerBalance` menos `closingBalance` e `inTransit`, más `openAmount`. Cero cuando la igualdad se cumple."
+      }
+    },
+    "ProposeRequest": {
+      "note": {
+        "en": "Why the adjustment is proposed, which every member of the organization reads: up to 500 characters, not blank. The spaces around it are dropped.",
+        "es": "Por qué se propone el ajuste, una nota que lee cada miembro de la organización: hasta 500 caracteres, no en blanco. Se quitan los espacios a su alrededor."
+      }
+    },
+    "ReceiptResponse": {
+      "detail": {
+        "en": "What the entry did, in English: null for `stored`; for `repeated`, that it had no effect.",
+        "es": "Lo que hizo la entrada, en inglés: null para `stored`; para `repeated`, que no tuvo efecto."
+      },
+      "mailboxSequence": {
+        "en": "The entry's number in the organization's mailbox at the simulated rail.",
+        "es": "El número de la entrada en el buzón de la organización en el riel simulado."
+      },
+      "outcome": {
+        "en": "What the entry was. `stored`: it brought the file, kept then for the first time, rejected or not; `repeated`: the same message with the same content again, with no effect.",
+        "es": "Qué fue la entrada. `stored`: trajo el archivo, que se guardó entonces por primera vez, rechazado o no; `repeated`: otra vez el mismo mensaje con el mismo contenido, sin efecto."
+      },
+      "receivedAt": {
+        "en": "When the ledger took the entry from the mailbox.",
+        "es": "Cuándo tomó el libro mayor la entrada del buzón."
+      }
+    },
+    "RejectRequest": {
+      "note": {
+        "en": "Why the adjustment is rejected, up to 500 characters, not blank. The spaces around it are dropped.",
+        "es": "Por qué se rechaza el ajuste, de hasta 500 caracteres, no en blanco. Se quitan los espacios a su alrededor."
+      }
+    },
+    "ResolutionResponse": {
+      "amount": {
+        "en": "The entry's amount, the difference's amount without its sign, in the minor unit of its currency.",
+        "es": "El monto del asiento, el monto de la diferencia sin su signo, en la unidad menor de su moneda."
+      },
+      "cancelReason": {
+        "en": "Why the system cancelled the adjustment; null unless it is cancelled. `late`: something the difference lacked arrived; `reversed`: the reversal of its line of the ledger arrived.",
+        "es": "Por qué el sistema canceló el ajuste; null salvo que esté cancelado. `late`: llegó algo que le faltaba a la diferencia; `reversed`: llegó la reversión de su línea del libro mayor."
+      },
+      "creditAccountId": {
+        "en": "The identifier of the account the entry credits, fixed by the difference.",
+        "es": "El identificador de la cuenta que acredita el asiento, fijada por la diferencia."
+      },
+      "debitAccountId": {
+        "en": "The identifier of the account the entry debits, fixed by the difference.",
+        "es": "El identificador de la cuenta que debita el asiento, fijada por la diferencia."
+      },
+      "decidedAt": {
+        "en": "When the adjustment was decided; null while it is pending.",
+        "es": "Cuándo se decidió el ajuste; null mientras está pendiente."
+      },
+      "decidedBy": {
+        "en": "Who decided the adjustment: the member who approved or rejected it, whoever withdrew it, or the nil identifier when the system cancelled it. Null while it is pending.",
+        "es": "Quién decidió el ajuste: el miembro que lo aprobó o lo rechazó, quien lo retiró, o el identificador nulo cuando lo canceló el sistema. Null mientras está pendiente."
+      },
+      "decidedByKind": {
+        "en": "The kind of actor `decidedBy` is; null while the adjustment is pending. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `decidedBy`; null mientras el ajuste está pendiente. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "decisionNote": {
+        "en": "The note of the decision: the reason of a rejection, or an approval's note when it has one; null otherwise.",
+        "es": "La nota de la decisión: el motivo de un rechazo, o la nota de una aprobación cuando la tiene; null en otro caso."
+      },
+      "differenceId": {
+        "en": "The identifier of the difference the adjustment resolves.",
+        "es": "El identificador de la diferencia que resuelve el ajuste."
+      },
+      "effect": {
+        "en": "The difference's amount, with its sign, in the minor unit of its currency: positive when the rail says there is more.",
+        "es": "El monto de la diferencia, con su signo, en la unidad menor de su moneda: positivo cuando el riel dice que hay más."
+      },
+      "entryId": {
+        "en": "The journal entry the approval recorded, whose origin is the adjustment; null unless it is approved.",
+        "es": "El asiento contable que registró la aprobación, cuyo origen es el ajuste; null salvo que esté aprobado."
+      },
+      "id": {
+        "en": "The adjustment's identifier.",
+        "es": "El identificador del ajuste."
+      },
+      "proposalNote": {
+        "en": "Why the adjustment was proposed, as its proposer wrote it.",
+        "es": "Por qué se propuso el ajuste, como lo escribió quien lo propuso."
+      },
+      "proposedAt": {
+        "en": "When the adjustment was proposed.",
+        "es": "Cuándo se propuso el ajuste."
+      },
+      "proposedBy": {
+        "en": "Who proposed the adjustment: a member's or an API token's identifier.",
+        "es": "Quién propuso el ajuste: el identificador de un miembro o de un token de API."
+      },
+      "proposedByKind": {
+        "en": "The kind of actor `proposedBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `proposedBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "status": {
+        "en": "Where the adjustment stands. `pending`: waiting for a decision; `approved`: its entry was recorded and the difference closed; `rejected`: refused, with a note; `withdrawn`: taken back by whoever proposed it; `cancelled`: cancelled by the system when the difference closed on its own.",
+        "es": "En qué estado está el ajuste. `pending`: a la espera de una decisión; `approved`: se registró su asiento y se cerró la diferencia; `rejected`: rechazado, con una nota; `withdrawn`: retirado por quien lo propuso; `cancelled`: cancelado por el sistema cuando la diferencia se cerró sola."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "Settlement files, their differences and adjustments, and the proof of balance.",
+      "es": "Archivos de liquidación, sus diferencias y ajustes, y el cuadre de la conciliación."
+    },
+    "name": {
+      "en": "Reconciliation",
+      "es": "Conciliación"
+    }
+  }
+}

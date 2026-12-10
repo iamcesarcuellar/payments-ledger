@@ -1,0 +1,68 @@
+{
+  "operations": {
+    "GET /api/v1/organization": {
+      "description": {
+        "en": "Answers the active organization, the caller's role in it and every permission the caller may use there. For an API token, the role is its creator's now, and the permissions are its scopes that this role grants, never one only a person holds.",
+        "es": "Responde con la organización activa, el rol de quien llama en ella y cada permiso que quien llama puede usar allí. Para un token de API, el rol es el que tiene ahora su creador, y los permisos son los alcances del token que ese rol concede, nunca uno que solo tiene una persona."
+      },
+      "summary": {
+        "en": "Describes the active organization and what the caller may do there",
+        "es": "Describe la organización activa y lo que quien llama puede hacer allí"
+      }
+    },
+    "GET /api/v1/organizations": {
+      "description": {
+        "en": "Answers every organization the signed-in person belongs to, ordered by name, each with their role and the permissions it grants. It leaves open invitations of the person's e-mail address open; GET /api/v1/me turns them into memberships.",
+        "es": "Responde con todas las organizaciones a las que pertenece la persona con sesión iniciada, ordenadas por nombre, cada una con el rol de la persona y los permisos que ese rol concede. Deja abiertas las invitaciones abiertas de la dirección de correo electrónico de la persona; GET /api/v1/me las convierte en membresías."
+      },
+      "summary": {
+        "en": "Lists the organizations the signed-in person belongs to",
+        "es": "Lista las organizaciones a las que pertenece la persona con sesión iniciada"
+      }
+    },
+    "PATCH /api/v1/organization": {
+      "description": {
+        "en": "Gives the active organization a new name and answers it as GET /api/v1/organization does. Another organization may have the same name.",
+        "es": "Le da un nombre nuevo a la organización activa y responde con ella como lo hace GET /api/v1/organization. Otra organización puede tener el mismo nombre."
+      },
+      "summary": {
+        "en": "Renames the active organization",
+        "es": "Cambia el nombre de la organización activa"
+      }
+    },
+    "POST /api/v1/organizations": {
+      "description": {
+        "en": "Creates an organization with its starter chart of accounts and makes the signed-in person its owner. Answers 201 with the organization, the owner role and every permission.",
+        "es": "Crea una organización con su plan de cuentas inicial y hace propietaria de ella a la persona con sesión iniciada. Responde 201 con la organización, el rol de propietario y todos los permisos."
+      },
+      "summary": {
+        "en": "Creates an organization owned by the signed-in person",
+        "es": "Crea una organización de la que es propietaria la persona con sesión iniciada"
+      }
+    }
+  },
+  "schemas": {
+    "ItemsResponseOrganizationResponse": {
+      "items": {
+        "en": "The items, in the order the operation's description gives.",
+        "es": "Los elementos, en el orden que da la descripción de la operación."
+      }
+    },
+    "OrganizationNameRequest": {
+      "name": {
+        "en": "The organization's name; at most 120 characters, kept without the spaces around it.",
+        "es": "El nombre de la organización; de 120 caracteres como mucho, que se guarda sin los espacios de alrededor."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "The person's organizations and the active one.",
+      "es": "Las organizaciones de la persona y la activa."
+    },
+    "name": {
+      "en": "Organization",
+      "es": "Organización"
+    }
+  }
+}

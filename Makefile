@@ -28,7 +28,7 @@ export LOCALBIN
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi test-alert-rules test-dashboards test-alerts test-previous \
 	test-web test-web-unit test-scan test-documents lint chart format coverage audit sbom ci-images-load ci-images-save \
-	load load-up load-run load-down load-profile machine figures diagrams reference examples fingerprint \
+	load load-up load-run load-down load-profile machine figures diagrams reference api-reference examples fingerprint \
 	captures capture benchmarks \
 	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions \
 	chaos chaos-up chaos-run chaos-bite chaos-down chaos-restore \
@@ -290,7 +290,7 @@ capture: ## Make one of them alone: SCENE=dashboard, payment, t-accounts, settle
 	@sh deploy/captures/captures.sh
 
 # The static checks (docs/testing.md, ADR 148): every warning is an error, and the CI runs this same target.
-lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the decision records, the two languages, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some)
+lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and its Spanish, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the API reference, the decision records, the two languages, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some)
 	@sh deploy/test/lint.sh
 
 # The chart's checks alone (ADR 193), as make lint runs them: without a cluster, each tool pinned in a container.
@@ -353,6 +353,11 @@ diagrams: ## Write the documents' diagrams that come from the code: the pieces d
 # what the code gives. The links of the Spanish documents lead to the Spanish of what they show (ADR 282).
 reference: ## Write the documents' lists that come from the code: the environment variables, the background jobs, the permissions, the problem types, and the commands' words from make help; and lead the Spanish documents' links to the Spanish of what they show
 	@sh deploy/docs/reference.sh
+
+# The API reference (docs/api/reference, ADR 289): make lint checks that its pages and its Spanish document are what the
+# OpenAPI document and its examples give, and that every text of the document has its Spanish.
+api-reference: ## Write the API reference's pages from the OpenAPI document and its recorded examples, in English and in Spanish, and the document in Spanish
+	@sh deploy/docs/api-reference.sh
 
 # The API reference's examples (docs/api/examples, ADR 288): the development stack must be down (make down).
 examples: ## Record an example of each operation of the API against the stack under test with the demo data, into docs/api/examples (the stack is removed at the end)

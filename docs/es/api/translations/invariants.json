@@ -1,0 +1,164 @@
+{
+  "operations": {
+    "GET /api/v1/invariants": {
+      "description": {
+        "en": "Reads each rule's last result in the organization, its last finished evaluation and any evaluation running now, and the latest 50 periods during which a rule failed. The rules detect an inconsistency in the organization's own data; they neither prevent nor repair it. A rule never evaluated for the organization shows `not_evaluated`.",
+        "es": "Lee el último resultado de cada regla en la organización, su última evaluación terminada y cualquier evaluación en curso ahora, y los últimos 50 periodos durante los que una regla no se cumplió. Las reglas detectan una inconsistencia en los datos de la propia organización; no la evitan ni la reparan. Una regla que nunca se evaluó para la organización muestra `not_evaluated`."
+      },
+      "summary": {
+        "en": "Reads the organization's invariants and their failures",
+        "es": "Lee las invariantes de la organización y sus fallas"
+      }
+    },
+    "POST /api/v1/invariants/evaluations": {
+      "description": {
+        "en": "Evaluates every rule in the organization now, and waits for the results at most 10 seconds unless configured otherwise. Answers 200 with the new results. Answers 202 when the evaluation goes on past the wait: it keeps its results when it ends, and the answer holds the ones kept before. Answers 202 also when another evaluation of the organization runs: none is started, and `evaluation.runningSince` says since when that one runs.",
+        "es": "Evalúa ahora cada regla en la organización, y espera los resultados como mucho 10 segundos, salvo que se configure otro valor. Responde 200 con los resultados nuevos. Responde 202 cuando la evaluación sigue después de la espera: guarda sus resultados cuando termina, y la respuesta lleva los que estaban guardados antes. Responde 202 también cuando otra evaluación de la organización está en curso: no se empieza ninguna, y `evaluation.runningSince` dice desde cuándo está en curso esa otra."
+      },
+      "summary": {
+        "en": "Evaluates the organization's invariants now",
+        "es": "Evalúa ahora las invariantes de la organización"
+      }
+    }
+  },
+  "schemas": {
+    "EvaluationResponse": {
+      "finishedAt": {
+        "en": "When that evaluation finished; null before the first.",
+        "es": "Cuándo terminó esa evaluación; null antes de la primera."
+      },
+      "runningSince": {
+        "en": "When the evaluation running now started; null when none runs.",
+        "es": "Cuándo empezó la evaluación que está en curso; null cuando no hay ninguna en curso."
+      },
+      "runningTrigger": {
+        "en": "What asked for the evaluation running now; null when none runs. `job`, `request` or `command`, as in `trigger`.",
+        "es": "Qué pidió la evaluación que está en curso; null cuando no hay ninguna en curso. `job`, `request` o `command`, como en `trigger`."
+      },
+      "startedAt": {
+        "en": "When the organization's last finished evaluation started; null before the first.",
+        "es": "Cuándo empezó la última evaluación terminada de la organización; null antes de la primera."
+      },
+      "trigger": {
+        "en": "What asked for that evaluation; null before the first. `job`: the background job; `request`: a request to this API; `command`: an operator's command.",
+        "es": "Qué pidió esa evaluación; null antes de la primera. `job`: el trabajo de fondo; `request`: una solicitud a esta API; `command`: un comando de quien opera el producto."
+      }
+    },
+    "FailureResponse": {
+      "evaluations": {
+        "en": "How many evaluations found the rule failing in this period, from 1.",
+        "es": "Cuántas evaluaciones encontraron que la regla no se cumplía en este periodo, desde 1."
+      },
+      "examples": {
+        "en": "Identifiers of what did not meet the rule at the latest failing evaluation, at most 10 unless configured otherwise.",
+        "es": "Identificadores de lo que no cumplía la regla en la última evaluación en la que no se cumplió, como mucho 10, salvo que se configure otro valor."
+      },
+      "failingSince": {
+        "en": "When the evaluation that first found the rule failing finished.",
+        "es": "Cuándo terminó la primera evaluación que encontró que la regla no se cumplía."
+      },
+      "firstFigures": {
+        "en": "The figures of the first failing evaluation, by name, in the order of their names.",
+        "es": "Las cifras de la primera evaluación en la que no se cumplió, por nombre, en el orden de sus nombres."
+      },
+      "id": {
+        "en": "The failure's identifier.",
+        "es": "El identificador de la falla."
+      },
+      "invariant": {
+        "en": "The rule that failed, by its stable name. One of `entries-balance`, `balances-match-lines`, `held-matches-holds`, `available-not-negative`, `one-event-per-fact`, `projection-matches-ledger`, `operations-have-entries`, `reconciliation-explained` and `seal-chain-verifies`.",
+        "es": "La regla que no se cumplió, por su nombre estable. Una de `entries-balance`, `balances-match-lines`, `held-matches-holds`, `available-not-negative`, `one-event-per-fact`, `projection-matches-ledger`, `operations-have-entries`, `reconciliation-explained` y `seal-chain-verifies`."
+      },
+      "lastFigures": {
+        "en": "The figures of the latest failing evaluation, by name, in the order of their names.",
+        "es": "Las cifras de la última evaluación en la que no se cumplió, por nombre, en el orden de sus nombres."
+      },
+      "lastSeenAt": {
+        "en": "When the latest evaluation that found it failing finished.",
+        "es": "Cuándo terminó la última evaluación que encontró que no se cumplía."
+      },
+      "recoveredAt": {
+        "en": "When the first evaluation that found the rule holding again finished; null while it still fails. A result of `not_evaluable` leaves the failure open.",
+        "es": "Cuándo terminó la primera evaluación que encontró que la regla volvía a cumplirse; null mientras todavía no se cumple. Un resultado `not_evaluable` deja la falla abierta."
+      }
+    },
+    "InvariantsResponse": {
+      "evaluation": {
+        "en": "The organization's last finished evaluation, and the one running now.",
+        "es": "La última evaluación terminada de la organización, y la que está en curso ahora."
+      },
+      "failing": {
+        "en": "How many rules failed at their last evaluation.",
+        "es": "Cuántas reglas no se cumplieron en su última evaluación."
+      },
+      "failures": {
+        "en": "The periods during which a rule failed, open and recovered, the most recently opened first; at most 50.",
+        "es": "Los periodos durante los que una regla no se cumplió, abiertos y recuperados, primero el que se abrió más recientemente; como mucho 50."
+      },
+      "notEvaluable": {
+        "en": "How many rules could not be evaluated at their last evaluation.",
+        "es": "Cuántas reglas no se pudieron evaluar en su última evaluación."
+      },
+      "organizationId": {
+        "en": "The organization's identifier.",
+        "es": "El identificador de la organización."
+      },
+      "rules": {
+        "en": "Every rule with its last result, in the order the `invariant` values are listed.",
+        "es": "Cada regla con su último resultado, en el orden en que se listan los valores de `invariant`."
+      }
+    },
+    "RuleResponse": {
+      "checkedSince": {
+        "en": "Since when every fact must have its event: an older fact may have lost it to the purge of published events, and is checked only for duplicated events. Set only for `one-event-per-fact` once evaluated; null otherwise.",
+        "es": "Desde cuándo cada hecho debe tener su evento: un hecho más antiguo puede haberlo perdido con la purga de los eventos publicados, y de él solo se buscan eventos duplicados. Solo tiene valor en `one-event-per-fact`, una vez evaluada; null en otro caso."
+      },
+      "evaluatedAt": {
+        "en": "When the rule was last evaluated; null before its first evaluation.",
+        "es": "Cuándo se evaluó la regla por última vez; null antes de su primera evaluación."
+      },
+      "examples": {
+        "en": "Identifiers of what does not meet the rule, such as entries or accounts, at most 10 unless configured otherwise; empty unless the rule fails.",
+        "es": "Identificadores de lo que no cumple la regla, como asientos o cuentas, como mucho 10, salvo que se configure otro valor; una lista vacía salvo que la regla no se cumpla."
+      },
+      "figures": {
+        "en": "The numbers the rule compared, by name, in the order of their names; empty before its first evaluation. A rule that several modules check prefixes each name with the module's name and a dot.",
+        "es": "Los números que comparó la regla, por nombre, en el orden de sus nombres; ninguno antes de su primera evaluación. Una regla que comprueban varios módulos antepone a cada nombre el nombre del módulo y un punto."
+      },
+      "invariant": {
+        "en": "The rule's stable name. One of `entries-balance`, `balances-match-lines`, `held-matches-holds`, `available-not-negative`, `one-event-per-fact`, `projection-matches-ledger`, `operations-have-entries`, `reconciliation-explained` and `seal-chain-verifies`.",
+        "es": "El nombre estable de la regla. Uno de `entries-balance`, `balances-match-lines`, `held-matches-holds`, `available-not-negative`, `one-event-per-fact`, `projection-matches-ledger`, `operations-have-entries`, `reconciliation-explained` y `seal-chain-verifies`."
+      },
+      "note": {
+        "en": "A code that qualifies the result, or null. `not_enrolled`: the organization is not enrolled in the reconciliation, and the rule holds with nothing to check; `no_file_yet`: no settlement file of the organization has been reconciled yet.",
+        "es": "Un código que matiza el resultado, o null. `not_enrolled`: la organización no está inscrita en la conciliación, y la regla se cumple sin nada que comprobar; `no_file_yet`: todavía no se ha conciliado ningún archivo de liquidación de la organización."
+      },
+      "reason": {
+        "en": "Why the rule could not be evaluated, as a code, or several joined by commas; null unless `status` is `not_evaluable`. `part_missing`: the check of one of its parts was not present where it was evaluated; `check_error`: a check ended in an error; `projection_rebuilding`: the movements projection is being rebuilt; `projection_behind`: lines are still on their way to the projection; `lag_not_measured`: the lag of the projection's consumer has no fresh measurement.",
+        "es": "Por qué no se pudo evaluar la regla, como un código, o varios unidos por comas; null salvo que `status` sea `not_evaluable`. `part_missing`: la comprobación de una de sus partes no estaba presente donde se evaluó; `check_error`: una comprobación terminó en un error; `projection_rebuilding`: la proyección de movimientos se está reconstruyendo; `projection_behind`: todavía hay líneas en camino hacia la proyección; `lag_not_measured`: el atraso del consumidor de la proyección no tiene una medición reciente."
+      },
+      "requirement": {
+        "en": "What the rule requires, in one sentence.",
+        "es": "Lo que exige la regla, en una frase."
+      },
+      "status": {
+        "en": "The rule's last result. `holds`: the data meets the rule; `not_evaluable`: it could not be evaluated, and `reason` says why; `fails`: the data does not meet it; `not_evaluated`: it was never evaluated for the organization.",
+        "es": "El último resultado de la regla. `holds`: los datos cumplen la regla; `not_evaluable`: no se pudo evaluar, y `reason` dice por qué; `fails`: los datos no la cumplen; `not_evaluated`: nunca se evaluó para la organización."
+      },
+      "trigger": {
+        "en": "What asked for the rule's last evaluation; null before its first. `job`: the background job; `request`: a request to this API; `command`: an operator's command.",
+        "es": "Qué pidió la última evaluación de la regla; null antes de la primera. `job`: el trabajo de fondo; `request`: una solicitud a esta API; `command`: un comando de quien opera el producto."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "The ledger's own rules, evaluated, with their results and failures.",
+      "es": "Las reglas propias del libro mayor, evaluadas, con sus resultados y sus fallas."
+    },
+    "name": {
+      "en": "Invariants",
+      "es": "Invariantes"
+    }
+  }
+}

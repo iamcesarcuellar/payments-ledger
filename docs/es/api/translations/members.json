@@ -1,0 +1,166 @@
+{
+  "operations": {
+    "DELETE /api/v1/organization/invitations/{invitationId}": {
+      "description": {
+        "en": "Cancels an open invitation, so that it never becomes a membership. The security trail keeps the cancellation. Answers 204.",
+        "es": "Cancela una invitación abierta, para que nunca se convierta en una membresía. La bitácora de seguridad guarda la cancelación. Responde 204."
+      },
+      "parameters": {
+        "path invitationId": {
+          "en": "The invitation's identifier.",
+          "es": "El identificador de la invitación."
+        }
+      },
+      "summary": {
+        "en": "Cancels an open invitation",
+        "es": "Cancela una invitación abierta"
+      }
+    },
+    "DELETE /api/v1/organization/members/{userId}": {
+      "description": {
+        "en": "Removes a member from the organization and revokes every API token they created in it. The security trail keeps the removal and each token revoked. The person's account stays, and so do their other memberships. Answers 204.",
+        "es": "Quita a un miembro de la organización y revoca cada token de API que creó en ella. La bitácora de seguridad guarda el retiro y cada token revocado. La cuenta de usuario de la persona se conserva, y también sus otras membresías. Responde 204."
+      },
+      "parameters": {
+        "path userId": {
+          "en": "The member's user identifier.",
+          "es": "El identificador de usuario del miembro."
+        }
+      },
+      "summary": {
+        "en": "Removes a member from the organization",
+        "es": "Quita a un miembro de la organización"
+      }
+    },
+    "GET /api/v1/organization/invitations": {
+      "description": {
+        "en": "Answers the organization's open invitations, those neither accepted nor cancelled, newest first.",
+        "es": "Responde con las invitaciones abiertas de la organización, las que no se han aceptado ni cancelado, primero las más recientes."
+      },
+      "summary": {
+        "en": "Lists the organization's open invitations",
+        "es": "Lista las invitaciones abiertas de la organización"
+      }
+    },
+    "GET /api/v1/organization/members": {
+      "description": {
+        "en": "Answers the organization's members with their roles, in the order they joined, the earliest first, then by e-mail address.",
+        "es": "Responde con los miembros de la organización y sus roles, en el orden en que entraron, primero el más antiguo, y luego por dirección de correo electrónico."
+      },
+      "summary": {
+        "en": "Lists the organization's members and their roles",
+        "es": "Lista los miembros de la organización y sus roles"
+      }
+    },
+    "PATCH /api/v1/organization/members/{userId}": {
+      "description": {
+        "en": "Gives a member another role and answers the member. Giving the role they already hold changes nothing. The security trail keeps each change. The API tokens the member created keep their scopes, but from then on act within the new role.",
+        "es": "Le da otro rol a un miembro y responde con el miembro. Darle el rol que ya tiene no cambia nada. La bitácora de seguridad guarda cada cambio. Los tokens de API que creó el miembro conservan sus alcances, pero desde entonces actúan dentro del rol nuevo."
+      },
+      "parameters": {
+        "path userId": {
+          "en": "The member's user identifier.",
+          "es": "El identificador de usuario del miembro."
+        }
+      },
+      "summary": {
+        "en": "Changes a member's role",
+        "es": "Cambia el rol de un miembro"
+      }
+    },
+    "POST /api/v1/organization/invitations": {
+      "description": {
+        "en": "Invites an e-mail address to the organization with a role. The invitation becomes a membership when the person with that address registers, signs in or calls GET /api/v1/me; nothing is sent to the address. The answer is the same whether or not anyone registered with it. The security trail keeps the invitation. Answers 201 with the invitation.",
+        "es": "Invita a una dirección de correo electrónico a la organización con un rol. La invitación se convierte en una membresía cuando la persona con esa dirección se registra, inicia sesión o llama a GET /api/v1/me; no se envía nada a la dirección. La respuesta es la misma, se haya registrado o no alguien con ella. La bitácora de seguridad guarda la invitación. Responde 201 con la invitación."
+      },
+      "summary": {
+        "en": "Invites an e-mail address to the organization with a role",
+        "es": "Invita a una dirección de correo electrónico a la organización con un rol"
+      }
+    }
+  },
+  "schemas": {
+    "ChangeRoleRequest": {
+      "role": {
+        "en": "The role the member will hold from now on. `owner`: every permission; `admin`: every permission but `ownership.manage`; `operator`: a viewer's permissions, plus `wallets.manage`, `payments.refund`, `payouts.request`, `keys.manage` and `reconciliation.resolve`; `viewer`: every permission ending in `.view` but `personal.data.view`, `tokens.view` and `security.view`.",
+        "es": "El rol que tendrá el miembro desde ahora. `owner`: todos los permisos; `admin`: todos los permisos salvo `ownership.manage`; `operator`: los permisos de un observador, más `wallets.manage`, `payments.refund`, `payouts.request`, `keys.manage` y `reconciliation.resolve`; `viewer`: todos los permisos que terminan en `.view` salvo `personal.data.view`, `tokens.view` y `security.view`."
+      }
+    },
+    "InvitationResponse": {
+      "email": {
+        "en": "The e-mail address invited, trimmed and in lower case.",
+        "es": "La dirección de correo electrónico invitada, sin espacios en los extremos y en minúsculas."
+      },
+      "id": {
+        "en": "The invitation's identifier.",
+        "es": "El identificador de la invitación."
+      },
+      "invitedAt": {
+        "en": "When the invitation was created.",
+        "es": "Cuándo se creó la invitación."
+      },
+      "invitedBy": {
+        "en": "The user identifier of the person who created the invitation.",
+        "es": "El identificador de usuario de la persona que creó la invitación."
+      },
+      "role": {
+        "en": "The role the person will hold once the invitation becomes a membership. `owner`: every permission; `admin`: every permission but `ownership.manage`; `operator`: a viewer's permissions, plus `wallets.manage`, `payments.refund`, `payouts.request`, `keys.manage` and `reconciliation.resolve`; `viewer`: every permission ending in `.view` but `personal.data.view`, `tokens.view` and `security.view`.",
+        "es": "El rol que tendrá la persona cuando la invitación se convierta en una membresía. `owner`: todos los permisos; `admin`: todos los permisos salvo `ownership.manage`; `operator`: los permisos de un observador, más `wallets.manage`, `payments.refund`, `payouts.request`, `keys.manage` y `reconciliation.resolve`; `viewer`: todos los permisos que terminan en `.view` salvo `personal.data.view`, `tokens.view` y `security.view`."
+      }
+    },
+    "InviteRequest": {
+      "email": {
+        "en": "The e-mail address to invite; at most 254 characters, kept trimmed and in lower case.",
+        "es": "La dirección de correo electrónico que se invita; de 254 caracteres como mucho, que se guarda sin espacios en los extremos y en minúsculas."
+      },
+      "role": {
+        "en": "The role the person will hold once the invitation becomes a membership. `owner`: every permission; `admin`: every permission but `ownership.manage`; `operator`: a viewer's permissions, plus `wallets.manage`, `payments.refund`, `payouts.request`, `keys.manage` and `reconciliation.resolve`; `viewer`: every permission ending in `.view` but `personal.data.view`, `tokens.view` and `security.view`.",
+        "es": "El rol que tendrá la persona cuando la invitación se convierta en una membresía. `owner`: todos los permisos; `admin`: todos los permisos salvo `ownership.manage`; `operator`: los permisos de un observador, más `wallets.manage`, `payments.refund`, `payouts.request`, `keys.manage` y `reconciliation.resolve`; `viewer`: todos los permisos que terminan en `.view` salvo `personal.data.view`, `tokens.view` y `security.view`."
+      }
+    },
+    "ItemsResponseInvitationResponse": {
+      "items": {
+        "en": "The items, in the order the operation's description gives.",
+        "es": "Los elementos, en el orden que da la descripción de la operación."
+      }
+    },
+    "ItemsResponseMemberResponse": {
+      "items": {
+        "en": "The items, in the order the operation's description gives.",
+        "es": "Los elementos, en el orden que da la descripción de la operación."
+      }
+    },
+    "MemberResponse": {
+      "displayName": {
+        "en": "The member's name, as given at registration, without the spaces around it.",
+        "es": "El nombre del miembro, tal como lo dio al registrarse, sin los espacios de alrededor."
+      },
+      "email": {
+        "en": "The member's e-mail address, trimmed and in lower case.",
+        "es": "La dirección de correo electrónico del miembro, sin espacios en los extremos y en minúsculas."
+      },
+      "joinedAt": {
+        "en": "When the person became a member: when they created the organization, or when their invitation became a membership.",
+        "es": "Cuándo la persona se volvió miembro: cuando creó la organización, o cuando su invitación se convirtió en una membresía."
+      },
+      "role": {
+        "en": "The member's role in the organization. `owner`: every permission; `admin`: every permission but `ownership.manage`; `operator`: a viewer's permissions, plus `wallets.manage`, `payments.refund`, `payouts.request`, `keys.manage` and `reconciliation.resolve`; `viewer`: every permission ending in `.view` but `personal.data.view`, `tokens.view` and `security.view`.",
+        "es": "El rol del miembro en la organización. `owner`: todos los permisos; `admin`: todos los permisos salvo `ownership.manage`; `operator`: los permisos de un observador, más `wallets.manage`, `payments.refund`, `payouts.request`, `keys.manage` y `reconciliation.resolve`; `viewer`: todos los permisos que terminan en `.view` salvo `personal.data.view`, `tokens.view` y `security.view`."
+      },
+      "userId": {
+        "en": "The member's user identifier.",
+        "es": "El identificador de usuario del miembro."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "The members of the organization, their roles, and the invitations that make them members.",
+      "es": "Los miembros de la organización, sus roles y las invitaciones que los convierten en miembros."
+    },
+    "name": {
+      "en": "Members",
+      "es": "Miembros"
+    }
+  }
+}

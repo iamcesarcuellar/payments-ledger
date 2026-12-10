@@ -1,0 +1,512 @@
+{
+  "operations": {
+    "GET /api/v1/payments": {
+      "description": {
+        "en": "Reads the incoming payments the simulated instant-payment rail delivered to the organization, rejected ones included, each with its wallet, its charges, its latest return and what its refunds add up to.",
+        "es": "Lee los pagos entrantes que el riel simulado de pagos inmediatos le entregó a la organización, incluidos los rechazados, cada uno con su billetera, sus cargos, su última devolución y lo que suman sus reembolsos."
+      },
+      "parameters": {
+        "query cursor": {
+          "en": "The `nextCursor` of the previous page; left out for the first page.",
+          "es": "El `nextCursor` de la página anterior; se omite para la primera página."
+        },
+        "query from": {
+          "en": "The start of the period, included, on `receivedAt`: an ISO 8601 instant, as in 2026-03-01T05:00:00Z.",
+          "es": "El inicio del periodo, incluido, sobre `receivedAt`: un instante ISO 8601, como 2026-03-01T05:00:00Z."
+        },
+        "query limit": {
+          "en": "The page size, from 1 to 200; 50 when left out.",
+          "es": "El tamaño de la página, de 1 a 200; 50 si se omite."
+        },
+        "query status": {
+          "en": "Only the payments in this status. `received`: matches none, as a payment is decided as it arrives; `accepted`: waiting for the rail; `rejected`: refused by the ledger; `completed`: credited to the wallet; `unapplied`: settled into account 2600; `failed`: not settled by the rail; `returned`: given back to the payer.",
+          "es": "Solo los pagos en este estado. `received`: no coincide con ninguno, porque un pago se decide en cuanto llega; `accepted`: en espera del riel; `rejected`: rechazado por el libro mayor; `completed`: acreditado en la billetera; `unapplied`: liquidado en la cuenta 2600; `failed`: no liquidado por el riel; `returned`: devuelto al pagador."
+        },
+        "query to": {
+          "en": "The end of the period, excluded, on `receivedAt`: an ISO 8601 instant, after `from` when both are given.",
+          "es": "El final del periodo, excluido, sobre `receivedAt`: un instante ISO 8601, posterior a `from` cuando se dan los dos."
+        },
+        "query walletId": {
+          "en": "Only the payments to this wallet; a wallet the organization does not have matches none.",
+          "es": "Solo los pagos a esta billetera; una billetera que la organización no tiene no coincide con ninguno."
+        }
+      },
+      "summary": {
+        "en": "Lists the organization's incoming payments",
+        "es": "Lista los pagos entrantes de la organización"
+      }
+    },
+    "GET /api/v1/payments/{paymentId}": {
+      "description": {
+        "en": "Reads one incoming payment of the organization, with its wallet, its charges, its latest return and what its refunds add up to.",
+        "es": "Lee un pago entrante de la organización, con su billetera, sus cargos, su última devolución y lo que suman sus reembolsos."
+      },
+      "parameters": {
+        "path paymentId": {
+          "en": "The payment's identifier.",
+          "es": "El identificador del pago."
+        }
+      },
+      "summary": {
+        "en": "Gets an incoming payment",
+        "es": "Obtiene un pago entrante"
+      }
+    },
+    "GET /api/v1/payments/{paymentId}/refunds": {
+      "description": {
+        "en": "Reads every refund of one of the organization's incoming payments, whatever its status.",
+        "es": "Lee cada reembolso de uno de los pagos entrantes de la organización, sea cual sea su estado."
+      },
+      "parameters": {
+        "path paymentId": {
+          "en": "The payment's identifier.",
+          "es": "El identificador del pago."
+        }
+      },
+      "summary": {
+        "en": "Lists the refunds of a payment",
+        "es": "Lista los reembolsos de un pago"
+      }
+    },
+    "GET /api/v1/payments/{paymentId}/refunds/{refundId}": {
+      "description": {
+        "en": "Reads one refund of one of the organization's incoming payments.",
+        "es": "Lee un reembolso de uno de los pagos entrantes de la organización."
+      },
+      "parameters": {
+        "path paymentId": {
+          "en": "The payment's identifier.",
+          "es": "El identificador del pago."
+        },
+        "path refundId": {
+          "en": "The refund's identifier.",
+          "es": "El identificador del reembolso."
+        }
+      },
+      "summary": {
+        "en": "Gets one refund of a payment",
+        "es": "Obtiene un reembolso de un pago"
+      }
+    },
+    "POST /api/v1/payments/{paymentId}/refunds": {
+      "description": {
+        "en": "Sends part or all of a completed payment back to its payer through the simulated instant-payment rail; a payment may have several refunds, and its charges stay as they were. The amount is first set apart in the wallet with a hold, from what is available: money the release schedule keeps apart does not count, and nothing is sent when the amount is not there. A payment returned whole, or with a return waiting for the rail, is not refunded, and its refunds pending and completed never add up to more than its amount. When the rail settles the refund, the hold is captured into the rail's clearing account (1100); when it rejects it, the hold is released; without an answer the refund stays pending until the ledger asks the rail again. Answers 201 with the refund as the rail left it.",
+        "es": "Envía de vuelta a su pagador una parte o la totalidad de un pago completado, por el riel simulado de pagos inmediatos; un pago puede tener varios reembolsos, y sus cargos quedan como estaban. Primero, el monto se aparta en la billetera con una reserva, de lo disponible: el dinero que el plazo de liberación mantiene aparte no cuenta, y no se envía nada si el monto no está. Un pago devuelto entero, o con una devolución en espera del riel, no se reembolsa, y sus reembolsos pendientes y completados nunca suman más que su monto. Cuando el riel liquida el reembolso, la reserva se captura hacia la cuenta de compensación del riel (1100); cuando lo rechaza, la reserva se libera; sin respuesta, el reembolso sigue pendiente hasta que el libro mayor le pregunta otra vez al riel. Responde 201 con el reembolso tal como lo dejó el riel."
+      },
+      "parameters": {
+        "path paymentId": {
+          "en": "The payment's identifier.",
+          "es": "El identificador del pago."
+        }
+      },
+      "summary": {
+        "en": "Refunds part or all of a payment to its payer",
+        "es": "Reembolsa una parte o todo un pago a su pagador"
+      }
+    },
+    "POST /api/v1/payments/{paymentId}/return": {
+      "description": {
+        "en": "Sends the whole payment back to its payer through the simulated instant-payment rail, once: only a completed or unapplied payment without refunds pending or completed is returned. A completed payment's net is first set apart in the wallet with a hold, in place of the release schedule's hold if one still keeps it apart, and nothing is sent when the net is not available. When the rail settles the return, the hold is captured into the rail's clearing account (1100), or an unapplied payment's money goes there from 2600, the charges are undone and given back from 4100, 2400 and 2500, and the payment becomes returned. When the rail rejects it, the hold is released, the charges stay and the payment may be returned again; without an answer the return stays pending, its money apart, until the ledger asks the rail again. Answers with the payment and its latest return, both as the rail left them.",
+        "es": "Envía de vuelta a su pagador el pago entero, por el riel simulado de pagos inmediatos, una sola vez: solo se devuelve un pago completado o sin aplicar que no tenga reembolsos pendientes ni completados. Primero, el neto de un pago completado se aparta en la billetera con una reserva, en lugar de la reserva del plazo de liberación si alguna todavía lo mantiene aparte, y no se envía nada si el neto no está disponible. Cuando el riel liquida la devolución, la reserva se captura hacia la cuenta de compensación del riel (1100), o el dinero de un pago sin aplicar va allí desde la 2600, los cargos se deshacen y se devuelven desde la 4100, la 2400 y la 2500, y el pago queda devuelto. Cuando el riel la rechaza, la reserva se libera, los cargos se quedan y el pago se puede devolver otra vez; sin respuesta, la devolución sigue pendiente, con su dinero aparte, hasta que el libro mayor le pregunta otra vez al riel. Responde con el pago y su última devolución, los dos tal como los dejó el riel."
+      },
+      "parameters": {
+        "path paymentId": {
+          "en": "The payment's identifier.",
+          "es": "El identificador del pago."
+        }
+      },
+      "summary": {
+        "en": "Returns an incoming payment to its payer, whole",
+        "es": "Devuelve entero un pago entrante a su pagador"
+      }
+    }
+  },
+  "schemas": {
+    "ChargeResponse": {
+      "amount": {
+        "en": "What was charged, in the minor unit of its currency: `calculatedAmount`, or less when the charges did not fit in the payment (the withholdings are taken first, then the fee shrinks with its VAT). A charge of 0 leaves no line in the payment's entry.",
+        "es": "Lo que se cobró, en la unidad menor de su moneda: `calculatedAmount`, o menos cuando los cargos no cupieron en el pago (las retenciones se toman primero, y luego la comisión se reduce con su IVA). Un cargo de 0 no deja ninguna línea en el asiento del pago."
+      },
+      "base": {
+        "en": "What the rate applied to, in the minor unit of its currency: the payment's amount for the fee and the withholdings, the fee charged for the VAT.",
+        "es": "A qué se aplicó el porcentaje, en la unidad menor de su moneda: el monto del pago, para la comisión y las retenciones; la comisión cobrada, para el IVA."
+      },
+      "calculatedAmount": {
+        "en": "What the rate gave, rounded half up, in the minor unit of its currency; for the fee, plus its fixed part and kept within its minimum and maximum.",
+        "es": "Lo que dio el porcentaje, redondeado con la mitad hacia arriba, en la unidad menor de su moneda; para la comisión, más su parte fija y dentro de su mínimo y su máximo."
+      },
+      "concept": {
+        "en": "What the charge is. `fee`: the fee, credited to fee income (4100); `vat`: the VAT on the fee, credited to VAT payable (2400); `withholding`: a withholding, credited to withholdings payable (2500).",
+        "es": "Qué es el cargo. `fee`: la comisión, acreditada en ingresos por comisiones (4100); `vat`: el IVA sobre la comisión, acreditado en IVA por pagar (2400); `withholding`: una retención, acreditada en retenciones por pagar (2500)."
+      },
+      "fixedAmount": {
+        "en": "The fee's fixed part, added to what its rate gave, in the minor unit of its currency; null for the VAT and the withholdings.",
+        "es": "La parte fija de la comisión, sumada a lo que dio su porcentaje, en la unidad menor de su moneda; null para el IVA y las retenciones."
+      },
+      "maximumAmount": {
+        "en": "The fee's maximum, in the minor unit of its currency; null when the fee has none, and for the VAT and the withholdings.",
+        "es": "El máximo de la comisión, en la unidad menor de su moneda; null cuando la comisión no tiene, y para el IVA y las retenciones."
+      },
+      "minimumAmount": {
+        "en": "The fee's minimum, in the minor unit of its currency; null when the fee has none, and for the VAT and the withholdings.",
+        "es": "El mínimo de la comisión, en la unidad menor de su moneda; null cuando la comisión no tiene, y para el IVA y las retenciones."
+      },
+      "name": {
+        "en": "The name of the withholding rule, as it was when applied; null for the fee and its VAT.",
+        "es": "El nombre de la regla de retención, tal como era cuando se aplicó; null para la comisión y su IVA."
+      },
+      "number": {
+        "en": "The charge's place among the payment's charges, from 1: the fee, then its VAT, then the withholdings.",
+        "es": "La posición del cargo entre los cargos del pago, desde 1: la comisión, luego su IVA, luego las retenciones."
+      },
+      "rate": {
+        "en": "The rate applied to `base`, in thousandths of a percent (1200 is 1.2 %).",
+        "es": "El porcentaje que se aplicó a `base`, en milésimas de punto porcentual (1200 es 1,2 %)."
+      },
+      "ruleId": {
+        "en": "The withholding rule the charge came from; null for the fee and its VAT.",
+        "es": "La regla de retención de la que viene el cargo; null para la comisión y su IVA."
+      },
+      "tax": {
+        "en": "The tax a withholding is withheld on account of, as its rule labels it; null for the fee and its VAT. `income`: income tax; `vat`: VAT; `ica`: ICA.",
+        "es": "El impuesto a título del cual se practica una retención, tal como lo etiqueta su regla; null para la comisión y su IVA. `income`: renta; `vat`: IVA; `ica`: ICA."
+      },
+      "versionId": {
+        "en": "The version of the price the charge came from: a version of the fee, of the VAT rate or of the withholding rule.",
+        "es": "La versión de la tarifa de la que viene el cargo: una versión de la comisión, del porcentaje de IVA o de la regla de retención."
+      }
+    },
+    "PayerResponse": {
+      "account": {
+        "en": "The payer's account, masked: four asterisks and its last characters (at most four, and never more than half); null when the transfer carried none.",
+        "es": "La cuenta del pagador, enmascarada: cuatro asteriscos y sus últimos caracteres (como mucho cuatro, y nunca más de la mitad); null cuando la transferencia no llevaba ninguna."
+      },
+      "name": {
+        "en": "The payer's name, as the simulated rail delivered it; empty when the transfer carried none.",
+        "es": "El nombre del pagador, tal como lo entregó el riel simulado; vacío cuando la transferencia no llevaba ninguno."
+      },
+      "participant": {
+        "en": "The payer's participant at the simulated rail, as the transfer named it; empty when it named none.",
+        "es": "El participante del pagador en el riel simulado, tal como lo nombró la transferencia; vacío cuando no nombró ninguno."
+      }
+    },
+    "PaymentChargesResponse": {
+      "amount": {
+        "en": "The payment's amount, in the minor unit of its currency; it equals `net` plus `charged`.",
+        "es": "El monto del pago, en la unidad menor de su moneda; es igual a `net` más `charged`."
+      },
+      "charged": {
+        "en": "What the organization charged, in the minor unit of its currency: the sum of the charges.",
+        "es": "Lo que cobró la organización, en la unidad menor de su moneda: la suma de los cargos."
+      },
+      "creditedAt": {
+        "en": "When the payment was credited to the wallet; the prices in force then are the ones applied.",
+        "es": "Cuándo se acreditó el pago en la billetera; las tarifas vigentes en ese momento son las que se aplicaron."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code.",
+        "es": "La moneda, por su código ISO 4217."
+      },
+      "items": {
+        "en": "The charges, the fee first, then its VAT, then the withholdings; a charge of 0 is listed too. Empty on a customer's wallet, and when no fee was in force and no withholding rule was on.",
+        "es": "Los cargos: primero la comisión, luego su IVA, luego las retenciones; un cargo de 0 también aparece. Vacío en la billetera de un cliente, y cuando no había ninguna comisión vigente ni ninguna regla de retención activa."
+      },
+      "net": {
+        "en": "What the wallet kept after the charges, in the minor unit of its currency.",
+        "es": "Lo que conservó la billetera después de los cargos, en la unidad menor de su moneda."
+      },
+      "releaseDelaySeconds": {
+        "en": "How long the release schedule keeps the net apart after the payment is credited, in seconds: 0 (available at once) or from 60 to 2,592,000. Always 0 on a customer's wallet.",
+        "es": "Cuánto tiempo mantiene aparte el neto el plazo de liberación después de que se acredita el pago, en segundos: 0 (disponible de inmediato) o de 60 a 2.592.000. Siempre 0 en la billetera de un cliente."
+      },
+      "undoneAt": {
+        "en": "When a completed return undid the charges; null until then.",
+        "es": "Cuándo una devolución completada deshizo los cargos; null hasta entonces."
+      },
+      "undoneBy": {
+        "en": "The identifier of the return that undid the charges; null until then.",
+        "es": "El identificador de la devolución que deshizo los cargos; null hasta entonces."
+      }
+    },
+    "PaymentKeyResponse": {
+      "type": {
+        "en": "The kind of key the payer paid to, as the transfer named it, such as `mobile`; empty when it named none.",
+        "es": "El tipo de la llave a la que pagó el pagador, tal como lo nombró la transferencia, como `mobile`; vacío cuando no nombró ninguno."
+      },
+      "value": {
+        "en": "The key's value, as the transfer named it; a `document` key's value is masked: four asterisks and its last characters. Empty when it named none.",
+        "es": "El valor de la llave, tal como lo nombró la transferencia; el valor de una llave `document` va enmascarado: cuatro asteriscos y sus últimos caracteres. Vacío cuando no nombró ninguno."
+      }
+    },
+    "PaymentPageResponse": {
+      "items": {
+        "en": "The page's payments, newest first.",
+        "es": "Los pagos de la página, primero el más reciente."
+      },
+      "nextCursor": {
+        "en": "The cursor of the next page, passed back as `cursor`; null on the last page.",
+        "es": "El cursor de la página siguiente, que se envía de vuelta como `cursor`; null en la última página."
+      }
+    },
+    "PaymentResponse": {
+      "amount": {
+        "en": "The payment's amount, in the minor unit of its currency; null only for a rejected payment whose amount could not be read.",
+        "es": "El monto del pago, en la unidad menor de su moneda; null solo para un pago rechazado cuyo monto no se pudo leer."
+      },
+      "availableAt": {
+        "en": "When the payment's net became or becomes available in the wallet, once its release schedule lets it go; null when nothing reached a wallet.",
+        "es": "Cuándo el neto del pago quedó o queda disponible en la billetera, una vez que su plazo de liberación lo suelta; null cuando nada llegó a una billetera."
+      },
+      "charges": {
+        "en": "What the payment was charged when it was credited to a wallet; null when its money reached no wallet, and for payments credited before charges existed.",
+        "es": "Lo que se le cobró al pago cuando se acreditó en una billetera; null cuando su dinero no llegó a ninguna billetera, y para los pagos acreditados antes de que existieran los cargos."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code: COP for every payment the ledger accepted; a rejected one keeps what the transfer said, which may be empty.",
+        "es": "La moneda, por su código ISO 4217: COP para cada pago que aceptó el libro mayor; uno rechazado conserva lo que decía la transferencia, que puede estar vacío."
+      },
+      "decidedAt": {
+        "en": "When the ledger accepted or rejected the payment.",
+        "es": "Cuándo el libro mayor aceptó o rechazó el pago."
+      },
+      "endToEndId": {
+        "en": "The end-to-end identifier the transfer carried; empty when it carried none.",
+        "es": "El identificador de extremo a extremo que llevaba la transferencia; vacío cuando no llevaba ninguno."
+      },
+      "entryId": {
+        "en": "The entry that recorded what the simulated rail settled, crediting the wallet or, for an unapplied payment, account 2600; null unless the payment is completed, unapplied or returned.",
+        "es": "El asiento que registró lo que liquidó el riel simulado, acreditando la billetera o, para un pago sin aplicar, la cuenta 2600; null salvo que el pago esté completado, sin aplicar o devuelto."
+      },
+      "failedAt": {
+        "en": "When the payment failed; null unless it is failed.",
+        "es": "Cuándo falló el pago; null salvo que esté fallido."
+      },
+      "id": {
+        "en": "The payment's identifier.",
+        "es": "El identificador del pago."
+      },
+      "key": {
+        "en": "The key the payer paid to, as the transfer named it.",
+        "es": "La llave a la que pagó el pagador, tal como la nombró la transferencia."
+      },
+      "latestReturn": {
+        "en": "The payment's return: the pending or completed one, or else the last one rejected; null when it has none.",
+        "es": "La devolución del pago: la pendiente o la completada o, si no, la última rechazada; null cuando no tiene ninguna."
+      },
+      "orderedAt": {
+        "en": "When the simulated rail accepted the payer's order; null when the transfer did not carry that time, or carried one that could not be read.",
+        "es": "Cuándo el riel simulado aceptó la orden del pagador; null cuando la transferencia no traía ese momento, o traía uno que no se pudo leer."
+      },
+      "payer": {
+        "en": "Who paid, as the simulated rail delivered it.",
+        "es": "Quién pagó, tal como lo entregó el riel simulado."
+      },
+      "railTransactionId": {
+        "en": "The transaction's identifier at the simulated rail, unique among the organization's payments.",
+        "es": "El identificador de la transacción en el riel simulado, único entre los pagos de la organización."
+      },
+      "reason": {
+        "en": "Why the payment was rejected or failed; null for any other status. `AC03`: the key or the account does not name a wallet of the receiving participant; `AC04`: the wallet is closed; `AM02`: the amount is missing, not positive or over the limit of an instant payment; `AM03`: the currency is not COP; `AM05`: an identifier already used with other content; `AB05`: the receiving participant did not answer in time; `AB06`: the rail did not finish in time; `MS03`: any other reason.",
+        "es": "Por qué se rechazó o falló el pago; null para cualquier otro estado. `AC03`: la llave o la cuenta no nombra una billetera del participante receptor; `AC04`: la billetera está cerrada; `AM02`: el monto falta, no es positivo o supera el límite de un pago inmediato; `AM03`: la moneda no es COP; `AM05`: un identificador ya usado con otro contenido; `AB05`: el participante receptor no respondió a tiempo; `AB06`: el riel no terminó a tiempo; `MS03`: cualquier otro motivo."
+      },
+      "receivedAt": {
+        "en": "When the transfer reached the ledger.",
+        "es": "Cuándo llegó la transferencia al libro mayor."
+      },
+      "reference": {
+        "en": "The reference the transfer carried, such as a dynamic QR code's; null when it carried none.",
+        "es": "La referencia que llevaba la transferencia, como la de un código QR dinámico; null cuando no llevaba ninguna."
+      },
+      "refundPendingAmount": {
+        "en": "What the payment's refunds waiting for the simulated rail keep apart, in the minor unit of its currency. With `refundedAmount`, it never exceeds `amount`.",
+        "es": "Lo que mantienen aparte los reembolsos del pago que esperan al riel simulado, en la unidad menor de su moneda. Junto con `refundedAmount`, nunca supera `amount`."
+      },
+      "refundedAmount": {
+        "en": "What the payment's completed refunds gave back, in the minor unit of its currency.",
+        "es": "Lo que devolvieron los reembolsos completados del pago, en la unidad menor de su moneda."
+      },
+      "releaseHoldId": {
+        "en": "The hold of the release schedule that keeps the net apart until `availableAt`; null when nothing was kept apart.",
+        "es": "La reserva del plazo de liberación que mantiene aparte el neto hasta `availableAt`; null cuando no se apartó nada."
+      },
+      "returnedAt": {
+        "en": "When a completed return gave the money back; null unless the payment is returned.",
+        "es": "Cuándo una devolución completada devolvió el dinero; null salvo que el pago esté devuelto."
+      },
+      "settledAt": {
+        "en": "When the ledger recorded what the simulated rail settled; null unless the payment is completed, unapplied or returned.",
+        "es": "Cuándo el libro mayor registró lo que liquidó el riel simulado; null salvo que el pago esté completado, sin aplicar o devuelto."
+      },
+      "status": {
+        "en": "Where the payment stands. `received`: never seen, as the ledger decides a payment in the transaction that records it; `accepted`: waiting for the simulated rail to settle it; `rejected`: the ledger refused it, `reason` says why, and no money moved; `completed`: settled and credited to the wallet; `unapplied`: settled, but the wallet was closed, so the money waits in account 2600 to go back; `failed`: the rail did not settle it, `reason` says why; `returned`: a completed return gave the money back to the payer.",
+        "es": "En qué estado está el pago. `received`: nunca se ve, porque el libro mayor decide un pago en la transacción que lo registra; `accepted`: en espera de que el riel simulado lo liquide; `rejected`: el libro mayor lo rechazó, `reason` dice por qué, y no se movió dinero; `completed`: liquidado y acreditado en la billetera; `unapplied`: liquidado, pero la billetera estaba cerrada, así que el dinero espera en la cuenta 2600 para volver; `failed`: el riel no lo liquidó, `reason` dice por qué; `returned`: una devolución completada le devolvió el dinero al pagador."
+      },
+      "wallet": {
+        "en": "The wallet the key named; null when the key was not an active key of one of the organization's wallets.",
+        "es": "La billetera que nombraba la llave; null cuando la llave no era una llave activa de una de las billeteras de la organización."
+      }
+    },
+    "PaymentWalletResponse": {
+      "accountCode": {
+        "en": "The code of the wallet's account in the chart of accounts.",
+        "es": "El código de la cuenta de la billetera en el plan de cuentas."
+      },
+      "accountId": {
+        "en": "The identifier of the wallet's account in the ledger.",
+        "es": "El identificador de la cuenta de la billetera en el libro mayor."
+      },
+      "holderName": {
+        "en": "The name of the wallet's holder.",
+        "es": "El nombre del titular de la billetera."
+      },
+      "id": {
+        "en": "The wallet's identifier.",
+        "es": "El identificador de la billetera."
+      }
+    },
+    "RefundListResponse": {
+      "items": {
+        "en": "The payment's refunds, oldest first.",
+        "es": "Los reembolsos del pago, primero el más antiguo."
+      }
+    },
+    "RefundRequest": {
+      "amount": {
+        "en": "The amount that goes back to the payer, in the minor unit of its currency: from 1 to what is left to refund, the payment's amount minus its pending and completed refunds.",
+        "es": "El monto que vuelve al pagador, en la unidad menor de su moneda: de 1 a lo que queda por reembolsar, el monto del pago menos sus reembolsos pendientes y completados."
+      },
+      "reason": {
+        "en": "Why the organization refunds the payment; it travels to the simulated rail with the refund. `requested_by_payer`: the payer asked for it; `goods_returned`: the goods were returned; `order_cancelled`: the order was cancelled; `overpayment`: the payer paid too much; `other`: another reason.",
+        "es": "Por qué la organización reembolsa el pago; viaja al riel simulado con el reembolso. `requested_by_payer`: el pagador lo pidió; `goods_returned`: la mercancía se devolvió; `order_cancelled`: el pedido se canceló; `overpayment`: el pagador pagó de más; `other`: otro motivo."
+      }
+    },
+    "RefundResponse": {
+      "amount": {
+        "en": "The amount that goes back to the payer, in the minor unit of its currency.",
+        "es": "El monto que vuelve al pagador, en la unidad menor de su moneda."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code.",
+        "es": "La moneda, por su código ISO 4217."
+      },
+      "entryId": {
+        "en": "The entry that captured the hold into the rail's clearing account (1100); null unless the refund is completed.",
+        "es": "El asiento que capturó la reserva hacia la cuenta de compensación del riel (1100); null salvo que el reembolso esté completado."
+      },
+      "holdId": {
+        "en": "The hold that keeps the refund's amount apart in the wallet until the simulated rail answers.",
+        "es": "La reserva que mantiene aparte el monto del reembolso en la billetera hasta que el riel simulado responde."
+      },
+      "id": {
+        "en": "The refund's identifier.",
+        "es": "El identificador del reembolso."
+      },
+      "paymentId": {
+        "en": "The identifier of the payment it refunds.",
+        "es": "El identificador del pago que reembolsa."
+      },
+      "reason": {
+        "en": "Why the organization refunds the payment; it travels to the simulated rail with the refund. `requested_by_payer`: the payer asked for it; `goods_returned`: the goods were returned; `order_cancelled`: the order was cancelled; `overpayment`: the payer paid too much; `other`: another reason.",
+        "es": "Por qué la organización reembolsa el pago; viaja al riel simulado con el reembolso. `requested_by_payer`: el pagador lo pidió; `goods_returned`: la mercancía se devolvió; `order_cancelled`: el pedido se canceló; `overpayment`: el pagador pagó de más; `other`: otro motivo."
+      },
+      "rejectionReason": {
+        "en": "Why the simulated rail refused the refund; null unless it is rejected. `AC03` and `AC04`: not used for refunds; `AM02`: the amount is missing, not positive or more than the rail has left to give back of the payment; `AM03`: the currency is not COP; `AM05`: the refund's message identifier was already used with other content; `AB05` and `AB06`: not used for refunds; `MS03`: any other reason.",
+        "es": "Por qué el riel simulado rechazó el reembolso; null salvo que esté rechazado. `AC03` y `AC04`: no se usan para los reembolsos; `AM02`: el monto falta, no es positivo o es más de lo que al riel le queda por devolver del pago; `AM03`: la moneda no es COP; `AM05`: el identificador del mensaje del reembolso ya se usó con otro contenido; `AB05` y `AB06`: no se usan para los reembolsos; `MS03`: cualquier otro motivo."
+      },
+      "requestedAt": {
+        "en": "When the refund was asked for.",
+        "es": "Cuándo se pidió el reembolso."
+      },
+      "requestedBy": {
+        "en": "Who asked for the refund: a member's or an API token's identifier.",
+        "es": "Quién pidió el reembolso: el identificador de un miembro o de un token de API."
+      },
+      "requestedByKind": {
+        "en": "The kind of actor `requestedBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `requestedBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "resolvedAt": {
+        "en": "When the simulated rail's answer resolved the refund; null while it is pending.",
+        "es": "Cuándo la respuesta del riel simulado resolvió el reembolso; null mientras está pendiente."
+      },
+      "status": {
+        "en": "Where the refund stands. `pending`: waiting for the simulated rail's answer, with its amount set apart in the wallet; `completed`: the rail settled it and the money went back to the payer; `rejected`: the rail refused it and its hold was released.",
+        "es": "En qué estado está el reembolso. `pending`: en espera de la respuesta del riel simulado, con su monto apartado en la billetera; `completed`: el riel lo liquidó y el dinero volvió al pagador; `rejected`: el riel lo rechazó y su reserva se liberó."
+      }
+    },
+    "ReturnPaymentRequest": {
+      "reason": {
+        "en": "Why the payment goes back to its payer; it travels to the simulated rail with the return. `requested_by_holder`: the wallet's holder asked for it; `not_recognized`: the holder does not recognize the payment; `duplicate_payment`: the payer paid the same thing twice; `suspected_fraud`: the payment looks fraudulent; `wallet_closed`: the wallet was closed when the money arrived (an unapplied payment); `other`: another reason.",
+        "es": "Por qué el pago vuelve a su pagador; viaja al riel simulado con la devolución. `requested_by_holder`: el titular de la billetera lo pidió; `not_recognized`: el titular no reconoce el pago; `duplicate_payment`: el pagador pagó lo mismo dos veces; `suspected_fraud`: el pago parece fraudulento; `wallet_closed`: la billetera estaba cerrada cuando llegó el dinero (un pago sin aplicar); `other`: otro motivo."
+      }
+    },
+    "ReturnResponse": {
+      "amount": {
+        "en": "The payment's whole amount, which goes back to the payer, in the minor unit of its currency.",
+        "es": "El monto entero del pago, que vuelve al pagador, en la unidad menor de su moneda."
+      },
+      "chargesAmount": {
+        "en": "What the organization gives back of what it charged the payment, in the minor unit of its currency; 0 for an unapplied payment and when nothing was charged.",
+        "es": "Lo que la organización devuelve de lo que le cobró al pago, en la unidad menor de su moneda; 0 para un pago sin aplicar y cuando no se cobró nada."
+      },
+      "chargesEntryId": {
+        "en": "The entry that gave back what the organization charged, from the accounts the charges went to (4100, 2400, 2500) into 1100; null until the return is completed, and when `chargesAmount` is 0.",
+        "es": "El asiento que devolvió lo que cobró la organización, desde las cuentas a las que fueron los cargos (4100, 2400, 2500) hacia la 1100; null hasta que la devolución se completa, y cuando `chargesAmount` es 0."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code.",
+        "es": "La moneda, por su código ISO 4217."
+      },
+      "entryId": {
+        "en": "The entry that took the money back from where it waited: the capture of the hold into the rail's clearing account (1100), or for an unapplied payment the entry from 2600. Null until the return is completed, and when the net was zero.",
+        "es": "El asiento que retiró el dinero de donde esperaba: la captura de la reserva hacia la cuenta de compensación del riel (1100) o, para un pago sin aplicar, el asiento desde la 2600. Null hasta que la devolución se completa, y cuando el neto era cero."
+      },
+      "holdId": {
+        "en": "The hold that keeps the wallet's net apart until the simulated rail answers; null for an unapplied payment, whose money waits in account 2600, and when the net was zero.",
+        "es": "La reserva que mantiene aparte el neto de la billetera hasta que el riel simulado responde; null para un pago sin aplicar, cuyo dinero espera en la cuenta 2600, y cuando el neto era cero."
+      },
+      "id": {
+        "en": "The return's identifier.",
+        "es": "El identificador de la devolución."
+      },
+      "reason": {
+        "en": "Why the payment goes back to its payer; it travels to the simulated rail with the return. `requested_by_holder`: the wallet's holder asked for it; `not_recognized`: the holder does not recognize the payment; `duplicate_payment`: the payer paid the same thing twice; `suspected_fraud`: the payment looks fraudulent; `wallet_closed`: the wallet was closed when the money arrived (an unapplied payment); `other`: another reason.",
+        "es": "Por qué el pago vuelve a su pagador; viaja al riel simulado con la devolución. `requested_by_holder`: el titular de la billetera lo pidió; `not_recognized`: el titular no reconoce el pago; `duplicate_payment`: el pagador pagó lo mismo dos veces; `suspected_fraud`: el pago parece fraudulento; `wallet_closed`: la billetera estaba cerrada cuando llegó el dinero (un pago sin aplicar); `other`: otro motivo."
+      },
+      "rejectionReason": {
+        "en": "Why the simulated rail refused the return; null unless it is rejected. `AC03` and `AC04`: not used for returns; `AM02`: the amount is missing, not positive or more than the rail has left to give back of the payment; `AM03`: the currency is not COP; `AM05`: the return's message identifier was already used with other content; `AB05` and `AB06`: not used for returns; `MS03`: any other reason.",
+        "es": "Por qué el riel simulado rechazó la devolución; null salvo que esté rechazada. `AC03` y `AC04`: no se usan para las devoluciones; `AM02`: el monto falta, no es positivo o es más de lo que al riel le queda por devolver del pago; `AM03`: la moneda no es COP; `AM05`: el identificador del mensaje de la devolución ya se usó con otro contenido; `AB05` y `AB06`: no se usan para las devoluciones; `MS03`: cualquier otro motivo."
+      },
+      "requestedAt": {
+        "en": "When the return was asked for.",
+        "es": "Cuándo se pidió la devolución."
+      },
+      "requestedBy": {
+        "en": "Who asked for the return: a member's or an API token's identifier.",
+        "es": "Quién pidió la devolución: el identificador de un miembro o de un token de API."
+      },
+      "requestedByKind": {
+        "en": "The kind of actor `requestedBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `requestedBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "resolvedAt": {
+        "en": "When the simulated rail's answer resolved the return; null while it is pending.",
+        "es": "Cuándo la respuesta del riel simulado resolvió la devolución; null mientras está pendiente."
+      },
+      "status": {
+        "en": "Where the return stands. `pending`: waiting for the simulated rail's answer, with its money set apart; `completed`: the rail settled it and the money went back to the payer; `rejected`: the rail refused it, its hold, if it had one, was released, and the payment may be returned again.",
+        "es": "En qué estado está la devolución. `pending`: en espera de la respuesta del riel simulado, con su dinero apartado; `completed`: el riel la liquidó y el dinero volvió al pagador; `rejected`: el riel la rechazó, su reserva, si tenía una, se liberó, y el pago se puede devolver otra vez."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "Incoming payments through the simulated rail, their returns and their refunds.",
+      "es": "Los pagos entrantes por el riel simulado, sus devoluciones y sus reembolsos."
+    },
+    "name": {
+      "en": "Payments",
+      "es": "Pagos"
+    }
+  }
+}

@@ -1,0 +1,400 @@
+{
+  "operations": {
+    "GET /api/v1/webhooks": {
+      "description": {
+        "en": "Reads every webhook destination of the organization, newest first, whatever its status, without their secrets.",
+        "es": "Lee cada destino del webhook de la organización, primero el más reciente, sea cual sea su estado, sin sus secretos."
+      },
+      "summary": {
+        "en": "Lists the organization's webhook destinations",
+        "es": "Lista los destinos del webhook de la organización"
+      }
+    },
+    "GET /api/v1/webhooks/event-types": {
+      "description": {
+        "en": "Reads the types of event that webhooks offer, each with the version of its schema and its topic: those of payments, their returns, refunds, payouts and reconciliation. Movements, holds and seals are not offered.",
+        "es": "Lee los tipos de evento que ofrecen los webhooks, cada uno con la versión de su esquema y su tópico: los de los pagos, sus devoluciones, los reembolsos, las dispersiones y la conciliación. Los movimientos, las reservas y los sellos no se ofrecen."
+      },
+      "summary": {
+        "en": "Lists the event types a webhook destination may take",
+        "es": "Lista los tipos de evento que puede recibir un destino del webhook"
+      }
+    },
+    "GET /api/v1/webhooks/{webhookId}": {
+      "description": {
+        "en": "Reads one webhook destination of the organization, without its secret.",
+        "es": "Lee un destino del webhook de la organización, sin su secreto."
+      },
+      "parameters": {
+        "path webhookId": {
+          "en": "The webhook destination's identifier.",
+          "es": "El identificador del destino del webhook."
+        }
+      },
+      "summary": {
+        "en": "Gets a webhook destination",
+        "es": "Obtiene un destino del webhook"
+      }
+    },
+    "GET /api/v1/webhooks/{webhookId}/deliveries": {
+      "description": {
+        "en": "Reads the destination's deliveries, newest first, each with its event's identifier and type, its count of attempts and where it stands. A delivery is one event to this destination, created once however often the event arrives.",
+        "es": "Lee las entregas del destino, primero la más reciente, cada una con el identificador y el tipo de su evento, su conteo de intentos y en qué estado está. Una entrega es un evento para este destino, que se crea una sola vez sin importar cuántas veces llegue el evento."
+      },
+      "parameters": {
+        "path webhookId": {
+          "en": "The webhook destination's identifier.",
+          "es": "El identificador del destino del webhook."
+        },
+        "query cursor": {
+          "en": "The `nextCursor` of the previous page; left out for the first page.",
+          "es": "El `nextCursor` de la página anterior; se omite para la primera página."
+        },
+        "query limit": {
+          "en": "The page size, from 1 to 200; 50 when left out.",
+          "es": "El tamaño de la página, de 1 a 200; 50 si se omite."
+        },
+        "query status": {
+          "en": "Only the deliveries in this status. `pending`: waiting for its next attempt; `delivered`: an attempt was answered with a 2xx status; `failed`: its attempts ran out, an attempt asked for by hand failed, or its destination was disabled while it waited.",
+          "es": "Solo las entregas en este estado. `pending`: a la espera de su próximo intento; `delivered`: un intento recibió una respuesta con un estado 2xx; `failed`: se le acabaron los intentos, falló un intento pedido a mano, o su destino se desactivó mientras esperaba."
+        }
+      },
+      "summary": {
+        "en": "Lists the deliveries of a webhook destination",
+        "es": "Lista las entregas de un destino del webhook"
+      }
+    },
+    "GET /api/v1/webhooks/{webhookId}/deliveries/{deliveryId}": {
+      "description": {
+        "en": "Reads one delivery of the destination with every attempt it had, oldest first, and the event it carries.",
+        "es": "Lee una entrega del destino con cada intento que tuvo, primero el más antiguo, y el evento que lleva."
+      },
+      "parameters": {
+        "path deliveryId": {
+          "en": "The delivery's identifier.",
+          "es": "El identificador de la entrega."
+        },
+        "path webhookId": {
+          "en": "The webhook destination's identifier.",
+          "es": "El identificador del destino del webhook."
+        }
+      },
+      "summary": {
+        "en": "Gets a delivery with its attempts and its event",
+        "es": "Obtiene una entrega con sus intentos y su evento"
+      }
+    },
+    "POST /api/v1/webhooks": {
+      "description": {
+        "en": "Creates an active destination: from then on, each event of a type it takes gets one delivery to it while it is active, signed with its secret. Its host is checked again before each attempt, on the addresses it resolves to then. An event may reach it more than once, and events arrive in no particular order. Answers 201 with the destination and its secret, which no other answer shows, and its address in the `Location` header.",
+        "es": "Crea un destino activo: a partir de entonces, cada evento de un tipo que el destino recibe tiene una entrega hacia él mientras esté activo, firmada con su secreto. Su host se comprueba otra vez antes de cada intento, en las direcciones a las que se resuelve en ese momento. Un evento puede llegarle más de una vez, y los eventos llegan sin un orden particular. Responde 201 con el destino y su secreto, que ninguna otra respuesta muestra, y su dirección en el encabezado `Location`."
+      },
+      "summary": {
+        "en": "Creates a webhook destination",
+        "es": "Crea un destino del webhook"
+      }
+    },
+    "POST /api/v1/webhooks/{webhookId}/deliveries/{deliveryId}/resend": {
+      "description": {
+        "en": "Makes the delivery pending again, whatever it became, for one attempt by hand as soon as the sender takes it. If that attempt fails, the delivery ends failed, with no retries, and counts as one more failure in a row of the destination. When an attempt is out at that moment, the one asked for follows it. Only an active destination's deliveries are resent. Answers 202 with the delivery as it stands, its attempts and its event.",
+        "es": "Vuelve a dejar pendiente la entrega, sea cual sea el estado al que llegó, para un intento a mano en cuanto la tome el trabajo de envío. Si ese intento falla, la entrega termina fallida, sin reintentos, y cuenta como una falla seguida más del destino. Cuando en ese momento hay un intento en curso, el que se pidió va después de él. Solo se reenvían las entregas de un destino activo. Responde 202 con la entrega tal como está, sus intentos y su evento."
+      },
+      "parameters": {
+        "path deliveryId": {
+          "en": "The delivery's identifier.",
+          "es": "El identificador de la entrega."
+        },
+        "path webhookId": {
+          "en": "The webhook destination's identifier.",
+          "es": "El identificador del destino del webhook."
+        }
+      },
+      "summary": {
+        "en": "Resends a delivery by hand",
+        "es": "Reenvía una entrega a mano"
+      }
+    },
+    "POST /api/v1/webhooks/{webhookId}/disable": {
+      "description": {
+        "en": "Disables a destination by hand: events that arrive while it is disabled get no delivery to it, and every pending delivery ends failed. Disabling a disabled destination answers it as it is.",
+        "es": "Desactiva un destino a mano: los eventos que llegan mientras está desactivado no tienen entrega hacia él, y cada entrega pendiente termina fallida. Desactivar un destino desactivado lo responde tal como está."
+      },
+      "parameters": {
+        "path webhookId": {
+          "en": "The webhook destination's identifier.",
+          "es": "El identificador del destino del webhook."
+        }
+      },
+      "summary": {
+        "en": "Disables a webhook destination",
+        "es": "Desactiva un destino del webhook"
+      }
+    },
+    "POST /api/v1/webhooks/{webhookId}/pause": {
+      "description": {
+        "en": "Pauses an active destination: events that arrive while it is paused get no delivery to it, and its pending deliveries wait, unsent, until it is resumed. Pausing a paused destination answers it as it is; a disabled one is not paused.",
+        "es": "Pausa un destino activo: los eventos que llegan mientras está en pausa no tienen entrega hacia él, y sus entregas pendientes esperan, sin enviarse, hasta que se reanude. Pausar un destino en pausa lo responde tal como está; uno desactivado no se pausa."
+      },
+      "parameters": {
+        "path webhookId": {
+          "en": "The webhook destination's identifier.",
+          "es": "El identificador del destino del webhook."
+        }
+      },
+      "summary": {
+        "en": "Pauses a webhook destination",
+        "es": "Pausa un destino del webhook"
+      }
+    },
+    "POST /api/v1/webhooks/{webhookId}/resume": {
+      "description": {
+        "en": "Makes a paused or disabled destination active again, with its count of failed deliveries in a row back at zero: its pending deliveries go out when due, and events that arrived meanwhile get no delivery. Deliveries that ended failed when it was disabled go again only when resent by hand. Resuming an active destination answers it as it is.",
+        "es": "Vuelve a dejar activo un destino en pausa o desactivado, con su conteo de entregas fallidas seguidas otra vez en cero: sus entregas pendientes salen cuando les toca, y los eventos que llegaron mientras tanto no tienen entrega. Las entregas que terminaron fallidas cuando se desactivó vuelven a salir solo si se reenvían a mano. Reanudar un destino activo lo responde tal como está."
+      },
+      "parameters": {
+        "path webhookId": {
+          "en": "The webhook destination's identifier.",
+          "es": "El identificador del destino del webhook."
+        }
+      },
+      "summary": {
+        "en": "Resumes a webhook destination",
+        "es": "Reanuda un destino del webhook"
+      }
+    },
+    "POST /api/v1/webhooks/{webhookId}/secret": {
+      "description": {
+        "en": "Replaces the destination's secret with a new one at once: every attempt the sender takes from then on is signed with it, while one it took before may still go out signed with the old one. Answers with the destination and its new secret, which no other answer shows.",
+        "es": "Reemplaza de inmediato el secreto del destino por uno nuevo: cada intento que el trabajo de envío toma desde entonces se firma con él, mientras que uno que tomó antes todavía puede salir firmado con el anterior. Responde con el destino y su secreto nuevo, que ninguna otra respuesta muestra."
+      },
+      "parameters": {
+        "path webhookId": {
+          "en": "The webhook destination's identifier.",
+          "es": "El identificador del destino del webhook."
+        }
+      },
+      "summary": {
+        "en": "Rotates the secret of a webhook destination",
+        "es": "Rota el secreto de un destino del webhook"
+      }
+    }
+  },
+  "schemas": {
+    "AttemptResponse": {
+      "durationMs": {
+        "en": "How long the attempt took, in milliseconds; null when it is `unreachable`.",
+        "es": "Cuánto tardó el intento, en milisegundos; null cuando es `unreachable`."
+      },
+      "error": {
+        "en": "What went wrong, in English, for `http_error`: the status the destination answered; null otherwise.",
+        "es": "Lo que salió mal, en inglés, para `http_error`: el estado que respondió el destino; null en otro caso."
+      },
+      "manual": {
+        "en": "Whether the attempt was asked for by hand, by a resend.",
+        "es": "Si el intento se pidió a mano, con un reenvío."
+      },
+      "number": {
+        "en": "The attempt's number in its delivery, from 1.",
+        "es": "El número del intento en su entrega, desde 1."
+      },
+      "outcome": {
+        "en": "How the attempt ended. `delivered`: the destination answered with a 2xx status; `http_error`: it answered with another status; `unreachable`: no answer came, whatever the reason, and the attempt tells nothing more.",
+        "es": "Cómo terminó el intento. `delivered`: el destino respondió con un estado 2xx; `http_error`: respondió con otro estado; `unreachable`: no llegó ninguna respuesta, sea cual sea el motivo, y el intento no dice nada más."
+      },
+      "startedAt": {
+        "en": "When the attempt started.",
+        "es": "Cuándo empezó el intento."
+      },
+      "statusCode": {
+        "en": "The HTTP status the destination answered; null when it is `unreachable`.",
+        "es": "El estado HTTP que respondió el destino; null cuando es `unreachable`."
+      }
+    },
+    "CreateWebhookRequest": {
+      "description": {
+        "en": "What the destination is for: 1 to 200 characters once the spaces around it are dropped.",
+        "es": "Para qué es el destino: de 1 a 200 caracteres, una vez que se quitan los espacios a su alrededor."
+      },
+      "eventTypes": {
+        "en": "The types of event the destination takes: 1 to 64 named, each one that `GET /api/v1/webhooks/event-types` lists. The spaces around each are dropped, and a type named twice is kept once.",
+        "es": "Los tipos de evento que recibe el destino: de 1 a 64 nombrados, cada uno entre los que lista `GET /api/v1/webhooks/event-types`. Se quitan los espacios alrededor de cada uno, y un tipo nombrado dos veces se guarda una vez."
+      },
+      "url": {
+        "en": "Where the deliveries go: an absolute `http` or `https` URL of at most 2000 characters, with a host and without user information, a fragment or whitespace; the spaces around it are dropped. Its host must resolve, and only to public addresses, unless it is a receiver a local stack names.",
+        "es": "Adónde van las entregas: una URL `http` o `https` absoluta, de como mucho 2.000 caracteres, con un host y sin información de usuario, fragmento ni espacios en blanco; se quitan los espacios a su alrededor. Su host debe resolverse, y solo a direcciones públicas, salvo que sea un receptor que nombra una pila local."
+      }
+    },
+    "DeliveryDetailResponse": {
+      "attempts": {
+        "en": "Every attempt the delivery had, oldest first.",
+        "es": "Cada intento que tuvo la entrega, primero el más antiguo."
+      },
+      "delivery": {
+        "en": "The delivery.",
+        "es": "La entrega."
+      },
+      "event": {
+        "en": "The event the delivery carries, its envelope as JSON: the content of the body each attempt sends, not its exact bytes, which the signature covers.",
+        "es": "El evento que lleva la entrega, su sobre como JSON: el contenido del cuerpo que envía cada intento, no sus bytes exactos, que son los que cubre la firma."
+      }
+    },
+    "DeliveryPageResponse": {
+      "items": {
+        "en": "The page's deliveries, newest first.",
+        "es": "Las entregas de la página, primero la más reciente."
+      },
+      "nextCursor": {
+        "en": "The cursor of the next page, passed back as `cursor`; null on the last page.",
+        "es": "El cursor de la página siguiente, que se envía de vuelta como `cursor`; null en la última página."
+      }
+    },
+    "DeliveryResponse": {
+      "attemptCount": {
+        "en": "How many attempts it had, those asked for by hand included.",
+        "es": "Cuántos intentos tuvo, incluidos los pedidos a mano."
+      },
+      "createdAt": {
+        "en": "When the delivery was created.",
+        "es": "Cuándo se creó la entrega."
+      },
+      "deliveredAt": {
+        "en": "When an attempt last delivered it; null if none has. It stays when a later attempt fails.",
+        "es": "Cuándo la entregó un intento por última vez; null si ninguno lo ha hecho. Se mantiene cuando falla un intento posterior."
+      },
+      "eventId": {
+        "en": "The identifier of the event it carries, sent as `Ledger-Event-Id`: the envelope's `id`.",
+        "es": "El identificador del evento que lleva, enviado como `Ledger-Event-Id`: el `id` del sobre."
+      },
+      "eventOccurredAt": {
+        "en": "When the event happened: the envelope's `occurredAt`.",
+        "es": "Cuándo ocurrió el evento: el `occurredAt` del sobre."
+      },
+      "eventType": {
+        "en": "The type of the event, sent as `Ledger-Event-Type`, such as `payment.completed`.",
+        "es": "El tipo del evento, enviado como `Ledger-Event-Type`, como `payment.completed`."
+      },
+      "failedAt": {
+        "en": "When it last ended failed; null if it never has. It stays when a later attempt delivers it.",
+        "es": "Cuándo terminó fallida por última vez; null si nunca ha terminado así. Se mantiene cuando un intento posterior la entrega."
+      },
+      "id": {
+        "en": "The delivery's identifier.",
+        "es": "El identificador de la entrega."
+      },
+      "lastAttemptAt": {
+        "en": "When its last attempt ended; null before the first.",
+        "es": "Cuándo terminó su último intento; null antes del primero."
+      },
+      "nextAttemptAt": {
+        "en": "When the sender may take it next; null unless it is pending.",
+        "es": "Cuándo puede tomarla la próxima vez el trabajo de envío; null salvo que esté pendiente."
+      },
+      "resendRequestedAt": {
+        "en": "When an attempt by hand was asked for, until that attempt is made; null otherwise.",
+        "es": "Cuándo se pidió un intento a mano, hasta que se hace ese intento; null en otro caso."
+      },
+      "status": {
+        "en": "Where the delivery stands. `pending`: waiting for its next attempt; `delivered`: an attempt was answered with a 2xx status; `failed`: its attempts ran out, an attempt asked for by hand failed, or its destination was disabled while it waited.",
+        "es": "En qué estado está la entrega. `pending`: a la espera de su próximo intento; `delivered`: un intento recibió una respuesta con un estado 2xx; `failed`: se le acabaron los intentos, falló un intento pedido a mano, o su destino se desactivó mientras esperaba."
+      }
+    },
+    "EventTypeListResponse": {
+      "items": {
+        "en": "The types of event webhooks offer.",
+        "es": "Los tipos de evento que ofrecen los webhooks."
+      }
+    },
+    "EventTypeResponse": {
+      "topic": {
+        "en": "The topic its events are published on, such as `ledger.payments.v1`.",
+        "es": "El tópico en el que se publican sus eventos, como `ledger.payments.v1`."
+      },
+      "type": {
+        "en": "The event type's name, such as `payment.completed`.",
+        "es": "El nombre del tipo de evento, como `payment.completed`."
+      },
+      "version": {
+        "en": "The version of its schema.",
+        "es": "La versión de su esquema."
+      }
+    },
+    "WebhookListResponse": {
+      "items": {
+        "en": "The organization's webhook destinations, newest first, without their secrets.",
+        "es": "Los destinos del webhook de la organización, primero el más reciente, sin sus secretos."
+      }
+    },
+    "WebhookResponse": {
+      "consecutiveFailures": {
+        "en": "How many of its deliveries failed in a row; back to 0 when one is delivered or the destination is resumed. At 3, unless configured otherwise, the system disables it.",
+        "es": "Cuántas de sus entregas fallaron seguidas; vuelve a 0 cuando se entrega una o se reanuda el destino. Al llegar a 3, salvo que se configure otra cosa, el sistema lo desactiva."
+      },
+      "createdAt": {
+        "en": "When the webhook destination was created.",
+        "es": "Cuándo se creó el destino del webhook."
+      },
+      "createdBy": {
+        "en": "Who created the destination: a member's or an API token's identifier.",
+        "es": "Quién creó el destino: el identificador de un miembro o de un token de API."
+      },
+      "createdByKind": {
+        "en": "The kind of actor `createdBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `createdBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "description": {
+        "en": "What the destination is for.",
+        "es": "Para qué es el destino."
+      },
+      "disabledReason": {
+        "en": "Who disabled the destination; null unless it is disabled. `by_member`: a member or an API token, by hand; `consecutive_failures`: the system, after 3 deliveries in a row failed (unless configured otherwise).",
+        "es": "Quién desactivó el destino; null salvo que esté desactivado. `by_member`: un miembro o un token de API, a mano; `consecutive_failures`: el sistema, después de que fallaron 3 entregas seguidas (salvo que se configure otra cosa)."
+      },
+      "eventTypes": {
+        "en": "The types of event the destination takes, in the order they were named.",
+        "es": "Los tipos de evento que recibe el destino, en el orden en que se nombraron."
+      },
+      "id": {
+        "en": "The webhook destination's identifier.",
+        "es": "El identificador del destino del webhook."
+      },
+      "secret": {
+        "en": "The secret that signs its deliveries, 43 characters of URL-safe Base64. Only in the answer that created the destination or rotated its secret, and left out of every other answer, replays of those answers included.",
+        "es": "El secreto que firma sus entregas, 43 caracteres de Base64 seguro para URL. Solo en la respuesta que creó el destino o rotó su secreto; se omite en cualquier otra respuesta, incluidas las repeticiones de esas respuestas."
+      },
+      "secretRotatedAt": {
+        "en": "When its secret was last replaced; when the destination was created, if never.",
+        "es": "Cuándo se reemplazó su secreto por última vez; cuándo se creó el destino, si nunca se ha reemplazado."
+      },
+      "status": {
+        "en": "Where the destination stands. `active`: events of its types get a delivery to it, and its deliveries are sent; `paused`: events that arrive get no delivery to it, and its pending deliveries wait; `disabled`: events that arrive get no delivery to it, and its pending deliveries ended failed.",
+        "es": "En qué estado está el destino. `active`: los eventos de sus tipos tienen una entrega hacia él, y sus entregas se envían; `paused`: los eventos que llegan no tienen entrega hacia él, y sus entregas pendientes esperan; `disabled`: los eventos que llegan no tienen entrega hacia él, y sus entregas pendientes terminaron fallidas."
+      },
+      "statusChangedAt": {
+        "en": "When the destination's status last changed; when it was created, if it never has.",
+        "es": "Cuándo cambió por última vez el estado del destino; cuándo se creó, si nunca ha cambiado."
+      },
+      "statusChangedBy": {
+        "en": "Who last changed its status: a member's or an API token's identifier, or the nil identifier when the system disabled it; its creator, if it never changed.",
+        "es": "Quién cambió su estado por última vez: el identificador de un miembro o de un token de API, o el identificador nulo cuando lo desactivó el sistema; quien lo creó, si nunca cambió."
+      },
+      "statusChangedByKind": {
+        "en": "The kind of actor `statusChangedBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `statusChangedBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "url": {
+        "en": "Where the deliveries go: an `http` or `https` URL.",
+        "es": "Adónde van las entregas: una URL `http` o `https`."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "Destinations of webhooks, their secrets and deliveries.",
+      "es": "Destinos del webhook, sus secretos y sus entregas."
+    },
+    "name": {
+      "en": "Webhooks",
+      "es": "Webhooks"
+    }
+  }
+}

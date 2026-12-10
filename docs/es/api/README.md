@@ -1,13 +1,14 @@
 # Guía de la API
 
-[English](../../api/README.md) <!-- source: sha256 d0255d7d2163ed35 -->
+[English](../../api/README.md) <!-- source: sha256 75f4626bf51bb1d4 -->
 
 Cómo se usa la API del producto, para quien escribe un sistema que se conecta a ella. Todo lo que hace el panel, salvo
 su sección Simulador, pasa por esta API, bajo `/api/v1`, y un sistema puede hacer lo mismo con un token de API de la
 organización y los alcances que necesite, excepto lo que solo hace una persona. Hay una sola API: no hay un segundo
 conjunto de rutas para los tokens. El documento OpenAPI se sirve en `/api/v1/openapi`; en cada operación nombra el
-permiso que pide y si un token de API puede llamarla. Los errores están en [problems.md](../../api/problems.md), y los eventos,
-en [docs/events](../events/README.md).
+permiso que pide y si un token de API puede llamarla. [La referencia de la API](reference/README.md) muestra cada operación
+de ese documento, con sus campos, sus errores y un ejemplo grabado de una llamada. Los errores están en
+[problems.md](problems.md), y los eventos, en [docs/events](../events/README.md).
 
 Los ejemplos corren contra la pila local con los datos de demostración (`make demo`), desde un shell con `curl` y las
 herramientas de texto de siempre (`awk`, `grep`, `sed`, `cut`), que sacan un campo de una respuesta. Cada organización,
@@ -221,7 +222,7 @@ curl -s -H "Authorization: Bearer $TOKEN" "$API/payments?limit=2" | grep -o '"ne
 
 ## Errores
 
-Cada error es un problema RFC 9457: [problems.md](../../api/problems.md) dice qué lleva y según qué decide un programa cliente, y
+Cada error es un problema RFC 9457: [problems.md](problems.md) dice qué lleva y según qué decide un programa cliente, y
 lista cada tipo. El `title` y el `detail` de un problema están en inglés llano, para desarrolladores.
 
 Una solicitud se verifica en un solo orden, con una sesión igual que con un token: sin credencial, 401; sin ser miembro

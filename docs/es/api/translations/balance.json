@@ -1,0 +1,168 @@
+{
+  "operations": {
+    "GET /api/v1/balance": {
+      "description": {
+        "en": "Reads the ledger's balances in one snapshot and answers, for each currency the organization's posting accounts are in, never added together: the position by purpose of the chart, the accounting equation with its numbers, and what is owed to customers against the money at the simulated instant-payment rail and the simulated bank. An equation that does not hold is shown as it is. It is a management view of the example chart, not a financial statement.",
+        "es": "Lee los saldos del libro mayor en una sola instantánea y responde, para cada moneda en la que están las cuentas auxiliares de la organización, sin sumarlas nunca entre sí: la posición por función de sistema del plan, la ecuación contable con sus cifras, y lo que se les debe a los clientes frente al dinero en el riel de pagos inmediatos simulado y en el banco simulado. Una ecuación que no se cumple se muestra tal como está. Es una vista gerencial del plan de ejemplo, no un estado financiero."
+      },
+      "summary": {
+        "en": "Reads the organization's balance by purpose of its chart, per currency",
+        "es": "Lee el saldo de la organización por función de sistema de su plan, por moneda"
+      }
+    }
+  },
+  "schemas": {
+    "CurrencyBalance": {
+      "currency": {
+        "en": "The currency, by its ISO 4217 code.",
+        "es": "La moneda, por su código ISO 4217."
+      },
+      "customerFunds": {
+        "en": "What is owed to customers, against the money at the rail and at the bank: an indicator of this product, not a rule of any authority.",
+        "es": "Lo que se les debe a los clientes, frente al dinero en el riel y en el banco: un indicador de este producto, no una regla de ninguna autoridad."
+      },
+      "equation": {
+        "en": "The accounting equation of the example chart: assets equal liabilities plus equity plus income minus expenses.",
+        "es": "La ecuación contable del plan de ejemplo: los activos son iguales a los pasivos más el patrimonio más los ingresos menos los gastos."
+      },
+      "position": {
+        "en": "The position's lines, in the order of `purpose`; a line appears only when the chart has an account or a group of its purpose in this currency.",
+        "es": "Las líneas de la posición, en el orden de `purpose`; una línea aparece solo cuando el plan tiene una cuenta o una cuenta agrupadora con su función en esta moneda."
+      }
+    },
+    "CustomerFunds": {
+      "available": {
+        "en": "What there is to pay with: `railClearing` plus `payoutBank`, in the minor unit of its currency.",
+        "es": "Lo que hay para pagar: `railClearing` más `payoutBank`, en la unidad menor de su moneda."
+      },
+      "customerWallets": {
+        "en": "What customers' wallets hold, in the minor unit of its currency.",
+        "es": "Lo que tienen las billeteras de los clientes, en la unidad menor de su moneda."
+      },
+      "difference": {
+        "en": "`available` minus `owed`, in the minor unit of its currency; below 0 when the money at the rail and at the bank does not cover what is owed.",
+        "es": "`available` menos `owed`, en la unidad menor de su moneda; por debajo de 0 cuando el dinero en el riel y en el banco no cubre lo que se debe."
+      },
+      "incomingPaymentsToReturn": {
+        "en": "Incoming payments for a wallet that no longer took them, owed back to the payer, in the minor unit of its currency.",
+        "es": "Los pagos entrantes para una billetera que ya no los recibía, que se le deben devolver al pagador, en la unidad menor de su moneda."
+      },
+      "merchantWallets": {
+        "en": "What merchants' wallets hold, in the minor unit of its currency.",
+        "es": "Lo que tienen las billeteras de los comercios, en la unidad menor de su moneda."
+      },
+      "owed": {
+        "en": "What is owed: `customerWallets`, `merchantWallets`, `payoutsInTransit`, `incomingPaymentsToReturn`, `payoutsToReturn` and `unidentifiedRailFunds` added up, in the minor unit of its currency.",
+        "es": "Lo que se debe: `customerWallets`, `merchantWallets`, `payoutsInTransit`, `incomingPaymentsToReturn`, `payoutsToReturn` y `unidentifiedRailFunds` sumados, en la unidad menor de su moneda."
+      },
+      "payoutBank": {
+        "en": "The balance of the payout bank account, money at the simulated bank, in the minor unit of its currency.",
+        "es": "El saldo de la cuenta del banco de dispersiones, dinero en el banco simulado, en la unidad menor de su moneda."
+      },
+      "payoutsInTransit": {
+        "en": "Payouts that left their wallet and that the simulated bank has not paid or rejected yet, in the minor unit of its currency.",
+        "es": "Las dispersiones que salieron de su billetera y que el banco simulado todavía no ha pagado ni rechazado, en la unidad menor de su moneda."
+      },
+      "payoutsToReturn": {
+        "en": "Payouts rejected or returned after their wallet was closed, owed back to its holder, in the minor unit of its currency.",
+        "es": "Las dispersiones rechazadas o devueltas después de que se cerró su billetera, que se le deben devolver a su titular, en la unidad menor de su moneda."
+      },
+      "railClearing": {
+        "en": "The balance of the rail clearing account, money at the simulated instant-payment rail, in the minor unit of its currency.",
+        "es": "El saldo de la cuenta de compensación del riel, dinero en el riel de pagos inmediatos simulado, en la unidad menor de su moneda."
+      },
+      "unidentifiedRailFunds": {
+        "en": "Money the rail's settlement file shows and the ledger has not identified, in the minor unit of its currency.",
+        "es": "El dinero que muestra el archivo de liquidación del riel y que el libro mayor no ha identificado, en la unidad menor de su moneda."
+      }
+    },
+    "Equation": {
+      "assets": {
+        "en": "What the asset accounts add up to, each on its normal side, in the minor unit of its currency.",
+        "es": "Lo que suman las cuentas de activo, cada una del lado de su naturaleza, en la unidad menor de su moneda."
+      },
+      "equity": {
+        "en": "What the equity accounts add up to, each on its normal side, in the minor unit of its currency.",
+        "es": "Lo que suman las cuentas de patrimonio, cada una del lado de su naturaleza, en la unidad menor de su moneda."
+      },
+      "expenses": {
+        "en": "What the expense accounts add up to, each on its normal side, in the minor unit of its currency.",
+        "es": "Lo que suman las cuentas de gastos, cada una del lado de su naturaleza, en la unidad menor de su moneda."
+      },
+      "holds": {
+        "en": "Whether both sides are equal.",
+        "es": "Si los dos lados son iguales."
+      },
+      "income": {
+        "en": "What the income accounts add up to, each on its normal side, in the minor unit of its currency.",
+        "es": "Lo que suman las cuentas de ingresos, cada una del lado de su naturaleza, en la unidad menor de su moneda."
+      },
+      "left": {
+        "en": "The left side, `assets`, in the minor unit of its currency.",
+        "es": "El lado izquierdo, `assets`, en la unidad menor de su moneda."
+      },
+      "liabilities": {
+        "en": "What the liability accounts add up to, each on its normal side, in the minor unit of its currency.",
+        "es": "Lo que suman las cuentas de pasivo, cada una del lado de su naturaleza, en la unidad menor de su moneda."
+      },
+      "right": {
+        "en": "The right side, `liabilities` plus `equity` plus `income` minus `expenses`, in the minor unit of its currency.",
+        "es": "El lado derecho, `liabilities` más `equity` más `income` menos `expenses`, en la unidad menor de su moneda."
+      }
+    },
+    "OrganizationBalance": {
+      "asOf": {
+        "en": "When the balances were read, all in one snapshot.",
+        "es": "Cuándo se leyeron los saldos, todos en una sola instantánea."
+      },
+      "currencies": {
+        "en": "The balance in each currency the organization has posting accounts in, by currency code; currencies are never added together.",
+        "es": "El saldo en cada moneda en la que la organización tiene cuentas auxiliares, por código de moneda; las monedas nunca se suman entre sí."
+      },
+      "organizationId": {
+        "en": "The organization's identifier.",
+        "es": "El identificador de la organización."
+      }
+    },
+    "PositionLine": {
+      "accountIds": {
+        "en": "The identifiers of the posting accounts the line sums when no group has its purpose; empty when a group has it, named by `groupId`.",
+        "es": "Los identificadores de las cuentas auxiliares que suma la línea cuando ninguna cuenta agrupadora tiene su función; una lista vacía cuando una cuenta agrupadora la tiene, nombrada por `groupId`."
+      },
+      "accounts": {
+        "en": "How many posting accounts the line sums.",
+        "es": "Cuántas cuentas auxiliares suma la línea."
+      },
+      "available": {
+        "en": "The balance minus what is held, in the minor unit of its currency; only on the two wallet lines, null on the others.",
+        "es": "El saldo menos lo reservado, en la unidad menor de su moneda; solo en las dos líneas de las billeteras, null en las demás."
+      },
+      "balance": {
+        "en": "The sum of the balances of the posting accounts of that purpose, or under a group of it, each on its normal side, in the minor unit of its currency.",
+        "es": "La suma de los saldos de las cuentas auxiliares con esa función, o que están bajo una cuenta agrupadora con ella, cada una del lado de su naturaleza, en la unidad menor de su moneda."
+      },
+      "groupId": {
+        "en": "The identifier of the group that has the line's purpose; null when none has it.",
+        "es": "El identificador de la cuenta agrupadora que tiene la función de la línea; null cuando ninguna la tiene."
+      },
+      "held": {
+        "en": "What holds set aside of that balance, in the minor unit of its currency; only on the two wallet lines, null on the others.",
+        "es": "Lo que las reservas apartan de ese saldo, en la unidad menor de su moneda; solo en las dos líneas de las billeteras, null en las demás."
+      },
+      "purpose": {
+        "en": "What the line sums: the purpose of its accounts, or of the group above them. Lines come in this order. `rail_clearing`: money in transit through the simulated instant-payment rail until it settles; `payout_bank`: the bank account payouts are paid from; `customer_wallets`: customers' wallet accounts; `merchant_wallets`: merchants' wallet accounts; `payouts_in_transit`: payouts that left their wallet and that the simulated bank has not paid or rejected yet; `vat_payable`: VAT charged on fees, owed to the tax authority; `withholdings_payable`: amounts withheld, owed to the tax authority; `incoming_payments_to_return`: incoming payments for a wallet that no longer took them, owed back to the payer; `payouts_to_return`: payouts rejected or returned after their wallet was closed, owed back to its holder; `unidentified_rail_funds`: money the rail's settlement file shows and the ledger has not identified, owed until it is; `equity`: the class of the owners' stake; `income`: the class of what the organization earns; `expenses`: the class of what the organization spends.",
+        "es": "Lo que suma la línea: la función de sus cuentas, o de la cuenta agrupadora que está sobre ellas. Las líneas vienen en este orden. `rail_clearing`: el dinero en tránsito por el riel de pagos inmediatos simulado hasta que se liquida; `payout_bank`: la cuenta bancaria desde la que se pagan las dispersiones; `customer_wallets`: las cuentas de las billeteras de los clientes; `merchant_wallets`: las cuentas de las billeteras de los comercios; `payouts_in_transit`: las dispersiones que salieron de su billetera y que el banco simulado todavía no ha pagado ni rechazado; `vat_payable`: el IVA cobrado sobre las comisiones, que se le debe a la autoridad tributaria; `withholdings_payable`: los montos retenidos, que se le deben a la autoridad tributaria; `incoming_payments_to_return`: los pagos entrantes para una billetera que ya no los recibía, que se le deben devolver al pagador; `payouts_to_return`: las dispersiones rechazadas o devueltas después de que se cerró su billetera, que se le deben devolver a su titular; `unidentified_rail_funds`: el dinero que muestra el archivo de liquidación del riel y que el libro mayor no ha identificado, que se debe hasta que se identifique; `equity`: la clase de la participación de los socios; `income`: la clase de lo que gana la organización; `expenses`: la clase de lo que gasta la organización."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "The organization's balance, by purpose of its chart and by currency.",
+      "es": "El saldo de la organización, por función de sistema de su plan y por moneda."
+    },
+    "name": {
+      "en": "Balance",
+      "es": "Saldo"
+    }
+  }
+}

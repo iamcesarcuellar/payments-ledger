@@ -1,0 +1,270 @@
+{
+  "operations": {
+    "GET /api/v1/accounts": {
+      "description": {
+        "en": "Lists every account of the chart except wallets' accounts, ordered by code; each account's `parentId` names the group it sits under. A posting account carries its balance, and a group its totals per currency, which include wallets' accounts.",
+        "es": "Lista todas las cuentas del plan salvo las cuentas de las billeteras, ordenadas por código; el `parentId` de cada cuenta nombra la cuenta agrupadora bajo la que está. Una cuenta auxiliar lleva su saldo, y una cuenta agrupadora, sus totales por moneda, que incluyen las cuentas de las billeteras."
+      },
+      "summary": {
+        "en": "Lists the organization's chart of accounts, without wallet accounts",
+        "es": "Lista el plan de cuentas de la organización, sin las cuentas de las billeteras"
+      }
+    },
+    "GET /api/v1/accounts/{accountId}": {
+      "description": {
+        "en": "Reads one account of the organization, wallets' accounts included. A posting account carries its balance, and a group its totals per currency.",
+        "es": "Lee una cuenta de la organización, incluidas las cuentas de las billeteras. Una cuenta auxiliar lleva su saldo, y una cuenta agrupadora, sus totales por moneda."
+      },
+      "parameters": {
+        "path accountId": {
+          "en": "The account's identifier.",
+          "es": "El identificador de la cuenta."
+        }
+      },
+      "summary": {
+        "en": "Reads an account, with its balance or its totals",
+        "es": "Lee una cuenta, con su saldo o sus totales"
+      }
+    },
+    "GET /api/v1/currencies": {
+      "description": {
+        "en": "Lists the currencies a posting account or a wallet can be opened in, ordered by code, each with the decimal places of its minor unit. The list is the same for every organization.",
+        "es": "Lista las monedas en las que se puede abrir una cuenta auxiliar o una billetera, ordenadas por código, cada una con las posiciones decimales de su unidad menor. La lista es la misma para todas las organizaciones."
+      },
+      "summary": {
+        "en": "Lists the currencies accounts and wallets can hold",
+        "es": "Lista las monedas que pueden tener las cuentas y las billeteras"
+      }
+    },
+    "PATCH /api/v1/accounts/{accountId}": {
+      "description": {
+        "en": "Renames an account the organization created, active or closed; system accounts and wallets' accounts cannot be renamed. Nothing but the name changes.",
+        "es": "Cambia el nombre de una cuenta que creó la organización, activa o cerrada; las cuentas de sistema y las cuentas de las billeteras no pueden cambiar de nombre. No cambia nada más que el nombre."
+      },
+      "parameters": {
+        "path accountId": {
+          "en": "The account's identifier.",
+          "es": "El identificador de la cuenta."
+        }
+      },
+      "summary": {
+        "en": "Renames an account",
+        "es": "Cambia el nombre de una cuenta"
+      }
+    },
+    "POST /api/v1/accounts": {
+      "description": {
+        "en": "Creates a group, or a posting account in one currency, under an active group of the chart other than the customer and merchant wallet groups. The account takes the group's type, starts active and has the origin `custom`. Answers 201 with the created account.",
+        "es": "Crea una cuenta agrupadora, o una cuenta auxiliar en una moneda, bajo una cuenta agrupadora activa del plan distinta de las cuentas agrupadoras de las billeteras de los clientes y de los comercios. La cuenta toma la clase de la cuenta agrupadora, empieza activa y tiene el origen `custom`. Responde 201 con la cuenta creada."
+      },
+      "summary": {
+        "en": "Creates an account of the organization's own under a group of the chart",
+        "es": "Crea una cuenta propia de la organización bajo una cuenta agrupadora del plan"
+      }
+    },
+    "POST /api/v1/accounts/{accountId}/close": {
+      "description": {
+        "en": "Closes an account the organization created, so that it takes no new entries; the account is kept and can be reopened. A group closes only when every account inside it is closed, and a posting account only at a zero balance. Closing a closed account changes nothing.",
+        "es": "Cierra una cuenta que creó la organización, para que no reciba asientos nuevos; la cuenta se conserva y se puede reabrir. Una cuenta agrupadora se cierra solo cuando todas las cuentas que contiene están cerradas, y una cuenta auxiliar, solo con saldo cero. Cerrar una cuenta cerrada no cambia nada."
+      },
+      "parameters": {
+        "path accountId": {
+          "en": "The account's identifier.",
+          "es": "El identificador de la cuenta."
+        }
+      },
+      "summary": {
+        "en": "Closes an account",
+        "es": "Cierra una cuenta"
+      }
+    },
+    "POST /api/v1/accounts/{accountId}/reopen": {
+      "description": {
+        "en": "Reopens a closed account the organization created, so that it takes entries again. The group it sits under must be active. Reopening an active account changes nothing.",
+        "es": "Reabre una cuenta cerrada que creó la organización, para que vuelva a recibir asientos. La cuenta agrupadora bajo la que está debe estar activa. Reabrir una cuenta activa no cambia nada."
+      },
+      "parameters": {
+        "path accountId": {
+          "en": "The account's identifier.",
+          "es": "El identificador de la cuenta."
+        }
+      },
+      "summary": {
+        "en": "Reopens a closed account",
+        "es": "Reabre una cuenta cerrada"
+      }
+    }
+  },
+  "schemas": {
+    "AccountResponse": {
+      "balance": {
+        "en": "The posting account's balance; null for a group, and when the caller lacks the `entries.view` permission.",
+        "es": "El saldo de la cuenta auxiliar; null para una cuenta agrupadora, y cuando quien llama no tiene el permiso `entries.view`."
+      },
+      "balanceConstraint": {
+        "en": "What the ledger enforces on the balance. `none`: the balance may go below zero; `non_negative`: the balance, less what holds set aside, may not go below zero. Groups and system accounts have `none`, and wallets' accounts `non_negative`.",
+        "es": "Lo que el libro mayor hace cumplir sobre el saldo. `none`: el saldo puede quedar por debajo de cero; `non_negative`: el saldo, menos lo que apartan las reservas, no puede quedar por debajo de cero. Las cuentas agrupadoras y las cuentas de sistema tienen `none`, y las cuentas de las billeteras, `non_negative`."
+      },
+      "closedAt": {
+        "en": "When the account was closed; null while it is active.",
+        "es": "Cuándo se cerró la cuenta; null mientras está activa."
+      },
+      "code": {
+        "en": "The account's code, unique in the organization: four digits for a system account; for any other, its parent's code, a dot and a segment, such as `2100.0000001` for a wallet's account.",
+        "es": "El código de la cuenta, único en la organización: cuatro dígitos para una cuenta de sistema; para cualquier otra, el código de su cuenta superior, un punto y un segmento, como `2100.0000001` para la cuenta de una billetera."
+      },
+      "createdAt": {
+        "en": "When the account was created.",
+        "es": "Cuándo se creó la cuenta."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code; null for a group.",
+        "es": "La moneda, por su código ISO 4217; null para una cuenta agrupadora."
+      },
+      "id": {
+        "en": "The account's identifier.",
+        "es": "El identificador de la cuenta."
+      },
+      "kind": {
+        "en": "Whether the account gathers other accounts or receives entries. `group`: gathers other accounts and receives no entries; `posting`: receives entries, in one currency.",
+        "es": "Si la cuenta reúne otras cuentas o recibe asientos. `group`: reúne otras cuentas y no recibe asientos; `posting`: recibe asientos, en una moneda."
+      },
+      "name": {
+        "en": "The account's name; a wallet's account has its holder's name.",
+        "es": "El nombre de la cuenta; la cuenta de una billetera tiene el nombre de su titular."
+      },
+      "normalSide": {
+        "en": "The side on which the balance grows, set by the type. `debit`: debits raise the balance, for assets and expenses; `credit`: credits raise it, for the other types.",
+        "es": "El lado por el que crece el saldo, según el tipo. `debit`: los débitos suben el saldo, en los activos y los gastos; `credit`: lo suben los créditos, en los demás tipos."
+      },
+      "origin": {
+        "en": "Who manages the account. `system`: part of the chart every organization starts with, never renamed, closed or reopened through the API; `custom`: created by the organization; `wallet`: a wallet's account, opened with the wallet and closed or reopened only through it.",
+        "es": "Quién gestiona la cuenta. `system`: parte del plan con el que empieza cada organización, que por la API nunca cambia de nombre, ni se cierra, ni se reabre; `custom`: creada por la organización; `wallet`: la cuenta de una billetera, abierta con la billetera y que solo se cierra o se reabre a través de ella."
+      },
+      "parentId": {
+        "en": "The identifier of the group the account sits under; null for the top group of each type.",
+        "es": "El identificador de la cuenta agrupadora bajo la que está la cuenta; null para la cuenta agrupadora más alta de cada clase."
+      },
+      "purpose": {
+        "en": "The role of a system account; null for any other account. `assets`: the assets group; `rail_clearing`: money in transit through the simulated instant-payment rail until it settles; `payout_bank`: the account at the simulated bank that payouts are paid from, one per currency; `liabilities`: the liabilities group; `customer_wallets`: the group of customers' wallet accounts; `merchant_wallets`: the group of merchants' wallet accounts; `payouts_in_transit`: payouts that left their wallet and that the bank has not paid or rejected yet; `vat_payable`: the VAT charged on fees, still owed; `withholdings_payable`: the taxes withheld, still owed; `incoming_payments_to_return`: incoming payments the rail settled for a wallet that no longer took them, owed back to the payer; `payouts_to_return`: payouts that came back when their wallet no longer took entries, owed to its holder; `unidentified_rail_funds`: money the rail's settlement file shows and the ledger has not identified, owed until it is; `equity`: the equity group; `capital`: the capital the owners contributed; `income`: the income group; `fee_income`: the fees merchants are charged on incoming payments; `expenses`: the expenses group; `rail_costs`: what the rail charges, which no operation posts to; `bank_costs`: what the bank charges for batches, which no operation posts to; `reconciliation_adjustments`: the adjusting entries that settle reconciliation differences.",
+        "es": "La función de una cuenta de sistema; null para cualquier otra cuenta. `assets`: la cuenta agrupadora de los activos; `rail_clearing`: el dinero en tránsito por el riel de pagos inmediatos simulado hasta que se liquida; `payout_bank`: la cuenta en el banco simulado desde la que se pagan las dispersiones, una por moneda; `liabilities`: la cuenta agrupadora de los pasivos; `customer_wallets`: la cuenta agrupadora de las cuentas de las billeteras de los clientes; `merchant_wallets`: la cuenta agrupadora de las cuentas de las billeteras de los comercios; `payouts_in_transit`: las dispersiones que salieron de su billetera y que el banco todavía no ha pagado ni rechazado; `vat_payable`: el IVA cobrado sobre las comisiones, que todavía se debe; `withholdings_payable`: los impuestos retenidos, que todavía se deben; `incoming_payments_to_return`: los pagos entrantes que el riel liquidó para una billetera que ya no los recibía, que se le deben devolver al pagador; `payouts_to_return`: las dispersiones que volvieron cuando su billetera ya no recibía asientos, que se le deben a su titular; `unidentified_rail_funds`: el dinero que muestra el archivo de liquidación del riel y que el libro mayor no ha identificado, que se debe hasta que se identifique; `equity`: la cuenta agrupadora del patrimonio; `capital`: el capital que aportaron los socios; `income`: la cuenta agrupadora de los ingresos; `fee_income`: las comisiones que se les cobran a los comercios sobre los pagos entrantes; `expenses`: la cuenta agrupadora de los gastos; `rail_costs`: lo que cobra el riel, cuenta en la que no registra ninguna operación; `bank_costs`: lo que cobra el banco por los lotes, cuenta en la que no registra ninguna operación; `reconciliation_adjustments`: los asientos de ajuste que cierran las diferencias de la conciliación."
+      },
+      "status": {
+        "en": "Whether the account takes entries. `active`: it takes new entries; `closed`: it takes no new entries until it is reopened. Accounts are never deleted.",
+        "es": "Si la cuenta recibe asientos. `active`: recibe asientos nuevos; `closed`: no recibe asientos nuevos hasta que se reabre. Las cuentas nunca se borran."
+      },
+      "totals": {
+        "en": "The totals of the posting accounts beneath the group, wallets' accounts included, one per currency, ordered by currency; empty when no posting account is beneath. Null for a posting account, and when the caller lacks the `entries.view` permission.",
+        "es": "Los totales de las cuentas auxiliares que hay debajo de la cuenta agrupadora, incluidas las cuentas de las billeteras, uno por moneda, ordenados por moneda; una lista vacía cuando no hay ninguna cuenta auxiliar debajo. Null para una cuenta auxiliar, y cuando quien llama no tiene el permiso `entries.view`."
+      },
+      "type": {
+        "en": "The account's class in the chart, the same as its parent's. `asset`: what the organization owns or is owed; `liability`: what it owes; `equity`: the owners' stake; `income`: what it earns; `expense`: what it spends.",
+        "es": "La clase de la cuenta en el plan, la misma de su cuenta superior. `asset`: lo que la organización posee o le deben; `liability`: lo que debe; `equity`: la participación de los socios; `income`: lo que gana; `expense`: lo que gasta."
+      }
+    },
+    "BalanceResponse": {
+      "available": {
+        "en": "The balance minus what is held, in the minor unit of its currency.",
+        "es": "El saldo menos lo reservado, en la unidad menor de su moneda."
+      },
+      "balance": {
+        "en": "The ledger balance on the account's normal side, in the minor unit of its currency: debits minus credits on a debit-normal account, credits minus debits on a credit-normal one.",
+        "es": "El saldo contable del lado de la naturaleza de la cuenta, en la unidad menor de su moneda: débitos menos créditos en una cuenta de naturaleza débito, créditos menos débitos en una de naturaleza crédito."
+      },
+      "credits": {
+        "en": "The total of the account's credit lines, in the minor unit of its currency.",
+        "es": "El total de las líneas crédito de la cuenta, en la unidad menor de su moneda."
+      },
+      "debits": {
+        "en": "The total of the account's debit lines, in the minor unit of its currency.",
+        "es": "El total de las líneas débito de la cuenta, en la unidad menor de su moneda."
+      },
+      "held": {
+        "en": "What holds set aside of the balance, in the minor unit of its currency; always zero on an account without the `non_negative` constraint.",
+        "es": "Lo que las reservas apartan del saldo, en la unidad menor de su moneda; siempre cero en una cuenta sin la restricción `non_negative`."
+      }
+    },
+    "CreateAccountRequest": {
+      "balanceConstraint": {
+        "en": "What the ledger enforces on the account's balance. `none`: the balance may go below zero; `non_negative`: the balance, less what holds set aside, may not go below zero. Left out means `none`, the only value a group takes.",
+        "es": "Lo que el libro mayor hace cumplir sobre el saldo de la cuenta. `none`: el saldo puede quedar por debajo de cero; `non_negative`: el saldo, menos lo que apartan las reservas, no puede quedar por debajo de cero. Si se omite, es `none`, el único valor que admite una cuenta agrupadora."
+      },
+      "code": {
+        "en": "The account's code, at most 64 characters: the parent's code, a dot and 1 to 12 letters or digits, such as `5000.TRAVEL`. Surrounding spaces are dropped and letters are uppercased; no other account of the organization may have the code.",
+        "es": "El código de la cuenta, de 64 caracteres como mucho: el código de la cuenta superior, un punto y de 1 a 12 letras o dígitos, como `5000.TRAVEL`. Se quitan los espacios de los extremos y las letras se pasan a mayúsculas; ninguna otra cuenta de la organización puede tener el código."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code, in upper or lower case: one of the currencies the API lists. A posting account needs one and a group takes none; a blank value counts as left out.",
+        "es": "La moneda, por su código ISO 4217, en mayúsculas o minúsculas: una de las monedas que lista la API. Una cuenta auxiliar necesita una y una cuenta agrupadora no lleva ninguna; un valor en blanco cuenta como omitido."
+      },
+      "kind": {
+        "en": "Whether the account gathers other accounts or receives entries. `group`: gathers other accounts and receives no entries; `posting`: receives entries, in one currency.",
+        "es": "Si la cuenta reúne otras cuentas o recibe asientos. `group`: reúne otras cuentas y no recibe asientos; `posting`: recibe asientos, en una moneda."
+      },
+      "name": {
+        "en": "The account's name, at most 120 characters; surrounding spaces are dropped.",
+        "es": "El nombre de la cuenta, de 120 caracteres como mucho; se quitan los espacios de los extremos."
+      },
+      "parentId": {
+        "en": "The identifier of the group the account goes under: an active group of the chart, other than the customer and merchant wallet groups. The account takes the group's type.",
+        "es": "El identificador de la cuenta agrupadora bajo la que va la cuenta: una cuenta agrupadora activa del plan, distinta de las cuentas agrupadoras de las billeteras de los clientes y de los comercios. La cuenta toma la clase de la cuenta agrupadora."
+      }
+    },
+    "CurrencyResponse": {
+      "code": {
+        "en": "The currency, by its ISO 4217 code.",
+        "es": "La moneda, por su código ISO 4217."
+      },
+      "minorUnits": {
+        "en": "The decimal places of the currency's minor unit, from 0 to 4: with 2, an amount of 12345 is 123.45.",
+        "es": "Las posiciones decimales de la unidad menor de la moneda, de 0 a 4: con 2, un monto de 12345 es 123,45."
+      }
+    },
+    "ItemsResponseAccountResponse": {
+      "items": {
+        "en": "The items, ordered by code.",
+        "es": "Los elementos, ordenados por código."
+      }
+    },
+    "ItemsResponseCurrencyResponse": {
+      "items": {
+        "en": "The items, ordered by code.",
+        "es": "Los elementos, ordenados por código."
+      }
+    },
+    "RenameAccountRequest": {
+      "name": {
+        "en": "The account's new name, at most 120 characters; surrounding spaces are dropped.",
+        "es": "El nombre nuevo de la cuenta, de 120 caracteres como mucho; se quitan los espacios de los extremos."
+      }
+    },
+    "TotalResponse": {
+      "available": {
+        "en": "The balance minus what is held, in the minor unit of its currency.",
+        "es": "El saldo menos lo reservado, en la unidad menor de su moneda."
+      },
+      "balance": {
+        "en": "The sum of the balances of the posting accounts beneath the group in this currency, in the minor unit of its currency.",
+        "es": "La suma de los saldos de las cuentas auxiliares que hay debajo de la cuenta agrupadora en esta moneda, en la unidad menor de su moneda."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code.",
+        "es": "La moneda, por su código ISO 4217."
+      },
+      "held": {
+        "en": "What holds set aside of those balances, in the minor unit of its currency.",
+        "es": "Lo que las reservas apartan de esos saldos, en la unidad menor de su moneda."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "The chart of accounts and the currencies it keeps.",
+      "es": "El plan de cuentas y las monedas que lleva."
+    },
+    "name": {
+      "en": "Accounts",
+      "es": "Cuentas"
+    }
+  }
+}

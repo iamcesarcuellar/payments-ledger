@@ -1,0 +1,166 @@
+{
+  "operations": {
+    "GET /api/v1/organization/tokens": {
+      "description": {
+        "en": "Answers every API token of the organization, newest first, revoked and expired ones included, each with its scopes, status and last use. The answer never holds a secret.",
+        "es": "Responde con todos los tokens de API de la organización, primero los más recientes, incluidos los revocados y los vencidos, cada uno con sus alcances, su estado y su último uso. La respuesta nunca lleva un secreto."
+      },
+      "summary": {
+        "en": "Lists the organization's API tokens",
+        "es": "Lista los tokens de API de la organización"
+      }
+    },
+    "GET /api/v1/organization/tokens/scopes": {
+      "description": {
+        "en": "Answers two lists: the permissions an API token may be given, and those only a person holds, which no token is ever given. Both lists are the same whatever the caller's role; to give a token a scope, its creator's role must also grant it.",
+        "es": "Responde con dos listas: los permisos que se le pueden dar a un token de API, y los que solo tiene una persona, que nunca se le dan a ningún token. Las dos listas son las mismas sea cual sea el rol de quien llama; para darle un alcance a un token, el rol de su creador también debe concederlo."
+      },
+      "summary": {
+        "en": "Lists the scopes a token may have and the permissions only a person holds",
+        "es": "Lista los alcances que puede tener un token y los permisos que solo tiene una persona"
+      }
+    },
+    "GET /api/v1/organization/tokens/{tokenId}": {
+      "description": {
+        "en": "Answers one API token of the organization, with its scopes, status and last use; never its secret.",
+        "es": "Responde con un token de API de la organización, con sus alcances, su estado y su último uso; nunca con su secreto."
+      },
+      "parameters": {
+        "path tokenId": {
+          "en": "The API token's identifier.",
+          "es": "El identificador del token de API."
+        }
+      },
+      "summary": {
+        "en": "Gets an API token, without its secret",
+        "es": "Obtiene un token de API, sin su secreto"
+      }
+    },
+    "POST /api/v1/organization/tokens": {
+      "description": {
+        "en": "Creates an API token of the organization with a name, scopes and an optional expiry. The token may do only what both its scopes and its creator's role allow; it stops working when it expires, when it is revoked, or when its creator is no longer a member. The secret is in this answer only: the server keeps its SHA-256 and its first 12 characters, never the secret. The security trail keeps the creation. Answers 201 with the token and its secret, and the token's address in the Location header.",
+        "es": "Crea un token de API de la organización con un nombre, unos alcances y un vencimiento opcional. El token solo puede hacer lo que permiten a la vez sus alcances y el rol de su creador; deja de funcionar cuando vence, cuando se revoca o cuando su creador deja de ser miembro. El secreto está solo en esta respuesta: el servidor guarda su SHA-256 y sus primeros 12 caracteres, nunca el secreto. La bitácora de seguridad guarda la creación. Responde 201 con el token y su secreto, y la dirección del token en el encabezado Location."
+      },
+      "summary": {
+        "en": "Creates an API token and shows its secret once",
+        "es": "Crea un token de API y muestra su secreto una sola vez"
+      }
+    },
+    "POST /api/v1/organization/tokens/{tokenId}/revoke": {
+      "description": {
+        "en": "Revokes the API token for good: it stops working at once, and no operation undoes it. Revoking a revoked token changes nothing. The security trail keeps each revocation. Answers the token.",
+        "es": "Revoca el token de API de forma definitiva: deja de funcionar de inmediato, y ninguna operación lo deshace. Revocar un token revocado no cambia nada. La bitácora de seguridad guarda cada revocación. Responde con el token."
+      },
+      "parameters": {
+        "path tokenId": {
+          "en": "The API token's identifier.",
+          "es": "El identificador del token de API."
+        }
+      },
+      "summary": {
+        "en": "Revokes an API token for good",
+        "es": "Revoca un token de API de forma definitiva"
+      }
+    }
+  },
+  "schemas": {
+    "CreateTokenRequest": {
+      "expiresAt": {
+        "en": "When the token expires, kept to the millisecond: at least 1 minute after the request, and at most 366 days after it with the server's defaults. Left out or null, the token never expires.",
+        "es": "Cuándo vence el token, guardado con precisión de milisegundo: al menos 1 minuto después de la solicitud, y como mucho 366 días después con los valores predeterminados del servidor. Si se omite o es null, el token nunca vence."
+      },
+      "name": {
+        "en": "The token's name; at most 80 characters, kept without the spaces around it. No other token of the organization that is not revoked may have it.",
+        "es": "El nombre del token; de 80 caracteres como mucho, que se guarda sin los espacios de alrededor. Ningún otro token de la organización que no esté revocado puede tenerlo."
+      },
+      "scopes": {
+        "en": "What the token may do: from 1 to 64 permission codes, each granted by the creator's role; a code given twice is kept once. The token keeps them in the order listed here. `organization.view`: see the organization; `organization.rename`: change its name; `members.view`: see the members and their roles; `accounts.view`: see the chart of accounts and the currencies; `accounts.manage`: create, rename, close and reopen the organization's own accounts; `wallets.view`: see wallets and their holders; `wallets.manage`: create, close and reopen wallets; `personal.data.view`: see a merchant's identity document whole on the withholding summary; `entries.view`: see journal entries and balances; `entries.record`: record manual journal entries and reverse entries; `holds.view`: see holds; `holds.manage`: place, capture and release holds; `payments.view`: see incoming payments, their entries and their returns; `payments.return`: return an incoming payment to its payer; `payments.refund`: refund part or all of an incoming payment to its payer; `payouts.view`: see payouts, their batches and files, and the bank accounts wallets are paid out to; `payouts.request`: request and cancel payouts, and add and deactivate those bank accounts; `payout.batches.close`: close the payout batch before its scheduled cutoff and download batch files; `keys.view`: see the payment keys of wallets; `keys.manage`: register and cancel payment keys and generate their QR codes; `pricing.view`: see the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details, merchants' exceptions and their withholding summaries; `pricing.manage`: change the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details and merchants' exceptions; `webhooks.view`: see webhook destinations, never their secrets, and their deliveries with every attempt; `webhooks.manage`: create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries; `events.view`: see the system's health; `reconciliation.view`: see the reconciliation against the simulated instant-payment rail; `reconciliation.resolve`: propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now; `reports.view`: see and download the reports: statements, the trial balance and merchants' settlements; `seals.view`: see the ledger's seals; `seals.manage`: seal waiting entries now and verify the chain of seals; `invariants.view`: see the invariants' results and their failures; `invariants.evaluate`: evaluate the invariants now; `dashboard.view`: see the dashboard. `members.manage`, `ownership.manage`, `reconciliation.approve`, `tokens.view`, `tokens.manage` and `security.view` are refused: only a person holds them.",
+        "es": "Lo que puede hacer el token: de 1 a 64 códigos de permiso, cada uno concedido por el rol del creador; un código que se da dos veces se guarda una sola vez. El token los guarda en el orden en que se listan aquí. `organization.view`: ver la organización; `organization.rename`: cambiar su nombre; `members.view`: ver los miembros y sus roles; `accounts.view`: ver el plan de cuentas y las monedas; `accounts.manage`: crear, cambiar de nombre, cerrar y reabrir las cuentas propias de la organización; `wallets.view`: ver las billeteras y sus titulares; `wallets.manage`: crear, cerrar y reabrir billeteras; `personal.data.view`: ver completo el documento de identidad de un comercio en el resumen de retenciones; `entries.view`: ver los asientos contables y los saldos; `entries.record`: registrar asientos contables manuales y reversar asientos; `holds.view`: ver las reservas; `holds.manage`: crear, capturar y liberar reservas; `payments.view`: ver los pagos entrantes, sus asientos y sus devoluciones; `payments.return`: devolver un pago entrante a su pagador; `payments.refund`: reembolsar una parte o todo un pago entrante a su pagador; `payouts.view`: ver las dispersiones, sus lotes y archivos, y las cuentas bancarias a las que van las dispersiones de las billeteras; `payouts.request`: solicitar y cancelar dispersiones, y agregar y desactivar esas cuentas bancarias; `payout.batches.close`: cerrar el lote de dispersiones antes de su corte programado y descargar los archivos de los lotes; `keys.view`: ver las llaves de las billeteras; `keys.manage`: registrar y cancelar llaves y generar sus códigos QR; `pricing.view`: ver la comisión y su IVA, las reglas de retención, el plazo de liberación, los datos del agente de retención, las excepciones de los comercios y sus resúmenes de retenciones; `pricing.manage`: cambiar la comisión y su IVA, las reglas de retención, el plazo de liberación, los datos del agente de retención y las excepciones de los comercios; `webhooks.view`: ver los destinos del webhook, nunca sus secretos, y sus entregas con cada intento; `webhooks.manage`: crear, pausar, reanudar y desactivar destinos del webhook, rotar sus secretos y reenviar entregas; `events.view`: ver la salud del sistema; `reconciliation.view`: ver la conciliación con el riel de pagos inmediatos simulado; `reconciliation.resolve`: proponer el asiento de ajuste de una diferencia, retirar la propuesta propia y leer ahora el buzón del riel; `reports.view`: ver y descargar los reportes: los extractos, el balance de prueba y las liquidaciones de los comercios; `seals.view`: ver los sellos del libro mayor; `seals.manage`: sellar ahora los asientos que esperan y verificar la cadena de sellos; `invariants.view`: ver los resultados de las invariantes y sus fallas; `invariants.evaluate`: evaluar ahora las invariantes; `dashboard.view`: ver el tablero. `members.manage`, `ownership.manage`, `reconciliation.approve`, `tokens.view`, `tokens.manage` y `security.view` se rechazan: solo los tiene una persona."
+      }
+    },
+    "ItemsResponseTokenResponse": {
+      "items": {
+        "en": "The items, in the order the operation's description gives.",
+        "es": "Los elementos, en el orden que da la descripción de la operación."
+      }
+    },
+    "TokenResponse": {
+      "createdAt": {
+        "en": "When the API token was created.",
+        "es": "Cuándo se creó el token de API."
+      },
+      "createdBy": {
+        "en": "The user identifier of the person who created the token.",
+        "es": "El identificador de usuario de la persona que creó el token."
+      },
+      "createdByKind": {
+        "en": "The kind of actor `createdBy` is. `person`: a person signed in with a session; `token`: an API token of the organization; `system`: the system itself, for what no person or token does. Only a person creates a token, so it is always `person`.",
+        "es": "El tipo de actor que es `createdBy`. `person`: una persona con sesión iniciada; `token`: un token de API de la organización; `system`: el propio sistema, para lo que no hace ninguna persona ni ningún token. Solo una persona crea un token, así que siempre es `person`."
+      },
+      "expiresAt": {
+        "en": "When the token expires; null when it never expires.",
+        "es": "Cuándo vence el token; null cuando nunca vence."
+      },
+      "id": {
+        "en": "The API token's identifier.",
+        "es": "El identificador del token de API."
+      },
+      "lastUsedAt": {
+        "en": "When a request last authenticated with the token, written at most once a minute with the server's defaults; null until its first use.",
+        "es": "Cuándo se autenticó por última vez una solicitud con el token, dato que se escribe como mucho una vez por minuto con los valores predeterminados del servidor; null hasta su primer uso."
+      },
+      "name": {
+        "en": "The token's name, unique among the organization's tokens that are not revoked.",
+        "es": "El nombre del token, único entre los tokens de la organización que no están revocados."
+      },
+      "prefix": {
+        "en": "The secret's first 12 characters, `plt_` and 8 more, which tell tokens apart without the secret.",
+        "es": "Los primeros 12 caracteres del secreto, `plt_` y 8 más, que distinguen los tokens entre sí sin el secreto."
+      },
+      "revokedAt": {
+        "en": "When the token was revoked; null while it is not.",
+        "es": "Cuándo se revocó el token; null mientras no lo está."
+      },
+      "revokedBy": {
+        "en": "The user identifier of the person who revoked the token, or who removed its creator from the organization; null while it is not revoked.",
+        "es": "El identificador de usuario de la persona que revocó el token, o que quitó a su creador de la organización; null mientras no está revocado."
+      },
+      "revokedByKind": {
+        "en": "The kind of actor `revokedBy` is; null while the token is not revoked. `person`: a person signed in with a session; `token`: an API token of the organization; `system`: the system itself, for what no person or token does. Only a person revokes a token, so it is `person` when set.",
+        "es": "El tipo de actor que es `revokedBy`; null mientras el token no está revocado. `person`: una persona con sesión iniciada; `token`: un token de API de la organización; `system`: el propio sistema, para lo que no hace ninguna persona ni ningún token. Solo una persona revoca un token, así que es `person` cuando tiene valor."
+      },
+      "scopes": {
+        "en": "The permissions the token may use, as codes; what it does is also bounded by its creator's role now. The codes come in the order listed here. `organization.view`: see the organization; `organization.rename`: change its name; `members.view`: see the members and their roles; `accounts.view`: see the chart of accounts and the currencies; `accounts.manage`: create, rename, close and reopen the organization's own accounts; `wallets.view`: see wallets and their holders; `wallets.manage`: create, close and reopen wallets; `personal.data.view`: see a merchant's identity document whole on the withholding summary; `entries.view`: see journal entries and balances; `entries.record`: record manual journal entries and reverse entries; `holds.view`: see holds; `holds.manage`: place, capture and release holds; `payments.view`: see incoming payments, their entries and their returns; `payments.return`: return an incoming payment to its payer; `payments.refund`: refund part or all of an incoming payment to its payer; `payouts.view`: see payouts, their batches and files, and the bank accounts wallets are paid out to; `payouts.request`: request and cancel payouts, and add and deactivate those bank accounts; `payout.batches.close`: close the payout batch before its scheduled cutoff and download batch files; `keys.view`: see the payment keys of wallets; `keys.manage`: register and cancel payment keys and generate their QR codes; `pricing.view`: see the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details, merchants' exceptions and their withholding summaries; `pricing.manage`: change the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details and merchants' exceptions; `webhooks.view`: see webhook destinations, never their secrets, and their deliveries with every attempt; `webhooks.manage`: create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries; `events.view`: see the system's health; `reconciliation.view`: see the reconciliation against the simulated instant-payment rail; `reconciliation.resolve`: propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now; `reports.view`: see and download the reports: statements, the trial balance and merchants' settlements; `seals.view`: see the ledger's seals; `seals.manage`: seal waiting entries now and verify the chain of seals; `invariants.view`: see the invariants' results and their failures; `invariants.evaluate`: evaluate the invariants now; `dashboard.view`: see the dashboard.",
+        "es": "Los permisos que puede usar el token, como códigos; lo que hace también lo limita el rol que su creador tiene ahora. Los códigos vienen en el orden en que se listan aquí. `organization.view`: ver la organización; `organization.rename`: cambiar su nombre; `members.view`: ver los miembros y sus roles; `accounts.view`: ver el plan de cuentas y las monedas; `accounts.manage`: crear, cambiar de nombre, cerrar y reabrir las cuentas propias de la organización; `wallets.view`: ver las billeteras y sus titulares; `wallets.manage`: crear, cerrar y reabrir billeteras; `personal.data.view`: ver completo el documento de identidad de un comercio en el resumen de retenciones; `entries.view`: ver los asientos contables y los saldos; `entries.record`: registrar asientos contables manuales y reversar asientos; `holds.view`: ver las reservas; `holds.manage`: crear, capturar y liberar reservas; `payments.view`: ver los pagos entrantes, sus asientos y sus devoluciones; `payments.return`: devolver un pago entrante a su pagador; `payments.refund`: reembolsar una parte o todo un pago entrante a su pagador; `payouts.view`: ver las dispersiones, sus lotes y archivos, y las cuentas bancarias a las que van las dispersiones de las billeteras; `payouts.request`: solicitar y cancelar dispersiones, y agregar y desactivar esas cuentas bancarias; `payout.batches.close`: cerrar el lote de dispersiones antes de su corte programado y descargar los archivos de los lotes; `keys.view`: ver las llaves de las billeteras; `keys.manage`: registrar y cancelar llaves y generar sus códigos QR; `pricing.view`: ver la comisión y su IVA, las reglas de retención, el plazo de liberación, los datos del agente de retención, las excepciones de los comercios y sus resúmenes de retenciones; `pricing.manage`: cambiar la comisión y su IVA, las reglas de retención, el plazo de liberación, los datos del agente de retención y las excepciones de los comercios; `webhooks.view`: ver los destinos del webhook, nunca sus secretos, y sus entregas con cada intento; `webhooks.manage`: crear, pausar, reanudar y desactivar destinos del webhook, rotar sus secretos y reenviar entregas; `events.view`: ver la salud del sistema; `reconciliation.view`: ver la conciliación con el riel de pagos inmediatos simulado; `reconciliation.resolve`: proponer el asiento de ajuste de una diferencia, retirar la propuesta propia y leer ahora el buzón del riel; `reports.view`: ver y descargar los reportes: los extractos, el balance de prueba y las liquidaciones de los comercios; `seals.view`: ver los sellos del libro mayor; `seals.manage`: sellar ahora los asientos que esperan y verificar la cadena de sellos; `invariants.view`: ver los resultados de las invariantes y sus fallas; `invariants.evaluate`: evaluar ahora las invariantes; `dashboard.view`: ver el tablero."
+      },
+      "secret": {
+        "en": "The secret a request sends as `Authorization: Bearer <secret>`: `plt_` and 43 URL-safe Base64 characters. Only in the answer that creates the token; every other answer leaves it out, even a repeat of that answer for a retry with the same Idempotency-Key.",
+        "es": "El secreto que una solicitud envía como `Authorization: Bearer <secret>`: `plt_` y 43 caracteres de Base64 seguro para URL. Solo está en la respuesta que crea el token; cualquier otra respuesta lo omite, incluso una repetición de esa respuesta para un reintento con la misma Idempotency-Key."
+      },
+      "status": {
+        "en": "Where the token stands when the answer is made. `revoked`: it no longer works, for good; `expired`: its expiry has come, so it no longer works; `active`: neither revoked nor expired.",
+        "es": "En qué punto está el token cuando se arma la respuesta. `revoked`: ya no funciona, de forma definitiva; `expired`: llegó su vencimiento, así que ya no funciona; `active`: ni revocado ni vencido."
+      }
+    },
+    "TokenScopesResponse": {
+      "grantable": {
+        "en": "The permissions an API token may be given, the same whatever the caller's role, in the order listed here. `organization.view`: see the organization; `organization.rename`: change its name; `members.view`: see the members and their roles; `accounts.view`: see the chart of accounts and the currencies; `accounts.manage`: create, rename, close and reopen the organization's own accounts; `wallets.view`: see wallets and their holders; `wallets.manage`: create, close and reopen wallets; `personal.data.view`: see a merchant's identity document whole on the withholding summary; `entries.view`: see journal entries and balances; `entries.record`: record manual journal entries and reverse entries; `holds.view`: see holds; `holds.manage`: place, capture and release holds; `payments.view`: see incoming payments, their entries and their returns; `payments.return`: return an incoming payment to its payer; `payments.refund`: refund part or all of an incoming payment to its payer; `payouts.view`: see payouts, their batches and files, and the bank accounts wallets are paid out to; `payouts.request`: request and cancel payouts, and add and deactivate those bank accounts; `payout.batches.close`: close the payout batch before its scheduled cutoff and download batch files; `keys.view`: see the payment keys of wallets; `keys.manage`: register and cancel payment keys and generate their QR codes; `pricing.view`: see the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details, merchants' exceptions and their withholding summaries; `pricing.manage`: change the fee and its VAT, the withholding rules, the release schedule, the withholding agent's details and merchants' exceptions; `webhooks.view`: see webhook destinations, never their secrets, and their deliveries with every attempt; `webhooks.manage`: create, pause, resume and disable webhook destinations, rotate their secrets and resend deliveries; `events.view`: see the system's health; `reconciliation.view`: see the reconciliation against the simulated instant-payment rail; `reconciliation.resolve`: propose the adjusting entry of a difference, withdraw one's own proposal, and read the rail's mailbox now; `reports.view`: see and download the reports: statements, the trial balance and merchants' settlements; `seals.view`: see the ledger's seals; `seals.manage`: seal waiting entries now and verify the chain of seals; `invariants.view`: see the invariants' results and their failures; `invariants.evaluate`: evaluate the invariants now; `dashboard.view`: see the dashboard.",
+        "es": "Los permisos que se le pueden dar a un token de API, los mismos sea cual sea el rol de quien llama, en el orden en que se listan aquí. `organization.view`: ver la organización; `organization.rename`: cambiar su nombre; `members.view`: ver los miembros y sus roles; `accounts.view`: ver el plan de cuentas y las monedas; `accounts.manage`: crear, cambiar de nombre, cerrar y reabrir las cuentas propias de la organización; `wallets.view`: ver las billeteras y sus titulares; `wallets.manage`: crear, cerrar y reabrir billeteras; `personal.data.view`: ver completo el documento de identidad de un comercio en el resumen de retenciones; `entries.view`: ver los asientos contables y los saldos; `entries.record`: registrar asientos contables manuales y reversar asientos; `holds.view`: ver las reservas; `holds.manage`: crear, capturar y liberar reservas; `payments.view`: ver los pagos entrantes, sus asientos y sus devoluciones; `payments.return`: devolver un pago entrante a su pagador; `payments.refund`: reembolsar una parte o todo un pago entrante a su pagador; `payouts.view`: ver las dispersiones, sus lotes y archivos, y las cuentas bancarias a las que van las dispersiones de las billeteras; `payouts.request`: solicitar y cancelar dispersiones, y agregar y desactivar esas cuentas bancarias; `payout.batches.close`: cerrar el lote de dispersiones antes de su corte programado y descargar los archivos de los lotes; `keys.view`: ver las llaves de las billeteras; `keys.manage`: registrar y cancelar llaves y generar sus códigos QR; `pricing.view`: ver la comisión y su IVA, las reglas de retención, el plazo de liberación, los datos del agente de retención, las excepciones de los comercios y sus resúmenes de retenciones; `pricing.manage`: cambiar la comisión y su IVA, las reglas de retención, el plazo de liberación, los datos del agente de retención y las excepciones de los comercios; `webhooks.view`: ver los destinos del webhook, nunca sus secretos, y sus entregas con cada intento; `webhooks.manage`: crear, pausar, reanudar y desactivar destinos del webhook, rotar sus secretos y reenviar entregas; `events.view`: ver la salud del sistema; `reconciliation.view`: ver la conciliación con el riel de pagos inmediatos simulado; `reconciliation.resolve`: proponer el asiento de ajuste de una diferencia, retirar la propuesta propia y leer ahora el buzón del riel; `reports.view`: ver y descargar los reportes: los extractos, el balance de prueba y las liquidaciones de los comercios; `seals.view`: ver los sellos del libro mayor; `seals.manage`: sellar ahora los asientos que esperan y verificar la cadena de sellos; `invariants.view`: ver los resultados de las invariantes y sus fallas; `invariants.evaluate`: evaluar ahora las invariantes; `dashboard.view`: ver el tablero."
+      },
+      "peopleOnly": {
+        "en": "The permissions only a person holds, which no API token is ever given, in the order listed here. `members.manage`: invite members, cancel invitations, change roles and remove members; `ownership.manage`: grant the owner role, or change or remove an owner; `reconciliation.approve`: approve or reject another member's proposed adjustment, which records its entry when approved; `tokens.view`: see the organization's API tokens; `tokens.manage`: create and revoke API tokens; `security.view`: read the security trail.",
+        "es": "Los permisos que solo tiene una persona, que nunca se le dan a ningún token de API, en el orden en que se listan aquí. `members.manage`: invitar miembros, cancelar invitaciones, cambiar roles y quitar miembros; `ownership.manage`: dar el rol de propietario, o cambiar o quitar a un propietario; `reconciliation.approve`: aprobar o rechazar el ajuste que propuso otro miembro, que registra su asiento cuando se aprueba; `tokens.view`: ver los tokens de API de la organización; `tokens.manage`: crear y revocar tokens de API; `security.view`: leer la bitácora de seguridad."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "The organization's API tokens: created in person, shown once, revoked.",
+      "es": "Los tokens de API de la organización: creados en persona, mostrados una sola vez, revocados."
+    },
+    "name": {
+      "en": "API tokens",
+      "es": "Tokens de API"
+    }
+  }
+}

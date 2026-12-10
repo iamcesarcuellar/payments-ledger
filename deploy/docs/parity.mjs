@@ -70,7 +70,7 @@ const GENERATED = [
 // What the lists of make reference keep of what a person wrote, by the heading of its column: the rest of a row comes from
 // the code. The index of the decision records by topic keeps the topics and the records under each, not their titles,
 // which are the records'.
-const WRITTEN = ['What it governs', 'What it does', 'If it fails', 'What it allows']
+const WRITTEN = ['What it governs', 'What it does', 'If it fails', 'What it allows', 'Meaning']
 const cellsOf = (row) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((cell) => cell.trim())
 
 function writtenOf(body) {

@@ -23,7 +23,7 @@ rechazan por un error propio de quien llama (4xx), el 99,9 % debe responderse si
 [Alertas](../alerts.md#a-partir-de-los-objetivos) dice qué tan rápido gasta cada uno el presupuesto de 28 días.
 
 En las operaciones que juzga este objetivo, un error del servidor es `internal-error` (500, una falla inesperada,
-registrada con la traza de la solicitud) ([tipos de problema](../../../api/problems.md)). Una API caída no responde nada y
+registrada con la traza de la solicitud) ([tipos de problema](../../api/problems.md)). Una API caída no responde nada y
 no registra nada, así que este objetivo no la ve: `docker compose ps --all` sí la ve.
 
 ## Cómo confirmarlo

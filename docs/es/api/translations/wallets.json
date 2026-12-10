@@ -1,0 +1,236 @@
+{
+  "operations": {
+    "GET /api/v1/wallets": {
+      "description": {
+        "en": "Lists the organization's wallets, newest first, each with its holder and its ledger account with its balance. The filters combine: a wallet must match every filter given.",
+        "es": "Lista las billeteras de la organización, primero la más reciente, cada una con su titular y su cuenta del libro mayor con su saldo. Los filtros se combinan: una billetera debe cumplir cada filtro que se envíe."
+      },
+      "parameters": {
+        "query currency": {
+          "en": "Only the wallets in this currency, by its ISO 4217 code: three letters, in upper or lower case.",
+          "es": "Solo las billeteras en esta moneda, por su código ISO 4217: tres letras, en mayúsculas o minúsculas."
+        },
+        "query cursor": {
+          "en": "The `nextCursor` of the previous page; left out for the first page.",
+          "es": "El `nextCursor` de la página anterior; se omite para la primera página."
+        },
+        "query holderKind": {
+          "en": "Only the wallets whose holder has this kind: `customer` or `merchant`.",
+          "es": "Solo las billeteras cuyo titular es de este tipo: `customer` o `merchant`."
+        },
+        "query limit": {
+          "en": "The page size, from 1 to 200; 50 when left out.",
+          "es": "El tamaño de la página, de 1 a 200; 50 si se omite."
+        },
+        "query q": {
+          "en": "Only the wallets whose holder's name or external reference contains this text, whatever its case. At most 100 characters after surrounding spaces are dropped.",
+          "es": "Solo las billeteras cuyo titular tiene un nombre o una referencia externa que contiene este texto, sin importar mayúsculas o minúsculas. Como mucho 100 caracteres, después de quitar los espacios de alrededor."
+        },
+        "query status": {
+          "en": "Only the wallets whose account has this status: `active` or `closed`.",
+          "es": "Solo las billeteras cuya cuenta está en este estado: `active` o `closed`."
+        }
+      },
+      "summary": {
+        "en": "Lists the organization's wallets",
+        "es": "Lista las billeteras de la organización"
+      }
+    },
+    "GET /api/v1/wallets/{walletId}": {
+      "description": {
+        "en": "Reads one wallet of the organization, with its holder and its ledger account with its balance. The holder's document number comes masked.",
+        "es": "Lee una billetera de la organización, con su titular y su cuenta del libro mayor con su saldo. El número del documento del titular viene enmascarado."
+      },
+      "parameters": {
+        "path walletId": {
+          "en": "The wallet's identifier.",
+          "es": "El identificador de la billetera."
+        }
+      },
+      "summary": {
+        "en": "Reads a wallet, with its holder and its account",
+        "es": "Lee una billetera, con su titular y su cuenta"
+      }
+    },
+    "POST /api/v1/wallets": {
+      "description": {
+        "en": "Creates a wallet in one currency for a holder, with its ledger account: a posting liability under the customer wallets group or the merchant wallets group, by the holder's kind, named after the holder, whose balance may not go below zero. The holder with the given external reference gets the wallet and must be of the given kind; when no holder has the reference, a new one is created with the given name and document. A holder has at most one wallet per currency. Answers 201 with the created wallet.",
+        "es": "Crea una billetera en una moneda para un titular, con su cuenta del libro mayor: una cuenta auxiliar de pasivo bajo la cuenta agrupadora de billeteras de clientes o la de billeteras de comercios, según el tipo del titular, con el nombre del titular, cuyo saldo no puede quedar por debajo de cero. El titular con la referencia externa dada recibe la billetera y debe ser del tipo dado; cuando ningún titular tiene la referencia, se crea uno nuevo con el nombre y el documento dados. Un titular tiene como mucho una billetera por moneda. Responde 201 con la billetera creada."
+      },
+      "summary": {
+        "en": "Creates a wallet and its ledger account for a holder",
+        "es": "Crea una billetera y su cuenta del libro mayor para un titular"
+      }
+    },
+    "POST /api/v1/wallets/{walletId}/close": {
+      "description": {
+        "en": "Closes the wallet's ledger account, only at a zero balance, so that it takes no new entries; the wallet is kept and can be reopened, and its payment keys are left as they are. Closing a closed wallet changes nothing.",
+        "es": "Cierra la cuenta del libro mayor de la billetera, solo con saldo cero, para que no reciba asientos nuevos; la billetera se conserva y se puede reabrir, y sus llaves se quedan como están. Cerrar una billetera cerrada no cambia nada."
+      },
+      "parameters": {
+        "path walletId": {
+          "en": "The wallet's identifier.",
+          "es": "El identificador de la billetera."
+        }
+      },
+      "summary": {
+        "en": "Closes a wallet",
+        "es": "Cierra una billetera"
+      }
+    },
+    "POST /api/v1/wallets/{walletId}/reopen": {
+      "description": {
+        "en": "Reopens the wallet's ledger account, so that it takes entries again. Reopening an active wallet changes nothing.",
+        "es": "Reabre la cuenta del libro mayor de la billetera, para que vuelva a recibir asientos. Reabrir una billetera activa no cambia nada."
+      },
+      "parameters": {
+        "path walletId": {
+          "en": "The wallet's identifier.",
+          "es": "El identificador de la billetera."
+        }
+      },
+      "summary": {
+        "en": "Reopens a closed wallet",
+        "es": "Reabre una billetera cerrada"
+      }
+    },
+    "PUT /api/v1/wallets/{walletId}/holder/document": {
+      "description": {
+        "en": "Gives the wallet's holder its identity document, once; the document belongs to the holder, so every wallet of the holder shows it. Giving the same document again changes nothing; a different one is refused, and so is a document another holder of the organization has. Answers the wallet, with the document's number masked.",
+        "es": "Le da al titular de la billetera su documento de identidad, una sola vez; el documento pertenece al titular, así que cada billetera del titular lo muestra. Dar otra vez el mismo documento no cambia nada; uno distinto se rechaza, y también un documento que tiene otro titular de la organización. Responde la billetera, con el número del documento enmascarado."
+      },
+      "parameters": {
+        "path walletId": {
+          "en": "The wallet's identifier.",
+          "es": "El identificador de la billetera."
+        }
+      },
+      "summary": {
+        "en": "Gives a wallet's holder an identity document",
+        "es": "Da un documento de identidad al titular de una billetera"
+      }
+    }
+  },
+  "schemas": {
+    "CreateWalletRequest": {
+      "currency": {
+        "en": "The currency, by its ISO 4217 code, in upper or lower case: one of the currencies the API lists. A holder has at most one wallet in each currency.",
+        "es": "La moneda, por su código ISO 4217, en mayúsculas o minúsculas: una de las monedas que lista la API. Un titular tiene como mucho una billetera en cada moneda."
+      },
+      "holder": {
+        "en": "The wallet's holder: the existing holder with this external reference, or a new one.",
+        "es": "El titular de la billetera: el titular existente con esta referencia externa, o uno nuevo."
+      }
+    },
+    "DocumentRequest": {
+      "number": {
+        "en": "The document's number, at most 24 characters; dots and spaces are dropped and letters are uppercased. For `cc` and `ce`, 3 to 10 digits not starting with 0; for `nit`, 5 to 15 digits and then the check digit that matches them, with or without a hyphen before it; for `pp`, 5 to 20 letters or digits.",
+        "es": "El número del documento, de como mucho 24 caracteres; se quitan los puntos y los espacios, y las letras se pasan a mayúsculas. Para `cc` y `ce`, de 3 a 10 dígitos que no empiecen por 0; para `nit`, de 5 a 15 dígitos y luego el dígito de verificación que les corresponde, con o sin un guion antes; para `pp`, de 5 a 20 letras o dígitos."
+      },
+      "type": {
+        "en": "The kind of document. `cc`: citizenship card; `ce`: foreigner's identity card; `nit`: tax identification number, with its check digit; `pp`: passport.",
+        "es": "El tipo de documento. `cc`: cédula de ciudadanía; `ce`: cédula de extranjería; `nit`: número de identificación tributaria, con su dígito de verificación; `pp`: pasaporte."
+      }
+    },
+    "DocumentResponse": {
+      "number": {
+        "en": "The document's number, masked: four asterisks and its last characters (at most four, and never more than half).",
+        "es": "El número del documento, enmascarado: cuatro asteriscos y sus últimos caracteres (como mucho cuatro, y nunca más de la mitad)."
+      },
+      "type": {
+        "en": "The kind of document. `cc`: citizenship card; `ce`: foreigner's identity card; `nit`: tax identification number, with its check digit; `pp`: passport.",
+        "es": "El tipo de documento. `cc`: cédula de ciudadanía; `ce`: cédula de extranjería; `nit`: número de identificación tributaria, con su dígito de verificación; `pp`: pasaporte."
+      }
+    },
+    "HolderRequest": {
+      "document": {
+        "en": "The holder's identity document; may be left out and given later. Only a new holder takes it, and then no other holder of the organization may have it. For a holder that exists it changes nothing, but its number is still checked against its type.",
+        "es": "El documento de identidad del titular; se puede omitir y dar más tarde. Solo lo toma un titular nuevo, y entonces ningún otro titular de la organización puede tenerlo. Para un titular que ya existe no cambia nada, pero su número se comprueba de todos modos contra su tipo."
+      },
+      "externalReference": {
+        "en": "The organization's own reference for the holder, at most 64 characters; surrounding spaces are dropped. The holder with this reference gets the wallet; when no holder has it, a new holder is created.",
+        "es": "La referencia propia de la organización para el titular, de como mucho 64 caracteres; se quitan los espacios de alrededor. El titular con esta referencia recibe la billetera; cuando ningún titular la tiene, se crea un titular nuevo."
+      },
+      "kind": {
+        "en": "The holder's kind; a holder that exists already must have this kind. `customer`: its wallets go under the customer wallets group; `merchant`: its wallets go under the merchant wallets group, and its incoming payments go through the organization's pricing.",
+        "es": "El tipo del titular; un titular que ya existe debe ser de este tipo. `customer`: sus billeteras van bajo la cuenta agrupadora de las billeteras de los clientes; `merchant`: sus billeteras van bajo la cuenta agrupadora de las billeteras de los comercios, y sus pagos entrantes pasan por las tarifas de la organización."
+      },
+      "name": {
+        "en": "The holder's name, at most 120 characters; surrounding spaces are dropped. Only a new holder takes it, and the wallet's account is named after the holder.",
+        "es": "El nombre del titular, de como mucho 120 caracteres; se quitan los espacios de alrededor. Solo lo toma un titular nuevo, y la cuenta de la billetera lleva el nombre del titular."
+      }
+    },
+    "HolderResponse": {
+      "document": {
+        "en": "The holder's identity document; null until one is given.",
+        "es": "El documento de identidad del titular; null hasta que se dé uno."
+      },
+      "externalReference": {
+        "en": "The organization's own reference for the holder.",
+        "es": "La referencia propia de la organización para el titular."
+      },
+      "id": {
+        "en": "The holder's identifier.",
+        "es": "El identificador del titular."
+      },
+      "kind": {
+        "en": "The holder's kind. `customer`: its wallets go under the customer wallets group; `merchant`: its wallets go under the merchant wallets group, and its incoming payments go through the organization's pricing.",
+        "es": "El tipo del titular. `customer`: sus billeteras van bajo la cuenta agrupadora de las billeteras de los clientes; `merchant`: sus billeteras van bajo la cuenta agrupadora de las billeteras de los comercios, y sus pagos entrantes pasan por las tarifas de la organización."
+      },
+      "name": {
+        "en": "The holder's name.",
+        "es": "El nombre del titular."
+      }
+    },
+    "WalletPageResponse": {
+      "items": {
+        "en": "The page's wallets, newest first.",
+        "es": "Las billeteras de la página, primero la más reciente."
+      },
+      "nextCursor": {
+        "en": "The cursor of the next page, passed back as `cursor`; null on the last page.",
+        "es": "El cursor de la página siguiente, que se envía de vuelta como `cursor`; null en la última página."
+      }
+    },
+    "WalletResponse": {
+      "account": {
+        "en": "The wallet's ledger account, with its balance; its `totals` is null.",
+        "es": "La cuenta del libro mayor de la billetera, con su saldo; su `totals` es null."
+      },
+      "closedAt": {
+        "en": "When the wallet's account was closed; null while it is active.",
+        "es": "Cuándo se cerró la cuenta de la billetera; null mientras está activa."
+      },
+      "createdAt": {
+        "en": "When the wallet was created.",
+        "es": "Cuándo se creó la billetera."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code.",
+        "es": "La moneda, por su código ISO 4217."
+      },
+      "holder": {
+        "en": "The wallet's holder.",
+        "es": "El titular de la billetera."
+      },
+      "id": {
+        "en": "The wallet's identifier.",
+        "es": "El identificador de la billetera."
+      },
+      "status": {
+        "en": "The status of the wallet's account. `active`: it takes new entries; `closed`: it takes no new entries until it is reopened.",
+        "es": "El estado de la cuenta de la billetera. `active`: recibe asientos nuevos; `closed`: no recibe asientos nuevos hasta que se reabra."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "Customer and merchant wallets, their holders and documents.",
+      "es": "Billeteras de clientes y de comercios, sus titulares y sus documentos."
+    },
+    "name": {
+      "en": "Wallets",
+      "es": "Billeteras"
+    }
+  }
+}

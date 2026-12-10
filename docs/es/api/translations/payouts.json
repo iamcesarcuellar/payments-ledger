@@ -1,0 +1,676 @@
+{
+  "operations": {
+    "GET /api/v1/payouts": {
+      "description": {
+        "en": "Reads the organization's payouts, each with its wallet, its destination, its batch and its steps. A payout in a list carries no answers of the simulated bank: read it on its own for `bankAnswers` and `waitingReturn`.",
+        "es": "Lee las dispersiones de la organización, cada una con su billetera, su cuenta de destino, su lote y sus pasos. Una dispersión en una lista no lleva respuestas del banco simulado: léela por separado para ver `bankAnswers` y `waitingReturn`."
+      },
+      "parameters": {
+        "query batchId": {
+          "en": "Only the payouts in this batch; a batch the organization does not have matches none.",
+          "es": "Solo las dispersiones de este lote; un lote que la organización no tiene no coincide con ninguna."
+        },
+        "query cursor": {
+          "en": "The `nextCursor` of the previous page; left out for the first page.",
+          "es": "El `nextCursor` de la página anterior; se omite para la primera página."
+        },
+        "query from": {
+          "en": "The start of the period, included, on `requestedAt`: an ISO 8601 instant, as in 2026-03-01T05:00:00Z.",
+          "es": "El inicio del periodo, incluido, sobre `requestedAt`: un instante ISO 8601, como 2026-03-01T05:00:00Z."
+        },
+        "query limit": {
+          "en": "The page size, from 1 to 200; 50 when left out.",
+          "es": "El tamaño de la página, de 1 a 200; 50 si se omite."
+        },
+        "query status": {
+          "en": "Only the payouts in this status. `requested`: waiting for a batch; `cancelled`: cancelled before any batch; `batched`: in a batch whose file the simulated bank has not acknowledged; `sent`: in a batch whose file the simulated bank acknowledged; `paid`: paid by the simulated bank; `rejected`: rejected by the simulated bank; `returned`: returned by the simulated bank after it paid it.",
+          "es": "Solo las dispersiones en este estado. `requested`: en espera de un lote; `cancelled`: cancelada antes de entrar en un lote; `batched`: en un lote de cuyo archivo el banco simulado no ha acusado recibo; `sent`: en un lote de cuyo archivo el banco simulado acusó recibo; `paid`: pagada por el banco simulado; `rejected`: rechazada por el banco simulado; `returned`: devuelta por el banco simulado después de pagarla."
+        },
+        "query to": {
+          "en": "The end of the period, excluded, on `requestedAt`: an ISO 8601 instant, after `from` when both are given.",
+          "es": "El final del periodo, excluido, sobre `requestedAt`: un instante ISO 8601, posterior a `from` cuando se dan los dos."
+        },
+        "query walletId": {
+          "en": "Only the payouts from this wallet; a wallet the organization does not have matches none.",
+          "es": "Solo las dispersiones de esta billetera; una billetera que la organización no tiene no coincide con ninguna."
+        }
+      },
+      "summary": {
+        "en": "Lists the organization's payouts",
+        "es": "Lista las dispersiones de la organización"
+      }
+    },
+    "GET /api/v1/payouts/banks": {
+      "description": {
+        "en": "Reads the simulated bank's directory of banks: the codes a destination's bank may have, each with its name. An organization that is not yet a participant of the simulated instant-payment rail is enrolled first: the simulated bank knows an organization by its participant.",
+        "es": "Lee el directorio de bancos del banco simulado: los códigos que puede tener el banco de una cuenta de destino, cada uno con su nombre. Una organización que todavía no es participante del riel simulado de pagos inmediatos se inscribe primero: el banco simulado conoce a una organización por su participante."
+      },
+      "summary": {
+        "en": "Lists the banks the simulated bank pays to",
+        "es": "Lista los bancos a los que paga el banco simulado"
+      }
+    },
+    "GET /api/v1/payouts/batches": {
+      "description": {
+        "en": "Reads the organization's payout batches, each with its count, its control sum, its file's details and how its sending to the simulated bank stands.",
+        "es": "Lee los lotes de dispersiones de la organización, cada uno con su conteo, su suma de control, los detalles de su archivo y cómo va su envío al banco simulado."
+      },
+      "parameters": {
+        "query cursor": {
+          "en": "The `nextCursor` of the previous page; left out for the first page.",
+          "es": "El `nextCursor` de la página anterior; se omite para la primera página."
+        },
+        "query limit": {
+          "en": "The page size, from 1 to 200; 50 when left out.",
+          "es": "El tamaño de la página, de 1 a 200; 50 si se omite."
+        },
+        "query status": {
+          "en": "Only the batches in this status. `closed`: cut, its file not yet acknowledged by the simulated bank; `sent`: the simulated bank acknowledged its file; `answered`: every payout in it has the simulated bank's answer.",
+          "es": "Solo los lotes en este estado. `closed`: cortado, con su archivo todavía sin acuse de recibo del banco simulado; `sent`: el banco simulado acusó recibo de su archivo; `answered`: cada dispersión del lote tiene la respuesta del banco simulado."
+        }
+      },
+      "summary": {
+        "en": "Lists the organization's payout batches",
+        "es": "Lista los lotes de dispersiones de la organización"
+      }
+    },
+    "GET /api/v1/payouts/batches/{batchId}": {
+      "description": {
+        "en": "Reads one payout batch of the organization with its payouts, in the order of its file, and the files of the simulated bank that answered them. The payouts carry no answers of the simulated bank: read a payout on its own for them.",
+        "es": "Lee un lote de dispersiones de la organización con sus dispersiones, en el orden de su archivo, y los archivos del banco simulado que las respondieron. Las dispersiones no llevan respuestas del banco simulado: lee una dispersión por separado para verlas."
+      },
+      "parameters": {
+        "path batchId": {
+          "en": "The batch's identifier.",
+          "es": "El identificador del lote."
+        }
+      },
+      "summary": {
+        "en": "Reads a payout batch with its payouts",
+        "es": "Lee un lote de dispersiones con sus dispersiones"
+      }
+    },
+    "GET /api/v1/payouts/batches/{batchId}/file": {
+      "description": {
+        "en": "Answers the batch's file itself (application/xml), not JSON: the pain.001.001.09 message for the simulated bank, the same bytes every time, as an attachment saved under the file's `name`. The `Repr-Digest` header carries its SHA-256 in Base64. The file names each payout by its identifier without hyphens and carries its amount, the destination's bank code, account type and account number, and the holder's name and document, the numbers whole.",
+        "es": "Responde el archivo mismo del lote (application/xml), no JSON: el mensaje pain.001.001.09 para el banco simulado, los mismos bytes cada vez, como un adjunto que se guarda con el `name` del archivo. El encabezado `Repr-Digest` lleva su SHA-256 en Base64. El archivo nombra cada dispersión por su identificador sin guiones y lleva su monto, el código del banco, el tipo de cuenta y el número de cuenta de la cuenta de destino, y el nombre y el documento del titular, con los números completos."
+      },
+      "parameters": {
+        "path batchId": {
+          "en": "The batch's identifier.",
+          "es": "El identificador del lote."
+        }
+      },
+      "summary": {
+        "en": "Downloads a payout batch's file",
+        "es": "Descarga el archivo de un lote de dispersiones"
+      }
+    },
+    "GET /api/v1/payouts/{payoutId}": {
+      "description": {
+        "en": "Reads one payout of the organization with its wallet, its destination and its steps, every answer the simulated bank's files gave about it, and the return that waits for its payment, if one does.",
+        "es": "Lee una dispersión de la organización con su billetera, su cuenta de destino y sus pasos, cada respuesta que dieron sobre ella los archivos del banco simulado y la devolución que espera su pago, si hay una."
+      },
+      "parameters": {
+        "path payoutId": {
+          "en": "The payout's identifier.",
+          "es": "El identificador de la dispersión."
+        }
+      },
+      "summary": {
+        "en": "Reads a payout with its timeline",
+        "es": "Lee una dispersión con su cronología"
+      }
+    },
+    "GET /api/v1/wallets/{walletId}/payout-destinations": {
+      "description": {
+        "en": "Reads every bank account the wallet has had as a payout destination, active and inactive.",
+        "es": "Lee cada cuenta bancaria que la billetera ha tenido como cuenta de destino de dispersiones, las activas y las inactivas."
+      },
+      "parameters": {
+        "path walletId": {
+          "en": "The wallet's identifier.",
+          "es": "El identificador de la billetera."
+        }
+      },
+      "summary": {
+        "en": "Lists a wallet's payout destinations",
+        "es": "Lista las cuentas de destino de una billetera"
+      }
+    },
+    "POST /api/v1/payouts": {
+      "description": {
+        "en": "Takes the amount out of an active wallet in COP at once, to pay it to one of the wallet's active destinations. One entry of kind `payout_request` moves it from the wallet to payouts in transit (2300), so the wallet must have it available: what a hold sets apart, the release schedule's included, does not count. The payout then waits for a batch and for the simulated bank's answer; no fee is charged. Answers 201 with the requested payout.",
+        "es": "Saca de inmediato el monto de una billetera activa en COP, para pagarlo a una de las cuentas de destino activas de la billetera. Un asiento de tipo `payout_request` lo mueve de la billetera a dispersiones en tránsito (2300), así que la billetera debe tenerlo disponible: lo que aparta una reserva, incluida la del plazo de liberación, no cuenta. Luego la dispersión espera un lote y la respuesta del banco simulado; no se cobra comisión. Responde 201 con la dispersión solicitada."
+      },
+      "summary": {
+        "en": "Requests a payout from a wallet to a bank account",
+        "es": "Solicita una dispersión de una billetera a una cuenta bancaria"
+      }
+    },
+    "POST /api/v1/payouts/batches": {
+      "description": {
+        "en": "Puts the organization's requested payouts, as the cut finds them, in order of arrival, into one batch, or into several of at most 500 payouts each unless configured otherwise. Each batch takes the organization's next number and a file built once, a pain.001.001.09 message that the ledger sends to the simulated bank afterwards; a payout requested after the cut reads them waits for the next cut. An organization that is not yet a participant of the simulated instant-payment rail is enrolled first, even when no payout waits. Answers 201 with the batches made, or 200 with an empty list when it made none: no payout waited, or each one was cancelled or taken by another cut meanwhile.",
+        "es": "Pone las dispersiones solicitadas de la organización, tal como las encuentra el corte, en orden de llegada, en un lote, o en varios de 500 dispersiones como mucho cada uno, salvo que se configure de otra forma. Cada lote toma el número siguiente de la organización y un archivo generado una sola vez, un mensaje pain.001.001.09 que el libro mayor le envía después al banco simulado; una dispersión solicitada después de que el corte las lee espera el próximo corte. Una organización que todavía no es participante del riel simulado de pagos inmediatos se inscribe primero, aunque no espere ninguna dispersión. Responde 201 con los lotes armados, o 200 con una lista vacía cuando no armó ninguno: no esperaba ninguna dispersión, o cada una se canceló o la tomó otro corte mientras tanto."
+      },
+      "summary": {
+        "en": "Cuts the requested payouts into batches now, before the scheduled cutoff",
+        "es": "Corta ahora en lotes las dispersiones solicitadas, antes del corte programado"
+      }
+    },
+    "POST /api/v1/payouts/{payoutId}/cancel": {
+      "description": {
+        "en": "Cancels a requested payout that no batch has taken yet. One entry of kind `payout_cancellation` gives the amount back from payouts in transit (2300) to the wallet or, when the wallet was closed, to payouts to return (2700); `creditedTo` says which. A cancelled payout is answered as it is.",
+        "es": "Cancela una dispersión solicitada que todavía no ha tomado ningún lote. Un asiento de tipo `payout_cancellation` devuelve el monto desde dispersiones en tránsito (2300) a la billetera o, cuando la billetera estaba cerrada, a dispersiones por devolver (2700); `creditedTo` dice a cuál. Una dispersión cancelada se responde tal como está."
+      },
+      "parameters": {
+        "path payoutId": {
+          "en": "The payout's identifier.",
+          "es": "El identificador de la dispersión."
+        }
+      },
+      "summary": {
+        "en": "Cancels a payout before a batch takes it",
+        "es": "Cancela una dispersión antes de que un lote la tome"
+      }
+    },
+    "POST /api/v1/wallets/{walletId}/payout-destinations": {
+      "description": {
+        "en": "Adds a bank account that the wallet's payouts can go to, with a copy of the holder's name and identity document as the wallet has them now. Only an active wallet in COP whose holder has a document takes destinations, and a wallet has one active destination per bank code and account number. The bank's name comes from the simulated bank's directory; a code the directory does not list is kept without a name, and the simulated bank rejects payouts to it with `RC01`. An organization that is not yet a participant of the simulated instant-payment rail is enrolled first. Answers 201 with the active destination.",
+        "es": "Agrega una cuenta bancaria a la que pueden ir las dispersiones de la billetera, con una copia del nombre y del documento de identidad del titular tal como los tiene ahora la billetera. Solo una billetera activa en COP cuyo titular tiene documento admite cuentas de destino, y una billetera tiene una cuenta de destino activa por código de banco y número de cuenta. El nombre del banco viene del directorio del banco simulado; un código que el directorio no lista se guarda sin nombre, y el banco simulado rechaza las dispersiones a él con `RC01`. Una organización que todavía no es participante del riel simulado de pagos inmediatos se inscribe primero. Responde 201 con la cuenta de destino activa."
+      },
+      "parameters": {
+        "path walletId": {
+          "en": "The wallet's identifier.",
+          "es": "El identificador de la billetera."
+        }
+      },
+      "summary": {
+        "en": "Adds a payout destination to a wallet",
+        "es": "Agrega una cuenta de destino a una billetera"
+      }
+    },
+    "POST /api/v1/wallets/{walletId}/payout-destinations/{destinationId}/deactivate": {
+      "description": {
+        "en": "Deactivates one of the wallet's destinations: it takes no new payouts and is never active again, although the same bank account may be added again as a new destination. Payouts already requested to it go ahead. An inactive destination is answered as it is.",
+        "es": "Desactiva una de las cuentas de destino de la billetera: no recibe dispersiones nuevas y nunca vuelve a estar activa, aunque la misma cuenta bancaria se puede agregar otra vez como una cuenta de destino nueva. Las dispersiones ya solicitadas a ella siguen su curso. Una cuenta de destino inactiva se responde tal como está."
+      },
+      "parameters": {
+        "path destinationId": {
+          "en": "The destination's identifier.",
+          "es": "El identificador de la cuenta de destino."
+        },
+        "path walletId": {
+          "en": "The wallet's identifier.",
+          "es": "El identificador de la billetera."
+        }
+      },
+      "summary": {
+        "en": "Deactivates a payout destination",
+        "es": "Desactiva una cuenta de destino"
+      }
+    }
+  },
+  "schemas": {
+    "BankAnswerResponse": {
+      "answer": {
+        "en": "What the simulated bank said. `paid`: it paid the payout; `rejected`: it rejected it; `returned`: it returned it after paying it.",
+        "es": "Lo que dijo el banco simulado. `paid`: pagó la dispersión; `rejected`: la rechazó; `returned`: la devolvió después de pagarla."
+      },
+      "outcome": {
+        "en": "What the answer did. `applied`: it moved the payout a step; `repeated`: the payout had that answer already, and nothing changed; `contradictory`: it contradicts how the payout ended, and nothing changed; `waiting`: a return of a payout the ledger has not seen paid yet; the ledger applies it once the payment is recorded, and this answer keeps reading `waiting`.",
+        "es": "Lo que hizo la respuesta. `applied`: hizo avanzar la dispersión un paso; `repeated`: la dispersión ya tenía esa respuesta, y nada cambió; `contradictory`: contradice cómo terminó la dispersión, y nada cambió; `waiting`: una devolución de una dispersión que el libro mayor todavía no ha visto pagada; el libro mayor la aplica una vez que se registra el pago, y esta respuesta sigue diciendo `waiting`."
+      },
+      "reason": {
+        "en": "The simulated bank's reason for a rejection or a return; null for `paid`. `AC01`: incorrect account number; `AC04`: closed account; `AC06`: blocked account; `AM04`: insufficient funds; `RC01`: incorrect bank identifier; `MS03`: reason not specified, which the ledger also keeps for any other code or none.",
+        "es": "El motivo del banco simulado para un rechazo o una devolución; null para `paid`. `AC01`: número de cuenta incorrecto; `AC04`: cuenta cerrada; `AC06`: cuenta bloqueada; `AM04`: fondos insuficientes; `RC01`: identificador del banco incorrecto; `MS03`: motivo no especificado, que el libro mayor también guarda para cualquier otro código o para ninguno."
+      },
+      "recordedAt": {
+        "en": "When the ledger recorded the answer.",
+        "es": "Cuándo el libro mayor registró la respuesta."
+      }
+    },
+    "BankFileResponse": {
+      "appliedAt": {
+        "en": "When the ledger finished with the file; null while it is `received`.",
+        "es": "Cuándo el libro mayor terminó con el archivo; null mientras está en `received`."
+      },
+      "bankFileId": {
+        "en": "The identifier the simulated bank gave the file.",
+        "es": "El identificador que el banco simulado le dio al archivo."
+      },
+      "id": {
+        "en": "The file's identifier in the ledger.",
+        "es": "El identificador del archivo en el libro mayor."
+      },
+      "messageId": {
+        "en": "The message's identifier, as the simulated bank wrote it; two files with the same one are copies of one message.",
+        "es": "El identificador del mensaje, tal como lo escribió el banco simulado; dos archivos con el mismo son copias de un mismo mensaje."
+      },
+      "receivedAt": {
+        "en": "When the ledger took the file from the simulated bank's outbox.",
+        "es": "Cuándo el libro mayor tomó el archivo de la bandeja de salida del banco simulado."
+      },
+      "sequence": {
+        "en": "The file's place in the organization's outbox at the simulated bank, from 1.",
+        "es": "La posición del archivo en la bandeja de salida de la organización en el banco simulado, desde 1."
+      },
+      "sha256": {
+        "en": "The file's SHA-256, in lowercase hexadecimal.",
+        "es": "El SHA-256 del archivo, en hexadecimal en minúsculas."
+      },
+      "status": {
+        "en": "What the ledger did with the file. `received`: kept, with some of its transactions not recorded yet; `applied`: every transaction of it recorded; `repeated`: a copy of a message the ledger had applied already, with no effect.",
+        "es": "Lo que hizo el libro mayor con el archivo. `received`: guardado, con algunas de sus transacciones todavía sin registrar; `applied`: cada una de sus transacciones registrada; `repeated`: una copia de un mensaje que el libro mayor ya había aplicado, sin efecto."
+      },
+      "type": {
+        "en": "The file's message type. `pain.002.001.10`: a status report, which pays or rejects a batch's payouts; `camt.054.001.08`: a notice of payouts returned after they were paid.",
+        "es": "El tipo de mensaje del archivo. `pain.002.001.10`: un reporte de estado, que paga o rechaza las dispersiones de un lote; `camt.054.001.08`: un aviso de dispersiones devueltas después de que se pagaron."
+      }
+    },
+    "BankListResponse": {
+      "items": {
+        "en": "The banks the simulated bank pays to, by code.",
+        "es": "Los bancos a los que paga el banco simulado, por código."
+      }
+    },
+    "BankResponse": {
+      "code": {
+        "en": "The bank's code: four digits.",
+        "es": "El código del banco: cuatro dígitos."
+      },
+      "name": {
+        "en": "The bank's name in the simulated bank's directory.",
+        "es": "El nombre del banco en el directorio del banco simulado."
+      }
+    },
+    "BatchDetailResponse": {
+      "bankFiles": {
+        "en": "The simulated bank's files that answered the batch's payouts, in the order the simulated bank published them; empty until the first answer is recorded.",
+        "es": "Los archivos del banco simulado que respondieron las dispersiones del lote, en el orden en que el banco simulado los publicó; vacío hasta que se registra la primera respuesta."
+      },
+      "batch": {
+        "en": "The batch.",
+        "es": "El lote."
+      },
+      "payouts": {
+        "en": "The batch's payouts, in the order of its file. They carry no answers of the simulated bank: read a payout on its own for them.",
+        "es": "Las dispersiones del lote, en el orden de su archivo. No llevan respuestas del banco simulado: lee una dispersión por separado para verlas."
+      }
+    },
+    "BatchFileResponse": {
+      "messageId": {
+        "en": "The message's identifier in the file: the batch's identifier without hyphens.",
+        "es": "El identificador del mensaje en el archivo: el identificador del lote sin guiones."
+      },
+      "name": {
+        "en": "The file's name: `payouts-`, the batch's number padded with zeros to six digits, a hyphen, the day of the cut in the America/Bogota time zone as YYYYMMDD, and `.xml`.",
+        "es": "El nombre del archivo: `payouts-`, el número del lote completado con ceros hasta seis dígitos, un guion, el día del corte en la zona horaria America/Bogota como YYYYMMDD, y `.xml`."
+      },
+      "sha256": {
+        "en": "The file's SHA-256, in lowercase hexadecimal.",
+        "es": "El SHA-256 del archivo, en hexadecimal en minúsculas."
+      },
+      "size": {
+        "en": "The file's size, in bytes.",
+        "es": "El tamaño del archivo, en bytes."
+      },
+      "type": {
+        "en": "The file's message type: always `pain.001.001.09`.",
+        "es": "El tipo de mensaje del archivo: siempre `pain.001.001.09`."
+      }
+    },
+    "BatchListResponse": {
+      "items": {
+        "en": "The batches the cut made, by number; empty when no payout waited, or each one was cancelled or taken by another cut meanwhile.",
+        "es": "Los lotes que armó el corte, por número; vacío cuando no esperaba ninguna dispersión, o cada una se canceló o la tomó otro corte mientras tanto."
+      }
+    },
+    "BatchPageResponse": {
+      "items": {
+        "en": "The page's batches, newest first.",
+        "es": "Los lotes de la página, primero el más reciente."
+      },
+      "nextCursor": {
+        "en": "The cursor of the next page, passed back as `cursor`; null on the last page.",
+        "es": "El cursor de la página siguiente, que se envía de vuelta como `cursor`; null en la última página."
+      }
+    },
+    "BatchResponse": {
+      "answeredAt": {
+        "en": "When every payout of the batch had the simulated bank's answer; null until then.",
+        "es": "Cuándo cada dispersión del lote tuvo la respuesta del banco simulado; null hasta entonces."
+      },
+      "bankFileId": {
+        "en": "The identifier the simulated bank gave the file when it acknowledged it; null while the batch is `closed`.",
+        "es": "El identificador que el banco simulado le dio al archivo cuando acusó recibo de él; null mientras el lote está en `closed`."
+      },
+      "closedAt": {
+        "en": "When the batch was cut.",
+        "es": "Cuándo se cortó el lote."
+      },
+      "closedBy": {
+        "en": "Who cut the batch: for a manual cut, a member's identifier or an API token's; for a scheduled one, the nil UUID for the system.",
+        "es": "Quién cortó el lote: para un corte a mano, el identificador de un miembro o el de un token de API; para uno programado, el UUID nulo, el del sistema."
+      },
+      "closedByKind": {
+        "en": "The kind of actor `closedBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself, at the scheduled cutoff.",
+        "es": "El tipo de actor que es `closedBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor, en el corte programado."
+      },
+      "controlSum": {
+        "en": "What the batch's payouts add up to, in the minor unit of its currency.",
+        "es": "Lo que suman las dispersiones del lote, en la unidad menor de su moneda."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code: always COP.",
+        "es": "La moneda, por su código ISO 4217: siempre COP."
+      },
+      "cutoff": {
+        "en": "How the batch was cut. `scheduled`: by the ledger at the scheduled cutoff, Monday to Friday at 15:00 in the America/Bogota time zone unless configured otherwise; `manual`: through `POST /api/v1/payouts/batches`.",
+        "es": "Cómo se cortó el lote. `scheduled`: por el libro mayor en el corte programado, de lunes a viernes a las 15:00 en la zona horaria America/Bogota, salvo que se configure de otra forma; `manual`: por `POST /api/v1/payouts/batches`."
+      },
+      "file": {
+        "en": "The batch's file, built once when the batch was cut; it never changes.",
+        "es": "El archivo del lote, generado una sola vez cuando se cortó el lote; nunca cambia."
+      },
+      "id": {
+        "en": "The batch's identifier.",
+        "es": "El identificador del lote."
+      },
+      "lastAttemptAt": {
+        "en": "When the ledger last tried to send the file; null before the first attempt.",
+        "es": "Cuándo intentó el libro mayor enviar el archivo por última vez; null antes del primer intento."
+      },
+      "lastError": {
+        "en": "Why the latest attempt to send the file failed; null unless it did. It starts with `refused` (the simulated bank refused the file), `no_answer` (no usable answer came) or `failed` (the ledger could not send it), then a colon and a detail; at most 300 characters.",
+        "es": "Por qué falló el último intento de enviar el archivo; null salvo que haya fallado. Empieza por `refused` (el banco simulado rechazó el archivo), `no_answer` (no llegó ninguna respuesta utilizable) o `failed` (el libro mayor no pudo enviarlo), luego dos puntos y un detalle; 300 caracteres como mucho."
+      },
+      "number": {
+        "en": "The batch's number in the organization: 1 for its first batch, and one more for each batch after it.",
+        "es": "El número del lote en la organización: 1 para su primer lote, y uno más por cada lote siguiente."
+      },
+      "payoutCount": {
+        "en": "How many payouts the batch holds: from 1 to the batch size, 500 unless configured otherwise.",
+        "es": "Cuántas dispersiones tiene el lote: de 1 al tamaño del lote, 500 salvo que se configure de otra forma."
+      },
+      "sendAttempts": {
+        "en": "How many times the ledger has tried to send the file, the attempt the simulated bank acknowledged included.",
+        "es": "Cuántas veces ha intentado el libro mayor enviar el archivo, incluido el intento del que el banco simulado acusó recibo."
+      },
+      "sentAt": {
+        "en": "When the simulated bank acknowledged the batch's file; null while it is `closed`.",
+        "es": "Cuándo el banco simulado acusó recibo del archivo del lote; null mientras está en `closed`."
+      },
+      "status": {
+        "en": "Where the batch stands. `closed`: cut, its file built and not yet acknowledged by the simulated bank; `sent`: the simulated bank acknowledged its file; `answered`: every payout in it has the simulated bank's answer.",
+        "es": "En qué estado está el lote. `closed`: cortado, con su archivo generado y todavía sin acuse de recibo del banco simulado; `sent`: el banco simulado acusó recibo de su archivo; `answered`: cada dispersión del lote tiene la respuesta del banco simulado."
+      },
+      "statusQueries": {
+        "en": "How many times the ledger has asked the simulated bank how the batch stands. It asks about a `sent` batch from 1 minute after sending it, and no more often than once every 30 seconds, unless configured otherwise.",
+        "es": "Cuántas veces le ha preguntado el libro mayor al banco simulado en qué estado está el lote. Pregunta por un lote en `sent` desde 1 minuto después de enviarlo, y no más de una vez cada 30 segundos, salvo que se configure de otra forma."
+      }
+    },
+    "DestinationHolderResponse": {
+      "documentNumber": {
+        "en": "The document's number, masked: four asterisks and its last characters (at most four, and never more than half).",
+        "es": "El número del documento, enmascarado: cuatro asteriscos y sus últimos caracteres (como mucho cuatro, y nunca más de la mitad)."
+      },
+      "documentType": {
+        "en": "The kind of document. `cc`: citizenship card; `ce`: foreigner's identity card; `nit`: tax identification number, with its check digit; `pp`: passport.",
+        "es": "El tipo de documento. `cc`: cédula de ciudadanía; `ce`: cédula de extranjería; `nit`: número de identificación tributaria, con su dígito de verificación; `pp`: pasaporte."
+      },
+      "name": {
+        "en": "The holder's name, as the wallet had it when the destination was added.",
+        "es": "El nombre del titular, tal como lo tenía la billetera cuando se agregó la cuenta de destino."
+      }
+    },
+    "DestinationListResponse": {
+      "items": {
+        "en": "The wallet's destinations, newest first, active and inactive.",
+        "es": "Las cuentas de destino de la billetera, primero la más reciente, las activas y las inactivas."
+      }
+    },
+    "DestinationRequest": {
+      "accountNumber": {
+        "en": "The account's number: 6 to 20 digits. Answers show it masked.",
+        "es": "El número de la cuenta: de 6 a 20 dígitos. Las respuestas lo muestran enmascarado."
+      },
+      "accountType": {
+        "en": "The kind of bank account. `savings`: a savings account; `checking`: a checking account.",
+        "es": "El tipo de cuenta bancaria. `savings`: una cuenta de ahorros; `checking`: una cuenta corriente."
+      },
+      "bankCode": {
+        "en": "The code of the destination's bank: four digits, as `GET /api/v1/payouts/banks` lists them. A code the list does not have is kept without a name, and the simulated bank rejects payouts to it with `RC01`.",
+        "es": "El código del banco de la cuenta de destino: cuatro dígitos, como los lista `GET /api/v1/payouts/banks`. Un código que la lista no tiene se guarda sin nombre, y el banco simulado rechaza las dispersiones a él con `RC01`."
+      }
+    },
+    "DestinationResponse": {
+      "accountNumber": {
+        "en": "The account's number, masked: four asterisks and its last characters (at most four, and never more than half). Only the batch's file carries it whole.",
+        "es": "El número de la cuenta, enmascarado: cuatro asteriscos y sus últimos caracteres (como mucho cuatro, y nunca más de la mitad). Solo el archivo del lote lo lleva completo."
+      },
+      "accountType": {
+        "en": "The kind of bank account. `savings`: a savings account; `checking`: a checking account.",
+        "es": "El tipo de cuenta bancaria. `savings`: una cuenta de ahorros; `checking`: una cuenta corriente."
+      },
+      "bankCode": {
+        "en": "The code of the destination's bank: four digits.",
+        "es": "El código del banco de la cuenta de destino: cuatro dígitos."
+      },
+      "bankName": {
+        "en": "The bank's name, as the simulated bank's directory gave it when the destination was added; null when the directory did not list `bankCode`, and the simulated bank then rejects payouts to it with `RC01`.",
+        "es": "El nombre del banco, tal como lo dio el directorio del banco simulado cuando se agregó la cuenta de destino; null cuando el directorio no listaba `bankCode`, y entonces el banco simulado rechaza las dispersiones a ella con `RC01`."
+      },
+      "createdAt": {
+        "en": "When the destination was created.",
+        "es": "Cuándo se creó la cuenta de destino."
+      },
+      "createdBy": {
+        "en": "Who added the destination: a member's identifier or an API token's.",
+        "es": "Quién agregó la cuenta de destino: el identificador de un miembro o el de un token de API."
+      },
+      "createdByKind": {
+        "en": "The kind of actor `createdBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `createdBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "deactivatedAt": {
+        "en": "When the destination was deactivated; null while it is active.",
+        "es": "Cuándo se desactivó la cuenta de destino; null mientras está activa."
+      },
+      "deactivatedBy": {
+        "en": "Who deactivated the destination: a member's identifier or an API token's; null while it is active.",
+        "es": "Quién desactivó la cuenta de destino: el identificador de un miembro o el de un token de API; null mientras está activa."
+      },
+      "deactivatedByKind": {
+        "en": "The kind of actor `deactivatedBy` is; null while the destination is active. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `deactivatedBy`; null mientras la cuenta de destino está activa. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "holder": {
+        "en": "The account's holder: the wallet's holder when the destination was added.",
+        "es": "El titular de la cuenta: el titular de la billetera cuando se agregó la cuenta de destino."
+      },
+      "id": {
+        "en": "The destination's identifier.",
+        "es": "El identificador de la cuenta de destino."
+      },
+      "status": {
+        "en": "Where the destination stands. `active`: it takes payouts; `inactive`: deactivated, it takes no new payouts.",
+        "es": "En qué estado está la cuenta de destino. `active`: recibe dispersiones; `inactive`: desactivada, no recibe dispersiones nuevas."
+      },
+      "walletId": {
+        "en": "The identifier of the destination's wallet.",
+        "es": "El identificador de la billetera de la cuenta de destino."
+      }
+    },
+    "PayoutPageResponse": {
+      "items": {
+        "en": "The page's payouts, newest first.",
+        "es": "Las dispersiones de la página, primero la más reciente."
+      },
+      "nextCursor": {
+        "en": "The cursor of the next page, passed back as `cursor`; null on the last page.",
+        "es": "El cursor de la página siguiente, que se envía de vuelta como `cursor`; null en la última página."
+      }
+    },
+    "PayoutRequest": {
+      "amount": {
+        "en": "The amount to pay out, in the minor unit of its currency: from 100,000 to 5,000,000,000 (COP 1,000 to COP 50,000,000) unless configured otherwise.",
+        "es": "El monto que se dispersa, en la unidad menor de su moneda: de 100.000 a 5.000.000.000 (de COP 1.000 a COP 50.000.000), salvo que se configure de otra forma."
+      },
+      "destinationId": {
+        "en": "The identifier of the destination to pay to: an active destination of the same wallet.",
+        "es": "El identificador de la cuenta de destino a la que se paga: una cuenta de destino activa de la misma billetera."
+      },
+      "walletId": {
+        "en": "The identifier of the wallet the payout takes its amount from: an active wallet in COP.",
+        "es": "El identificador de la billetera de la que la dispersión toma su monto: una billetera activa en COP."
+      }
+    },
+    "PayoutResponse": {
+      "amount": {
+        "en": "The payout's amount, in the minor unit of its currency.",
+        "es": "El monto de la dispersión, en la unidad menor de su moneda."
+      },
+      "bankAnswers": {
+        "en": "What the simulated bank's files said of the payout, oldest first. Only a payout read on its own, by `GET /api/v1/payouts/{payoutId}` or its cancellation, carries them; elsewhere the list is empty.",
+        "es": "Lo que dijeron los archivos del banco simulado sobre la dispersión, primero lo más antiguo. Solo una dispersión leída por separado, con `GET /api/v1/payouts/{payoutId}` o con su cancelación, lo lleva; en cualquier otro lugar, la lista está vacía."
+      },
+      "batchId": {
+        "en": "The identifier of the payout's batch; null until a cut takes the payout, and on a cancelled one.",
+        "es": "El identificador del lote de la dispersión; null hasta que un corte toma la dispersión, y en una cancelada."
+      },
+      "batchNumber": {
+        "en": "The number of the payout's batch in the organization; null until a cut takes the payout, and on a cancelled one.",
+        "es": "El número del lote de la dispersión en la organización; null hasta que un corte toma la dispersión, y en una cancelada."
+      },
+      "batchPosition": {
+        "en": "The payout's place in its batch's file, from 1; null until a cut takes the payout, and on a cancelled one.",
+        "es": "La posición de la dispersión en el archivo de su lote, desde 1; null hasta que un corte toma la dispersión, y en una cancelada."
+      },
+      "creditedTo": {
+        "en": "Where the amount went back, on a cancelled, rejected or returned payout; null otherwise. `wallet`: to the payout's wallet; `payouts_to_return`: to payouts to return (2700), because the wallet was closed.",
+        "es": "Adónde volvió el monto, en una dispersión cancelada, rechazada o devuelta; si no, null. `wallet`: a la billetera de la dispersión; `payouts_to_return`: a dispersiones por devolver (2700), porque la billetera estaba cerrada."
+      },
+      "currency": {
+        "en": "The currency, by its ISO 4217 code: always COP.",
+        "es": "La moneda, por su código ISO 4217: siempre COP."
+      },
+      "destination": {
+        "en": "The bank account the payout goes to, as it is now.",
+        "es": "La cuenta bancaria a la que va la dispersión, tal como está ahora."
+      },
+      "id": {
+        "en": "The payout's identifier.",
+        "es": "El identificador de la dispersión."
+      },
+      "reason": {
+        "en": "The simulated bank's reason, on a rejected or returned payout; null otherwise. `AC01`: incorrect account number; `AC04`: closed account; `AC06`: blocked account; `AM04`: insufficient funds; `RC01`: incorrect bank identifier; `MS03`: reason not specified, which the ledger also keeps for any other code or none.",
+        "es": "El motivo del banco simulado, en una dispersión rechazada o devuelta; si no, null. `AC01`: número de cuenta incorrecto; `AC04`: cuenta cerrada; `AC06`: cuenta bloqueada; `AM04`: fondos insuficientes; `RC01`: identificador del banco incorrecto; `MS03`: motivo no especificado, que el libro mayor también guarda para cualquier otro código o para ninguno."
+      },
+      "requestedAt": {
+        "en": "When the payout was requested.",
+        "es": "Cuándo se solicitó la dispersión."
+      },
+      "requestedBy": {
+        "en": "Who requested the payout: a member's identifier or an API token's.",
+        "es": "Quién solicitó la dispersión: el identificador de un miembro o el de un token de API."
+      },
+      "requestedByKind": {
+        "en": "The kind of actor `requestedBy` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself.",
+        "es": "El tipo de actor que es `requestedBy`. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor."
+      },
+      "status": {
+        "en": "Where the payout stands. `requested`: waiting for a batch, its amount already out of the wallet; `cancelled`: cancelled before any batch, its amount given back; `batched`: in a batch whose file the simulated bank has not acknowledged yet; `sent`: in a batch the simulated bank acknowledged, waiting for its answer; `paid`: paid by the simulated bank; `rejected`: rejected by the simulated bank, its amount given back; `returned`: returned by the simulated bank after it paid it, its amount given back.",
+        "es": "En qué estado está la dispersión. `requested`: en espera de un lote, con su monto ya fuera de la billetera; `cancelled`: cancelada antes de entrar en un lote, con su monto devuelto; `batched`: en un lote de cuyo archivo el banco simulado todavía no ha acusado recibo; `sent`: en un lote del que el banco simulado acusó recibo, en espera de su respuesta; `paid`: pagada por el banco simulado; `rejected`: rechazada por el banco simulado, con su monto devuelto; `returned`: devuelta por el banco simulado después de pagarla, con su monto devuelto."
+      },
+      "steps": {
+        "en": "The payout's steps, oldest first: `requested`, then `cancelled`, or `batched` and `sent`, then `paid` or `rejected`, and `returned` after `paid`.",
+        "es": "Los pasos de la dispersión, primero el más antiguo: `requested`, luego `cancelled`, o `batched` y `sent`, luego `paid` o `rejected`, y `returned` después de `paid`."
+      },
+      "waitingReturn": {
+        "en": "A return of the simulated bank that waits for the payout's payment to be recorded, because the bank's report of the payment has not arrived; null when none waits. Only a payout read on its own carries it.",
+        "es": "Una devolución del banco simulado que espera a que se registre el pago de la dispersión, porque el reporte del banco sobre el pago no ha llegado; null cuando no espera ninguna. Solo una dispersión leída por separado la lleva."
+      },
+      "wallet": {
+        "en": "The wallet the payout's amount left, as it is now.",
+        "es": "La billetera de la que salió el monto de la dispersión, tal como está ahora."
+      }
+    },
+    "PayoutWalletResponse": {
+      "accountCode": {
+        "en": "The code of the wallet's account in the chart of accounts.",
+        "es": "El código de la cuenta de la billetera en el plan de cuentas."
+      },
+      "accountId": {
+        "en": "The identifier of the wallet's account in the ledger.",
+        "es": "El identificador de la cuenta de la billetera en el libro mayor."
+      },
+      "holderName": {
+        "en": "The name of the wallet's holder.",
+        "es": "El nombre del titular de la billetera."
+      },
+      "id": {
+        "en": "The wallet's identifier.",
+        "es": "El identificador de la billetera."
+      }
+    },
+    "StepResponse": {
+      "at": {
+        "en": "When the step happened.",
+        "es": "Cuándo ocurrió el paso."
+      },
+      "batchId": {
+        "en": "The identifier of the payout's batch, on `batched` and `sent`; null otherwise.",
+        "es": "El identificador del lote de la dispersión, en `batched` y `sent`; si no, null."
+      },
+      "batchNumber": {
+        "en": "The number of the payout's batch in the organization, on `batched` and `sent`; null otherwise.",
+        "es": "El número del lote de la dispersión en la organización, en `batched` y `sent`; si no, null."
+      },
+      "by": {
+        "en": "Who took the step: on `requested` and `cancelled`, whoever requested or cancelled the payout; on `paid`, `rejected` and `returned`, the nil UUID for the system; null on `batched` and `sent`.",
+        "es": "Quién dio el paso: en `requested` y `cancelled`, quien solicitó o canceló la dispersión; en `paid`, `rejected` y `returned`, el UUID nulo, el del sistema; null en `batched` y `sent`."
+      },
+      "byKind": {
+        "en": "The kind of actor `by` is; null when `by` is. `person`: a member signed in to the panel; `token`: an API token of the organization; `system`: the ledger itself, for what the simulated bank answered.",
+        "es": "El tipo de actor que es `by`; null cuando `by` lo es. `person`: un miembro con sesión iniciada en el panel; `token`: un token de API de la organización; `system`: el propio libro mayor, por lo que respondió el banco simulado."
+      },
+      "creditedTo": {
+        "en": "Where the amount went back, on `cancelled`, `rejected` and `returned`; null on the other steps. `wallet`: to the payout's wallet; `payouts_to_return`: to payouts to return (2700), because the wallet was closed.",
+        "es": "Adónde volvió el monto, en `cancelled`, `rejected` y `returned`; null en los demás pasos. `wallet`: a la billetera de la dispersión; `payouts_to_return`: a dispersiones por devolver (2700), porque la billetera estaba cerrada."
+      },
+      "entryId": {
+        "en": "The identifier of the entry the step recorded; null on `batched` and `sent`, which move no money.",
+        "es": "El identificador del asiento que el paso registró; null en `batched` y `sent`, que no mueven dinero."
+      },
+      "reason": {
+        "en": "The simulated bank's reason, on `rejected` and `returned`; null on the other steps. `AC01`: incorrect account number; `AC04`: closed account; `AC06`: blocked account; `AM04`: insufficient funds; `RC01`: incorrect bank identifier; `MS03`: reason not specified, which the ledger also keeps for any other code or none.",
+        "es": "El motivo del banco simulado, en `rejected` y `returned`; null en los demás pasos. `AC01`: número de cuenta incorrecto; `AC04`: cuenta cerrada; `AC06`: cuenta bloqueada; `AM04`: fondos insuficientes; `RC01`: identificador del banco incorrecto; `MS03`: motivo no especificado, que el libro mayor también guarda para cualquier otro código o para ninguno."
+      },
+      "step": {
+        "en": "The step. `requested`: the payout was requested and its amount left the wallet; `cancelled`: it was cancelled before any batch, and its amount went back; `batched`: a cut put it in a batch; `sent`: the simulated bank acknowledged the batch's file; `paid`: the simulated bank paid it; `rejected`: the simulated bank rejected it, and its amount went back; `returned`: the simulated bank returned it after paying it, and its amount went back.",
+        "es": "El paso. `requested`: se solicitó la dispersión y su monto salió de la billetera; `cancelled`: se canceló antes de entrar en un lote, y su monto volvió; `batched`: un corte la puso en un lote; `sent`: el banco simulado acusó recibo del archivo del lote; `paid`: el banco simulado la pagó; `rejected`: el banco simulado la rechazó, y su monto volvió; `returned`: el banco simulado la devolvió después de pagarla, y su monto volvió."
+      }
+    },
+    "WaitingReturnResponse": {
+      "reason": {
+        "en": "The simulated bank's reason for the return. `AC01`: incorrect account number; `AC04`: closed account; `AC06`: blocked account; `AM04`: insufficient funds; `RC01`: incorrect bank identifier; `MS03`: reason not specified, which the ledger also keeps for any other code or none.",
+        "es": "El motivo del banco simulado para la devolución. `AC01`: número de cuenta incorrecto; `AC04`: cuenta cerrada; `AC06`: cuenta bloqueada; `AM04`: fondos insuficientes; `RC01`: identificador del banco incorrecto; `MS03`: motivo no especificado, que el libro mayor también guarda para cualquier otro código o para ninguno."
+      },
+      "receivedAt": {
+        "en": "When the ledger set the return aside to wait for the payment.",
+        "es": "Cuándo el libro mayor dejó aparte la devolución para que espere el pago."
+      }
+    }
+  },
+  "tag": {
+    "description": {
+      "en": "Payouts to bank accounts, their destinations and the batches they travel in.",
+      "es": "Las dispersiones a cuentas bancarias, sus cuentas de destino y los lotes en los que viajan."
+    },
+    "name": {
+      "en": "Payouts",
+      "es": "Dispersiones"
+    }
+  }
+}
