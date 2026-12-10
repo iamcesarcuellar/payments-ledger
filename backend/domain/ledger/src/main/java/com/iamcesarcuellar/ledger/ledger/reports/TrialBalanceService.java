@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -92,8 +93,10 @@ public class TrialBalanceService {
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public TrialBalance read(ActiveOrganization active, String currency, Instant from, Instant to) {
+    public TrialBalance read(ActiveOrganization active, String typed, Instant from, Instant to) {
         active.require(Permission.REPORTS_VIEW);
+        // Read as a hold reads it: the spaces around it dropped, in capitals.
+        String currency = typed == null ? null : typed.strip().toUpperCase(Locale.ROOT);
         if (currency == null || !CURRENCY.matcher(currency).matches()) {
             throw CommonProblems.invalidParameter(
                     "currency", "A trial balance is of one currency, such as COP or USD.");

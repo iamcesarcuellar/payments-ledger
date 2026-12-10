@@ -5397,7 +5397,7 @@
           },
           "check" : {
             "$ref" : "#/components/schemas/CheckResponse",
-            "description" : "The period's equality, `opening_plus_movements_equals_closing`: the opening balance, plus what raised it, minus what lowered it, gives the closing balance."
+            "description" : "The period's equality, `opening_plus_movements_equals_closing`: the opening balance, plus what raised it, minus what lowered it, gives the closing balance. The closing balance is computed that way, so the equality always holds: it shows the arithmetic. The balances are checked against the ledger by the trial balance's `closing_balances_equal_ledger_balances`."
           },
           "closingBalance" : {
             "description" : "The balance at the end of the period, on the account's normal side, in the minor unit of its currency.",
@@ -10779,7 +10779,7 @@
     },
     "/api/v1/reconciliation/proof" : {
       "get" : {
-        "description" : "Reads, in one snapshot, the balance of the rail clearing account (1100) in the ledger now and checks it against the last reconciled settlement file: its closing balance, plus what is in transit, minus what the open differences add up to. What the equality leaves over is `unexplained`. Before any file is reconciled, the whole balance counts as in transit; until the ledger first reads the organization's mailbox at the rail, every figure is zero.\n\n**Permission:** `reconciliation.view`. With a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.\n\n**Idempotency-Key:** not read.\n\n**Pages:** none.\n\n**Errors:** the common ones (docs/api/reference).",
+        "description" : "Reads, in one snapshot, the balance of the rail clearing account (1100) in the ledger now and checks it against the last reconciled settlement file: its closing balance, plus what is in transit, minus what the open differences add up to. What the equality leaves over is `unexplained`. Before any file is reconciled, the whole balance counts as in transit, also before the ledger first reads the organization's mailbox at the rail.\n\n**Permission:** `reconciliation.view`. With a session, the member's role grants it; with an API token, its scopes include it and its creator's role grants it.\n\n**Idempotency-Key:** not read.\n\n**Pages:** none.\n\n**Errors:** the common ones (docs/api/reference).",
         "operationId" : "proof",
         "parameters" : [ {
           "description" : "The organization the request acts on. Required with a session, whose member must belong to it; with an API token it may be left out, and any organization but the token's own is answered 404 organization-not-found.",

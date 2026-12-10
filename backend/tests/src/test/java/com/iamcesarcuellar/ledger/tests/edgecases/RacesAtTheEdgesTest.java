@@ -2,10 +2,12 @@ package com.iamcesarcuellar.ledger.tests.edgecases;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.iamcesarcuellar.ledger.common.ids.Ids;
 import com.iamcesarcuellar.ledger.common.invariants.InvariantEvaluator;
 import com.iamcesarcuellar.ledger.identity.Role;
 import com.iamcesarcuellar.ledger.payments.KeyType;
 import com.iamcesarcuellar.ledger.testing.Api;
+import com.iamcesarcuellar.ledger.testing.Await;
 import com.iamcesarcuellar.ledger.testing.Concurrency;
 import com.iamcesarcuellar.ledger.testing.Footprint;
 import com.iamcesarcuellar.ledger.testing.Invariants;
@@ -13,17 +15,31 @@ import com.iamcesarcuellar.ledger.testing.Jobs;
 import com.iamcesarcuellar.ledger.testing.Keys;
 import com.iamcesarcuellar.ledger.testing.Scenario;
 import com.iamcesarcuellar.ledger.testing.SettlementDay;
+import com.iamcesarcuellar.ledger.testing.Synthetic;
 import com.iamcesarcuellar.ledger.testing.TestApplication;
 import com.iamcesarcuellar.ledger.testing.TestBank;
+import com.iamcesarcuellar.ledger.testing.TestDatabase;
 import com.iamcesarcuellar.ledger.testing.TestEvents;
 import com.iamcesarcuellar.ledger.testing.TestOrg;
 import com.iamcesarcuellar.ledger.testing.TestRail;
 import com.iamcesarcuellar.ledger.testing.TestRailDesk;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +49,8 @@ import org.junit.jupiter.api.Test;
  * wallets; the rail's notice and the worker's question applying one payment's answer at once; a refund and a whole return
  * of one payment at once; two exchanges with the bank at once; two reconcilers of one organization at once; a member
  * removed while their token works; two evaluations of the invariants at once; a session past its limits and a write
- * without its CSRF token; and a price changed while payments arrive.
+ * without its CSRF token; a price changed while payments arrive; and a retry of a key registration that meets the key
+ * its twin, a retry of the same request, registered a moment before.
  */
 @Tag("edge-cases")
 class RacesAtTheEdgesTest {
@@ -463,6 +480,99 @@ class RacesAtTheEdgesTest {
                 .as("payments charged with a version not in force when they were credited")
                 .isEmpty();
         Invariants.hold(organization.id);
+    }
+
+    /**
+     * Two retries of one key registration, sent with its Idempotency-Key after the first attempt was left half-done,
+     * find nothing of their own, and one of them registers the key a moment before the other writes it. The other meets
+     * that key, active, and answers it, 201, as a replay would: never key-already-registered for the key its own request
+     * registered. The test plays the first retry: it writes the key and activates it in a transaction that it holds open
+     * until the second retry waits for it, as the rail's directory already lists it.
+     */
+    @Test
+    void aRetryThatMeetsTheKeyItsTwinRegisteredAMomentBeforeAnswersIt() throws Exception {
+        TestOrg organization = TestOrg.create();
+        Api api = organization.api();
+        TestOrg.Wallet wallet = organization.wallet("customer");
+        Scenario.mobileKey(api, wallet);
+        TestRail rail = TestApplication.bean(TestRail.class);
+        String participant = rail.participantOf(organization.id);
+        String value = Synthetic.mobile();
+        String requestKey = Keys.fresh();
+        String accountCode = TestApplication.jdbc()
+                .sql("SELECT code FROM accounts.accounts WHERE id = :id")
+                .param("id", wallet.accountId())
+                .query(String.class)
+                .single();
+        rail.registerKey(participant, KeyType.MOBILE, value, accountCode, "Twin retry", false);
+        Instant now = TestApplication.CLOCK.instant().truncatedTo(ChronoUnit.MILLIS);
+        UUID twin = Ids.newId(now);
+        Api.Reply answer;
+        try (ExecutorService thread = Executors.newSingleThreadExecutor();
+                Connection blocker = TestDatabase.connect()) {
+            blocker.setAutoCommit(false);
+            try (PreparedStatement insert = blocker.prepareStatement("""
+                    INSERT INTO payments.wallet_keys (id, organization_id, wallet_id, key_type, key_value, status,
+                        request_key, created_at, created_by)
+                    VALUES (?, ?, ?, 'mobile', ?, 'pending', ?, ?, ?)""")) {
+                insert.setObject(1, twin);
+                insert.setObject(2, organization.id);
+                insert.setObject(3, wallet.id());
+                insert.setString(4, value);
+                insert.setString(5, requestKey);
+                insert.setTimestamp(6, Timestamp.from(now));
+                insert.setObject(7, organization.ownerId);
+                insert.executeUpdate();
+            }
+            try (PreparedStatement activate = blocker.prepareStatement(
+                    "UPDATE payments.wallet_keys SET status = 'active', activated_at = ? WHERE id = ?")) {
+                activate.setTimestamp(1, Timestamp.from(now));
+                activate.setObject(2, twin);
+                activate.executeUpdate();
+            }
+            Future<Api.Reply> retry = thread.submit(() -> api.post(
+                    "/api/v1/wallets/" + wallet.id() + "/payment-keys",
+                    Map.of("type", "mobile", "value", value),
+                    requestKey));
+            Await.until(
+                    "the retry waiting for the key its twin is writing",
+                    Duration.ofSeconds(60),
+                    () -> waitsFor(blocker));
+            blocker.commit();
+            answer = retry.get(2, TimeUnit.MINUTES);
+        }
+        assertThat(answer.status()).as("the retry → " + answer.text()).isEqualTo(201);
+        assertThat(answer.id()).as("the key the retry answers").isEqualTo(twin);
+        assertThat(answer.string("/status")).as("its status").isEqualTo("active");
+        assertThat(TestApplication.jdbc()
+                        .sql("""
+                                SELECT count(*) FROM payments.wallet_keys
+                                WHERE organization_id = :org AND key_value = :value AND status = 'active'""")
+                        .param("org", organization.id)
+                        .param("value", value)
+                        .query(Long.class)
+                        .single())
+                .as("active keys of the value")
+                .isEqualTo(1L);
+        assertThat(rail.resolve(KeyType.MOBILE, value).map(TestRail.DirectoryEntry::participantId))
+                .as("the key in the rail's directory")
+                .contains(participant);
+        Invariants.hold(organization.id);
+    }
+
+    /** Whether another session waits for the transaction this connection holds open. */
+    private static boolean waitsFor(Connection blocker) {
+        try (Statement query = blocker.createStatement();
+                ResultSet row = query.executeQuery("""
+                        SELECT count(*) FROM pg_locks waiting
+                        WHERE NOT waiting.granted AND waiting.locktype = 'transactionid'
+                            AND waiting.transactionid = (SELECT own.transactionid FROM pg_locks own
+                                WHERE own.pid = pg_backend_pid() AND own.locktype = 'transactionid' AND own.granted)""")) {
+            row.next();
+            return row.getLong(1) > 0;
+        } catch (SQLException failed) {
+            throw new IllegalStateException("The locks could not be read", failed);
+        }
     }
 
     private static UUID hold(Api api, TestOrg.Wallet wallet) {

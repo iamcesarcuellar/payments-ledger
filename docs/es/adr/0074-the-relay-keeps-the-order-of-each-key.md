@@ -1,8 +1,8 @@
 # 74. El publicador conserva el orden de cada clave: toma cada carril mientras lo publica y marca el prefijo confirmado
 
-[English](../../adr/0074-the-relay-keeps-the-order-of-each-key.md) <!-- source: sha256 d5a1bd867613c95f -->
+[English](../../adr/0074-the-relay-keeps-the-order-of-each-key.md) <!-- source: sha256 37f641141142c3e3 -->
 
-- Estado: aceptada; modificada por [ADR 87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md), [ADR 137](0137-a-lane-stops-at-an-event-refused-for-good.md) y [ADR 267](0267-a-stopping-service-ends-what-it-began.md)
+- Estado: aceptada; modificada por [ADR 87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md), [ADR 137](0137-a-lane-stops-at-an-event-refused-for-good.md), [ADR 267](0267-a-stopping-service-ends-what-it-began.md) y [ADR 292](0292-the-relay-no-longer-counts-copies.md)
 - Fecha: 27 de noviembre de 2026
 
 ## Contexto

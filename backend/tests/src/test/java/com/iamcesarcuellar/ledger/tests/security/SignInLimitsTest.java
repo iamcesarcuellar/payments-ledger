@@ -178,6 +178,17 @@ class SignInLimitsTest {
         }
         long wait = waitOf(register(browserFrom(origin), TestOrg.Person.newEmail()));
         assertThat(wait).isBetween(1L, 60L);
+        assertThat(TestApplication.jdbc()
+                        .sql("""
+                                SELECT wait_seconds FROM identity.security_events
+                                WHERE kind = 'registration_wait_imposed' AND address = CAST(:address AS inet)
+                                  AND organization_id IS NULL AND user_id IS NULL""")
+                        .param("address", origin)
+                        .query(Integer.class)
+                        .list())
+                .as("the wait the registrations imposed on the address, in the security trail, which is no one's")
+                .isNotEmpty()
+                .allSatisfy(seconds -> assertThat(seconds).isPositive());
         register(browser(), TestOrg.Person.newEmail()).expect(201);
         TestApplication.CLOCK.advance(Duration.ofSeconds(wait + 1));
         register(browserFrom(origin), TestOrg.Person.newEmail()).expect(201);

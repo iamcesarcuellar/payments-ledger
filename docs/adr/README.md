@@ -29,6 +29,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [135](0135-where-the-ledger-takes-its-time-from.md) Where the ledger takes its time from
 - [152](0152-postgresql-19-waits-until-after-the-first-version.md) PostgreSQL 19 waits until after the first version
 - [204](0204-the-java-services-stay-on-javas-long-term-support-release.md) The Java services stay on Java's long-term-support release
+- [293](0293-identifiers-of-one-millisecond-keep-their-order.md) Identifiers of one millisecond keep the order they were made in
 
 ### Organizations, people and access
 
@@ -65,6 +66,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) Each record the API reads or answers has a schema of its own in the OpenAPI document
 - [287](0287-the-api-is-described-beside-its-code.md) The API is described beside its code, and every operation ends with the same four paragraphs
 - [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) The catalogue of errors and the simulators' routes come from the code
+- [295](0295-every-answer-says-what-happened.md) Every answer says what happened, the same on every path
 
 ### Accounts and wallets
 
@@ -119,6 +121,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [145](0145-the-official-iso-20022-schemas-are-downloaded-not-copied.md) The official ISO 20022 schemas are downloaded when the check runs, never copied
 - [153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md) The messages are checked against the official ISO 20022 schemas by hand
 - [174](0174-each-participant-brings-its-own-key-to-the-rail.md) Each participant brings its own key to the rail
+- [291](0291-a-retry-that-meets-its-twins-key-answers-it.md) A retry that meets the key its twin registered answers it
 
 ### Charges, taxes and the release schedule
 
@@ -171,6 +174,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [260](0260-a-reads-events-are-applied-in-one-transaction.md) A read's events are applied in one transaction
 - [267](0267-a-stopping-service-ends-what-it-began.md) A service that stops ends what it began with its events
 - [270](0270-a-consumer-that-dies-gives-up-its-partitions-after-15-seconds.md) A consumer that dies gives up its partitions after 15 seconds
+- [292](0292-the-relay-no-longer-counts-copies.md) The relay no longer counts the copies it sends
 
 ### Reconciliation
 
@@ -204,6 +208,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [218](0218-the-panel-and-the-dashboards-read-one-computation-of-health.md) The panel and the dashboards read one computation of health
 - [223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md) The stack under test takes an abandoned evaluation of the invariants after a minute
 - [229](0229-a-stopping-process-releases-its-claims.md) A process that stops releases the evaluations it claimed
+- [294](0294-an-evaluation-releases-only-its-own-claim.md) An evaluation releases only its own claim, and a busy organization is not a failing one
 
 ### The panel
 
@@ -336,6 +341,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [253](0253-the-cloud-is-tested-without-an-account.md) The cloud is tested without an account
 - [254](0254-the-cost-from-the-plan-and-public-prices.md) The cost, from the plan and public prices
 - [255](0255-what-belongs-to-the-account.md) What belongs to the account
+- [296](0296-in-the-cloud-a-restore-starts-with-no-worker.md) In the cloud, a restored database starts with no worker
 
 ### Measures and chaos
 
@@ -377,9 +383,9 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [2](0002-module-boundaries.md) | Module boundaries: Maven modules now, architecture tests on top | Accepted; amended by 67, 90 and 142 |
 | [3](0003-virtual-threads.md) | Virtual threads for request handling | Accepted |
 | [4](0004-panel-session-same-origin-cookie.md) | Panel sessions: a same-origin cookie, not tokens in the browser | Accepted; amended by 139 and 158 |
-| [5](0005-identifiers.md) | Identifiers: UUID version 7, assigned by the application | Accepted; amended by 103 |
+| [5](0005-identifiers.md) | Identifiers: UUID version 7, assigned by the application | Accepted; amended by 103 and 293 |
 | [6](0006-plain-sql-migrations.md) | Database migrations in plain SQL, run by the API at start-up | Accepted; amended by 173, 176 and 191 |
-| [7](0007-api-errors-problem-types.md) | API errors as RFC 9457 problems with documented types | Accepted |
+| [7](0007-api-errors-problem-types.md) | API errors as RFC 9457 problems with documented types | Accepted; amended by 295 |
 | [8](0008-active-organization.md) | One active organization per request, chosen by header | Accepted |
 | [9](0009-telemetry.md) | Telemetry with Spring Boot's OpenTelemetry support, exported only when a collector runs | Accepted; amended by 210 |
 | [10](0010-container-images.md) | Container images: pinned slim bases, layered builds, no BuildKit features | Accepted; amended by 187 and 188 |
@@ -412,7 +418,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [37](0037-unapplied-payments.md) | Unapplied payments wait in account 2600 until they are returned | Accepted |
 | [38](0038-returns-with-a-hold.md) | A return sets the money apart with a hold until the rail answers | Accepted; amended by 55, 57 and 65 |
 | [39](0039-rail-messages.md) | Rail messages with the structure of ISO 20022, written by our own code, and no schema file in the repository | Accepted |
-| [40](0040-payment-keys-and-holder-documents.md) | Payment keys live in the ledger and in the rail's directory, or in neither; holders carry their document | Accepted; amended by 138 |
+| [40](0040-payment-keys-and-holder-documents.md) | Payment keys live in the ledger and in the rail's directory, or in neither; holders carry their document | Accepted; amended by 138 and 291 |
 | [41](0041-qr-codes.md) | QR codes in merchant-presented structure with an identifier of the simulator's own | Accepted; amended by 114 |
 | [42](0042-signed-rail-messages.md) | Every message between the rail and the ledger is signed with a secret shared per participant | Accepted; amended by 174 |
 | [43](0043-simulator-state.md) | The simulator keeps its state in a schema of its own in the stack's PostgreSQL | Accepted; amended by 67, 69, 82 and 176 |
@@ -446,7 +452,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [71](0071-event-catalogue-topics-and-keys.md) | One topic per kind of fact, keyed by account, and what order holds | Accepted; amended by 108 |
 | [72](0072-a-cut-batches-what-it-sees.md) | A cut makes one batch of the payouts it sees when it begins | Accepted; amends 61 |
 | [73](0073-batch-files-need-the-close-permission.md) | A batch's file is downloaded with the permission that closes batches | Accepted |
-| [74](0074-the-relay-keeps-the-order-of-each-key.md) | The relay keeps each key's order: lanes held while published, the confirmed prefix marked | Accepted; amended by 87, 137 and 267 |
+| [74](0074-the-relay-keeps-the-order-of-each-key.md) | The relay keeps each key's order: lanes held while published, the confirmed prefix marked | Accepted; amended by 87, 137, 267 and 292 |
 | [75](0075-the-api-does-not-depend-on-kafka.md) | The API does not depend on Kafka | Accepted |
 | [76](0076-consumers-with-an-inbox-and-manual-commits.md) | Consumers apply each event once: an inbox in the effect's transaction, offsets committed by hand | Accepted; amended by 260, 267 and 270 |
 | [77](0077-retry-topics-and-a-failed-topic.md) | Retry topics with growing waits, a failed topic with the reason, and a reprocess operation | Accepted |
@@ -456,7 +462,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [81](0081-webhooks.md) | Webhooks: one delivery per event and destination, retried, signed, rotated at once, disabled after failures | Accepted; amended by 98, 170 and 173 |
 | [82](0082-webhook-test-receiver-in-the-simulator.md) | The webhook test receiver lives in the simulator | Accepted; amends 43 |
 | [83](0083-event-operations-on-the-worker.md) | The operations of the events run on the worker's management endpoint, through make | Accepted; amended by 178 |
-| [84](0084-lock-order-with-events-and-webhooks.md) | One lock order with the outbox, the inbox and webhooks | Accepted; amends 66; amended by 99 |
+| [84](0084-lock-order-with-events-and-webhooks.md) | One lock order with the outbox, the inbox and webhooks | Accepted; amends 66; amended by 99 and 292 |
 | [85](0085-consumer-lag-measured-by-the-worker.md) | The consumers' lag is measured by the worker and read by the API from the database | Accepted; amended by 114 and 116 |
 | [86](0086-replays-without-the-secret.md) | An idempotent replay leaves out a secret shown once | Accepted; amends 24 |
 | [87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md) | The relay's producer never gives up a send while a round waits for it | Accepted; amends 74; amended by 137 |
@@ -487,7 +493,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [112](0112-the-permission-of-each-operation.md) | The permission of each operation, told by an annotation and shown in the OpenAPI document | Accepted; amended by 113 |
 | [113](0113-the-permission-before-the-content.md) | The permission an operation declares is checked before its content is read | Accepted; amends 112 |
 | [114](0114-the-names-of-the-api.md) | The names of the API follow one vocabulary | Accepted; amends 41, 56, 61, 85 and 91; amended by 140 |
-| [115](0115-invariants.md) | Invariants: one list, checked by each module in a read-only snapshot, three outcomes | Accepted; amended by 223 and 229 |
+| [115](0115-invariants.md) | Invariants: one list, checked by each module in a read-only snapshot, three outcomes | Accepted; amended by 223, 229 and 294 |
 | [116](0116-the-health-of-the-system.md) | The system's health: counts and ages of the whole system, measured by the worker, with states by thresholds | Accepted; amends 85 and 91 |
 | [117](0117-the-dashboard.md) | The dashboard: three reads, each figure from the ledger or its projection, days in the cutoffs' time zone | Accepted |
 | [118](0118-t-accounts-and-the-trail.md) | T accounts from the API, and the trail of an operation by the entries' origins | Accepted |
@@ -622,7 +628,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [247](0247-the-way-in-is-a-network-load-balancer.md) | The way in is a network load balancer | Accepted; amends 34, 47 and 201 |
 | [248](0248-the-observability-in-the-cloud-is-the-same.md) | The observability in the cloud is the same | Accepted |
 | [249](0249-the-clouds-state-in-a-bucket-of-the-account.md) | The cloud's state in a bucket of the account | Accepted |
-| [250](0250-the-copies-and-the-goals-of-a-recovery.md) | The copies, and the goals of a recovery | Accepted; amended by 269 |
+| [250](0250-the-copies-and-the-goals-of-a-recovery.md) | The copies, and the goals of a recovery | Accepted; amended by 269 and 296 |
 | [251](0251-two-sizes-by-their-values-alone.md) | Two sizes, by their values alone | Accepted; amends 34 |
 | [252](0252-each-identity-may-do-the-least-it-needs.md) | Each identity may do the least it needs | Accepted |
 | [253](0253-the-cloud-is-tested-without-an-account.md) | The cloud is tested without an account | Accepted; amends 148 and 197 |
@@ -663,4 +669,10 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [288](0288-the-reference-examples-are-recorded-calls.md) | The reference's examples are recorded calls | Accepted |
 | [289](0289-the-api-reference-is-written-from-the-document.md) | The API reference is written from the document, in each language | Accepted |
 | [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) | The catalogue of errors and the simulators' routes come from the code | Accepted |
+| [291](0291-a-retry-that-meets-its-twins-key-answers-it.md) | A retry that meets the key its twin registered answers it | Accepted; amends 40 |
+| [292](0292-the-relay-no-longer-counts-copies.md) | The relay no longer counts the copies it sends | Accepted; amends 74 and 84 |
+| [293](0293-identifiers-of-one-millisecond-keep-their-order.md) | Identifiers of one millisecond keep the order they were made in | Accepted; amends 5 |
+| [294](0294-an-evaluation-releases-only-its-own-claim.md) | An evaluation releases only its own claim, and a busy organization is not a failing one | Accepted; amends 115 |
+| [295](0295-every-answer-says-what-happened.md) | Every answer says what happened, the same on every path | Accepted; amends 7 |
+| [296](0296-in-the-cloud-a-restore-starts-with-no-worker.md) | In the cloud, a restored database starts with no worker | Accepted; amends 250 |
 <!-- /decisions -->

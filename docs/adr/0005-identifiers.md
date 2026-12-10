@@ -2,7 +2,7 @@
 
 [Español](../es/adr/0005-identifiers.md)
 
-- Status: accepted; amended by [ADR 103](0103-the-actor-of-what-a-token-does.md)
+- Status: accepted; amended by [ADR 103](0103-the-actor-of-what-a-token-does.md) and [ADR 293](0293-identifiers-of-one-millisecond-keep-their-order.md)
 - Date: 2026-11-26
 
 ## Context

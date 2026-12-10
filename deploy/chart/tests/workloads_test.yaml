@@ -273,6 +273,18 @@ tests:
           path: spec.template.metadata.labels["payments-ledger/worker-group"]
           value: worker
 
+  - it: lets the worker run no instance, as restoring the database asks before its procedure starts
+    template: templates/worker.yaml
+    set:
+      worker.replicas: 0
+    documentSelector:
+      path: spec.template.metadata.labels["payments-ledger/worker-group"]
+      value: worker
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 0
+
   - it: marks the simulator as a demonstration
     template: templates/simulator.yaml
     documentSelector:

@@ -1,6 +1,6 @@
 # Cambios incompatibles declarados a propósito
 
-[English](../../api/declared-changes.md) <!-- source: sha256 8360ca74010f1a90 -->
+[English](../../api/declared-changes.md) <!-- source: sha256 cc062fbed2d4562d -->
 
 Los cambios de `/api/v1` que notaría un programa cliente existente, para quien escribe un programa cliente de la API.
 `make test-contracts` compara el documento OpenAPI de una rama con el de main y falla con uno que no esté declarado aquí
@@ -8,6 +8,34 @@ Los cambios de `/api/v1` que notaría un programa cliente existente, para quien 
 incompatibles y cuáles no. Declarar uno aquí es una decisión tomada a propósito, con su fecha y su motivo, antes de la
 primera versión publicada o con una versión nueva de la API: cada línea de abajo nombra las operaciones y el cambio, con
 las palabras de oasdiff donde oasdiff lo reporta.
+
+### 10 de diciembre de 2026
+
+- POST /api/v1/webhooks un cuerpo sin `url`, `description` o `eventTypes` se rechaza con `400 invalid-request`, con el
+  puntero del campo
+
+  La operación comprueba su cuerpo como lo declara el documento (ADR 295). Una `url` ausente era
+  `422 webhook-url-invalid` antes; una vacía lo sigue siendo.
+
+- GET /api/v1/wallets/{walletId}/payment-keys/{keyId}/qr-code `payment-amount-out-of-range` nombra el parámetro
+  (`parameter: amount`) en lugar de apuntar dentro de un cuerpo (`pointer: #/amount`)
+
+- POST /api/v1/wallets `document-invalid` apunta a `#/holder/document/number`, donde la solicitud lleva el número, en
+  lugar de `#/number`
+
+- GET /api/v1/accounts/{accountId}/movements/summary con `from` y sin `to`, un inicio en el presente o después se
+  rechaza nombrando `from`, el parámetro que la solicitud envió, en lugar de `to`
+
+- GET /api/v1/reconciliation/proof antes del primer archivo conciliado de la organización responde el saldo de su cuenta
+  de compensación como en tránsito, también antes de que el libro mayor lea por primera vez su buzón en el riel; antes
+  respondía ceros
+
+- GET /api/v1/reports/merchant-settlement y su CSV: una dispersión cancelada dentro del periodo después de que su
+  billetera se cerró muestra el paso `payout_cancelled`, abonado a `payouts_to_return`, adonde fue su dinero
+
+  oasdiff no ve ninguno de estos, porque ninguna forma cambia; cada uno se declara porque un programa cliente podría
+  notarlo (ADR 295). Todo `401 invalid-credentials` lleva ahora `WWW-Authenticate: Bearer realm="payments-ledger"`, como
+  lo llevan las demás respuestas `401` de la API.
 
 ### 9 de diciembre de 2026
 

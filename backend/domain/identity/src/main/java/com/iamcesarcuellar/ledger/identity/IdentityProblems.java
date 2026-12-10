@@ -5,6 +5,7 @@ import com.iamcesarcuellar.ledger.common.problem.CommonProblems;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 
 /** The problems the identity module reports. Each slug is documented in docs/api/problems.md. */
@@ -36,14 +37,18 @@ public final class IdentityProblems {
     public static final String TOKEN_NAME_TAKEN = "token-name-taken";
     public static final String TOKEN_EXPIRY_OUT_OF_RANGE = "token-expiry-out-of-range";
 
+    /** The challenge every 401 of the API carries: the Bearer scheme, the one an API token travels in. */
+    public static final String CHALLENGE = "Bearer realm=\"payments-ledger\"";
+
     private IdentityProblems() {}
 
     public static ApiProblem invalidCredentials() {
         return new ApiProblem(
-                HttpStatus.UNAUTHORIZED,
-                INVALID_CREDENTIALS,
-                "Invalid credentials",
-                "The email or the password is not correct.");
+                        HttpStatus.UNAUTHORIZED,
+                        INVALID_CREDENTIALS,
+                        "Invalid credentials",
+                        "The email or the password is not correct.")
+                .header(HttpHeaders.WWW_AUTHENTICATE, CHALLENGE);
     }
 
     /**

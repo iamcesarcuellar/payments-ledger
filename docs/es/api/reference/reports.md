@@ -1,6 +1,6 @@
 # Reportes
 
-[English](../../../api/reference/reports.md) <!-- source: sha256 5ebcd3a66827c7a9 -->
+[English](../../../api/reference/reports.md) <!-- source: sha256 321cc2be8d700eee -->
 
 El extracto, el balance de prueba, la liquidación de un comercio y su resumen de retenciones.
 
@@ -356,7 +356,7 @@ Lee el extracto de una cuenta auxiliar, o de la cuenta de una billetera, para el
 | `accountCode` | string | El código de la cuenta en el plan de cuentas. |
 | `accountId` | string (uuid) | El identificador de la cuenta. |
 | `accountName` | string | El nombre de la cuenta en el plan de cuentas. |
-| `check` | object | La igualdad del periodo, `opening_plus_movements_equals_closing`: el saldo inicial, más lo que lo subió, menos lo que lo bajó, da el saldo final. |
+| `check` | object | La igualdad del periodo, `opening_plus_movements_equals_closing`: el saldo inicial, más lo que lo subió, menos lo que lo bajó, da el saldo final. El saldo final se calcula así, de modo que la igualdad siempre se cumple: muestra la aritmética. Los saldos se comprueban contra el libro mayor con `closing_balances_equal_ledger_balances`, del balance de prueba. |
 | `check.holds` | boolean | Si los dos lados son iguales. |
 | `check.left` | integer (int64) | El lado izquierdo, en la unidad menor de la moneda; para `closing_balances_equal_ledger_balances`, cuántas cuentas auxiliares coinciden. |
 | `check.name` | string | La igualdad. `opening_plus_movements_equals_closing`, en un extracto: el saldo inicial, más lo que lo subió, menos lo que lo bajó, da el saldo final. En un balance de prueba: `period_debits_equal_credits`: los débitos del periodo son iguales a sus créditos; `opening_debit_balances_equal_credit_balances`: al inicio, los saldos de las cuentas de naturaleza débito suman lo mismo que los de las cuentas de naturaleza crédito; `closing_debit_balances_equal_credit_balances`: lo mismo al final; `closing_balances_equal_ledger_balances`, solo cuando el periodo llega hasta ahora: el saldo final de cada cuenta auxiliar es igual a su saldo contable. |

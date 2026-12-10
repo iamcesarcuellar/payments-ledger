@@ -148,9 +148,11 @@ seals-verify: ## Recompute every chain of seals (ORGANIZATION=<id> for one) and 
 	@out=$$($(WORKER_OPERATION) $(SEALS_ENDPOINT)/verify/$(or $(ORGANIZATION),all)) || exit 1; echo "$$out"; \
 	case "$$out" in *'"ok":true'*) ;; *) echo "The seals do not match: see the first mismatch of each organization above." >&2; exit 1 ;; esac
 
-invariants: ## Evaluate the invariants of every organization now (ORGANIZATION=<id> for one) and end with an error if a rule fails
+invariants: ## Evaluate the invariants of every organization now (ORGANIZATION=<id> for one) and end with an error if a rule fails or an organization could not be evaluated
 	@out=$$($(WORKER_OPERATION) --post-data='{}' $(INVARIANTS_ENDPOINT)/$(or $(ORGANIZATION),all)) || exit 1; echo "$$out"; \
-	case "$$out" in *'"ok":true'*) ;; *) echo "An invariant fails: see the organizations and rules above." >&2; exit 1 ;; esac
+	case "$$out" in *'"ok":true'*) ;; \
+	*'"outcome":"busy"'*) echo "No rule fails, but an organization was still being evaluated elsewhere after the wait and was not evaluated now: run it again." >&2; exit 1 ;; \
+	*) echo "An invariant fails: see the organizations and rules above." >&2; exit 1 ;; esac
 
 # The tests (docs/testing.md, ADR 123 to 131): Maven with the pinned JDK in the tests' container, as the host's user, over
 # a test database created afresh for each run (in memory, on a network of its own) and removed at the end, also when the

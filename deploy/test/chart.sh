@@ -59,7 +59,7 @@ step() {
 lint() {
   result=0
   for case in $cases; do
-    # shellcheck disable=SC2046
+    # shellcheck disable=SC2046 # the case's values are separate words on purpose
     helm lint --strict --quiet --kube-version "$kubernetes" "/repository/$chart" $(values "$case") || result=1
   done
   return $result
@@ -69,7 +69,7 @@ schema() {
   result=0
   rm -f "$drawn"/*.yaml
   for case in $cases; do
-    # shellcheck disable=SC2046
+    # shellcheck disable=SC2046 # the case's values are separate words on purpose
     if ! helm template payments-ledger "/repository/$chart" --namespace payments-ledger --kube-version "$kubernetes" \
       $(values "$case") > "$drawn/$case.yaml"; then
       echo "   the case $case does not draw" >&2

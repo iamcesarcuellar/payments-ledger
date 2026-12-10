@@ -237,3 +237,29 @@ run "a_database_nobody_vouches_for_is_refused" {
   }
   expect_failures = [var.database]
 }
+
+run "the_workers_may_be_stopped_while_the_database_is_restored" {
+  command = plan
+  module {
+    source = "../../modules/aws-workloads"
+  }
+  variables {
+    services = { api = 2, worker = 0, web = 2 }
+  }
+
+  assert {
+    condition     = output.chart_values.worker.replicas == 0 && output.chart_values.api.replicas == 2
+    error_message = "A release without workers, which restoring the database asks for first (docs/operations/cloud-deployment.md), cannot be applied."
+  }
+}
+
+run "an_api_without_instances_is_refused" {
+  command = plan
+  module {
+    source = "../../modules/aws-workloads"
+  }
+  variables {
+    services = { api = 0, worker = 1, web = 2 }
+  }
+  expect_failures = [var.services]
+}

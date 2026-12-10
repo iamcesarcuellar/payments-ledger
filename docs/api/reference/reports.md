@@ -356,7 +356,7 @@ Reads the statement of one posting account, or of a wallet's account, for the pe
 | `accountCode` | string | The account's code in the chart of accounts. |
 | `accountId` | string (uuid) | The account's identifier. |
 | `accountName` | string | The account's name in the chart of accounts. |
-| `check` | object | The period's equality, `opening_plus_movements_equals_closing`: the opening balance, plus what raised it, minus what lowered it, gives the closing balance. |
+| `check` | object | The period's equality, `opening_plus_movements_equals_closing`: the opening balance, plus what raised it, minus what lowered it, gives the closing balance. The closing balance is computed that way, so the equality always holds: it shows the arithmetic. The balances are checked against the ledger by the trial balance's `closing_balances_equal_ledger_balances`. |
 | `check.holds` | boolean | Whether both sides are equal. |
 | `check.left` | integer (int64) | The left side, in the minor unit of the currency; for `closing_balances_equal_ledger_balances`, how many posting accounts match. |
 | `check.name` | string | The equality. `opening_plus_movements_equals_closing`, in a statement: the opening balance, plus what raised it, minus what lowered it, gives the closing balance. In a trial balance: `period_debits_equal_credits`: the period's debits equal its credits; `opening_debit_balances_equal_credit_balances`: at the start, the balances of debit-side accounts add up to those of credit-side accounts; `closing_debit_balances_equal_credit_balances`: the same at the end; `closing_balances_equal_ledger_balances`, only when the period runs until now: each posting account's closing balance equals its ledger balance. |

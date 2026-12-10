@@ -27,8 +27,10 @@ import org.springframework.stereotype.Component;
  * <ul>
  *   <li>{@code GET /actuator/invariants}: in how many organizations each rule fails now, by its last result;</li>
  *   <li>{@code POST /actuator/invariants/all} or {@code /<organization>}: evaluate every organization of the database, or
- *       one, now. {@code ok} is false when a rule fails anywhere; the make target then ends with an error. A rule that
- *       cannot be evaluated now is not a failure. An organization whose evaluation is running elsewhere is waited for.</li>
+ *       one, now. {@code ok} is false when a rule fails anywhere, or when an organization whose evaluation runs elsewhere
+ *       was still claimed after the wait; {@code outcome} says which ({@code fails}, {@code busy} or {@code holds}), and
+ *       the make target ends with an error for either, saying which. A rule that cannot be evaluated now is not a
+ *       failure.</li>
  * </ul>
  */
 @Component
@@ -108,12 +110,25 @@ class InvariantsEndpoint {
         }
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("ok", failing == 0 && busy == 0);
+        answer.put("outcome", outcome(failing, busy));
         answer.put("organizations", targets.size());
         answer.put("organizationsFailing", failing);
         answer.put("rulesNotEvaluable", notEvaluable);
         answer.put("organizationsBusy", busy);
         answer.put("results", results);
         return answer;
+    }
+
+    /**
+     * What the evaluation came to, for the make target to say it: {@code fails} when a rule fails in some organization;
+     * {@code busy} when none fails, but an organization was still being evaluated elsewhere after the wait, so it was not
+     * evaluated now; {@code holds} otherwise.
+     */
+    static String outcome(long organizationsFailing, long organizationsBusy) {
+        if (organizationsFailing > 0) {
+            return "fails";
+        }
+        return organizationsBusy > 0 ? "busy" : "holds";
     }
 
     private static Map<String, Object> rule(InvariantResult result) {

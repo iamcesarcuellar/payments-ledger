@@ -88,7 +88,12 @@ public final class TestRailDesk {
                         RailAnswer.Outcome.PENDING,
                         null,
                         null));
-        byte[] body = Messages.transfer(
+        return post(transfer.participantId(), "/rail/v1/transfers", message(transfer));
+    }
+
+    /** The transfer as the rail delivers it (pacs.008), unsigned. */
+    public static byte[] message(Transfer transfer) {
+        return Messages.transfer(
                 new Messages.Delivery(
                         transfer.messageId(),
                         transfer.transactionId(),
@@ -106,7 +111,6 @@ public final class TestRailDesk {
                         transfer.keyValue(),
                         transfer.reference()),
                 TestApplication.CLOCK.instant());
-        return post(transfer.participantId(), "/rail/v1/transfers", body);
     }
 
     /** Whether the ledger's answer to a delivery accepted the transfer (ACCP), and its reason when it did not. */
@@ -180,7 +184,8 @@ public final class TestRailDesk {
         return send(path, body, strangers.signRequest(participantId, "POST", path, body));
     }
 
-    private static Api.Reply send(String path, byte[] body, RailSignatures.Signature signature) {
+    /** Posts a message with the signature given, whatever it signed: a test's own. */
+    public static Api.Reply send(String path, byte[] body, RailSignatures.Signature signature) {
         return Api.anonymous()
                 .request("POST", path)
                 .body(body)

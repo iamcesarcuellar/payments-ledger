@@ -61,7 +61,9 @@ class PaymentAndPayoutAnswersTest {
             Api.Reply refused = expectProblem(api.get(qr + "?amount=" + amount), 422, "payment-amount-out-of-range");
             assertThat(refused.number("/minimum")).isEqualTo(1);
             assertThat(refused.number("/maximum")).isEqualTo(LARGEST_PAYMENT);
-            assertThat(refused.string("/pointer")).isEqualTo("#/amount");
+            // A query parameter is named as one, not pointed at in a body the request does not have (ADR 295).
+            assertThat(refused.string("/parameter")).isEqualTo("amount");
+            assertThat(refused.json().has("pointer")).isFalse();
         }
         assertThat(api.get(qr + "?amount=1").expect(200).number("/amount")).isEqualTo(1);
         assertThat(api.get(qr + "?amount=" + LARGEST_PAYMENT).expect(200).number("/amount"))

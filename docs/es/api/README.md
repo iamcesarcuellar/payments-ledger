@@ -1,6 +1,6 @@
 # Guía de la API
 
-[English](../../api/README.md) <!-- source: sha256 75f4626bf51bb1d4 -->
+[English](../../api/README.md) <!-- source: sha256 3dd73ae9f179fc42 -->
 
 Cómo se usa la API del producto, para quien escribe un sistema que se conecta a ella. Todo lo que hace el panel, salvo
 su sección Simulador, pasa por esta API, bajo `/api/v1`, y un sistema puede hacer lo mismo con un token de API de la
@@ -37,7 +37,8 @@ Una solicitud se autentica con una de dos credenciales:
   solicitud que lleva un encabezado Bearer se autentica solo con el token.
 
 Un token desconocido, revocado o vencido se responde con `401` y el problema `token-invalid`, igual para los tres, a
-propósito. Un `401 token-invalid` o `authentication-required` lleva `WWW-Authenticate: Bearer realm="payments-ledger"`.
+propósito. Un `401 token-invalid`, `authentication-required` o `invalid-credentials` lleva
+`WWW-Authenticate: Bearer realm="payments-ledger"`.
 
 Una persona con sesión iniciada cambia su propia contraseña con `PUT /api/v1/me/password`, dando la actual y la nueva:
 cada una de sus otras sesiones termina, y esta sigue. Una contraseña actual equivocada cuenta como un inicio de sesión

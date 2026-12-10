@@ -50,20 +50,35 @@ class SealingJob {
             initialDelayString = "${ledger.seals.sealing.initial-delay:PT20S}",
             fixedDelayString = "${ledger.seals.sealing.interval:PT10S}")
     void sealWaiting() {
-        for (UUID organizationId : seals.organizationsWaiting()) {
-            try {
-                seals.sealPending(organizationId, Actors.SYSTEM);
-            } catch (RuntimeException failed) {
-                log.warn(
-                        "Sealing organization {} failed; it is tried again at the next run: {}",
-                        organizationId,
-                        failed.toString());
+        RuntimeException firstFailure = null;
+        try {
+            for (UUID organizationId : seals.organizationsWaiting()) {
+                try {
+                    seals.sealPending(organizationId, Actors.SYSTEM);
+                } catch (RuntimeException failed) {
+                    // One organization at a time: the others are still sealed, and this one is tried again at the next
+                    // run. The run counts as failed, so that the system's health shows it (ADR 116).
+                    log.warn(
+                            "Sealing organization {} failed; it is tried again at the next run: {}",
+                            organizationId,
+                            failed.toString());
+                    if (firstFailure == null) {
+                        firstFailure = failed;
+                    }
+                }
             }
+            Waiting waiting = seals.waitingEverywhere();
+            waitingEntries.set(waiting.entries());
+            oldestWaiting.set(waiting.oldestRecordedAt());
+        } catch (RuntimeException failed) {
+            runs.failed(LedgerJobsHealth.SEALING, failed);
+            throw failed;
         }
-        Waiting waiting = seals.waitingEverywhere();
-        waitingEntries.set(waiting.entries());
-        oldestWaiting.set(waiting.oldestRecordedAt());
-        runs.succeeded(LedgerJobsHealth.SEALING);
+        if (firstFailure == null) {
+            runs.succeeded(LedgerJobsHealth.SEALING);
+        } else {
+            runs.failed(LedgerJobsHealth.SEALING, firstFailure);
+        }
     }
 
     private double oldestAgeSeconds() {

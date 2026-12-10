@@ -180,7 +180,7 @@ variable "kafka" {
 }
 
 variable "services" {
-  description = "How many instances each service has: the API, the worker and the panel's web server. The simulator has one."
+  description = "How many instances each service has: the API, the worker and the panel's web server. The simulator has one. The worker may have none, while the database is restored."
   type = object({
     api    = number
     worker = number
@@ -188,8 +188,8 @@ variable "services" {
   })
 
   validation {
-    condition     = alltrue([for count in values(var.services) : count >= 1 && floor(count) == count])
-    error_message = "Each service has one instance at least."
+    condition     = alltrue([for count in values(var.services) : count >= 0 && floor(count) == count]) && var.services.api >= 1 && var.services.web >= 1
+    error_message = "The API and the panel's web server have one instance at least, and the worker none or more."
   }
 }
 

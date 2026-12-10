@@ -154,13 +154,14 @@ public final class PaymentsProblems {
                 .with("paymentId", paymentId);
     }
 
+    /** A QR code's amount, a query parameter, out of range: named as a parameter, not as a pointer into a body. */
     public static ApiProblem paymentAmountOutOfRange(long maximum) {
         return new ApiProblem(
                         HttpStatus.UNPROCESSABLE_CONTENT,
                         PAYMENT_AMOUNT_OUT_OF_RANGE,
                         "Amount out of range",
                         "An instant payment is from 1 to " + maximum + " minor units of COP.")
-                .with("pointer", "#/amount")
+                .with("parameter", "amount")
                 .with("minimum", 1)
                 .with("maximum", maximum);
     }
@@ -212,26 +213,32 @@ public final class PaymentsProblems {
                 .with("keyType", type.code());
     }
 
-    /** The key belongs to another wallet: of this organization ({@code walletId}), or of another participant. */
-    public static ApiProblem keyAlreadyRegistered(KeyType type, UUID walletId) {
+    /**
+     * The key is taken: by a wallet of this organization ({@code walletId}, which may be the wallet asking), or, with no
+     * wallet, by an account of another participant in the rail's directory.
+     */
+    public static ApiProblem keyAlreadyRegistered(KeyType type, UUID walletId, UUID askingWalletId) {
+        String holder = walletId == null
+                ? "already belongs to another account in the rail's directory."
+                : walletId.equals(askingWalletId)
+                        ? "is already registered to this wallet."
+                        : "already belongs to another wallet of this organization.";
         ApiProblem problem = new ApiProblem(
                         HttpStatus.CONFLICT,
                         KEY_ALREADY_REGISTERED,
                         "Key already registered",
-                        "That " + type.code() + " key already belongs to "
-                                + (walletId == null
-                                        ? "another account in the rail's directory."
-                                        : "another wallet of this organization."))
+                        "That " + type.code() + " key " + holder)
                 .with("keyType", type.code());
         return walletId == null ? problem : problem.with("walletId", walletId);
     }
 
+    /** A registration of the key on this wallet is pending: another request's, or this request's own, left waiting. */
     public static ApiProblem keyRegistrationInProgress(UUID keyId) {
         return new ApiProblem(
                         HttpStatus.CONFLICT,
                         KEY_REGISTRATION_IN_PROGRESS,
                         "Registration in progress",
-                        "That key is being registered by another request; try again in a minute.")
+                        "A registration of that key has not ended yet; try again in a minute.")
                 .with("keyId", keyId);
     }
 
@@ -241,6 +248,18 @@ public final class PaymentsProblems {
                         KEY_NOT_ACTIVE,
                         "Key not active",
                         "The key is " + status.code() + ": only an active key is cancelled or shown in a QR code.")
+                .with("keyId", keyId)
+                .with("keyStatus", status.code());
+    }
+
+    /** A registration whose key was refused before it could activate it: by another request, or by the worker. */
+    public static ApiProblem keyRefusedMeanwhile(UUID keyId, KeyStatus status) {
+        return new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        KEY_NOT_ACTIVE,
+                        "Key not active",
+                        "The key's registration ended before this request could finish it, and left the key "
+                                + status.code() + "; register it again with a new Idempotency-Key.")
                 .with("keyId", keyId)
                 .with("keyStatus", status.code());
     }
@@ -255,13 +274,15 @@ public final class PaymentsProblems {
                         + "the operation with the rail on its own. Try again in a moment.");
     }
 
+    /** A 401 of the rail's endpoints, whose challenge names the scheme they take: a participant's signature. */
     public static ApiProblem railSignatureInvalid() {
         return new ApiProblem(
-                HttpStatus.UNAUTHORIZED,
-                RAIL_SIGNATURE_INVALID,
-                "Signature not valid",
-                "The message carries no valid signature of a participant of this ledger, or it is older than the "
-                        + "signature window allows.");
+                        HttpStatus.UNAUTHORIZED,
+                        RAIL_SIGNATURE_INVALID,
+                        "Signature not valid",
+                        "The message carries no valid signature of a participant of this ledger, or it is older than "
+                                + "the signature window allows.")
+                .header("WWW-Authenticate", "Rail-Signature realm=\"rail\"");
     }
 
     public static ApiProblem railMessageInvalid(String detail) {

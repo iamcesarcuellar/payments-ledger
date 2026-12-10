@@ -29,7 +29,7 @@ short=$(git rev-parse --short "$base^{commit}")
 set -f
 paths=""
 for path in $MIGRATIONS; do paths="$paths :(glob)$path"; done
-# shellcheck disable=SC2086
+# shellcheck disable=SC2086 # the migrations' paths are separate words on purpose
 changed=$( { git diff --name-only "$base" -- $paths; git ls-files --others --exclude-standard -- $paths; } | sort -u)
 set +f
 if [ -z "$changed" ]; then
@@ -70,7 +70,7 @@ docker compose --profile test up --detach --wait --force-recreate test-database 
 phase=this-schema
 maven="./mvnw --batch-mode --no-transfer-progress --quiet -P tests -pl tests -am test \
   -Dsurefire.failIfNoSpecifiedTests=false -Dledger.tests.database=required -Dledger.tests.complete=false"
-# shellcheck disable=SC2086
+# shellcheck disable=SC2086 # Maven and its options are separate words on purpose
 docker compose --profile test run --rm --no-deps tests $maven -Dledger.tests.excluded= -Dgroups=previous \
   -Dledger.tests.summary=/workspace/tests/target/previous/this-schema.txt \
   || { cat backend/tests/target/previous/this-schema.txt 2>/dev/null || true; echo "This version's migrations failed." >&2; exit 1; }
@@ -83,7 +83,7 @@ echo "  this version's migrations applied"
 phase=previous
 # The previous version's own code and tests, with its own Maven wrapper and settings, on the same test database.
 status=0
-# shellcheck disable=SC2086
+# shellcheck disable=SC2086 # Maven and its options are separate words on purpose
 docker compose --profile test run --rm --no-deps --volume "$PWD/$out/backend:/previous" --workdir /previous tests \
   $maven -Dtest="$SMOKE" -Dledger.tests.summary=/previous/tests/target/previous-summary.txt || status=$?
 cat "$out/backend/tests/target/previous-summary.txt" 2>/dev/null || echo "No summary: the previous version's run stopped before its tests."

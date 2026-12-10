@@ -1,6 +1,6 @@
 # Pruebas
 
-[English](../testing.md) <!-- source: sha256 c5400b50a57ed7ab -->
+[English](../testing.md) <!-- source: sha256 e1d00ef6e3d99727 -->
 
 Cómo se prueba y se comprueba el producto, qué puede afirmar cada conjunto de pruebas y cómo se agrega una. Para quien
 cambia el código, o quiere saber qué demuestran sus pruebas.
@@ -455,8 +455,9 @@ ellas.
   permitida; y el formato de Prettier.
 - `dockerfiles` (hadolint, y las bases de las imágenes que construye este proyecto: cada `FROM` de una imagen de un
   registry, fijado por su digest y nombrado como lo nombra `x-base-images` de `compose.yaml`, ADR 187), `compose`
-  (`docker compose config` sobre cada perfil), `workflows` (actionlint), `links` (lychee: los enlaces propios del
-  repositorio y sus anclas, sin red) y `openapi` (las reglas de Spectral para OpenAPI, sobre
+  (`docker compose config` sobre cada perfil), `workflows` (actionlint), `suppressions` (cada directiva que silencia a
+  ShellCheck dice por qué, en su misma línea), `links` (lychee: los enlaces propios del repositorio y sus anclas, sin
+  red) y `openapi` (las reglas de Spectral para OpenAPI, sobre
   `docs/api/openapi.json` y su español, `docs/es/api/openapi.json`).
 - `chart` (`make chart` la corre sola, ADR 193): el chart de `deploy/chart`, sin un clúster, generado con cuatro
   conjuntos de valores (lo mínimo que debe dar un despliegue, todas las funciones encendidas, el ejemplo del clúster
@@ -530,18 +531,18 @@ miden; la fila del panel cuenta solo sus pruebas unitarias.
 | Parte | Líneas | Ramas | Umbral (líneas / ramas) |
 | --- | ---: | ---: | --- |
 | ledger (núcleo del dinero) | 93,6 % | 76,5 % | 90 % / 75 % |
-| payments (núcleo del dinero) | 91,4 % | 72,7 % | 90 % / 70 % |
-| payouts (núcleo del dinero) | 91,5 % | 71,6 % | 90 % / 70 % |
+| payments (núcleo del dinero) | 91,3 % | 74,2 % | 90 % / 70 % |
+| payouts (núcleo del dinero) | 91,5 % | 71,8 % | 90 % / 70 % |
 | pricing (núcleo del dinero) | 99,3 % | 92,1 % | 95 % / 90 % |
-| reconciliation (núcleo del dinero) | 92,7 % | 73,3 % | 90 % / 70 % |
-| accounts | 97,6 % | 89,1 % | ninguno |
-| common | 86,8 % | 70,6 % | ninguno |
+| reconciliation (núcleo del dinero) | 92,8 % | 73,3 % | 90 % / 70 % |
+| accounts | 97,8 % | 89,9 % | ninguno |
+| common | 86,7 % | 70,4 % | ninguno |
 | identity | 96,1 % | 80,2 % | ninguno |
-| ledger-api | 73,8 % | 58,6 % | ninguno |
-| ledger-worker | 25,2 % | 22,1 % | ninguno |
+| ledger-api | 73,6 % | 58,7 % | ninguno |
+| ledger-worker | 25,4 % | 22,9 % | ninguno |
 | rail-simulator | 20,4 % | 15,2 % | ninguno |
 | webhooks | 93,1 % | 74,4 % | ninguno |
-| backend, todos los módulos | 77,8 % | 62,1 % | ninguno |
+| backend, todos los módulos | 77,8 % | 62,4 % | ninguno |
 | panel, sus pruebas unitarias | 5,7 % | 3,4 % | ninguno |
 <!-- coverage:end -->
 

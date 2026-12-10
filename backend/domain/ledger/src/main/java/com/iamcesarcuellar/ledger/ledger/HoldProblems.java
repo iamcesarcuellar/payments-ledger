@@ -135,7 +135,7 @@ public final class HoldProblems {
                         "Hold resolved by its operation",
                         "The hold comes from an operation (" + origin.type()
                                 + "), which captures or releases it; it is not "
-                                + "resolved by hand. It is released at its expiry if nothing resolves it before.")
+                                + "resolved by hand. It expires at its expiry if nothing resolves it before.")
                 .with("holdId", holdId)
                 .with("originType", origin.type())
                 .with("originId", origin.id());

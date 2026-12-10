@@ -1,6 +1,6 @@
 # Tipos de problema
 
-[English](../../api/problems.md) <!-- source: sha256 b5937983ce794bcc -->
+[English](../../api/problems.md) <!-- source: sha256 9cd46ba8e5824dff -->
 
 El catálogo de los errores de la API: cada tipo de problema que la API y sus simuladores pueden responder, con su estado
 HTTP, su título y lo que significa, y luego, tipo por tipo, cuándo llega y qué hace al respecto un programa cliente. Es
@@ -236,7 +236,8 @@ encabezado `Organization-Id`. Un token de API actúa sobre su propia organizaci�
 ### authentication-required
 
 No hay sesión (o venció o se revocó) ni token de API. Vuelve a iniciar sesión, o envía un token de API en el encabezado
-`Authorization`. Esta respuesta y `token-invalid` llevan `WWW-Authenticate: Bearer realm="payments-ledger"`. Las
+`Authorization`. Esta respuesta, `invalid-credentials` y `token-invalid` llevan
+`WWW-Authenticate: Bearer realm="payments-ledger"`. Las
 operaciones del worker, que no son parte de la API, responden el mismo tipo cuando falta su token de operaciones, con
 `realm="payments-ledger-worker"`.
 
@@ -527,8 +528,9 @@ El número del documento de un titular debe tener la forma de su tipo: una CC o 
 cero a la izquierda; un NIT tiene de 5 a 15 dígitos seguidos de su dígito de verificación (con o sin un guion antes), que
 debe ser el que el algoritmo del dígito de verificación del NIT da para ese número; un PP tiene de 5 a 20 letras y
 dígitos. Los puntos y los espacios se quitan. El miembro `reason` es `format` o `check_digit`; `documentType` nombra el
-tipo, y `pointer` es `#/number`, también en `POST /api/v1/wallets`, donde el número está en `#/holder/document/number`,
-y `#/nit` para los datos del agente de retención (`POST /api/v1/pricing/agent`).
+tipo, y `pointer` dice dónde llevaba la solicitud el número: `#/number` para el documento de un titular,
+`#/holder/document/number` cuando una billetera se crea con él (`POST /api/v1/wallets`), y `#/nit` para los datos del
+agente de retención (`POST /api/v1/pricing/agent`).
 
 ### holder-document-taken
 
@@ -561,7 +563,7 @@ miembro `returnId` nombra la devolución, y `paymentId`, el pago. Vuelve a pedir
 
 El `amount` de un código QR va de 1 unidad menor a COP 12.110.000 (1.211.000.000 unidades menores), salvo que el
 servidor esté configurado con otro máximo. Los miembros `minimum` y `maximum` repiten los límites en unidades menores, y
-`pointer` es `#/amount`. Una transferencia que el riel entrega por encima del máximo no se rechaza con este tipo: el
+`parameter` es `amount`, el parámetro de la consulta que lo llevaba. Una transferencia que el riel entrega por encima del máximo no se rechaza con este tipo: el
 libro mayor se la rechaza al riel con el motivo AM02.
 
 ### withholding-rule-not-found
@@ -631,7 +633,9 @@ una solicitud que da uno es `invalid-request`.
 
 La llave ya está en uso: en una billetera de esta organización, incluida esta cuando la llave está activa o se está
 cancelando en ella (entonces `walletId` nombra esa billetera), o en otra cuenta del directorio del riel (entonces no hay
-`walletId`). El miembro `keyType` nombra el tipo de llave. Una llave pertenece a una sola cuenta a la vez.
+`walletId`). El miembro `keyType` nombra el tipo de llave. Una llave pertenece a una sola cuenta a la vez. Un registro
+enviado de nuevo con la misma Idempotency-Key que encuentra la llave que su primer envío activó en esta billetera recibe
+esa llave como respuesta.
 
 ### key-registration-in-progress
 
@@ -662,7 +666,8 @@ riel simulado: entonces nada se resuelve después, y la solicitud se envía otra
 En los endpoints del riel (`/rail/v1`, en el libro mayor y en el simulador) y en los del banco simulado (`/bank/v1`): el
 mensaje no lleva una firma válida de un participante, su firma se hizo a más de 30 segundos del reloj de quien lo
 recibe, o está firmado a nombre de un participante que quien lo recibe no conoce. Allí la sesión del panel no cuenta
-para nada. Consulta en el ADR 42 los encabezados y lo que firman.
+para nada. La respuesta lleva `WWW-Authenticate: Rail-Signature realm="rail"`. Consulta en el ADR 42 los encabezados y
+lo que firman.
 
 ### rail-message-invalid
 
@@ -836,8 +841,9 @@ El miembro `webhookId` nombra el destino, y `webhookStatus` dice en qué estado 
 ### webhook-url-invalid
 
 Un destino del webhook es una URL absoluta `http` o `https` de como mucho 2.000 caracteres una vez quitados los
-espacios a su alrededor, con un host, y sin información de usuario, fragmento ni espacios en blanco; una `url` ausente o
-vacía también recibe esta respuesta. Adónde puede apuntar la dirección es la comprobación siguiente:
+espacios a su alrededor, con un host, y sin información de usuario, fragmento ni espacios en blanco; una `url` vacía
+también recibe esta respuesta, y una ausente es `invalid-request`, como lo es una `description` o una `eventTypes`
+ausente. Adónde puede apuntar la dirección es la comprobación siguiente:
 [webhook-url-not-allowed](#webhook-url-not-allowed).
 
 ### webhook-url-not-allowed
@@ -889,7 +895,7 @@ miembro que creó ese token. El miembro `adjustmentId` lo nombra.
 `POST /api/v1/reconciliation/mailbox/read`: la organización todavía no es participante del riel simulado, así que el
 riel no tiene buzón ni archivo de liquidación para ella. Se vuelve participante la primera vez que el libro mayor
 necesita el simulador para ella: cuando registra una llave, lista los bancos a los que van las dispersiones, agrega una
-cuenta de destino o corta un lote de dispersiones, lo que ocurra primero.
+cuenta de destino o corta un lote con dispersiones, lo que ocurra primero.
 
 ### difference-not-open
 

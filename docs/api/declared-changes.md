@@ -9,6 +9,33 @@ incompatible and which are not. Declaring one here is a decision taken on purpos
 the first release or with a new version of the API: each line below names the operations and the change, in oasdiff's
 words where oasdiff reports it.
 
+### 2026-12-10
+
+- POST /api/v1/webhooks a body without `url`, `description` or `eventTypes` is refused `400 invalid-request`, with
+  the field's pointer
+
+  The operation checks its body as the document declares it (ADR 295). A missing `url` was `422 webhook-url-invalid`
+  before; an empty one still is.
+
+- GET /api/v1/wallets/{walletId}/payment-keys/{keyId}/qr-code `payment-amount-out-of-range` names the parameter
+  (`parameter: amount`) instead of pointing into a body (`pointer: #/amount`)
+
+- POST /api/v1/wallets `document-invalid` points at `#/holder/document/number`, where the request carries the number,
+  instead of `#/number`
+
+- GET /api/v1/accounts/{accountId}/movements/summary with `from` and no `to`, a start at or after the present is
+  refused naming `from`, the parameter the request sent, instead of `to`
+
+- GET /api/v1/reconciliation/proof before the organization's first reconciled file answers the balance of its clearing
+  account as in transit, also before the ledger first reads its mailbox at the rail; it answered zeros then
+
+- GET /api/v1/reports/merchant-settlement and its CSV: a payout cancelled within the period after its wallet closed
+  shows the step `payout_cancelled`, credited to `payouts_to_return`, where its money went
+
+  oasdiff sees none of these, since no shape changes; each is declared because a client could notice (ADR 295). Every
+  `401 invalid-credentials` now carries `WWW-Authenticate: Bearer realm="payments-ledger"`, as the other `401` answers
+  of the API do.
+
 ### 2026-12-09
 
 - Five records had another record's members in the document, in every operation that reads or answers them, one line

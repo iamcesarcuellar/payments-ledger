@@ -131,7 +131,7 @@ if [ "$from" = stack ]; then
   done
   [ -n "$java" ] || { echo "The check of the logs found none of the Java services' logs in $logs." >&2; exit 1; }
   # Each line is the service's name, then the time Docker noted when asked for it, then what the service wrote.
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the services' logs are separate words on purpose
   malformed=$(awk '
     FNR == 1 { name = FILENAME; sub(/.*\//, "", name) }
     { line = $0; sub(/^[^|]*\| /, "", line)
@@ -146,7 +146,7 @@ if [ "$from" = stack ]; then
     echo "$malformed"
     exit 1
   fi
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the services' logs are separate words on purpose
   shape="; the Java services' $(cat $java | wc -l | tr -d ' ') lines are each a JSON object, and the $(cat $java | grep -c '"traceId"') written within a trace carry its identifiers, whole, every line of a consumer among them"
 fi
 echo "  the $from's $where carry none of the values the run used: $count$shape"

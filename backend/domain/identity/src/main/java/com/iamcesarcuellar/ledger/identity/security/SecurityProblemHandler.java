@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class SecurityProblemHandler {
 
-    private static final String CHALLENGE = "Bearer realm=\"payments-ledger\"";
+    private static final String CHALLENGE = IdentityProblems.CHALLENGE;
 
     @ExceptionHandler(InvalidTokenException.class)
     public ResponseEntity<ProblemDetail> invalidToken(InvalidTokenException ex) {

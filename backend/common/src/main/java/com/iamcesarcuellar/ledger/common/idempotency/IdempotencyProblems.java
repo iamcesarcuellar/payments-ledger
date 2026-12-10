@@ -17,8 +17,8 @@ public final class IdempotencyProblems {
                 HttpStatus.BAD_REQUEST,
                 KEY_REQUIRED,
                 "Idempotency key required",
-                "This operation records money movements: send an Idempotency-Key header with a new random key, "
-                        + "and the same key when you retry the same request.");
+                "This operation requires an Idempotency-Key header: send a new random key, and the same key when you "
+                        + "retry the same request.");
     }
 
     public static ApiProblem keyInvalid() {

@@ -2,7 +2,7 @@
 
 [Español](../es/adr/0250-the-copies-and-the-goals-of-a-recovery.md)
 
-- Status: accepted; amended by [ADR 269](0269-after-the-database-goes-back.md)
+- Status: accepted; amended by [ADR 269](0269-after-the-database-goes-back.md) and [ADR 296](0296-in-the-cloud-a-restore-starts-with-no-worker.md)
 - Date: 2026-12-06
 
 ## Context

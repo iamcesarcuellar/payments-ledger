@@ -5984,7 +5984,7 @@
           },
           "check": {
             "$ref": "#/components/schemas/CheckResponse",
-            "description": "La igualdad del periodo, `opening_plus_movements_equals_closing`: el saldo inicial, más lo que lo subió, menos lo que lo bajó, da el saldo final."
+            "description": "La igualdad del periodo, `opening_plus_movements_equals_closing`: el saldo inicial, más lo que lo subió, menos lo que lo bajó, da el saldo final. El saldo final se calcula así, de modo que la igualdad siempre se cumple: muestra la aritmética. Los saldos se comprueban contra el libro mayor con `closing_balances_equal_ledger_balances`, del balance de prueba."
           },
           "closingBalance": {
             "description": "El saldo al final del periodo, del lado de la naturaleza de la cuenta, en la unidad menor de su moneda.",
@@ -12362,7 +12362,7 @@
     },
     "/api/v1/reconciliation/proof": {
       "get": {
-        "description": "Lee, en una sola instantánea, el saldo que tiene ahora en el libro mayor la cuenta de compensación del riel (1100) y lo comprueba contra el último archivo de liquidación conciliado: su saldo final, más lo que está en tránsito, menos lo que suman las diferencias abiertas. Lo que sobra de la igualdad es `unexplained`. Antes de que se concilie algún archivo, todo el saldo cuenta como en tránsito; hasta que el libro mayor lea por primera vez el buzón de la organización en el riel, cada cifra es cero.\n\n**Permiso:** `reconciliation.view`. Con una sesión, lo otorga el rol del miembro; con un token de API, sus alcances lo incluyen y lo otorga el rol de quien lo creó.\n\n**Idempotency-Key:** no se lee.\n\n**Páginas:** ninguna.\n\n**Errores:** los comunes (docs/es/api/reference).",
+        "description": "Lee, en una sola instantánea, el saldo que tiene ahora en el libro mayor la cuenta de compensación del riel (1100) y lo comprueba contra el último archivo de liquidación conciliado: su saldo final, más lo que está en tránsito, menos lo que suman las diferencias abiertas. Lo que sobra de la igualdad es `unexplained`. Antes de que se concilie algún archivo, todo el saldo cuenta como en tránsito, también antes de que el libro mayor lea por primera vez el buzón de la organización en el riel.\n\n**Permiso:** `reconciliation.view`. Con una sesión, lo otorga el rol del miembro; con un token de API, sus alcances lo incluyen y lo otorga el rol de quien lo creó.\n\n**Idempotency-Key:** no se lee.\n\n**Páginas:** ninguna.\n\n**Errores:** los comunes (docs/es/api/reference).",
         "operationId": "proof",
         "parameters": [
           {

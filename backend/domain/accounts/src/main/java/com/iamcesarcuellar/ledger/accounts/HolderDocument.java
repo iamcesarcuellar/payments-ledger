@@ -28,31 +28,36 @@ public record HolderDocument(DocumentType type, String number) {
         }
     }
 
-    /** The document as stored, or the document-invalid problem. */
+    /** The document as stored, or the document-invalid problem, pointing at {@code #/number}. */
     public static HolderDocument of(DocumentType type, String typed) {
+        return of(type, typed, "#/number");
+    }
+
+    /** The document as stored, or the document-invalid problem, pointing where the request carried the number. */
+    public static HolderDocument of(DocumentType type, String typed, String pointer) {
         String text = typed == null
                 ? ""
                 : typed.replace(".", "").replace(" ", "").strip().toUpperCase(Locale.ROOT);
         return switch (type) {
             case CC, CE -> {
                 if (!CARD.matcher(text).matches()) {
-                    throw AccountsProblems.documentInvalid(type, Invalid.FORMAT);
+                    throw AccountsProblems.documentInvalid(type, Invalid.FORMAT, pointer);
                 }
                 yield new HolderDocument(type, text);
             }
             case PP -> {
                 if (!PASSPORT.matcher(text).matches()) {
-                    throw AccountsProblems.documentInvalid(type, Invalid.FORMAT);
+                    throw AccountsProblems.documentInvalid(type, Invalid.FORMAT, pointer);
                 }
                 yield new HolderDocument(type, text);
             }
             case NIT -> {
                 Matcher nit = NIT.matcher(text);
                 if (!nit.matches()) {
-                    throw AccountsProblems.documentInvalid(type, Invalid.FORMAT);
+                    throw AccountsProblems.documentInvalid(type, Invalid.FORMAT, pointer);
                 }
                 if (checkDigit(nit.group(1)) != nit.group(2).charAt(0) - '0') {
-                    throw AccountsProblems.documentInvalid(type, Invalid.CHECK_DIGIT);
+                    throw AccountsProblems.documentInvalid(type, Invalid.CHECK_DIGIT, pointer);
                 }
                 yield new HolderDocument(type, nit.group(1) + "-" + nit.group(2));
             }

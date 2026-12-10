@@ -215,9 +215,11 @@ one out, raise the revision and apply.
 ([ADR 250](../adr/0250-the-copies-and-the-goals-of-a-recovery.md)): stop the product (`release = null`, and apply); have
 RDS restore it to that moment, which makes another database; give the new one the old one's name; and have Terraform
 forget the old one and adopt the new one (`tf state rm`, `tf import`). A plan with no changes says it is the one. Then,
-the release again, with the payouts' jobs off: `LEDGER_PAYOUTS_JOBS_ENABLED=false` in the chart's `worker.environment`,
-which the module `aws-workloads` leaves empty. [After the database goes back](restore.md#what-to-do) says what to do,
-exercised on a laptop; evaluate the invariants on the System health screen before anybody uses it.
+the release again with no worker (`services.worker = 0`): [after the database goes back](restore.md#what-to-do), which was
+exercised on a laptop, starts with the API running and no worker. Follow it from its second step. Its fourth starts the
+workers with the payouts' jobs off: `services.worker` as it was, and `LEDGER_PAYOUTS_JOBS_ENABLED=false` in the chart's
+`worker.environment`, which the module `aws-workloads` leaves empty. Evaluate the invariants on the System health screen
+before anybody uses it.
 
 **The nodes' system.** `aws eks update-nodegroup-version` changes them for others, one at a time.
 

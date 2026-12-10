@@ -1,6 +1,6 @@
 # Actas de decisión de arquitectura
 
-[English](../../adr/README.md) <!-- source: sha256 55d1467359695442 -->
+[English](../../adr/README.md) <!-- source: sha256 cfef9322dfd2506c -->
 
 Cada decisión que se tomó mientras se construía el producto, con su contexto, las opciones consideradas, la decisión y sus
 consecuencias, en el formato corto de MADR. Para quien quiera saber por qué el código es como es.
@@ -29,6 +29,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [135](0135-where-the-ledger-takes-its-time-from.md) De dónde toma la hora el libro mayor
 - [152](0152-postgresql-19-waits-until-after-the-first-version.md) PostgreSQL 19 espera hasta después de la primera versión
 - [204](0204-the-java-services-stay-on-javas-long-term-support-release.md) Los servicios de Java se quedan en la versión de soporte a largo plazo de Java
+- [293](0293-identifiers-of-one-millisecond-keep-their-order.md) Los identificadores de un mismo milisegundo conservan el orden en que se hicieron
 
 ### Organizaciones, personas y acceso
 
@@ -65,6 +66,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [286](0286-each-record-of-the-api-has-a-schema-of-its-own.md) Cada record que la API lee o responde tiene su propio esquema en el documento OpenAPI
 - [287](0287-the-api-is-described-beside-its-code.md) La API se describe junto a su código, y cada operación termina con los mismos cuatro párrafos
 - [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) El catálogo de errores y las rutas de los simuladores salen del código
+- [295](0295-every-answer-says-what-happened.md) Cada respuesta dice lo que pasó, igual en cada camino
 
 ### Cuentas y billeteras
 
@@ -119,6 +121,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [145](0145-the-official-iso-20022-schemas-are-downloaded-not-copied.md) Los esquemas oficiales de ISO 20022 se descargan cuando corre la comprobación, nunca se copian
 - [153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md) Los mensajes se comprueban a mano contra los esquemas oficiales de ISO 20022
 - [174](0174-each-participant-brings-its-own-key-to-the-rail.md) Cada participante le lleva al riel su propia clave
+- [291](0291-a-retry-that-meets-its-twins-key-answers-it.md) Un reintento que encuentra la llave que registró su gemelo la responde
 
 ### Cargos, impuestos y el plazo de liberación
 
@@ -171,6 +174,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [260](0260-a-reads-events-are-applied-in-one-transaction.md) Los eventos de una lectura se aplican en una transacción
 - [267](0267-a-stopping-service-ends-what-it-began.md) Un servicio que se detiene termina lo que empezó con sus eventos
 - [270](0270-a-consumer-that-dies-gives-up-its-partitions-after-15-seconds.md) Un consumidor que muere cede sus particiones a los 15 segundos
+- [292](0292-the-relay-no-longer-counts-copies.md) El publicador ya no cuenta las copias que envía
 
 ### Conciliación
 
@@ -204,6 +208,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [218](0218-the-panel-and-the-dashboards-read-one-computation-of-health.md) El panel y los tableros leen un solo cálculo de la salud
 - [223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md) La pila de pruebas toma una evaluación abandonada de las invariantes después de un minuto
 - [229](0229-a-stopping-process-releases-its-claims.md) Un proceso que se detiene libera las evaluaciones que tomó
+- [294](0294-an-evaluation-releases-only-its-own-claim.md) Una evaluación solo suelta su propio reclamo, y una organización ocupada no es una que falla
 
 ### El panel
 
@@ -336,6 +341,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [253](0253-the-cloud-is-tested-without-an-account.md) La nube se prueba sin una cuenta de AWS
 - [254](0254-the-cost-from-the-plan-and-public-prices.md) El costo, a partir del plan y de tarifas públicas
 - [255](0255-what-belongs-to-the-account.md) Lo que es de la cuenta de AWS
+- [296](0296-in-the-cloud-a-restore-starts-with-no-worker.md) En la nube, una base de datos restaurada arranca sin ningún worker
 
 ### Mediciones y caos
 
@@ -377,9 +383,9 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [2](0002-module-boundaries.md) | Fronteras de los módulos: módulos de Maven ahora, pruebas de arquitectura encima | Aceptada; modificada por 67, 90 y 142 |
 | [3](0003-virtual-threads.md) | Hilos virtuales para atender las solicitudes | Aceptada |
 | [4](0004-panel-session-same-origin-cookie.md) | Sesiones del panel: una cookie del mismo origen, no tokens en el navegador | Aceptada; modificada por 139 y 158 |
-| [5](0005-identifiers.md) | Identificadores: UUID versión 7, asignados por la aplicación | Aceptada; modificada por 103 |
+| [5](0005-identifiers.md) | Identificadores: UUID versión 7, asignados por la aplicación | Aceptada; modificada por 103 y 293 |
 | [6](0006-plain-sql-migrations.md) | Migraciones de la base de datos en SQL simple, que la API ejecuta al arrancar | Aceptada; modificada por 173, 176 y 191 |
-| [7](0007-api-errors-problem-types.md) | Los errores de la API como problemas del RFC 9457 con tipos documentados | Aceptada |
+| [7](0007-api-errors-problem-types.md) | Los errores de la API como problemas del RFC 9457 con tipos documentados | Aceptada; modificada por 295 |
 | [8](0008-active-organization.md) | Una organización activa por solicitud, elegida por un encabezado | Aceptada |
 | [9](0009-telemetry.md) | Telemetría con el soporte de Spring Boot para OpenTelemetry, exportada solo cuando corre un colector | Aceptada; modificada por 210 |
 | [10](0010-container-images.md) | Imágenes de contenedor: bases ligeras fijadas, construcciones por capas, sin funciones de BuildKit | Aceptada; modificada por 187 y 188 |
@@ -412,7 +418,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [37](0037-unapplied-payments.md) | Los pagos sin aplicar esperan en la cuenta 2600 hasta que se devuelven | Aceptada |
 | [38](0038-returns-with-a-hold.md) | Una devolución aparta el dinero con una reserva hasta que el riel responde | Aceptada; modificada por 55, 57 y 65 |
 | [39](0039-rail-messages.md) | Mensajes del riel con la estructura de ISO 20022, escritos por código propio, y ningún esquema en el repositorio | Aceptada |
-| [40](0040-payment-keys-and-holder-documents.md) | Las llaves están en el libro mayor y en el directorio del riel, o en ninguno; los titulares llevan su documento | Aceptada; modificada por 138 |
+| [40](0040-payment-keys-and-holder-documents.md) | Las llaves están en el libro mayor y en el directorio del riel, o en ninguno; los titulares llevan su documento | Aceptada; modificada por 138 y 291 |
 | [41](0041-qr-codes.md) | Códigos QR con la estructura del modo presentado por el comercio y un identificador propio del simulador | Aceptada; modificada por 114 |
 | [42](0042-signed-rail-messages.md) | Cada mensaje entre el riel y el libro mayor se firma con un secreto compartido, uno por participante | Aceptada; modificada por 174 |
 | [43](0043-simulator-state.md) | El simulador guarda su estado en un esquema propio en el PostgreSQL de la pila | Aceptada; modificada por 67, 69, 82 y 176 |
@@ -446,7 +452,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [71](0071-event-catalogue-topics-and-keys.md) | Un tópico por tipo de hecho, con la cuenta como clave, y qué orden se cumple | Aceptada; modificada por 108 |
 | [72](0072-a-cut-batches-what-it-sees.md) | Un corte arma un lote con las dispersiones que ve cuando empieza | Aceptada; modifica 61 |
 | [73](0073-batch-files-need-the-close-permission.md) | El archivo de un lote se descarga con el permiso que cierra los lotes | Aceptada |
-| [74](0074-the-relay-keeps-the-order-of-each-key.md) | El publicador conserva el orden de cada clave: toma cada carril mientras lo publica y marca el prefijo confirmado | Aceptada; modificada por 87, 137 y 267 |
+| [74](0074-the-relay-keeps-the-order-of-each-key.md) | El publicador conserva el orden de cada clave: toma cada carril mientras lo publica y marca el prefijo confirmado | Aceptada; modificada por 87, 137, 267 y 292 |
 | [75](0075-the-api-does-not-depend-on-kafka.md) | La API no depende de Kafka | Aceptada |
 | [76](0076-consumers-with-an-inbox-and-manual-commits.md) | Los consumidores aplican cada evento una vez: una bandeja de entrada en la transacción del efecto, y offsets confirmados a mano | Aceptada; modificada por 260, 267 y 270 |
 | [77](0077-retry-topics-and-a-failed-topic.md) | Tópicos de reintentos con esperas que crecen, un tópico de fallidos con el motivo, y una operación para reprocesar | Aceptada |
@@ -456,7 +462,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [81](0081-webhooks.md) | Webhooks: una entrega por evento y destino, con reintentos, firma, rotación inmediata y desactivación tras fallas | Aceptada; modificada por 98, 170 y 173 |
 | [82](0082-webhook-test-receiver-in-the-simulator.md) | El receptor de prueba de webhooks vive en el simulador | Aceptada; modifica 43 |
 | [83](0083-event-operations-on-the-worker.md) | Las operaciones de los eventos corren en el endpoint de gestión del worker, por medio de make | Aceptada; modificada por 178 |
-| [84](0084-lock-order-with-events-and-webhooks.md) | Un solo orden de los bloqueos con la bandeja de salida, la bandeja de entrada y los webhooks | Aceptada; modifica 66; modificada por 99 |
+| [84](0084-lock-order-with-events-and-webhooks.md) | Un solo orden de los bloqueos con la bandeja de salida, la bandeja de entrada y los webhooks | Aceptada; modifica 66; modificada por 99 y 292 |
 | [85](0085-consumer-lag-measured-by-the-worker.md) | El atraso de los consumidores lo mide el worker, y la API lo lee de la base de datos | Aceptada; modificada por 114 y 116 |
 | [86](0086-replays-without-the-secret.md) | Una repetición idempotente deja por fuera un secreto que se muestra una sola vez | Aceptada; modifica 24 |
 | [87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md) | El productor del publicador nunca abandona un envío mientras una ronda lo espera | Aceptada; modifica 74; modificada por 137 |
@@ -487,7 +493,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [112](0112-the-permission-of-each-operation.md) | El permiso de cada operación, dicho por una anotación y mostrado en el documento OpenAPI | Aceptada; modificada por 113 |
 | [113](0113-the-permission-before-the-content.md) | El permiso que declara una operación se comprueba antes de leer su contenido | Aceptada; modifica 112 |
 | [114](0114-the-names-of-the-api.md) | Los nombres de la API siguen un solo vocabulario | Aceptada; modifica 41, 56, 61, 85 y 91; modificada por 140 |
-| [115](0115-invariants.md) | Invariantes: una lista, comprobada por cada módulo en una instantánea de solo lectura, tres resultados | Aceptada; modificada por 223 y 229 |
+| [115](0115-invariants.md) | Invariantes: una lista, comprobada por cada módulo en una instantánea de solo lectura, tres resultados | Aceptada; modificada por 223, 229 y 294 |
 | [116](0116-the-health-of-the-system.md) | La salud del sistema: conteos y edades de todo el sistema, medidos por el worker, con estados según umbrales | Aceptada; modifica 85 y 91 |
 | [117](0117-the-dashboard.md) | El tablero: tres lecturas, cada cifra del libro mayor o de su proyección, días en la zona horaria de los cortes | Aceptada |
 | [118](0118-t-accounts-and-the-trail.md) | Las cuentas T desde la API, y el recorrido de una operación por los orígenes de los asientos | Aceptada |
@@ -622,7 +628,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [247](0247-the-way-in-is-a-network-load-balancer.md) | La vía de entrada es un balanceador de carga de red | Aceptada; modifica 34, 47 y 201 |
 | [248](0248-the-observability-in-the-cloud-is-the-same.md) | La observabilidad en la nube es la misma | Aceptada |
 | [249](0249-the-clouds-state-in-a-bucket-of-the-account.md) | El estado de la nube, en un bucket de la cuenta de AWS | Aceptada |
-| [250](0250-the-copies-and-the-goals-of-a-recovery.md) | Las copias, y las metas de una recuperación | Aceptada; modificada por 269 |
+| [250](0250-the-copies-and-the-goals-of-a-recovery.md) | Las copias, y las metas de una recuperación | Aceptada; modificada por 269 y 296 |
 | [251](0251-two-sizes-by-their-values-alone.md) | Dos tamaños, solo por sus valores | Aceptada; modifica 34 |
 | [252](0252-each-identity-may-do-the-least-it-needs.md) | Cada identidad puede hacer lo mínimo que necesita | Aceptada |
 | [253](0253-the-cloud-is-tested-without-an-account.md) | La nube se prueba sin una cuenta de AWS | Aceptada; modifica 148 y 197 |
@@ -663,4 +669,10 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [288](0288-the-reference-examples-are-recorded-calls.md) | Los ejemplos de la referencia son llamadas grabadas | Aceptada |
 | [289](0289-the-api-reference-is-written-from-the-document.md) | La referencia de la API se escribe desde el documento, en cada idioma | Aceptada |
 | [290](0290-the-catalogue-of-errors-and-the-simulators-routes-come-from-the-code.md) | El catálogo de errores y las rutas de los simuladores salen del código | Aceptada |
+| [291](0291-a-retry-that-meets-its-twins-key-answers-it.md) | Un reintento que encuentra la llave que registró su gemelo la responde | Aceptada; modifica 40 |
+| [292](0292-the-relay-no-longer-counts-copies.md) | El publicador ya no cuenta las copias que envía | Aceptada; modifica 74 y 84 |
+| [293](0293-identifiers-of-one-millisecond-keep-their-order.md) | Los identificadores de un mismo milisegundo conservan el orden en que se hicieron | Aceptada; modifica 5 |
+| [294](0294-an-evaluation-releases-only-its-own-claim.md) | Una evaluación solo suelta su propio reclamo, y una organización ocupada no es una que falla | Aceptada; modifica 115 |
+| [295](0295-every-answer-says-what-happened.md) | Cada respuesta dice lo que pasó, igual en cada camino | Aceptada; modifica 7 |
+| [296](0296-in-the-cloud-a-restore-starts-with-no-worker.md) | En la nube, una base de datos restaurada arranca sin ningún worker | Aceptada; modifica 250 |
 <!-- /decisions -->

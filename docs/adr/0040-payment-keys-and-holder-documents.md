@@ -2,7 +2,7 @@
 
 [Español](../es/adr/0040-payment-keys-and-holder-documents.md)
 
-- Status: accepted; amended by [ADR 138](0138-the-workers-jobs-take-one-item-at-a-time.md)
+- Status: accepted; amended by [ADR 138](0138-the-workers-jobs-take-one-item-at-a-time.md) and [ADR 291](0291-a-retry-that-meets-its-twins-key-answers-it.md)
 - Date: 2026-11-26
 
 ## Context

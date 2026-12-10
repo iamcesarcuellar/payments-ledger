@@ -121,7 +121,7 @@ public final class LedgerProblems {
                         HttpStatus.UNPROCESSABLE_CONTENT,
                         CURRENCY_MISMATCH,
                         "Currency mismatch",
-                        "The line is in " + lineCurrency + " but its account holds " + accountCurrency + ".")
+                        "The amount is in " + lineCurrency + ", but its account holds " + accountCurrency + ".")
                 .with("pointer", pointer)
                 .with("accountId", accountId)
                 .with("accountCurrency", accountCurrency);

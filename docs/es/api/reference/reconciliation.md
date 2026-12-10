@@ -1,6 +1,6 @@
 # Conciliación
 
-[English](../../../api/reference/reconciliation.md) <!-- source: sha256 8b5e65f734b353ee -->
+[English](../../../api/reference/reconciliation.md) <!-- source: sha256 14b188be2ecafeb7 -->
 
 Archivos de liquidación, sus diferencias y ajustes, y el cuadre de la conciliación.
 
@@ -858,7 +858,7 @@ Content-Type: application/json
 
 **Lee el cuadre de la conciliación de la cuenta de compensación del riel**
 
-Lee, en una sola instantánea, el saldo que tiene ahora en el libro mayor la cuenta de compensación del riel (1100) y lo comprueba contra el último archivo de liquidación conciliado: su saldo final, más lo que está en tránsito, menos lo que suman las diferencias abiertas. Lo que sobra de la igualdad es `unexplained`. Antes de que se concilie algún archivo, todo el saldo cuenta como en tránsito; hasta que el libro mayor lea por primera vez el buzón de la organización en el riel, cada cifra es cero.
+Lee, en una sola instantánea, el saldo que tiene ahora en el libro mayor la cuenta de compensación del riel (1100) y lo comprueba contra el último archivo de liquidación conciliado: su saldo final, más lo que está en tránsito, menos lo que suman las diferencias abiertas. Lo que sobra de la igualdad es `unexplained`. Antes de que se concilie algún archivo, todo el saldo cuenta como en tránsito, también antes de que el libro mayor lea por primera vez el buzón de la organización en el riel.
 
 | Permiso | Idempotency-Key | Páginas |
 | --- | --- | --- |

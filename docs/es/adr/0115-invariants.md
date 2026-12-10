@@ -1,8 +1,8 @@
 # 115. Invariantes: una lista, comprobada por cada módulo en una instantánea de solo lectura, tres resultados
 
-[English](../../adr/0115-invariants.md) <!-- source: sha256 bead3e0d33c50968 -->
+[English](../../adr/0115-invariants.md) <!-- source: sha256 f10ae126cb519be8 -->
 
-- Estado: aceptada; modificada por [ADR 223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md) y [ADR 229](0229-a-stopping-process-releases-its-claims.md)
+- Estado: aceptada; modificada por [ADR 223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md), [ADR 229](0229-a-stopping-process-releases-its-claims.md) y [ADR 294](0294-an-evaluation-releases-only-its-own-claim.md)
 - Fecha: 27 de noviembre de 2026
 
 ## Contexto

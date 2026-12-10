@@ -57,9 +57,13 @@ maven_folder() {
   docker compose --profile test run --rm --no-deps --user 0:0 --entrypoint chown tests "$LEDGER_TEST_USER" /maven
 }
 
+# Compiled again from nothing, so that every warning shows; only the compiled classes go, not the reports of earlier runs
+# that the modules' target folders keep (a rehearsal's, the stack's summaries), as a clean would.
 java() {
-  maven_folder && docker compose --profile test run --rm --no-deps tests ./mvnw --batch-mode --no-transfer-progress \
-    --quiet -P analysis,tests,benchmarks clean test-compile -Dledger.tests.database=none
+  maven_folder && docker compose --profile test run --rm --no-deps tests sh -c \
+    "find . -type d \( -path '*/target/classes' -o -path '*/target/test-classes' \) -prune -exec rm -rf {} + \
+      && ./mvnw --batch-mode --no-transfer-progress --quiet -P analysis,tests,benchmarks test-compile \
+        -Dledger.tests.database=none"
 }
 
 java_format() {
@@ -106,6 +110,12 @@ workflows() {
   docker compose --profile checks run --rm check-actionlint -color=false
 }
 
+# Each directive that silences ShellCheck says why, on its own line (ADR 148).
+suppressions() {
+  found=$(git grep --untracked -nE 'shellcheck disable=[A-Z0-9,]+[[:space:]]*$' -- '*.sh') || true
+  [ -z "$found" ] || { printf '   without its reason: %s\n' "$found" >&2; return 1; }
+}
+
 # The build folders (target, which git ignores) hold copies of third parties' documents, such as the providers' that
 # OpenTofu downloads for the terraform check: they are not the repository's.
 links() {
@@ -141,6 +151,7 @@ check panel panel
 check dockerfiles dockerfiles
 check compose compose
 check workflows workflows
+check suppressions suppressions
 check links links
 check openapi openapi
 check figures figures

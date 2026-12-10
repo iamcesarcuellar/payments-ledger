@@ -27,7 +27,7 @@ offer() {
   variables=""
   for variable in "$@"; do variables="$variables --env $variable"; done
   docker rm --force "$runner" >/dev/null 2>&1 || true
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the command and its options are separate words on purpose
   $compose run --detach --no-deps --name "$runner" --env "LOAD_RUN=$key" --env "LOAD_RATE=$rate" \
     --env "LOAD_DURATION=${seconds}s" --env LOAD_CUSTOMERS=40 --env LOAD_WEBHOOKS=on --env "LOAD_SUMMARY=$inside/$summary.json" \
     $variables stack-load run --quiet /load/sustained.js >/dev/null
@@ -142,13 +142,13 @@ moment before
 transfers > "$folder/transfers-before.txt"
 
 # The database, as it was in the copy; what the rail, the bank and the receiver keep is theirs, and is kept.
-# shellcheck disable=SC2086
+# shellcheck disable=SC2086 # the command and the services are separate words on purpose
 $compose stop $java_services >/dev/null 2>&1
 copy_database --schema=rail --schema=bank --schema=receiver > "$folder/others.dump"
 $compose exec -T stack-database pg_restore --username=ledger --dbname=postgres --create --clean --if-exists --exit-on-error \
   < "$folder/copy.dump"
 $compose exec -T stack-database pg_restore --username=ledger --dbname=ledger --exit-on-error < "$folder/others.dump"
-# shellcheck disable=SC2086
+# shellcheck disable=SC2086 # the command and the services are separate words on purpose
 $compose up --detach --wait --no-deps $java_services >/dev/null 2>&1
 restored=$(now)
 until_none 120 "the relay did not publish what the copy had to publish" \
@@ -167,7 +167,7 @@ say "  of the $(($(wc -l < "$folder/transfers-before.txt") / 2)) transfers the c
 # The procedure, with the consumers stopped: 1, each event Kafka holds since the copy that the ledger does not have is marked
 # as applied by each consumer that takes it; 2, each consumer goes back to a minute before the copy, so that it reads again
 # what was on its way; what it had applied, its inbox leaves out.
-# shellcheck disable=SC2086
+# shellcheck disable=SC2086 # the command and the workers are separate words on purpose
 $compose stop $workers >/dev/null 2>&1
 since=$((copied - 60000))
 {
@@ -196,7 +196,7 @@ echo "$takes" | while read -r consumer topic; do
     --to-datetime "$(date -u -d "@$((since / 1000))" +%Y-%m-%dT%H:%M:%S.000Z)" > "$folder/offsets-$consumer-$topic.txt" 2>&1 \
     || { cat "$folder/offsets-$consumer-$topic.txt" >&2; fail "the offsets of $consumer could not be changed"; }
 done
-# shellcheck disable=SC2086
+# shellcheck disable=SC2086 # the command and the workers are separate words on purpose
 $compose up --detach --wait --no-deps $workers >/dev/null 2>&1
 until_none 180 "events are still not applied after the procedure" waiting
 moment recovered

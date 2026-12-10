@@ -1,6 +1,6 @@
 # Señales
 
-[English](../../operations/signals.md) <!-- source: sha256 948802b0d3135f5e -->
+[English](../../operations/signals.md) <!-- source: sha256 85fbe806b99cfa49 -->
 
 Esta página lista cada señal que emiten los tres servicios (ledger-api, ledger-worker y rail-simulator): sus métricas,
 los spans de sus trazas y sus registros. También lista las etiquetas que llevan las métricas y quién lee cada una. Para
@@ -236,7 +236,6 @@ Hay una fila por instrumento:
 | `ledger.events.outbox.published` | contador | — | `topic` | OutboxRelay, ledger-api (aparece con su primer evento) | nadie |
 | `ledger.events.outbox.purge` | temporizador | s | `error`, `le` | OutboxPurge, ledger-worker | nadie |
 | `ledger.events.outbox.purged` | contador | — | — | OutboxPurge, ledger-worker | nadie |
-| `ledger.events.outbox.republished` | contador | — | `topic` | OutboxRelay, ledger-api (aparece con su primer evento) | nadie |
 | `ledger.events.outbox.written` | contador | — | `topic`, `type` | Outbox, ledger-api y ledger-worker (aparece con su primer evento) | nadie |
 | `ledger.health.state` | medidor | — | `name`, `part` | HealthMetrics, a partir del cálculo de SystemHealth, ledger-api, solo mientras la exportación está encendida | event-backlog, background-work, SealsNotAdvancing, ReconciliationNotRunning, EventBacklogBudgetFastBurn, EventBacklogBudgetSlowBurn, BackgroundWorkBudgetFastBurn, BackgroundWorkBudgetSlowBurn, tableros |
 | `ledger.holds.capture` | temporizador | s | `error`, `le` | HoldingService, ledger-api y ledger-worker (aparece con su primer evento) | nadie |

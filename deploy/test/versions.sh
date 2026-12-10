@@ -272,7 +272,7 @@ maven() {
   container=$1
   options=$2
   shift 2
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the container's options are separate words on purpose
   one_off $options --name "$container" --memory 2g --memory-swap 2g --tmpfs /tmp:rw,exec,size=256m \
     --user "$LEDGER_TEST_USER" --workdir /workspace --env HOME=/maven --env TZ=UTC \
     --env 'MAVEN_OPTS=-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1' \
@@ -431,6 +431,7 @@ invariants() {
         echo "with the load paused, every invariant of the $(echo "$out" | sed -n 's/.*"organizations":\([0-9]*\).*/\1/p') organizations of the cluster's database holds, the movements projection matching the ledger line by line"
         return 0
         ;;
+      *'"outcome":"busy"'*) ;; # still being evaluated elsewhere: asked again, as a rule not evaluable yet
       *'"ok":false'*)
         echo "$out"
         echo "An invariant fails."
@@ -538,7 +539,7 @@ EOF
 reaches() {
   space=$1 pod=$2 labels=$3
   shift 3
-  # shellcheck disable=SC2016
+  # shellcheck disable=SC2016 # the pod's own shell expands the loop's variable, not this one
   pod_run "$space" "$pod" "$labels" "$(pinned postgres | sed 's/@.*//')" 32Mi "for target in $*; do
   if nc -w 3 \"\${target%:*}\" \"\${target#*:}\" < /dev/null > /dev/null 2>&1; then echo \"\$target open\"; else echo \"\$target closed\"; fi
 done" >&2

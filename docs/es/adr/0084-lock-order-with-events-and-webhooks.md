@@ -1,8 +1,8 @@
 # 84. Un solo orden de los bloqueos con la bandeja de salida, la bandeja de entrada y los webhooks
 
-[English](../../adr/0084-lock-order-with-events-and-webhooks.md) <!-- source: sha256 148834f6e30c6fea -->
+[English](../../adr/0084-lock-order-with-events-and-webhooks.md) <!-- source: sha256 5eea1a850c41549e -->
 
-- Estado: aceptada; modifica [ADR 66](0066-lock-order-with-payouts-and-refunds.md); modificada por [ADR 99](0099-lock-order-with-reconciliation.md)
+- Estado: aceptada; modifica [ADR 66](0066-lock-order-with-payouts-and-refunds.md); modificada por [ADR 99](0099-lock-order-with-reconciliation.md) y [ADR 292](0292-the-relay-no-longer-counts-copies.md)
 - Fecha: 27 de noviembre de 2026
 
 ## Contexto

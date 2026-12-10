@@ -104,7 +104,7 @@ public final class AccountsProblems {
                 HttpStatus.CONFLICT,
                 SYSTEM_ACCOUNT_LOCKED,
                 "System account",
-                "System accounts belong to the starter chart: they cannot be renamed or closed.");
+                "System accounts belong to the starter chart: they cannot be renamed, closed or reopened.");
     }
 
     public static ApiProblem walletAccountLocked(UUID walletId) {
@@ -147,8 +147,11 @@ public final class AccountsProblems {
                 .with("holderKind", existing);
     }
 
-    /** The document's number does not have the shape of its type, or a NIT's check digit is not the DIAN's. */
-    public static ApiProblem documentInvalid(DocumentType type, HolderDocument.Invalid reason) {
+    /**
+     * The document's number does not have the shape of its type, or a NIT's check digit is not the DIAN's;
+     * {@code pointer} says where the request carried it.
+     */
+    public static ApiProblem documentInvalid(DocumentType type, HolderDocument.Invalid reason, String pointer) {
         String why = reason == HolderDocument.Invalid.CHECK_DIGIT
                 ? "its check digit is not the one the DIAN's algorithm gives for that number"
                 : switch (type) {
@@ -161,7 +164,7 @@ public final class AccountsProblems {
                         DOCUMENT_INVALID,
                         "Document not valid",
                         "That " + type.code().toUpperCase(java.util.Locale.ROOT) + " number is not valid: " + why + ".")
-                .with("pointer", "#/number")
+                .with("pointer", pointer)
                 .with("documentType", type.code())
                 .with("reason", reason.code());
     }

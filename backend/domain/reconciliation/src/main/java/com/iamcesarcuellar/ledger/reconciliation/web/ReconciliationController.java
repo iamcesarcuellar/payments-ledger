@@ -396,8 +396,7 @@ public class ReconciliationController {
                     + " and checks it against the last reconciled settlement file: its closing balance, plus"
                     + " what is in transit, minus what the open differences add up to. What the equality"
                     + " leaves over is `unexplained`. Before any file is reconciled, the whole balance counts"
-                    + " as in transit; until the ledger first reads the organization's mailbox at the rail, every"
-                    + " figure is zero.")
+                    + " as in transit, also before the ledger first reads the organization's mailbox at the rail.")
     @ApiProblems({})
     @GetMapping("/proof")
     @RequiresPermission(Permission.RECONCILIATION_VIEW)

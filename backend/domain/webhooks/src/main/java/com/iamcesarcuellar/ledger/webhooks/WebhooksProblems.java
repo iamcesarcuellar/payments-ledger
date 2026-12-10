@@ -39,7 +39,7 @@ public final class WebhooksProblems {
                 WEBHOOK_URL_INVALID,
                 "Invalid webhook URL",
                 "A webhook destination is an absolute http or https URL of at most 2000 characters, with a host and "
-                        + "without user information or a fragment.");
+                        + "without user information, a fragment or spaces.");
     }
 
     public static ApiProblem urlNotAllowed() {
@@ -55,8 +55,9 @@ public final class WebhooksProblems {
                         HttpStatus.UNPROCESSABLE_CONTENT,
                         WEBHOOK_EVENT_TYPE_NOT_OFFERED,
                         "Event type not offered",
-                        "Webhooks take the events of payments, their returns, refunds and payouts; movements and holds are not "
-                                + "offered. Not offered: " + String.join(", ", types) + ".")
+                        "Webhooks take the events of payments, their returns, refunds, payouts and reconciliation; "
+                                + "movements, holds and seals are not offered. Not offered: " + String.join(", ", types)
+                                + ".")
                 .with("eventTypes", List.copyOf(types));
     }
 

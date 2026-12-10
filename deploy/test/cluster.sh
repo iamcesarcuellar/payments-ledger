@@ -315,6 +315,7 @@ invariants() {
         echo "make invariants ON=cluster: every invariant of the $(echo "$out" | sed -n 's/.*"organizations":\([0-9]*\).*/\1/p') organizations of the cluster's database holds, none left unevaluated"
         return 0
         ;;
+      *'"outcome":"busy"'*) ;; # still being evaluated elsewhere: asked again, as a rule not evaluable yet
       *'"ok":false'*)
         echo "$out"
         echo "An invariant fails."
@@ -671,11 +672,11 @@ policies() {
   if [ "${TF_VAR_observability:-false}" = true ]; then
     collector=observability.$observability.svc.cluster.local:4318
   fi
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the addresses to reach are separate words on purpose
   reach rehearsal-intruder "    app.kubernetes.io/name: rehearsal-intruder" \
     entrance:8443 postgres:5432 kafka:9092 payments-ledger-api:8080 $collector
   # A pod with the worker's labels, as its network policy selects it: its egress and the database's and Kafka's ingress.
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the addresses to reach are separate words on purpose
   reach rehearsal-worker-alike "$(worker_labels)" postgres:5432 kafka:9092 payments-ledger-simulator:8080 \
     payments-ledger-api:8080 kubernetes.default.svc.cluster.local:443 $collector
   intruder=$(awk '{ printf "%s %s ", $1, $2 }' "$reports/rehearsal-intruder.txt")
@@ -800,7 +801,7 @@ kills() {
   [ -n "$victims" ] || { echo "No pod to kill."; return 1; }
   for pod in $(echo "$victims" | awk '{ print $1 }'); do pod_logs "$pod"; done
   begun=$(date +%s)
-  # shellcheck disable=SC2046
+  # shellcheck disable=SC2046 # the pods are separate words on purpose
   ns delete pod $(echo "$victims" | awk '{ print $1 }') --grace-period=1 --wait=false
   # Until every killed pod is gone, asked of the cluster, at most a minute; then until every workload is ready again.
   while :; do

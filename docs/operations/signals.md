@@ -214,7 +214,6 @@ There is one row per instrument:
 | `ledger.events.outbox.published` | counter | — | `topic` | OutboxRelay, ledger-api (appears on its first event) | nobody |
 | `ledger.events.outbox.purge` | timer | s | `error`, `le` | OutboxPurge, ledger-worker | nobody |
 | `ledger.events.outbox.purged` | counter | — | — | OutboxPurge, ledger-worker | nobody |
-| `ledger.events.outbox.republished` | counter | — | `topic` | OutboxRelay, ledger-api (appears on its first event) | nobody |
 | `ledger.events.outbox.written` | counter | — | `topic`, `type` | Outbox, ledger-api and ledger-worker (appears on its first event) | nobody |
 | `ledger.health.state` | gauge | — | `name`, `part` | HealthMetrics, from SystemHealth's computation, ledger-api, only while export is on | event-backlog, background-work, SealsNotAdvancing, ReconciliationNotRunning, EventBacklogBudgetFastBurn, EventBacklogBudgetSlowBurn, BackgroundWorkBudgetFastBurn, BackgroundWorkBudgetSlowBurn, dashboards |
 | `ledger.holds.capture` | timer | s | `error`, `le` | HoldingService, ledger-api and ledger-worker (appears on its first event) | nobody |

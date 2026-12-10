@@ -124,7 +124,7 @@ up() {
     chmod 0777 "$results/jvm/$service"
   done
   jvm_options > "$results/jvm.yaml"
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the command and the services are separate words on purpose
   $compose up --detach --wait --quiet-pull $services
   psql_load -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements" >/dev/null
   # A minute of light load that is not measured, as the JVMs compile what they run and each job runs for the first time:
@@ -150,9 +150,9 @@ down() {
   [ -f "$results/jvm.yaml" ] || { mkdir -p "$results"; echo "services: {}" > "$results/jvm.yaml"; }
   docker rm --force "$runner" >/dev/null 2>&1 || true
   # Killed, a JVM leaves its flight recording in the folder it was written to, which a stop would remove.
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the command and the services are separate words on purpose
   $compose kill $services >/dev/null 2>&1 || true
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the command and the services are separate words on purpose
   $compose rm --stop --force --volumes $services >/dev/null 2>&1 || true
   docker volume rm payments-ledger_stack-kafka-data payments-ledger_load-database >/dev/null 2>&1 || true
   rm -f "$results/jvm.yaml"
@@ -193,7 +193,7 @@ k6() {
   variables=""
   for variable in "$@"; do variables="$variables --env $variable"; done
   docker rm --force "$runner" >/dev/null 2>&1 || true
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the command and the variables' options are separate words on purpose
   $compose run --detach --no-deps --name "$runner" $variables stack-load run --quiet --out "csv=$inside/raw.csv.gz" \
     "/load/$script" >/dev/null
   control_groups > "$folder/groups.txt"

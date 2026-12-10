@@ -226,7 +226,10 @@ public class ReportController {
 
             @Schema(
                     description = "The period's equality, `opening_plus_movements_equals_closing`: the opening "
-                            + "balance, plus what raised it, minus what lowered it, gives the closing balance.")
+                            + "balance, plus what raised it, minus what lowered it, gives the closing balance. The"
+                            + " closing balance is computed that way, so the equality always holds: it shows the"
+                            + " arithmetic. The balances are checked against the ledger by the trial balance's"
+                            + " `closing_balances_equal_ledger_balances`.")
             CheckResponse check,
 
             @Schema(description = "How far the movements projection covers the period.")

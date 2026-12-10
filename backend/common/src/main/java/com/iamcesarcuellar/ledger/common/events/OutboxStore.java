@@ -96,27 +96,6 @@ public class OutboxStore {
                 .list();
     }
 
-    /** The last position a relay sent of the lane, whether Kafka confirmed it or not; zero when none was ever sent. */
-    public long lastSent(int lane) {
-        return jdbc.sql("SELECT last_position FROM common.outbox_sent WHERE lane = :lane")
-                .param("lane", lane)
-                .query(Long.class)
-                .optional()
-                .orElse(0L);
-    }
-
-    /** Notes the last position about to be sent of the lane; the caller commits it on its own, before it sends. */
-    public void recordSent(int lane, long position, Instant now) {
-        jdbc.sql("""
-                        INSERT INTO common.outbox_sent (lane, last_position, sent_at) VALUES (:lane, :position, :now)
-                        ON CONFLICT (lane) DO UPDATE SET last_position = greatest(common.outbox_sent.last_position,
-                            EXCLUDED.last_position), sent_at = EXCLUDED.sent_at""")
-                .param("lane", lane)
-                .param("position", position)
-                .param("now", timestamp(now))
-                .update();
-    }
-
     /** Marks these events published, once Kafka confirmed every one of them. */
     public int markPublished(List<Long> positions, Instant now) {
         if (positions.isEmpty()) {

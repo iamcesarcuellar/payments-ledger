@@ -75,6 +75,7 @@ public class ReconciliationQueries {
     private final ResolutionService resolutionService;
     private final ProofService proofs;
     private final AccountDirectory directory;
+    private final ClearingAccounts clearing;
 
     public ReconciliationQueries(
             ReconciliationParticipantRepository participants,
@@ -85,7 +86,8 @@ public class ReconciliationQueries {
             ResolutionRepository resolutions,
             ResolutionService resolutionService,
             ProofService proofs,
-            AccountDirectory directory) {
+            AccountDirectory directory,
+            ClearingAccounts clearing) {
         this.participants = participants;
         this.files = files;
         this.ledgerLines = ledgerLines;
@@ -95,6 +97,7 @@ public class ReconciliationQueries {
         this.resolutionService = resolutionService;
         this.proofs = proofs;
         this.directory = directory;
+        this.clearing = clearing;
     }
 
     @Transactional(readOnly = true)
@@ -199,11 +202,19 @@ public class ReconciliationQueries {
                 .orElseThrow(ReconciliationProblems::resolutionNotFound);
     }
 
-    /** The organization's proof of balance now, every figure read in one snapshot. */
+    /**
+     * The organization's proof of balance now, every figure read in one snapshot; before the ledger first reads its
+     * mailbox, with its clearing account's balance all in transit. Empty only for a chart with no clearing account.
+     */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Optional<Proof> proof(ActiveOrganization active) {
         active.require(Permission.RECONCILIATION_VIEW);
-        return participants.find(active.organizationId()).map(proofs::current);
+        UUID organizationId = active.organizationId();
+        return participants
+                .find(organizationId)
+                .map(proofs::current)
+                .or(() -> clearing.clearing(organizationId)
+                        .map(account -> proofs.beforeAnyFile(organizationId, account)));
     }
 
     /** The proof of every organization, for the gauges: what nothing explains, read each in its own snapshot. */

@@ -1,6 +1,6 @@
 # 148. Análisis estático: cada advertencia es un error, y una supresión dice por qué
 
-[English](../../adr/0148-static-analysis-every-warning-is-an-error.md) <!-- source: sha256 04a48424abd2f28b -->
+[English](../../adr/0148-static-analysis-every-warning-is-an-error.md) <!-- source: sha256 b2196ce60f976223 -->
 
 - Estado: aceptada; modificada por [ADR 187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md),
   [ADR 193](0193-the-chart-is-checked-without-a-cluster.md), [ADR 197](0197-the-local-environment-described-in-terraform.md),
@@ -66,8 +66,9 @@ target (ADR 150).
   - La regla propia del panel que mantiene `fetch` fuera de su código está apagada en `web/src/lib`, el único lugar
     donde se hacen solicitudes, para que una escritura pedida dos veces mientras va en camino se envíe una vez
     (ADR 146).
-  - `deploy/test/web.sh` lleva una directiva para ShellCheck (`SC2086`, los argumentos de Playwright separados en
-    palabras a propósito); ShellCheck no es una de las comprobaciones de `make lint`.
+  - Los guiones de shell llevan directivas para ShellCheck solo donde las palabras se separan a propósito (`SC2086`,
+    `SC2046`) o donde otro shell expande una variable (`SC2016`), cada una con su razón en la misma línea; `make lint`
+    falla ante una directiva sin razón. ShellCheck mismo no es una de las comprobaciones de `make lint`.
 
 ## Consecuencias
 

@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-[English](../roadmap.md) <!-- source: sha256 4dd0c2aee9511d0a -->
+[English](../roadmap.md) <!-- source: sha256 ae6d9e97a329f66e -->
 
 Lo que el producto no hace, y lo que haría falta, para quien lo sopesa. Nada de esto tiene fecha, y nada de esto está
 prometido.
@@ -36,6 +36,9 @@ lavado de activos, y una conexión real con cualquier riel, banco o institución
 - **Los reportes** no se generan en segundo plano, ni en PDF, ni según un horario.
 - **Los sellos** no llevan firma digital, ni marca de tiempo de un tercero, ni ancla externa, y la verificación no
   compara la cadena con la copia que guarda `ledger.seals.v1` ([ADR 108](adr/0108-the-seal-as-an-event.md)).
+- **Las marcas que llevaba el publicador** (`common.outbox_sent`) se quedan en la base de datos, sin que nadie las
+  escriba desde que el publicador dejó de contar copias ([ADR 292](adr/0292-the-relay-no-longer-counts-copies.md)). Una
+  versión posterior borra la tabla, cuando ya no pueda correr ninguna versión que la escriba.
 
 ## Límites conocidos, y lo que los levantaría
 
@@ -59,3 +62,23 @@ uno con algunas de las particiones.
 
 [Lo que pasó cuando se probó](operations/restore.md#lo-que-pasó) muestra lo primero; lo segundo
 [no se probó](operations/restore.md#lo-que-no-se-puso-en-práctica).
+
+**Una llave podría terminar con el libro mayor y el directorio del riel en desacuerdo.** Está rastreado en el código y no
+se ha reproducido. Los dos caminos que rechazan una llave pendiente le piden al riel que la olvide y después la rechazan
+en el libro mayor: una solicitud que activa la llave en medio la deja activa en el libro mayor y fuera del riel, y en el
+otro orden el riel podría quedarse con una llave que el libro mayor rechazó. El worker solo mira las llaves pendientes y
+las que se están cancelando, así que no repararía ninguno de los dos casos. Haría falta primero una prueba que lo
+reproduzca, y después un solo orden para los dos pasos bajo el bloqueo de la llave, o un worker que compare las llaves
+activas y las rechazadas con el directorio.
+
+**Bajo carga, las últimas métricas de un servicio pueden llegar tarde a Prometheus.** Cada servicio envía las suyas cada
+quince segundos, y las cifras de la carga se leen veinte segundos después de aplicado el último evento; aun así, en
+algunos escalones dos consumidores de los mismos eventos dieron cuentas distintas. Los veredictos sobre los objetivos
+coinciden con lo que dijo la base de datos segundo a segundo, así que no cambia ninguna conclusión de
+[las mediciones](performance/README.md). Haría falta leer las cifras solo cuando cada servicio haya enviado después del
+último evento, y mirar las advertencias del exportador y lo que hacía el contenedor de observabilidad durante la corrida.
+
+**Los hallazgos aceptados de la auditoría tienen fecha.** Cada excepción de Trivy (`.trivyignore.yaml`) dice por qué se
+acepta, y las de los manifiestos del chart y las del entorno de nube vencen el 2027-03-01: desde ese día `make audit`
+falla hasta que cada una se vuelva a mirar, y se renueve con su razón o se levante con un cambio. Desde el 2027-06-05,
+`make lint` avisa que los precios guardados de la nube son viejos (`make cloud-prices`, y después `make cloud-cost`).

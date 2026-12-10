@@ -1,8 +1,8 @@
 # 7. Los errores de la API como problemas del RFC 9457 con tipos documentados
 
-[English](../../adr/0007-api-errors-problem-types.md) <!-- source: sha256 728860824278ce9d -->
+[English](../../adr/0007-api-errors-problem-types.md) <!-- source: sha256 8bf6cd9762fc98b8 -->
 
-- Estado: aceptada
+- Estado: aceptada; modificada por [ADR 295](0295-every-answer-says-what-happened.md)
 - Fecha: 26 de noviembre de 2026
 
 ## Contexto

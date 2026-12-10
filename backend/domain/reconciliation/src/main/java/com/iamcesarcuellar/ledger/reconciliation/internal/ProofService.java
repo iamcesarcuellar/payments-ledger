@@ -7,6 +7,7 @@ import com.iamcesarcuellar.ledger.reconciliation.internal.SettlementFileReposito
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
@@ -65,12 +66,19 @@ public class ProofService {
     public Proof current(Participant participant) {
         Optional<SettlementFile> last = files.lastReconciled(participant.organizationId());
         if (last.isEmpty()) {
-            LedgerTurnover.Split split =
-                    turnover.split(participant.organizationId(), participant.clearingAccount(), clock.instant());
-            long balance = split.debitBalance();
-            return new Proof(false, null, balance, 0, balance, 0, 0, 0, clock.instant());
+            return beforeAnyFile(participant.organizationId(), participant.clearingAccount());
         }
         return compute(participant, last.get());
+    }
+
+    /**
+     * The proof of an organization whose mailbox the ledger never read, so that reconciliation knows no participant of
+     * it yet: with no file, what its clearing account holds is all in transit, as after the first read (ADR 295).
+     */
+    public Proof beforeAnyFile(UUID organizationId, UUID clearingAccount) {
+        LedgerTurnover.Split split = turnover.split(organizationId, clearingAccount, clock.instant());
+        long balance = split.debitBalance();
+        return new Proof(false, null, balance, 0, balance, 0, 0, 0, clock.instant());
     }
 
     /** The proof as of the given file, the last reconciled one (or the one being reconciled, inside its transaction). */

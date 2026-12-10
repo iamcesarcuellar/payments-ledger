@@ -2,7 +2,7 @@
 
 [Español](../es/adr/0115-invariants.md)
 
-- Status: accepted; amended by [ADR 223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md) and [ADR 229](0229-a-stopping-process-releases-its-claims.md)
+- Status: accepted; amended by [ADR 223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md), [ADR 229](0229-a-stopping-process-releases-its-claims.md) and [ADR 294](0294-an-evaluation-releases-only-its-own-claim.md)
 - Date: 2026-11-27
 
 ## Context

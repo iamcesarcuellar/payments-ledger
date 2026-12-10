@@ -108,7 +108,7 @@ public class WalletKeyController {
         if (result != KeyRegistration.Result.DONE) {
             keys.refuse(pending, result);
             throw result == KeyRegistration.Result.TAKEN
-                    ? PaymentsProblems.keyAlreadyRegistered(body.type(), null)
+                    ? PaymentsProblems.keyAlreadyRegistered(body.type(), null, walletId)
                     : PaymentsProblems.railUnavailable();
         }
         return idempotency.execute(idempotencyKey, scope, active.actorId(), () -> {

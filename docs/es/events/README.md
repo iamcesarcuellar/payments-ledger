@@ -1,6 +1,6 @@
 # Eventos
 
-[English](../../events/README.md) <!-- source: sha256 5fe461426ce4c5d1 -->
+[English](../../events/README.md) <!-- source: sha256 f86ce624f717af13 -->
 
 Cada hecho del libro mayor sale de él como un evento: cada línea de un asiento, cada cambio de una reserva, cada paso de
 un pago, una devolución, un reembolso o una dispersión, cada hecho de la conciliación con el riel y cada sello. Esta
@@ -145,7 +145,7 @@ lee por la API.
 ## Catálogo
 
 Los webhooks pueden suscribirse a cada tipo de `ledger.payments.v1`, `ledger.payouts.v1` y `ledger.reconciliation.v1`;
-los movimientos y las reservas no se ofrecen.
+los movimientos, las reservas y los sellos no se ofrecen.
 
 | Tipo | Versión | Tópico | Clave | Se escribe cuando |
 | --- | --- | --- | --- | --- |

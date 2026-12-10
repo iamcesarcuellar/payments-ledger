@@ -100,7 +100,7 @@ single() {
   fi
   replicas=$(worker_pods "$consumer" | wc -l | tr -d ' ')
   if [ "$replicas" -gt 1 ]; then
-    # shellcheck disable=SC2046
+    # shellcheck disable=SC2046 # the owner's kind and name are separate words on purpose
     set -- $(owner_of "$(worker_pods "$consumer" | head -n 1)")
     case "$1" in
       Rollout) resource=rollout.argoproj.io/$2 ;;

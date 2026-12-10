@@ -54,7 +54,10 @@ class PeriodsTest {
         assertThat(answered).allSatisfy(line -> assertThat(line).endsWith(" -> 400 invalid-parameter to " + DETAIL));
     }
 
-    /** The summary of movements, whose end is now when it gives none, refuses a start that is not before now. */
+    /**
+     * The summary of movements, whose end is now when it gives none, refuses a start that is not before now, and names the
+     * start, the parameter the request sent (ADR 295); before, it named `to`, which the request did not send.
+     */
     @Test
     void aSummaryOfMovementsWithoutAnEndRefusesAStartThatIsNotBeforeNow() {
         TestOrg organization = TestOrg.create();
@@ -66,7 +69,8 @@ class PeriodsTest {
                 .get("/api/v1/accounts/" + customer.accountId() + "/movements/summary?from=" + later)
                 .expect(400);
         assertThat(reply.problem()).isEqualTo("invalid-parameter");
-        assertThat(reply.string("/parameter")).isEqualTo("to");
-        assertThat(reply.string("/detail")).isEqualTo(DETAIL);
+        assertThat(reply.string("/parameter")).isEqualTo("from");
+        assertThat(reply.string("/detail"))
+                .isEqualTo("The period starts at or after the present, where it ends when no end is given.");
     }
 }

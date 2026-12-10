@@ -16,7 +16,7 @@ document() {
 }
 
 if [ -n "${KEEP:-}" ]; then
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the runs to keep are separate words on purpose
   document keep $KEEP
 fi
 document

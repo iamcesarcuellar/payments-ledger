@@ -1,6 +1,6 @@
 # El primer despliegue en la nube
 
-[English](../../operations/cloud-deployment.md) <!-- source: sha256 b882b9dfdb817c19 -->
+[English](../../operations/cloud-deployment.md) <!-- source: sha256 98b0e69f07b3cfed -->
 
 **Nadie ha ejecutado esto nunca.** Dice cómo una persona aplicaría el [entorno de la nube](cloud.md) por primera vez, y
 está escrito a partir de su código y de la documentación de AWS tal como estaba el 6 de diciembre de 2026. Prepárate
@@ -222,10 +222,12 @@ sube la revisión y aplica.
 ([ADR 250](../adr/0250-the-copies-and-the-goals-of-a-recovery.md)): detén el producto (`release = null`, y aplica);
 haz que RDS la restaure a ese momento, lo que crea otra base de datos; dale a la nueva el nombre de la vieja; y haz que
 Terraform olvide la vieja y adopte la nueva (`tf state rm`, `tf import`). Un plan sin cambios dice que es esa. Luego,
-otra vez la versión publicada, con los trabajos de fondo de las dispersiones apagados: `LEDGER_PAYOUTS_JOBS_ENABLED=false` en el
-`worker.environment` del chart, que el módulo `aws-workloads` deja vacío.
-[Después de que la base de datos vuelve atrás](restore.md#qué-hacer) dice qué hacer, y se ensayó en un portátil;
-evalúa las invariantes en la pantalla Salud del sistema antes de que alguien lo use.
+otra vez la versión publicada, sin ningún worker (`services.worker = 0`):
+[después de que la base de datos vuelve atrás](restore.md#qué-hacer), que se ensayó en un portátil, empieza con la API
+en marcha y ningún worker. Síguelo desde su segundo paso. El cuarto arranca los workers con los trabajos de fondo de las
+dispersiones apagados: `services.worker` como estaba, y `LEDGER_PAYOUTS_JOBS_ENABLED=false` en el `worker.environment` del
+chart, que el módulo `aws-workloads` deja vacío. Evalúa las invariantes en la pantalla Salud del sistema antes de que
+alguien lo use.
 
 **El sistema de los nodos.** `aws eks update-nodegroup-version` los cambia por otros, uno a la vez.
 

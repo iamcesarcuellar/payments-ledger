@@ -273,9 +273,9 @@ load() {
     current=$(tag) || exit 1
     [ "$tag" = "$current" ] || { echo "The product's images changed since their tag $tag was drawn: draw it again." >&2; exit 1; }
   fi
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the images are separate words on purpose
   first=$(dependencies $first) || exit 1
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the images are separate words on purpose
   any=$(dependencies $any) || exit 1
   # A product's image every node holds already under another tag, as when only some services of a version changed, is
   # named again there, under the new tag: nothing is copied.
@@ -300,12 +300,12 @@ load() {
   done
   status=0
   if [ "$count" -eq 1 ]; then
-    # shellcheck disable=SC2086
+    # shellcheck disable=SC2086 # the images are separate words on purpose
     "$KIND" load docker-image --name "$cluster" $new $first $any || status=$?
   else
-    # shellcheck disable=SC2086
+    # shellcheck disable=SC2086 # the images are separate words on purpose
     "$KIND" load docker-image --name "$cluster" $new $any || status=$?
-    # shellcheck disable=SC2086
+    # shellcheck disable=SC2086 # the images are separate words on purpose
     [ "$status" -ne 0 ] || "$KIND" load docker-image --name "$cluster" --nodes "$node" $first || status=$?
   fi
   # The tags were only for the copy: this machine keeps its images under their own names alone.

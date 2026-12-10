@@ -38,7 +38,6 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -67,7 +66,6 @@ class OutboxRelay implements SmartLifecycle {
     private final Supplier<Producer<byte[], byte[]>> producers;
     private final Consumer<List<EventCatalog.Topic>> topics;
     private final TransactionTemplate transactions;
-    private final TransactionTemplate apart;
     private final JdbcClient jdbc;
     private final ObjectProvider<Tracer> tracer;
     private final ObjectProvider<Propagator> propagator;
@@ -100,8 +98,6 @@ class OutboxRelay implements SmartLifecycle {
         this.producers = producers;
         this.topics = topics;
         this.transactions = new TransactionTemplate(transactionManager);
-        this.apart = new TransactionTemplate(transactionManager);
-        this.apart.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.jdbc = jdbc;
         this.tracer = tracer;
         this.propagator = propagator;
@@ -218,10 +214,7 @@ class OutboxRelay implements SmartLifecycle {
             if (events.isEmpty()) {
                 return Outcome.NOTHING;
             }
-            long sentBefore = store.lastSent(lane.get());
-            long last = events.getLast().position();
-            apart.executeWithoutResult(inner -> store.recordSent(lane.get(), last, now));
-            return publish(kafka, lane.get(), events, sentBefore);
+            return publish(kafka, lane.get(), events);
         });
         if (outcome == null || outcome == Outcome.NOTHING) {
             return false;
@@ -244,7 +237,7 @@ class OutboxRelay implements SmartLifecycle {
      * lane waits for a later round, so a round never blocks once per event while Kafka is away. When the first event
      * that failed was refused for good (a record Kafka will never take), the lane stops with it (ADR 137).
      */
-    private Outcome publish(Producer<byte[], byte[]> kafka, int lane, List<Pending> events, long sentBefore) {
+    private Outcome publish(Producer<byte[], byte[]> kafka, int lane, List<Pending> events) {
         List<Future<RecordMetadata>> sent = new ArrayList<>(events.size());
         List<Span> spans = new ArrayList<>(events.size());
         // The round's wait is counted from its first send, the earliest instant any of its sends can time out from, so
@@ -300,7 +293,7 @@ class OutboxRelay implements SmartLifecycle {
         }
         Instant now = clock.instant();
         store.markPublished(confirmed, now);
-        count(events.subList(0, confirmed.size()), sentBefore);
+        count(events.subList(0, confirmed.size()));
         return missing == null ? Outcome.PUBLISHED : Outcome.INTERRUPTED;
     }
 
@@ -379,30 +372,20 @@ class OutboxRelay implements SmartLifecycle {
                 .start();
     }
 
-    private void count(List<Pending> published, long sentBefore) {
-        Map<String, long[]> byTopic = new HashMap<>();
+    /**
+     * Counts what Kafka confirmed, by topic. A copy sent again is not told apart (ADR 292): the experiments count the
+     * records in the topics, and the consumers' inboxes absorb the copies.
+     */
+    private void count(List<Pending> published) {
+        Map<String, Long> byTopic = new HashMap<>();
         for (Pending event : published) {
-            long[] counts = byTopic.computeIfAbsent(event.topic(), topic -> new long[2]);
-            counts[0]++;
-            if (event.position() <= sentBefore) {
-                counts[1]++;
-            }
+            byTopic.merge(event.topic(), 1L, Long::sum);
         }
-        byTopic.forEach((topic, counts) -> {
-            Counter.builder("ledger.events.outbox.published")
-                    .description("Events the relay published and Kafka confirmed, by topic")
-                    .tag("topic", topic)
-                    .register(meters)
-                    .increment((double) counts[0]);
-            if (counts[1] > 0) {
-                Counter.builder("ledger.events.outbox.republished")
-                        .description(
-                                "Events published again because an earlier attempt was not confirmed or its relay died")
-                        .tag("topic", topic)
-                        .register(meters)
-                        .increment((double) counts[1]);
-            }
-        });
+        byTopic.forEach((topic, count) -> Counter.builder("ledger.events.outbox.published")
+                .description("Events the relay published and Kafka confirmed, by topic")
+                .tag("topic", topic)
+                .register(meters)
+                .increment((double) count));
     }
 
     /** What waits in the outbox, measured every few seconds by one of the relay's threads. */

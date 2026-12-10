@@ -2,7 +2,7 @@
 
 [Español](../es/adr/0074-the-relay-keeps-the-order-of-each-key.md)
 
-- Status: accepted; amended by [ADR 87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md), [ADR 137](0137-a-lane-stops-at-an-event-refused-for-good.md) and [ADR 267](0267-a-stopping-service-ends-what-it-began.md)
+- Status: accepted; amended by [ADR 87](0087-the-relays-producer-never-gives-up-a-send-a-round-waits-for.md), [ADR 137](0137-a-lane-stops-at-an-event-refused-for-good.md), [ADR 267](0267-a-stopping-service-ends-what-it-began.md) and [ADR 292](0292-the-relay-no-longer-counts-copies.md)
 - Date: 2026-11-27
 
 ## Context

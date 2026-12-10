@@ -416,9 +416,9 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
   and Prettier's format.
 - `dockerfiles` (hadolint, and the bases of the images this project builds: every `FROM` of a registry's image pinned
   by its digest, and named as `compose.yaml`'s `x-base-images` names it, ADR 187), `compose` (`docker compose config`
-  over every profile), `workflows` (actionlint), `links` (lychee: the repository's own links and their anchors, without
-  the network) and `openapi` (Spectral's rules for OpenAPI, over `docs/api/openapi.json` and its Spanish,
-  `docs/es/api/openapi.json`).
+  over every profile), `workflows` (actionlint), `suppressions` (each directive that silences ShellCheck says why, on
+  its own line), `links` (lychee: the repository's own links and their anchors, without the network) and `openapi`
+  (Spectral's rules for OpenAPI, over `docs/api/openapi.json` and its Spanish, `docs/es/api/openapi.json`).
 - `chart` (`make chart` runs it alone, ADR 193): the chart in `deploy/chart`, without a cluster, drawn with four sets
   of values (the least a deployment must give, every feature on, the local cluster's example, and every feature on in
   the blue-green form). `lint`: `helm lint --strict`; `schema`: each set drawn, which checks it against
@@ -487,18 +487,18 @@ counts its unit tests only.
 | Part | Lines | Branches | Threshold (lines / branches) |
 | --- | ---: | ---: | --- |
 | ledger (money core) | 93.6 % | 76.5 % | 90 % / 75 % |
-| payments (money core) | 91.4 % | 72.7 % | 90 % / 70 % |
-| payouts (money core) | 91.5 % | 71.6 % | 90 % / 70 % |
+| payments (money core) | 91.3 % | 74.2 % | 90 % / 70 % |
+| payouts (money core) | 91.5 % | 71.8 % | 90 % / 70 % |
 | pricing (money core) | 99.3 % | 92.1 % | 95 % / 90 % |
-| reconciliation (money core) | 92.7 % | 73.3 % | 90 % / 70 % |
-| accounts | 97.6 % | 89.1 % | none |
-| common | 86.8 % | 70.6 % | none |
+| reconciliation (money core) | 92.8 % | 73.3 % | 90 % / 70 % |
+| accounts | 97.8 % | 89.9 % | none |
+| common | 86.7 % | 70.4 % | none |
 | identity | 96.1 % | 80.2 % | none |
-| ledger-api | 73.8 % | 58.6 % | none |
-| ledger-worker | 25.2 % | 22.1 % | none |
+| ledger-api | 73.6 % | 58.7 % | none |
+| ledger-worker | 25.4 % | 22.9 % | none |
 | rail-simulator | 20.4 % | 15.2 % | none |
 | webhooks | 93.1 % | 74.4 % | none |
-| backend, every module | 77.8 % | 62.1 % | none |
+| backend, every module | 77.8 % | 62.4 % | none |
 | panel, its unit tests | 5.7 % | 3.4 % | none |
 <!-- coverage:end -->
 

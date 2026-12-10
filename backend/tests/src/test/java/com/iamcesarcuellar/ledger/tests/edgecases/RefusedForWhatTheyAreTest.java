@@ -103,11 +103,21 @@ class RefusedForWhatTheyAreTest {
                 }))
                 .as("a refusal caught inside the transaction still rolls it back")
                 .isInstanceOf(org.springframework.transaction.UnexpectedRollbackException.class);
+        io.micrometer.core.instrument.MeterRegistry meters =
+                TestApplication.bean(io.micrometer.core.instrument.MeterRegistry.class);
+        double refusedBefore = meters.find("ledger.holds.rejected").counters().stream()
+                .mapToDouble(io.micrometer.core.instrument.Counter::count)
+                .sum();
         Boolean released =
                 transactions.execute(status -> holds.releaseIfActive(organization.id, hold, organization.ownerId));
         assertThat(released)
                 .as("the hold had ended: nothing released, nothing refused")
                 .isFalse();
+        assertThat(meters.find("ledger.holds.rejected").counters().stream()
+                        .mapToDouble(io.micrometer.core.instrument.Counter::count)
+                        .sum())
+                .as("hold operations counted as refused, by a release that refused nobody")
+                .isEqualTo(refusedBefore);
         assertThat(organization.api().get("/api/v1/holds/" + hold).expect(200).string("/status"))
                 .isEqualTo("expired");
     }

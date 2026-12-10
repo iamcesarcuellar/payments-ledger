@@ -33,6 +33,9 @@ connection to any rail, bank or institution.
 - **Reports** are not made in the background, in PDF or on a schedule.
 - **Seals** carry no digital signature, no third party's timestamp and no external anchor, and the verification does not
   compare the chain with the copy that `ledger.seals.v1` keeps ([ADR 108](adr/0108-the-seal-as-an-event.md)).
+- **The relay's former marks** (`common.outbox_sent`) stay in the database, written by nobody since the relay stopped
+  counting copies ([ADR 292](adr/0292-the-relay-no-longer-counts-copies.md)). A later version drops the table, once no
+  version that writes it can still run.
 
 ## Known limits, and what would lift them
 
@@ -54,3 +57,22 @@ with some of the partitions.
 
 [What happened when it was tried](operations/restore.md#what-happened) shows the first; the second
 [was not exercised](operations/restore.md#what-was-not-exercised).
+
+**A payment key could end with the ledger and the rail's directory disagreeing.** It is traced in the code and has not
+been reproduced. Both paths that refuse a pending key ask the rail to forget it and then refuse it in the ledger: a
+request that activates the key in between leaves it active in the ledger and gone from the rail, and in the other order
+the rail could keep a key the ledger refused. The worker looks only at pending and cancelling keys, so it would repair
+neither. It would take a test that reproduces it first, and then one order for the two steps under the key's lock, or a
+worker that compares the active and refused keys with the directory.
+
+**Under load, the last metrics of a service can reach Prometheus late.** Each service sends its own every fifteen
+seconds, and the load's figures are read twenty seconds after the last event was applied; even so, at some steps two
+consumers of the same events said different counts. The verdicts on the objectives agree with what the database said
+second by second, so no conclusion of [the measures](performance/README.md) changes. It would take reading the figures
+only once every service has sent after the last event, and looking at the exporter's warnings and at what the
+observability container was doing during the run.
+
+**The accepted findings of the audit have a date.** Each exception of Trivy (`.trivyignore.yaml`) says why it is
+accepted, and those of the chart's manifests and of the cloud environment expire on 2027-03-01: from that day
+`make audit` fails until each is looked at again, and either renewed with its reason or lifted by a change. From
+2027-06-05, `make lint` warns that the cloud's saved prices are old (`make cloud-prices`, then `make cloud-cost`).

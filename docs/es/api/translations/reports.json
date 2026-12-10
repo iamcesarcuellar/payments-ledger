@@ -516,8 +516,8 @@
         "es": "El nombre de la cuenta en el plan de cuentas."
       },
       "check": {
-        "en": "The period's equality, `opening_plus_movements_equals_closing`: the opening balance, plus what raised it, minus what lowered it, gives the closing balance.",
-        "es": "La igualdad del periodo, `opening_plus_movements_equals_closing`: el saldo inicial, más lo que lo subió, menos lo que lo bajó, da el saldo final."
+        "en": "The period's equality, `opening_plus_movements_equals_closing`: the opening balance, plus what raised it, minus what lowered it, gives the closing balance. The closing balance is computed that way, so the equality always holds: it shows the arithmetic. The balances are checked against the ledger by the trial balance's `closing_balances_equal_ledger_balances`.",
+        "es": "La igualdad del periodo, `opening_plus_movements_equals_closing`: el saldo inicial, más lo que lo subió, menos lo que lo bajó, da el saldo final. El saldo final se calcula así, de modo que la igualdad siempre se cumple: muestra la aritmética. Los saldos se comprueban contra el libro mayor con `closing_balances_equal_ledger_balances`, del balance de prueba."
       },
       "closingBalance": {
         "en": "The balance at the end of the period, on the account's normal side, in the minor unit of its currency.",

@@ -2,7 +2,7 @@
 
 [Español](../es/adr/0007-api-errors-problem-types.md)
 
-- Status: accepted
+- Status: accepted; amended by [ADR 295](0295-every-answer-says-what-happened.md)
 - Date: 2026-11-26
 
 ## Context

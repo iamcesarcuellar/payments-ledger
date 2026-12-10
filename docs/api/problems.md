@@ -233,7 +233,7 @@ The endpoint acts on one organization, and a request with a session did not say 
 ### authentication-required
 
 There is no session (or it has expired or been revoked) and no API token. Sign in again, or send an API token in
-the `Authorization` header. This answer and `token-invalid` carry
+the `Authorization` header. This answer, `invalid-credentials` and `token-invalid` carry
 `WWW-Authenticate: Bearer realm="payments-ledger"`. The worker's operations, which are not part of the API, answer the
 same type without their operations token, with `realm="payments-ledger-worker"`.
 
@@ -521,9 +521,10 @@ minus captured.
 A holder's document number must have the shape of its type: a CC or a CE is 3 to 10 digits without a leading
 zero; a NIT is 5 to 15 digits followed by its check digit (with or without a hyphen before it), which must be the
 one the NIT's check-digit algorithm gives for that number; a PP is 5 to 20 letters and digits. Dots and spaces are
-left out. The `reason` member is `format` or `check_digit`; `documentType` names the type, and `pointer` is
-`#/number`, in `POST /api/v1/wallets` too, where the number sits at `#/holder/document/number`, and `#/nit` for the
-withholding agent's details (`POST /api/v1/pricing/agent`).
+left out. The `reason` member is `format` or `check_digit`; `documentType` names the type, and `pointer` says where
+the request carried the number: `#/number` for a holder's document, `#/holder/document/number` when a wallet is
+created with it (`POST /api/v1/wallets`), and `#/nit` for the withholding agent's details
+(`POST /api/v1/pricing/agent`).
 
 ### holder-document-taken
 
@@ -555,8 +556,8 @@ A return of this payment was sent and waits for the rail's answer; its money sta
 ### payment-amount-out-of-range
 
 A QR code's `amount` is from 1 minor unit to COP 12,110,000 (1,211,000,000 minor units) unless the server is
-configured with another maximum. The `minimum` and `maximum` members repeat the limits in minor units, and `pointer` is
-`#/amount`. A transfer the rail delivers above the maximum is not refused with this type: the ledger rejects it to the
+configured with another maximum. The `minimum` and `maximum` members repeat the limits in minor units, and `parameter`
+is `amount`, the query parameter that carried it. A transfer the rail delivers above the maximum is not refused with this type: the ledger rejects it to the
 rail with the reason AM02.
 
 ### withholding-rule-not-found
@@ -625,7 +626,9 @@ spaces around it are dropped, kept in lowercase. The `keyType` member names the 
 
 The key is already in use: on a wallet of this organization, this one included when the key is active or being
 cancelled there (then `walletId` names that wallet), or by another account of the rail's directory (then there is no
-`walletId`). The `keyType` member names the kind of key. A key belongs to one account at a time.
+`walletId`). The `keyType` member names the kind of key. A key belongs to one account at a time. A registration sent
+again with the same Idempotency-Key that finds the key its first sending activated on this wallet is answered with that
+key instead.
 
 ### key-registration-in-progress
 
@@ -654,8 +657,8 @@ settled later then, and the request is sent again.
 
 On the rail's endpoints (`/rail/v1`, on the ledger and on the simulator) and the simulated bank's (`/bank/v1`): the message
 carries no valid signature of a participant, its signature was made more than 30 seconds away from the receiver's
-clock, or it is signed for a participant the receiver does not know. The panel's session counts for nothing there.
-See ADR 42 for the headers and what they sign.
+clock, or it is signed for a participant the receiver does not know. The panel's session counts for nothing there. The
+answer carries `WWW-Authenticate: Rail-Signature realm="rail"`. See ADR 42 for the headers and what they sign.
 
 ### rail-message-invalid
 
@@ -824,8 +827,8 @@ destination and `webhookStatus` says how it stands (`paused` or `disabled`).
 ### webhook-url-invalid
 
 A webhook destination is an absolute `http` or `https` URL of at most 2000 characters once the spaces around it are
-dropped, with a host, and without user information, a fragment or whitespace; a missing or empty `url` gets this answer
-too. Where the address may point is the next check:
+dropped, with a host, and without user information, a fragment or whitespace; an empty `url` gets this answer too, and a
+missing one is `invalid-request`, as a missing `description` or `eventTypes` is. Where the address may point is the next check:
 [webhook-url-not-allowed](#webhook-url-not-allowed).
 
 ### webhook-url-not-allowed
@@ -876,8 +879,8 @@ and not the member who created that token. The `adjustmentId` member names it.
 
 `POST /api/v1/reconciliation/mailbox/read`: the organization is not a participant of the simulated rail yet, so the rail
 has no mailbox and no settlement file for it. It becomes one the first time the ledger needs the simulator for it:
-when it registers a payment key, lists the banks payouts go to, adds a payout destination or cuts a batch of payouts,
-whichever comes first.
+when it registers a payment key, lists the banks payouts go to, adds a payout destination or cuts a batch with payouts
+in it, whichever comes first.
 
 ### difference-not-open
 

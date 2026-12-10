@@ -59,8 +59,9 @@ that failed; `LINT_ONLY=<check>,...` runs some of them. The CI's first job runs 
     project includes.
   - The panel's own rule that keeps `fetch` out of its code is off in `web/src/lib`, the one place where requests are
     made, so that a write asked for twice while on its way is sent once (ADR 146).
-  - `deploy/test/web.sh` carries a directive for ShellCheck (`SC2086`, Playwright's arguments split into words on
-    purpose); ShellCheck is not one of the checks of `make lint`.
+  - The shell scripts carry directives for ShellCheck only where words are split on purpose (`SC2086`, `SC2046`) or
+    where another shell expands a variable (`SC2016`), each with its reason on the same line; `make lint` fails on a
+    directive without one. ShellCheck itself is not one of the checks of `make lint`.
 
 ## Consequences
 

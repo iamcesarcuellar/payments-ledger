@@ -1,8 +1,8 @@
 # 5. Identificadores: UUID versión 7, asignados por la aplicación
 
-[English](../../adr/0005-identifiers.md) <!-- source: sha256 0c33c8fe1382cd52 -->
+[English](../../adr/0005-identifiers.md) <!-- source: sha256 7e42e172a03c6f0f -->
 
-- Estado: aceptada; modificada por [ADR 103](0103-the-actor-of-what-a-token-does.md)
+- Estado: aceptada; modificada por [ADR 103](0103-the-actor-of-what-a-token-does.md) y [ADR 293](0293-identifiers-of-one-millisecond-keep-their-order.md)
 - Fecha: 26 de noviembre de 2026
 
 ## Contexto

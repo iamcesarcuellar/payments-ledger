@@ -48,7 +48,7 @@ The events, the seals and the invariants, on the local stack or on the local clu
 | `make drill-off` | Switch a consumer's drill off (CONSUMER=...) |
 | `make seals` | What waits for a seal over the whole ledger |
 | `make seals-verify` | Recompute every chain of seals (ORGANIZATION=<id> for one) and end with an error if anything does not match |
-| `make invariants` | Evaluate the invariants of every organization now (ORGANIZATION=<id> for one) and end with an error if a rule fails |
+| `make invariants` | Evaluate the invariants of every organization now (ORGANIZATION=<id> for one) and end with an error if a rule fails or an organization could not be evaluated |
 
 ## Test it
 

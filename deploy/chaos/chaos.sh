@@ -430,6 +430,7 @@ checks() {
     make --no-print-directory invariants ON=cluster > "$folder/invariants.json" 2>&1 || true
     case "$(cat "$folder/invariants.json")" in
       *'"ok":true'*'"rulesNotEvaluable":0,'*'"organizationsBusy":0,'*) return 0 ;;
+      *'"outcome":"busy"'*) ;; # still being evaluated elsewhere: asked again, as a rule not evaluable yet
       *'"ok":false'*)
         broken="$broken; an invariant fails (see $folder/invariants.json)"
         return 0

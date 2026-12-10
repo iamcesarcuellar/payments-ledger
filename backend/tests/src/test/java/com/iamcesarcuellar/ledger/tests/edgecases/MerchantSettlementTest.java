@@ -165,7 +165,8 @@ class MerchantSettlementTest {
     /**
      * The payouts took all the wallet's money, the merchant closed it, and only then did the bank answer: the money of
      * the rejected payout and of the returned one went back to payouts to return (2700), not to the closed wallet, and
-     * the settlement shows those steps without any effect on the wallet.
+     * the settlement shows those steps without any effect on the wallet. So does the step of a payout still waiting when
+     * the wallet closed and cancelled afterwards, which no line of the wallet shows.
      */
     @Test
     void aPayoutAnsweredAfterItsWalletClosedShowsItsMoneyGoneBackToPayoutsToReturn() {
@@ -173,13 +174,16 @@ class MerchantSettlementTest {
         Api api = organization.api();
         TestBank bank = TestApplication.bean(TestBank.class);
         Merchant merchant = merchant(organization);
-        organization.fund(merchant.wallet(), 300_000L);
+        organization.fund(merchant.wallet(), 400_000L);
         UUID rejected = payout(api, merchant, 150_000L);
         UUID returned = payout(api, merchant, 150_000L);
         api.post("/api/v1/payouts/batches", null).expect(201);
         Jobs.exchangeWithTheBank();
         String participant = TestApplication.bean(TestRail.class).participantOf(organization.id);
+        // Requested after the cut, so still waiting when the wallet closes, and cancelled once it is closed.
+        UUID cancelled = payout(api, merchant, 100_000L);
         api.post("/api/v1/wallets/" + merchant.wallet().id() + "/close", null).expect(200);
+        api.post("/api/v1/payouts/" + cancelled + "/cancel", null).expect(200);
         BankMessages.Transaction toReject =
                 bank.transactionOf(participant, rejected).orElseThrow();
         BankMessages.Transaction toReturn =
@@ -197,7 +201,11 @@ class MerchantSettlementTest {
                 .containsExactlyInAnyOrder("payout_requested", "payout_rejected to payouts_to_return");
         assertThat(stepsOf(settlement, returned))
                 .containsExactlyInAnyOrder("payout_requested", "payout_paid", "payout_returned to payouts_to_return");
-        category(settlement, "/payouts/requested", 2, 300_000L);
+        assertThat(stepsOf(settlement, cancelled))
+                .as("a payout cancelled once its wallet closed shows where its request ended")
+                .containsExactlyInAnyOrder("payout_requested", "payout_cancelled to payouts_to_return");
+        category(settlement, "/payouts/requested", 3, 400_000L);
+        category(settlement, "/payouts/cancelled", 0, 0L);
         category(settlement, "/payouts/paid", 1, 150_000L);
         category(settlement, "/payouts/rejected", 1, 150_000L);
         category(settlement, "/payouts/rejectedToWallet", 0, 0L);

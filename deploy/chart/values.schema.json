@@ -259,7 +259,7 @@
       "additionalProperties": false,
       "required": ["replicas", "consumers", "groups", "resources", "environment"],
       "properties": {
-        "replicas": { "type": "integer", "minimum": 1 },
+        "replicas": { "type": "integer", "minimum": 0 },
         "consumers": { "$ref": "#/$defs/consumers" },
         "groups": {
           "type": "object",

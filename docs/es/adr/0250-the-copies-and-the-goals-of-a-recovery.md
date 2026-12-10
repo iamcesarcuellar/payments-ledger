@@ -1,8 +1,8 @@
 # 250. Las copias, y las metas de una recuperación
 
-[English](../../adr/0250-the-copies-and-the-goals-of-a-recovery.md) <!-- source: sha256 cfb0ceaf7332e8e2 -->
+[English](../../adr/0250-the-copies-and-the-goals-of-a-recovery.md) <!-- source: sha256 b7bbfb7961238e52 -->
 
-- Estado: aceptada; modificada por [ADR 269](0269-after-the-database-goes-back.md)
+- Estado: aceptada; modificada por [ADR 269](0269-after-the-database-goes-back.md) y [ADR 296](0296-in-the-cloud-a-restore-starts-with-no-worker.md)
 - Fecha: 6 de diciembre de 2026
 
 ## Contexto

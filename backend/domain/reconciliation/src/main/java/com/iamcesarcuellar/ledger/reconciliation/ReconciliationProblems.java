@@ -49,7 +49,8 @@ public final class ReconciliationProblems {
                 NOT_A_RAIL_PARTICIPANT,
                 "Not a participant of the rail",
                 "The organization is not a participant of the rail yet, so the rail has no settlement file for it: it becomes "
-                        + "one with its first payment key.");
+                        + "one the first time it works with the rail, such as when it registers a payment key or uses "
+                        + "payouts.");
     }
 
     public static ApiProblem differenceNotOpen(UUID differenceId, String closedHow) {

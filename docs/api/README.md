@@ -36,7 +36,8 @@ A request is authenticated by one of two credentials:
   authenticated by the token alone.
 
 An unknown, revoked or expired token is answered `401` with the problem `token-invalid`, the same for the three, on
-purpose. A `401 token-invalid` or `authentication-required` carries `WWW-Authenticate: Bearer realm="payments-ledger"`.
+purpose. A `401 token-invalid`, `authentication-required` or `invalid-credentials` carries
+`WWW-Authenticate: Bearer realm="payments-ledger"`.
 
 A person signed in changes their own password with `PUT /api/v1/me/password`, giving the current one and the new one:
 every other session of theirs ends, and this one goes on. A wrong current password counts as a failed sign-in. A

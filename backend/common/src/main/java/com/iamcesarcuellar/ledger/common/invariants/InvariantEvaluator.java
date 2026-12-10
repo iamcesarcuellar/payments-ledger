@@ -89,8 +89,11 @@ public class InvariantEvaluator {
      */
     static final Duration SHUTDOWN_WAIT = Duration.ofSeconds(5);
 
-    /** The evaluations this process is running, by organization, with what asked for each. */
-    private final Map<UUID, Trigger> evaluating = new ConcurrentHashMap<>();
+    /** An evaluation this process is running: what asked for it, and the instant of its claim. */
+    private record Claim(Trigger trigger, Instant since) {}
+
+    /** The evaluations this process is running, by organization. */
+    private final Map<UUID, Claim> evaluating = new ConcurrentHashMap<>();
 
     public InvariantEvaluator(
             List<InvariantCheck> parts,
@@ -134,7 +137,8 @@ public class InvariantEvaluator {
             count(trigger, "busy");
             return new Busy(organizationId, running.get().since(), running.get().trigger());
         }
-        evaluating.put(organizationId, trigger);
+        Claim claim = new Claim(trigger, started);
+        evaluating.put(organizationId, claim);
         boolean released = false;
         try {
             long position = writes.execute(status -> store.newestPosition());
@@ -155,9 +159,10 @@ public class InvariantEvaluator {
             count(trigger, done.failing() ? "fails" : "holds");
             return done;
         } finally {
-            evaluating.remove(organizationId, trigger);
+            evaluating.remove(organizationId, claim);
             if (!released) {
-                writes.executeWithoutResult(status -> store.release(organizationId, null, null, trigger.code(), null));
+                writes.executeWithoutResult(
+                        status -> store.release(organizationId, started, null, trigger.code(), null));
                 count(trigger, "error");
             }
         }
@@ -184,10 +189,15 @@ public class InvariantEvaluator {
         while (!evaluating.isEmpty() && deadline - System.nanoTime() > 0) {
             LockSupport.parkNanos(Duration.ofMillis(50).toNanos());
         }
-        for (Map.Entry<UUID, Trigger> evaluation : Map.copyOf(evaluating).entrySet()) {
+        for (Map.Entry<UUID, Claim> evaluation : Map.copyOf(evaluating).entrySet()) {
             try {
+                Claim claim = evaluation.getValue();
                 writes.executeWithoutResult(status -> store.release(
-                        evaluation.getKey(), null, null, evaluation.getValue().code(), null));
+                        evaluation.getKey(),
+                        claim.since(),
+                        null,
+                        claim.trigger().code(),
+                        null));
                 log.warn(
                         "The evaluation of the invariants of organization {} was still running at shutdown: its claim is"
                                 + " released, and another instance may evaluate the organization at once",

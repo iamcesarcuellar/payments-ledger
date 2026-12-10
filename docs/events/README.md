@@ -141,7 +141,7 @@ published: their events start then, and their earlier history is read through th
 ## Catalogue
 
 Webhooks may subscribe to every type of `ledger.payments.v1`, `ledger.payouts.v1` and `ledger.reconciliation.v1`;
-movements and holds are not offered.
+movements, holds and seals are not offered.
 
 | Type | Version | Topic | Key | Written when |
 | --- | --- | --- | --- | --- |

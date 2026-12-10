@@ -181,7 +181,7 @@ keep_logs() {
     $stack logs --no-color ${1:+"$1"} "$service" > "$marks/logs/$service.log" 2>&1 &
     reading="$reading $!"
   done
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # the readers' processes are separate words on purpose
   wait $reading || true
 }
 

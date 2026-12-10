@@ -2,7 +2,7 @@
 
 [Español](../es/adr/0084-lock-order-with-events-and-webhooks.md)
 
-- Status: accepted; amends [ADR 66](0066-lock-order-with-payouts-and-refunds.md); amended by [ADR 99](0099-lock-order-with-reconciliation.md)
+- Status: accepted; amends [ADR 66](0066-lock-order-with-payouts-and-refunds.md); amended by [ADR 99](0099-lock-order-with-reconciliation.md) and [ADR 292](0292-the-relay-no-longer-counts-copies.md)
 - Date: 2026-11-27
 
 ## Context

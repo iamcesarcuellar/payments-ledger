@@ -170,7 +170,7 @@ follow_api() {
   switched=false
   while :; do
     state=$(api_state) || state=""
-    # shellcheck disable=SC2086
+    # shellcheck disable=SC2086 # the state's fields are separate words on purpose
     set -- $state
     if [ "$#" -lt 12 ]; then
       problem="the API's Rollout cannot be read"
@@ -270,7 +270,7 @@ finish() {
   cluster_exists || { echo "The local cluster is not up." >&2; exit 2; }
   kubectl --namespace "$namespace" get rollout.argoproj.io "$api" >/dev/null 2>&1 \
     || { echo "The local cluster is not in the blue-green form: make cluster-up CLUSTER_BLUE_GREEN=on." >&2; exit 2; }
-  # shellcheck disable=SC2046
+  # shellcheck disable=SC2046 # the API's state is separate words on purpose
   set -- $(api_state)
   if [ "$3" != Healthy ] || [ "$6" != "$7" ]; then
     echo "The API's change has not held (its Rollout is $3): make cluster-versions says where it is." >&2
@@ -326,7 +326,7 @@ change() {
     after=$(sh deploy/cluster/cluster.sh tag) \
       || { echo "This machine lacks one of the version's images: nothing changed, and $before goes on serving." >&2; exit 2; }
   fi
-  # shellcheck disable=SC2046
+  # shellcheck disable=SC2046 # the API's state is separate words on purpose
   set -- $(api_state)
   serving=$6
   if [ "$after" = "$before" ]; then
@@ -372,7 +372,7 @@ change() {
         --patch '{"status":{"abort":true}}' >/dev/null 2>&1 || true
     fi
   fi
-  # shellcheck disable=SC2046
+  # shellcheck disable=SC2046 # the API's state is separate words on purpose
   set -- $(api_state)
   before_run=$9 after_run=${11}
   if [ "$before_run" != "-" ]; then
@@ -447,7 +447,7 @@ status() {
   cluster_exists || { echo "The local cluster is not up." >&2; exit 1; }
   kubectl --namespace "$namespace" get rollout.argoproj.io "$api" >/dev/null 2>&1 \
     || { echo "The local cluster is not in the blue-green form: its changes of version are rolling updates." >&2; exit 1; }
-  # shellcheck disable=SC2046
+  # shellcheck disable=SC2046 # the API's state is separate words on purpose
   set -- $(api_state)
   phase=$3 active=$7 preview=$8 before_run=$9 before_status=${10} after_run=${11} after_status=${12}
   echo "Serving:  $(version_of api "$active") (the API's pods $active)"

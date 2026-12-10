@@ -397,6 +397,28 @@ class WebhookAndReconciliationAnswersTest {
         assertThat(read.number("/entries")).isZero();
     }
 
+    /**
+     * Before the ledger first reads the organization's mailbox, the proof shows what the clearing account holds, all in
+     * transit, as it does after a read with no file yet (ADR 295). Before, every figure was zero until that read, even
+     * with money in the account, and the proof held all the same.
+     */
+    @Test
+    void theProofBeforeTheFirstMailboxReadShowsTheClearingBalanceInTransit() {
+        TestOrg organization = TestOrg.create();
+        Api api = organization.api();
+        String key = Scenario.mobileKey(api, organization.wallet("customer"));
+        Scenario.pay(api, key, 25_000);
+        JsonNode proof = api.get("/api/v1/reconciliation/proof").expect(200).json();
+        assertThat(proof.get("reconciled").asBoolean()).isFalse();
+        assertThat(proof.get("ledgerBalance").asLong())
+                .as("the clearing account's balance, with no read of the mailbox yet: " + proof)
+                .isEqualTo(25_000);
+        assertThat(proof.get("inTransit").asLong()).isEqualTo(25_000);
+        assertThat(proof.get("unexplained").asLong()).isZero();
+        assertThat(proof.get("holds").asBoolean()).isTrue();
+        Invariants.hold(organization.id);
+    }
+
     /** A read of the mailbox the rail does not answer is 503 rail-unavailable; the next read takes the file. */
     @Test
     void aMailboxReadTheRailDoesNotAnswerIsUnavailableAndTheNextOneTakesTheFile() {

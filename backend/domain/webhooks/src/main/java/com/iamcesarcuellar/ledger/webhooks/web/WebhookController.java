@@ -25,6 +25,7 @@ import com.iamcesarcuellar.ledger.webhooks.internal.EndpointService.WithSecret;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
 import java.nio.ByteBuffer;
@@ -378,7 +379,7 @@ public class WebhookController {
     @PostMapping
     @RequiresPermission(Permission.WEBHOOKS_MANAGE)
     public ResponseEntity<WebhookResponse> create(
-            ActiveOrganization active, IdempotencyKey idempotencyKey, @RequestBody CreateWebhookRequest body) {
+            ActiveOrganization active, IdempotencyKey idempotencyKey, @Valid @RequestBody CreateWebhookRequest body) {
         return idempotency.execute(
                 idempotencyKey,
                 IdempotencyScope.organization(active.organizationId()),

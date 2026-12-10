@@ -1273,6 +1273,68 @@ class TokenReportAndTrailAnswersTest {
     }
 
     /**
+     * A run of the sealing job in which one organization's seal fails, here because its chain's head was made, by SQL,
+     * to name a seal that does not exist: the run seals the others and counts as failed, so the health shows the job
+     * failed last, with the class of the failure, until a run seals every organization again. Before, the job caught
+     * the failure and recorded the run as finished well.
+     */
+    @Test
+    void theHealthShowsTheSealingJobFailedWhenAnOrganizationsSealFails() throws SQLException {
+        TestOrg organization = TestOrg.create();
+        Api api = organization.api();
+        organization.fund(organization.wallet("customer"), 25_000);
+        JobStatusMonitor monitor = TestApplication.bean(JobStatusMonitor.class);
+        Jobs.seal();
+        organization.fund(organization.wallet("customer"), 5_000);
+        long sealedBefore = sealNumber(organization.id);
+        try (Tamper tamper = Tamper.open()) {
+            assertThat(tamper.update("""
+                            UPDATE ledger.seal_chains SET last_number = last_number + 7,
+                                last_chain_sha256 = decode(repeat('00', 32), 'hex'), last_sealed_at = ?
+                            WHERE organization_id = ?""", TestApplication.CLOCK.instant(), organization.id))
+                    .isEqualTo(1);
+            try {
+                TestApplication.CLOCK.advance(Duration.ofSeconds(1));
+                Jobs.seal();
+                monitor.measure();
+                JsonNode sealing = job(health(api), "sealing");
+                assertThat(sealing.get("lastFailure").asString())
+                        .as("the class of the failure")
+                        .isNotBlank();
+                assertThat(instant(sealing.get("lastFailedAt")))
+                        .as("the failed run")
+                        .isNotNull();
+                if (!absent(sealing.get("lastSucceededAt"))) {
+                    assertThat(instant(sealing.get("lastFailedAt"))).isAfter(instant(sealing.get("lastSucceededAt")));
+                }
+                assertThat(sealing.get("state").asString()).isIn("attention", "bad");
+            } finally {
+                tamper.update("""
+                        UPDATE ledger.seal_chains c SET last_number = s.number, last_chain_sha256 = s.chain_sha256,
+                            last_sealed_at = s.sealed_at
+                        FROM ledger.seals s
+                        WHERE c.organization_id = ? AND s.organization_id = c.organization_id AND s.number = ?""", organization.id, sealedBefore);
+            }
+        }
+        TestApplication.CLOCK.advance(Duration.ofSeconds(1));
+        Jobs.seal();
+        monitor.measure();
+        JsonNode recovered = job(health(api), "sealing");
+        assertThat(instant(recovered.get("lastSucceededAt"))).isAfter(instant(recovered.get("lastFailedAt")));
+        assertThat(sealNumber(organization.id))
+                .as("the waiting entry, sealed once the chain is whole")
+                .isGreaterThan(sealedBefore);
+    }
+
+    private static long sealNumber(UUID organizationId) {
+        return TestApplication.jdbc()
+                .sql("SELECT last_number FROM ledger.seal_chains WHERE organization_id = :org")
+                .param("org", organizationId)
+                .query(Long.class)
+                .single();
+    }
+
+    /**
      * The movements projection marked as rebuilding, as the worker's consumer marks it (its state row written by SQL
      * and put back): its rule cannot be evaluated, with the reason projection_rebuilding, and the health says so.
      */

@@ -60,18 +60,27 @@ public class InvariantStore {
         return Optional.of(running != null ? running : new Running(now, trigger));
     }
 
-    /** Lets the evaluation go: it finished (with the outbox position it covered) or it was abandoned (position null). */
+    /**
+     * Lets go the evaluation that claimed the organization at {@code startedAt}: it finished (with the outbox position it
+     * covered) or it was abandoned (position null). The claim is cleared only while it is still that evaluation's: one
+     * whose claim lapsed and was taken by another leaves the newer claim alone, so that no third one starts beside it.
+     */
     void release(UUID organizationId, Instant startedAt, Instant finishedAt, String trigger, Long position) {
         if (position == null) {
             jdbc.sql("""
                             UPDATE common.invariant_evaluations SET running_since = NULL, running_trigger = NULL
-                            WHERE organization_id = :organizationId""").param("organizationId", organizationId).update();
+                            WHERE organization_id = :organizationId AND running_since = :startedAt""")
+                    .param("organizationId", organizationId)
+                    .param("startedAt", timestamp(startedAt))
+                    .update();
             return;
         }
         jdbc.sql("""
                         UPDATE common.invariant_evaluations
-                        SET running_since = NULL, running_trigger = NULL, started_at = :startedAt, finished_at = :finishedAt,
-                            trigger = :trigger, activity_position = greatest(activity_position, :position)
+                        SET running_since = CASE WHEN running_since = :startedAt THEN NULL ELSE running_since END,
+                            running_trigger = CASE WHEN running_since = :startedAt THEN NULL ELSE running_trigger END,
+                            started_at = :startedAt, finished_at = :finishedAt, trigger = :trigger,
+                            activity_position = greatest(activity_position, :position)
                         WHERE organization_id = :organizationId""")
                 .param("organizationId", organizationId)
                 .param("startedAt", timestamp(startedAt))

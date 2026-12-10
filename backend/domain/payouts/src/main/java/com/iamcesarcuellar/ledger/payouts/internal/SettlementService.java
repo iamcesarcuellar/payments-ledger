@@ -369,6 +369,25 @@ public class SettlementService {
         Category rejected = rejectedToWallet;
         Category returnedPayouts = returnedToWallet;
         for (Payout payout : payouts.withStepsIn(organizationId, walletId, from, to)) {
+            // Cancelled when its wallet no longer took entries: the money went to 2700, not back to the wallet, so no
+            // line of the wallet shows it, and the figure of cancellations, which the wallet's balance adds, leaves it
+            // out; the operation still says where the request ended.
+            if (within(payout.cancelledAt(), from, to) && payout.creditedTo() == CreditedTo.PAYOUTS_TO_RETURN) {
+                operations.add(new Operation(
+                        "payout_cancelled",
+                        payout.id(),
+                        null,
+                        payout.cancellationEntryId(),
+                        EntryKind.PAYOUT_CANCELLATION.code(),
+                        payout.cancelledAt(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        payout.amount(),
+                        0,
+                        CreditedTo.PAYOUTS_TO_RETURN));
+            }
             if (within(payout.paidAt(), from, to)) {
                 paid = paid.plus(payout.amount());
                 operations.add(new Operation(

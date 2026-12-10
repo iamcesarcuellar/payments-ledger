@@ -113,6 +113,11 @@ public class MovementQueries {
         active.require(Permission.ENTRIES_VIEW);
         AccountSummary account = postingAccount(active, accountId);
         Instant until = to == null ? clock.instant() : to;
+        if (to == null && from != null && !from.isBefore(until)) {
+            // The request sent no end: the parameter at fault is the start it did send.
+            throw CommonProblems.invalidParameter(
+                    "from", "The period starts at or after the present, where it ends when no end is given.");
+        }
         CommonProblems.requirePeriod(from, until);
         String normal = account.type().normalSide().code();
         UUID fromId = from == null ? null : Ids.lowestAt(from);

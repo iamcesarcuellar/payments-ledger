@@ -1,8 +1,8 @@
 # 40. Las llaves están en el libro mayor y en el directorio del riel, o en ninguno; los titulares llevan su documento
 
-[English](../../adr/0040-payment-keys-and-holder-documents.md) <!-- source: sha256 1d70e8f7b95528c4 -->
+[English](../../adr/0040-payment-keys-and-holder-documents.md) <!-- source: sha256 4a78161cfe9905e3 -->
 
-- Estado: aceptada; modificada por [ADR 138](0138-the-workers-jobs-take-one-item-at-a-time.md)
+- Estado: aceptada; modificada por [ADR 138](0138-the-workers-jobs-take-one-item-at-a-time.md) y [ADR 291](0291-a-retry-that-meets-its-twins-key-answers-it.md)
 - Fecha: 26 de noviembre de 2026
 
 ## Contexto

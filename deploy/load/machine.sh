@@ -63,11 +63,11 @@ for id in $others; do
   folder=$(group "$id")
   [ -z "$folder" ] || held=$((held + $(cat "$folder/memory.current")))
 done
-# shellcheck disable=SC2086
+# shellcheck disable=SC2086 # the other containers are separate words on purpose
 before=$(spent $others)
 at=$(date +%s%N)
 sleep 2
-# shellcheck disable=SC2086
+# shellcheck disable=SC2086 # the other containers are separate words on purpose
 after=$(spent $others)
 share=$(awk -v used="$((after - before))" -v nanoseconds="$(($(date +%s%N) - at))" \
   'BEGIN { printf "%.2f", used * 1000 / nanoseconds }')

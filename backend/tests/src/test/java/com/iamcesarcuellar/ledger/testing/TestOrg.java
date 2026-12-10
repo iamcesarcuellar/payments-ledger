@@ -53,6 +53,11 @@ public final class TestOrg {
         return owner;
     }
 
+    /** The address the owner signs in with. */
+    public String ownerEmail() {
+        return ownerEmail;
+    }
+
     /**
      * The owner signed in again, in this organization: a session of now, for a test that may run after others moved the
      * tests' clock past the end of the first one.

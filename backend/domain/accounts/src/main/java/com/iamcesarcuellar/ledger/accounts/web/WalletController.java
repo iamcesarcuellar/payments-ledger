@@ -143,7 +143,9 @@ public class WalletController {
     public ResponseEntity<WalletResponse> create(
             ActiveOrganization active, IdempotencyKey idempotencyKey, @Valid @RequestBody CreateWalletRequest body) {
         DocumentRequest document = body.holder().document();
-        HolderDocument holderDocument = document == null ? null : HolderDocument.of(document.type(), document.number());
+        HolderDocument holderDocument = document == null
+                ? null
+                : HolderDocument.of(document.type(), document.number(), "#/holder/document/number");
         return idempotency.execute(
                 idempotencyKey, IdempotencyScope.organization(active.organizationId()), active.actorId(), () -> {
                     WalletWithBalance wallet = wallets.create(

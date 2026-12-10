@@ -151,10 +151,22 @@ public class WalletKeyService {
                 if (type != KeyType.ALPHANUMERIC && type != KeyType.MERCHANT_CODE) {
                     WalletKey taken =
                             keys.findLive(organizationId, type, candidate).orElse(null);
-                    if (taken != null && taken.walletId().equals(walletId) && taken.status() == KeyStatus.PENDING) {
-                        throw PaymentsProblems.keyRegistrationInProgress(taken.id());
+                    if (taken != null && taken.walletId().equals(walletId)) {
+                        if (taken.status() == KeyStatus.PENDING) {
+                            throw PaymentsProblems.keyRegistrationInProgress(taken.id());
+                        }
+                        // Two retries of one request that both found nothing of their own: the other one's key, which
+                        // it registered a moment before, is the key this request asked for, answered as a replay would
+                        // answer it (ADR 291).
+                        if (taken.status() == KeyStatus.ACTIVE
+                                && requestKey != null
+                                && requestKey.equals(taken.requestKey())) {
+                            return new PendingKey(
+                                    taken, participantId, wallet.accountCode(), wallet.holderName(), merchant);
+                        }
                     }
-                    throw PaymentsProblems.keyAlreadyRegistered(type, taken == null ? null : taken.walletId());
+                    throw PaymentsProblems.keyAlreadyRegistered(
+                            type, taken == null ? null : taken.walletId(), walletId);
                 }
                 candidate = value(type, null, wallet);
             }
@@ -186,7 +198,7 @@ public class WalletKeyService {
             keys.activate(keyId, clock.instant());
             metrics.keyChanged(key.type(), "registered");
         } else if (key.status() != KeyStatus.ACTIVE) {
-            throw PaymentsProblems.keyNotActive(keyId, key.status());
+            throw PaymentsProblems.keyRefusedMeanwhile(keyId, key.status());
         }
         return keys.lock(keyId).orElseThrow();
     }

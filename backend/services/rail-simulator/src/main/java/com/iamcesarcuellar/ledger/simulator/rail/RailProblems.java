@@ -80,12 +80,14 @@ public final class RailProblems {
                 .with("reason", "taken");
     }
 
+    /** A 401 of the simulator's endpoints, whose challenge names the scheme they take: a participant's signature. */
     public static ApiProblem signatureInvalid() {
         return new ApiProblem(
-                HttpStatus.UNAUTHORIZED,
-                SIGNATURE_INVALID,
-                "Signature not valid",
-                "The message carries no valid, recent signature of a participant of the rail.");
+                        HttpStatus.UNAUTHORIZED,
+                        SIGNATURE_INVALID,
+                        "Signature not valid",
+                        "The message carries no valid, recent signature of a participant of the rail.")
+                .header("WWW-Authenticate", "Rail-Signature realm=\"rail\"");
     }
 
     public static ApiProblem messageInvalid(String detail) {

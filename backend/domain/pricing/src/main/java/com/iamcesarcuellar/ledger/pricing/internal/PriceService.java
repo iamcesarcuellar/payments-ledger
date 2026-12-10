@@ -279,12 +279,7 @@ public class PriceService {
             ActiveOrganization active, String legalName, String nit, String address, String city) {
         active.require(Permission.PRICING_MANAGE);
         UUID organizationId = active.organizationId();
-        String number;
-        try {
-            number = HolderDocument.of(DocumentType.NIT, nit).number();
-        } catch (com.iamcesarcuellar.ledger.common.problem.ApiProblem invalid) {
-            throw invalid.with("pointer", "#/nit");
-        }
+        String number = HolderDocument.of(DocumentType.NIT, nit, "#/nit").number();
         return changed("agent", organizationId, at -> {
             WithholdingAgent agent = new WithholdingAgent(
                     Ids.newId(at),

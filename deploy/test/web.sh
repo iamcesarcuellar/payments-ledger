@@ -127,7 +127,7 @@ if [ "$scan_only" != "true" ]; then
 
   step "the panel in a browser, against the stack under test"
   if [ -n "$PLAYWRIGHT_ARGS" ]; then
-    # shellcheck disable=SC2086
+    # shellcheck disable=SC2086 # Playwright's arguments are separate words on purpose
     browser one "" $PLAYWRIGHT_ARGS
   else
     # The files in their order, as one browser would run them, but for the mechanical check, which only reads: each
@@ -145,7 +145,7 @@ if [ "$scan_only" != "true" ]; then
         before="$before $file"
       fi
     done
-    # shellcheck disable=SC2086
+    # shellcheck disable=SC2086 # the tests' files are separate words on purpose
     [ -z "$before" ] || browser first "" $before
     step "its mechanical check, each language in a browser of its own, at once"
     pids=""
@@ -160,7 +160,7 @@ if [ "$scan_only" != "true" ]; then
     done
     [ "$checked" -eq 0 ]
     step "the rest of the panel in a browser"
-    # shellcheck disable=SC2086
+    # shellcheck disable=SC2086 # the tests' files are separate words on purpose
     [ -z "$after" ] || browser last "" $after
   fi
 fi

@@ -103,16 +103,20 @@ public class BatchService {
     /**
      * Cuts the organization's requested payouts into batches: those it sees requested now, read once, oldest first, in one
      * batch, or in batches of at most {@code batchSize} when they are more. The organization's participant in the simulator
-     * is learnt first, outside any transaction.
+     * is learnt next, outside any transaction, and only when there is something to cut: a cut with nothing requested asks
+     * the simulator nothing, and cannot fail for its sake.
      */
     public List<Batch> cut(UUID organizationId, Cutoff cutoff, UUID closedBy) {
         return Observation.createNotStarted("ledger.payouts.batches.cut", observations)
                 .contextualName("cut payout batches")
                 .lowCardinalityKeyValue("cutoff", cutoff.code())
                 .observe(() -> {
-                    String participantId = participants.ensureEnrolled(organizationId);
                     // One reading of what is requested: what commits after it waits for the next cut (ADR 72).
                     List<UUID> seen = payouts.requestedIds(organizationId);
+                    if (seen.isEmpty()) {
+                        return List.<Batch>of();
+                    }
+                    String participantId = participants.ensureEnrolled(organizationId);
                     List<Batch> made = new ArrayList<>();
                     for (int from = 0; from < seen.size(); from += properties.batchSize()) {
                         List<UUID> chunk = seen.subList(from, Math.min(seen.size(), from + properties.batchSize()));

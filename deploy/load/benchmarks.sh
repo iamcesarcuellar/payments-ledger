@@ -19,7 +19,7 @@ sh deploy/load/machine.sh > "$results/machine.json"
 docker compose --profile test run --rm --no-deps --user 0:0 --entrypoint chown tests "$LEDGER_TEST_USER" /maven
 docker compose --profile test run --rm --no-deps tests ./mvnw --batch-mode --no-transfer-progress --quiet -P benchmarks \
   -pl benchmarks -am package -DskipTests
-# shellcheck disable=SC2086
+# shellcheck disable=SC2086 # JMH's options and the benchmarks' patterns are separate words on purpose
 docker compose --profile test run --rm --no-deps --volume "$PWD/$results:/results" tests java -XX:+UseSerialGC -Xmx256m \
   --sun-misc-unsafe-memory-access=allow -cp 'benchmarks/target/classes:benchmarks/target/lib/*' org.openjdk.jmh.Main \
   -foe true -prof gc -rf json -rff /results/results.json ${BENCHMARK_OPTIONS:-} ${BENCHMARKS:-} > "$results/output.txt" \
