@@ -36,4 +36,20 @@ describe('the mechanical check walks every surface of the panel', () => {
     }
     expect([...keys].sort()).toEqual([...DIALOGS].sort())
   })
+
+  // The check opens each screen once and measures it at every width by resizing the window: that is the same as opening
+  // it at each width only while the width changes nothing but the CSS. A screen that read the window's size in its code
+  // could lay out one way when opened at a width and another when resized to it.
+  it('reads no width of the window in its code, so that a screen resized lays out as one opened at that width', () => {
+    const readers =
+      /\b(matchMedia|innerWidth|outerWidth|clientWidth|offsetWidth|scrollWidth|getBoundingClientRect|getClientRects|ResizeObserver|visualViewport|onresize)\b|\bscreen\.(width|availWidth)\b|addEventListener\(\s*['"]resize['"]/
+    const found = sources(SOURCE)
+      .filter((path) => !path.endsWith('.test.ts'))
+      .flatMap((file) =>
+        readFileSync(file, 'utf8')
+          .split('\n')
+          .flatMap((line, index) => (readers.test(line) ? [`${file}:${String(index + 1)}: ${line.trim()}`] : [])),
+      )
+    expect(found).toEqual([])
+  })
 })

@@ -1,6 +1,6 @@
 # Pruebas
 
-[English](../testing.md) <!-- source: sha256 2522c2d3161563ff -->
+[English](../testing.md) <!-- source: sha256 c15ba6b337c1d5b1 -->
 
 Cómo se prueba y se comprueba el producto, qué puede afirmar cada conjunto de pruebas y cómo se agrega una. Para quien
 cambia el código, o quiere saber qué demuestran sus pruebas.
@@ -389,11 +389,15 @@ Playwright, como un archivo o `--grep`.
   lee (cargando, error y sin permiso, y vacía para una lista), a 1.280, 1.440, 1.920 y 390 píxeles de ancho y en cada
   idioma del panel, medidos en el DOM: nada se sale de su caja ni de la ventana, salvo lo que se desplaza, lo que se
   corta con puntos suspensivos o lo que a propósito solo leen los lectores de pantalla, listado en la comprobación con
-  su motivo. Cada ruta y cada diálogo también pasan la comprobación automática de accesibilidad (axe) sin ningún
-  hallazgo de impacto serio o crítico, ningún código de la API se muestra tal como llegó, y el navegador no rechaza
-  nada bajo la política de seguridad de contenido del panel. La comprobación de cada idioma corre en un navegador
-  propio, todas a la vez, después de los archivos de pruebas que la preceden y antes de los que la siguen; el resumen
-  de la corrida dice la memoria máxima que usó el contenedor de cada navegador (ADR 285).
+  su motivo. Cada ruta, cada diálogo y cada estado se abren una vez y se miden a cada ancho cambiando el tamaño de la
+  ventana: el código del panel no lee ningún ancho de la ventana, solo su estilo lo hace, y una prueba unitaria lo exige
+  (`web/src/surfaces.test.ts`), así que una pantalla a la que se le cambia el tamaño se acomoda como una abierta a ese
+  ancho ([ADR 299](adr/0299-the-mechanical-check-resizes-the-window-for-every-width.md)). Cada ruta y cada diálogo
+  también pasan la comprobación automática de accesibilidad (axe) sin ningún hallazgo de impacto serio o crítico,
+  ningún código de la API se muestra tal como llegó, y el navegador no rechaza nada bajo la política de seguridad de
+  contenido del panel. La comprobación de cada idioma corre en un navegador propio, todas a la vez, después de los
+  archivos de pruebas que la preceden y antes de los que la siguen; el resumen de la corrida dice la memoria máxima que
+  usó el contenedor de cada navegador (ADR 285).
 - **La seguridad del panel** (`web/e2e/security.spec.ts`): los encabezados de las páginas del panel y de las
   respuestas de la API a través de él, transporte estricto solo por HTTPS, la cuenta de usuario de ejemplo nombrada
   como sintética en una pila local y que conserva la contraseña de la demostración, y un nombre hecho de HTML mostrado

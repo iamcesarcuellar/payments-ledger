@@ -353,11 +353,15 @@ only, with no stack. `PLAYWRIGHT_ARGS` passes arguments to Playwright, such as a
 - **The mechanical check** (`web/e2e/layout.spec.ts`): every route, every dialog and the states of every screen that
   reads (loading, error and no permission, and empty for a list), at 1280, 1440, 1920 and 390 pixels wide and in every
   language of the panel, measured in the DOM: nothing comes out of its box or out of the window, except what scrolls,
-  is cut with an ellipsis or is read only by screen readers on purpose, listed in the check with its reason. Each route and dialog also passes the automated accessibility check (axe) with
-  no finding of serious or critical impact, no code of the API is shown as it came, and the browser refuses nothing
-  under the panel's content security policy. Each language's check runs in a browser of its own, all of them at once,
-  after the files of tests that come before it and before those that come after it; the run's summary says the most
-  memory each browser's container took (ADR 285).
+  is cut with an ellipsis or is read only by screen readers on purpose, listed in the check with its reason. Each route,
+  each dialog and each state is opened once and measured at every width by resizing the window: the panel's code reads
+  no width of the window, only its style does, which a unit test holds (`web/src/surfaces.test.ts`), so a screen resized
+  lays out as one opened at that width ([ADR 299](adr/0299-the-mechanical-check-resizes-the-window-for-every-width.md)).
+  Each route and dialog also passes the automated accessibility check (axe) with no finding of serious or critical
+  impact, no code of the API is shown as it came, and the browser refuses nothing under the panel's content security
+  policy. Each language's check runs in a browser of its own, all of them at once, after the files of tests that come
+  before it and before those that come after it; the run's summary says the most memory each browser's container took
+  (ADR 285).
 - **The panel's security** (`web/e2e/security.spec.ts`): the headers of the panel's pages and of the API's answers
   through it, strict transport only over HTTPS, the sample account named as synthetic on a local stack and keeping the
   demo's password, and a name made of HTML shown as text.

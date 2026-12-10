@@ -108,6 +108,13 @@ remove
 step "the stack under test, with its demo data"
 # It runs the very images this run built (ADR 188).
 docker compose build api worker simulator web
+# The browser's image is made meanwhile, with its output apart: the stack's start waits on its services more than on the
+# machine, and the browser is needed only once the demo data is in.
+browser_image=""
+if [ "$scan_only" != "true" ]; then
+  $stack build --quiet web-browser > web/test-results/browser-image.log 2>&1 &
+  browser_image=$!
+fi
 sh deploy/test/same-images.sh record web/test-results/images.txt
 $stack up --detach --wait $services
 kafka=$($stack ps --quiet stack-kafka)
@@ -118,8 +125,8 @@ $stack exec -T stack-database psql --quiet --username=ledger --dbname=ledger < d
 $stack run --rm stack-demo
 
 if [ "$scan_only" != "true" ]; then
-  step "the browser's image"
-  $stack build --quiet web-browser
+  step "the browser's image, made while the stack started"
+  wait "$browser_image" || { cat web/test-results/browser-image.log >&2; exit 1; }
 
   step "one scene of the captures, to see that their script runs"
   $stack run --rm --no-deps -e LEDGER_CAPTURES=/tmp/captures web-browser \

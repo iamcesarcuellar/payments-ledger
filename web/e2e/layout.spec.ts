@@ -599,15 +599,18 @@ for (const language of LANGUAGES) {
     const refusals = collectRefusals(page)
     const findings: Finding[] = []
     const accessibility: Finding[] = []
-    for (const width of WIDTHS) {
-      await page.setViewportSize({ width, height: 900 })
-      for (const route of ROUTES) {
-        const address = routes[route]
+    // Each screen is opened once, at the first width, and measured at every width by resizing the window: the panel
+    // reads no width in its code (a unit test sees to it, src/surfaces.test.ts), so a screen resized to a width lays out
+    // as one opened at it.
+    for (const route of ROUTES) {
+      if (route === '/login' || route === '/register') {
+        continue
+      }
+      await page.setViewportSize({ width: WIDTHS[0], height: 900 })
+      await page.goto(routes[route])
+      for (const width of WIDTHS) {
         const where = `${route} at ${String(width)} px`
-        if (route === '/login' || route === '/register') {
-          continue
-        }
-        await page.goto(address)
+        await page.setViewportSize({ width, height: 900 })
         await settled(page, say)
         findings.push(...(await overflows(page, where)))
         findings.push(...(await rawCodes(page, codes, where)))
@@ -627,10 +630,11 @@ for (const language of LANGUAGES) {
     }
     const fresh = await signedOut?.newPage()
     if (fresh !== undefined) {
-      for (const width of WIDTHS) {
-        await fresh.setViewportSize({ width, height: 900 })
-        for (const route of ['/login', '/register']) {
-          await fresh.goto(route)
+      for (const route of ['/login', '/register']) {
+        await fresh.setViewportSize({ width: WIDTHS[0], height: 900 })
+        await fresh.goto(route)
+        for (const width of WIDTHS) {
+          await fresh.setViewportSize({ width, height: 900 })
           await settled(fresh, say)
           findings.push(...(await overflows(fresh, `${route} at ${String(width)} px`)))
           if (width === WIDTHS[0]) {
@@ -675,24 +679,26 @@ for (const language of LANGUAGES) {
     const accessibility: Finding[] = []
     const unopened: string[] = []
     const refusals = collectRefusals(page)
-    for (const width of WIDTHS) {
-      await page.setViewportSize({ width, height: 900 })
-      for (const key of DIALOGS) {
-        const opener = OPENERS[key]
+    // Each dialog is opened once, at the first width, and measured at every width by resizing the window, as the routes
+    // are: the dialog is the page's own, placed by its style alone.
+    for (const key of DIALOGS) {
+      const opener = OPENERS[key]
+      const dialog = page.getByRole('alertdialog')
+      await page.setViewportSize({ width: WIDTHS[0], height: 900 })
+      try {
+        await page.goto(opener.at(routes))
+        await settled(page, say)
+        await opener.open(page, routes, say)
+        await expect(dialog).toBeVisible({ timeout: 10_000 })
+      } catch (failure) {
+        // A dialog that does not open is a finding of its own; the check goes on with the next one.
+        unopened.push(`${key}: ${(failure instanceof Error ? failure.message : String(failure)).split('\n')[0] ?? ''}`)
+        continue
+      }
+      for (const width of WIDTHS) {
         const where = `${key} at ${String(width)} px`
-        const dialog = page.getByRole('alertdialog')
-        try {
-          await page.goto(opener.at(routes))
-          await settled(page, say)
-          await opener.open(page, routes, say)
-          await expect(dialog).toBeVisible({ timeout: 10_000 })
-        } catch (failure) {
-          // A dialog that does not open is a finding of its own; the check goes on with the next one.
-          unopened.push(
-            `${where}: ${(failure instanceof Error ? failure.message : String(failure)).split('\n')[0] ?? ''}`,
-          )
-          continue
-        }
+        await page.setViewportSize({ width, height: 900 })
+        await settled(page, say)
         findings.push(...(await overflows(page, where)), ...(await outOfTheMiddle(dialog, where)))
         if (width === WIDTHS[0]) {
           const result = await new AxeBuilder({ page }).include('[role="alertdialog"]').analyze()
@@ -702,9 +708,9 @@ for (const language of LANGUAGES) {
             accessibility.push({ where, what: axeFinding(violation) })
           }
         }
-        await dialog.getByRole('button', { name: say('confirm.cancel'), exact: true }).click()
-        await expect(dialog).toBeHidden()
       }
+      await dialog.getByRole('button', { name: say('confirm.cancel'), exact: true }).click()
+      await expect(dialog).toBeHidden()
     }
     expect.soft(unopened, 'dialogs the check could not open').toEqual([])
     expect.soft(findings, 'what comes out of its box in a dialog, or a dialog out of the middle').toEqual([])
@@ -712,52 +718,54 @@ for (const language of LANGUAGES) {
     expect.soft(refusals, 'what the content security policy refused in a dialog').toEqual([])
   })
 
-  // A test for each width, and not one for all of them: a page takes more memory with every screen it opens, and only lets go
-  // of it when its test ends. With the same page at every width, the last screens did not fit in the container's memory.
-  for (const width of WIDTHS) {
-    test(`the four states of every screen that reads, at ${String(width)} px, in ${language}`, async ({ page }) => {
-      test.setTimeout(12 * 60_000)
-      await signIn(page, 'owner', ORGANIZATION)
-      await speak(page, language)
-      const organization = await organizationId(page.request, ORGANIZATION)
-      const routes = await addresses(page, organization)
-      const findings: Finding[] = []
-      const unreached: string[] = []
-      await page.setViewportSize({ width, height: 900 })
-      for (const route of ROUTES) {
-        if (route in READ_NOTHING) {
-          continue
-        }
-        const list = LISTS[route]
-        const states: State[] =
-          list === undefined ? ['loading', 'error', 'forbidden'] : ['loading', 'empty', 'error', 'forbidden']
-        for (const state of states) {
-          let reads = 0
-          await page.route(pageRead, async (request) => {
-            const forced = state !== 'empty' || new URL(request.request().url()).pathname === list
-            if (request.request().method() !== 'GET' || !forced) {
-              await request.continue()
-              return
-            }
-            reads++
-            if (state !== 'loading') {
-              await request.fulfill(ANSWERS[state])
-            }
-          })
-          await page.goto(routes[route])
+  // One test for every width: each screen is opened once in each state, at the first width, and measured at every width
+  // by resizing the window, as the routes are. A page takes more memory with every screen it opens, and only lets go of it
+  // when its test ends: opened once for all the widths, a language's screens fit in the container's memory.
+  test(`the four states of every screen that reads, at every width, in ${language}`, async ({ page }) => {
+    test.setTimeout(20 * 60_000)
+    await signIn(page, 'owner', ORGANIZATION)
+    await speak(page, language)
+    const organization = await organizationId(page.request, ORGANIZATION)
+    const routes = await addresses(page, organization)
+    const findings: Finding[] = []
+    const unreached: string[] = []
+    for (const route of ROUTES) {
+      if (route in READ_NOTHING) {
+        continue
+      }
+      const list = LISTS[route]
+      const states: State[] =
+        list === undefined ? ['loading', 'error', 'forbidden'] : ['loading', 'empty', 'error', 'forbidden']
+      for (const state of states) {
+        let reads = 0
+        await page.route(pageRead, async (request) => {
+          const forced = state !== 'empty' || new URL(request.request().url()).pathname === list
+          if (request.request().method() !== 'GET' || !forced) {
+            await request.continue()
+            return
+          }
+          reads++
+          if (state !== 'loading') {
+            await request.fulfill(ANSWERS[state])
+          }
+        })
+        await page.setViewportSize({ width: WIDTHS[0], height: 900 })
+        await page.goto(routes[route])
+        const shown = SHOWN[state](page, say)
+        for (const width of WIDTHS) {
           const where = `${route} ${state} at ${String(width)} px`
-          const shown = SHOWN[state](page, say)
+          await page.setViewportSize({ width, height: 900 })
           try {
             await expect(shown).toBeVisible({ timeout: 10_000 })
           } catch {
             unreached.push(`${where}: its ${state} state did not show (${String(reads)} reads forced)`)
           }
           findings.push(...(await overflows(page, where)))
-          await page.unrouteAll({ behavior: 'ignoreErrors' })
         }
+        await page.unrouteAll({ behavior: 'ignoreErrors' })
       }
-      expect.soft(unreached, 'states that did not show').toEqual([])
-      expect.soft(findings, 'what comes out of its box in a state').toEqual([])
-    })
-  }
+    }
+    expect.soft(unreached, 'states that did not show').toEqual([])
+    expect.soft(findings, 'what comes out of its box in a state').toEqual([])
+  })
 }

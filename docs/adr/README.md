@@ -246,6 +246,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [275](0275-the-code-analysis-compiles-the-java-it-reads.md) The code analysis compiles the Java it reads
 - [281](0281-the-ci-keeps-each-long-jobs-summary-with-every-run.md) The CI keeps each long job's summary with every run
 - [285](0285-each-language-is-checked-in-a-browser-of-its-own.md) The panel's mechanical check runs each language in a browser of its own, at once
+- [299](0299-the-mechanical-check-resizes-the-window-for-every-width.md) The mechanical check opens each screen once and resizes the window for every width
 
 ### Security
 
@@ -679,4 +680,5 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [296](0296-in-the-cloud-a-restore-starts-with-no-worker.md) | In the cloud, a restored database starts with no worker | Accepted; amends 250 |
 | [297](0297-the-document-declares-what-the-api-answers.md) | The API's document declares what the API answers and what it refuses | Accepted; amends 289 |
 | [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) | FFmpeg's image is watched and hardened as the others are | Accepted; amends 276 |
+| [299](0299-the-mechanical-check-resizes-the-window-for-every-width.md) | The mechanical check opens each screen once and resizes the window for every width | Accepted |
 <!-- /decisions -->

@@ -1,6 +1,6 @@
 # Actas de decisión de arquitectura
 
-[English](../../adr/README.md) <!-- source: sha256 c92c255260775f2b -->
+[English](../../adr/README.md) <!-- source: sha256 d73b1714961648af -->
 
 Cada decisión que se tomó mientras se construía el producto, con su contexto, las opciones consideradas, la decisión y sus
 consecuencias, en el formato corto de MADR. Para quien quiera saber por qué el código es como es.
@@ -246,6 +246,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [275](0275-the-code-analysis-compiles-the-java-it-reads.md) El análisis de código compila el Java que lee
 - [281](0281-the-ci-keeps-each-long-jobs-summary-with-every-run.md) El CI guarda el resumen de cada trabajo largo con cada ejecución
 - [285](0285-each-language-is-checked-in-a-browser-of-its-own.md) La comprobación mecánica del panel recorre cada idioma en un navegador propio, a la vez
+- [299](0299-the-mechanical-check-resizes-the-window-for-every-width.md) La comprobación mecánica abre cada pantalla una vez y cambia el tamaño de la ventana para cada ancho
 
 ### Seguridad
 
@@ -679,4 +680,5 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [296](0296-in-the-cloud-a-restore-starts-with-no-worker.md) | En la nube, una base de datos restaurada arranca sin ningún worker | Aceptada; modifica 250 |
 | [297](0297-the-document-declares-what-the-api-answers.md) | El documento de la API declara lo que la API responde y lo que rechaza | Aceptada; modifica 289 |
 | [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) | La imagen de FFmpeg se vigila y se blinda como las demás | Aceptada; modifica 276 |
+| [299](0299-the-mechanical-check-resizes-the-window-for-every-width.md) | La comprobación mecánica abre cada pantalla una vez y cambia el tamaño de la ventana para cada ancho | Aceptada |
 <!-- /decisions -->
