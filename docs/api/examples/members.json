@@ -1,0 +1,149 @@
+{
+  "examples": {
+    "GET /api/v1/organization/invitations": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/organization/invitations",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000049",
+                "email": "santiago.uribe@example.com",
+                "role": "viewer",
+                "invitedBy": "019ac7a0-0000-7000-8000-000000000101",
+                "invitedAt": "2026-12-02T15:11:20Z"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "POST /api/v1/organization/invitations": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/organization/invitations",
+          "credential": "session",
+          "organization": true,
+          "body": {
+            "email": "santiago.uribe@example.com",
+            "role": "viewer"
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000049",
+            "email": "santiago.uribe@example.com",
+            "role": "viewer",
+            "invitedBy": "019ac7a0-0000-7000-8000-000000000101",
+            "invitedAt": "2026-12-02T15:11:20Z"
+          }
+        }
+      }
+    ],
+    "DELETE /api/v1/organization/invitations/{invitationId}": [
+      {
+        "request": {
+          "method": "DELETE",
+          "path": "/api/v1/organization/invitations/019ae000-0000-7000-8000-000000000049",
+          "credential": "session",
+          "organization": true
+        },
+        "response": {
+          "status": 204
+        }
+      }
+    ],
+    "GET /api/v1/organization/members": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/organization/members",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "userId": "019ac7a0-0000-7000-8000-000000000101",
+                "email": "demo@example.com",
+                "displayName": "Valentina Restrepo",
+                "role": "owner",
+                "joinedAt": "2026-12-02T15:05:00Z"
+              },
+              {
+                "userId": "019ac7a0-0000-7000-8000-000000000103",
+                "email": "operator@example.com",
+                "displayName": "Daniela Arango",
+                "role": "operator",
+                "joinedAt": "2026-12-02T15:05:00Z"
+              },
+              {
+                "userId": "019ac7a0-0000-7000-8000-000000000102",
+                "email": "admin@example.com",
+                "displayName": "Santiago Ochoa",
+                "role": "admin",
+                "joinedAt": "2026-12-02T15:05:00Z"
+              },
+              {
+                "userId": "019ac7a0-0000-7000-8000-000000000104",
+                "email": "viewer@example.com",
+                "displayName": "Mateo Zuluaga",
+                "role": "viewer",
+                "joinedAt": "2026-12-02T15:11:10Z"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "PATCH /api/v1/organization/members/{userId}": [
+      {
+        "request": {
+          "method": "PATCH",
+          "path": "/api/v1/organization/members/019ac7a0-0000-7000-8000-000000000104",
+          "credential": "session",
+          "organization": true,
+          "body": {
+            "role": "operator"
+          }
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "userId": "019ac7a0-0000-7000-8000-000000000104",
+            "email": "viewer@example.com",
+            "displayName": "Mateo Zuluaga",
+            "role": "operator",
+            "joinedAt": "2026-12-02T15:11:10Z"
+          }
+        }
+      }
+    ],
+    "DELETE /api/v1/organization/members/{userId}": [
+      {
+        "request": {
+          "method": "DELETE",
+          "path": "/api/v1/organization/members/019ac7a0-0000-7000-8000-000000000104",
+          "credential": "session",
+          "organization": true
+        },
+        "response": {
+          "status": 204
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

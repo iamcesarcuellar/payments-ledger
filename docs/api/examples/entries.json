@@ -1,0 +1,957 @@
+{
+  "examples": {
+    "GET /api/v1/entries": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/entries?limit=2",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000030",
+                "kind": "manual",
+                "description": "Cleaning supplies for the Laureles branch, paid from the bank",
+                "recordedAt": "2026-12-02T15:12:55Z",
+                "recordedBy": "019ae000-0000-7000-8000-000000000003",
+                "recordedByKind": "token",
+                "origin": null,
+                "reverses": null,
+                "reversedBy": null,
+                "lineCount": 2,
+                "totals": [
+                  {
+                    "currency": "COP",
+                    "amount": 18450000
+                  }
+                ],
+                "sealNumber": null
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000031",
+                "kind": "reconciliation_adjustment",
+                "description": "Reconciliation adjustment: amount mismatch of rail reference 019ae000-0000-7000-8000-000000000032 (settlement file 2)",
+                "recordedAt": "2026-12-02T15:05:00Z",
+                "recordedBy": "019ac7a0-0000-7000-8000-000000000102",
+                "recordedByKind": "person",
+                "origin": {
+                  "type": "reconciliation_resolution",
+                  "id": "019ae000-0000-7000-8000-000000000033"
+                },
+                "reverses": null,
+                "reversedBy": null,
+                "lineCount": 2,
+                "totals": [
+                  {
+                    "currency": "COP",
+                    "amount": 1200000
+                  }
+                ],
+                "sealNumber": 1
+              }
+            ],
+            "nextCursor": "EXAMPLE-cursor-1"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/entries": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/entries",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-entry-0001"
+          },
+          "body": {
+            "description": "Cleaning supplies for the Laureles branch, paid from the bank",
+            "lines": [
+              {
+                "accountId": "019ae000-0000-7000-8000-000000000028",
+                "side": "debit",
+                "amount": 18450000,
+                "currency": "COP"
+              },
+              {
+                "accountId": "019ae000-0000-7000-8000-000000000007",
+                "side": "credit",
+                "amount": 18450000,
+                "currency": "COP"
+              }
+            ]
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000030",
+            "kind": "manual",
+            "description": "Cleaning supplies for the Laureles branch, paid from the bank",
+            "recordedAt": "2026-12-02T15:12:55Z",
+            "recordedBy": "019ae000-0000-7000-8000-000000000003",
+            "recordedByKind": "token",
+            "origin": null,
+            "reverses": null,
+            "reversedBy": null,
+            "reversible": true,
+            "totals": [
+              {
+                "currency": "COP",
+                "amount": 18450000
+              }
+            ],
+            "lines": [
+              {
+                "number": 1,
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000028",
+                  "code": "5000.10",
+                  "name": "Cleaning and coffee supplies, Laureles branch",
+                  "origin": "custom",
+                  "purpose": null
+                },
+                "side": "debit",
+                "amount": 18450000,
+                "currency": "COP"
+              },
+              {
+                "number": 2,
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000007",
+                  "code": "1200",
+                  "name": "Payout bank",
+                  "origin": "system",
+                  "purpose": "payout_bank"
+                },
+                "side": "credit",
+                "amount": 18450000,
+                "currency": "COP"
+              }
+            ],
+            "sealNumber": null,
+            "tAccounts": [
+              {
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000028",
+                  "code": "5000.10",
+                  "name": "Cleaning and coffee supplies, Laureles branch",
+                  "origin": "custom",
+                  "purpose": null
+                },
+                "currency": "COP",
+                "type": "expense",
+                "normalSide": "debit",
+                "debits": [
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000030",
+                    "number": 1,
+                    "amount": 18450000
+                  }
+                ],
+                "credits": [],
+                "totalDebits": 18450000,
+                "totalCredits": 0,
+                "change": 18450000,
+                "effect": "increase"
+              },
+              {
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000007",
+                  "code": "1200",
+                  "name": "Payout bank",
+                  "origin": "system",
+                  "purpose": "payout_bank"
+                },
+                "currency": "COP",
+                "type": "asset",
+                "normalSide": "debit",
+                "debits": [],
+                "credits": [
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000030",
+                    "number": 2,
+                    "amount": 18450000
+                  }
+                ],
+                "totalDebits": 0,
+                "totalCredits": 18450000,
+                "change": -18450000,
+                "effect": "decrease"
+              }
+            ],
+            "checks": [
+              {
+                "currency": "COP",
+                "debits": 18450000,
+                "credits": 18450000,
+                "balanced": true
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/entries",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-entry-0001"
+          },
+          "body": {
+            "description": "Coffee supplies for the Laureles branch, paid from the bank",
+            "lines": [
+              {
+                "accountId": "019ae000-0000-7000-8000-000000000028",
+                "side": "debit",
+                "amount": 9900000,
+                "currency": "COP"
+              },
+              {
+                "accountId": "019ae000-0000-7000-8000-000000000007",
+                "side": "credit",
+                "amount": 9900000,
+                "currency": "COP"
+              }
+            ]
+          }
+        },
+        "response": {
+          "status": 422,
+          "type": "application/problem+json",
+          "body": {
+            "detail": "That idempotency key was already used for a different request. Nothing was executed; use a new key for a new request.",
+            "status": 422,
+            "title": "Idempotency key reused",
+            "type": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/api/problems.md#idempotency-key-reused"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/entries",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-entry-0002"
+          },
+          "body": {
+            "description": "A transfer larger than what the café holds",
+            "lines": [
+              {
+                "accountId": "019ae000-0000-7000-8000-000000000034",
+                "side": "debit",
+                "amount": 100000000000,
+                "currency": "COP"
+              },
+              {
+                "accountId": "019ae000-0000-7000-8000-000000000006",
+                "side": "credit",
+                "amount": 100000000000,
+                "currency": "COP"
+              }
+            ]
+          }
+        },
+        "response": {
+          "status": 422,
+          "type": "application/problem+json",
+          "body": {
+            "detail": "Account 2200.0000002 may not go negative, and the entry would take its available balance (its balance minus what is held) below zero in COP.",
+            "status": 422,
+            "title": "Insufficient funds",
+            "type": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/api/problems.md#insufficient-funds",
+            "accountId": "019ae000-0000-7000-8000-000000000034",
+            "currency": "COP"
+          }
+        }
+      }
+    ],
+    "GET /api/v1/entries/trail": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/entries/trail?origin=incoming_payment:019ae000-0000-7000-8000-000000000035",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "entries": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000036",
+                "kind": "incoming_payment",
+                "description": "Incoming payment 019ae000-0000-7000-8000-000000000037",
+                "recordedAt": "2026-12-02T15:05:00Z",
+                "recordedBy": "019ae000-0000-7000-8000-000000000038",
+                "recordedByKind": "system",
+                "origin": {
+                  "type": "incoming_payment",
+                  "id": "019ae000-0000-7000-8000-000000000035"
+                },
+                "reverses": null,
+                "reversedBy": null,
+                "reversible": false,
+                "totals": [
+                  {
+                    "currency": "COP",
+                    "amount": 4543946
+                  }
+                ],
+                "lines": [
+                  {
+                    "number": 1,
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000006",
+                      "code": "1100",
+                      "name": "Instant-payment rail clearing",
+                      "origin": "system",
+                      "purpose": "rail_clearing"
+                    },
+                    "side": "debit",
+                    "amount": 4380000,
+                    "currency": "COP"
+                  },
+                  {
+                    "number": 2,
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000039",
+                      "code": "2200.0000001",
+                      "name": "Flores Demo Santa Elena",
+                      "origin": "wallet",
+                      "purpose": null
+                    },
+                    "side": "credit",
+                    "amount": 4380000,
+                    "currency": "COP"
+                  },
+                  {
+                    "number": 3,
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000039",
+                      "code": "2200.0000001",
+                      "name": "Flores Demo Santa Elena",
+                      "origin": "wallet",
+                      "purpose": null
+                    },
+                    "side": "debit",
+                    "amount": 82560,
+                    "currency": "COP"
+                  },
+                  {
+                    "number": 4,
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000022",
+                      "code": "4100",
+                      "name": "Fee income",
+                      "origin": "system",
+                      "purpose": "fee_income"
+                    },
+                    "side": "credit",
+                    "amount": 82560,
+                    "currency": "COP"
+                  },
+                  {
+                    "number": 5,
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000039",
+                      "code": "2200.0000001",
+                      "name": "Flores Demo Santa Elena",
+                      "origin": "wallet",
+                      "purpose": null
+                    },
+                    "side": "debit",
+                    "amount": 15686,
+                    "currency": "COP"
+                  },
+                  {
+                    "number": 6,
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000014",
+                      "code": "2400",
+                      "name": "VAT payable",
+                      "origin": "system",
+                      "purpose": "vat_payable"
+                    },
+                    "side": "credit",
+                    "amount": 15686,
+                    "currency": "COP"
+                  },
+                  {
+                    "number": 7,
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000039",
+                      "code": "2200.0000001",
+                      "name": "Flores Demo Santa Elena",
+                      "origin": "wallet",
+                      "purpose": null
+                    },
+                    "side": "debit",
+                    "amount": 65700,
+                    "currency": "COP"
+                  },
+                  {
+                    "number": 8,
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000015",
+                      "code": "2500",
+                      "name": "Withholdings payable",
+                      "origin": "system",
+                      "purpose": "withholdings_payable"
+                    },
+                    "side": "credit",
+                    "amount": 65700,
+                    "currency": "COP"
+                  }
+                ],
+                "sealNumber": 1,
+                "tAccounts": [
+                  {
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000006",
+                      "code": "1100",
+                      "name": "Instant-payment rail clearing",
+                      "origin": "system",
+                      "purpose": "rail_clearing"
+                    },
+                    "currency": "COP",
+                    "type": "asset",
+                    "normalSide": "debit",
+                    "debits": [
+                      {
+                        "entryId": "019ae000-0000-7000-8000-000000000036",
+                        "number": 1,
+                        "amount": 4380000
+                      }
+                    ],
+                    "credits": [],
+                    "totalDebits": 4380000,
+                    "totalCredits": 0,
+                    "change": 4380000,
+                    "effect": "increase"
+                  },
+                  {
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000039",
+                      "code": "2200.0000001",
+                      "name": "Flores Demo Santa Elena",
+                      "origin": "wallet",
+                      "purpose": null
+                    },
+                    "currency": "COP",
+                    "type": "liability",
+                    "normalSide": "credit",
+                    "debits": [
+                      {
+                        "entryId": "019ae000-0000-7000-8000-000000000036",
+                        "number": 3,
+                        "amount": 82560
+                      },
+                      {
+                        "entryId": "019ae000-0000-7000-8000-000000000036",
+                        "number": 5,
+                        "amount": 15686
+                      },
+                      {
+                        "entryId": "019ae000-0000-7000-8000-000000000036",
+                        "number": 7,
+                        "amount": 65700
+                      }
+                    ],
+                    "credits": [
+                      {
+                        "entryId": "019ae000-0000-7000-8000-000000000036",
+                        "number": 2,
+                        "amount": 4380000
+                      }
+                    ],
+                    "totalDebits": 163946,
+                    "totalCredits": 4380000,
+                    "change": 4216054,
+                    "effect": "increase"
+                  },
+                  {
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000022",
+                      "code": "4100",
+                      "name": "Fee income",
+                      "origin": "system",
+                      "purpose": "fee_income"
+                    },
+                    "currency": "COP",
+                    "type": "income",
+                    "normalSide": "credit",
+                    "debits": [],
+                    "credits": [
+                      {
+                        "entryId": "019ae000-0000-7000-8000-000000000036",
+                        "number": 4,
+                        "amount": 82560
+                      }
+                    ],
+                    "totalDebits": 0,
+                    "totalCredits": 82560,
+                    "change": 82560,
+                    "effect": "increase"
+                  },
+                  {
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000014",
+                      "code": "2400",
+                      "name": "VAT payable",
+                      "origin": "system",
+                      "purpose": "vat_payable"
+                    },
+                    "currency": "COP",
+                    "type": "liability",
+                    "normalSide": "credit",
+                    "debits": [],
+                    "credits": [
+                      {
+                        "entryId": "019ae000-0000-7000-8000-000000000036",
+                        "number": 6,
+                        "amount": 15686
+                      }
+                    ],
+                    "totalDebits": 0,
+                    "totalCredits": 15686,
+                    "change": 15686,
+                    "effect": "increase"
+                  },
+                  {
+                    "account": {
+                      "id": "019ae000-0000-7000-8000-000000000015",
+                      "code": "2500",
+                      "name": "Withholdings payable",
+                      "origin": "system",
+                      "purpose": "withholdings_payable"
+                    },
+                    "currency": "COP",
+                    "type": "liability",
+                    "normalSide": "credit",
+                    "debits": [],
+                    "credits": [
+                      {
+                        "entryId": "019ae000-0000-7000-8000-000000000036",
+                        "number": 8,
+                        "amount": 65700
+                      }
+                    ],
+                    "totalDebits": 0,
+                    "totalCredits": 65700,
+                    "change": 65700,
+                    "effect": "increase"
+                  }
+                ],
+                "checks": [
+                  {
+                    "currency": "COP",
+                    "debits": 4543946,
+                    "credits": 4543946,
+                    "balanced": true
+                  }
+                ]
+              }
+            ],
+            "netEffect": [
+              {
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000006",
+                  "code": "1100",
+                  "name": "Instant-payment rail clearing",
+                  "origin": "system",
+                  "purpose": "rail_clearing"
+                },
+                "currency": "COP",
+                "type": "asset",
+                "normalSide": "debit",
+                "debits": [
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000036",
+                    "number": 1,
+                    "amount": 4380000
+                  }
+                ],
+                "credits": [],
+                "totalDebits": 4380000,
+                "totalCredits": 0,
+                "change": 4380000,
+                "effect": "increase"
+              },
+              {
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000039",
+                  "code": "2200.0000001",
+                  "name": "Flores Demo Santa Elena",
+                  "origin": "wallet",
+                  "purpose": null
+                },
+                "currency": "COP",
+                "type": "liability",
+                "normalSide": "credit",
+                "debits": [
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000036",
+                    "number": 3,
+                    "amount": 82560
+                  },
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000036",
+                    "number": 5,
+                    "amount": 15686
+                  },
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000036",
+                    "number": 7,
+                    "amount": 65700
+                  }
+                ],
+                "credits": [
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000036",
+                    "number": 2,
+                    "amount": 4380000
+                  }
+                ],
+                "totalDebits": 163946,
+                "totalCredits": 4380000,
+                "change": 4216054,
+                "effect": "increase"
+              },
+              {
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000022",
+                  "code": "4100",
+                  "name": "Fee income",
+                  "origin": "system",
+                  "purpose": "fee_income"
+                },
+                "currency": "COP",
+                "type": "income",
+                "normalSide": "credit",
+                "debits": [],
+                "credits": [
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000036",
+                    "number": 4,
+                    "amount": 82560
+                  }
+                ],
+                "totalDebits": 0,
+                "totalCredits": 82560,
+                "change": 82560,
+                "effect": "increase"
+              },
+              {
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000014",
+                  "code": "2400",
+                  "name": "VAT payable",
+                  "origin": "system",
+                  "purpose": "vat_payable"
+                },
+                "currency": "COP",
+                "type": "liability",
+                "normalSide": "credit",
+                "debits": [],
+                "credits": [
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000036",
+                    "number": 6,
+                    "amount": 15686
+                  }
+                ],
+                "totalDebits": 0,
+                "totalCredits": 15686,
+                "change": 15686,
+                "effect": "increase"
+              },
+              {
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000015",
+                  "code": "2500",
+                  "name": "Withholdings payable",
+                  "origin": "system",
+                  "purpose": "withholdings_payable"
+                },
+                "currency": "COP",
+                "type": "liability",
+                "normalSide": "credit",
+                "debits": [],
+                "credits": [
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000036",
+                    "number": 8,
+                    "amount": 65700
+                  }
+                ],
+                "totalDebits": 0,
+                "totalCredits": 65700,
+                "change": 65700,
+                "effect": "increase"
+              }
+            ],
+            "checks": [
+              {
+                "currency": "COP",
+                "debits": 4543946,
+                "credits": 4543946,
+                "balanced": true
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "GET /api/v1/entries/{entryId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/entries/019ae000-0000-7000-8000-000000000030",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000030",
+            "kind": "manual",
+            "description": "Cleaning supplies for the Laureles branch, paid from the bank",
+            "recordedAt": "2026-12-02T15:12:55Z",
+            "recordedBy": "019ae000-0000-7000-8000-000000000003",
+            "recordedByKind": "token",
+            "origin": null,
+            "reverses": null,
+            "reversedBy": null,
+            "reversible": true,
+            "totals": [
+              {
+                "currency": "COP",
+                "amount": 18450000
+              }
+            ],
+            "lines": [
+              {
+                "number": 1,
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000028",
+                  "code": "5000.10",
+                  "name": "Cleaning and coffee supplies, Laureles branch",
+                  "origin": "custom",
+                  "purpose": null
+                },
+                "side": "debit",
+                "amount": 18450000,
+                "currency": "COP"
+              },
+              {
+                "number": 2,
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000007",
+                  "code": "1200",
+                  "name": "Payout bank",
+                  "origin": "system",
+                  "purpose": "payout_bank"
+                },
+                "side": "credit",
+                "amount": 18450000,
+                "currency": "COP"
+              }
+            ],
+            "sealNumber": null,
+            "tAccounts": [
+              {
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000028",
+                  "code": "5000.10",
+                  "name": "Cleaning and coffee supplies, Laureles branch",
+                  "origin": "custom",
+                  "purpose": null
+                },
+                "currency": "COP",
+                "type": "expense",
+                "normalSide": "debit",
+                "debits": [
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000030",
+                    "number": 1,
+                    "amount": 18450000
+                  }
+                ],
+                "credits": [],
+                "totalDebits": 18450000,
+                "totalCredits": 0,
+                "change": 18450000,
+                "effect": "increase"
+              },
+              {
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000007",
+                  "code": "1200",
+                  "name": "Payout bank",
+                  "origin": "system",
+                  "purpose": "payout_bank"
+                },
+                "currency": "COP",
+                "type": "asset",
+                "normalSide": "debit",
+                "debits": [],
+                "credits": [
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000030",
+                    "number": 2,
+                    "amount": 18450000
+                  }
+                ],
+                "totalDebits": 0,
+                "totalCredits": 18450000,
+                "change": -18450000,
+                "effect": "decrease"
+              }
+            ],
+            "checks": [
+              {
+                "currency": "COP",
+                "debits": 18450000,
+                "credits": 18450000,
+                "balanced": true
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "POST /api/v1/entries/{entryId}/reverse": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/entries/019ae000-0000-7000-8000-000000000030/reverse",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-reversal-0001"
+          },
+          "body": {
+            "description": "The cleaning supplies were charged to the wrong branch"
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000040",
+            "kind": "reversal",
+            "description": "The cleaning supplies were charged to the wrong branch",
+            "recordedAt": "2026-12-02T15:13:10Z",
+            "recordedBy": "019ae000-0000-7000-8000-000000000003",
+            "recordedByKind": "token",
+            "origin": null,
+            "reverses": "019ae000-0000-7000-8000-000000000030",
+            "reversedBy": null,
+            "reversible": false,
+            "totals": [
+              {
+                "currency": "COP",
+                "amount": 18450000
+              }
+            ],
+            "lines": [
+              {
+                "number": 1,
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000028",
+                  "code": "5000.10",
+                  "name": "Cleaning and coffee supplies, Laureles branch",
+                  "origin": "custom",
+                  "purpose": null
+                },
+                "side": "credit",
+                "amount": 18450000,
+                "currency": "COP"
+              },
+              {
+                "number": 2,
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000007",
+                  "code": "1200",
+                  "name": "Payout bank",
+                  "origin": "system",
+                  "purpose": "payout_bank"
+                },
+                "side": "debit",
+                "amount": 18450000,
+                "currency": "COP"
+              }
+            ],
+            "sealNumber": null,
+            "tAccounts": [
+              {
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000028",
+                  "code": "5000.10",
+                  "name": "Cleaning and coffee supplies, Laureles branch",
+                  "origin": "custom",
+                  "purpose": null
+                },
+                "currency": "COP",
+                "type": "expense",
+                "normalSide": "debit",
+                "debits": [],
+                "credits": [
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000040",
+                    "number": 1,
+                    "amount": 18450000
+                  }
+                ],
+                "totalDebits": 0,
+                "totalCredits": 18450000,
+                "change": -18450000,
+                "effect": "decrease"
+              },
+              {
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000007",
+                  "code": "1200",
+                  "name": "Payout bank",
+                  "origin": "system",
+                  "purpose": "payout_bank"
+                },
+                "currency": "COP",
+                "type": "asset",
+                "normalSide": "debit",
+                "debits": [
+                  {
+                    "entryId": "019ae000-0000-7000-8000-000000000040",
+                    "number": 2,
+                    "amount": 18450000
+                  }
+                ],
+                "credits": [],
+                "totalDebits": 18450000,
+                "totalCredits": 0,
+                "change": 18450000,
+                "effect": "increase"
+              }
+            ],
+            "checks": [
+              {
+                "currency": "COP",
+                "debits": 18450000,
+                "credits": 18450000,
+                "balanced": true
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

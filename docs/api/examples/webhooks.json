@@ -1,0 +1,620 @@
+{
+  "examples": {
+    "GET /api/v1/webhooks": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/webhooks",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000166",
+                "url": "http://simulator:8080/webhooks/demo-marketplace",
+                "description": "Back office of the marketplace in Medellín (the simulator's test receiver)",
+                "eventTypes": [
+                  "payment.accepted",
+                  "payment.rejected",
+                  "payment.completed",
+                  "payment.unapplied",
+                  "payment.failed",
+                  "payment.returned",
+                  "payment_return.requested",
+                  "payment_return.completed",
+                  "payment_return.rejected",
+                  "refund.requested",
+                  "refund.completed",
+                  "refund.rejected",
+                  "payout.requested",
+                  "payout.cancelled",
+                  "payout.batched",
+                  "payout.sent",
+                  "payout.paid",
+                  "payout.rejected",
+                  "payout.returned",
+                  "settlement_file.received",
+                  "settlement_file.rejected",
+                  "settlement_file.reconciled",
+                  "reconciliation_difference.opened",
+                  "reconciliation_difference.closed",
+                  "reconciliation_adjustment.proposed",
+                  "reconciliation_adjustment.approved",
+                  "reconciliation_adjustment.rejected",
+                  "reconciliation_adjustment.withdrawn"
+                ],
+                "status": "active",
+                "disabledReason": null,
+                "statusChangedAt": "2026-12-02T15:05:00Z",
+                "statusChangedBy": "019ac7a0-0000-7000-8000-000000000101",
+                "statusChangedByKind": "person",
+                "consecutiveFailures": 0,
+                "secretRotatedAt": "2026-12-02T15:05:00Z",
+                "createdAt": "2026-12-02T15:05:00Z",
+                "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                "createdByKind": "person"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "POST /api/v1/webhooks": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/webhooks",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-webhook-0001"
+          },
+          "body": {
+            "url": "http://simulator:8080/webhooks/reference-examples",
+            "description": "Payouts, for the accounting team in Medellín",
+            "eventTypes": [
+              "payout.requested",
+              "payout.cancelled",
+              "payout.batched",
+              "payout.sent",
+              "payout.paid",
+              "payout.rejected",
+              "payout.returned"
+            ]
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000167",
+            "url": "http://simulator:8080/webhooks/reference-examples",
+            "description": "Payouts, for the accounting team in Medellín",
+            "eventTypes": [
+              "payout.requested",
+              "payout.cancelled",
+              "payout.batched",
+              "payout.sent",
+              "payout.paid",
+              "payout.rejected",
+              "payout.returned"
+            ],
+            "status": "active",
+            "disabledReason": null,
+            "statusChangedAt": "2026-12-02T15:17:50Z",
+            "statusChangedBy": "019ae000-0000-7000-8000-000000000003",
+            "statusChangedByKind": "token",
+            "consecutiveFailures": 0,
+            "secretRotatedAt": "2026-12-02T15:17:50Z",
+            "createdAt": "2026-12-02T15:17:50Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token",
+            "secret": "EXAMPLE-not-a-real-webhook-secret-200000000"
+          }
+        }
+      }
+    ],
+    "GET /api/v1/webhooks/event-types": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/webhooks/event-types",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "type": "payment.accepted",
+                "version": 1,
+                "topic": "ledger.payments.v1"
+              },
+              {
+                "type": "payment.rejected",
+                "version": 1,
+                "topic": "ledger.payments.v1"
+              },
+              {
+                "type": "payment.completed",
+                "version": 1,
+                "topic": "ledger.payments.v1"
+              },
+              {
+                "type": "payment.unapplied",
+                "version": 1,
+                "topic": "ledger.payments.v1"
+              },
+              {
+                "type": "payment.failed",
+                "version": 1,
+                "topic": "ledger.payments.v1"
+              },
+              {
+                "type": "payment.returned",
+                "version": 1,
+                "topic": "ledger.payments.v1"
+              },
+              {
+                "type": "payment_return.requested",
+                "version": 1,
+                "topic": "ledger.payments.v1"
+              },
+              {
+                "type": "payment_return.completed",
+                "version": 1,
+                "topic": "ledger.payments.v1"
+              },
+              {
+                "type": "payment_return.rejected",
+                "version": 1,
+                "topic": "ledger.payments.v1"
+              },
+              {
+                "type": "refund.requested",
+                "version": 1,
+                "topic": "ledger.payments.v1"
+              },
+              {
+                "type": "refund.completed",
+                "version": 1,
+                "topic": "ledger.payments.v1"
+              },
+              {
+                "type": "refund.rejected",
+                "version": 1,
+                "topic": "ledger.payments.v1"
+              },
+              {
+                "type": "payout.requested",
+                "version": 1,
+                "topic": "ledger.payouts.v1"
+              },
+              {
+                "type": "payout.cancelled",
+                "version": 1,
+                "topic": "ledger.payouts.v1"
+              },
+              {
+                "type": "payout.batched",
+                "version": 1,
+                "topic": "ledger.payouts.v1"
+              },
+              {
+                "type": "payout.sent",
+                "version": 1,
+                "topic": "ledger.payouts.v1"
+              },
+              {
+                "type": "payout.paid",
+                "version": 1,
+                "topic": "ledger.payouts.v1"
+              },
+              {
+                "type": "payout.rejected",
+                "version": 1,
+                "topic": "ledger.payouts.v1"
+              },
+              {
+                "type": "payout.returned",
+                "version": 1,
+                "topic": "ledger.payouts.v1"
+              },
+              {
+                "type": "settlement_file.received",
+                "version": 1,
+                "topic": "ledger.reconciliation.v1"
+              },
+              {
+                "type": "settlement_file.rejected",
+                "version": 1,
+                "topic": "ledger.reconciliation.v1"
+              },
+              {
+                "type": "settlement_file.reconciled",
+                "version": 1,
+                "topic": "ledger.reconciliation.v1"
+              },
+              {
+                "type": "reconciliation_difference.opened",
+                "version": 1,
+                "topic": "ledger.reconciliation.v1"
+              },
+              {
+                "type": "reconciliation_difference.closed",
+                "version": 1,
+                "topic": "ledger.reconciliation.v1"
+              },
+              {
+                "type": "reconciliation_adjustment.proposed",
+                "version": 1,
+                "topic": "ledger.reconciliation.v1"
+              },
+              {
+                "type": "reconciliation_adjustment.approved",
+                "version": 1,
+                "topic": "ledger.reconciliation.v1"
+              },
+              {
+                "type": "reconciliation_adjustment.rejected",
+                "version": 1,
+                "topic": "ledger.reconciliation.v1"
+              },
+              {
+                "type": "reconciliation_adjustment.withdrawn",
+                "version": 1,
+                "topic": "ledger.reconciliation.v1"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "GET /api/v1/webhooks/{webhookId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/webhooks/019ae000-0000-7000-8000-000000000167",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000167",
+            "url": "http://simulator:8080/webhooks/reference-examples",
+            "description": "Payouts, for the accounting team in Medellín",
+            "eventTypes": [
+              "payout.requested",
+              "payout.cancelled",
+              "payout.batched",
+              "payout.sent",
+              "payout.paid",
+              "payout.rejected",
+              "payout.returned"
+            ],
+            "status": "active",
+            "disabledReason": null,
+            "statusChangedAt": "2026-12-02T15:17:50Z",
+            "statusChangedBy": "019ae000-0000-7000-8000-000000000003",
+            "statusChangedByKind": "token",
+            "consecutiveFailures": 0,
+            "secretRotatedAt": "2026-12-02T15:17:50Z",
+            "createdAt": "2026-12-02T15:17:50Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token"
+          }
+        }
+      }
+    ],
+    "GET /api/v1/webhooks/{webhookId}/deliveries": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/webhooks/019ae000-0000-7000-8000-000000000166/deliveries?limit=2",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000168",
+                "eventId": "019ae000-0000-7000-8000-000000000169",
+                "eventType": "reconciliation_adjustment.rejected",
+                "eventOccurredAt": "2026-12-02T15:17:30Z",
+                "status": "delivered",
+                "attemptCount": 1,
+                "nextAttemptAt": null,
+                "lastAttemptAt": "2026-12-02T15:17:30Z",
+                "deliveredAt": "2026-12-02T15:17:30Z",
+                "failedAt": null,
+                "resendRequestedAt": null,
+                "createdAt": "2026-12-02T15:17:30Z"
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000170",
+                "eventId": "019ae000-0000-7000-8000-000000000171",
+                "eventType": "reconciliation_adjustment.proposed",
+                "eventOccurredAt": "2026-12-02T15:17:25Z",
+                "status": "delivered",
+                "attemptCount": 1,
+                "nextAttemptAt": null,
+                "lastAttemptAt": "2026-12-02T15:17:25Z",
+                "deliveredAt": "2026-12-02T15:17:25Z",
+                "failedAt": null,
+                "resendRequestedAt": null,
+                "createdAt": "2026-12-02T15:17:25Z"
+              }
+            ],
+            "nextCursor": "EXAMPLE-cursor-10"
+          }
+        }
+      }
+    ],
+    "GET /api/v1/webhooks/{webhookId}/deliveries/{deliveryId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/webhooks/019ae000-0000-7000-8000-000000000166/deliveries/019ae000-0000-7000-8000-000000000168",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "delivery": {
+              "id": "019ae000-0000-7000-8000-000000000168",
+              "eventId": "019ae000-0000-7000-8000-000000000169",
+              "eventType": "reconciliation_adjustment.rejected",
+              "eventOccurredAt": "2026-12-02T15:17:30Z",
+              "status": "delivered",
+              "attemptCount": 1,
+              "nextAttemptAt": null,
+              "lastAttemptAt": "2026-12-02T15:17:30Z",
+              "deliveredAt": "2026-12-02T15:17:30Z",
+              "failedAt": null,
+              "resendRequestedAt": null,
+              "createdAt": "2026-12-02T15:17:30Z"
+            },
+            "attempts": [
+              {
+                "number": 1,
+                "startedAt": "2026-12-02T15:17:30Z",
+                "durationMs": 10,
+                "statusCode": 200,
+                "outcome": "delivered",
+                "error": null,
+                "manual": false
+              }
+            ],
+            "event": {
+              "id": "019ae000-0000-7000-8000-000000000169",
+              "type": "reconciliation_adjustment.rejected",
+              "schemaVersion": 1,
+              "occurredAt": "2026-12-02T15:17:30Z",
+              "organizationId": "019ae000-0000-7000-8000-000000000029",
+              "key": "019ae000-0000-7000-8000-000000000006",
+              "traceparent": "00-0008dddddddddddddddddddddddddddd-0001cccccccccccc-00",
+              "data": {
+                "adjustmentId": "019ae000-0000-7000-8000-000000000106",
+                "differenceId": "019ae000-0000-7000-8000-000000000107",
+                "proposedBy": "019ac7a0-0000-7000-8000-000000000103",
+                "rejectedBy": "019ac7a0-0000-7000-8000-000000000101"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "POST /api/v1/webhooks/{webhookId}/deliveries/{deliveryId}/resend": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/webhooks/019ae000-0000-7000-8000-000000000166/deliveries/019ae000-0000-7000-8000-000000000168/resend",
+          "credential": "token"
+        },
+        "response": {
+          "status": 202,
+          "type": "application/json",
+          "body": {
+            "delivery": {
+              "id": "019ae000-0000-7000-8000-000000000168",
+              "eventId": "019ae000-0000-7000-8000-000000000169",
+              "eventType": "reconciliation_adjustment.rejected",
+              "eventOccurredAt": "2026-12-02T15:17:30Z",
+              "status": "pending",
+              "attemptCount": 1,
+              "nextAttemptAt": "2026-12-02T15:18:30Z",
+              "lastAttemptAt": "2026-12-02T15:17:30Z",
+              "deliveredAt": "2026-12-02T15:17:30Z",
+              "failedAt": null,
+              "resendRequestedAt": "2026-12-02T15:18:30Z",
+              "createdAt": "2026-12-02T15:17:30Z"
+            },
+            "attempts": [
+              {
+                "number": 1,
+                "startedAt": "2026-12-02T15:17:30Z",
+                "durationMs": 10,
+                "statusCode": 200,
+                "outcome": "delivered",
+                "error": null,
+                "manual": false
+              }
+            ],
+            "event": {
+              "id": "019ae000-0000-7000-8000-000000000169",
+              "type": "reconciliation_adjustment.rejected",
+              "schemaVersion": 1,
+              "occurredAt": "2026-12-02T15:17:30Z",
+              "organizationId": "019ae000-0000-7000-8000-000000000029",
+              "key": "019ae000-0000-7000-8000-000000000006",
+              "traceparent": "00-0008dddddddddddddddddddddddddddd-0001cccccccccccc-00",
+              "data": {
+                "adjustmentId": "019ae000-0000-7000-8000-000000000106",
+                "differenceId": "019ae000-0000-7000-8000-000000000107",
+                "proposedBy": "019ac7a0-0000-7000-8000-000000000103",
+                "rejectedBy": "019ac7a0-0000-7000-8000-000000000101"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "POST /api/v1/webhooks/{webhookId}/disable": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/webhooks/019ae000-0000-7000-8000-000000000167/disable",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000167",
+            "url": "http://simulator:8080/webhooks/reference-examples",
+            "description": "Payouts, for the accounting team in Medellín",
+            "eventTypes": [
+              "payout.requested",
+              "payout.cancelled",
+              "payout.batched",
+              "payout.sent",
+              "payout.paid",
+              "payout.rejected",
+              "payout.returned"
+            ],
+            "status": "disabled",
+            "disabledReason": "by_member",
+            "statusChangedAt": "2026-12-02T15:18:15Z",
+            "statusChangedBy": "019ae000-0000-7000-8000-000000000003",
+            "statusChangedByKind": "token",
+            "consecutiveFailures": 0,
+            "secretRotatedAt": "2026-12-02T15:18:10Z",
+            "createdAt": "2026-12-02T15:17:50Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/webhooks/{webhookId}/pause": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/webhooks/019ae000-0000-7000-8000-000000000167/pause",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000167",
+            "url": "http://simulator:8080/webhooks/reference-examples",
+            "description": "Payouts, for the accounting team in Medellín",
+            "eventTypes": [
+              "payout.requested",
+              "payout.cancelled",
+              "payout.batched",
+              "payout.sent",
+              "payout.paid",
+              "payout.rejected",
+              "payout.returned"
+            ],
+            "status": "paused",
+            "disabledReason": null,
+            "statusChangedAt": "2026-12-02T15:18:00Z",
+            "statusChangedBy": "019ae000-0000-7000-8000-000000000003",
+            "statusChangedByKind": "token",
+            "consecutiveFailures": 0,
+            "secretRotatedAt": "2026-12-02T15:17:50Z",
+            "createdAt": "2026-12-02T15:17:50Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/webhooks/{webhookId}/resume": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/webhooks/019ae000-0000-7000-8000-000000000167/resume",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000167",
+            "url": "http://simulator:8080/webhooks/reference-examples",
+            "description": "Payouts, for the accounting team in Medellín",
+            "eventTypes": [
+              "payout.requested",
+              "payout.cancelled",
+              "payout.batched",
+              "payout.sent",
+              "payout.paid",
+              "payout.rejected",
+              "payout.returned"
+            ],
+            "status": "active",
+            "disabledReason": null,
+            "statusChangedAt": "2026-12-02T15:18:05Z",
+            "statusChangedBy": "019ae000-0000-7000-8000-000000000003",
+            "statusChangedByKind": "token",
+            "consecutiveFailures": 0,
+            "secretRotatedAt": "2026-12-02T15:17:50Z",
+            "createdAt": "2026-12-02T15:17:50Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/webhooks/{webhookId}/secret": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/webhooks/019ae000-0000-7000-8000-000000000167/secret",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000167",
+            "url": "http://simulator:8080/webhooks/reference-examples",
+            "description": "Payouts, for the accounting team in Medellín",
+            "eventTypes": [
+              "payout.requested",
+              "payout.cancelled",
+              "payout.batched",
+              "payout.sent",
+              "payout.paid",
+              "payout.rejected",
+              "payout.returned"
+            ],
+            "status": "active",
+            "disabledReason": null,
+            "statusChangedAt": "2026-12-02T15:18:05Z",
+            "statusChangedBy": "019ae000-0000-7000-8000-000000000003",
+            "statusChangedByKind": "token",
+            "consecutiveFailures": 0,
+            "secretRotatedAt": "2026-12-02T15:18:10Z",
+            "createdAt": "2026-12-02T15:17:50Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token",
+            "secret": "EXAMPLE-not-a-real-webhook-secret-300000000"
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

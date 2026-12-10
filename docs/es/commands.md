@@ -1,6 +1,6 @@
 # Comandos
 
-[English](../commands.md) <!-- source: sha256 32ad281a372a7a6c -->
+[English](../commands.md) <!-- source: sha256 cbd4a1775e2046c6 -->
 
 Todos los comandos que lista `make help`, agrupados según lo que quieres hacer, cada uno con sus palabras. Para quien
 trabaja en el repositorio o lo corre en un portátil.
@@ -102,6 +102,7 @@ Las partes generadas de los documentos: cada una la escribe su comando, y la com
 | `make figures` | Write the documents' figures and charts from the data kept of the measures (KEEP="<set> <folder of target>..." keeps a run's first, as the set load, before, profile, benchmarks, chaos or restore) |
 | `make guarantees-doc` | Write docs/guarantees.md and its Spanish from the inventory of the test database's guarantees |
 | `make openapi` | Write docs/api/openapi.json from what the API serves (an API and a database of their own, removed at the end) |
+| `make examples` | Record an example of each operation of the API against the stack under test with the demo data, into docs/api/examples (the stack is removed at the end) |
 | `make fingerprint` | Write in Spanish documents the fingerprint of their English as it is now, once its change is carried across (DOCUMENTS=docs/es/<document>...) |
 | `make captures` | Make the panel's pictures, the front page's GIF and the video, with a script that drives the panel, in each language (CAPTURE_LANGUAGE="en es", CAPTURE_THEMES=light,dark) |
 | `make capture` | Make one of them alone: SCENE=dashboard, payment, t-accounts, settlement, reconciliation, difference, health, simulator, payment-arrives (the GIF) or tour (the video) |

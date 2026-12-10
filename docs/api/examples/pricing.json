@@ -1,0 +1,488 @@
+{
+  "examples": {
+    "GET /api/v1/pricing": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/pricing",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "rail": "instant",
+            "fee": {
+              "current": {
+                "id": "019ae000-0000-7000-8000-000000000061",
+                "rail": "instant",
+                "walletId": null,
+                "enabled": true,
+                "rate": 1200,
+                "fixedAmount": 30000,
+                "minimumAmount": null,
+                "maximumAmount": null,
+                "currency": "COP",
+                "effectiveFrom": "2026-12-02T15:05:00Z",
+                "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                "createdByKind": "person"
+              },
+              "versions": [
+                {
+                  "id": "019ae000-0000-7000-8000-000000000061",
+                  "rail": "instant",
+                  "walletId": null,
+                  "enabled": true,
+                  "rate": 1200,
+                  "fixedAmount": 30000,
+                  "minimumAmount": null,
+                  "maximumAmount": null,
+                  "currency": "COP",
+                  "effectiveFrom": "2026-12-02T15:05:00Z",
+                  "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                  "createdByKind": "person"
+                }
+              ]
+            },
+            "vat": {
+              "current": {
+                "id": "019ae000-0000-7000-8000-000000000058",
+                "rate": 19000,
+                "effectiveFrom": "2026-12-02T15:05:00Z",
+                "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                "createdByKind": "person"
+              },
+              "versions": [
+                {
+                  "id": "019ae000-0000-7000-8000-000000000058",
+                  "rate": 19000,
+                  "effectiveFrom": "2026-12-02T15:05:00Z",
+                  "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                  "createdByKind": "person"
+                }
+              ]
+            },
+            "withholdings": {
+              "maxEnabled": 10,
+              "maxTotalRate": 100000,
+              "enabledCount": 1,
+              "enabledRate": 1500,
+              "rules": [
+                {
+                  "id": "019ae000-0000-7000-8000-000000000060",
+                  "tax": "income",
+                  "createdAt": "2026-12-02T15:05:00Z",
+                  "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                  "createdByKind": "person",
+                  "current": {
+                    "id": "019ae000-0000-7000-8000-000000000059",
+                    "ruleId": "019ae000-0000-7000-8000-000000000060",
+                    "name": "Income tax withholding (example rate)",
+                    "rate": 1500,
+                    "enabled": true,
+                    "effectiveFrom": "2026-12-02T15:05:00Z",
+                    "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                    "createdByKind": "person"
+                  },
+                  "versions": [
+                    {
+                      "id": "019ae000-0000-7000-8000-000000000059",
+                      "ruleId": "019ae000-0000-7000-8000-000000000060",
+                      "name": "Income tax withholding (example rate)",
+                      "rate": 1500,
+                      "enabled": true,
+                      "effectiveFrom": "2026-12-02T15:05:00Z",
+                      "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                      "createdByKind": "person"
+                    }
+                  ]
+                }
+              ]
+            },
+            "release": {
+              "current": {
+                "id": "019ae000-0000-7000-8000-000000000092",
+                "walletId": null,
+                "enabled": true,
+                "delaySeconds": 86400,
+                "effectiveFrom": "2026-12-02T15:05:00Z",
+                "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                "createdByKind": "person"
+              },
+              "versions": [
+                {
+                  "id": "019ae000-0000-7000-8000-000000000092",
+                  "walletId": null,
+                  "enabled": true,
+                  "delaySeconds": 86400,
+                  "effectiveFrom": "2026-12-02T15:05:00Z",
+                  "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                  "createdByKind": "person"
+                }
+              ]
+            },
+            "agent": {
+              "current": {
+                "id": "019ae000-0000-7000-8000-000000000093",
+                "legalName": "Demo Marketplace SAS",
+                "nit": "999000111-4",
+                "address": "Calle 10 # 00-00, oficina 101 (synthetic address)",
+                "city": "Medellín",
+                "effectiveFrom": "2026-12-02T15:05:00Z",
+                "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                "createdByKind": "person"
+              },
+              "versions": [
+                {
+                  "id": "019ae000-0000-7000-8000-000000000093",
+                  "legalName": "Demo Marketplace SAS",
+                  "nit": "999000111-4",
+                  "address": "Calle 10 # 00-00, oficina 101 (synthetic address)",
+                  "city": "Medellín",
+                  "effectiveFrom": "2026-12-02T15:05:00Z",
+                  "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                  "createdByKind": "person"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "POST /api/v1/pricing/agent": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/pricing/agent",
+          "credential": "token",
+          "body": {
+            "legalName": "Demo Marketplace SAS",
+            "nit": "999000111-4",
+            "address": "Calle 10 # 00-00, oficina 102 (synthetic address)",
+            "city": "Medellín"
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000094",
+            "legalName": "Demo Marketplace SAS",
+            "nit": "999000111-4",
+            "address": "Calle 10 # 00-00, oficina 102 (synthetic address)",
+            "city": "Medellín",
+            "effectiveFrom": "2026-12-02T15:14:55Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/pricing/fee": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/pricing/fee",
+          "credential": "token",
+          "body": {
+            "rail": "instant",
+            "rate": 1300,
+            "fixedAmount": 30000,
+            "minimumAmount": 50000,
+            "maximumAmount": 5000000,
+            "enabled": true
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000095",
+            "rail": "instant",
+            "walletId": null,
+            "enabled": true,
+            "rate": 1300,
+            "fixedAmount": 30000,
+            "minimumAmount": 50000,
+            "maximumAmount": 5000000,
+            "currency": "COP",
+            "effectiveFrom": "2026-12-02T15:15:00Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/pricing/release": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/pricing/release",
+          "credential": "token",
+          "body": {
+            "delaySeconds": 172800,
+            "enabled": true
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000096",
+            "walletId": null,
+            "enabled": true,
+            "delaySeconds": 172800,
+            "effectiveFrom": "2026-12-02T15:15:10Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/pricing/vat": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/pricing/vat",
+          "credential": "token",
+          "body": {
+            "rate": 19000
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000097",
+            "rate": 19000,
+            "effectiveFrom": "2026-12-02T15:15:05Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/pricing/withholdings": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/pricing/withholdings",
+          "credential": "token",
+          "body": {
+            "name": "Example withholding of industry and commerce tax",
+            "tax": "ica",
+            "rate": 700,
+            "enabled": true
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000098",
+            "tax": "ica",
+            "createdAt": "2026-12-02T15:15:15Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token",
+            "current": {
+              "id": "019ae000-0000-7000-8000-000000000099",
+              "ruleId": "019ae000-0000-7000-8000-000000000098",
+              "name": "Example withholding of industry and commerce tax",
+              "rate": 700,
+              "enabled": true,
+              "effectiveFrom": "2026-12-02T15:15:15Z",
+              "createdBy": "019ae000-0000-7000-8000-000000000003",
+              "createdByKind": "token"
+            },
+            "versions": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000099",
+                "ruleId": "019ae000-0000-7000-8000-000000000098",
+                "name": "Example withholding of industry and commerce tax",
+                "rate": 700,
+                "enabled": true,
+                "effectiveFrom": "2026-12-02T15:15:15Z",
+                "createdBy": "019ae000-0000-7000-8000-000000000003",
+                "createdByKind": "token"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "POST /api/v1/pricing/withholdings/{ruleId}/versions": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/pricing/withholdings/019ae000-0000-7000-8000-000000000098/versions",
+          "credential": "token",
+          "body": {
+            "name": "Example withholding of industry and commerce tax",
+            "rate": 966,
+            "enabled": true
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000098",
+            "tax": "ica",
+            "createdAt": "2026-12-02T15:15:15Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token",
+            "current": {
+              "id": "019ae000-0000-7000-8000-000000000100",
+              "ruleId": "019ae000-0000-7000-8000-000000000098",
+              "name": "Example withholding of industry and commerce tax",
+              "rate": 966,
+              "enabled": true,
+              "effectiveFrom": "2026-12-02T15:15:20Z",
+              "createdBy": "019ae000-0000-7000-8000-000000000003",
+              "createdByKind": "token"
+            },
+            "versions": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000100",
+                "ruleId": "019ae000-0000-7000-8000-000000000098",
+                "name": "Example withholding of industry and commerce tax",
+                "rate": 966,
+                "enabled": true,
+                "effectiveFrom": "2026-12-02T15:15:20Z",
+                "createdBy": "019ae000-0000-7000-8000-000000000003",
+                "createdByKind": "token"
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000099",
+                "ruleId": "019ae000-0000-7000-8000-000000000098",
+                "name": "Example withholding of industry and commerce tax",
+                "rate": 700,
+                "enabled": true,
+                "effectiveFrom": "2026-12-02T15:15:15Z",
+                "createdBy": "019ae000-0000-7000-8000-000000000003",
+                "createdByKind": "token"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "GET /api/v1/wallets/{walletId}/pricing": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000052/pricing",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "walletId": "019ae000-0000-7000-8000-000000000052",
+            "fee": {
+              "exception": {
+                "current": null,
+                "versions": []
+              },
+              "effective": {
+                "source": "organization",
+                "tariff": {
+                  "id": "019ae000-0000-7000-8000-000000000095",
+                  "rail": "instant",
+                  "walletId": null,
+                  "enabled": true,
+                  "rate": 1300,
+                  "fixedAmount": 30000,
+                  "minimumAmount": 50000,
+                  "maximumAmount": 5000000,
+                  "currency": "COP",
+                  "effectiveFrom": "2026-12-02T15:15:00Z",
+                  "createdBy": "019ae000-0000-7000-8000-000000000003",
+                  "createdByKind": "token"
+                }
+              }
+            },
+            "release": {
+              "exception": {
+                "current": null,
+                "versions": []
+              },
+              "effective": {
+                "source": "organization",
+                "delay": {
+                  "id": "019ae000-0000-7000-8000-000000000096",
+                  "walletId": null,
+                  "enabled": true,
+                  "delaySeconds": 172800,
+                  "effectiveFrom": "2026-12-02T15:15:10Z",
+                  "createdBy": "019ae000-0000-7000-8000-000000000003",
+                  "createdByKind": "token"
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "POST /api/v1/wallets/{walletId}/pricing/fee": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000052/pricing/fee",
+          "credential": "token",
+          "body": {
+            "rail": "instant",
+            "rate": 1000,
+            "fixedAmount": 0,
+            "enabled": true
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000101",
+            "rail": "instant",
+            "walletId": "019ae000-0000-7000-8000-000000000052",
+            "enabled": true,
+            "rate": 1000,
+            "fixedAmount": 0,
+            "minimumAmount": null,
+            "maximumAmount": null,
+            "currency": "COP",
+            "effectiveFrom": "2026-12-02T15:15:30Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/wallets/{walletId}/pricing/release": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000052/pricing/release",
+          "credential": "token",
+          "body": {
+            "delaySeconds": 259200,
+            "enabled": true
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000102",
+            "walletId": "019ae000-0000-7000-8000-000000000052",
+            "enabled": true,
+            "delaySeconds": 259200,
+            "effectiveFrom": "2026-12-02T15:15:35Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token"
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

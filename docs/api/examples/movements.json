@@ -1,0 +1,93 @@
+{
+  "examples": {
+    "GET /api/v1/accounts/{accountId}/movements": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/accounts/019ae000-0000-7000-8000-000000000039/movements?limit=2",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "accountId": "019ae000-0000-7000-8000-000000000039",
+            "currency": "COP",
+            "normalSide": "credit",
+            "items": [
+              {
+                "entryId": "019ae000-0000-7000-8000-000000000036",
+                "lineNumber": 7,
+                "entryKind": "incoming_payment",
+                "origin": {
+                  "type": "incoming_payment",
+                  "id": "019ae000-0000-7000-8000-000000000035"
+                },
+                "reverses": null,
+                "side": "debit",
+                "amount": 65700,
+                "currency": "COP",
+                "recordedAt": "2026-12-02T15:05:00Z",
+                "balanceAfter": 215018382
+              },
+              {
+                "entryId": "019ae000-0000-7000-8000-000000000036",
+                "lineNumber": 5,
+                "entryKind": "incoming_payment",
+                "origin": {
+                  "type": "incoming_payment",
+                  "id": "019ae000-0000-7000-8000-000000000035"
+                },
+                "reverses": null,
+                "side": "debit",
+                "amount": 15686,
+                "currency": "COP",
+                "recordedAt": "2026-12-02T15:05:00Z",
+                "balanceAfter": 215084082
+              }
+            ],
+            "nextCursor": "EXAMPLE-cursor-3",
+            "projection": {
+              "status": "ready",
+              "complete": true,
+              "upToDate": "2026-12-02T15:13:25Z",
+              "checkedAt": "2026-12-02T15:13:25Z"
+            }
+          }
+        }
+      }
+    ],
+    "GET /api/v1/accounts/{accountId}/movements/summary": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/accounts/019ae000-0000-7000-8000-000000000039/movements/summary",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "accountId": "019ae000-0000-7000-8000-000000000039",
+            "currency": "COP",
+            "normalSide": "credit",
+            "from": null,
+            "to": "2026-12-02T15:13:30Z",
+            "openingBalance": 0,
+            "debits": 319201618,
+            "credits": 534220000,
+            "closingBalance": 215018382,
+            "movements": 33,
+            "projection": {
+              "status": "ready",
+              "complete": true,
+              "upToDate": "2026-12-02T15:13:30Z",
+              "checkedAt": "2026-12-02T15:13:30Z"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

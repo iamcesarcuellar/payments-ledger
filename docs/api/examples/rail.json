@@ -1,0 +1,48 @@
+{
+  "examples": {
+    "POST /rail/v1/status-reports": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/rail/v1/status-reports",
+          "credential": "none",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08\"/>"
+        },
+        "response": {
+          "status": 401,
+          "type": "application/problem+json",
+          "body": {
+            "detail": "The message carries no valid signature of a participant of this ledger, or it is older than the signature window allows.",
+            "status": 401,
+            "title": "Signature not valid",
+            "type": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/api/problems.md#rail-signature-invalid"
+          }
+        }
+      }
+    ],
+    "POST /rail/v1/transfers": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/rail/v1/transfers",
+          "credential": "none",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08\"/>"
+        },
+        "response": {
+          "status": 401,
+          "type": "application/problem+json",
+          "body": {
+            "detail": "The message carries no valid signature of a participant of this ledger, or it is older than the signature window allows.",
+            "status": 401,
+            "title": "Signature not valid",
+            "type": "https://github.com/iamcesarcuellar/payments-ledger/blob/main/docs/api/problems.md#rail-signature-invalid"
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {
+    "POST /rail/v1/status-reports": "Only the simulated instant-payment rail calls it, with an ISO 20022 message signed by one of its participants; the example is an unsigned message, refused.",
+    "POST /rail/v1/transfers": "Only the simulated instant-payment rail calls it, with an ISO 20022 message signed by one of its participants; the example is an unsigned message, refused."
+  }
+}

@@ -1,0 +1,541 @@
+{
+  "examples": {
+    "GET /api/v1/payments": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/payments?limit=2",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000046",
+                "status": "completed",
+                "reason": null,
+                "amount": 990000,
+                "currency": "COP",
+                "payer": {
+                  "name": "Jerónimo Arias (synthetic payer)",
+                  "account": "****0001",
+                  "participant": "900001"
+                },
+                "key": {
+                  "type": "mobile",
+                  "value": "3995550202"
+                },
+                "reference": null,
+                "wallet": {
+                  "id": "019ae000-0000-7000-8000-000000000043",
+                  "holderName": "Café Demo Manila",
+                  "accountId": "019ae000-0000-7000-8000-000000000034",
+                  "accountCode": "2200.0000002"
+                },
+                "entryId": "019ae000-0000-7000-8000-000000000056",
+                "railTransactionId": "019ae000-0000-7000-8000-000000000045",
+                "endToEndId": "DEMOMKT0012",
+                "orderedAt": "2026-12-02T15:05:00Z",
+                "receivedAt": "2026-12-02T15:05:00Z",
+                "decidedAt": "2026-12-02T15:05:00Z",
+                "settledAt": "2026-12-02T15:05:00Z",
+                "failedAt": null,
+                "returnedAt": null,
+                "charges": {
+                  "amount": 990000,
+                  "charged": 25453,
+                  "net": 964547,
+                  "currency": "COP",
+                  "creditedAt": "2026-12-02T15:05:00Z",
+                  "releaseDelaySeconds": 604800,
+                  "items": [
+                    {
+                      "number": 1,
+                      "concept": "fee",
+                      "tax": null,
+                      "name": null,
+                      "base": 990000,
+                      "rate": 900,
+                      "fixedAmount": 0,
+                      "minimumAmount": null,
+                      "maximumAmount": null,
+                      "calculatedAmount": 8910,
+                      "amount": 8910,
+                      "versionId": "019ae000-0000-7000-8000-000000000057",
+                      "ruleId": null
+                    },
+                    {
+                      "number": 2,
+                      "concept": "vat",
+                      "tax": null,
+                      "name": null,
+                      "base": 8910,
+                      "rate": 19000,
+                      "fixedAmount": null,
+                      "minimumAmount": null,
+                      "maximumAmount": null,
+                      "calculatedAmount": 1693,
+                      "amount": 1693,
+                      "versionId": "019ae000-0000-7000-8000-000000000058",
+                      "ruleId": null
+                    },
+                    {
+                      "number": 3,
+                      "concept": "withholding",
+                      "tax": "income",
+                      "name": "Income tax withholding (example rate)",
+                      "base": 990000,
+                      "rate": 1500,
+                      "fixedAmount": null,
+                      "minimumAmount": null,
+                      "maximumAmount": null,
+                      "calculatedAmount": 14850,
+                      "amount": 14850,
+                      "versionId": "019ae000-0000-7000-8000-000000000059",
+                      "ruleId": "019ae000-0000-7000-8000-000000000060"
+                    }
+                  ],
+                  "undoneAt": null,
+                  "undoneBy": null
+                },
+                "availableAt": "2026-12-09T15:05:00Z",
+                "releaseHoldId": "019ae000-0000-7000-8000-000000000044",
+                "latestReturn": null,
+                "refundedAmount": 0,
+                "refundPendingAmount": 0
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000035",
+                "status": "completed",
+                "reason": null,
+                "amount": 4380000,
+                "currency": "COP",
+                "payer": {
+                  "name": "Natalia Bedoya (synthetic payer)",
+                  "account": "****0001",
+                  "participant": "900001"
+                },
+                "key": {
+                  "type": "mobile",
+                  "value": "3995550201"
+                },
+                "reference": null,
+                "wallet": {
+                  "id": "019ae000-0000-7000-8000-000000000052",
+                  "holderName": "Flores Demo Santa Elena",
+                  "accountId": "019ae000-0000-7000-8000-000000000039",
+                  "accountCode": "2200.0000001"
+                },
+                "entryId": "019ae000-0000-7000-8000-000000000036",
+                "railTransactionId": "019ae000-0000-7000-8000-000000000037",
+                "endToEndId": "DEMOMKT0011",
+                "orderedAt": "2026-12-02T15:05:00Z",
+                "receivedAt": "2026-12-02T15:05:00Z",
+                "decidedAt": "2026-12-02T15:05:00Z",
+                "settledAt": "2026-12-02T15:05:00Z",
+                "failedAt": null,
+                "returnedAt": null,
+                "charges": {
+                  "amount": 4380000,
+                  "charged": 163946,
+                  "net": 4216054,
+                  "currency": "COP",
+                  "creditedAt": "2026-12-02T15:05:00Z",
+                  "releaseDelaySeconds": 86400,
+                  "items": [
+                    {
+                      "number": 1,
+                      "concept": "fee",
+                      "tax": null,
+                      "name": null,
+                      "base": 4380000,
+                      "rate": 1200,
+                      "fixedAmount": 30000,
+                      "minimumAmount": null,
+                      "maximumAmount": null,
+                      "calculatedAmount": 82560,
+                      "amount": 82560,
+                      "versionId": "019ae000-0000-7000-8000-000000000061",
+                      "ruleId": null
+                    },
+                    {
+                      "number": 2,
+                      "concept": "vat",
+                      "tax": null,
+                      "name": null,
+                      "base": 82560,
+                      "rate": 19000,
+                      "fixedAmount": null,
+                      "minimumAmount": null,
+                      "maximumAmount": null,
+                      "calculatedAmount": 15686,
+                      "amount": 15686,
+                      "versionId": "019ae000-0000-7000-8000-000000000058",
+                      "ruleId": null
+                    },
+                    {
+                      "number": 3,
+                      "concept": "withholding",
+                      "tax": "income",
+                      "name": "Income tax withholding (example rate)",
+                      "base": 4380000,
+                      "rate": 1500,
+                      "fixedAmount": null,
+                      "minimumAmount": null,
+                      "maximumAmount": null,
+                      "calculatedAmount": 65700,
+                      "amount": 65700,
+                      "versionId": "019ae000-0000-7000-8000-000000000059",
+                      "ruleId": "019ae000-0000-7000-8000-000000000060"
+                    }
+                  ],
+                  "undoneAt": null,
+                  "undoneBy": null
+                },
+                "availableAt": "2026-12-03T15:00:02Z",
+                "releaseHoldId": "019ae000-0000-7000-8000-000000000062",
+                "latestReturn": null,
+                "refundedAmount": 0,
+                "refundPendingAmount": 0
+              }
+            ],
+            "nextCursor": "EXAMPLE-cursor-4"
+          }
+        }
+      }
+    ],
+    "GET /api/v1/payments/{paymentId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/payments/019ae000-0000-7000-8000-000000000035",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000035",
+            "status": "completed",
+            "reason": null,
+            "amount": 4380000,
+            "currency": "COP",
+            "payer": {
+              "name": "Natalia Bedoya (synthetic payer)",
+              "account": "****0001",
+              "participant": "900001"
+            },
+            "key": {
+              "type": "mobile",
+              "value": "3995550201"
+            },
+            "reference": null,
+            "wallet": {
+              "id": "019ae000-0000-7000-8000-000000000052",
+              "holderName": "Flores Demo Santa Elena",
+              "accountId": "019ae000-0000-7000-8000-000000000039",
+              "accountCode": "2200.0000001"
+            },
+            "entryId": "019ae000-0000-7000-8000-000000000036",
+            "railTransactionId": "019ae000-0000-7000-8000-000000000037",
+            "endToEndId": "DEMOMKT0011",
+            "orderedAt": "2026-12-02T15:05:00Z",
+            "receivedAt": "2026-12-02T15:05:00Z",
+            "decidedAt": "2026-12-02T15:05:00Z",
+            "settledAt": "2026-12-02T15:05:00Z",
+            "failedAt": null,
+            "returnedAt": null,
+            "charges": {
+              "amount": 4380000,
+              "charged": 163946,
+              "net": 4216054,
+              "currency": "COP",
+              "creditedAt": "2026-12-02T15:05:00Z",
+              "releaseDelaySeconds": 86400,
+              "items": [
+                {
+                  "number": 1,
+                  "concept": "fee",
+                  "tax": null,
+                  "name": null,
+                  "base": 4380000,
+                  "rate": 1200,
+                  "fixedAmount": 30000,
+                  "minimumAmount": null,
+                  "maximumAmount": null,
+                  "calculatedAmount": 82560,
+                  "amount": 82560,
+                  "versionId": "019ae000-0000-7000-8000-000000000061",
+                  "ruleId": null
+                },
+                {
+                  "number": 2,
+                  "concept": "vat",
+                  "tax": null,
+                  "name": null,
+                  "base": 82560,
+                  "rate": 19000,
+                  "fixedAmount": null,
+                  "minimumAmount": null,
+                  "maximumAmount": null,
+                  "calculatedAmount": 15686,
+                  "amount": 15686,
+                  "versionId": "019ae000-0000-7000-8000-000000000058",
+                  "ruleId": null
+                },
+                {
+                  "number": 3,
+                  "concept": "withholding",
+                  "tax": "income",
+                  "name": "Income tax withholding (example rate)",
+                  "base": 4380000,
+                  "rate": 1500,
+                  "fixedAmount": null,
+                  "minimumAmount": null,
+                  "maximumAmount": null,
+                  "calculatedAmount": 65700,
+                  "amount": 65700,
+                  "versionId": "019ae000-0000-7000-8000-000000000059",
+                  "ruleId": "019ae000-0000-7000-8000-000000000060"
+                }
+              ],
+              "undoneAt": null,
+              "undoneBy": null
+            },
+            "availableAt": "2026-12-03T15:00:02Z",
+            "releaseHoldId": "019ae000-0000-7000-8000-000000000062",
+            "latestReturn": null,
+            "refundedAmount": 0,
+            "refundPendingAmount": 0
+          }
+        }
+      }
+    ],
+    "GET /api/v1/payments/{paymentId}/refunds": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/payments/019ae000-0000-7000-8000-000000000035/refunds",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000063",
+                "paymentId": "019ae000-0000-7000-8000-000000000035",
+                "status": "completed",
+                "reason": "goods_returned",
+                "amount": 1500000,
+                "currency": "COP",
+                "requestedAt": "2026-12-02T15:14:30Z",
+                "requestedBy": "019ae000-0000-7000-8000-000000000003",
+                "requestedByKind": "token",
+                "resolvedAt": "2026-12-02T15:14:30Z",
+                "rejectionReason": null,
+                "holdId": "019ae000-0000-7000-8000-000000000064",
+                "entryId": "019ae000-0000-7000-8000-000000000065"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "POST /api/v1/payments/{paymentId}/refunds": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/payments/019ae000-0000-7000-8000-000000000035/refunds",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-refund-0001"
+          },
+          "body": {
+            "amount": 1500000,
+            "reason": "goods_returned"
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000063",
+            "paymentId": "019ae000-0000-7000-8000-000000000035",
+            "status": "completed",
+            "reason": "goods_returned",
+            "amount": 1500000,
+            "currency": "COP",
+            "requestedAt": "2026-12-02T15:14:30Z",
+            "requestedBy": "019ae000-0000-7000-8000-000000000003",
+            "requestedByKind": "token",
+            "resolvedAt": "2026-12-02T15:14:30Z",
+            "rejectionReason": null,
+            "holdId": "019ae000-0000-7000-8000-000000000064",
+            "entryId": "019ae000-0000-7000-8000-000000000065"
+          }
+        }
+      }
+    ],
+    "GET /api/v1/payments/{paymentId}/refunds/{refundId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/payments/019ae000-0000-7000-8000-000000000035/refunds/019ae000-0000-7000-8000-000000000063",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000063",
+            "paymentId": "019ae000-0000-7000-8000-000000000035",
+            "status": "completed",
+            "reason": "goods_returned",
+            "amount": 1500000,
+            "currency": "COP",
+            "requestedAt": "2026-12-02T15:14:30Z",
+            "requestedBy": "019ae000-0000-7000-8000-000000000003",
+            "requestedByKind": "token",
+            "resolvedAt": "2026-12-02T15:14:30Z",
+            "rejectionReason": null,
+            "holdId": "019ae000-0000-7000-8000-000000000064",
+            "entryId": "019ae000-0000-7000-8000-000000000065"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/payments/{paymentId}/return": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/payments/019ae000-0000-7000-8000-000000000066/return",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-return-0001"
+          },
+          "body": {
+            "reason": "requested_by_holder"
+          }
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000066",
+            "status": "returned",
+            "reason": null,
+            "amount": 12000000,
+            "currency": "COP",
+            "payer": {
+              "name": "Carolina Agudelo (synthetic payer)",
+              "account": "****0001",
+              "participant": "900001"
+            },
+            "key": {
+              "type": "mobile",
+              "value": "3995550201"
+            },
+            "reference": null,
+            "wallet": {
+              "id": "019ae000-0000-7000-8000-000000000052",
+              "holderName": "Flores Demo Santa Elena",
+              "accountId": "019ae000-0000-7000-8000-000000000039",
+              "accountCode": "2200.0000001"
+            },
+            "entryId": "019ae000-0000-7000-8000-000000000067",
+            "railTransactionId": "019ae000-0000-7000-8000-000000000032",
+            "endToEndId": "DEMOMKT0009",
+            "orderedAt": "2026-12-02T15:05:00Z",
+            "receivedAt": "2026-12-02T15:05:00Z",
+            "decidedAt": "2026-12-02T15:05:00Z",
+            "settledAt": "2026-12-02T15:05:00Z",
+            "failedAt": null,
+            "returnedAt": "2026-12-02T15:14:45Z",
+            "charges": {
+              "amount": 12000000,
+              "charged": 387060,
+              "net": 11612940,
+              "currency": "COP",
+              "creditedAt": "2026-12-02T15:05:00Z",
+              "releaseDelaySeconds": 86400,
+              "items": [
+                {
+                  "number": 1,
+                  "concept": "fee",
+                  "tax": null,
+                  "name": null,
+                  "base": 12000000,
+                  "rate": 1200,
+                  "fixedAmount": 30000,
+                  "minimumAmount": null,
+                  "maximumAmount": null,
+                  "calculatedAmount": 174000,
+                  "amount": 174000,
+                  "versionId": "019ae000-0000-7000-8000-000000000061",
+                  "ruleId": null
+                },
+                {
+                  "number": 2,
+                  "concept": "vat",
+                  "tax": null,
+                  "name": null,
+                  "base": 174000,
+                  "rate": 19000,
+                  "fixedAmount": null,
+                  "minimumAmount": null,
+                  "maximumAmount": null,
+                  "calculatedAmount": 33060,
+                  "amount": 33060,
+                  "versionId": "019ae000-0000-7000-8000-000000000058",
+                  "ruleId": null
+                },
+                {
+                  "number": 3,
+                  "concept": "withholding",
+                  "tax": "income",
+                  "name": "Income tax withholding (example rate)",
+                  "base": 12000000,
+                  "rate": 1500,
+                  "fixedAmount": null,
+                  "minimumAmount": null,
+                  "maximumAmount": null,
+                  "calculatedAmount": 180000,
+                  "amount": 180000,
+                  "versionId": "019ae000-0000-7000-8000-000000000059",
+                  "ruleId": "019ae000-0000-7000-8000-000000000060"
+                }
+              ],
+              "undoneAt": "2026-12-02T15:14:45Z",
+              "undoneBy": "019ae000-0000-7000-8000-000000000068"
+            },
+            "availableAt": "2026-12-03T15:00:01Z",
+            "releaseHoldId": "019ae000-0000-7000-8000-000000000069",
+            "latestReturn": {
+              "id": "019ae000-0000-7000-8000-000000000068",
+              "status": "completed",
+              "reason": "requested_by_holder",
+              "amount": 12000000,
+              "currency": "COP",
+              "requestedAt": "2026-12-02T15:14:45Z",
+              "requestedBy": "019ae000-0000-7000-8000-000000000003",
+              "requestedByKind": "token",
+              "resolvedAt": "2026-12-02T15:14:45Z",
+              "rejectionReason": null,
+              "holdId": "019ae000-0000-7000-8000-000000000070",
+              "entryId": "019ae000-0000-7000-8000-000000000071",
+              "chargesAmount": 387060,
+              "chargesEntryId": "019ae000-0000-7000-8000-000000000072"
+            },
+            "refundedAmount": 0,
+            "refundPendingAmount": 0
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

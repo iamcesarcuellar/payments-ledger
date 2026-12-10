@@ -1,0 +1,381 @@
+{
+  "examples": {
+    "GET /api/v1/wallets": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/wallets?limit=2",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000043",
+                "currency": "COP",
+                "status": "active",
+                "holder": {
+                  "id": "019ae000-0000-7000-8000-000000000163",
+                  "kind": "merchant",
+                  "name": "Café Demo Manila",
+                  "externalReference": "MER-0002",
+                  "document": {
+                    "type": "nit",
+                    "number": "****33-2"
+                  }
+                },
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000034",
+                  "code": "2200.0000002",
+                  "name": "Café Demo Manila",
+                  "type": "liability",
+                  "normalSide": "credit",
+                  "kind": "posting",
+                  "currency": "COP",
+                  "parentId": "019ae000-0000-7000-8000-000000000011",
+                  "balanceConstraint": "non_negative",
+                  "origin": "wallet",
+                  "purpose": null,
+                  "status": "active",
+                  "createdAt": "2026-12-02T15:05:00Z",
+                  "closedAt": null,
+                  "balance": {
+                    "debits": 138316234,
+                    "credits": 268300000,
+                    "balance": 129983766,
+                    "held": 11983766,
+                    "available": 118000000
+                  },
+                  "totals": null
+                },
+                "createdAt": "2026-12-02T15:05:00Z",
+                "closedAt": null
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000052",
+                "currency": "COP",
+                "status": "active",
+                "holder": {
+                  "id": "019ae000-0000-7000-8000-000000000164",
+                  "kind": "merchant",
+                  "name": "Flores Demo Santa Elena",
+                  "externalReference": "MER-0001",
+                  "document": {
+                    "type": "nit",
+                    "number": "****22-3"
+                  }
+                },
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000039",
+                  "code": "2200.0000001",
+                  "name": "Flores Demo Santa Elena",
+                  "type": "liability",
+                  "normalSide": "credit",
+                  "kind": "posting",
+                  "currency": "COP",
+                  "parentId": "019ae000-0000-7000-8000-000000000011",
+                  "balanceConstraint": "non_negative",
+                  "origin": "wallet",
+                  "purpose": null,
+                  "status": "active",
+                  "createdAt": "2026-12-02T15:05:00Z",
+                  "closedAt": null,
+                  "balance": {
+                    "debits": 319201618,
+                    "credits": 534220000,
+                    "balance": 215018382,
+                    "held": 44018382,
+                    "available": 171000000
+                  },
+                  "totals": null
+                },
+                "createdAt": "2026-12-02T15:05:00Z",
+                "closedAt": null
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/wallets": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/wallets",
+          "credential": "token",
+          "body": {
+            "currency": "COP",
+            "holder": {
+              "kind": "customer",
+              "externalReference": "CUS-0101",
+              "name": "Mariana Zapata"
+            }
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000157",
+            "currency": "COP",
+            "status": "active",
+            "holder": {
+              "id": "019ae000-0000-7000-8000-000000000165",
+              "kind": "customer",
+              "name": "Mariana Zapata",
+              "externalReference": "CUS-0101",
+              "document": null
+            },
+            "account": {
+              "id": "019ae000-0000-7000-8000-000000000156",
+              "code": "2100.0000003",
+              "name": "Mariana Zapata",
+              "type": "liability",
+              "normalSide": "credit",
+              "kind": "posting",
+              "currency": "COP",
+              "parentId": "019ae000-0000-7000-8000-000000000010",
+              "balanceConstraint": "non_negative",
+              "origin": "wallet",
+              "purpose": null,
+              "status": "active",
+              "createdAt": "2026-12-02T15:12:30Z",
+              "closedAt": null,
+              "balance": {
+                "debits": 0,
+                "credits": 0,
+                "balance": 0,
+                "held": 0,
+                "available": 0
+              },
+              "totals": null
+            },
+            "createdAt": "2026-12-02T15:12:30Z",
+            "closedAt": null
+          }
+        }
+      }
+    ],
+    "GET /api/v1/wallets/{walletId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000157",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000157",
+            "currency": "COP",
+            "status": "active",
+            "holder": {
+              "id": "019ae000-0000-7000-8000-000000000165",
+              "kind": "customer",
+              "name": "Mariana Zapata",
+              "externalReference": "CUS-0101",
+              "document": null
+            },
+            "account": {
+              "id": "019ae000-0000-7000-8000-000000000156",
+              "code": "2100.0000003",
+              "name": "Mariana Zapata",
+              "type": "liability",
+              "normalSide": "credit",
+              "kind": "posting",
+              "currency": "COP",
+              "parentId": "019ae000-0000-7000-8000-000000000010",
+              "balanceConstraint": "non_negative",
+              "origin": "wallet",
+              "purpose": null,
+              "status": "active",
+              "createdAt": "2026-12-02T15:12:30Z",
+              "closedAt": null,
+              "balance": {
+                "debits": 0,
+                "credits": 0,
+                "balance": 0,
+                "held": 0,
+                "available": 0
+              },
+              "totals": null
+            },
+            "createdAt": "2026-12-02T15:12:30Z",
+            "closedAt": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/wallets/{walletId}/close": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000157/close",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000157",
+            "currency": "COP",
+            "status": "closed",
+            "holder": {
+              "id": "019ae000-0000-7000-8000-000000000165",
+              "kind": "customer",
+              "name": "Mariana Zapata",
+              "externalReference": "CUS-0101",
+              "document": {
+                "type": "cc",
+                "number": "****0101"
+              }
+            },
+            "account": {
+              "id": "019ae000-0000-7000-8000-000000000156",
+              "code": "2100.0000003",
+              "name": "Mariana Zapata",
+              "type": "liability",
+              "normalSide": "credit",
+              "kind": "posting",
+              "currency": "COP",
+              "parentId": "019ae000-0000-7000-8000-000000000010",
+              "balanceConstraint": "non_negative",
+              "origin": "wallet",
+              "purpose": null,
+              "status": "closed",
+              "createdAt": "2026-12-02T15:12:30Z",
+              "closedAt": "2026-12-02T15:12:45Z",
+              "balance": {
+                "debits": 0,
+                "credits": 0,
+                "balance": 0,
+                "held": 0,
+                "available": 0
+              },
+              "totals": null
+            },
+            "createdAt": "2026-12-02T15:12:30Z",
+            "closedAt": "2026-12-02T15:12:45Z"
+          }
+        }
+      }
+    ],
+    "PUT /api/v1/wallets/{walletId}/holder/document": [
+      {
+        "request": {
+          "method": "PUT",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000157/holder/document",
+          "credential": "token",
+          "body": {
+            "type": "cc",
+            "number": "9990000101"
+          }
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000157",
+            "currency": "COP",
+            "status": "active",
+            "holder": {
+              "id": "019ae000-0000-7000-8000-000000000165",
+              "kind": "customer",
+              "name": "Mariana Zapata",
+              "externalReference": "CUS-0101",
+              "document": {
+                "type": "cc",
+                "number": "****0101"
+              }
+            },
+            "account": {
+              "id": "019ae000-0000-7000-8000-000000000156",
+              "code": "2100.0000003",
+              "name": "Mariana Zapata",
+              "type": "liability",
+              "normalSide": "credit",
+              "kind": "posting",
+              "currency": "COP",
+              "parentId": "019ae000-0000-7000-8000-000000000010",
+              "balanceConstraint": "non_negative",
+              "origin": "wallet",
+              "purpose": null,
+              "status": "active",
+              "createdAt": "2026-12-02T15:12:30Z",
+              "closedAt": null,
+              "balance": {
+                "debits": 0,
+                "credits": 0,
+                "balance": 0,
+                "held": 0,
+                "available": 0
+              },
+              "totals": null
+            },
+            "createdAt": "2026-12-02T15:12:30Z",
+            "closedAt": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/wallets/{walletId}/reopen": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000157/reopen",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000157",
+            "currency": "COP",
+            "status": "active",
+            "holder": {
+              "id": "019ae000-0000-7000-8000-000000000165",
+              "kind": "customer",
+              "name": "Mariana Zapata",
+              "externalReference": "CUS-0101",
+              "document": {
+                "type": "cc",
+                "number": "****0101"
+              }
+            },
+            "account": {
+              "id": "019ae000-0000-7000-8000-000000000156",
+              "code": "2100.0000003",
+              "name": "Mariana Zapata",
+              "type": "liability",
+              "normalSide": "credit",
+              "kind": "posting",
+              "currency": "COP",
+              "parentId": "019ae000-0000-7000-8000-000000000010",
+              "balanceConstraint": "non_negative",
+              "origin": "wallet",
+              "purpose": null,
+              "status": "active",
+              "createdAt": "2026-12-02T15:12:30Z",
+              "closedAt": null,
+              "balance": {
+                "debits": 0,
+                "credits": 0,
+                "balance": 0,
+                "held": 0,
+                "available": 0
+              },
+              "totals": null
+            },
+            "createdAt": "2026-12-02T15:12:30Z",
+            "closedAt": null
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

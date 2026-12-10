@@ -1,0 +1,380 @@
+{
+  "examples": {
+    "GET /api/v1/organization/tokens": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/organization/tokens",
+          "credential": "session",
+          "organization": true
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000001",
+                "name": "A token of the reference examples to revoke",
+                "prefix": "plt_EXAMPLE",
+                "scopes": [
+                  "payments.view"
+                ],
+                "status": "active",
+                "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                "createdByKind": "person",
+                "createdAt": "2026-12-02T15:10:50Z",
+                "expiresAt": null,
+                "lastUsedAt": null,
+                "revokedAt": null,
+                "revokedBy": null,
+                "revokedByKind": null
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000002",
+                "name": "Payments reader of the reference examples",
+                "prefix": "plt_EXAMPLE",
+                "scopes": [
+                  "payments.view"
+                ],
+                "status": "active",
+                "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                "createdByKind": "person",
+                "createdAt": "2026-12-02T15:10:50Z",
+                "expiresAt": null,
+                "lastUsedAt": null,
+                "revokedAt": null,
+                "revokedBy": null,
+                "revokedByKind": null
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000003",
+                "name": "Back office of the reference examples",
+                "prefix": "plt_EXAMPLE",
+                "scopes": [
+                  "organization.view",
+                  "organization.rename",
+                  "members.view",
+                  "accounts.view",
+                  "accounts.manage",
+                  "wallets.view",
+                  "wallets.manage",
+                  "personal.data.view",
+                  "entries.view",
+                  "entries.record",
+                  "holds.view",
+                  "holds.manage",
+                  "payments.view",
+                  "payments.return",
+                  "payments.refund",
+                  "payouts.view",
+                  "payouts.request",
+                  "payout.batches.close",
+                  "keys.view",
+                  "keys.manage",
+                  "pricing.view",
+                  "pricing.manage",
+                  "webhooks.view",
+                  "webhooks.manage",
+                  "events.view",
+                  "reconciliation.view",
+                  "reconciliation.resolve",
+                  "reports.view",
+                  "seals.view",
+                  "seals.manage",
+                  "invariants.view",
+                  "invariants.evaluate",
+                  "dashboard.view"
+                ],
+                "status": "active",
+                "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                "createdByKind": "person",
+                "createdAt": "2026-12-02T15:10:50Z",
+                "expiresAt": null,
+                "lastUsedAt": null,
+                "revokedAt": null,
+                "revokedBy": null,
+                "revokedByKind": null
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000004",
+                "name": "demo-backoffice",
+                "prefix": "plt_EXAMPLE",
+                "scopes": [
+                  "payments.view",
+                  "payouts.view",
+                  "reports.view"
+                ],
+                "status": "active",
+                "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                "createdByKind": "person",
+                "createdAt": "2026-12-02T15:05:00Z",
+                "expiresAt": null,
+                "lastUsedAt": null,
+                "revokedAt": null,
+                "revokedBy": null,
+                "revokedByKind": null
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "POST /api/v1/organization/tokens": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/organization/tokens",
+          "credential": "session",
+          "organization": true,
+          "body": {
+            "name": "Back office of the reference examples",
+            "scopes": [
+              "organization.view",
+              "organization.rename",
+              "members.view",
+              "accounts.view",
+              "accounts.manage",
+              "wallets.view",
+              "wallets.manage",
+              "personal.data.view",
+              "entries.view",
+              "entries.record",
+              "holds.view",
+              "holds.manage",
+              "payments.view",
+              "payments.return",
+              "payments.refund",
+              "payouts.view",
+              "payouts.request",
+              "payout.batches.close",
+              "keys.view",
+              "keys.manage",
+              "pricing.view",
+              "pricing.manage",
+              "webhooks.view",
+              "webhooks.manage",
+              "events.view",
+              "reconciliation.view",
+              "reconciliation.resolve",
+              "reports.view",
+              "seals.view",
+              "seals.manage",
+              "invariants.view",
+              "invariants.evaluate",
+              "dashboard.view"
+            ]
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000003",
+            "name": "Back office of the reference examples",
+            "prefix": "plt_EXAMPLE",
+            "scopes": [
+              "organization.view",
+              "organization.rename",
+              "members.view",
+              "accounts.view",
+              "accounts.manage",
+              "wallets.view",
+              "wallets.manage",
+              "personal.data.view",
+              "entries.view",
+              "entries.record",
+              "holds.view",
+              "holds.manage",
+              "payments.view",
+              "payments.return",
+              "payments.refund",
+              "payouts.view",
+              "payouts.request",
+              "payout.batches.close",
+              "keys.view",
+              "keys.manage",
+              "pricing.view",
+              "pricing.manage",
+              "webhooks.view",
+              "webhooks.manage",
+              "events.view",
+              "reconciliation.view",
+              "reconciliation.resolve",
+              "reports.view",
+              "seals.view",
+              "seals.manage",
+              "invariants.view",
+              "invariants.evaluate",
+              "dashboard.view"
+            ],
+            "status": "active",
+            "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+            "createdByKind": "person",
+            "createdAt": "2026-12-02T15:10:50Z",
+            "expiresAt": null,
+            "lastUsedAt": null,
+            "revokedAt": null,
+            "revokedBy": null,
+            "revokedByKind": null,
+            "secret": "plt_EXAMPLE-not-a-real-token-100000000000000000"
+          }
+        }
+      }
+    ],
+    "GET /api/v1/organization/tokens/scopes": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/organization/tokens/scopes",
+          "credential": "session",
+          "organization": true
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "grantable": [
+              "organization.view",
+              "organization.rename",
+              "members.view",
+              "accounts.view",
+              "accounts.manage",
+              "wallets.view",
+              "wallets.manage",
+              "personal.data.view",
+              "entries.view",
+              "entries.record",
+              "holds.view",
+              "holds.manage",
+              "payments.view",
+              "payments.return",
+              "payments.refund",
+              "payouts.view",
+              "payouts.request",
+              "payout.batches.close",
+              "keys.view",
+              "keys.manage",
+              "pricing.view",
+              "pricing.manage",
+              "webhooks.view",
+              "webhooks.manage",
+              "events.view",
+              "reconciliation.view",
+              "reconciliation.resolve",
+              "reports.view",
+              "seals.view",
+              "seals.manage",
+              "invariants.view",
+              "invariants.evaluate",
+              "dashboard.view"
+            ],
+            "peopleOnly": [
+              "members.manage",
+              "ownership.manage",
+              "reconciliation.approve",
+              "tokens.view",
+              "tokens.manage",
+              "security.view"
+            ]
+          }
+        }
+      }
+    ],
+    "GET /api/v1/organization/tokens/{tokenId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/organization/tokens/019ae000-0000-7000-8000-000000000003",
+          "credential": "session",
+          "organization": true
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000003",
+            "name": "Back office of the reference examples",
+            "prefix": "plt_EXAMPLE",
+            "scopes": [
+              "organization.view",
+              "organization.rename",
+              "members.view",
+              "accounts.view",
+              "accounts.manage",
+              "wallets.view",
+              "wallets.manage",
+              "personal.data.view",
+              "entries.view",
+              "entries.record",
+              "holds.view",
+              "holds.manage",
+              "payments.view",
+              "payments.return",
+              "payments.refund",
+              "payouts.view",
+              "payouts.request",
+              "payout.batches.close",
+              "keys.view",
+              "keys.manage",
+              "pricing.view",
+              "pricing.manage",
+              "webhooks.view",
+              "webhooks.manage",
+              "events.view",
+              "reconciliation.view",
+              "reconciliation.resolve",
+              "reports.view",
+              "seals.view",
+              "seals.manage",
+              "invariants.view",
+              "invariants.evaluate",
+              "dashboard.view"
+            ],
+            "status": "active",
+            "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+            "createdByKind": "person",
+            "createdAt": "2026-12-02T15:10:50Z",
+            "expiresAt": null,
+            "lastUsedAt": null,
+            "revokedAt": null,
+            "revokedBy": null,
+            "revokedByKind": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/organization/tokens/{tokenId}/revoke": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/organization/tokens/019ae000-0000-7000-8000-000000000001/revoke",
+          "credential": "session",
+          "organization": true
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000001",
+            "name": "A token of the reference examples to revoke",
+            "prefix": "plt_EXAMPLE",
+            "scopes": [
+              "payments.view"
+            ],
+            "status": "revoked",
+            "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+            "createdByKind": "person",
+            "createdAt": "2026-12-02T15:10:50Z",
+            "expiresAt": null,
+            "lastUsedAt": null,
+            "revokedAt": "2026-12-02T15:11:05Z",
+            "revokedBy": "019ac7a0-0000-7000-8000-000000000101",
+            "revokedByKind": "person"
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

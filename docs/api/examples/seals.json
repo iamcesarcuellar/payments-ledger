@@ -1,0 +1,209 @@
+{
+  "examples": {
+    "GET /api/v1/seals": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/seals?limit=2",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "number": 2,
+                "formatVersion": 1,
+                "sealedAt": "2026-12-02T15:18:40Z",
+                "sealedBy": "019ae000-0000-7000-8000-000000000003",
+                "sealedByKind": "token",
+                "entryCount": 12,
+                "lineCount": 26,
+                "firstEntryId": "019ae000-0000-7000-8000-000000000030",
+                "lastEntryId": "019ae000-0000-7000-8000-000000000105",
+                "totals": [
+                  {
+                    "currency": "COP",
+                    "debits": 126930000,
+                    "credits": 126930000
+                  }
+                ],
+                "entriesSha256": "0006eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "previousSha256": "0007eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "sha256": "0008eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "entryIds": null
+              },
+              {
+                "number": 1,
+                "formatVersion": 1,
+                "sealedAt": "2026-12-02T15:05:00Z",
+                "sealedBy": "019ac7a0-0000-7000-8000-000000000101",
+                "sealedByKind": "person",
+                "entryCount": 31,
+                "lineCount": 136,
+                "firstEntryId": "019ae000-0000-7000-8000-000000000158",
+                "lastEntryId": "019ae000-0000-7000-8000-000000000031",
+                "totals": [
+                  {
+                    "currency": "COP",
+                    "debits": 3826381595,
+                    "credits": 3826381595
+                  }
+                ],
+                "entriesSha256": "0009eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "previousSha256": null,
+                "sha256": "0007eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "entryIds": null
+              }
+            ],
+            "nextBefore": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/seals": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/seals",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "created": [
+              {
+                "number": 2,
+                "formatVersion": 1,
+                "sealedAt": "2026-12-02T15:18:40Z",
+                "sealedBy": "019ae000-0000-7000-8000-000000000003",
+                "sealedByKind": "token",
+                "entryCount": 12,
+                "lineCount": 26,
+                "firstEntryId": "019ae000-0000-7000-8000-000000000030",
+                "lastEntryId": "019ae000-0000-7000-8000-000000000105",
+                "totals": [
+                  {
+                    "currency": "COP",
+                    "debits": 126930000,
+                    "credits": 126930000
+                  }
+                ],
+                "entriesSha256": "0006eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "previousSha256": "0007eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "sha256": "0008eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "entryIds": null
+              }
+            ],
+            "waitingEntries": 0
+          }
+        }
+      }
+    ],
+    "GET /api/v1/seals/status": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/seals/status",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "waitingEntries": 12,
+            "waitingLines": 26,
+            "oldestWaitingAt": "2026-12-02T15:12:55Z",
+            "oldestWaitingSeconds": 340,
+            "lastNumber": 1,
+            "lastSealedAt": "2026-12-02T15:05:00Z",
+            "lastSha256": "0007eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "checkedAt": "2026-12-02T15:18:35Z"
+          }
+        }
+      }
+    ],
+    "GET /api/v1/seals/verification": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/seals/verification",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "organizationId": "019ae000-0000-7000-8000-000000000029",
+            "verifiedAt": "2026-12-02T15:18:55Z",
+            "intact": true,
+            "seals": 2,
+            "entries": 43,
+            "lines": 162,
+            "lastNumber": 2,
+            "lastSha256": "0008eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "firstMismatch": null,
+            "mismatches": [],
+            "warnings": [],
+            "waiting": {
+              "entries": 0,
+              "lines": 0,
+              "oldestRecordedAt": null
+            }
+          }
+        }
+      }
+    ],
+    "GET /api/v1/seals/{number}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/seals/2",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "number": 2,
+            "formatVersion": 1,
+            "sealedAt": "2026-12-02T15:18:40Z",
+            "sealedBy": "019ae000-0000-7000-8000-000000000003",
+            "sealedByKind": "token",
+            "entryCount": 12,
+            "lineCount": 26,
+            "firstEntryId": "019ae000-0000-7000-8000-000000000030",
+            "lastEntryId": "019ae000-0000-7000-8000-000000000105",
+            "totals": [
+              {
+                "currency": "COP",
+                "debits": 126930000,
+                "credits": 126930000
+              }
+            ],
+            "entriesSha256": "0006eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previousSha256": "0007eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sha256": "0008eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "entryIds": [
+              "019ae000-0000-7000-8000-000000000030",
+              "019ae000-0000-7000-8000-000000000040",
+              "019ae000-0000-7000-8000-000000000047",
+              "019ae000-0000-7000-8000-000000000065",
+              "019ae000-0000-7000-8000-000000000071",
+              "019ae000-0000-7000-8000-000000000072",
+              "019ae000-0000-7000-8000-000000000079",
+              "019ae000-0000-7000-8000-000000000075",
+              "019ae000-0000-7000-8000-000000000076",
+              "019ae000-0000-7000-8000-000000000087",
+              "019ae000-0000-7000-8000-000000000080",
+              "019ae000-0000-7000-8000-000000000105"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

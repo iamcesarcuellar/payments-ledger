@@ -1,0 +1,374 @@
+{
+  "examples": {
+    "GET /api/v1/auth/csrf": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/auth/csrf",
+          "credential": "session"
+        },
+        "response": {
+          "status": 204
+        }
+      }
+    ],
+    "POST /api/v1/auth/login": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/auth/login",
+          "credential": "session",
+          "body": {
+            "email": "demo@example.com",
+            "password": "password"
+          }
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "user": {
+              "id": "019ac7a0-0000-7000-8000-000000000101",
+              "email": "demo@example.com",
+              "displayName": "Valentina Restrepo"
+            },
+            "organizations": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000029",
+                "name": "Demo Marketplace SAS",
+                "role": "owner",
+                "permissions": [
+                  "organization.view",
+                  "organization.rename",
+                  "members.view",
+                  "members.manage",
+                  "ownership.manage",
+                  "accounts.view",
+                  "accounts.manage",
+                  "wallets.view",
+                  "wallets.manage",
+                  "personal.data.view",
+                  "entries.view",
+                  "entries.record",
+                  "holds.view",
+                  "holds.manage",
+                  "payments.view",
+                  "payments.return",
+                  "payments.refund",
+                  "payouts.view",
+                  "payouts.request",
+                  "payout.batches.close",
+                  "keys.view",
+                  "keys.manage",
+                  "pricing.view",
+                  "pricing.manage",
+                  "webhooks.view",
+                  "webhooks.manage",
+                  "events.view",
+                  "reconciliation.view",
+                  "reconciliation.resolve",
+                  "reconciliation.approve",
+                  "tokens.view",
+                  "tokens.manage",
+                  "security.view",
+                  "reports.view",
+                  "seals.view",
+                  "seals.manage",
+                  "invariants.view",
+                  "invariants.evaluate",
+                  "dashboard.view"
+                ],
+                "createdAt": "2026-12-02T15:05:00Z"
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000051",
+                "name": "Demo Wallet SAS",
+                "role": "owner",
+                "permissions": [
+                  "organization.view",
+                  "organization.rename",
+                  "members.view",
+                  "members.manage",
+                  "ownership.manage",
+                  "accounts.view",
+                  "accounts.manage",
+                  "wallets.view",
+                  "wallets.manage",
+                  "personal.data.view",
+                  "entries.view",
+                  "entries.record",
+                  "holds.view",
+                  "holds.manage",
+                  "payments.view",
+                  "payments.return",
+                  "payments.refund",
+                  "payouts.view",
+                  "payouts.request",
+                  "payout.batches.close",
+                  "keys.view",
+                  "keys.manage",
+                  "pricing.view",
+                  "pricing.manage",
+                  "webhooks.view",
+                  "webhooks.manage",
+                  "events.view",
+                  "reconciliation.view",
+                  "reconciliation.resolve",
+                  "reconciliation.approve",
+                  "tokens.view",
+                  "tokens.manage",
+                  "security.view",
+                  "reports.view",
+                  "seals.view",
+                  "seals.manage",
+                  "invariants.view",
+                  "invariants.evaluate",
+                  "dashboard.view"
+                ],
+                "createdAt": "2026-12-02T15:05:00Z"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "POST /api/v1/auth/logout": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/auth/logout",
+          "credential": "session"
+        },
+        "response": {
+          "status": 204
+        }
+      }
+    ],
+    "POST /api/v1/auth/register": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/auth/register",
+          "credential": "session",
+          "body": {
+            "displayName": "Sebastián Arango",
+            "email": "sebastian.arango@example.com",
+            "organizationName": "Tienda Demo Robledo SAS",
+            "password": "an example passphrase from Medellín"
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "user": {
+              "id": "019ae000-0000-7000-8000-000000000161",
+              "email": "sebastian.arango@example.com",
+              "displayName": "Sebastián Arango"
+            },
+            "organizations": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000162",
+                "name": "Tienda Demo Robledo SAS",
+                "role": "owner",
+                "permissions": [
+                  "organization.view",
+                  "organization.rename",
+                  "members.view",
+                  "members.manage",
+                  "ownership.manage",
+                  "accounts.view",
+                  "accounts.manage",
+                  "wallets.view",
+                  "wallets.manage",
+                  "personal.data.view",
+                  "entries.view",
+                  "entries.record",
+                  "holds.view",
+                  "holds.manage",
+                  "payments.view",
+                  "payments.return",
+                  "payments.refund",
+                  "payouts.view",
+                  "payouts.request",
+                  "payout.batches.close",
+                  "keys.view",
+                  "keys.manage",
+                  "pricing.view",
+                  "pricing.manage",
+                  "webhooks.view",
+                  "webhooks.manage",
+                  "events.view",
+                  "reconciliation.view",
+                  "reconciliation.resolve",
+                  "reconciliation.approve",
+                  "tokens.view",
+                  "tokens.manage",
+                  "security.view",
+                  "reports.view",
+                  "seals.view",
+                  "seals.manage",
+                  "invariants.view",
+                  "invariants.evaluate",
+                  "dashboard.view"
+                ],
+                "createdAt": "2026-12-02T15:10:20Z"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "GET /api/v1/auth/settings": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/auth/settings",
+          "credential": "session"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "passwordMinLength": 15,
+            "passwordMaxLength": 128,
+            "sampleAccounts": true
+          }
+        }
+      }
+    ],
+    "GET /api/v1/me": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/me",
+          "credential": "session"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "user": {
+              "id": "019ac7a0-0000-7000-8000-000000000101",
+              "email": "demo@example.com",
+              "displayName": "Valentina Restrepo"
+            },
+            "organizations": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000029",
+                "name": "Demo Marketplace SAS",
+                "role": "owner",
+                "permissions": [
+                  "organization.view",
+                  "organization.rename",
+                  "members.view",
+                  "members.manage",
+                  "ownership.manage",
+                  "accounts.view",
+                  "accounts.manage",
+                  "wallets.view",
+                  "wallets.manage",
+                  "personal.data.view",
+                  "entries.view",
+                  "entries.record",
+                  "holds.view",
+                  "holds.manage",
+                  "payments.view",
+                  "payments.return",
+                  "payments.refund",
+                  "payouts.view",
+                  "payouts.request",
+                  "payout.batches.close",
+                  "keys.view",
+                  "keys.manage",
+                  "pricing.view",
+                  "pricing.manage",
+                  "webhooks.view",
+                  "webhooks.manage",
+                  "events.view",
+                  "reconciliation.view",
+                  "reconciliation.resolve",
+                  "reconciliation.approve",
+                  "tokens.view",
+                  "tokens.manage",
+                  "security.view",
+                  "reports.view",
+                  "seals.view",
+                  "seals.manage",
+                  "invariants.view",
+                  "invariants.evaluate",
+                  "dashboard.view"
+                ],
+                "createdAt": "2026-12-02T15:05:00Z"
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000051",
+                "name": "Demo Wallet SAS",
+                "role": "owner",
+                "permissions": [
+                  "organization.view",
+                  "organization.rename",
+                  "members.view",
+                  "members.manage",
+                  "ownership.manage",
+                  "accounts.view",
+                  "accounts.manage",
+                  "wallets.view",
+                  "wallets.manage",
+                  "personal.data.view",
+                  "entries.view",
+                  "entries.record",
+                  "holds.view",
+                  "holds.manage",
+                  "payments.view",
+                  "payments.return",
+                  "payments.refund",
+                  "payouts.view",
+                  "payouts.request",
+                  "payout.batches.close",
+                  "keys.view",
+                  "keys.manage",
+                  "pricing.view",
+                  "pricing.manage",
+                  "webhooks.view",
+                  "webhooks.manage",
+                  "events.view",
+                  "reconciliation.view",
+                  "reconciliation.resolve",
+                  "reconciliation.approve",
+                  "tokens.view",
+                  "tokens.manage",
+                  "security.view",
+                  "reports.view",
+                  "seals.view",
+                  "seals.manage",
+                  "invariants.view",
+                  "invariants.evaluate",
+                  "dashboard.view"
+                ],
+                "createdAt": "2026-12-02T15:05:00Z"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "PUT /api/v1/me/password": [
+      {
+        "request": {
+          "method": "PUT",
+          "path": "/api/v1/me/password",
+          "credential": "session",
+          "body": {
+            "currentPassword": "an example passphrase from Medellín",
+            "newPassword": "another example passphrase from Laureles"
+          }
+        },
+        "response": {
+          "status": 204
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

@@ -1,0 +1,899 @@
+{
+  "examples": {
+    "GET /api/v1/payouts": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/payouts?limit=2",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000073",
+                "status": "cancelled",
+                "amount": 3000000,
+                "currency": "COP",
+                "wallet": {
+                  "id": "019ae000-0000-7000-8000-000000000043",
+                  "holderName": "Café Demo Manila",
+                  "accountId": "019ae000-0000-7000-8000-000000000034",
+                  "accountCode": "2200.0000002"
+                },
+                "destination": {
+                  "id": "019ae000-0000-7000-8000-000000000074",
+                  "walletId": "019ae000-0000-7000-8000-000000000043",
+                  "bankCode": "9001",
+                  "bankName": "Banco Simulado Uno",
+                  "accountType": "savings",
+                  "accountNumber": "****4242",
+                  "holder": {
+                    "name": "Café Demo Manila",
+                    "documentType": "nit",
+                    "documentNumber": "****33-2"
+                  },
+                  "status": "active",
+                  "createdAt": "2026-12-02T15:15:50Z",
+                  "createdBy": "019ae000-0000-7000-8000-000000000003",
+                  "createdByKind": "token",
+                  "deactivatedAt": null,
+                  "deactivatedBy": null,
+                  "deactivatedByKind": null
+                },
+                "reason": null,
+                "creditedTo": "wallet",
+                "requestedAt": "2026-12-02T15:15:55Z",
+                "requestedBy": "019ae000-0000-7000-8000-000000000003",
+                "requestedByKind": "token",
+                "batchId": null,
+                "batchNumber": null,
+                "batchPosition": null,
+                "steps": [
+                  {
+                    "step": "requested",
+                    "at": "2026-12-02T15:15:55Z",
+                    "entryId": "019ae000-0000-7000-8000-000000000075",
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": "019ae000-0000-7000-8000-000000000003",
+                    "byKind": "token",
+                    "batchId": null,
+                    "batchNumber": null
+                  },
+                  {
+                    "step": "cancelled",
+                    "at": "2026-12-02T15:16:00Z",
+                    "entryId": "019ae000-0000-7000-8000-000000000076",
+                    "reason": null,
+                    "creditedTo": "wallet",
+                    "by": "019ae000-0000-7000-8000-000000000003",
+                    "byKind": "token",
+                    "batchId": null,
+                    "batchNumber": null
+                  }
+                ],
+                "bankAnswers": [],
+                "waitingReturn": null
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000077",
+                "status": "paid",
+                "amount": 25000000,
+                "currency": "COP",
+                "wallet": {
+                  "id": "019ae000-0000-7000-8000-000000000043",
+                  "holderName": "Café Demo Manila",
+                  "accountId": "019ae000-0000-7000-8000-000000000034",
+                  "accountCode": "2200.0000002"
+                },
+                "destination": {
+                  "id": "019ae000-0000-7000-8000-000000000074",
+                  "walletId": "019ae000-0000-7000-8000-000000000043",
+                  "bankCode": "9001",
+                  "bankName": "Banco Simulado Uno",
+                  "accountType": "savings",
+                  "accountNumber": "****4242",
+                  "holder": {
+                    "name": "Café Demo Manila",
+                    "documentType": "nit",
+                    "documentNumber": "****33-2"
+                  },
+                  "status": "active",
+                  "createdAt": "2026-12-02T15:15:50Z",
+                  "createdBy": "019ae000-0000-7000-8000-000000000003",
+                  "createdByKind": "token",
+                  "deactivatedAt": null,
+                  "deactivatedBy": null,
+                  "deactivatedByKind": null
+                },
+                "reason": null,
+                "creditedTo": null,
+                "requestedAt": "2026-12-02T15:15:55Z",
+                "requestedBy": "019ae000-0000-7000-8000-000000000003",
+                "requestedByKind": "token",
+                "batchId": "019ae000-0000-7000-8000-000000000078",
+                "batchNumber": 2,
+                "batchPosition": 2,
+                "steps": [
+                  {
+                    "step": "requested",
+                    "at": "2026-12-02T15:15:55Z",
+                    "entryId": "019ae000-0000-7000-8000-000000000079",
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": "019ae000-0000-7000-8000-000000000003",
+                    "byKind": "token",
+                    "batchId": null,
+                    "batchNumber": null
+                  },
+                  {
+                    "step": "batched",
+                    "at": "2026-12-02T15:16:10Z",
+                    "entryId": null,
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": null,
+                    "byKind": null,
+                    "batchId": "019ae000-0000-7000-8000-000000000078",
+                    "batchNumber": 2
+                  },
+                  {
+                    "step": "sent",
+                    "at": "2026-12-02T15:16:10Z",
+                    "entryId": null,
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": null,
+                    "byKind": null,
+                    "batchId": "019ae000-0000-7000-8000-000000000078",
+                    "batchNumber": 2
+                  },
+                  {
+                    "step": "paid",
+                    "at": "2026-12-02T15:16:10Z",
+                    "entryId": "019ae000-0000-7000-8000-000000000080",
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": "019ae000-0000-7000-8000-000000000038",
+                    "byKind": "system",
+                    "batchId": null,
+                    "batchNumber": null
+                  }
+                ],
+                "bankAnswers": [],
+                "waitingReturn": null
+              }
+            ],
+            "nextCursor": "EXAMPLE-cursor-5"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/payouts": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/payouts",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-payout-0001"
+          },
+          "body": {
+            "walletId": "019ae000-0000-7000-8000-000000000043",
+            "destinationId": "019ae000-0000-7000-8000-000000000074",
+            "amount": 25000000
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000077",
+            "status": "requested",
+            "amount": 25000000,
+            "currency": "COP",
+            "wallet": {
+              "id": "019ae000-0000-7000-8000-000000000043",
+              "holderName": "Café Demo Manila",
+              "accountId": "019ae000-0000-7000-8000-000000000034",
+              "accountCode": "2200.0000002"
+            },
+            "destination": {
+              "id": "019ae000-0000-7000-8000-000000000074",
+              "walletId": "019ae000-0000-7000-8000-000000000043",
+              "bankCode": "9001",
+              "bankName": "Banco Simulado Uno",
+              "accountType": "savings",
+              "accountNumber": "****4242",
+              "holder": {
+                "name": "Café Demo Manila",
+                "documentType": "nit",
+                "documentNumber": "****33-2"
+              },
+              "status": "active",
+              "createdAt": "2026-12-02T15:15:50Z",
+              "createdBy": "019ae000-0000-7000-8000-000000000003",
+              "createdByKind": "token",
+              "deactivatedAt": null,
+              "deactivatedBy": null,
+              "deactivatedByKind": null
+            },
+            "reason": null,
+            "creditedTo": null,
+            "requestedAt": "2026-12-02T15:15:55Z",
+            "requestedBy": "019ae000-0000-7000-8000-000000000003",
+            "requestedByKind": "token",
+            "batchId": null,
+            "batchNumber": null,
+            "batchPosition": null,
+            "steps": [
+              {
+                "step": "requested",
+                "at": "2026-12-02T15:15:55Z",
+                "entryId": "019ae000-0000-7000-8000-000000000079",
+                "reason": null,
+                "creditedTo": null,
+                "by": "019ae000-0000-7000-8000-000000000003",
+                "byKind": "token",
+                "batchId": null,
+                "batchNumber": null
+              }
+            ],
+            "bankAnswers": [],
+            "waitingReturn": null
+          }
+        }
+      }
+    ],
+    "GET /api/v1/payouts/banks": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/payouts/banks",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "code": "9001",
+                "name": "Banco Simulado Uno"
+              },
+              {
+                "code": "9002",
+                "name": "Banco Simulado Dos"
+              },
+              {
+                "code": "9003",
+                "name": "Cooperativa Simulada Tres"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "GET /api/v1/payouts/batches": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/payouts/batches?limit=2",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000078",
+                "number": 2,
+                "status": "answered",
+                "cutoff": "manual",
+                "closedAt": "2026-12-02T15:16:10Z",
+                "closedBy": "019ae000-0000-7000-8000-000000000003",
+                "closedByKind": "token",
+                "payoutCount": 2,
+                "controlSum": 37000000,
+                "currency": "COP",
+                "file": {
+                  "name": "payouts-000002-20261209.xml",
+                  "type": "pain.001.001.09",
+                  "messageId": "0001dddddddddddddddddddddddddddd",
+                  "sha256": "0001eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                  "size": 2017
+                },
+                "sentAt": "2026-12-02T15:16:10Z",
+                "bankFileId": "019ae000-0000-7000-8000-000000000081",
+                "sendAttempts": 1,
+                "lastAttemptAt": "2026-12-02T15:16:10Z",
+                "lastError": null,
+                "statusQueries": 0,
+                "answeredAt": "2026-12-02T15:16:10Z"
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000082",
+                "number": 1,
+                "status": "answered",
+                "cutoff": "manual",
+                "closedAt": "2026-12-02T15:05:00Z",
+                "closedBy": "019ac7a0-0000-7000-8000-000000000101",
+                "closedByKind": "person",
+                "payoutCount": 3,
+                "controlSum": 85000000,
+                "currency": "COP",
+                "file": {
+                  "name": "payouts-000001-20261209.xml",
+                  "type": "pain.001.001.09",
+                  "messageId": "0002dddddddddddddddddddddddddddd",
+                  "sha256": "0002eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                  "size": 2573
+                },
+                "sentAt": "2026-12-02T15:05:00Z",
+                "bankFileId": "019ae000-0000-7000-8000-000000000083",
+                "sendAttempts": 1,
+                "lastAttemptAt": "2026-12-02T15:05:00Z",
+                "lastError": null,
+                "statusQueries": 0,
+                "answeredAt": "2026-12-02T15:05:00Z"
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/payouts/batches": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/payouts/batches",
+          "credential": "token"
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000078",
+                "number": 2,
+                "status": "closed",
+                "cutoff": "manual",
+                "closedAt": "2026-12-02T15:16:10Z",
+                "closedBy": "019ae000-0000-7000-8000-000000000003",
+                "closedByKind": "token",
+                "payoutCount": 2,
+                "controlSum": 37000000,
+                "currency": "COP",
+                "file": {
+                  "name": "payouts-000002-20261209.xml",
+                  "type": "pain.001.001.09",
+                  "messageId": "0001dddddddddddddddddddddddddddd",
+                  "sha256": "0001eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                  "size": 2017
+                },
+                "sentAt": null,
+                "bankFileId": null,
+                "sendAttempts": 0,
+                "lastAttemptAt": null,
+                "lastError": null,
+                "statusQueries": 0,
+                "answeredAt": null
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "GET /api/v1/payouts/batches/{batchId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/payouts/batches/019ae000-0000-7000-8000-000000000078",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "batch": {
+              "id": "019ae000-0000-7000-8000-000000000078",
+              "number": 2,
+              "status": "answered",
+              "cutoff": "manual",
+              "closedAt": "2026-12-02T15:16:10Z",
+              "closedBy": "019ae000-0000-7000-8000-000000000003",
+              "closedByKind": "token",
+              "payoutCount": 2,
+              "controlSum": 37000000,
+              "currency": "COP",
+              "file": {
+                "name": "payouts-000002-20261209.xml",
+                "type": "pain.001.001.09",
+                "messageId": "0001dddddddddddddddddddddddddddd",
+                "sha256": "0001eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "size": 2017
+              },
+              "sentAt": "2026-12-02T15:16:10Z",
+              "bankFileId": "019ae000-0000-7000-8000-000000000081",
+              "sendAttempts": 1,
+              "lastAttemptAt": "2026-12-02T15:16:10Z",
+              "lastError": null,
+              "statusQueries": 0,
+              "answeredAt": "2026-12-02T15:16:10Z"
+            },
+            "payouts": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000084",
+                "status": "paid",
+                "amount": 12000000,
+                "currency": "COP",
+                "wallet": {
+                  "id": "019ae000-0000-7000-8000-000000000052",
+                  "holderName": "Flores Demo Santa Elena",
+                  "accountId": "019ae000-0000-7000-8000-000000000039",
+                  "accountCode": "2200.0000001"
+                },
+                "destination": {
+                  "id": "019ae000-0000-7000-8000-000000000085",
+                  "walletId": "019ae000-0000-7000-8000-000000000052",
+                  "bankCode": "9001",
+                  "bankName": "Banco Simulado Uno",
+                  "accountType": "savings",
+                  "accountNumber": "****0201",
+                  "holder": {
+                    "name": "Flores Demo Santa Elena",
+                    "documentType": "nit",
+                    "documentNumber": "****22-3"
+                  },
+                  "status": "active",
+                  "createdAt": "2026-12-02T15:05:00Z",
+                  "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                  "createdByKind": "person",
+                  "deactivatedAt": null,
+                  "deactivatedBy": null,
+                  "deactivatedByKind": null
+                },
+                "reason": null,
+                "creditedTo": null,
+                "requestedAt": "2026-12-02T15:05:00Z",
+                "requestedBy": "019ac7a0-0000-7000-8000-000000000101",
+                "requestedByKind": "person",
+                "batchId": "019ae000-0000-7000-8000-000000000078",
+                "batchNumber": 2,
+                "batchPosition": 1,
+                "steps": [
+                  {
+                    "step": "requested",
+                    "at": "2026-12-02T15:05:00Z",
+                    "entryId": "019ae000-0000-7000-8000-000000000086",
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": "019ac7a0-0000-7000-8000-000000000101",
+                    "byKind": "person",
+                    "batchId": null,
+                    "batchNumber": null
+                  },
+                  {
+                    "step": "batched",
+                    "at": "2026-12-02T15:16:10Z",
+                    "entryId": null,
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": null,
+                    "byKind": null,
+                    "batchId": "019ae000-0000-7000-8000-000000000078",
+                    "batchNumber": 2
+                  },
+                  {
+                    "step": "sent",
+                    "at": "2026-12-02T15:16:10Z",
+                    "entryId": null,
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": null,
+                    "byKind": null,
+                    "batchId": "019ae000-0000-7000-8000-000000000078",
+                    "batchNumber": 2
+                  },
+                  {
+                    "step": "paid",
+                    "at": "2026-12-02T15:16:10Z",
+                    "entryId": "019ae000-0000-7000-8000-000000000087",
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": "019ae000-0000-7000-8000-000000000038",
+                    "byKind": "system",
+                    "batchId": null,
+                    "batchNumber": null
+                  }
+                ],
+                "bankAnswers": [],
+                "waitingReturn": null
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000077",
+                "status": "paid",
+                "amount": 25000000,
+                "currency": "COP",
+                "wallet": {
+                  "id": "019ae000-0000-7000-8000-000000000043",
+                  "holderName": "Café Demo Manila",
+                  "accountId": "019ae000-0000-7000-8000-000000000034",
+                  "accountCode": "2200.0000002"
+                },
+                "destination": {
+                  "id": "019ae000-0000-7000-8000-000000000074",
+                  "walletId": "019ae000-0000-7000-8000-000000000043",
+                  "bankCode": "9001",
+                  "bankName": "Banco Simulado Uno",
+                  "accountType": "savings",
+                  "accountNumber": "****4242",
+                  "holder": {
+                    "name": "Café Demo Manila",
+                    "documentType": "nit",
+                    "documentNumber": "****33-2"
+                  },
+                  "status": "active",
+                  "createdAt": "2026-12-02T15:15:50Z",
+                  "createdBy": "019ae000-0000-7000-8000-000000000003",
+                  "createdByKind": "token",
+                  "deactivatedAt": null,
+                  "deactivatedBy": null,
+                  "deactivatedByKind": null
+                },
+                "reason": null,
+                "creditedTo": null,
+                "requestedAt": "2026-12-02T15:15:55Z",
+                "requestedBy": "019ae000-0000-7000-8000-000000000003",
+                "requestedByKind": "token",
+                "batchId": "019ae000-0000-7000-8000-000000000078",
+                "batchNumber": 2,
+                "batchPosition": 2,
+                "steps": [
+                  {
+                    "step": "requested",
+                    "at": "2026-12-02T15:15:55Z",
+                    "entryId": "019ae000-0000-7000-8000-000000000079",
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": "019ae000-0000-7000-8000-000000000003",
+                    "byKind": "token",
+                    "batchId": null,
+                    "batchNumber": null
+                  },
+                  {
+                    "step": "batched",
+                    "at": "2026-12-02T15:16:10Z",
+                    "entryId": null,
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": null,
+                    "byKind": null,
+                    "batchId": "019ae000-0000-7000-8000-000000000078",
+                    "batchNumber": 2
+                  },
+                  {
+                    "step": "sent",
+                    "at": "2026-12-02T15:16:10Z",
+                    "entryId": null,
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": null,
+                    "byKind": null,
+                    "batchId": "019ae000-0000-7000-8000-000000000078",
+                    "batchNumber": 2
+                  },
+                  {
+                    "step": "paid",
+                    "at": "2026-12-02T15:16:10Z",
+                    "entryId": "019ae000-0000-7000-8000-000000000080",
+                    "reason": null,
+                    "creditedTo": null,
+                    "by": "019ae000-0000-7000-8000-000000000038",
+                    "byKind": "system",
+                    "batchId": null,
+                    "batchNumber": null
+                  }
+                ],
+                "bankAnswers": [],
+                "waitingReturn": null
+              }
+            ],
+            "bankFiles": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000088",
+                "bankFileId": "019ae000-0000-7000-8000-000000000089",
+                "sequence": 3,
+                "type": "pain.002.001.10",
+                "messageId": "0003dddddddddddddddddddddddddddd",
+                "sha256": "0003eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "status": "applied",
+                "receivedAt": "2026-12-02T15:16:10Z",
+                "appliedAt": "2026-12-02T15:16:10Z"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "GET /api/v1/payouts/batches/{batchId}/file": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/payouts/batches/019ae000-0000-7000-8000-000000000078/file",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/xml",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:pain.001.001.09\"><CstmrCdtTrfInitn><GrpHdr><MsgId>0001dddddddddddddddddddddddddddd</MsgId><CreDtTm>2026-12-02T15:16:10Z</CreDtTm><NbOfTxs>2</NbOfTxs><CtrlSum>370000.00</CtrlSum><InitgPty><Id><OrgId><Othr><Id>100002</Id><SchmeNm><Prtry>SIMULATED-BANK-CLIENT</Prtry></SchmeNm></Othr></OrgId></Id></InitgPty></GrpHdr><PmtInf><PmtInfId>BATCH-000002</PmtInfId><PmtMtd>TRF</PmtMtd><NbOfTxs>2</NbOfTxs><CtrlSum>370000.00</CtrlSum><ReqdExctnDt><Dt>2026-12-02</Dt></ReqdExctnDt><Dbtr><Id><OrgId><Othr><Id>100002</Id><SchmeNm><Prtry>SIMULATED-BANK-CLIENT</Prtry></SchmeNm></Othr></OrgId></Id></Dbtr><DbtrAcct><Id><Othr><Id>100002</Id><SchmeNm><Prtry>SIMULATED-BANK-CLIENT</Prtry></SchmeNm></Othr></Id></DbtrAcct><DbtrAgt><FinInstnId><Othr><Id>SIMULATED-BANK</Id></Othr></FinInstnId></DbtrAgt><CdtTrfTxInf><PmtId><InstrId>2-1</InstrId><EndToEndId>0004dddddddddddddddddddddddddddd</EndToEndId></PmtId><Amt><InstdAmt Ccy=\"COP\">120000.00</InstdAmt></Amt><CdtrAgt><FinInstnId><ClrSysMmbId><MmbId>9001</MmbId></ClrSysMmbId></FinInstnId></CdtrAgt><Cdtr><Nm>Flores Demo Santa Elena</Nm><Id><OrgId><Othr><Id>999000222-3</Id><SchmeNm><Prtry>NIT</Prtry></SchmeNm></Othr></OrgId></Id></Cdtr><CdtrAcct><Id><Othr><Id>4005550201</Id></Othr></Id><Tp><Cd>SVGS</Cd></Tp></CdtrAcct><RmtInf><Ustrd>Payout 0004dddddddddddddddddddddddddddd</Ustrd></RmtInf></CdtTrfTxInf><CdtTrfTxInf><PmtId><InstrId>2-2</InstrId><EndToEndId>0005dddddddddddddddddddddddddddd</EndToEndId></PmtId><Amt><InstdAmt Ccy=\"COP\">250000.00</InstdAmt></Amt><CdtrAgt><FinInstnId><ClrSysMmbId><MmbId>9001</MmbId></ClrSysMmbId></FinInstnId></CdtrAgt><Cdtr><Nm>Café Demo Manila</Nm><Id><OrgId><Othr><Id>999000333-2</Id><SchmeNm><Prtry>NIT</Prtry></SchmeNm></Othr></OrgId></Id></Cdtr><CdtrAcct><Id><Othr><Id>9990004242</Id></Othr></Id><Tp><Cd>SVGS</Cd></Tp></CdtrAcct><RmtInf><Ustrd>Payout 0005dddddddddddddddddddddddddddd</Ustrd></RmtInf></CdtTrfTxInf></PmtInf></CstmrCdtTrfInitn></Document>"
+        }
+      }
+    ],
+    "GET /api/v1/payouts/{payoutId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/payouts/019ae000-0000-7000-8000-000000000077",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000077",
+            "status": "requested",
+            "amount": 25000000,
+            "currency": "COP",
+            "wallet": {
+              "id": "019ae000-0000-7000-8000-000000000043",
+              "holderName": "Café Demo Manila",
+              "accountId": "019ae000-0000-7000-8000-000000000034",
+              "accountCode": "2200.0000002"
+            },
+            "destination": {
+              "id": "019ae000-0000-7000-8000-000000000074",
+              "walletId": "019ae000-0000-7000-8000-000000000043",
+              "bankCode": "9001",
+              "bankName": "Banco Simulado Uno",
+              "accountType": "savings",
+              "accountNumber": "****4242",
+              "holder": {
+                "name": "Café Demo Manila",
+                "documentType": "nit",
+                "documentNumber": "****33-2"
+              },
+              "status": "active",
+              "createdAt": "2026-12-02T15:15:50Z",
+              "createdBy": "019ae000-0000-7000-8000-000000000003",
+              "createdByKind": "token",
+              "deactivatedAt": null,
+              "deactivatedBy": null,
+              "deactivatedByKind": null
+            },
+            "reason": null,
+            "creditedTo": null,
+            "requestedAt": "2026-12-02T15:15:55Z",
+            "requestedBy": "019ae000-0000-7000-8000-000000000003",
+            "requestedByKind": "token",
+            "batchId": null,
+            "batchNumber": null,
+            "batchPosition": null,
+            "steps": [
+              {
+                "step": "requested",
+                "at": "2026-12-02T15:15:55Z",
+                "entryId": "019ae000-0000-7000-8000-000000000079",
+                "reason": null,
+                "creditedTo": null,
+                "by": "019ae000-0000-7000-8000-000000000003",
+                "byKind": "token",
+                "batchId": null,
+                "batchNumber": null
+              }
+            ],
+            "bankAnswers": [],
+            "waitingReturn": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/payouts/{payoutId}/cancel": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/payouts/019ae000-0000-7000-8000-000000000073/cancel",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000073",
+            "status": "cancelled",
+            "amount": 3000000,
+            "currency": "COP",
+            "wallet": {
+              "id": "019ae000-0000-7000-8000-000000000043",
+              "holderName": "Café Demo Manila",
+              "accountId": "019ae000-0000-7000-8000-000000000034",
+              "accountCode": "2200.0000002"
+            },
+            "destination": {
+              "id": "019ae000-0000-7000-8000-000000000074",
+              "walletId": "019ae000-0000-7000-8000-000000000043",
+              "bankCode": "9001",
+              "bankName": "Banco Simulado Uno",
+              "accountType": "savings",
+              "accountNumber": "****4242",
+              "holder": {
+                "name": "Café Demo Manila",
+                "documentType": "nit",
+                "documentNumber": "****33-2"
+              },
+              "status": "active",
+              "createdAt": "2026-12-02T15:15:50Z",
+              "createdBy": "019ae000-0000-7000-8000-000000000003",
+              "createdByKind": "token",
+              "deactivatedAt": null,
+              "deactivatedBy": null,
+              "deactivatedByKind": null
+            },
+            "reason": null,
+            "creditedTo": "wallet",
+            "requestedAt": "2026-12-02T15:15:55Z",
+            "requestedBy": "019ae000-0000-7000-8000-000000000003",
+            "requestedByKind": "token",
+            "batchId": null,
+            "batchNumber": null,
+            "batchPosition": null,
+            "steps": [
+              {
+                "step": "requested",
+                "at": "2026-12-02T15:15:55Z",
+                "entryId": "019ae000-0000-7000-8000-000000000075",
+                "reason": null,
+                "creditedTo": null,
+                "by": "019ae000-0000-7000-8000-000000000003",
+                "byKind": "token",
+                "batchId": null,
+                "batchNumber": null
+              },
+              {
+                "step": "cancelled",
+                "at": "2026-12-02T15:16:00Z",
+                "entryId": "019ae000-0000-7000-8000-000000000076",
+                "reason": null,
+                "creditedTo": "wallet",
+                "by": "019ae000-0000-7000-8000-000000000003",
+                "byKind": "token",
+                "batchId": null,
+                "batchNumber": null
+              }
+            ],
+            "bankAnswers": [],
+            "waitingReturn": null
+          }
+        }
+      }
+    ],
+    "GET /api/v1/wallets/{walletId}/payout-destinations": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000043/payout-destinations",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000090",
+                "walletId": "019ae000-0000-7000-8000-000000000043",
+                "bankCode": "9003",
+                "bankName": "Cooperativa Simulada Tres",
+                "accountType": "savings",
+                "accountNumber": "****0004",
+                "holder": {
+                  "name": "Café Demo Manila",
+                  "documentType": "nit",
+                  "documentNumber": "****33-2"
+                },
+                "status": "active",
+                "createdAt": "2026-12-02T15:05:00Z",
+                "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                "createdByKind": "person",
+                "deactivatedAt": null,
+                "deactivatedBy": null,
+                "deactivatedByKind": null
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "POST /api/v1/wallets/{walletId}/payout-destinations": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000043/payout-destinations",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-destination-0001"
+          },
+          "body": {
+            "bankCode": "9001",
+            "accountType": "savings",
+            "accountNumber": "9990004242"
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000074",
+            "walletId": "019ae000-0000-7000-8000-000000000043",
+            "bankCode": "9001",
+            "bankName": "Banco Simulado Uno",
+            "accountType": "savings",
+            "accountNumber": "****4242",
+            "holder": {
+              "name": "Café Demo Manila",
+              "documentType": "nit",
+              "documentNumber": "****33-2"
+            },
+            "status": "active",
+            "createdAt": "2026-12-02T15:15:50Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token",
+            "deactivatedAt": null,
+            "deactivatedBy": null,
+            "deactivatedByKind": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/wallets/{walletId}/payout-destinations/{destinationId}/deactivate": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000043/payout-destinations/019ae000-0000-7000-8000-000000000091/deactivate",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000091",
+            "walletId": "019ae000-0000-7000-8000-000000000043",
+            "bankCode": "9001",
+            "bankName": "Banco Simulado Uno",
+            "accountType": "checking",
+            "accountNumber": "****4343",
+            "holder": {
+              "name": "Café Demo Manila",
+              "documentType": "nit",
+              "documentNumber": "****33-2"
+            },
+            "status": "inactive",
+            "createdAt": "2026-12-02T15:16:30Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token",
+            "deactivatedAt": "2026-12-02T15:16:35Z",
+            "deactivatedBy": "019ae000-0000-7000-8000-000000000003",
+            "deactivatedByKind": "token"
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

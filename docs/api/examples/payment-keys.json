@@ -1,0 +1,133 @@
+{
+  "examples": {
+    "GET /api/v1/wallets/{walletId}/payment-keys": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000052/payment-keys",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000053",
+                "walletId": "019ae000-0000-7000-8000-000000000052",
+                "type": "merchant_code",
+                "value": "9000000001",
+                "status": "active",
+                "createdAt": "2026-12-02T15:05:00Z",
+                "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                "createdByKind": "person",
+                "activatedAt": "2026-12-02T15:05:00Z",
+                "cancelledAt": null,
+                "refusal": null
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000054",
+                "walletId": "019ae000-0000-7000-8000-000000000052",
+                "type": "mobile",
+                "value": "3995550201",
+                "status": "active",
+                "createdAt": "2026-12-02T15:05:00Z",
+                "createdBy": "019ac7a0-0000-7000-8000-000000000101",
+                "createdByKind": "person",
+                "activatedAt": "2026-12-02T15:05:00Z",
+                "cancelledAt": null,
+                "refusal": null
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "POST /api/v1/wallets/{walletId}/payment-keys": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000052/payment-keys",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-key-0001"
+          },
+          "body": {
+            "type": "mobile",
+            "value": "3995550299"
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000055",
+            "walletId": "019ae000-0000-7000-8000-000000000052",
+            "type": "mobile",
+            "value": "3995550299",
+            "status": "active",
+            "createdAt": "2026-12-02T15:14:05Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token",
+            "activatedAt": "2026-12-02T15:14:05Z",
+            "cancelledAt": null,
+            "refusal": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/wallets/{walletId}/payment-keys/{keyId}/cancel": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000052/payment-keys/019ae000-0000-7000-8000-000000000055/cancel",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000055",
+            "walletId": "019ae000-0000-7000-8000-000000000052",
+            "type": "mobile",
+            "value": "3995550299",
+            "status": "cancelled",
+            "createdAt": "2026-12-02T15:14:05Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token",
+            "activatedAt": "2026-12-02T15:14:05Z",
+            "cancelledAt": "2026-12-02T15:14:15Z",
+            "refusal": null
+          }
+        }
+      }
+    ],
+    "GET /api/v1/wallets/{walletId}/payment-keys/{keyId}/qr-code": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/wallets/019ae000-0000-7000-8000-000000000052/payment-keys/019ae000-0000-7000-8000-000000000055/qr-code?amount=8500000&reference=PEDIDO-0042",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "kind": "dynamic",
+            "content": "00020101021226360018SIM.PAYMENTSLEDGER02103995550299520400005303170540885000.005802CO5923Flores Demo Santa Elena6008Medellin62150511PEDIDO-00426304F2AD",
+            "keyId": "019ae000-0000-7000-8000-000000000055",
+            "keyType": "mobile",
+            "keyValue": "3995550299",
+            "amount": 8500000,
+            "currency": "COP",
+            "reference": "PEDIDO-0042",
+            "merchantName": "Flores Demo Santa Elena",
+            "merchantCity": "Medellin",
+            "merchantCategory": "0000"
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

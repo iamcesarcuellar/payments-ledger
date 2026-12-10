@@ -28,7 +28,8 @@ export LOCALBIN
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi test-alert-rules test-dashboards test-alerts test-previous \
 	test-web test-web-unit test-scan test-documents lint chart format coverage audit sbom ci-images-load ci-images-save \
-	load load-up load-run load-down load-profile machine figures diagrams reference fingerprint captures capture benchmarks \
+	load load-up load-run load-down load-profile machine figures diagrams reference examples fingerprint \
+	captures capture benchmarks \
 	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions \
 	chaos chaos-up chaos-run chaos-bite chaos-down chaos-restore \
 	cloud-test cloud-bites cloud-cost cloud-prices
@@ -352,6 +353,10 @@ diagrams: ## Write the documents' diagrams that come from the code: the pieces d
 # what the code gives. The links of the Spanish documents lead to the Spanish of what they show (ADR 282).
 reference: ## Write the documents' lists that come from the code: the environment variables, the background jobs, the permissions, the problem types, and the commands' words from make help; and lead the Spanish documents' links to the Spanish of what they show
 	@sh deploy/docs/reference.sh
+
+# The API reference's examples (docs/api/examples, ADR 288): the development stack must be down (make down).
+examples: ## Record an example of each operation of the API against the stack under test with the demo data, into docs/api/examples (the stack is removed at the end)
+	@sh deploy/docs/examples.sh
 
 # The two languages (docs/spanish-style.md, ADR 282): make lint fails when an English document changed after its Spanish
 # was written; once the change is carried across, this records it.

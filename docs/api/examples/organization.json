@@ -1,0 +1,297 @@
+{
+  "examples": {
+    "GET /api/v1/organization": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/organization",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000029",
+            "name": "Demo Marketplace SAS",
+            "role": "owner",
+            "permissions": [
+              "organization.view",
+              "organization.rename",
+              "members.view",
+              "accounts.view",
+              "accounts.manage",
+              "wallets.view",
+              "wallets.manage",
+              "personal.data.view",
+              "entries.view",
+              "entries.record",
+              "holds.view",
+              "holds.manage",
+              "payments.view",
+              "payments.return",
+              "payments.refund",
+              "payouts.view",
+              "payouts.request",
+              "payout.batches.close",
+              "keys.view",
+              "keys.manage",
+              "pricing.view",
+              "pricing.manage",
+              "webhooks.view",
+              "webhooks.manage",
+              "events.view",
+              "reconciliation.view",
+              "reconciliation.resolve",
+              "reports.view",
+              "seals.view",
+              "seals.manage",
+              "invariants.view",
+              "invariants.evaluate",
+              "dashboard.view"
+            ],
+            "createdAt": "2026-12-02T15:05:00Z"
+          }
+        }
+      }
+    ],
+    "PATCH /api/v1/organization": [
+      {
+        "request": {
+          "method": "PATCH",
+          "path": "/api/v1/organization",
+          "credential": "session",
+          "organization": true,
+          "body": {
+            "name": "Demo Logistics Belén SAS"
+          }
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000050",
+            "name": "Demo Logistics Belén SAS",
+            "role": "owner",
+            "permissions": [
+              "organization.view",
+              "organization.rename",
+              "members.view",
+              "members.manage",
+              "ownership.manage",
+              "accounts.view",
+              "accounts.manage",
+              "wallets.view",
+              "wallets.manage",
+              "personal.data.view",
+              "entries.view",
+              "entries.record",
+              "holds.view",
+              "holds.manage",
+              "payments.view",
+              "payments.return",
+              "payments.refund",
+              "payouts.view",
+              "payouts.request",
+              "payout.batches.close",
+              "keys.view",
+              "keys.manage",
+              "pricing.view",
+              "pricing.manage",
+              "webhooks.view",
+              "webhooks.manage",
+              "events.view",
+              "reconciliation.view",
+              "reconciliation.resolve",
+              "reconciliation.approve",
+              "tokens.view",
+              "tokens.manage",
+              "security.view",
+              "reports.view",
+              "seals.view",
+              "seals.manage",
+              "invariants.view",
+              "invariants.evaluate",
+              "dashboard.view"
+            ],
+            "createdAt": "2026-12-02T15:10:35Z"
+          }
+        }
+      }
+    ],
+    "GET /api/v1/organizations": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/organizations",
+          "credential": "session"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000029",
+                "name": "Demo Marketplace SAS",
+                "role": "owner",
+                "permissions": [
+                  "organization.view",
+                  "organization.rename",
+                  "members.view",
+                  "members.manage",
+                  "ownership.manage",
+                  "accounts.view",
+                  "accounts.manage",
+                  "wallets.view",
+                  "wallets.manage",
+                  "personal.data.view",
+                  "entries.view",
+                  "entries.record",
+                  "holds.view",
+                  "holds.manage",
+                  "payments.view",
+                  "payments.return",
+                  "payments.refund",
+                  "payouts.view",
+                  "payouts.request",
+                  "payout.batches.close",
+                  "keys.view",
+                  "keys.manage",
+                  "pricing.view",
+                  "pricing.manage",
+                  "webhooks.view",
+                  "webhooks.manage",
+                  "events.view",
+                  "reconciliation.view",
+                  "reconciliation.resolve",
+                  "reconciliation.approve",
+                  "tokens.view",
+                  "tokens.manage",
+                  "security.view",
+                  "reports.view",
+                  "seals.view",
+                  "seals.manage",
+                  "invariants.view",
+                  "invariants.evaluate",
+                  "dashboard.view"
+                ],
+                "createdAt": "2026-12-02T15:05:00Z"
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000051",
+                "name": "Demo Wallet SAS",
+                "role": "owner",
+                "permissions": [
+                  "organization.view",
+                  "organization.rename",
+                  "members.view",
+                  "members.manage",
+                  "ownership.manage",
+                  "accounts.view",
+                  "accounts.manage",
+                  "wallets.view",
+                  "wallets.manage",
+                  "personal.data.view",
+                  "entries.view",
+                  "entries.record",
+                  "holds.view",
+                  "holds.manage",
+                  "payments.view",
+                  "payments.return",
+                  "payments.refund",
+                  "payouts.view",
+                  "payouts.request",
+                  "payout.batches.close",
+                  "keys.view",
+                  "keys.manage",
+                  "pricing.view",
+                  "pricing.manage",
+                  "webhooks.view",
+                  "webhooks.manage",
+                  "events.view",
+                  "reconciliation.view",
+                  "reconciliation.resolve",
+                  "reconciliation.approve",
+                  "tokens.view",
+                  "tokens.manage",
+                  "security.view",
+                  "reports.view",
+                  "seals.view",
+                  "seals.manage",
+                  "invariants.view",
+                  "invariants.evaluate",
+                  "dashboard.view"
+                ],
+                "createdAt": "2026-12-02T15:05:00Z"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "POST /api/v1/organizations": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/organizations",
+          "credential": "session",
+          "body": {
+            "name": "Demo Logistics El Poblado SAS"
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000050",
+            "name": "Demo Logistics El Poblado SAS",
+            "role": "owner",
+            "permissions": [
+              "organization.view",
+              "organization.rename",
+              "members.view",
+              "members.manage",
+              "ownership.manage",
+              "accounts.view",
+              "accounts.manage",
+              "wallets.view",
+              "wallets.manage",
+              "personal.data.view",
+              "entries.view",
+              "entries.record",
+              "holds.view",
+              "holds.manage",
+              "payments.view",
+              "payments.return",
+              "payments.refund",
+              "payouts.view",
+              "payouts.request",
+              "payout.batches.close",
+              "keys.view",
+              "keys.manage",
+              "pricing.view",
+              "pricing.manage",
+              "webhooks.view",
+              "webhooks.manage",
+              "events.view",
+              "reconciliation.view",
+              "reconciliation.resolve",
+              "reconciliation.approve",
+              "tokens.view",
+              "tokens.manage",
+              "security.view",
+              "reports.view",
+              "seals.view",
+              "seals.manage",
+              "invariants.view",
+              "invariants.evaluate",
+              "dashboard.view"
+            ],
+            "createdAt": "2026-12-02T15:10:35Z"
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

@@ -1,0 +1,50 @@
+{
+  "examples": {
+    "GET /api/v1/organization/security-events": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/organization/security-events?limit=2",
+          "credential": "session",
+          "organization": true
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000159",
+                "kind": "member_removed",
+                "occurredAt": "2026-12-02T15:11:40Z",
+                "actorId": "019ac7a0-0000-7000-8000-000000000101",
+                "actorKind": "person",
+                "userId": "019ac7a0-0000-7000-8000-000000000104",
+                "subjectId": null,
+                "role": null,
+                "previousRole": "operator",
+                "waitSeconds": null,
+                "address": "172.25.0.11"
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000160",
+                "kind": "role_changed",
+                "occurredAt": "2026-12-02T15:11:35Z",
+                "actorId": "019ac7a0-0000-7000-8000-000000000101",
+                "actorKind": "person",
+                "userId": "019ac7a0-0000-7000-8000-000000000104",
+                "subjectId": null,
+                "role": "operator",
+                "previousRole": "viewer",
+                "waitSeconds": null,
+                "address": "172.25.0.11"
+              }
+            ],
+            "nextCursor": "EXAMPLE-cursor-9"
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

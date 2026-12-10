@@ -1,0 +1,257 @@
+{
+  "examples": {
+    "GET /api/v1/holds": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/holds?limit=2",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000042",
+                "status": "active",
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000034",
+                  "code": "2200.0000002",
+                  "name": "Café Demo Manila",
+                  "origin": "wallet",
+                  "purpose": null,
+                  "walletId": "019ae000-0000-7000-8000-000000000043"
+                },
+                "currency": "COP",
+                "amount": 6500000,
+                "capturedAmount": 0,
+                "releasedAmount": 0,
+                "description": "Flowers for the café, ordered from Flores Demo Santa Elena",
+                "createdAt": "2026-12-02T15:13:35Z",
+                "createdBy": "019ae000-0000-7000-8000-000000000003",
+                "createdByKind": "token",
+                "expiresAt": "2026-12-04T15:13:35Z",
+                "resolvedAt": null,
+                "resolvedBy": null,
+                "resolvedByKind": null,
+                "captureEntryId": null,
+                "origin": null
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000044",
+                "status": "active",
+                "account": {
+                  "id": "019ae000-0000-7000-8000-000000000034",
+                  "code": "2200.0000002",
+                  "name": "Café Demo Manila",
+                  "origin": "wallet",
+                  "purpose": null,
+                  "walletId": "019ae000-0000-7000-8000-000000000043"
+                },
+                "currency": "COP",
+                "amount": 964547,
+                "capturedAmount": 0,
+                "releasedAmount": 0,
+                "description": "Release schedule of the incoming payment 019ae000-0000-7000-8000-000000000045",
+                "createdAt": "2026-12-02T15:05:00Z",
+                "createdBy": "019ae000-0000-7000-8000-000000000038",
+                "createdByKind": "system",
+                "expiresAt": "2026-12-09T15:05:00Z",
+                "resolvedAt": null,
+                "resolvedBy": null,
+                "resolvedByKind": null,
+                "captureEntryId": null,
+                "origin": {
+                  "type": "incoming_payment",
+                  "id": "019ae000-0000-7000-8000-000000000046"
+                }
+              }
+            ],
+            "nextCursor": "EXAMPLE-cursor-2"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/holds": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/holds",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-hold-0001"
+          },
+          "body": {
+            "accountId": "019ae000-0000-7000-8000-000000000034",
+            "amount": 6500000,
+            "currency": "COP",
+            "description": "Flowers for the café, ordered from Flores Demo Santa Elena",
+            "expiresIn": 172800
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000042",
+            "status": "active",
+            "account": {
+              "id": "019ae000-0000-7000-8000-000000000034",
+              "code": "2200.0000002",
+              "name": "Café Demo Manila",
+              "origin": "wallet",
+              "purpose": null,
+              "walletId": "019ae000-0000-7000-8000-000000000043"
+            },
+            "currency": "COP",
+            "amount": 6500000,
+            "capturedAmount": 0,
+            "releasedAmount": 0,
+            "description": "Flowers for the café, ordered from Flores Demo Santa Elena",
+            "createdAt": "2026-12-02T15:13:35Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token",
+            "expiresAt": "2026-12-04T15:13:35Z",
+            "resolvedAt": null,
+            "resolvedBy": null,
+            "resolvedByKind": null,
+            "captureEntryId": null,
+            "origin": null
+          }
+        }
+      }
+    ],
+    "GET /api/v1/holds/{holdId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/holds/019ae000-0000-7000-8000-000000000042",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000042",
+            "status": "active",
+            "account": {
+              "id": "019ae000-0000-7000-8000-000000000034",
+              "code": "2200.0000002",
+              "name": "Café Demo Manila",
+              "origin": "wallet",
+              "purpose": null,
+              "walletId": "019ae000-0000-7000-8000-000000000043"
+            },
+            "currency": "COP",
+            "amount": 6500000,
+            "capturedAmount": 0,
+            "releasedAmount": 0,
+            "description": "Flowers for the café, ordered from Flores Demo Santa Elena",
+            "createdAt": "2026-12-02T15:13:35Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token",
+            "expiresAt": "2026-12-04T15:13:35Z",
+            "resolvedAt": null,
+            "resolvedBy": null,
+            "resolvedByKind": null,
+            "captureEntryId": null,
+            "origin": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/holds/{holdId}/capture": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/holds/019ae000-0000-7000-8000-000000000042/capture",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-capture-0001"
+          },
+          "body": {
+            "amount": 5800000,
+            "description": "Flowers delivered: the final price",
+            "destinations": [
+              {
+                "accountId": "019ae000-0000-7000-8000-000000000039",
+                "amount": 5800000
+              }
+            ]
+          }
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000042",
+            "status": "captured",
+            "account": {
+              "id": "019ae000-0000-7000-8000-000000000034",
+              "code": "2200.0000002",
+              "name": "Café Demo Manila",
+              "origin": "wallet",
+              "purpose": null,
+              "walletId": "019ae000-0000-7000-8000-000000000043"
+            },
+            "currency": "COP",
+            "amount": 6500000,
+            "capturedAmount": 5800000,
+            "releasedAmount": 700000,
+            "description": "Flowers for the café, ordered from Flores Demo Santa Elena",
+            "createdAt": "2026-12-02T15:13:35Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token",
+            "expiresAt": "2026-12-04T15:13:35Z",
+            "resolvedAt": "2026-12-02T15:13:50Z",
+            "resolvedBy": "019ae000-0000-7000-8000-000000000003",
+            "resolvedByKind": "token",
+            "captureEntryId": "019ae000-0000-7000-8000-000000000047",
+            "origin": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/holds/{holdId}/release": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/holds/019ae000-0000-7000-8000-000000000048/release",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000048",
+            "status": "released",
+            "account": {
+              "id": "019ae000-0000-7000-8000-000000000034",
+              "code": "2200.0000002",
+              "name": "Café Demo Manila",
+              "origin": "wallet",
+              "purpose": null,
+              "walletId": "019ae000-0000-7000-8000-000000000043"
+            },
+            "currency": "COP",
+            "amount": 2000000,
+            "capturedAmount": 0,
+            "releasedAmount": 2000000,
+            "description": "A table kept for a private event",
+            "createdAt": "2026-12-02T15:13:50Z",
+            "createdBy": "019ae000-0000-7000-8000-000000000003",
+            "createdByKind": "token",
+            "expiresAt": "2026-12-09T15:13:50Z",
+            "resolvedAt": "2026-12-02T15:13:55Z",
+            "resolvedBy": "019ae000-0000-7000-8000-000000000003",
+            "resolvedByKind": "token",
+            "captureEntryId": null,
+            "origin": null
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

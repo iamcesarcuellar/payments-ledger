@@ -1,0 +1,445 @@
+{
+  "examples": {
+    "GET /api/v1/invariants": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/invariants",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "organizationId": "019ae000-0000-7000-8000-000000000029",
+            "evaluation": {
+              "startedAt": "2026-12-02T15:19:45Z",
+              "finishedAt": "2026-12-02T15:19:45Z",
+              "trigger": "request",
+              "runningSince": null,
+              "runningTrigger": null
+            },
+            "rules": [
+              {
+                "invariant": "entries-balance",
+                "requirement": "Every entry balances in each of its currencies, and the ledger's debits equal its credits in each currency.",
+                "status": "holds",
+                "figures": {
+                  "COP.credits": 3953311595,
+                  "COP.debits": 3953311595,
+                  "currenciesUnbalanced": 0,
+                  "entries": 43,
+                  "entriesUnbalanced": 0,
+                  "entriesWithoutTheirLines": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "balances-match-lines",
+                "requirement": "In every account, the materialized balance plus what waits to be folded into it is the sum of its lines.",
+                "status": "holds",
+                "figures": {
+                  "accounts": 20,
+                  "accountsDifferent": 0,
+                  "lines": 0,
+                  "materialized": 0,
+                  "pending": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "held-matches-holds",
+                "requirement": "In every account, what is held is the sum of its active holds.",
+                "status": "holds",
+                "figures": {
+                  "accountsDifferent": 0,
+                  "activeHoldCount": 10,
+                  "activeHolds": 44389208,
+                  "activeHoldsOfAccountsDifferent": 0,
+                  "held": 44389208,
+                  "heldOfAccountsDifferent": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "available-not-negative",
+                "requirement": "No account that may not go negative has a negative available balance.",
+                "status": "holds",
+                "figures": {
+                  "accounts": 3,
+                  "accountsNegative": 0,
+                  "lowestAvailable": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "one-event-per-fact",
+                "requirement": "Every fact has exactly one event written: each line of an entry, each step of a hold, a payment, a return, a refund and a payout, each fact of the reconciliation, and each seal.",
+                "status": "holds",
+                "figures": {
+                  "ledger.duplicated": 0,
+                  "ledger.events": 190,
+                  "ledger.facts": 190,
+                  "ledger.factsBeforeTheirEvents": 0,
+                  "ledger.missing": 0,
+                  "ledger.unexplained": 0,
+                  "payments.duplicated": 0,
+                  "payments.events": 34,
+                  "payments.facts": 34,
+                  "payments.factsBeforeTheirEvents": 0,
+                  "payments.missing": 0,
+                  "payments.unexplained": 0,
+                  "payouts.duplicated": 0,
+                  "payouts.events": 23,
+                  "payouts.facts": 23,
+                  "payouts.factsBeforeTheirEvents": 0,
+                  "payouts.missing": 0,
+                  "payouts.unexplained": 0,
+                  "reconciliation.duplicated": 0,
+                  "reconciliation.events": 22,
+                  "reconciliation.facts": 22,
+                  "reconciliation.factsBeforeTheirEvents": 0,
+                  "reconciliation.missing": 0,
+                  "reconciliation.unexplained": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": "2026-11-25T16:19:45Z",
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "projection-matches-ledger",
+                "requirement": "Once the projection has caught up, its movements are the ledger's lines, account by account.",
+                "status": "holds",
+                "figures": {
+                  "accountsDifferent": 0,
+                  "different": 0,
+                  "extra": 0,
+                  "generation": 0,
+                  "lines": 162,
+                  "missing": 0,
+                  "movements": 162
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "operations-have-entries",
+                "requirement": "Every operation that moves money has its entry, and every entry of an operation has its operation: payments, returns, refunds, payouts and reconciliation adjustments.",
+                "status": "holds",
+                "figures": {
+                  "payments.entries": 18,
+                  "payments.entriesWithoutOperation": 0,
+                  "payments.operations": 16,
+                  "payments.withoutEntry": 0,
+                  "payouts.entries": 13,
+                  "payouts.entriesWithoutOperation": 0,
+                  "payouts.operations": 6,
+                  "payouts.withoutEntry": 0,
+                  "reconciliation.entries": 2,
+                  "reconciliation.entriesWithoutOperation": 0,
+                  "reconciliation.operations": 2,
+                  "reconciliation.withoutEntry": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "reconciliation-explained",
+                "requirement": "In an organization enrolled in the reconciliation, what the proof of balance leaves unexplained is zero.",
+                "status": "holds",
+                "figures": {
+                  "closingBalance": 54360000,
+                  "enrolled": 1,
+                  "inTransit": -13500000,
+                  "ledgerBalance": 46260000,
+                  "openAmount": -5400000,
+                  "openDifferences": 2,
+                  "unexplained": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "seal-chain-verifies",
+                "requirement": "The organization's chain of seals verifies: every sealed entry is as it was sealed, and every seal follows the one before.",
+                "status": "holds",
+                "figures": {
+                  "entries": 43,
+                  "mismatches": 0,
+                  "seals": 2,
+                  "waitingEntries": 0,
+                  "warnings": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              }
+            ],
+            "failing": 0,
+            "notEvaluable": 0,
+            "failures": []
+          }
+        }
+      }
+    ],
+    "POST /api/v1/invariants/evaluations": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/invariants/evaluations",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "organizationId": "019ae000-0000-7000-8000-000000000029",
+            "evaluation": {
+              "startedAt": "2026-12-02T15:19:45Z",
+              "finishedAt": "2026-12-02T15:19:45Z",
+              "trigger": "request",
+              "runningSince": null,
+              "runningTrigger": null
+            },
+            "rules": [
+              {
+                "invariant": "entries-balance",
+                "requirement": "Every entry balances in each of its currencies, and the ledger's debits equal its credits in each currency.",
+                "status": "holds",
+                "figures": {
+                  "COP.credits": 3953311595,
+                  "COP.debits": 3953311595,
+                  "currenciesUnbalanced": 0,
+                  "entries": 43,
+                  "entriesUnbalanced": 0,
+                  "entriesWithoutTheirLines": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "balances-match-lines",
+                "requirement": "In every account, the materialized balance plus what waits to be folded into it is the sum of its lines.",
+                "status": "holds",
+                "figures": {
+                  "accounts": 20,
+                  "accountsDifferent": 0,
+                  "lines": 0,
+                  "materialized": 0,
+                  "pending": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "held-matches-holds",
+                "requirement": "In every account, what is held is the sum of its active holds.",
+                "status": "holds",
+                "figures": {
+                  "accountsDifferent": 0,
+                  "activeHoldCount": 10,
+                  "activeHolds": 44389208,
+                  "activeHoldsOfAccountsDifferent": 0,
+                  "held": 44389208,
+                  "heldOfAccountsDifferent": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "available-not-negative",
+                "requirement": "No account that may not go negative has a negative available balance.",
+                "status": "holds",
+                "figures": {
+                  "accounts": 3,
+                  "accountsNegative": 0,
+                  "lowestAvailable": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "one-event-per-fact",
+                "requirement": "Every fact has exactly one event written: each line of an entry, each step of a hold, a payment, a return, a refund and a payout, each fact of the reconciliation, and each seal.",
+                "status": "holds",
+                "figures": {
+                  "ledger.duplicated": 0,
+                  "ledger.events": 190,
+                  "ledger.facts": 190,
+                  "ledger.factsBeforeTheirEvents": 0,
+                  "ledger.missing": 0,
+                  "ledger.unexplained": 0,
+                  "payments.duplicated": 0,
+                  "payments.events": 34,
+                  "payments.facts": 34,
+                  "payments.factsBeforeTheirEvents": 0,
+                  "payments.missing": 0,
+                  "payments.unexplained": 0,
+                  "payouts.duplicated": 0,
+                  "payouts.events": 23,
+                  "payouts.facts": 23,
+                  "payouts.factsBeforeTheirEvents": 0,
+                  "payouts.missing": 0,
+                  "payouts.unexplained": 0,
+                  "reconciliation.duplicated": 0,
+                  "reconciliation.events": 22,
+                  "reconciliation.facts": 22,
+                  "reconciliation.factsBeforeTheirEvents": 0,
+                  "reconciliation.missing": 0,
+                  "reconciliation.unexplained": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": "2026-11-25T16:19:45Z",
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "projection-matches-ledger",
+                "requirement": "Once the projection has caught up, its movements are the ledger's lines, account by account.",
+                "status": "holds",
+                "figures": {
+                  "accountsDifferent": 0,
+                  "different": 0,
+                  "extra": 0,
+                  "generation": 0,
+                  "lines": 162,
+                  "missing": 0,
+                  "movements": 162
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "operations-have-entries",
+                "requirement": "Every operation that moves money has its entry, and every entry of an operation has its operation: payments, returns, refunds, payouts and reconciliation adjustments.",
+                "status": "holds",
+                "figures": {
+                  "payments.entries": 18,
+                  "payments.entriesWithoutOperation": 0,
+                  "payments.operations": 16,
+                  "payments.withoutEntry": 0,
+                  "payouts.entries": 13,
+                  "payouts.entriesWithoutOperation": 0,
+                  "payouts.operations": 6,
+                  "payouts.withoutEntry": 0,
+                  "reconciliation.entries": 2,
+                  "reconciliation.entriesWithoutOperation": 0,
+                  "reconciliation.operations": 2,
+                  "reconciliation.withoutEntry": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "reconciliation-explained",
+                "requirement": "In an organization enrolled in the reconciliation, what the proof of balance leaves unexplained is zero.",
+                "status": "holds",
+                "figures": {
+                  "closingBalance": 54360000,
+                  "enrolled": 1,
+                  "inTransit": -13500000,
+                  "ledgerBalance": 46260000,
+                  "openAmount": -5400000,
+                  "openDifferences": 2,
+                  "unexplained": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              },
+              {
+                "invariant": "seal-chain-verifies",
+                "requirement": "The organization's chain of seals verifies: every sealed entry is as it was sealed, and every seal follows the one before.",
+                "status": "holds",
+                "figures": {
+                  "entries": 43,
+                  "mismatches": 0,
+                  "seals": 2,
+                  "waitingEntries": 0,
+                  "warnings": 0
+                },
+                "examples": [],
+                "reason": null,
+                "note": null,
+                "checkedSince": null,
+                "evaluatedAt": "2026-12-02T15:19:45Z",
+                "trigger": "request"
+              }
+            ],
+            "failing": 0,
+            "notEvaluable": 0,
+            "failures": []
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

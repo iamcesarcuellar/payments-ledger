@@ -1,0 +1,747 @@
+{
+  "examples": {
+    "GET /api/v1/reconciliation/adjustments/{adjustmentId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/reconciliation/adjustments/019ae000-0000-7000-8000-000000000103",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000103",
+            "differenceId": "019ae000-0000-7000-8000-000000000104",
+            "status": "approved",
+            "amount": 2730000,
+            "effect": 2730000,
+            "debitAccountId": "019ae000-0000-7000-8000-000000000006",
+            "creditAccountId": "019ae000-0000-7000-8000-000000000018",
+            "proposedBy": "019ac7a0-0000-7000-8000-000000000103",
+            "proposedByKind": "person",
+            "proposedAt": "2026-12-02T15:05:00Z",
+            "proposalNote": "The settlement file carries this payment twice: hold the extra amount as unidentified funds.",
+            "decidedBy": "019ac7a0-0000-7000-8000-000000000101",
+            "decidedByKind": "person",
+            "decidedAt": "2026-12-02T15:17:10Z",
+            "decisionNote": "Checked against the settlement file of the day: the rail carries this payment twice.",
+            "cancelReason": null,
+            "entryId": "019ae000-0000-7000-8000-000000000105"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/reconciliation/adjustments/{adjustmentId}/approve": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/reconciliation/adjustments/019ae000-0000-7000-8000-000000000103/approve",
+          "credential": "session",
+          "organization": true,
+          "headers": {
+            "Idempotency-Key": "example-approve-0001"
+          },
+          "body": {
+            "note": "Checked against the settlement file of the day: the rail carries this payment twice."
+          }
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000103",
+            "differenceId": "019ae000-0000-7000-8000-000000000104",
+            "status": "approved",
+            "amount": 2730000,
+            "effect": 2730000,
+            "debitAccountId": "019ae000-0000-7000-8000-000000000006",
+            "creditAccountId": "019ae000-0000-7000-8000-000000000018",
+            "proposedBy": "019ac7a0-0000-7000-8000-000000000103",
+            "proposedByKind": "person",
+            "proposedAt": "2026-12-02T15:05:00Z",
+            "proposalNote": "The settlement file carries this payment twice: hold the extra amount as unidentified funds.",
+            "decidedBy": "019ac7a0-0000-7000-8000-000000000101",
+            "decidedByKind": "person",
+            "decidedAt": "2026-12-02T15:17:10Z",
+            "decisionNote": "Checked against the settlement file of the day: the rail carries this payment twice.",
+            "cancelReason": null,
+            "entryId": "019ae000-0000-7000-8000-000000000105"
+          }
+        }
+      }
+    ],
+    "POST /api/v1/reconciliation/adjustments/{adjustmentId}/reject": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/reconciliation/adjustments/019ae000-0000-7000-8000-000000000106/reject",
+          "credential": "session",
+          "organization": true,
+          "headers": {
+            "Idempotency-Key": "example-reject-0001"
+          },
+          "body": {
+            "note": "The bank statement does not show this payment: ask the rail first."
+          }
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000106",
+            "differenceId": "019ae000-0000-7000-8000-000000000107",
+            "status": "rejected",
+            "amount": 1000000,
+            "effect": 1000000,
+            "debitAccountId": "019ae000-0000-7000-8000-000000000006",
+            "creditAccountId": "019ae000-0000-7000-8000-000000000018",
+            "proposedBy": "019ac7a0-0000-7000-8000-000000000103",
+            "proposedByKind": "person",
+            "proposedAt": "2026-12-02T15:17:25Z",
+            "proposalNote": "Record what the settlement file carries.",
+            "decidedBy": "019ac7a0-0000-7000-8000-000000000101",
+            "decidedByKind": "person",
+            "decidedAt": "2026-12-02T15:17:30Z",
+            "decisionNote": "The bank statement does not show this payment: ask the rail first.",
+            "cancelReason": null,
+            "entryId": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/reconciliation/adjustments/{adjustmentId}/withdraw": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/reconciliation/adjustments/019ae000-0000-7000-8000-000000000108/withdraw",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-withdraw-0001"
+          },
+          "body": {}
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000108",
+            "differenceId": "019ae000-0000-7000-8000-000000000109",
+            "status": "withdrawn",
+            "amount": 6400000,
+            "effect": -6400000,
+            "debitAccountId": "019ae000-0000-7000-8000-000000000027",
+            "creditAccountId": "019ae000-0000-7000-8000-000000000006",
+            "proposedBy": "019ae000-0000-7000-8000-000000000003",
+            "proposedByKind": "token",
+            "proposedAt": "2026-12-02T15:17:20Z",
+            "proposalNote": "The ledger and the rail disagree on this payment: record what the settlement file says.",
+            "decidedBy": "019ae000-0000-7000-8000-000000000003",
+            "decidedByKind": "token",
+            "decidedAt": "2026-12-02T15:17:25Z",
+            "decisionNote": null,
+            "cancelReason": null,
+            "entryId": null
+          }
+        }
+      }
+    ],
+    "GET /api/v1/reconciliation/differences": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/reconciliation/differences?limit=2",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000110",
+                "type": "missing_in_rail",
+                "amount": -1550000,
+                "currency": "COP",
+                "reference": "019ae000-0000-7000-8000-000000000111",
+                "fileId": "019ae000-0000-7000-8000-000000000112",
+                "status": "closed",
+                "closedHow": "late",
+                "lateByMs": 2000,
+                "cause": null,
+                "undoesDifferenceId": null,
+                "dueAt": "2026-12-02T15:05:00Z",
+                "openedAt": "2026-12-02T15:05:00Z",
+                "closedAt": "2026-12-02T15:05:00Z"
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000109",
+                "type": "missing_in_rail",
+                "amount": -6400000,
+                "currency": "COP",
+                "reference": "019ae000-0000-7000-8000-000000000113",
+                "fileId": "019ae000-0000-7000-8000-000000000112",
+                "status": "open",
+                "closedHow": null,
+                "lateByMs": null,
+                "cause": null,
+                "undoesDifferenceId": null,
+                "dueAt": "2026-12-02T15:05:00Z",
+                "openedAt": "2026-12-02T15:05:00Z",
+                "closedAt": null
+              }
+            ],
+            "nextCursor": "EXAMPLE-cursor-6"
+          }
+        }
+      }
+    ],
+    "GET /api/v1/reconciliation/differences/{differenceId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/reconciliation/differences/019ae000-0000-7000-8000-000000000104",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "difference": {
+              "id": "019ae000-0000-7000-8000-000000000104",
+              "type": "duplicate",
+              "amount": 2730000,
+              "currency": "COP",
+              "reference": "019ae000-0000-7000-8000-000000000114",
+              "fileId": "019ae000-0000-7000-8000-000000000112",
+              "status": "open",
+              "closedHow": null,
+              "lateByMs": null,
+              "cause": null,
+              "undoesDifferenceId": null,
+              "dueAt": "2026-12-02T15:05:00Z",
+              "openedAt": "2026-12-02T15:05:00Z",
+              "closedAt": null
+            },
+            "fileLine": {
+              "lineNo": 3,
+              "direction": "credit",
+              "kind": "transfer",
+              "amount": 2730000,
+              "reference": "019ae000-0000-7000-8000-000000000114",
+              "endToEndId": "DEMOMKT0010",
+              "originalTransactionId": null,
+              "settlementDate": "2026-12-03",
+              "bookedAt": "2026-12-02T15:05:00Z",
+              "role": null,
+              "openDifferenceId": null
+            },
+            "ledgerLines": [],
+            "entry": {
+              "debit": {
+                "id": "019ae000-0000-7000-8000-000000000006",
+                "code": "1100",
+                "name": "Instant-payment rail clearing"
+              },
+              "credit": {
+                "id": "019ae000-0000-7000-8000-000000000018",
+                "code": "2800",
+                "name": "Unidentified rail funds"
+              },
+              "amount": 2730000,
+              "currency": "COP"
+            },
+            "file": {
+              "id": "019ae000-0000-7000-8000-000000000112",
+              "messageId": "0006dddddddddddddddddddddddddddd",
+              "sequence": 2,
+              "settlementDate": "2026-12-03",
+              "periodFrom": "2026-12-02T15:05:00Z",
+              "periodTo": "2026-12-02T15:05:00Z",
+              "currency": "COP",
+              "openingBalance": 27780000,
+              "closingBalance": 52810000,
+              "lineCount": 6,
+              "creditCount": 6,
+              "creditSum": 25030000,
+              "debitCount": 0,
+              "debitSum": 0,
+              "sha256": "0004eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "size": 3749,
+              "receivedAt": "2026-12-02T15:05:00Z",
+              "status": "reconciled",
+              "rejectionReason": null,
+              "validatedAt": "2026-12-02T15:05:00Z",
+              "reconciledAt": "2026-12-02T15:05:00Z",
+              "photo": {
+                "ledgerBalance": 55830000,
+                "inTransit": 0,
+                "openAmount": -3020000,
+                "unexplained": 0,
+                "matchedLines": 3,
+                "differencesOpened": {
+                  "duplicate": 1,
+                  "amount_mismatch": 1,
+                  "missing_in_rail": 2,
+                  "missing_in_ledger": 1
+                }
+              }
+            },
+            "adjustments": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000103",
+                "differenceId": "019ae000-0000-7000-8000-000000000104",
+                "status": "pending",
+                "amount": 2730000,
+                "effect": 2730000,
+                "debitAccountId": "019ae000-0000-7000-8000-000000000006",
+                "creditAccountId": "019ae000-0000-7000-8000-000000000018",
+                "proposedBy": "019ac7a0-0000-7000-8000-000000000103",
+                "proposedByKind": "person",
+                "proposedAt": "2026-12-02T15:05:00Z",
+                "proposalNote": "The settlement file carries this payment twice: hold the extra amount as unidentified funds.",
+                "decidedBy": null,
+                "decidedByKind": null,
+                "decidedAt": null,
+                "decisionNote": null,
+                "cancelReason": null,
+                "entryId": null
+              }
+            ],
+            "history": [
+              {
+                "what": "opened",
+                "actor": "019ae000-0000-7000-8000-000000000038",
+                "actorKind": "system",
+                "adjustmentId": null,
+                "detail": "duplicate",
+                "at": "2026-12-02T15:05:00Z"
+              },
+              {
+                "what": "proposed",
+                "actor": "019ac7a0-0000-7000-8000-000000000103",
+                "actorKind": "person",
+                "adjustmentId": "019ae000-0000-7000-8000-000000000103",
+                "detail": null,
+                "at": "2026-12-02T15:05:00Z"
+              }
+            ],
+            "undoes": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/reconciliation/differences/{differenceId}/adjustments": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/reconciliation/differences/019ae000-0000-7000-8000-000000000109/adjustments",
+          "credential": "token",
+          "headers": {
+            "Idempotency-Key": "example-propose-0001"
+          },
+          "body": {
+            "note": "The ledger and the rail disagree on this payment: record what the settlement file says."
+          }
+        },
+        "response": {
+          "status": 201,
+          "type": "application/json",
+          "body": {
+            "id": "019ae000-0000-7000-8000-000000000108",
+            "differenceId": "019ae000-0000-7000-8000-000000000109",
+            "status": "pending",
+            "amount": 6400000,
+            "effect": -6400000,
+            "debitAccountId": "019ae000-0000-7000-8000-000000000027",
+            "creditAccountId": "019ae000-0000-7000-8000-000000000006",
+            "proposedBy": "019ae000-0000-7000-8000-000000000003",
+            "proposedByKind": "token",
+            "proposedAt": "2026-12-02T15:17:20Z",
+            "proposalNote": "The ledger and the rail disagree on this payment: record what the settlement file says.",
+            "decidedBy": null,
+            "decidedByKind": null,
+            "decidedAt": null,
+            "decisionNote": null,
+            "cancelReason": null,
+            "entryId": null
+          }
+        }
+      }
+    ],
+    "POST /api/v1/reconciliation/mailbox/read": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/reconciliation/mailbox/read",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "answered": true,
+            "entries": 0,
+            "stored": 0,
+            "repeated": 0,
+            "conflicts": 0,
+            "rejected": 0,
+            "lastSequence": 3
+          }
+        }
+      }
+    ],
+    "GET /api/v1/reconciliation/proof": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/reconciliation/proof",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "reconciled": true,
+            "file": {
+              "id": "019ae000-0000-7000-8000-000000000115",
+              "sequence": 3,
+              "settlementDate": "2026-12-04",
+              "cut": "2026-12-02T15:05:00Z"
+            },
+            "ledgerBalance": 46260000,
+            "closingBalance": 54360000,
+            "inTransit": -13500000,
+            "openDifferences": 2,
+            "openAmount": -5400000,
+            "unexplained": 0,
+            "holds": true,
+            "currency": "COP",
+            "checkedAt": "2026-12-02T15:17:35Z"
+          }
+        }
+      }
+    ],
+    "GET /api/v1/reconciliation/settlement-files": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/reconciliation/settlement-files?limit=2",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "items": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000115",
+                "messageId": "0007dddddddddddddddddddddddddddd",
+                "sequence": 3,
+                "settlementDate": "2026-12-04",
+                "periodFrom": "2026-12-02T15:05:00Z",
+                "periodTo": "2026-12-02T15:05:00Z",
+                "currency": "COP",
+                "openingBalance": 52810000,
+                "closingBalance": 54360000,
+                "lineCount": 1,
+                "creditCount": 1,
+                "creditSum": 1550000,
+                "debitCount": 0,
+                "debitSum": 0,
+                "sha256": "0005eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "size": 1662,
+                "receivedAt": "2026-12-02T15:05:00Z",
+                "status": "reconciled",
+                "rejectionReason": null,
+                "validatedAt": "2026-12-02T15:05:00Z",
+                "reconciledAt": "2026-12-02T15:05:00Z",
+                "photo": {
+                  "ledgerBalance": 57030000,
+                  "inTransit": 0,
+                  "openAmount": -2670000,
+                  "unexplained": 0,
+                  "matchedLines": 1,
+                  "differencesOpened": {}
+                }
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000112",
+                "messageId": "0006dddddddddddddddddddddddddddd",
+                "sequence": 2,
+                "settlementDate": "2026-12-03",
+                "periodFrom": "2026-12-02T15:05:00Z",
+                "periodTo": "2026-12-02T15:05:00Z",
+                "currency": "COP",
+                "openingBalance": 27780000,
+                "closingBalance": 52810000,
+                "lineCount": 6,
+                "creditCount": 6,
+                "creditSum": 25030000,
+                "debitCount": 0,
+                "debitSum": 0,
+                "sha256": "0004eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "size": 3749,
+                "receivedAt": "2026-12-02T15:05:00Z",
+                "status": "reconciled",
+                "rejectionReason": null,
+                "validatedAt": "2026-12-02T15:05:00Z",
+                "reconciledAt": "2026-12-02T15:05:00Z",
+                "photo": {
+                  "ledgerBalance": 55830000,
+                  "inTransit": 0,
+                  "openAmount": -3020000,
+                  "unexplained": 0,
+                  "matchedLines": 3,
+                  "differencesOpened": {
+                    "duplicate": 1,
+                    "amount_mismatch": 1,
+                    "missing_in_rail": 2,
+                    "missing_in_ledger": 1
+                  }
+                }
+              }
+            ],
+            "nextCursor": "EXAMPLE-cursor-7"
+          }
+        }
+      }
+    ],
+    "GET /api/v1/reconciliation/settlement-files/{fileId}": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/reconciliation/settlement-files/019ae000-0000-7000-8000-000000000112",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "file": {
+              "id": "019ae000-0000-7000-8000-000000000112",
+              "messageId": "0006dddddddddddddddddddddddddddd",
+              "sequence": 2,
+              "settlementDate": "2026-12-03",
+              "periodFrom": "2026-12-02T15:05:00Z",
+              "periodTo": "2026-12-02T15:05:00Z",
+              "currency": "COP",
+              "openingBalance": 27780000,
+              "closingBalance": 52810000,
+              "lineCount": 6,
+              "creditCount": 6,
+              "creditSum": 25030000,
+              "debitCount": 0,
+              "debitSum": 0,
+              "sha256": "0004eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "size": 3749,
+              "receivedAt": "2026-12-02T15:05:00Z",
+              "status": "reconciled",
+              "rejectionReason": null,
+              "validatedAt": "2026-12-02T15:05:00Z",
+              "reconciledAt": "2026-12-02T15:05:00Z",
+              "photo": {
+                "ledgerBalance": 55830000,
+                "inTransit": 0,
+                "openAmount": -3020000,
+                "unexplained": 0,
+                "matchedLines": 3,
+                "differencesOpened": {
+                  "duplicate": 1,
+                  "amount_mismatch": 1,
+                  "missing_in_rail": 2,
+                  "missing_in_ledger": 1
+                }
+              }
+            },
+            "lines": [
+              {
+                "lineNo": 1,
+                "direction": "credit",
+                "kind": "transfer",
+                "amount": 13200000,
+                "reference": "019ae000-0000-7000-8000-000000000032",
+                "endToEndId": "DEMOMKT0009",
+                "originalTransactionId": null,
+                "settlementDate": "2026-12-03",
+                "bookedAt": "2026-12-02T15:05:00Z",
+                "role": "primary",
+                "openDifferenceId": null
+              },
+              {
+                "lineNo": 2,
+                "direction": "credit",
+                "kind": "transfer",
+                "amount": 2730000,
+                "reference": "019ae000-0000-7000-8000-000000000114",
+                "endToEndId": "DEMOMKT0010",
+                "originalTransactionId": null,
+                "settlementDate": "2026-12-03",
+                "bookedAt": "2026-12-02T15:05:00Z",
+                "role": "primary",
+                "openDifferenceId": null
+              },
+              {
+                "lineNo": 3,
+                "direction": "credit",
+                "kind": "transfer",
+                "amount": 2730000,
+                "reference": "019ae000-0000-7000-8000-000000000114",
+                "endToEndId": "DEMOMKT0010",
+                "originalTransactionId": null,
+                "settlementDate": "2026-12-03",
+                "bookedAt": "2026-12-02T15:05:00Z",
+                "role": "duplicate",
+                "openDifferenceId": "019ae000-0000-7000-8000-000000000104"
+              },
+              {
+                "lineNo": 4,
+                "direction": "credit",
+                "kind": "transfer",
+                "amount": 4380000,
+                "reference": "019ae000-0000-7000-8000-000000000037",
+                "endToEndId": "DEMOMKT0011",
+                "originalTransactionId": null,
+                "settlementDate": "2026-12-03",
+                "bookedAt": "2026-12-02T15:05:00Z",
+                "role": "primary",
+                "openDifferenceId": null
+              },
+              {
+                "lineNo": 5,
+                "direction": "credit",
+                "kind": "transfer",
+                "amount": 990000,
+                "reference": "019ae000-0000-7000-8000-000000000045",
+                "endToEndId": "DEMOMKT0012",
+                "originalTransactionId": null,
+                "settlementDate": "2026-12-03",
+                "bookedAt": "2026-12-02T15:05:00Z",
+                "role": "primary",
+                "openDifferenceId": null
+              },
+              {
+                "lineNo": 6,
+                "direction": "credit",
+                "kind": "transfer",
+                "amount": 1000000,
+                "reference": "019ae000-0000-7000-8000-000000000116",
+                "endToEndId": "SIMPHANTOM2026121001",
+                "originalTransactionId": null,
+                "settlementDate": "2026-12-03",
+                "bookedAt": "2026-12-02T15:05:00Z",
+                "role": "primary",
+                "openDifferenceId": "019ae000-0000-7000-8000-000000000107"
+              }
+            ],
+            "differences": [
+              {
+                "id": "019ae000-0000-7000-8000-000000000110",
+                "type": "missing_in_rail",
+                "amount": -1550000,
+                "currency": "COP",
+                "reference": "019ae000-0000-7000-8000-000000000111",
+                "fileId": "019ae000-0000-7000-8000-000000000112",
+                "status": "closed",
+                "closedHow": "late",
+                "lateByMs": 2000,
+                "cause": null,
+                "undoesDifferenceId": null,
+                "dueAt": "2026-12-02T15:05:00Z",
+                "openedAt": "2026-12-02T15:05:00Z",
+                "closedAt": "2026-12-02T15:05:00Z"
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000109",
+                "type": "missing_in_rail",
+                "amount": -6400000,
+                "currency": "COP",
+                "reference": "019ae000-0000-7000-8000-000000000113",
+                "fileId": "019ae000-0000-7000-8000-000000000112",
+                "status": "open",
+                "closedHow": null,
+                "lateByMs": null,
+                "cause": null,
+                "undoesDifferenceId": null,
+                "dueAt": "2026-12-02T15:05:00Z",
+                "openedAt": "2026-12-02T15:05:00Z",
+                "closedAt": null
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000107",
+                "type": "missing_in_ledger",
+                "amount": 1000000,
+                "currency": "COP",
+                "reference": "019ae000-0000-7000-8000-000000000116",
+                "fileId": "019ae000-0000-7000-8000-000000000112",
+                "status": "open",
+                "closedHow": null,
+                "lateByMs": null,
+                "cause": null,
+                "undoesDifferenceId": null,
+                "dueAt": "2026-12-02T15:05:00Z",
+                "openedAt": "2026-12-02T15:05:00Z",
+                "closedAt": null
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000104",
+                "type": "duplicate",
+                "amount": 2730000,
+                "currency": "COP",
+                "reference": "019ae000-0000-7000-8000-000000000114",
+                "fileId": "019ae000-0000-7000-8000-000000000112",
+                "status": "open",
+                "closedHow": null,
+                "lateByMs": null,
+                "cause": null,
+                "undoesDifferenceId": null,
+                "dueAt": "2026-12-02T15:05:00Z",
+                "openedAt": "2026-12-02T15:05:00Z",
+                "closedAt": null
+              },
+              {
+                "id": "019ae000-0000-7000-8000-000000000117",
+                "type": "amount_mismatch",
+                "amount": 1200000,
+                "currency": "COP",
+                "reference": "019ae000-0000-7000-8000-000000000032",
+                "fileId": "019ae000-0000-7000-8000-000000000112",
+                "status": "closed",
+                "closedHow": "adjusted",
+                "lateByMs": null,
+                "cause": null,
+                "undoesDifferenceId": null,
+                "dueAt": "2026-12-02T15:05:00Z",
+                "openedAt": "2026-12-02T15:05:00Z",
+                "closedAt": "2026-12-02T15:05:00Z"
+              }
+            ],
+            "receipts": [
+              {
+                "mailboxSequence": 2,
+                "outcome": "stored",
+                "detail": null,
+                "receivedAt": "2026-12-02T15:05:00Z"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "GET /api/v1/reconciliation/settlement-files/{fileId}/content": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/reconciliation/settlement-files/019ae000-0000-7000-8000-000000000112/content",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/xml",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:camt.053.001.08\"><BkToCstmrStmt><GrpHdr><MsgId>0006dddddddddddddddddddddddddddd</MsgId><CreDtTm>2026-12-02T15:05:00Z</CreDtTm></GrpHdr><Stmt><Id>100002-20261210</Id><ElctrncSeqNb>2</ElctrncSeqNb><CreDtTm>2026-12-02T15:05:00Z</CreDtTm><FrToDt><FrDtTm>2026-12-02T15:05:00Z</FrDtTm><ToDtTm>2026-12-02T15:05:00Z</ToDtTm></FrToDt><Acct><Id><Othr><Id>100002</Id><SchmeNm><Prtry>SIMULATED-RAIL-PARTICIPANT</Prtry></SchmeNm></Othr></Id><Ccy>COP</Ccy><Svcr><FinInstnId><Othr><Id>SIMULATED-RAIL</Id></Othr></FinInstnId></Svcr></Acct><Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy=\"COP\">277800.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-12-03</Dt></Dt></Bal><Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy=\"COP\">528100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-12-03</Dt></Dt></Bal><TxsSummry><TtlNtries><NbOfNtries>6</NbOfNtries><Sum>250300.00</Sum><TtlNetNtry><Amt>250300.00</Amt><CdtDbtInd>CRDT</CdtDbtInd></TtlNetNtry></TtlNtries><TtlCdtNtries><NbOfNtries>6</NbOfNtries><Sum>250300.00</Sum></TtlCdtNtries><TtlDbtNtries><NbOfNtries>0</NbOfNtries><Sum>0.00</Sum></TtlDbtNtries></TxsSummry><Ntry><NtryRef>1</NtryRef><Amt Ccy=\"COP\">132000.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><DtTm>2026-12-02T15:05:00Z</DtTm></BookgDt><ValDt><Dt>2026-12-03</Dt></ValDt><BkTxCd><Prtry><Cd>TRANSFER</Cd><Issr>SIMULATED-RAIL</Issr></Prtry></BkTxCd><NtryDtls><TxDtls><Refs><EndToEndId>DEMOMKT0009</EndToEndId><TxId>019ae000-0000-7000-8000-000000000032</TxId></Refs></TxDtls></NtryDtls></Ntry><Ntry><NtryRef>2</NtryRef><Amt Ccy=\"COP\">27300.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><DtTm>2026-12-02T15:05:00Z</DtTm></BookgDt><ValDt><Dt>2026-12-03</Dt></ValDt><BkTxCd><Prtry><Cd>TRANSFER</Cd><Issr>SIMULATED-RAIL</Issr></Prtry></BkTxCd><NtryDtls><TxDtls><Refs><EndToEndId>DEMOMKT0010</EndToEndId><TxId>019ae000-0000-7000-8000-000000000114</TxId></Refs></TxDtls></NtryDtls></Ntry><Ntry><NtryRef>3</NtryRef><Amt Ccy=\"COP\">27300.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><DtTm>2026-12-02T15:05:00Z</DtTm></BookgDt><ValDt><Dt>2026-12-03</Dt></ValDt><BkTxCd><Prtry><Cd>TRANSFER</Cd><Issr>SIMULATED-RAIL</Issr></Prtry></BkTxCd><NtryDtls><TxDtls><Refs><EndToEndId>DEMOMKT0010</EndToEndId><TxId>019ae000-0000-7000-8000-000000000114</TxId></Refs></TxDtls></NtryDtls></Ntry><Ntry><NtryRef>4</NtryRef><Amt Ccy=\"COP\">43800.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><DtTm>2026-12-02T15:05:00Z</DtTm></BookgDt><ValDt><Dt>2026-12-03</Dt></ValDt><BkTxCd><Prtry><Cd>TRANSFER</Cd><Issr>SIMULATED-RAIL</Issr></Prtry></BkTxCd><NtryDtls><TxDtls><Refs><EndToEndId>DEMOMKT0011</EndToEndId><TxId>019ae000-0000-7000-8000-000000000037</TxId></Refs></TxDtls></NtryDtls></Ntry><Ntry><NtryRef>5</NtryRef><Amt Ccy=\"COP\">9900.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><DtTm>2026-12-02T15:05:00Z</DtTm></BookgDt><ValDt><Dt>2026-12-03</Dt></ValDt><BkTxCd><Prtry><Cd>TRANSFER</Cd><Issr>SIMULATED-RAIL</Issr></Prtry></BkTxCd><NtryDtls><TxDtls><Refs><EndToEndId>DEMOMKT0012</EndToEndId><TxId>019ae000-0000-7000-8000-000000000045</TxId></Refs></TxDtls></NtryDtls></Ntry><Ntry><NtryRef>6</NtryRef><Amt Ccy=\"COP\">10000.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><DtTm>2026-12-02T15:05:00Z</DtTm></BookgDt><ValDt><Dt>2026-12-03</Dt></ValDt><BkTxCd><Prtry><Cd>TRANSFER</Cd><Issr>SIMULATED-RAIL</Issr></Prtry></BkTxCd><NtryDtls><TxDtls><Refs><EndToEndId>SIMPHANTOM2026121001</EndToEndId><TxId>019ae000-0000-7000-8000-000000000116</TxId></Refs></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>"
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

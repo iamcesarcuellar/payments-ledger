@@ -1,0 +1,280 @@
+{
+  "examples": {
+    "GET /api/v1/balance": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/balance",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "organizationId": "019ae000-0000-7000-8000-000000000029",
+            "asOf": "2026-12-02T15:13:20Z",
+            "currencies": [
+              {
+                "currency": "COP",
+                "position": [
+                  {
+                    "purpose": "rail_clearing",
+                    "balance": 57030000,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [
+                      "019ae000-0000-7000-8000-000000000006"
+                    ],
+                    "groupId": null,
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "payout_bank",
+                    "balance": 2803000000,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [
+                      "019ae000-0000-7000-8000-000000000007"
+                    ],
+                    "groupId": null,
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "customer_wallets",
+                    "balance": 0,
+                    "held": 0,
+                    "available": 0,
+                    "accountIds": [],
+                    "groupId": "019ae000-0000-7000-8000-000000000010",
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "merchant_wallets",
+                    "balance": 345002148,
+                    "held": 56002148,
+                    "available": 289000000,
+                    "accountIds": [],
+                    "groupId": "019ae000-0000-7000-8000-000000000011",
+                    "accounts": 2
+                  },
+                  {
+                    "purpose": "payouts_in_transit",
+                    "balance": 12000000,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [
+                      "019ae000-0000-7000-8000-000000000012"
+                    ],
+                    "groupId": null,
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "vat_payable",
+                    "balance": 153342,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [
+                      "019ae000-0000-7000-8000-000000000014"
+                    ],
+                    "groupId": null,
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "withholdings_payable",
+                    "balance": 867450,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [
+                      "019ae000-0000-7000-8000-000000000015"
+                    ],
+                    "groupId": null,
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "incoming_payments_to_return",
+                    "balance": 0,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [
+                      "019ae000-0000-7000-8000-000000000016"
+                    ],
+                    "groupId": null,
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "payouts_to_return",
+                    "balance": 0,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [
+                      "019ae000-0000-7000-8000-000000000017"
+                    ],
+                    "groupId": null,
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "unidentified_rail_funds",
+                    "balance": 1200000,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [
+                      "019ae000-0000-7000-8000-000000000018"
+                    ],
+                    "groupId": null,
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "equity",
+                    "balance": 2500000000,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [],
+                    "groupId": "019ae000-0000-7000-8000-000000000019",
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "income",
+                    "balance": 807060,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [],
+                    "groupId": "019ae000-0000-7000-8000-000000000021",
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "expenses",
+                    "balance": 0,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [],
+                    "groupId": "019ae000-0000-7000-8000-000000000023",
+                    "accounts": 4
+                  }
+                ],
+                "equation": {
+                  "assets": 2860030000,
+                  "liabilities": 359222940,
+                  "equity": 2500000000,
+                  "income": 807060,
+                  "expenses": 0,
+                  "left": 2860030000,
+                  "right": 2860030000,
+                  "holds": true
+                },
+                "customerFunds": {
+                  "customerWallets": 0,
+                  "merchantWallets": 345002148,
+                  "payoutsInTransit": 12000000,
+                  "incomingPaymentsToReturn": 0,
+                  "payoutsToReturn": 0,
+                  "unidentifiedRailFunds": 1200000,
+                  "owed": 358202148,
+                  "railClearing": 57030000,
+                  "payoutBank": 2803000000,
+                  "available": 2860030000,
+                  "difference": 2501827852
+                }
+              },
+              {
+                "currency": "USD",
+                "position": [
+                  {
+                    "purpose": "payout_bank",
+                    "balance": 0,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [
+                      "019ae000-0000-7000-8000-000000000008"
+                    ],
+                    "groupId": null,
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "customer_wallets",
+                    "balance": 0,
+                    "held": 0,
+                    "available": 0,
+                    "accountIds": [],
+                    "groupId": "019ae000-0000-7000-8000-000000000010",
+                    "accounts": 0
+                  },
+                  {
+                    "purpose": "merchant_wallets",
+                    "balance": 0,
+                    "held": 0,
+                    "available": 0,
+                    "accountIds": [],
+                    "groupId": "019ae000-0000-7000-8000-000000000011",
+                    "accounts": 0
+                  },
+                  {
+                    "purpose": "payouts_in_transit",
+                    "balance": 0,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [
+                      "019ae000-0000-7000-8000-000000000013"
+                    ],
+                    "groupId": null,
+                    "accounts": 1
+                  },
+                  {
+                    "purpose": "equity",
+                    "balance": 0,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [],
+                    "groupId": "019ae000-0000-7000-8000-000000000019",
+                    "accounts": 0
+                  },
+                  {
+                    "purpose": "income",
+                    "balance": 0,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [],
+                    "groupId": "019ae000-0000-7000-8000-000000000021",
+                    "accounts": 0
+                  },
+                  {
+                    "purpose": "expenses",
+                    "balance": 0,
+                    "held": null,
+                    "available": null,
+                    "accountIds": [],
+                    "groupId": "019ae000-0000-7000-8000-000000000023",
+                    "accounts": 1
+                  }
+                ],
+                "equation": {
+                  "assets": 0,
+                  "liabilities": 0,
+                  "equity": 0,
+                  "income": 0,
+                  "expenses": 0,
+                  "left": 0,
+                  "right": 0,
+                  "holds": true
+                },
+                "customerFunds": {
+                  "customerWallets": 0,
+                  "merchantWallets": 0,
+                  "payoutsInTransit": 0,
+                  "incomingPaymentsToReturn": 0,
+                  "payoutsToReturn": 0,
+                  "unidentifiedRailFunds": 0,
+                  "owed": 0,
+                  "railClearing": 0,
+                  "payoutBank": 0,
+                  "available": 0,
+                  "difference": 0
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

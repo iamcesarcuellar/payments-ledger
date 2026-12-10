@@ -1,0 +1,281 @@
+{
+  "examples": {
+    "GET /api/v1/attention": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/attention",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "organizationId": "019ae000-0000-7000-8000-000000000029",
+            "asOf": "2026-12-02T15:19:35Z",
+            "items": [
+              {
+                "kind": "differences_open",
+                "count": 2,
+                "since": "2026-12-02T15:05:00Z",
+                "canApprove": null
+              },
+              {
+                "kind": "adjustments_pending",
+                "count": 0,
+                "since": null,
+                "canApprove": 0
+              },
+              {
+                "kind": "payouts_late",
+                "count": 0,
+                "since": null,
+                "canApprove": null
+              },
+              {
+                "kind": "webhook_destinations_disabled",
+                "count": 1,
+                "since": null,
+                "canApprove": null
+              },
+              {
+                "kind": "webhook_deliveries_failed",
+                "count": 0,
+                "since": null,
+                "canApprove": null
+              },
+              {
+                "kind": "invariants_failing",
+                "count": 0,
+                "since": null,
+                "canApprove": null
+              },
+              {
+                "kind": "entries_waiting_for_seal",
+                "count": 0,
+                "since": null,
+                "canApprove": null
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "GET /api/v1/movements/activity": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/movements/activity",
+          "credential": "token"
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "organizationId": "019ae000-0000-7000-8000-000000000029",
+            "timeZone": "America/Bogota",
+            "asOf": "2026-12-02T15:19:40Z",
+            "projection": {
+              "consumerLag": 0,
+              "lagMeasuredAt": "2026-12-02T15:59:59Z",
+              "missingLines": 0,
+              "upToDate": "2026-12-02T15:19:40Z"
+            },
+            "currencies": [
+              "COP",
+              "USD"
+            ],
+            "periods": [
+              {
+                "name": "today",
+                "from": "2026-12-02T05:00:00Z",
+                "to": "2026-12-02T15:19:40Z",
+                "currencies": {
+                  "COP": {
+                    "paymentsReceived": {
+                      "count": 12,
+                      "amount": 61520000
+                    },
+                    "returns": {
+                      "count": 2,
+                      "amount": 15690000
+                    },
+                    "refunds": {
+                      "count": 2,
+                      "amount": 3500000
+                    },
+                    "payoutsRequested": {
+                      "count": 6,
+                      "amount": 125000000
+                    },
+                    "payoutsPaid": {
+                      "count": 4,
+                      "amount": 102000000
+                    },
+                    "fees": {
+                      "count": 12,
+                      "amount": 881340
+                    },
+                    "feesUndone": 248280,
+                    "income": 633060,
+                    "expenses": 0,
+                    "result": 633060
+                  }
+                }
+              },
+              {
+                "name": "last_7_days",
+                "from": "2026-11-26T05:00:00Z",
+                "to": "2026-12-02T15:19:40Z",
+                "currencies": {
+                  "COP": {
+                    "paymentsReceived": {
+                      "count": 12,
+                      "amount": 61520000
+                    },
+                    "returns": {
+                      "count": 2,
+                      "amount": 15690000
+                    },
+                    "refunds": {
+                      "count": 2,
+                      "amount": 3500000
+                    },
+                    "payoutsRequested": {
+                      "count": 6,
+                      "amount": 125000000
+                    },
+                    "payoutsPaid": {
+                      "count": 4,
+                      "amount": 102000000
+                    },
+                    "fees": {
+                      "count": 12,
+                      "amount": 881340
+                    },
+                    "feesUndone": 248280,
+                    "income": 633060,
+                    "expenses": 0,
+                    "result": 633060
+                  }
+                }
+              },
+              {
+                "name": "last_30_days",
+                "from": "2026-11-03T05:00:00Z",
+                "to": "2026-12-02T15:19:40Z",
+                "currencies": {
+                  "COP": {
+                    "paymentsReceived": {
+                      "count": 12,
+                      "amount": 61520000
+                    },
+                    "returns": {
+                      "count": 2,
+                      "amount": 15690000
+                    },
+                    "refunds": {
+                      "count": 2,
+                      "amount": 3500000
+                    },
+                    "payoutsRequested": {
+                      "count": 6,
+                      "amount": 125000000
+                    },
+                    "payoutsPaid": {
+                      "count": 4,
+                      "amount": 102000000
+                    },
+                    "fees": {
+                      "count": 12,
+                      "amount": 881340
+                    },
+                    "feesUndone": 248280,
+                    "income": 633060,
+                    "expenses": 0,
+                    "result": 633060
+                  }
+                }
+              }
+            ],
+            "hourly": [
+              {
+                "from": "2026-12-02T15:00:00Z",
+                "currencies": {
+                  "COP": {
+                    "paymentsReceived": {
+                      "count": 12,
+                      "amount": 61520000
+                    },
+                    "returns": {
+                      "count": 2,
+                      "amount": 15690000
+                    },
+                    "refunds": {
+                      "count": 2,
+                      "amount": 3500000
+                    },
+                    "payoutsRequested": {
+                      "count": 6,
+                      "amount": 125000000
+                    },
+                    "payoutsPaid": {
+                      "count": 4,
+                      "amount": 102000000
+                    },
+                    "fees": {
+                      "count": 12,
+                      "amount": 881340
+                    },
+                    "feesUndone": 248280,
+                    "income": 633060,
+                    "expenses": 0,
+                    "result": 633060
+                  }
+                }
+              }
+            ],
+            "daily": [
+              {
+                "from": "2026-12-02T05:00:00Z",
+                "currencies": {
+                  "COP": {
+                    "paymentsReceived": {
+                      "count": 12,
+                      "amount": 61520000
+                    },
+                    "returns": {
+                      "count": 2,
+                      "amount": 15690000
+                    },
+                    "refunds": {
+                      "count": 2,
+                      "amount": 3500000
+                    },
+                    "payoutsRequested": {
+                      "count": 6,
+                      "amount": 125000000
+                    },
+                    "payoutsPaid": {
+                      "count": 4,
+                      "amount": 102000000
+                    },
+                    "fees": {
+                      "count": 12,
+                      "amount": 881340
+                    },
+                    "feesUndone": 248280,
+                    "income": 633060,
+                    "expenses": 0,
+                    "result": 633060
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}

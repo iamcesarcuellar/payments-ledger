@@ -1,0 +1,518 @@
+{
+  "examples": {
+    "GET /api/v1/health": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/health",
+          "credential": "session",
+          "organization": true
+        },
+        "response": {
+          "status": 200,
+          "type": "application/json",
+          "body": {
+            "state": "ok",
+            "checkedAt": "2026-12-02T15:00:03Z",
+            "thresholds": {
+              "staleAfterSeconds": 60,
+              "outboxAttentionSeconds": 30,
+              "outboxBadSeconds": 120,
+              "consumerAttentionLag": 100,
+              "consumerBadLag": 1000,
+              "jobAttentionSeconds": 120,
+              "jobBadSeconds": 600
+            },
+            "outbox": {
+              "state": "ok",
+              "pending": 0,
+              "oldestPendingAt": null,
+              "oldestPendingAgeSeconds": 0,
+              "measuredAt": "2026-12-02T15:59:59Z",
+              "stale": false
+            },
+            "consumers": [
+              {
+                "consumer": "movements-projection",
+                "state": "ok",
+                "lag": 0,
+                "retrying": 0,
+                "failed": 0,
+                "measuredAt": "2026-12-02T15:59:59Z",
+                "stale": false,
+                "partitions": [
+                  {
+                    "topic": "ledger.movements-projection.failed",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements-projection.retry.1",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements-projection.retry.2",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements-projection.retry.3",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements.v1",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements.v1",
+                    "partition": 1,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements.v1",
+                    "partition": 2,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements.v1",
+                    "partition": 3,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements.v1",
+                    "partition": 4,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements.v1",
+                    "partition": 5,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  }
+                ]
+              },
+              {
+                "consumer": "reconciliation-movements",
+                "state": "ok",
+                "lag": 0,
+                "retrying": 0,
+                "failed": 0,
+                "measuredAt": "2026-12-02T15:59:59Z",
+                "stale": false,
+                "partitions": [
+                  {
+                    "topic": "ledger.movements.v1",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements.v1",
+                    "partition": 1,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements.v1",
+                    "partition": 2,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements.v1",
+                    "partition": 3,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements.v1",
+                    "partition": 4,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.movements.v1",
+                    "partition": 5,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.reconciliation-movements.failed",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.reconciliation-movements.retry.1",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.reconciliation-movements.retry.2",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.reconciliation-movements.retry.3",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  }
+                ]
+              },
+              {
+                "consumer": "webhooks",
+                "state": "ok",
+                "lag": 0,
+                "retrying": 0,
+                "failed": 0,
+                "measuredAt": "2026-12-02T15:59:59Z",
+                "stale": false,
+                "partitions": [
+                  {
+                    "topic": "ledger.payments.v1",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.payments.v1",
+                    "partition": 1,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.payments.v1",
+                    "partition": 2,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.payments.v1",
+                    "partition": 3,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.payments.v1",
+                    "partition": 4,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.payments.v1",
+                    "partition": 5,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.payouts.v1",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.payouts.v1",
+                    "partition": 1,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.payouts.v1",
+                    "partition": 2,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.payouts.v1",
+                    "partition": 3,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.payouts.v1",
+                    "partition": 4,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.payouts.v1",
+                    "partition": 5,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.reconciliation.v1",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.reconciliation.v1",
+                    "partition": 1,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.reconciliation.v1",
+                    "partition": 2,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.reconciliation.v1",
+                    "partition": 3,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.reconciliation.v1",
+                    "partition": 4,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.reconciliation.v1",
+                    "partition": 5,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.webhooks.failed",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.webhooks.retry.1",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.webhooks.retry.2",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  },
+                  {
+                    "topic": "ledger.webhooks.retry.3",
+                    "partition": 0,
+                    "committedOffset": 0,
+                    "endOffset": 0,
+                    "lag": 0
+                  }
+                ]
+              }
+            ],
+            "projections": [
+              {
+                "name": "movements",
+                "state": "ok",
+                "status": "ready",
+                "generation": 0,
+                "rebuildStartedAt": null,
+                "rebuildFinishedAt": null,
+                "measuredAt": "2026-12-02T15:59:59Z"
+              }
+            ],
+            "jobs": [
+              {
+                "job": "balance-folding",
+                "state": "ok",
+                "enabled": true,
+                "lastSucceededAt": "2026-12-02T15:59:59Z",
+                "lastFailedAt": null,
+                "lastFailure": null,
+                "pending": 0,
+                "oldestPendingAt": null,
+                "oldestPendingAgeSeconds": 0,
+                "details": {},
+                "measuredAt": "2026-12-02T15:59:59Z",
+                "stale": false
+              },
+              {
+                "job": "hold-expiry",
+                "state": "ok",
+                "enabled": true,
+                "lastSucceededAt": "2026-12-02T15:59:59Z",
+                "lastFailedAt": null,
+                "lastFailure": null,
+                "pending": 0,
+                "oldestPendingAt": null,
+                "oldestPendingAgeSeconds": 0,
+                "details": {},
+                "measuredAt": "2026-12-02T15:59:59Z",
+                "stale": false
+              },
+              {
+                "job": "invariant-evaluation",
+                "state": "ok",
+                "enabled": true,
+                "lastSucceededAt": "2026-12-02T15:59:59Z",
+                "lastFailedAt": null,
+                "lastFailure": null,
+                "pending": 0,
+                "oldestPendingAt": null,
+                "oldestPendingAgeSeconds": 0,
+                "details": {},
+                "measuredAt": "2026-12-02T15:59:59Z",
+                "stale": false
+              },
+              {
+                "job": "payment-resolution",
+                "state": "ok",
+                "enabled": true,
+                "lastSucceededAt": "2026-12-02T15:59:59Z",
+                "lastFailedAt": null,
+                "lastFailure": null,
+                "pending": 0,
+                "oldestPendingAt": null,
+                "oldestPendingAgeSeconds": 0,
+                "details": {
+                  "refunds": 0,
+                  "returns": 0,
+                  "payments": 0
+                },
+                "measuredAt": "2026-12-02T15:59:59Z",
+                "stale": false
+              },
+              {
+                "job": "payout-batches",
+                "state": "ok",
+                "enabled": true,
+                "lastSucceededAt": "2026-12-02T15:59:59Z",
+                "lastFailedAt": null,
+                "lastFailure": null,
+                "pending": 0,
+                "oldestPendingAt": null,
+                "oldestPendingAgeSeconds": 0,
+                "details": {
+                  "unanswered": 0,
+                  "waitingForCutoff": 0
+                },
+                "measuredAt": "2026-12-02T15:59:59Z",
+                "stale": false
+              },
+              {
+                "job": "reconciliation-mailbox",
+                "state": "ok",
+                "enabled": true,
+                "lastSucceededAt": "2026-12-02T15:59:59Z",
+                "lastFailedAt": null,
+                "lastFailure": null,
+                "pending": 0,
+                "oldestPendingAt": null,
+                "oldestPendingAgeSeconds": 0,
+                "details": {
+                  "participants": 0,
+                  "waitingForPrevious": 0
+                },
+                "measuredAt": "2026-12-02T15:59:59Z",
+                "stale": false
+              },
+              {
+                "job": "sealing",
+                "state": "ok",
+                "enabled": true,
+                "lastSucceededAt": "2026-12-02T15:59:59Z",
+                "lastFailedAt": null,
+                "lastFailure": null,
+                "pending": 0,
+                "oldestPendingAt": null,
+                "oldestPendingAgeSeconds": 0,
+                "details": {},
+                "measuredAt": "2026-12-02T15:59:59Z",
+                "stale": false
+              },
+              {
+                "job": "webhook-delivery",
+                "state": "ok",
+                "enabled": true,
+                "lastSucceededAt": "2026-12-02T15:59:59Z",
+                "lastFailedAt": null,
+                "lastFailure": null,
+                "pending": 0,
+                "oldestPendingAt": null,
+                "oldestPendingAgeSeconds": 0,
+                "details": {
+                  "failed": 0,
+                  "waitingForRetry": 0,
+                  "destinationsDisabled": 0
+                },
+                "measuredAt": "2026-12-02T15:59:59Z",
+                "stale": false
+              }
+            ],
+            "invariants": {
+              "organizationId": "019ae000-0000-7000-8000-000000000041",
+              "state": "ok",
+              "rules": 9,
+              "holding": 9,
+              "failing": 0,
+              "notEvaluable": 0,
+              "notEvaluated": 0,
+              "evaluatedAt": "2026-12-02T15:00:01Z"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "reasons": {}
+}
