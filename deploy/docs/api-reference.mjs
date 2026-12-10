@@ -12,7 +12,7 @@
 //                                                when an example does not match its schema; when a problem type is not one
 //                                                of the catalogue; when the four standard paragraphs of a description are
 //                                                not those its extensions give; or when an English text lacks its Spanish,
-//                                                or its Spanish says other code, other numbers or other links.
+//                                                or its Spanish does not say the same code, numbers or links.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { report } from './documents.mjs'
 import { fingerprint, numbersOf, slug } from './parity.mjs'
@@ -415,10 +415,10 @@ const withoutCode = (text) => text.replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, ' ')
 /** What a Spanish text says differently from its English: code, numbers, links. */
 function sameFacts(english, spanish) {
   const said = []
-  if (JSON.stringify(codeSpans(english)) !== JSON.stringify(codeSpans(spanish))) said.push('its code')
+  if (JSON.stringify(codeSpans(english)) !== JSON.stringify(codeSpans(spanish))) said.push('code')
   const [one, other] = [numbersOf(withoutCode(english), 'en').sort(), numbersOf(withoutCode(spanish), 'es').sort()]
-  if (JSON.stringify(one) !== JSON.stringify(other)) said.push(`its numbers (${one.join(' ')} / ${other.join(' ')})`)
-  if (JSON.stringify(linksIn(english)) !== JSON.stringify(linksIn(spanish))) said.push('its links')
+  if (JSON.stringify(one) !== JSON.stringify(other)) said.push(`numbers (${one.join(' ')} / ${other.join(' ')})`)
+  if (JSON.stringify(linksIn(english)) !== JSON.stringify(linksIn(spanish))) said.push('links')
   return said
 }
 
@@ -824,7 +824,7 @@ function build() {
       if (typeof spanish !== 'string' || spanish === '') {
         findings.push(`${file}: «${english.slice(0, 60)}» needs its Spanish`)
         put(held, path, '')
-      } else for (const said of sameFacts(english, spanish)) findings.push(`${file}: the Spanish of «${english.slice(0, 60)}» says other ${said}`)
+      } else for (const said of sameFacts(english, spanish)) findings.push(`${file}: the Spanish of «${english.slice(0, 60)}» does not say the same ${said} as its English`)
       continue
     }
     const leaf = at(held, path)
@@ -837,7 +837,7 @@ function build() {
       put(held, path, { en: english, es: leaf.es ?? '', was: leaf.was ?? leaf.en })
     } else if (leaf.was !== undefined) findings.push(`${label}: its English changed; check its Spanish, then take out "was"`)
     else if (!leaf.es) findings.push(`${label} needs its Spanish`)
-    else for (const said of sameFacts(english, leaf.es)) findings.push(`${label}: its Spanish says other ${said}`)
+    else for (const said of sameFacts(english, leaf.es)) findings.push(`${label}: its Spanish does not say the same ${said} as its English`)
   }
   for (const [key, { reason }] of reasons) {
     const held = updated.get(SHARED)
@@ -846,7 +846,7 @@ function build() {
       findings.push(`${SHARED}: the reason for ${key} needs its Spanish`)
       put(held, ['reasons', key], { en: reason, es: leaf?.en === reason ? leaf.es : '', ...(leaf !== undefined && leaf.en !== reason ? { was: leaf.en } : {}) })
     } else if (!leaf.es) findings.push(`${SHARED}: the reason for ${key} needs its Spanish`)
-    else for (const said of sameFacts(reason, leaf.es)) findings.push(`${SHARED}: the reason for ${key}: its Spanish says other ${said}`)
+    else for (const said of sameFacts(reason, leaf.es)) findings.push(`${SHARED}: the reason for ${key}: its Spanish does not say the same ${said} as its English`)
   }
   // What the translations hold that the document no longer says.
   for (const [file, held] of updated) {
