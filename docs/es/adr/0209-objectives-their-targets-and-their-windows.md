@@ -52,11 +52,11 @@ Por qué estos:
 - **99,9 %** para responder sin un error del servidor: una operación fallida es un pago que no ocurrió. Una meta más
   alta afirmaría más de lo que pueden prometer una sola base de datos y un solo Kafka, sin respaldo; una más baja
   dejaría que el camino del dinero fallara durante horas al mes sin que nadie lo notara.
-- **Medio segundo en el servidor, el 99 % de las veces**: una operación que mueve dinero es unas pocas sentencias
-  cortas en un orden fijo de los bloqueos (ADR 58 y 66), y las cuentas de alta concurrencia no llevan una restricción
-  de saldo que las haga esperar (ADR 22); medio segundo deja espacio para el lado del riel y un momento lento de la
-  base de datos. Sus buckets (`MoneyOperations.BUCKETS`) ponen 0,5 s en un límite, así que el indicador es exacto, no
-  interpolado.
+- **Medio segundo en el servidor, el 99 % de las veces**: una operación que mueve dinero consiste en unas pocas
+  sentencias cortas en un orden fijo de los bloqueos (ADR 58 y 66), y las cuentas de alta concurrencia no llevan una
+  restricción de saldo que las haga esperar (ADR 22); medio segundo deja espacio para el lado del riel y un momento
+  lento de la base de datos. Sus buckets (`MoneyOperations.BUCKETS`) tienen un límite en 0,5 s, así que el indicador
+  es exacto, no interpolado.
 - **30 segundos para que un evento tenga efecto**: el publicador sondea sin parar (ADR 70) y el propio umbral de
   atención de la bandeja de salida es de 30 segundos (la salud del sistema, ADR 116); una línea de un extracto, un
   webhook o un movimiento de la conciliación que llegue después de eso llega tarde para quien lo espera. Cada

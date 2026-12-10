@@ -8,8 +8,8 @@
 ## Contexto
 
 Las actas son historia: lo que decidió cada una no se reescribe, y una decisión que cambia recibe un acta nueva. A lo
-largo de 277 actas, los enlaces entre ellas se habían desviado: un acta que modifica otra no siempre lo decía de
-vuelta, dos actas nombraban otra sin un enlace, una decía «it superseded» donde las demás dicen «supersedes», y los
+largo de 277 actas, los enlaces entre ellas se habían desviado: la modificación de un acta por otra no siempre constaba
+en ambas, dos actas nombraban otra sin un enlace, una decía «it superseded» donde las demás dicen «supersedes», y los
 títulos y los estados del índice ya no decían lo que dicen las actas. El índice listaba las actas solo por número,
 así que un lector que buscaba un asunto leía 277 títulos.
 
@@ -30,7 +30,7 @@ cuando falta un número o está tomado dos veces, cuando un encabezado no lleva 
 línea de estado no tiene esa forma o enlaza un acta al archivo de otra, cuando una relación no tiene su contraparte en
 la otra acta, cuando un acta modifica o reemplaza una que a su vez la cambia, cuando el índice no dice lo que dicen
 las actas, cuando un acta no está bajo ningún tema o está bajo dos, y cuando la página de las veinte decisiones para
-leer primero no nombra veinte actas, cada una una sola vez, por su encabezado, con lo que estaba en juego.
+leer primero no nombra veinte actas, cada una solo una vez, por su encabezado, con lo que estaba en juego.
 
 El nombre de un archivo se fija cuando se escribe el acta, a partir del título que tenía entonces, y no se renombra:
 los enlaces desde fuera del repositorio siguen funcionando. La comprobación compara el número de un archivo con su
@@ -39,7 +39,7 @@ encabezado, no sus palabras.
 ## Consecuencias
 
 - Un acta nueva, o un cambio en una línea de estado, no pasa `make lint` hasta que las dos actas y el índice
-  coinciden.
+  coincidan.
 - Los temas se eligen a mano, y un acta que cabe en dos va bajo uno.
 - Si un acta todavía describe el código no es algo que un script pueda ver: cuando el código cambia lo que decidió un
   acta, un acta nueva lo dice, y el estado de la anterior la nombra.

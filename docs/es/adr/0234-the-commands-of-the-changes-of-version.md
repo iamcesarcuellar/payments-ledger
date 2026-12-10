@@ -39,7 +39,7 @@ versión que tiene el nodo, `VERSION=<tag>`, para volver atrás a mano):
    Terraform aplica otra vez el tag anterior, para que lo que declara sea lo que corre.
 
 Termina con 0 cuando sirve la versión pedida, con 1 cuando un análisis la deshizo y con 2 cuando no pudo seguir o se
-rechazó, y dice qué versión sirve y qué hacer después. Cada cambio anota lo que le pasa, cada cosa con su segundo, en
+rechazó, y dice qué versión sirve y qué hacer después. Cada cambio anota lo que le pasa y en qué segundo, en
 `target/cluster/versions/last-change.txt`, que lee el ensayo. `make cluster-versions` dice qué versión sirve, cuál
 espera y qué dijo cada análisis.
 

@@ -8,7 +8,7 @@
 ## Contexto
 
 Cada trabajo del CI conserva dos cachés: su repositorio de Maven, bajo una clave que termina en el número de la
-ejecución, y las imágenes que usa, bajo una clave hecha del hash de `compose.yaml`. Cada ejecución las escribía, en una
+ejecución, y las imágenes que usa, bajo una clave con el hash de `compose.yaml`. Cada ejecución las escribía, en una
 rama, en su pull request y en main. Las cachés de un repositorio comparten un almacén de 10 GB; pasado ese tamaño,
 GitHub desaloja las cachés que llevan más tiempo sin usarse. El 5 de diciembre de 2026 el almacén tenía 29 cachés,
 10,47 GiB: la rama de una actualización y su pull request habían escrito un conjunto cada uno (unos 3,8 GB por

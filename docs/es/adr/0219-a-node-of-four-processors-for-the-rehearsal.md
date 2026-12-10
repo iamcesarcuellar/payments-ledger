@@ -25,8 +25,8 @@ descubrió en el CI. La observabilidad dentro del clúster (ADR 217) pide más.
 
 La opción 3, si se pide: `CLUSTER_CPUS=<n>` (`make cluster-up` y `make test-cluster`; el CI fija 4). Entonces
 `cluster.sh create` escribe en la carpeta del clúster una copia de `deploy/cluster/kind.yaml` con una línea más, el
-`systemReserved.cpu` del kubelet, igual a los procesadores de la máquina menos n; crea el clúster a partir de ella, y
-limita el contenedor del nodo a n procesadores del tiempo de la máquina. El planificador ve lo que ofrece el nodo del
+`systemReserved.cpu` del kubelet, igual a los procesadores de la máquina menos n; crea el clúster a partir de esa copia
+y limita el contenedor del nodo a n procesadores del tiempo de la máquina. El planificador ve lo que ofrece el nodo del
 runner, y las cargas de trabajo no reciben más tiempo que allí. Sin `CLUSTER_CPUS`, el clúster lo describe solo
 `kind.yaml`, como antes.
 

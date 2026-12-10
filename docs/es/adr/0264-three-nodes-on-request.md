@@ -11,7 +11,7 @@
 
 El clúster local tiene un nodo (ADR 195): muestra que el chart se instala y corre, y no puede mostrar
 lo que un nodo perdido le hace al producto, ni un Kafka con un bróker en cada nodo (ADR 262). La máquina tiene
-24 GB, una parte de ellos de otros proyectos.
+24 GB, y una parte de ellos es de otros proyectos.
 
 ## Opciones consideradas
 
@@ -31,14 +31,14 @@ los nodos que tiene.
   tiene un bróker y un controlador de Kafka. Vaciar uno de los otros dos se lleva un bróker, un controlador y pods
   del producto, y el operador de usuarios de Strimzi cuando está ahí, al que nada espera.
 - **Límites.** El nodo del plano de control puede tomar 7.424 MiB y cada uno de los otros, 6.656: 20.736 MiB.
-  A cada kubelet se le dice que aparte toda la memoria de la máquina salvo 6.144 MiB para sus pods, ya que un
-  kubelet dentro de un contenedor ve la memoria de toda la máquina y aceptaría más pods de los que caben en el
-  límite de su nodo.
+  A cada kubelet se le dice que aparte toda la memoria de la máquina salvo 6.144 MiB, que quedan para sus pods,
+  ya que un kubelet dentro de un contenedor ve la memoria de toda la máquina y aceptaría más pods de los que caben
+  en el límite de su nodo.
 - **Lo que piden los pods del producto** es lo que se vio que tomaban, no los 768 MiB que cada uno puede
   tomar: 512 para la API y el worker, 384 para el simulador. Con un nodo vaciado en medio de un cambio de versión,
   los otros dos tienen las dos versiones; cuando pedían todo lo que pueden tomar, no cabían, y el nodo no se pudo
   vaciar.
-- **Las imágenes** se cargan en cada nodo, o solo en el del plano de control cuando solo sus pods las usan.
+- **Las imágenes** se cargan en cada nodo, o únicamente en el del plano de control cuando solo sus pods las usan.
 
 ## Consecuencias
 

@@ -30,7 +30,7 @@ del CI. Su navegador corre en un contenedor de 2 GB
 La opción 3. La comprobación solo lee: lo que necesita para abrir un diálogo, una cuenta, una reserva y una invitación,
 cada corrida lo hace para sí misma, con nombres propios, y no confirma nada. Así, dos corridas a la vez no ven los
 cambios de la otra. Los archivos que escriben corren antes de la comprobación, como corrían; los de la seguridad del
-panel corren después, como corrían, porque dejan nombres hechos de HTML en las pantallas que la comprobación mide.
+panel corren después, como corrían, porque dejan nombres escritos en HTML en las pantallas que la comprobación mide.
 
 `make test-web` corre los archivos que van antes de la comprobación, luego un navegador por idioma con
 `LEDGER_LAYOUT_LANGUAGES` puesto en ese idioma, todos a la vez, y luego los archivos que van después. Cada corrida se

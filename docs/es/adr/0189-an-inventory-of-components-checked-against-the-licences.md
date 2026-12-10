@@ -11,7 +11,7 @@ NOTICE listaba los archivos de terceros del repositorio y las herramientas de la
 buscaba entre las dependencias licencias que obligan (ADR 150), pero nada decía qué lleva cada imagen una vez
 construida: los paquetes de su base, el entorno de ejecución de Java, las librerías de cada servicio, los paquetes del
 bundle del panel. Quien corre una imagen, y quien tiene que responder si una vulnerabilidad publicada mañana la toca,
-necesitan esa lista en una forma estándar, y las propias imágenes tienen que cumplir las licencias de lo que
+necesitan esa lista en un formato estándar, y las propias imágenes tienen que cumplir las licencias de lo que
 distribuyen.
 
 ## Opciones consideradas
@@ -46,7 +46,7 @@ La opción 2: CycloneDX 1.7 en JSON, escrito por el Trivy que ya corre en la aud
   artefacto de su ejecución.
 
 CycloneDX en vez de SPDX: los dos son estándares y Trivy escribe los dos; CycloneDX lleva las URL de paquete, las
-licencias y las propiedades de los componentes en una sola forma que la comparación lee con unas pocas líneas de
+licencias y las propiedades de los componentes en un solo formato que la comparación lee con unas pocas líneas de
 `awk`, y la atestación de la versión publicada lo acepta (ADR 194).
 
 ## Consecuencias

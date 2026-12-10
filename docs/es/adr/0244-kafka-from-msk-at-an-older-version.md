@@ -25,7 +25,7 @@ La opción 2: MSK en la 4.2, en modo KRaft.
 
 - **Clientes de una versión, brókeres de otra.** Kafka está hecho para que un cliente más nuevo hable con un bróker más
   antiguo, y lo que el producto le pide es antiguo: un productor idempotente, grupos de consumidores y tópicos que
-  declaran sus propios servicios.
+  sus propios servicios declaran.
 - **Solo por TLS y con un usuario** (ADR 238): la API tiene uno y el worker otro. MSK lee sus contraseñas de Secrets
   Manager (ADR 245).
 - **Privado y cifrado**: sin dirección pública, en las subredes sin salida, abierto solo a los nodos, y sus discos con
@@ -36,7 +36,7 @@ La opción 2: MSK en la 4.2, en modo KRaft.
 
 ## Consecuencias
 
-- Nada de esto ha corrido contra un bróker de la 4.2: es lo primero que hay que probar, y probarlo no necesita ninguna
+- Nada de esto ha corrido contra un bróker de la 4.2: es lo primero que hay que probar, y probarlo no requiere ninguna
   cuenta de AWS.
 - MSK documenta la terminación `.kraft` de una versión solo para la 3.7: `4.2.x.kraft` es un valor, que le toca
   confirmar al primer despliegue.

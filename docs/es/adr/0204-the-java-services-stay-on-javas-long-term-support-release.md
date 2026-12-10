@@ -11,8 +11,7 @@ Los tres servicios de Java se compilan con el JDK de Temurin y corren en un ento
 él (ADR 10, 187), en Java 25, una versión con soporte a largo plazo. Dependabot lee el tag de la base en
 `backend/Dockerfile` y propone la versión más nueva que haya, sea del tipo que sea: propuso Temurin 27, una versión de
 funciones, cuyas actualizaciones se acaban cuando sale la siguiente, seis meses después. Su propuesta no puede
-distinguir los dos tipos, y la compilación de los servicios los compila para Java 25 (`java.version` en
-`backend/pom.xml`).
+distinguir los dos tipos, y los servicios se compilan para Java 25 (`java.version` en `backend/pom.xml`).
 
 ## Opciones consideradas
 

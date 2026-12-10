@@ -27,7 +27,7 @@ se mantuviera lejos de esas vías.
 La opción 3: ninguna dependencia nueva. Un atributo que recibe una dirección en cualquier elemento (`href`,
 `src`, `srcSet`, `formAction`, `xlinkHref`), o `action` en un elemento de la página, no puede recibir una
 expresión; el panel se mueve entre sus rutas con el router, nunca hacia una dirección hecha con datos. Una prueba
-en el navegador le da a una billetera un nombre hecho de HTML y comprueba que la página muestra su texto y que
+en el navegador le da a una billetera un nombre escrito en HTML y comprueba que la página muestra su texto y que
 nada de él se ejecuta.
 
 ## Consecuencias

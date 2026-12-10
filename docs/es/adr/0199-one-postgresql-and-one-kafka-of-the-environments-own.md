@@ -45,5 +45,5 @@ chart.
   conmutación por error ni las copias de seguridad de una base de datos o de un bróker, que le corresponden a quien
   opera un entorno real. Kafka con varios brókeres no se muestra aquí.
 - No se usan los charts de terceros ni sus imágenes, ni sus condiciones.
-- Una versión nueva de PostgreSQL o de Kafka es una nueva fijación en `compose.yaml`, que toman por igual la pila de
-  desarrollo, la pila de pruebas y el clúster local.
+- Una versión nueva de PostgreSQL o de Kafka se fija en `compose.yaml`, y la toman por igual la pila de desarrollo, la
+  pila de pruebas y el clúster local.

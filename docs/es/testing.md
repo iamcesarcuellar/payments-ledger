@@ -403,7 +403,7 @@ Playwright, como un archivo o `--grep`.
   respuestas de la API a través de él, transporte estricto solo por HTTPS, la cuenta de usuario de ejemplo nombrada
   como sintética en una pila local y que conserva la contraseña de la demostración, los datos nombrados como
   sintéticos a la vista en cada pantalla, también en una ventana baja y con el menú cerrado en una pantalla angosta, y
-  un nombre hecho de HTML mostrado como texto.
+  un nombre escrito en HTML, mostrado como texto.
 - **El escaneo pasivo** (`deploy/test/scan.yaml`, ADR 183), después del navegador: ZAP rastrea el servidor web del
   panel, envía las solicitudes del plan (las páginas del panel, las respuestas públicas de la API y sus rechazos, la
   consola del simulador), comprueba el estado de cada respuesta, y lee cada respuesta solo con sus reglas pasivas, sin

@@ -24,7 +24,7 @@ La opción 3. Cada operación de la API lleva el permiso que pide (y, en `also`,
 piden además). El documento declara dos esquemas de seguridad, `session` (la cookie) y `apiToken` (HTTP bearer); cada
 operación lista los esquemas que la pueden llamar (solo `session` cuando solo una persona puede tener su permiso,
 o para `@PersonOnly`), dice el permiso en su descripción y en `x-permission`, y marca `x-person-only`.
-Iniciar sesión no necesita ninguno de los dos; los endpoints del riel conservan su firma (ADR 42).
+Iniciar sesión no requiere ninguno de los dos; los endpoints del riel conservan su firma (ADR 42).
 
 ## Consecuencias
 

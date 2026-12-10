@@ -8,7 +8,7 @@
 ## Contexto
 
 Una base de datos restaurada a un momento anterior deja a Kafka por delante de ella, y el ADR 250 dejó abierto qué
-hacer entonces. Puesto en práctica en la pila de la carga, esto es lo que pasa:
+hacer entonces. Puesto en práctica en la pila de la prueba de carga, esto es lo que pasa:
 
 - **A los consumidores les faltan eventos**: los que habían tomado de Kafka después de la copia, cuyos efectos se
   fueron con la base de datos. Sus offsets, que guarda Kafka, están más allá de ellos.
@@ -33,7 +33,7 @@ después de que se publica (ADR 70).
 ## Decisión
 
 La opción 1, escrita como [un procedimiento](../operations/restore.md) y puesta en práctica por un comando
-(`make chaos-restore`). Le pone carga al producto, toma una copia de la base de datos en medio,
+(`make chaos-restore`). Le pone carga al producto, toma una copia de la base de datos a mitad de la carga,
 vuelve a ella, envía otra vez lo que los programas cliente habían enviado, y aplica el procedimiento.
 Falla cuando ninguna invariante nota lo que falta, cuando una transferencia no ha vuelto, o cuando
 el procedimiento deja algo que no concuerda. Termina con la reconstrucción que no se debe hacer,
@@ -44,8 +44,8 @@ para mostrar por qué.
 - Después de una restauración, las invariantes dicen que falta algo (`projection-matches-ledger`),
   y hay una forma de repararlo que se probó, aunque solo una vez, a pequeña escala y en un portátil.
 - **Ninguna reconstrucción por relectura después de una restauración**: eso sigue siendo un límite.
-  La opción 3 es lo que lo levantaría, y toca cada consumidor y la reconstrucción.
-- **Al banco se le puede pedir dos veces.** Un lote que el libro mayor perdió se corta otra vez
+  La opción 3 es la que lo levantaría, y toca cada consumidor y la reconstrucción.
+- **Al banco se le puede pedir lo mismo dos veces.** Un lote que el libro mayor perdió se corta otra vez
   con otro nombre, así que el procedimiento no deja que los lotes vayan al banco hasta que alguien haya comparado.
   Nada en el producto lo hace por sí solo.
 - Un webhook se puede recibir otra vez, con el identificador del mismo evento, como en cualquier otro momento.

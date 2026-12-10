@@ -11,7 +11,7 @@ Los trabajos de migración se conectan como el administrador de la base de datos
 lugares donde habían corrido. El administrador de una base de datos administrada no lo es: es dueño de su base de datos
 y crea roles, y PostgreSQL le niega el resto. Al probarlo en PostgreSQL 18.7 con un administrador así, el trabajo del
 libro mayor se detuvo en su migración número cuarenta, la que crea los roles, con `permission denied to alter role`:
-esa migración dice cada atributo de cada rol, y solo un superusuario puede decir tres de ellos (`NOSUPERUSER`,
+esa migración declara cada atributo de cada rol, y solo un superusuario puede declarar tres de ellos (`NOSUPERUSER`,
 `NOREPLICATION`, `NOBYPASSRLS`), incluso para negarlos. La migración ha corrido en todas las bases de datos que
 existen, así que su texto no puede cambiar.
 
@@ -30,8 +30,8 @@ La opción 4. Con un administrador que no es superusuario, y solo hasta que el d
 trabajo corre las migraciones anteriores a esa, hace que Flyway la anote sin correrla, con su propia versión y su
 propia suma de comprobación, y luego, en una transacción, corre su texto sin los tres atributos, le pasa el historial
 al dueño y comprueba que ningún rol del producto tenga lo que niegan los atributos. Un rol que ya estaba ahí con más
-privilegios detiene el trabajo. Si el trabajo muere en medio, el dueño no queda preparado y el siguiente trabajo lo
-hace otra vez.
+privilegios detiene el trabajo. Si el trabajo muere a mitad de camino, el dueño no queda preparado y el siguiente
+trabajo lo hace otra vez.
 
 ## Consecuencias
 

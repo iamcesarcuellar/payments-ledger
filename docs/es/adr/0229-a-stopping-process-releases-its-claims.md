@@ -18,7 +18,7 @@ cambio, no solo en una falla.
 
 ## Opciones consideradas
 
-1. Dejárselo al plazo: cinco minutos de cada cambio en los que una organización puede quedar sin evaluar.
+1. Dejárselo al plazo: cinco minutos de cada cambio en los que una organización no se puede evaluar.
 2. Liberar las tomas cuando el proceso se detiene, antes de que se cierren sus conexiones.
 3. Una toma que nombra su proceso, liberada cuando el proceso arranca otra vez: un pod de una versión reemplazada nunca
    arranca otra vez.
@@ -32,8 +32,9 @@ así que el evaluador todavía tiene su conexión cuando libera las tomas.
 
 ## Consecuencias
 
-- Después de que una versión se detiene, la otra versión puede evaluar de inmediato sus organizaciones (se permiten
-  dos evaluaciones a la vez, [ADR 223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md)).
+- Después de que una versión se detiene, la otra versión puede evaluar de inmediato las organizaciones de la primera
+  (se permiten dos evaluaciones a la vez,
+  [ADR 223](0223-the-stack-under-test-takes-an-abandoned-evaluation-after-a-minute.md)).
 - Un proceso al que matan sin aviso (una caída, exit 137) sigue dejándole sus tomas al plazo.
-- `ShutdownReleasesClaimsTest` detiene una evaluación a la mitad con un bloqueo, libera las tomas como lo haría un
+- `ShutdownReleasesClaimsTest` frena una evaluación a la mitad con un bloqueo, libera las tomas como lo haría un
   proceso que se detiene, y exige que la organización quede sin tomar mientras la evaluación todavía espera.
