@@ -10,7 +10,8 @@
 #     its Spanish (Spectral, its rules for OpenAPI);
 #   - the figures of the documents of the measures and of the front page, and the charts, against the data kept of the runs
 #     (deploy/load/document.mjs, ADR 258); the documents' diagrams, against the code (deploy/docs/diagrams.mjs, ADR 273);
-#     what the front page names, and the documents' pictures (deploy/docs/front-page.mjs, ADR 272); the captures of the panel
+#     the social preview, against the picture its command draws (deploy/docs/social-preview.mjs, ADR 304); what the front
+#     page names, and the documents' pictures (deploy/docs/front-page.mjs, ADR 272); the captures of the panel
 #     (deploy/captures/check.mjs, ADR 277); the documents' lists that come from the code, against it
 #     (deploy/docs/reference.mjs, ADR 278); the register of the decision records (deploy/docs/decisions.mjs, ADR 279); and
 #     the two languages, each document with its Spanish pair saying the same, and the texts of the panel and of the
@@ -30,8 +31,8 @@
 #     plan keeps, that nothing the repository runs names a credential of a cloud, and that the document of its cost says
 #     what its code and the prices come to, with no network.
 # LINT_ONLY=<check>,<check> runs some of them (java, format, panel, dockerfiles, compose, workflows, links, openapi,
-# figures, diagrams, front-page, captures, reference, api-reference, decisions, parity, spelling, version, chart, terraform,
-# cloud).
+# figures, diagrams, social-preview, front-page, captures, reference, api-reference, decisions, parity, spelling, version,
+# chart, terraform, cloud).
 set -u
 cd "$(dirname "$0")/../.."
 
@@ -159,6 +160,7 @@ check links links
 check openapi openapi
 check figures figures
 check diagrams sh deploy/docs/diagrams.sh --check
+check social-preview sh deploy/docs/social-preview.sh --check
 check front-page sh deploy/docs/front-page.sh
 check captures captures
 check reference sh deploy/docs/reference.sh --check

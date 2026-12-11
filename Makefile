@@ -28,7 +28,8 @@ export LOCALBIN
 	test-concurrency test-edge-cases test-security test-soak guarantees-doc test-run test-stack test-contracts \
 	test-iso20022 openapi test-alert-rules test-dashboards test-alerts test-previous \
 	test-web test-web-unit test-scan test-documents lint chart format coverage audit sbom ci-images-load ci-images-save \
-	load load-up load-run load-down load-profile machine figures diagrams reference api-reference examples fingerprint \
+	load load-up load-run load-down load-profile machine figures diagrams social-preview reference api-reference examples \
+	fingerprint \
 	captures capture benchmarks \
 	cluster-tools cluster-up cluster-down cluster-change cluster-versions test-cluster test-versions \
 	chaos chaos-up chaos-run chaos-bite chaos-down chaos-restore \
@@ -296,7 +297,7 @@ capture: ## Make one of them alone: SCENE=dashboard, payment, t-accounts, settle
 	@sh deploy/captures/captures.sh
 
 # The static checks (docs/testing.md, ADR 148): every warning is an error, and the CI runs this same target.
-lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and its Spanish, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the API reference, the decision records, the two languages, the spelling, the version, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some)
+lint: ## Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and its Spanish, the documents' figures and diagrams, the social preview, the front page,the captures, the documents' lists that come from the code, the API reference, the decision records, the two languages, the spelling, the version, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some)
 	@sh deploy/test/lint.sh
 
 # The chart's checks alone (ADR 193), as make lint runs them: without a cluster, each tool pinned in a container.
@@ -354,6 +355,10 @@ figures: ## Write the documents' figures and charts from the data kept of the me
 # The documents' diagrams (docs/architecture.md, ADR 273): make lint checks that they are what the code gives.
 diagrams: ## Write the documents' diagrams that come from the code: the pieces deployed, the modules, the topics, and the states of a payment and of a payout
 	@sh deploy/docs/diagrams.sh
+
+# The social preview (ADR 304): make lint checks that docs/social-preview.png is what this draws.
+social-preview: ## Write the social preview, docs/social-preview.png: the picture a link to the repository shows, which GitHub takes by hand in the repository's settings
+	@sh deploy/docs/social-preview.sh
 
 # The documents' lists that come from the code (docs/operations/configuration.md, ADR 278): make lint checks that they are
 # what the code gives. The links of the Spanish documents lead to the Spanish of what they show (ADR 282).

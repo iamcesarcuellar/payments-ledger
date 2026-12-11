@@ -1,6 +1,6 @@
 # Pruebas
 
-[English](../testing.md) <!-- source: sha256 7b9843a030116291 -->
+[English](../testing.md) <!-- source: sha256 7d2335c8b290f0a0 -->
 
 Cómo se prueba y se comprueba el producto, qué puede afirmar cada conjunto de pruebas y cómo se agrega una. Para quien
 cambia el código, o quiere saber qué demuestran sus pruebas.
@@ -493,6 +493,9 @@ ellas.
   también las de la portada.
 - `diagrams` (ADR 273): los diagramas de los documentos que salen del código son lo que el código da hoy
   (`make diagrams` los escribe), y cada nombre que usan los demás está en el lugar de donde dicen que viene.
+- `social-preview` (ADR 304): `docs/social-preview.png` es un PNG de 1.280 × 640, de menos de 1 MB, con los píxeles que
+  `make social-preview` dibuja hoy; sus textos se quedan en su lugar y se leen en la tarjeta de un enlace de 400 píxeles
+  de ancho; y no dice más que la portada: su nombre, su primera frase y cuatro de sus palabras.
 - `front-page` (ADR 272): los targets de make que nombran los documentos, salvo las actas de decisión, existen, y
   también las direcciones y los puertos que nombra la portada; cada número de la portada está en un párrafo, un ítem o
   una fila que enlaza de dónde viene; cada imagen de los documentos tiene su texto; la portada se lee en cinco

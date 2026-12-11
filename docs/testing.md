@@ -452,6 +452,9 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
   too.
 - `diagrams` (ADR 273): the documents' diagrams that come from the code are what the code gives today
   (`make diagrams` writes them), and every name that the others use is where they say it comes from.
+- `social-preview` (ADR 304): `docs/social-preview.png` is a PNG of 1280 × 640, under 1 MB, with the pixels that
+  `make social-preview` draws today; its texts stay in their place and can be read in a link's card 400 pixels wide; and
+  it says no more than the front page: its name, its first sentence and four of its words.
 - `front-page` (ADR 272): the make targets that the documents name, but for the decisions, exist, and so do the addresses
   and the ports that the front page names; every number of the front page is in a paragraph, an item or a row that links
   where it comes from; every picture of the documents has its text; the front page is read in five minutes; and the drawings

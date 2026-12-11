@@ -83,7 +83,7 @@ The same checks that the CI runs: [static analysis, coverage and the CI](testing
 
 | Command | What it does |
 | --- | --- |
-| `make lint` | Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and its Spanish, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the API reference, the decision records, the two languages, the spelling, the version, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some) |
+| `make lint` | Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and its Spanish, the documents' figures and diagrams, the social preview, the front page,the captures, the documents' lists that come from the code, the API reference, the decision records, the two languages, the spelling, the version, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some) |
 | `make format` | Write the format of the Java sources (palantir-java-format) and of the panel (Prettier) |
 | `make chart` | Check the chart without a cluster: its shape, its values against its schema, every manifest but Argo Rollouts' against Kubernetes' schemas, its own tests and a review of security |
 | `make coverage` | Measure the coverage of every backend test and of the panel's unit tests, write it into docs/testing.md and the README, and fail when the money core is below its threshold |
@@ -98,6 +98,7 @@ The documents' generated parts: each is written by its command and checked by `m
 | --- | --- |
 | `make reference` | Write the documents' lists that come from the code: the environment variables, the background jobs, the permissions, the problem types, and the commands' words from make help; and lead the Spanish documents' links to the Spanish of what they show |
 | `make diagrams` | Write the documents' diagrams that come from the code: the pieces deployed, the modules, the topics, and the states of a payment and of a payout |
+| `make social-preview` | Write the social preview, docs/social-preview.png: the picture a link to the repository shows, which GitHub takes by hand in the repository's settings |
 | `make figures` | Write the documents' figures and charts from the data kept of the measures (KEEP="<set> <folder of target>..." keeps a run's first, as the set load, before, profile, benchmarks, chaos or restore) |
 | `make guarantees-doc` | Write docs/guarantees.md and its Spanish from the inventory of the test database's guarantees |
 | `make openapi` | Write docs/api/openapi.json from what the API serves (an API and a database of their own, removed at the end) |

@@ -379,6 +379,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [288](0288-the-reference-examples-are-recorded-calls.md) The reference's examples are recorded calls
 - [289](0289-the-api-reference-is-written-from-the-document.md) The API reference is written from the document, in each language
 - [300](0300-the-english-is-written-in-american-spelling.md) The English is written in American spelling, with one name for each thing
+- [304](0304-the-social-preview-is-drawn-by-a-command.md) The social preview is drawn by a command and checked by make lint
 <!-- /decisions -->
 
 ## By number
@@ -689,4 +690,5 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [301](0301-the-version-is-one-number-written-by-one-command.md) | The version is one number, written by one command | Accepted |
 | [302](0302-dependabot-proposes-version-updates-once-a-month.md) | Dependabot proposes version updates once a month | Accepted; amends 150 and 187 |
 | [303](0303-the-inventories-are-attested-by-actions-attest.md) | The inventories are attested by actions/attest | Accepted; amends 194 |
+| [304](0304-the-social-preview-is-drawn-by-a-command.md) | The social preview is drawn by a command and checked by make lint | Accepted |
 <!-- /decisions -->

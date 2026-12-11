@@ -1,6 +1,6 @@
 # Actas de decisión de arquitectura
 
-[English](../../adr/README.md) <!-- source: sha256 7ad049efba891793 -->
+[English](../../adr/README.md) <!-- source: sha256 ffa17fb2431d1cbf -->
 
 Cada decisión que se tomó mientras se construía el producto, con su contexto, las opciones consideradas, la decisión y sus
 consecuencias, en el formato corto de MADR. Para quien quiera saber por qué el código es como es.
@@ -379,6 +379,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [288](0288-the-reference-examples-are-recorded-calls.md) Los ejemplos de la referencia son llamadas grabadas
 - [289](0289-the-api-reference-is-written-from-the-document.md) La referencia de la API se escribe desde el documento, en cada idioma
 - [300](0300-the-english-is-written-in-american-spelling.md) El inglés se escribe con la ortografía de Estados Unidos, con un solo nombre para cada cosa
+- [304](0304-the-social-preview-is-drawn-by-a-command.md) La vista previa social la dibuja un comando y la comprueba make lint
 <!-- /decisions -->
 
 ## Por número
@@ -689,4 +690,5 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [301](0301-the-version-is-one-number-written-by-one-command.md) | La versión es un solo número, escrito por un solo comando | Aceptada |
 | [302](0302-dependabot-proposes-version-updates-once-a-month.md) | Dependabot propone las actualizaciones de versión una vez al mes | Aceptada; modifica 150 y 187 |
 | [303](0303-the-inventories-are-attested-by-actions-attest.md) | Los inventarios reciben sus atestaciones de actions/attest | Aceptada; modifica 194 |
+| [304](0304-the-social-preview-is-drawn-by-a-command.md) | La vista previa social la dibuja un comando y la comprueba make lint | Aceptada |
 <!-- /decisions -->
