@@ -99,6 +99,7 @@ names it; a test named with a method covers that case alone.
 | --- | --- | --- | --- |
 | The ledger's entries and their lines, and its seals with their members and totals, refuse UPDATE, DELETE and TRUNCATE by trigger. | Their triggers, such as `entries_append_only` and `entries_no_truncate` ([the guarantees](../guarantees.md)) | Their guarantee cases (`make test-guarantees`) | [21](../adr/0021-journal-entry-model.md), [107](../adr/0107-the-canonical-form-and-the-chain.md) |
 | A change to any field of a sealed entry or of one of its lines makes the verification fail and name that entry. | `SealService`, `CanonicalForm` | `SealsPropertyTest` | [106](../adr/0106-seals-by-membership-not-by-ranges.md), [107](../adr/0107-the-canonical-form-and-the-chain.md), [109](../adr/0109-what-the-verification-detects.md) |
+| The operators' command, `make seals-verify`, ends with an error while a seal does not match its entries, and names the entry that changed. | `SealsEndpoint`, on the worker's management endpoint | `SealsEndpointTest` | [83](../adr/0083-event-operations-on-the-worker.md), [109](../adr/0109-what-the-verification-detects.md) |
 
 ## The database's roles
 

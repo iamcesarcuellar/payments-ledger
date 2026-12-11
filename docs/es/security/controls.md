@@ -1,6 +1,6 @@
 # Los controles y sus pruebas
 
-[English](../../security/controls.md) <!-- source: sha256 1436452d3ba002f1 -->
+[English](../../security/controls.md) <!-- source: sha256 f06c5b8ea222b3cd -->
 
 Cada control que tiene el producto contra las amenazas del [Modelo de amenazas](threat-model.md), para quien los
 revisa: qué hace, dónde vive, la prueba que falla cuando se quita y la decisión que lo explica. Un control sin una
@@ -99,6 +99,7 @@ nombrada por su clase cubre cada fila que la nombra; una prueba nombrada con un 
 | --- | --- | --- | --- |
 | Los asientos del libro mayor y sus líneas, y sus sellos con los asientos que les pertenecen y sus totales, rechazan UPDATE, DELETE y TRUNCATE por trigger. | Sus triggers, como `entries_append_only` y `entries_no_truncate` ([Las garantías de la base de datos](../guarantees.md)) | Sus casos de garantía (`make test-guarantees`) | [21](../adr/0021-journal-entry-model.md), [107](../adr/0107-the-canonical-form-and-the-chain.md) |
 | Un cambio en cualquier campo de un asiento sellado o de una de sus líneas hace que la verificación falle y nombre ese asiento. | `SealService`, `CanonicalForm` | `SealsPropertyTest` | [106](../adr/0106-seals-by-membership-not-by-ranges.md), [107](../adr/0107-the-canonical-form-and-the-chain.md), [109](../adr/0109-what-the-verification-detects.md) |
+| El comando de quienes operan, `make seals-verify`, termina con un error mientras un sello no coincida con sus asientos, y nombra el asiento que cambió. | `SealsEndpoint`, en el endpoint de gestión del worker | `SealsEndpointTest` | [83](../adr/0083-event-operations-on-the-worker.md), [109](../adr/0109-what-the-verification-detects.md) |
 
 ## Los roles de la base de datos
 
