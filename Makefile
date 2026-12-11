@@ -74,7 +74,8 @@ up: ## Build the images, start the stack and wait until every service is healthy
 	@echo "Panel http://127.0.0.1:8701 | API http://127.0.0.1:8700 | Simulator http://127.0.0.1:8702"
 
 down: ## Stop and remove every container of the project (data volumes are kept)
-	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) $(STACK) down --remove-orphans
+	@# The checks' profile too: their network for downloads is removed with the others.
+	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) $(STACK) $(CHECKS) down --remove-orphans
 
 clean: ## Remove the project's containers, volumes and built images (shared base images stay)
 	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) $(STACK) $(CHECKS) down --volumes --rmi local --remove-orphans
