@@ -1,6 +1,6 @@
 # Seguridad
 
-[English](../../security/README.md) <!-- source: sha256 7b3386d28391e3e8 -->
+[English](../../security/README.md) <!-- source: sha256 25864d04d9f262d0 -->
 
 Lo que el producto hace por su seguridad y lo que le deja a quien lo opera, para quien lo revisa.
 
@@ -49,7 +49,9 @@ comprobaciones del CI, que son su propia prueba:
   custodia de las claves y la vigilancia de los ataques:
   [para que los agregue quien opera el producto](threat-model.md#lo-que-debe-agregar-quien-opere-el-producto-de-verdad). El
   [entorno de la nube](../operations/cloud.md) que describe parte de esto para AWS nunca se aplicó.
-- Imágenes firmadas: la firma está escrita, pero ninguna imagen se ha firmado ni publicado.
+- Firmas en imágenes que no sean las de una versión: solo las cuatro imágenes que publica una versión se firman y
+  reciben sus atestaciones, con su flujo de publicación sobre el tag de la versión
+  ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)).
 
 Las políticas de red del chart se hacen cumplir en el clúster local, cuyo ensayo lo demuestra
 ([ADR 202](../adr/0202-the-network-policies-are-enforced-and-proven.md)).

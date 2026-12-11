@@ -1,6 +1,6 @@
 # La nube
 
-[English](../../operations/cloud.md) <!-- source: sha256 2d40259703aaca81 -->
+[English](../../operations/cloud.md) <!-- source: sha256 79e99f4175ffbbe0 -->
 
 [deploy/terraform/environments/aws](../../../deploy/terraform/environments/aws) describe, como código de Terraform, un
 entorno para el producto en AWS; esta página se lo explica a quien lo evalúa o lo desplegaría. El código se valida, se
@@ -68,7 +68,7 @@ cuenta de AWS, y lo que no.
 | Sus secretos, y las claves que cifran | ejemplos de `compose.yaml`, aceptados porque el entorno es `local`, y rechazados en cualquier otro; en el clúster local, ellos y las claves de la entrada, que genera Terraform, están en el estado de Terraform, y en tres nodos Strimzi genera las contraseñas de Kafka | Secrets Manager, KMS y los Secrets del clúster: generados por AWS, la clave privada de la entrada por Terraform, y sin guardarse en ningún estado; el entorno tiene su propio nombre, y un secreto de ejemplo detiene el arranque | cada uno de los que lee el chart está ahí, cifrado; ninguno está en el código ni en un plan; un entorno llamado `local` se rechaza | que se escriben y se leen, y que cambiar uno funciona |
 | Una entrada, con TLS | un servidor web en el puerto 8704, con un certificado propio, en el que nadie más confía | un balanceador de carga con el certificado de AWS, delante del mismo servidor web | solo el 443, para quien tiene acceso, con las versiones de TLS escritas; cada conexión, registrada | que el certificado se emite y que un navegador llega |
 | Un nombre | `payments-ledger.localhost` | un registro en una zona de la cuenta de AWS | el registro apunta al balanceador de carga | que el nombre es de alguien |
-| Sus imágenes | las de Docker, cargadas en el nodo | ECR, el registry de la cuenta de AWS | tags escritos una sola vez, escaneados y cifrados; las imágenes del producto, por su digest | copiarlas: ninguna se ha publicado todavía |
+| Sus imágenes | las de Docker, cargadas en el nodo | ECR, el registry de la cuenta de AWS | tags escritos una sola vez, escaneados y cifrados; las imágenes del producto, por su digest | copiarlas a ECR |
 | Quién llega a quién | en el clúster local, las políticas de red del chart, que hace cumplir el plugin de red de kind: las únicas puertas de la base de datos y de Kafka | las mismas políticas de red, que el plugin de red de EKS está configurado para hacer cumplir; y, delante de la base de datos y de Kafka, la red misma: subredes privadas y grupos de seguridad | el plugin está configurado para hacerlas cumplir; a la base de datos y a Kafka solo se llega desde el clúster | que el plugin las hace cumplir |
 | Algo con qué observarlo | el contenedor de observabilidad, cuando se pide | el mismo, siempre, dentro del clúster; CloudWatch y un bucket para lo que dicen los servicios de AWS | el mismo módulo, con los mismos tableros y las mismas reglas; cada registro cifrado y con conservación limitada | cuánto soporta con tráfico real |
 | Copias | ninguna: un volumen de Docker | las de la base de datos, cada noche y cada cinco minutos | están activadas, cifradas, por los días escritos; en producción sobreviven a la base de datos | restaurar una, y cuánto tarda |

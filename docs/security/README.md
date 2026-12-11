@@ -45,7 +45,9 @@ which are their own tests:
 - TLS beyond the local cluster's entrance, and beyond a database and a Kafka configured for it; the custody of the keys
   and the watch over attacks: [for whoever runs the product to add](threat-model.md#what-a-real-operator-must-add). The
   [cloud environment](../operations/cloud.md) that describes some of it for AWS was never applied.
-- Signed images: the signing is written, but no image has been signed or published.
+- Signatures on images other than a version's: only the four images that a version publishes are signed and attested,
+  by its release workflow on the version's tag
+  ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)).
 
 The chart's network policies are enforced on the local cluster, whose rehearsal proves them
 ([ADR 202](../adr/0202-the-network-policies-are-enforced-and-proven.md)).

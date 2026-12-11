@@ -1,6 +1,6 @@
 # 194. Las imágenes se firman y reciben sus atestaciones con la primera versión
 
-[English](../../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md) <!-- source: sha256 e06d04287af01da6 -->
+[English](../../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md) <!-- source: sha256 2c73090e6a565104 -->
 
 - Estado: aceptada
 - Fecha: 3 de diciembre de 2026
@@ -40,9 +40,8 @@ pasó; rechaza cualquier otra cosa antes de construir.
 Solo se usan las propias acciones de GitHub, fijadas por sus commits completos, como en el CI (ADR 150); solo
 el trabajo recibe los permisos para escribir paquetes y atestaciones y para pedir su identidad.
 
-**Lo que le falta para correr**: el tag `v1.0.0` sobre un main cuyo CI pasó, la autorización para publicar, y que los
-paquetes se hagan públicos una vez publicados. Se ha validado como flujo del CI (actionlint, en `make lint`), y nunca
-ha corrido.
+**Lo que necesita para correr**: el tag de una versión sobre un main cuyo CI pasó, y la autorización para publicar; los
+paquetes se hacen públicos una vez publicados. Se valida como flujo del CI con actionlint, en `make lint`.
 
 **Cómo comprueba una imagen quien la descarga**, con la línea de comandos de GitHub:
 

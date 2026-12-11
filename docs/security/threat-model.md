@@ -125,7 +125,7 @@ Each boundary lists its threats, the control that answers each one and what is n
 
 | Threat | Control | Not covered |
 | --- | --- | --- |
-| Compromised action or image | [The bases of the images built here pinned by digest, as compose.yaml names them](controls.md#dependencies-images-and-the-running-stack) | Actions pinned by commit, other images pinned by tag and workflows with no write permission by default, without a test; no image has been signed or published ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)) |
+| Compromised action or image | [The bases of the images built here pinned by digest, as compose.yaml names them](controls.md#dependencies-images-and-the-running-stack) | Actions pinned by commit, other images pinned by tag and workflows with no write permission by default, without a test; only a version's images are signed ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)) |
 | Vulnerable dependency | [A known vulnerability of high or critical severity breaks the audit; an exception says why and until when](controls.md#dependencies-images-and-the-running-stack) | Medium and low severities do not break it: GitHub lists them as Dependabot's alerts |
 | Leaked secret | [Secret scanning of the whole history](controls.md#dependencies-images-and-the-running-stack) | — |
 | A weakness only the running stack shows (a header lost, a cookie without its flags, a server telling its version, a vulnerable library in the panel's code) | [A passive scan of the stack under test after the browser's tests, which fails on any alert left](controls.md#dependencies-images-and-the-running-stack) | It does not sign in, and sends no attack; it reads the stack under test only, not a deployment |
@@ -138,8 +138,8 @@ environment files, and their rotation, the keys that seal the secrets included; 
 services, enforced by their cluster (the chart's are enforced on the local one,
 [ADR 202](../adr/0202-the-network-policies-are-enforced-and-proven.md)); monitoring and alerts on the security events
 the product records, and a watch over attacks; backups and their encryption at rest; and a review of this model
-against their own deployment. The signing of the images is written, but no image has been signed or published
-([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)).
+against their own deployment. Only the images that a version publishes are signed; those built from any other commit
+are not ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)).
 
 The [cloud environment](../operations/cloud.md) describes some of this as code for AWS: TLS from the browser to the
 nodes, to the database and to Kafka, the secrets and the keys in AWS's services for them, and the database's

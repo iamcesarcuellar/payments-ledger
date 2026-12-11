@@ -39,8 +39,8 @@ else before it builds.
 Only GitHub's own actions are used, pinned by their full commits, as in the CI (ADR 150); the job alone gets the
 permissions to write packages and attestations and to ask for its identity.
 
-**What it lacks to run**: the tag `v1.0.0` on a main whose CI passed, the authorization to publish, and the packages
-made public once published. It has been validated as a workflow (actionlint, in `make lint`), never run.
+**What it needs to run**: a version's tag on a main whose CI passed, and the authorization to publish; the packages are
+made public once published. It is validated as a workflow by actionlint, in `make lint`.
 
 **How a downloader verifies an image**, with GitHub's command line:
 

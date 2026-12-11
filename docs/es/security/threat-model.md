@@ -1,6 +1,6 @@
 # Modelo de amenazas
 
-[English](../../security/threat-model.md) <!-- source: sha256 b79fc4895bbad9a8 -->
+[English](../../security/threat-model.md) <!-- source: sha256 f4e7710ba4dd51ba -->
 
 Qué protege el producto, de quién y por qué puertas, y, en cada frontera, las amenazas, el control que responde
 a cada una y lo que queda sin cubrir: para quien revisa la seguridad del producto. Describe el producto tal como
@@ -125,7 +125,7 @@ Cada frontera lista sus amenazas, el control que responde a cada una y lo que no
 
 | Amenaza | Control | Sin cubrir |
 | --- | --- | --- |
-| Acción o imagen comprometida | [Las bases de las imágenes que se construyen aquí, fijadas por digest, como las nombra compose.yaml](controls.md#las-dependencias-las-imágenes-y-la-pila-en-ejecución) | Acciones fijadas por commit, las demás imágenes fijadas por tag y flujos del CI sin permiso de escritura por defecto, sin una prueba; ninguna imagen se ha firmado ni publicado ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)) |
+| Acción o imagen comprometida | [Las bases de las imágenes que se construyen aquí, fijadas por digest, como las nombra compose.yaml](controls.md#las-dependencias-las-imágenes-y-la-pila-en-ejecución) | Acciones fijadas por commit, las demás imágenes fijadas por tag y flujos del CI sin permiso de escritura por defecto, sin una prueba; solo se firman las imágenes de una versión ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)) |
 | Dependencia vulnerable | [Una vulnerabilidad conocida de gravedad alta o crítica hace fallar la auditoría; una excepción dice por qué y hasta cuándo](controls.md#las-dependencias-las-imágenes-y-la-pila-en-ejecución) | Las gravedades media y baja no la hacen fallar: GitHub las lista como alertas de Dependabot |
 | Secreto filtrado | [Escaneo de secretos en todo el historial](controls.md#las-dependencias-las-imágenes-y-la-pila-en-ejecución) | — |
 | Una debilidad que solo muestra la pila en ejecución (un encabezado que se perdió, una cookie sin sus atributos, un servidor que dice su versión, una librería vulnerable en el código del panel) | [Un escaneo pasivo de la pila de pruebas después de las pruebas del navegador, que falla con cualquier alerta que quede](controls.md#las-dependencias-las-imágenes-y-la-pila-en-ejecución) | No inicia sesión ni envía ningún ataque; lee solo la pila de pruebas, no un despliegue |
@@ -138,8 +138,8 @@ en un servicio propio, fuera de los archivos de entorno, y su rotación, incluid
 secretos; políticas de red entre los servicios, que haga cumplir su clúster (las del chart se hacen cumplir en el
 clúster local, [ADR 202](../adr/0202-the-network-policies-are-enforced-and-proven.md)); monitoreo y alertas sobre
 los eventos de seguridad que registra el producto, y una vigilancia de los ataques; copias de seguridad y su
-cifrado en reposo; y una revisión de este modelo frente a su propio despliegue. La firma de las imágenes está
-escrita, pero ninguna imagen se ha firmado ni publicado
+cifrado en reposo; y una revisión de este modelo frente a su propio despliegue. Solo se firman las imágenes que
+publica una versión; las que se construyen desde cualquier otro commit, no
 ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)).
 
 El [entorno de la nube](../operations/cloud.md) describe parte de esto como código para AWS: TLS desde el navegador
