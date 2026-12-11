@@ -299,6 +299,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [265](0265-the-authority-of-kafkas-certificates.md) The authority of Kafka's certificates, by configuration
 - [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) FFmpeg's image is watched and hardened as the others are
 - [301](0301-the-version-is-one-number-written-by-one-command.md) The version is one number, written by one command
+- [303](0303-the-inventories-are-attested-by-actions-attest.md) The inventories are attested by actions/attest
 
 ### Changes of version
 
@@ -578,7 +579,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [191](0191-the-migration-is-a-step-of-its-own-in-the-chart.md) | The migration is a step of its own in the chart | Accepted; amends 6 |
 | [192](0192-the-charts-secrets-by-reference-and-its-example-values-local-only.md) | The chart's secrets by reference, and its example values local only | Accepted |
 | [193](0193-the-chart-is-checked-without-a-cluster.md) | The chart is checked without a cluster | Accepted; amends 148; amended by 195, 225 and 226 |
-| [194](0194-the-images-are-signed-and-attested-with-the-first-version.md) | The images are signed and attested with the first version | Accepted |
+| [194](0194-the-images-are-signed-and-attested-with-the-first-version.md) | The images are signed and attested with the first version | Accepted; amended by 303 |
 | [195](0195-a-local-cluster-on-kind-with-one-node.md) | A local cluster on kind, with one node | Accepted; amends 193; amended by 217, 219 and 264 |
 | [196](0196-the-clusters-tools-downloaded-pinned-and-checked.md) | The cluster's tools, downloaded pinned and checked | Accepted; amended by 226 and 263 |
 | [197](0197-the-local-environment-described-in-terraform.md) | The local environment described in Terraform | Accepted; amends 148; amended by 217, 240 and 253 |
@@ -687,4 +688,5 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [300](0300-the-english-is-written-in-american-spelling.md) | The English is written in American spelling, with one name for each thing | Accepted |
 | [301](0301-the-version-is-one-number-written-by-one-command.md) | The version is one number, written by one command | Accepted |
 | [302](0302-dependabot-proposes-version-updates-once-a-month.md) | Dependabot proposes version updates once a month | Accepted; amends 150 and 187 |
+| [303](0303-the-inventories-are-attested-by-actions-attest.md) | The inventories are attested by actions/attest | Accepted; amends 194 |
 <!-- /decisions -->

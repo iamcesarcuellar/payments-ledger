@@ -1,6 +1,6 @@
 # Las imágenes
 
-[English](../../operations/images.md) <!-- source: sha256 28533c1bc2ee7c2d -->
+[English](../../operations/images.md) <!-- source: sha256 89ae8a58dbf30d4c -->
 
 Qué lleva cada imagen de contenedor y cómo se lista su contenido, para quien las construye, las corre o las audita.
 
@@ -104,3 +104,19 @@ paquetes del repositorio, como `ghcr.io/iamcesarcuellar/payments-ledger-<name>:<
 procedencia y de sus inventarios ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)).
 Rechaza un tag cuyo CI no haya pasado, o cuyo commit lleve otra versión
 ([ADR 301](../adr/0301-the-version-is-one-number-written-by-one-command.md)).
+
+La atestación del inventario de cada imagen la escribe `actions/attest`, la acción que GitHub indica en lugar de
+`actions/attest-sbom`, ahora en desuso ([ADR 303](../adr/0303-the-inventories-are-attested-by-actions-attest.md)). Para
+quien las lee, las atestaciones quedan como las dejó la versión 1.0.0: una por imagen, del tipo
+`https://cyclonedx.org/bom`, cuyo sujeto es el nombre de la imagen en el registry y su digest publicado, firmada con la
+identidad del flujo y guardada en las atestaciones del repositorio, no en el registry. Las de 1.0.0 también las escribió
+`actions/attest`, llamada por la acción en desuso; el mismo comando verifica esas y las de la próxima versión:
+
+```sh
+gh attestation verify oci://ghcr.io/iamcesarcuellar/payments-ledger-api:1.0.0 \
+  --repo iamcesarcuellar/payments-ledger --predicate-type https://cyclonedx.org/bom
+```
+
+Sin comprobar hasta que se publique la próxima versión: el flujo solo corre sobre el tag de una versión y publica lo que
+construye, así que el cambio de sus cuatro pasos se comprueba con actionlint en `make lint` y leyéndolo, y su primera
+corrida será la de la próxima versión.

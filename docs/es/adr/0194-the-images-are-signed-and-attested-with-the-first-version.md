@@ -1,8 +1,8 @@
 # 194. Las imágenes se firman y reciben sus atestaciones con la primera versión
 
-[English](../../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md) <!-- source: sha256 2c73090e6a565104 -->
+[English](../../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md) <!-- source: sha256 2f6a602ff5b0046c -->
 
-- Estado: aceptada
+- Estado: aceptada; modificada por [ADR 303](0303-the-inventories-are-attested-by-actions-attest.md)
 - Fecha: 3 de diciembre de 2026
 
 ## Contexto

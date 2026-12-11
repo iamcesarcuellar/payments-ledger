@@ -96,3 +96,19 @@ packages, as `ghcr.io/iamcesarcuellar/payments-ledger-<name>:<version>`, with th
 their inventories ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)). It refuses a
 tag whose CI did not pass, or whose commit carries another version
 ([ADR 301](../adr/0301-the-version-is-one-number-written-by-one-command.md)).
+
+Each image's inventory is attested by `actions/attest`, which GitHub names in place of `actions/attest-sbom`, now
+deprecated ([ADR 303](../adr/0303-the-inventories-are-attested-by-actions-attest.md)). For whoever reads them, the
+attestations stay as version 1.0.0 left them: one per image, of type `https://cyclonedx.org/bom`, whose subject is the
+image's name in the registry and its published digest, signed with the workflow's identity and kept in the repository's
+attestations, not in the registry. Those of 1.0.0 were written by `actions/attest` too, called by the deprecated action;
+the same command verifies them and the next version's:
+
+```sh
+gh attestation verify oci://ghcr.io/iamcesarcuellar/payments-ledger-api:1.0.0 \
+  --repo iamcesarcuellar/payments-ledger --predicate-type https://cyclonedx.org/bom
+```
+
+Not proved until the next version is published: the workflow runs only on a version's tag and publishes what it
+builds, so the change of its four steps is checked by actionlint in `make lint` and by reading, and its first run is
+the next version's.

@@ -1,6 +1,6 @@
 # Actas de decisión de arquitectura
 
-[English](../../adr/README.md) <!-- source: sha256 bd6e6d146ff8d5f5 -->
+[English](../../adr/README.md) <!-- source: sha256 7ad049efba891793 -->
 
 Cada decisión que se tomó mientras se construía el producto, con su contexto, las opciones consideradas, la decisión y sus
 consecuencias, en el formato corto de MADR. Para quien quiera saber por qué el código es como es.
@@ -299,6 +299,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [265](0265-the-authority-of-kafkas-certificates.md) La autoridad de los certificados de Kafka, por configuración
 - [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) La imagen de FFmpeg se vigila y se blinda como las demás
 - [301](0301-the-version-is-one-number-written-by-one-command.md) La versión es un solo número, escrito por un solo comando
+- [303](0303-the-inventories-are-attested-by-actions-attest.md) Los inventarios reciben sus atestaciones de actions/attest
 
 ### Cambios de versión
 
@@ -578,7 +579,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [191](0191-the-migration-is-a-step-of-its-own-in-the-chart.md) | La migración es un paso propio en el chart | Aceptada; modifica 6 |
 | [192](0192-the-charts-secrets-by-reference-and-its-example-values-local-only.md) | Los secretos del chart, por referencia, y sus valores de ejemplo, solo locales | Aceptada |
 | [193](0193-the-chart-is-checked-without-a-cluster.md) | El chart se comprueba sin un clúster | Aceptada; modifica 148; modificada por 195, 225 y 226 |
-| [194](0194-the-images-are-signed-and-attested-with-the-first-version.md) | Las imágenes se firman y reciben sus atestaciones con la primera versión | Aceptada |
+| [194](0194-the-images-are-signed-and-attested-with-the-first-version.md) | Las imágenes se firman y reciben sus atestaciones con la primera versión | Aceptada; modificada por 303 |
 | [195](0195-a-local-cluster-on-kind-with-one-node.md) | Un clúster local sobre kind, con un nodo | Aceptada; modifica 193; modificada por 217, 219 y 264 |
 | [196](0196-the-clusters-tools-downloaded-pinned-and-checked.md) | Las herramientas del clúster, descargadas en su versión fijada y comprobadas | Aceptada; modificada por 226 y 263 |
 | [197](0197-the-local-environment-described-in-terraform.md) | El entorno local descrito en Terraform | Aceptada; modifica 148; modificada por 217, 240 y 253 |
@@ -687,4 +688,5 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [300](0300-the-english-is-written-in-american-spelling.md) | El inglés se escribe con la ortografía de Estados Unidos, con un solo nombre para cada cosa | Aceptada |
 | [301](0301-the-version-is-one-number-written-by-one-command.md) | La versión es un solo número, escrito por un solo comando | Aceptada |
 | [302](0302-dependabot-proposes-version-updates-once-a-month.md) | Dependabot propone las actualizaciones de versión una vez al mes | Aceptada; modifica 150 y 187 |
+| [303](0303-the-inventories-are-attested-by-actions-attest.md) | Los inventarios reciben sus atestaciones de actions/attest | Aceptada; modifica 194 |
 <!-- /decisions -->

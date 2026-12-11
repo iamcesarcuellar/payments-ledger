@@ -2,7 +2,7 @@
 
 [Español](../es/adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)
 
-- Status: accepted
+- Status: accepted; amended by [ADR 303](0303-the-inventories-are-attested-by-actions-attest.md)
 - Date: 2026-12-03
 
 ## Context

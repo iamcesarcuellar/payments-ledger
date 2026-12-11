@@ -94,26 +94,29 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: ${{ runner.temp }}/subjects.txt
+      # Each image's inventory, by actions/attest with an sbom-path (ADR 303): an attestation of type
+      # https://cyclonedx.org/bom for the image's published digest, kept in the repository's attestations, not in the
+      # registry.
       - name: Attest the inventory of the API's image
-        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.REGISTRY }}/payments-ledger-api
           subject-digest: ${{ steps.publish.outputs.api }}
           sbom-path: target/sbom/payments-ledger-api.cdx.json
       - name: Attest the inventory of the worker's image
-        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.REGISTRY }}/payments-ledger-worker
           subject-digest: ${{ steps.publish.outputs.worker }}
           sbom-path: target/sbom/payments-ledger-worker.cdx.json
       - name: Attest the inventory of the simulator's image
-        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.REGISTRY }}/payments-ledger-simulator
           subject-digest: ${{ steps.publish.outputs.simulator }}
           sbom-path: target/sbom/payments-ledger-simulator.cdx.json
       - name: Attest the inventory of the panel's image
-        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.REGISTRY }}/payments-ledger-web
           subject-digest: ${{ steps.publish.outputs.web }}
