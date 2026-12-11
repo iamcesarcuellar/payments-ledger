@@ -229,13 +229,16 @@ function document(ledger, wallet, body) {
 const drawnMobiles = new Set()
 
 /**
- * A number from 0 to 2,999,999, every one as likely as another: 22 bits of a strong random draw, drawn again while they
- * say 3,000,000 or more. A modulo of the draw would make some numbers likelier than others.
+ * A number from 0 to 2,999,999, every one as likely as another: the 22 high bits of four strong random bytes, drawn again
+ * while they say 3,000,000 or more (a modulo of the draw would make some numbers likelier than others). The bytes come in
+ * a Uint8Array and are joined here: k6 fills each element of a typed array with one byte, whatever its width, so the
+ * elements of a Uint32Array hold 0 to 255 there.
  */
 function belowThreeMillion() {
   let drawn
   do {
-    drawn = crypto.getRandomValues(new Uint32Array(1))[0] >>> 10
+    const bytes = crypto.getRandomValues(new Uint8Array(4))
+    drawn = ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 10
   } while (drawn >= 3_000_000)
   return drawn
 }
@@ -247,7 +250,10 @@ function belowThreeMillion() {
 function mobileKey(ledger, merchant) {
   for (let attempt = 0; attempt < 10; attempt++) {
     let value
+    let draws = 0
     do {
+      // Out of three million numbers, a hundred draws in a row that this run already holds come from no random source.
+      if (++draws > 100) throw new Error('The random source gave a hundred mobiles in a row that this run already holds')
       value = `399${2_000_000 + belowThreeMillion()}`
     } while (drawnMobiles.has(value))
     drawnMobiles.add(value)
