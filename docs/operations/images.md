@@ -6,7 +6,8 @@ What each container image carries and how its contents are listed, for whoever b
 
 The product runs four images that this project builds: `payments-ledger-api`, `payments-ledger-worker` and
 `payments-ledger-simulator`, from [backend/Dockerfile](../../backend/Dockerfile), and `payments-ledger-web`, from
-[web/Dockerfile](../../web/Dockerfile). None has been published yet: the stacks build their own.
+[web/Dockerfile](../../web/Dockerfile). The stacks build their own; a version's are published with it
+([Publishing](#publishing)).
 
 ## Building one
 
@@ -89,6 +90,8 @@ nothing in it is vulnerable.
 
 ## Publishing
 
-None is published yet. `.github/workflows/release.yml`, run by hand on a version's tag, publishes the four images with
-the attestations of their provenance and their inventories; it has never run
-([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)).
+`.github/workflows/release.yml`, run by hand on a version's tag, publishes the four images to the repository's
+packages, as `ghcr.io/iamcesarcuellar/payments-ledger-<name>:<version>`, with the attestations of their provenance and
+their inventories ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)). It refuses a
+tag whose CI did not pass, or whose commit carries another version
+([ADR 301](../adr/0301-the-version-is-one-number-written-by-one-command.md)).

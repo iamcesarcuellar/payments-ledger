@@ -1,12 +1,13 @@
 # Las imágenes
 
-[English](../../operations/images.md) <!-- source: sha256 92a62844492fe81c -->
+[English](../../operations/images.md) <!-- source: sha256 e8a5bde621d911c8 -->
 
 Qué lleva cada imagen de contenedor y cómo se lista su contenido, para quien las construye, las corre o las audita.
 
 El producto corre cuatro imágenes que construye este proyecto: `payments-ledger-api`, `payments-ledger-worker` y
 `payments-ledger-simulator`, desde [backend/Dockerfile](../../../backend/Dockerfile), y `payments-ledger-web`, desde
-[web/Dockerfile](../../../web/Dockerfile). Ninguna se ha publicado todavía: las pilas construyen las suyas.
+[web/Dockerfile](../../../web/Dockerfile). Las pilas construyen las suyas; las de una versión se publican con ella
+([Publicación](#publicación)).
 
 ## Construir una imagen
 
@@ -97,6 +98,8 @@ ni una promesa de que nada en ella sea vulnerable.
 
 ## Publicación
 
-Ninguna está publicada todavía. `.github/workflows/release.yml`, que se corre a mano sobre el tag de una versión,
-publica las cuatro imágenes con las atestaciones de su procedencia y de sus inventarios; nunca ha corrido
-([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)).
+`.github/workflows/release.yml`, que se corre a mano sobre el tag de una versión, publica las cuatro imágenes en los
+paquetes del repositorio, como `ghcr.io/iamcesarcuellar/payments-ledger-<name>:<version>`, con las atestaciones de su
+procedencia y de sus inventarios ([ADR 194](../adr/0194-the-images-are-signed-and-attested-with-the-first-version.md)).
+Rechaza un tag cuyo CI no haya pasado, o cuyo commit lleve otra versión
+([ADR 301](../adr/0301-the-version-is-one-number-written-by-one-command.md)).

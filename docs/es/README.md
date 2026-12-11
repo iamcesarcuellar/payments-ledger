@@ -1,6 +1,6 @@
 # Los documentos
 
-[English](../README.md) <!-- source: sha256 a84c69c761f016fb -->
+[English](../README.md) <!-- source: sha256 04eb13a584a307c4 -->
 
 Qué hay para leer, según lo que viniste a buscar. [La portada](../../README.es.md) resume el producto.
 
@@ -8,6 +8,7 @@ Qué hay para leer, según lo que viniste a buscar. [La portada](../../README.es
 
 | Documento | Qué responde |
 | --- | --- |
+| [La versión 1.0.0](releases/1.0.0.md) | Qué trae la primera versión, qué midió, y qué no es |
 | [Lo que hace el producto](product.md) | Qué corre hoy, área por área, y dónde están los límites |
 | [Un paseo por el panel](panel.md) | Cómo se ve, en imágenes |
 | [Arquitectura](architecture.md) | De qué está hecho, en diagramas, la mayoría de los cuales salen del código |
@@ -46,7 +47,7 @@ Qué hay para leer, según lo que viniste a buscar. [La portada](../../README.es
 | [El clúster local](operations/cluster.md) | El producto en Kubernetes, desde crear el clúster hasta destruirlo |
 | [El chart](operations/chart.md) | Qué instala, y qué hace cada valor |
 | [Cambios de versión](operations/versions.md) | Cómo una versión nueva toma el tráfico, y qué hacer cuando no lo toma |
-| [Las imágenes](operations/images.md) | Cómo se construyen, se parchean y se inventarían. Ninguna se ha publicado |
+| [Las imágenes](operations/images.md) | Cómo se construyen, se parchean, se inventarían y se publican |
 | [Observabilidad](operations/observability.md) | Los tableros, las trazas y los registros; [las señales](operations/signals.md), una por una |
 | [Objetivos](operations/objectives.md) y [alertas](operations/alerts.md) | A qué apunta el producto, qué avisa cuando está en riesgo, y [qué hacer entonces](operations/runbooks) |
 | [Invariantes](invariants.md) | Las reglas que el producto comprueba sobre sus propios datos |

@@ -1,6 +1,6 @@
 # Pruebas
 
-[English](../testing.md) <!-- source: sha256 416a8aa7aefa07c4 -->
+[English](../testing.md) <!-- source: sha256 591acbca77228ec7 -->
 
 Cómo se prueba y se comprueba el producto, qué puede afirmar cada conjunto de pruebas y cómo se agrega una. Para quien
 cambia el código, o quiere saber qué demuestran sus pruebas.
@@ -522,6 +522,9 @@ ellas.
   un nombre de código, el código de Markdown, una dirección, y los archivos y textos que la lista guarda con sus razones
   se quedan como están, como el trabajo del CI que las reglas de main exigen por su nombre y los textos que responde la
   API.
+- `version` (ADR 301): cada sitio que lleva la versión del producto lleva la del backend: el padre de cada módulo, el
+  `package.json` del panel, el `version` y el `appVersion` del chart, `CITATION.cff`, y el documento de la API en cada
+  idioma (`make version VERSION=<major.minor.patch>` los escribe todos).
 
 Una advertencia se corrige en el código. El ADR 148 lista las supresiones que permite, cada una con su motivo.
 
@@ -632,7 +635,8 @@ El análisis de código de GitHub sobre el Java, que lee mientras se compila (AD
 su propio flujo del CI (`codeql.yml`), cada vez que se sube cualquier rama salvo las de Dependabot, y sus alertas en una rama se
 corrigen antes de que main avance hasta ella (ADR 271); la comprobación contra los esquemas oficiales de ISO 20022
 corre en otro (`iso20022.yml`), solo a mano. Main no exige ninguno de los dos. La publicación de las imágenes de una
-versión (`release.yml`, ADR 194) corre solo a mano, sobre el tag de una versión, y nunca ha corrido.
+versión (`release.yml`, ADR 194) corre solo a mano, sobre el tag de una versión cuyo commit lleva esa versión
+(ADR 301).
 
 Un cambio llega a main solo después de que el CI pasa en su rama, y main avanza hasta él por fast-forward.
 

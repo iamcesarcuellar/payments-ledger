@@ -1,6 +1,6 @@
 # Comandos
 
-[English](../commands.md) <!-- source: sha256 5a436e1a88074fd5 -->
+[English](../commands.md) <!-- source: sha256 9fc7d5d26a8b32f1 -->
 
 Todos los comandos que lista `make help`, agrupados según lo que quieres hacer, cada uno con sus palabras. Para quien
 trabaja en el repositorio o lo corre en un portátil.
@@ -84,7 +84,7 @@ Las mismas comprobaciones que corre el CI: [análisis estático, cobertura y el 
 
 | Comando | Qué hace |
 | --- | --- |
-| `make lint` | Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and its Spanish, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the API reference, the decision records, the two languages, the spelling, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some) |
+| `make lint` | Run every static check: Java's compiler and Error Prone, the formats, the panel's types and linter, the Dockerfiles, the compose file, the workflows, the links, the OpenAPI document and its Spanish, the documents' figures and diagrams, the front page, the captures, the documents' lists that come from the code, the API reference, the decision records, the two languages, the spelling, the version, the chart, the Terraform and the cloud environment's tests (LINT_ONLY=<check>,... for some) |
 | `make format` | Write the format of the Java sources (palantir-java-format) and of the panel (Prettier) |
 | `make chart` | Check the chart without a cluster: its shape, its values against its schema, every manifest but Argo Rollouts' against Kubernetes' schemas, its own tests and a review of security |
 | `make coverage` | Measure the coverage of every backend test and of the panel's unit tests, write it into docs/testing.md and the README, and fail when the money core is below its threshold |
@@ -105,6 +105,7 @@ Las partes generadas de los documentos: cada una la escribe su comando, y la com
 | `make examples` | Record an example of each operation of the API against the stack under test with the demo data, into docs/api/examples (the stack is removed at the end) |
 | `make api-reference` | Write the API reference's pages from the OpenAPI document and its recorded examples, in English and in Spanish, and the document in Spanish |
 | `make spelling` | Write the English in American spelling, with one name for each thing, as deploy/docs/spelling.txt lists the words |
+| `make version` | Write the product's version in every place that carries it, the API's document included (VERSION=<major.minor.patch>) |
 | `make fingerprint` | Write in Spanish documents the fingerprint of their English as it is now, once its change is carried across (DOCUMENTS=docs/es/<document>...) |
 | `make captures` | Make the panel's pictures, the front page's GIF and the video, with a script that drives the panel, in each language (CAPTURE_LANGUAGE="en es", CAPTURE_THEMES=light,dark) |
 | `make capture` | Make one of them alone: SCENE=dashboard, payment, t-accounts, settlement, reconciliation, difference, health, simulator, payment-arrives (the GIF) or tour (the video) |

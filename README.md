@@ -8,8 +8,8 @@ A ledger and payments engine for a wallet or a marketplace in Colombia. It recor
 never changes, takes instant payments, pays out to bank accounts, charges fees and their taxes, publishes what happens as events, and
 reconciles each day against the payment rail's settlement file. Java, PostgreSQL and Kafka, with a web panel in React.
 
-**It has never run in production.** No version has been published yet, the rail and the bank are simulated, the data is synthetic, and
-its cloud environment was never created ([what it is not](#what-it-is-not)).
+**It has never run in production.** Its first version is [`1.0.0`](docs/releases/1.0.0.md), the rail and the bank are simulated, the
+data is synthetic, and its cloud environment was never created ([what it is not](#what-it-is-not)).
 
 ## Five things to look at
 

@@ -13,9 +13,10 @@ Say what you found and where (a file, an endpoint, an image, a workflow), and ho
 
 ## What this repository is
 
-The project is in development and has published no version yet. It runs against simulators of its own, with synthetic
-data: nothing in it connects to a real payment rail, bank or institution. Reports are taken against the `main` branch:
-the code, its dependencies, the images it builds, its compose file and its CI.
+The project's first version is 1.0.0, and it has never run in production. It runs against simulators of its own, with
+synthetic data: nothing in it connects to a real payment rail, bank or institution. Reports are taken against the latest
+version and the `main` branch: the code, its dependencies, the images it builds and publishes, its compose file and its
+CI.
 
 ## What is covered, and what is not
 

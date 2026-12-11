@@ -12,6 +12,10 @@ values:
 release:
   name: payments-ledger
   namespace: payments-ledger
+# The chart's numbers, set here: the images' tag follows its appVersion, whatever version the product is at (ADR 301).
+chart:
+  version: 0.0.0-test
+  appVersion: 0.0.0-test
 capabilities:
   majorVersion: 1
   minorVersion: 37
@@ -60,15 +64,15 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: payments-ledger-api:0.1.0
+          value: payments-ledger-api:0.0.0-test
         template: templates/api.yaml
       - equal:
           path: spec.template.spec.containers[0].image
-          value: payments-ledger-worker:0.1.0
+          value: payments-ledger-worker:0.0.0-test
         template: templates/worker.yaml
       - equal:
           path: spec.template.spec.containers[0].image
-          value: payments-ledger-web:0.1.0
+          value: payments-ledger-web:0.0.0-test
         template: templates/web.yaml
 
   - it: runs every consumer in the one worker

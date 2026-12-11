@@ -18,8 +18,12 @@ import { columns, lines, rows, speak, timeline } from './charts.mjs'
 
 const DATA = 'docs/performance/data'
 const CHARTS = 'docs/performance/charts'
-// The documents of the measures, and the front page: every number in them comes from the data, or is given.
-const DOCUMENTS = ['docs/performance/README.md', 'docs/performance/jvm.md', 'docs/operations/chaos.md', 'docs/operations/restore.md', 'README.md']
+// The documents of the measures, the front page and the notes of each version: every number in them comes from the data,
+// or is given.
+const DOCUMENTS = [
+  ...['docs/performance/README.md', 'docs/performance/jvm.md', 'docs/operations/chaos.md', 'docs/operations/restore.md', 'README.md'],
+  ...readdirSync('docs/releases').filter((name) => name.endsWith('.md')).sort().map((name) => `docs/releases/${name}`),
+]
 
 /** Where the Spanish of an English document is. */
 const spanishOf = (file) => (file === 'README.md' ? 'README.es.md' : file.replace(/^docs\//, 'docs/es/'))

@@ -8,6 +8,7 @@ What there is to read, by what you came for. [The front page](../README.md) sums
 
 | Document | What it answers |
 | --- | --- |
+| [Version 1.0.0](releases/1.0.0.md) | What the first version brings, what it measured, and what it is not |
 | [What the product does](product.md) | What runs today, area by area, and where the limits are |
 | [A walk through the panel](panel.md) | What it looks like, in pictures |
 | [Architecture](architecture.md) | What it is made of, in diagrams, most of which come from the code |
@@ -46,7 +47,7 @@ What there is to read, by what you came for. [The front page](../README.md) sums
 | [The local cluster](operations/cluster.md) | The product on Kubernetes, from creating the cluster to destroying it |
 | [The chart](operations/chart.md) | What it installs, and what each value does |
 | [Changes of version](operations/versions.md) | How a new version takes the traffic, and what to do when it does not |
-| [The images](operations/images.md) | How they are built, patched and inventoried. None has been published |
+| [The images](operations/images.md) | How they are built, patched, inventoried and published |
 | [Observability](operations/observability.md) | The dashboards, the traces and the logs; [the signals](operations/signals.md), one by one |
 | [Objectives](operations/objectives.md) and [alerts](operations/alerts.md) | What the product aims at, what warns when it is at risk, and [what to do then](operations/runbooks) |
 | [Invariants](invariants.md) | The rules that the product checks on its own data |

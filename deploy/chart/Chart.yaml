@@ -5,8 +5,8 @@ description: >-
   when asked for. Its PostgreSQL database and its Kafka cluster run outside the chart. Validated without a cluster.
 type: application
 # The chart's own version, and the version of the product its images are tagged with by default.
-version: 0.1.0
-appVersion: "0.1.0"
+version: 1.0.0
+appVersion: "1.0.0"
 # The pods stop through a sleep before their stop signal, which images without a shell need (ADR 190).
 kubeVersion: ">= 1.34.0-0"
 home: https://github.com/iamcesarcuellar/payments-ledger

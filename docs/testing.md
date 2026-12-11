@@ -478,6 +478,9 @@ even when one before it failed, and the end names those that failed; `LINT_ONLY=
   is prose (`make spelling` writes them). A word inside a name of code, Markdown's code, an address, and the files and
   texts the list keeps with their reasons stay as they are, such as the CI job that main's rules require by its name and
   the texts the API answers.
+- `version` (ADR 301): every place that carries the product's version carries the backend's: the parent of each module,
+  the panel's `package.json`, the chart's `version` and `appVersion`, `CITATION.cff`, and the API's document in each
+  language (`make version VERSION=<major.minor.patch>` writes them all).
 
 A warning is fixed in the code. ADR 148 lists the suppressions it allows, each with its reason.
 
@@ -582,7 +585,7 @@ GitHub's code analysis of the Java, which it reads as it is compiled (ADR 275), 
 its own (`codeql.yml`), on the push of every branch but Dependabot's, and its alerts on a branch are fixed before main moves
 to it (ADR 271); the check against the official ISO 20022 schemas runs in another (`iso20022.yml`), by hand only. Main
 requires neither. The release of a version's images (`release.yml`, ADR 194) runs by hand only, on the tag of a
-version, and has never run.
+version whose commit carries that version (ADR 301).
 
 A change reaches main only after the CI passes on its branch, and main moves by fast-forward to it.
 

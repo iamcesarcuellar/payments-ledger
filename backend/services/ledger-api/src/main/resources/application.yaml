@@ -1,6 +1,8 @@
 spring:
   application:
     name: ledger-api
+    # The product's version, from the build (Maven writes the project's version here): the API's document carries it.
+    version: '@project.version@'
   config:
     import: classpath:ledger-defaults.yaml
   datasource:

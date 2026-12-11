@@ -1,8 +1,9 @@
-# The release of a version's images (ADR 194): built from the version's tag, on a commit whose CI passed; tested as the
-# stack under test, the same images that are then published; inventoried (CycloneDX, as make sbom writes it); published
-# to the repository's packages; and attested: their provenance and their inventories, signed with this workflow's own
-# identity through Sigstore, so that no key is kept anywhere. It runs by hand only, on the tag of a version: it has no
-# trigger of its own. Only GitHub's own actions are used, each pinned by its full commit.
+# The release of a version's images (ADR 194): built from the version's tag, on a commit whose CI passed and which
+# carries that version in every place (ADR 301); tested as the stack under test, the same images that are then
+# published; inventoried (CycloneDX, as make sbom writes it); published to the repository's packages; and attested:
+# their provenance and their inventories, signed with this workflow's own identity through Sigstore, so that no key is
+# kept anywhere. It runs by hand only, on the tag of a version: it has no trigger of its own. Only GitHub's own actions
+# are used, each pinned by its full commit.
 name: Release
 
 on:
@@ -57,6 +58,9 @@ jobs:
           passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" \
             --jq '.total_count')
           [ "$passed" -gt 0 ] || { echo "the CI has not passed on $GITHUB_SHA" >&2; exit 1; }
+      # The backend, the panel, the chart and the API's document carry the version being published (ADR 301).
+      - name: Refuse a version the repository does not carry
+        run: sh deploy/docs/version.sh --check "$VERSION"
       # The four images, built from the tag and run as the stack under test, which checks that its containers run them.
       - name: make test-stack
         run: make test-stack

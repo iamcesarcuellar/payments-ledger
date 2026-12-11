@@ -55,6 +55,7 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.MethodParameter;
@@ -166,12 +167,16 @@ public class OpenApiConfiguration {
         SpringDocUtils.getConfig().addRequestWrapperToIgnore(ActiveOrganization.class, IdempotencyKey.class);
     }
 
+    /**
+     * The document carries the product's version, which the build writes into the API's settings (ADR 301); an
+     * application started without them, as the tests' is, says it is unreleased, as an image built without one does.
+     */
     @Bean
-    OpenAPI ledgerOpenApi() {
+    OpenAPI ledgerOpenApi(@Value("${spring.application.version:unreleased}") String version) {
         return new OpenAPI()
                 .info(new Info()
                         .title("payments-ledger API")
-                        .version("v1")
+                        .version(version)
                         .description("Double-entry ledger and payments engine, with incoming payments over a simulated "
                                 + "instant-payment rail, their refunds, and what merchants are charged on them: a fee, the "
                                 + "VAT on the fee, withholdings and a release delay; and payouts to bank accounts in "

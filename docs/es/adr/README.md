@@ -1,6 +1,6 @@
 # Actas de decisión de arquitectura
 
-[English](../../adr/README.md) <!-- source: sha256 63d28101c696cbab -->
+[English](../../adr/README.md) <!-- source: sha256 894e12371f7974fa -->
 
 Cada decisión que se tomó mientras se construía el producto, con su contexto, las opciones consideradas, la decisión y sus
 consecuencias, en el formato corto de MADR. Para quien quiera saber por qué el código es como es.
@@ -297,6 +297,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [238](0238-kafka-over-tls-with-a-user-by-configuration.md) Kafka por TLS y con un usuario, según la configuración
 - [265](0265-the-authority-of-kafkas-certificates.md) La autoridad de los certificados de Kafka, por configuración
 - [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) La imagen de FFmpeg se vigila y se blinda como las demás
+- [301](0301-the-version-is-one-number-written-by-one-command.md) La versión es un solo número, escrito por un solo comando
 
 ### Cambios de versión
 
@@ -683,4 +684,5 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) | La imagen de FFmpeg se vigila y se blinda como las demás | Aceptada; modifica 276 |
 | [299](0299-the-mechanical-check-resizes-the-window-for-every-width.md) | La comprobación mecánica abre cada pantalla una vez y cambia el tamaño de la ventana para cada ancho | Aceptada |
 | [300](0300-the-english-is-written-in-american-spelling.md) | El inglés se escribe con la ortografía de Estados Unidos, con un solo nombre para cada cosa | Aceptada |
+| [301](0301-the-version-is-one-number-written-by-one-command.md) | La versión es un solo número, escrito por un solo comando | Aceptada |
 <!-- /decisions -->

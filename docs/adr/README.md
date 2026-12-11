@@ -297,6 +297,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [238](0238-kafka-over-tls-with-a-user-by-configuration.md) Kafka over TLS with a user, by configuration
 - [265](0265-the-authority-of-kafkas-certificates.md) The authority of Kafka's certificates, by configuration
 - [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) FFmpeg's image is watched and hardened as the others are
+- [301](0301-the-version-is-one-number-written-by-one-command.md) The version is one number, written by one command
 
 ### Changes of version
 
@@ -683,4 +684,5 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [298](0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md) | FFmpeg's image is watched and hardened as the others are | Accepted; amends 276 |
 | [299](0299-the-mechanical-check-resizes-the-window-for-every-width.md) | The mechanical check opens each screen once and resizes the window for every width | Accepted |
 | [300](0300-the-english-is-written-in-american-spelling.md) | The English is written in American spelling, with one name for each thing | Accepted |
+| [301](0301-the-version-is-one-number-written-by-one-command.md) | The version is one number, written by one command | Accepted |
 <!-- /decisions -->

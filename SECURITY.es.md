@@ -1,6 +1,6 @@
 # Política de seguridad
 
-[English](SECURITY.md) <!-- source: sha256 e10a6fd47640aaa3 -->
+[English](SECURITY.md) <!-- source: sha256 56461413dba5ca10 -->
 
 Cómo reportar una vulnerabilidad, y qué cubre este repositorio, para quien encuentre una.
 
@@ -14,9 +14,10 @@ Di qué encontraste y dónde (un archivo, un endpoint, una imagen, un flujo del 
 
 ## Qué es este repositorio
 
-El proyecto está en desarrollo y aún no ha publicado ninguna versión. Corre contra simuladores propios, con datos
-sintéticos: nada en él se conecta con un riel de pagos, un banco o una institución reales. Se reciben reportes sobre la
-rama `main`: el código, sus dependencias, las imágenes que construye, su archivo de compose y su CI.
+La primera versión del proyecto es la 1.0.0, y nunca ha corrido en producción. Corre contra simuladores propios, con
+datos sintéticos: nada en él se conecta con un riel de pagos, un banco o una institución reales. Se reciben reportes
+sobre la última versión y la rama `main`: el código, sus dependencias, las imágenes que construye y publica, su archivo
+de compose y su CI.
 
 ## Qué está cubierto, y qué no
 

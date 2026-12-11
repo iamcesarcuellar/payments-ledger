@@ -1,6 +1,6 @@
 # payments-ledger
 
-[English](README.md) <!-- source: sha256 5d524e53c1a60285 -->
+[English](README.md) <!-- source: sha256 a006f8ac811e5a58 -->
 
 [![CI](https://github.com/iamcesarcuellar/payments-ledger/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/iamcesarcuellar/payments-ledger/actions/workflows/ci.yml)
 
@@ -9,8 +9,8 @@ como un asiento que cuadra y nunca cambia, recibe pagos inmediatos, hace dispers
 comisiones y sus impuestos, publica como eventos lo que pasa, y concilia cada día contra el archivo de liquidación del
 riel de pagos. Java, PostgreSQL y Kafka, con un panel web en React.
 
-**Nunca ha corrido en producción.** Aún no hay versiones publicadas, el riel y el banco son simulados, los datos son
-sintéticos y su entorno de nube nunca se creó ([qué no es](#qué-no-es)).
+**Nunca ha corrido en producción.** Su primera versión es la [`1.0.0`](docs/es/releases/1.0.0.md), el riel y el banco
+son simulados, los datos son sintéticos y su entorno de nube nunca se creó ([qué no es](#qué-no-es)).
 
 ## Cinco cosas para mirar
 
