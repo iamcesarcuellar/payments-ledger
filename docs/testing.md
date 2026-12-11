@@ -303,7 +303,9 @@ Each defense, taken away alone with `VERSIONS_BITE`, makes its check fail:
 oasdiff, which fails on an incompatible change that [api/declared-changes.md](api/declared-changes.md) does not declare,
 and each version of the events' schemas, which may only gain optional fields unless
 [events/declared-changes.txt](events/declared-changes.txt) declares the change with its reason.
-`CONTRACTS_BASE=<commit>` compares with another base. Beside it:
+`CONTRACTS_BASE=<commit>` compares with another base. Only a failed test of the schemas is an incompatible change: a run
+that stops before its tests (Maven not fetched, the code not compiled), or that ends without running any, fails and says
+that it compared nothing. The command checks these verdicts first, against a stand-in for Docker. Beside it:
 
 - `make openapi` writes `docs/api/openapi.json` from an API and a database of its own; the stack's tests check that the
   API serves exactly that file.

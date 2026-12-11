@@ -55,3 +55,6 @@ Option 3: no paid service, no external registry.
   repository raises where oasdiff's own would let a client notice a change. A report that is not a real break is
   declared with its reason, not hidden.
 - The first comparison has nothing to compare against: main publishes no document yet, and the check says so.
+- Only a failed test of the schemas is an incompatible change of the events: a run that stops before its tests (Maven
+  not fetched, the code not compiled), or that ends without running any, compared nothing, and the command fails saying
+  so. It checks these verdicts first, against a stand-in for Docker (`deploy/test/contracts-verdicts.sh`).

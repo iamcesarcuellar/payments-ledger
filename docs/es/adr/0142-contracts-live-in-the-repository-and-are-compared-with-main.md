@@ -1,6 +1,6 @@
 # 142. Los contratos viven en el repositorio y se comparan con main
 
-[English](../../adr/0142-contracts-live-in-the-repository-and-are-compared-with-main.md) <!-- source: sha256 c13c07747bddeb84 -->
+[English](../../adr/0142-contracts-live-in-the-repository-and-are-compared-with-main.md) <!-- source: sha256 69f726bbd37739ae -->
 
 - Estado: aceptada; modifica [ADR 2](0002-module-boundaries.md) y [ADR 80](0080-event-schemas-in-the-repository.md)
 - Fecha: 1 de diciembre de 2026
@@ -61,3 +61,7 @@ Opción 3: ningún servicio pagado, ningún registry externo.
   no es una ruptura real se declara con su motivo, no se oculta.
 - La primera comparación no tiene contra qué comparar: main todavía no publica ningún documento, y la comprobación lo
   dice.
+- Solo una prueba fallida de los esquemas es un cambio incompatible de los eventos: una corrida que se detiene antes de
+  sus pruebas (Maven sin descargar, el código sin compilar), o que termina sin correr ninguna, no comparó nada, y el
+  comando falla y lo dice. Comprueba primero esos veredictos, contra un sustituto de Docker
+  (`deploy/test/contracts-verdicts.sh`).

@@ -3,7 +3,9 @@
 # CONTRACTS_BASE=<commit> names another). The OpenAPI document is compared by oasdiff, which fails on an incompatible
 # change that docs/api/declared-changes.md does not declare; the events' schemas, by the tests' own check, which accepts
 # in a version the base has only new optional fields, or a change under a path that docs/events/declared-changes.txt
-# declares. Nothing published to compare against is said, not failed.
+# declares. Nothing published to compare against is said, not failed. A run that stops before its tests (Maven not
+# fetched, the code not compiled), or that ends without running any, compared nothing, and fails saying so: only a
+# failed test of the schemas is an incompatible change. deploy/test/contracts-verdicts.sh checks these verdicts first.
 set -eu
 cd "$(dirname "$0")/../.."
 
@@ -44,9 +46,21 @@ docker compose --profile test run --rm --no-deps tests ./mvnw --batch-mode --no-
   -Dgroups=contracts -Dledger.tests.contracts.base=/workspace/tests/target/contracts/base/docs/events/schemas \
   -Dledger.tests.summary=/workspace/tests/target/contracts/summary.txt || status=$?
 cat "$out/summary.txt" 2>/dev/null || true
+failed=$(sed -n 's/^  tests: [0-9]* run, [0-9]* passed, \([0-9]*\) failed,.*/\1/p' "$out/summary.txt" 2>/dev/null || true)
 if [ "$status" -ne 0 ]; then
-  echo "  events: an incompatible change of a published version (see above)" >&2
+  if [ ! -f "$out/summary.txt" ]; then
+    echo "  events: the run stopped before its tests, so nothing was compared (see above)" >&2
+  elif [ "${failed:-0}" -gt 0 ]; then
+    echo "  events: an incompatible change of a published version (see above)" >&2
+  else
+    echo "  events: the run failed, though no test of the schemas did (see above)" >&2
+  fi
   exit "$status"
+fi
+ran=$(sed -n 's/^  tests: \([0-9]*\) run.*/\1/p' "$out/summary.txt" 2>/dev/null || true)
+if [ "${ran:-0}" -eq 0 ]; then
+  echo "  events: no test of the schemas ran, so nothing was compared" >&2
+  exit 1
 fi
 if grep -q ' 1 aborted' "$out/summary.txt"; then
   echo "  events: $base publishes no schemas yet: nothing to compare against"

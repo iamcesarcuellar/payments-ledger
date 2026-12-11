@@ -1,6 +1,6 @@
 # Pruebas
 
-[English](../testing.md) <!-- source: sha256 591acbca77228ec7 -->
+[English](../testing.md) <!-- source: sha256 7b9843a030116291 -->
 
 Cómo se prueba y se comprueba el producto, qué puede afirmar cada conjunto de pruebas y cómo se agrega una. Para quien
 cambia el código, o quiere saber qué demuestran sus pruebas.
@@ -330,7 +330,9 @@ Cada defensa, quitada sola con `VERSIONS_BITE`, hace fallar su comprobación:
 oasdiff, que falla ante un cambio incompatible que [api/declared-changes.md](api/declared-changes.md) no declara, y
 cada versión de los esquemas de los eventos, que solo puede ganar campos opcionales salvo que
 [events/declared-changes.txt](../events/declared-changes.txt) declare el cambio con su motivo. `CONTRACTS_BASE=<commit>`
-compara con otra base. Junto a él:
+compara con otra base. Solo una prueba fallida de los esquemas es un cambio incompatible: una corrida que se detiene
+antes de sus pruebas (Maven sin descargar, el código sin compilar), o que termina sin correr ninguna, falla y dice que
+no comparó nada. El comando comprueba primero esos veredictos, contra un sustituto de Docker. Junto a él:
 
 - `make openapi` escribe `docs/api/openapi.json` a partir de una API y una base de datos propias; las pruebas
   de la pila comprueban que la API sirve exactamente ese archivo.

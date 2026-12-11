@@ -252,8 +252,10 @@ test-alerts: ## Rehearse the alerts on a stack under test: provoke each fault un
 	@LEDGER_OBSERVABILITY_WINDOWS=rehearsal LEDGER_STACK_SETTINGS=deploy/observability/rehearsal.env \
 		STACK_ONLY=alerts,dashboards sh deploy/test/stack.sh
 
-# The contracts (docs/testing.md, ADR 142): what a branch publishes against what main publishes.
+# The contracts (docs/testing.md, ADR 142): what a branch publishes against what main publishes, after the command's own
+# verdicts, checked against a stand-in for Docker.
 test-contracts: ## Compare the OpenAPI document and the events' schemas with main's (CONTRACTS_BASE=<commit> for another base)
+	@sh deploy/test/contracts-verdicts.sh
 	@sh deploy/test/contracts.sh
 
 # The rule of the migrations (ADR 227): the version that keeps serving during a change of version works on the schema
