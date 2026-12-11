@@ -1,6 +1,6 @@
 # Actas de decisión de arquitectura
 
-[English](../../adr/README.md) <!-- source: sha256 894e12371f7974fa -->
+[English](../../adr/README.md) <!-- source: sha256 bd6e6d146ff8d5f5 -->
 
 Cada decisión que se tomó mientras se construía el producto, con su contexto, las opciones consideradas, la decisión y sus
 consecuencias, en el formato corto de MADR. Para quien quiera saber por qué el código es como es.
@@ -247,6 +247,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 - [281](0281-the-ci-keeps-each-long-jobs-summary-with-every-run.md) El CI guarda el resumen de cada trabajo largo con cada ejecución
 - [285](0285-each-language-is-checked-in-a-browser-of-its-own.md) La comprobación mecánica del panel recorre cada idioma en un navegador propio, a la vez
 - [299](0299-the-mechanical-check-resizes-the-window-for-every-width.md) La comprobación mecánica abre cada pantalla una vez y cambia el tamaño de la ventana para cada ancho
+- [302](0302-dependabot-proposes-version-updates-once-a-month.md) Dependabot propone las actualizaciones de versión una vez al mes
 
 ### Seguridad
 
@@ -533,7 +534,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [147](0147-the-interface-is-checked-by-measuring-the-dom.md) | La interfaz se comprueba midiendo el DOM, en cuatro anchos | Aceptada |
 | [148](0148-static-analysis-every-warning-is-an-error.md) | Análisis estático: cada advertencia es un error, y una supresión dice por qué | Aceptada; modificada por 187, 193, 197, 253, 254, 258, 259, 272, 273, 277, 278 y 279 |
 | [149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md) | La cobertura se mide en cada corrida de las pruebas, y solo el núcleo del dinero tiene umbrales | Aceptada; modificada por 272 |
-| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | El CI corre los targets de make del repositorio, y vigila el camino a main | Aceptada; modificada por 182, 187, 189, 203, 222, 224, 227, 235, 237, 271, 275 y 281 |
+| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | El CI corre los targets de make del repositorio, y vigila el camino a main | Aceptada; modificada por 182, 187, 189, 203, 222, 224, 227, 235, 237, 271, 275, 281 y 302 |
 | [151](0151-example-documents-and-mobiles-in-ranges-set-apart.md) | Los documentos y los números de celular de ejemplo se mantienen en rangos separados de los de las personas | Aceptada; modificada por 272 |
 | [152](0152-postgresql-19-waits-until-after-the-first-version.md) | PostgreSQL 19 espera hasta después de la primera versión | Aceptada |
 | [153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md) | Los mensajes se comprueban a mano contra los esquemas oficiales de ISO 20022 | Aceptada; modifica 145; modificada por 272 |
@@ -570,7 +571,7 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [184](0184-row-level-security-is-not-in-this-version.md) | La seguridad a nivel de fila no está en esta versión | Aceptada |
 | [185](0185-a-second-factor-other-providers-and-password-recovery-wait.md) | Un segundo factor, otros proveedores y la recuperación de la contraseña esperan | Aceptada; modificada por 205 y 272 |
 | [186](0186-the-systems-health-stays-in-sight-of-every-role.md) | La salud del sistema queda a la vista de cada rol | Aceptada |
-| [187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) | Bases de las imágenes fijadas por digest, parcheadas con una base nueva | Aceptada; modifica 10, 148 y 150 |
+| [187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) | Bases de las imágenes fijadas por digest, parcheadas con una base nueva | Aceptada; modifica 10, 148 y 150; modificada por 302 |
 | [188](0188-what-each-image-carries-and-what-it-leaves-out.md) | Lo que lleva cada imagen, y lo que deja por fuera | Aceptada; modifica 10 y 177; modificada por 221 |
 | [189](0189-an-inventory-of-components-checked-against-the-licences.md) | Un inventario de componentes, cotejado con las licencias | Aceptada; modifica 150 |
 | [190](0190-the-charts-shape-and-what-it-leaves-outside.md) | La forma del chart, y lo que deja afuera | Aceptada; modifica 47; modificada por 225 y 238 |
@@ -685,4 +686,5 @@ actas, salvo el tema de cada una, y `make lint` falla cuando la numeración, un 
 | [299](0299-the-mechanical-check-resizes-the-window-for-every-width.md) | La comprobación mecánica abre cada pantalla una vez y cambia el tamaño de la ventana para cada ancho | Aceptada |
 | [300](0300-the-english-is-written-in-american-spelling.md) | El inglés se escribe con la ortografía de Estados Unidos, con un solo nombre para cada cosa | Aceptada |
 | [301](0301-the-version-is-one-number-written-by-one-command.md) | La versión es un solo número, escrito por un solo comando | Aceptada |
+| [302](0302-dependabot-proposes-version-updates-once-a-month.md) | Dependabot propone las actualizaciones de versión una vez al mes | Aceptada; modifica 150 y 187 |
 <!-- /decisions -->

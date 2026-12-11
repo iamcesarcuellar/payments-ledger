@@ -2,7 +2,8 @@
 
 [Español](../es/adr/0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md)
 
-- Status: accepted; amends [ADR 10](0010-container-images.md), [ADR 148](0148-static-analysis-every-warning-is-an-error.md) and [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
+- Status: accepted; amends [ADR 10](0010-container-images.md), [ADR 148](0148-static-analysis-every-warning-is-an-error.md) and [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md); amended by
+  [ADR 302](0302-dependabot-proposes-version-updates-once-a-month.md)
 - Date: 2026-12-03
 
 ## Context

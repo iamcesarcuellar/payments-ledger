@@ -1,8 +1,9 @@
 # 187. Bases de las imágenes fijadas por digest, parcheadas con una base nueva
 
-[English](../../adr/0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) <!-- source: sha256 0c09b75b80f58d04 -->
+[English](../../adr/0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) <!-- source: sha256 b84297057c9b1ea3 -->
 
-- Estado: aceptada; modifica [ADR 10](0010-container-images.md), [ADR 148](0148-static-analysis-every-warning-is-an-error.md) y [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md)
+- Estado: aceptada; modifica [ADR 10](0010-container-images.md), [ADR 148](0148-static-analysis-every-warning-is-an-error.md) y [ADR 150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md); modificada por
+  [ADR 302](0302-dependabot-proposes-version-updates-once-a-month.md)
 - Fecha: 3 de diciembre de 2026
 
 ## Contexto

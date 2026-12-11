@@ -43,8 +43,9 @@ service's thread dump, send its JVM `SIGQUIT` (`docker kill --signal=QUIT <conta
 ## How patches arrive
 
 A base's system patches arrive with a newer base, never with an upgrade at each build. Dependabot reads the two
-Dockerfiles every week and proposes a newer digest or tag; the change is made by hand on a branch, in the Dockerfile
-and in `x-base-images` together, and goes through the CI. It reads as well the pin of FFmpeg, which only the captures
+Dockerfiles once a month ([ADR 302](../adr/0302-dependabot-proposes-version-updates-once-a-month.md)) and proposes a
+newer digest or tag; the change is made by hand on a branch, in the Dockerfile and in `x-base-images` together, and
+goes through the CI. It reads as well the pin of FFmpeg, which only the captures
 run, in `deploy/captures/ffmpeg.Dockerfile` ([ADR 298](../adr/0298-ffmpegs-image-is-watched-and-hardened-as-the-others.md)).
 `make audit` runs on every push: a high or critical finding
 in an image fails it, with a fix published or not ([ADR 182](../adr/0182-what-a-finding-breaks-and-how-an-exception-is-kept.md)).

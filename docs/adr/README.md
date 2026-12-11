@@ -247,6 +247,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 - [281](0281-the-ci-keeps-each-long-jobs-summary-with-every-run.md) The CI keeps each long job's summary with every run
 - [285](0285-each-language-is-checked-in-a-browser-of-its-own.md) The panel's mechanical check runs each language in a browser of its own, at once
 - [299](0299-the-mechanical-check-resizes-the-window-for-every-width.md) The mechanical check opens each screen once and resizes the window for every width
+- [302](0302-dependabot-proposes-version-updates-once-a-month.md) Dependabot proposes version updates once a month
 
 ### Security
 
@@ -533,7 +534,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [147](0147-the-interface-is-checked-by-measuring-the-dom.md) | The interface is checked by measuring the DOM, at four widths | Accepted |
 | [148](0148-static-analysis-every-warning-is-an-error.md) | Static analysis: every warning is an error, and a suppression says why | Accepted; amended by 187, 193, 197, 253, 254, 258, 259, 272, 273, 277, 278 and 279 |
 | [149](0149-coverage-is-measured-on-every-run-and-gates-the-money-core.md) | Coverage is measured on every test run, and only the money core has thresholds | Accepted; amended by 272 |
-| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 182, 187, 189, 203, 222, 224, 227, 235, 237, 271, 275 and 281 |
+| [150](0150-the-ci-runs-the-make-targets-and-guards-the-way-to-main.md) | The CI runs the repository's make targets, and guards the way to main | Accepted; amended by 182, 187, 189, 203, 222, 224, 227, 235, 237, 271, 275, 281 and 302 |
 | [151](0151-example-documents-and-mobiles-in-ranges-set-apart.md) | Example documents and mobile numbers keep to ranges set apart from people's | Accepted; amended by 272 |
 | [152](0152-postgresql-19-waits-until-after-the-first-version.md) | PostgreSQL 19 waits until after the first version | Accepted |
 | [153](0153-the-official-iso-20022-schemas-are-checked-by-hand.md) | The messages are checked against the official ISO 20022 schemas by hand | Accepted; amends 145; amended by 272 |
@@ -570,7 +571,7 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [184](0184-row-level-security-is-not-in-this-version.md) | Row-level security is not in this version | Accepted |
 | [185](0185-a-second-factor-other-providers-and-password-recovery-wait.md) | A second factor, other providers and password recovery wait | Accepted; amended by 205 and 272 |
 | [186](0186-the-systems-health-stays-in-sight-of-every-role.md) | The system's health stays in sight of every role | Accepted |
-| [187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) | Image bases pinned by digest, patched by a new base | Accepted; amends 10, 148 and 150 |
+| [187](0187-image-bases-pinned-by-digest-and-patched-by-a-new-base.md) | Image bases pinned by digest, patched by a new base | Accepted; amends 10, 148 and 150; amended by 302 |
 | [188](0188-what-each-image-carries-and-what-it-leaves-out.md) | What each image carries, and what it leaves out | Accepted; amends 10 and 177; amended by 221 |
 | [189](0189-an-inventory-of-components-checked-against-the-licences.md) | An inventory of components, checked against the licenses | Accepted; amends 150 |
 | [190](0190-the-charts-shape-and-what-it-leaves-outside.md) | The chart's shape, and what it leaves outside | Accepted; amends 47; amended by 225 and 238 |
@@ -685,4 +686,5 @@ topic of each, and `make lint` fails when the numbering, a status or a list is n
 | [299](0299-the-mechanical-check-resizes-the-window-for-every-width.md) | The mechanical check opens each screen once and resizes the window for every width | Accepted |
 | [300](0300-the-english-is-written-in-american-spelling.md) | The English is written in American spelling, with one name for each thing | Accepted |
 | [301](0301-the-version-is-one-number-written-by-one-command.md) | The version is one number, written by one command | Accepted |
+| [302](0302-dependabot-proposes-version-updates-once-a-month.md) | Dependabot proposes version updates once a month | Accepted; amends 150 and 187 |
 <!-- /decisions -->
