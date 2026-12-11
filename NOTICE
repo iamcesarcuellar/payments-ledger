@@ -176,7 +176,6 @@ Packages of the images (kind, name, license):
     npm @floating-ui/dom MIT
     npm @floating-ui/react-dom MIT
     npm @floating-ui/utils MIT
-    npm @radix-ui/primitive MIT
     npm @radix-ui/react-arrow MIT
     npm @radix-ui/react-collection MIT
     npm @radix-ui/react-compose-refs MIT
@@ -199,13 +198,11 @@ Packages of the images (kind, name, license):
     npm @radix-ui/react-use-effect-event MIT
     npm @radix-ui/react-use-is-hydrated MIT
     npm @radix-ui/react-use-layout-effect MIT
-    npm @radix-ui/react-use-rect MIT
     npm @radix-ui/react-use-size MIT
-    npm @radix-ui/rect MIT
+    npm @radix-ui/utils MIT
     npm @remix-run/route-pattern MIT
     npm @tanstack/query-core MIT
     npm @tanstack/react-query MIT
-    npm aria-hidden MIT
     npm clsx MIT
     npm cookie-es MIT
     npm detect-node-es MIT
