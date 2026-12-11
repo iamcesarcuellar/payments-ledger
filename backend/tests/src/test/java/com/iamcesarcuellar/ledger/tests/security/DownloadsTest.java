@@ -165,6 +165,15 @@ class DownloadsTest {
         assertThat(elsewhere).as("code that names a download by itself").isEmpty();
     }
 
+    /** The API's document declares each header a file leaves with, but its type, said as the answer's content. */
+    @Test
+    void theDocumentDeclaresEveryHeaderAFileLeavesWith() {
+        List<String> sent = new ArrayList<>();
+        Downloads.headers(Downloads.CSV, "statement.csv").forEach((header, values) -> sent.add(header));
+        sent.remove(HttpHeaders.CONTENT_TYPE);
+        assertThat(Downloads.declared().keySet()).containsExactlyInAnyOrderElementsOf(sent);
+    }
+
     /** The records of a CSV text (RFC 4180): fields split at commas outside quotes, doubled quotes undone. */
     static List<List<String>> records(String text) {
         List<List<String>> records = new ArrayList<>();

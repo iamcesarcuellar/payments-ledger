@@ -18,6 +18,8 @@ out=target/sbom
 saved=backend/tests/target/audit
 # The inventory leaves through the container's output (-T keeps its logs apart): the repository is read-only inside.
 trivy="docker compose --profile checks run --rm -T check-trivy"
+# The scanner's container mounts the images' folder: made here, the host user's, before Docker makes it as root.
+mkdir -p "$out" "$saved"
 # Trivy runs as the host's user (ADR 177): its cache's volume, which Docker creates as root, is handed to that user first.
 docker compose --profile checks run --rm --no-deps -T --user 0:0 --entrypoint chown check-trivy -R "$LEDGER_TEST_USER" /cache \
   || exit 1
@@ -46,7 +48,6 @@ runtime() {
   printf '        }\n      ]\n    },\n'
 }
 
-mkdir -p "$out" "$saved"
 # The images' files are read by Trivy during this run only, and they are large: removed when it ends, however it ends.
 trap 'rm -f "$saved"/*.tar' EXIT
 trap 'exit 130' INT

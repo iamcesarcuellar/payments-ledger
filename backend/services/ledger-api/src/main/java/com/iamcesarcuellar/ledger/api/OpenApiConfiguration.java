@@ -3,6 +3,7 @@ package com.iamcesarcuellar.ledger.api;
 import com.iamcesarcuellar.ledger.common.events.EventCatalog;
 import com.iamcesarcuellar.ledger.common.idempotency.IdempotencyKey;
 import com.iamcesarcuellar.ledger.common.problem.ApiProblems;
+import com.iamcesarcuellar.ledger.common.web.Downloads;
 import com.iamcesarcuellar.ledger.identity.ActiveOrganization;
 import com.iamcesarcuellar.ledger.identity.Permission;
 import com.iamcesarcuellar.ledger.identity.PersonOnly;
@@ -289,13 +290,10 @@ public class OpenApiConfiguration {
                         ? Set.of()
                         : response.getContent().keySet();
                 if (!rail && (types.contains("application/xml") || types.contains("text/csv"))) {
-                    // Every file leaves the same way (Downloads, ADR 167); the XML ones also say their digest.
-                    response.addHeaderObject(
-                            "Content-Disposition",
-                            textHeader("attachment, with the file's name in filename: save it, do not open it."));
-                    response.addHeaderObject("Cache-Control", textHeader("no-store: the file is not to be kept."));
-                    response.addHeaderObject(
-                            "X-Content-Type-Options", textHeader("nosniff: the content is of its declared type."));
+                    // Every file leaves the same way, with the headers Downloads gives it (ADR 167); the XML ones also
+                    // say their digest.
+                    Downloads.declared()
+                            .forEach((header, meaning) -> response.addHeaderObject(header, textHeader(meaning)));
                     if (types.contains("application/xml")) {
                         response.addHeaderObject(
                                 "Repr-Digest",

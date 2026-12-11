@@ -63,6 +63,8 @@ review() {
 
 security() {
   result=0
+  # The scanner's container mounts the audit's folder: made here, the host user's, before Docker makes it as root.
+  mkdir -p backend/tests/target/audit
   # Trivy runs as the host's user (ADR 177): its cache's volume, which Docker creates as root, is handed to that user.
   docker compose --profile checks run --rm --no-deps -T --user 0:0 --entrypoint chown check-trivy -R "$LEDGER_TEST_USER" \
     /cache || return 1

@@ -1,6 +1,8 @@
 package com.iamcesarcuellar.ledger.common.web;
 
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -45,5 +47,16 @@ public final class Downloads {
     /** The same headers, on a response the file is written to as it is read. */
     public static void apply(HttpServletResponse response, MediaType type, String name) {
         headers(type, name).forEach((header, values) -> response.setHeader(header, values.getFirst()));
+    }
+
+    /** The headers every file leaves with, and what each tells its receiver: the API's document declares them. */
+    public static Map<String, String> declared() {
+        Map<String, String> declared = new LinkedHashMap<>();
+        declared.put(
+                HttpHeaders.CONTENT_DISPOSITION,
+                "attachment, with the file's name in filename: save it, do not open it.");
+        declared.put(HttpHeaders.CACHE_CONTROL, "no-store: the file is not to be kept.");
+        declared.put("X-Content-Type-Options", "nosniff: the content is of its declared type.");
+        return declared;
     }
 }

@@ -229,6 +229,18 @@ function document(ledger, wallet, body) {
 const drawnMobiles = new Set()
 
 /**
+ * A number from 0 to 2,999,999, every one as likely as another: 22 bits of a strong random draw, drawn again while they
+ * say 3,000,000 or more. A modulo of the draw would make some numbers likelier than others.
+ */
+function belowThreeMillion() {
+  let drawn
+  do {
+    drawn = crypto.getRandomValues(new Uint32Array(1))[0] >>> 10
+  } while (drawn >= 3_000_000)
+  return drawn
+}
+
+/**
  * A key of the rail's directory, a synthetic mobile number of the block the tests draw from (ADR 151): drawn from a
  * strong random source, never twice in one run, and drawn again if another run took it.
  */
@@ -236,7 +248,7 @@ function mobileKey(ledger, merchant) {
   for (let attempt = 0; attempt < 10; attempt++) {
     let value
     do {
-      value = `399${2_000_000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 3_000_000)}`
+      value = `399${2_000_000 + belowThreeMillion()}`
     } while (drawnMobiles.has(value))
     drawnMobiles.add(value)
     const key = `${RUN}:key:${merchant.id}:${attempt}`

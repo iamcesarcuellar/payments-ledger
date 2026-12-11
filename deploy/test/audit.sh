@@ -29,17 +29,18 @@ LEDGER_TEST_USER=${LEDGER_TEST_USER:-$(id -u):$(id -g)}
 export LEDGER_TEST_USER
 failed=""
 trivy="docker compose --profile checks run --rm check-trivy"
-# Trivy runs as the host's user, as every container of the tests and the checks (ADR 177): its cache's volume, which
-# Docker creates as root, is handed to that user before Trivy writes in it.
-docker compose --profile checks run --rm --no-deps --user 0:0 --entrypoint chown check-trivy -R "$LEDGER_TEST_USER" /cache \
-  || exit 1
 # The images are read from files that docker save writes here: the tools never get the Docker socket. They are large
 # (about 1.3 GB for the images of one run) and only this run reads them: they are removed when it ends, also when a
-# check failed or the run was stopped. The folder stays, the host user's, for the scanner's container to mount.
+# check failed or the run was stopped. The folder stays, the host user's, for the scanner's container to mount: it is
+# made before the scanner's first run, or Docker would make it, as root, for the mount.
 saved=backend/tests/target/audit
 mkdir -p "$saved"
 trap 'rm -f "$saved"/*.tar' EXIT
 trap 'exit 130' INT
+# Trivy runs as the host's user, as every container of the tests and the checks (ADR 177): its cache's volume, which
+# Docker creates as root, is handed to that user before Trivy writes in it.
+docker compose --profile checks run --rm --no-deps --user 0:0 --entrypoint chown check-trivy -R "$LEDGER_TEST_USER" /cache \
+  || exit 1
 trap 'exit 143' TERM
 
 # Writes an image to a file of the build folder, for Trivy to read as /audit/<name>.tar: the tag compose builds, alone,
