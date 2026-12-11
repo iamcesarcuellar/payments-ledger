@@ -77,7 +77,9 @@ down: ## Stop and remove every container of the project (data volumes are kept)
 
 clean: ## Remove the project's containers, volumes and built images (shared base images stay)
 	$(COMPOSE) $(OBSERVABILITY) $(DEMO) $(TEST) $(STACK) $(CHECKS) down --volumes --rmi local --remove-orphans
-	@docker image ls --format '{{.Repository}}:{{.Tag}}' --filter 'reference=payments-ledger-*:rehearsal-*' \
+	@# --rmi local removes the images compose names after their services; those built under a name of their own (the
+	@# tools of the checks and of the tests, and the rehearsals' versions) go by that name.
+	@docker image ls --format '{{.Repository}}:{{.Tag}}' --filter 'reference=payments-ledger-*' \
 		| xargs -r docker image rm >/dev/null
 
 logs: ## Follow the logs of every running service (ON=cluster: of the pods of the product's namespace in the local cluster)
@@ -97,11 +99,11 @@ endif
 demo: $(if $(filter cluster,$(ON)),,up) ## Start the stack and load the synthetic demo data, safe to repeat (ON=cluster: into the local cluster, which must be up)
 ifeq ($(ON),cluster)
 	@$(OPERATE) demo
-	@echo "Demo data loaded. Sign in at https://payments-ledger.localhost:8704 as demo@example.com with the password: password"
+	@echo "Sign in at https://payments-ledger.localhost:8704 as demo@example.com with the password: password"
 else
 	$(COMPOSE) exec -T postgres psql --quiet --username=ledger --dbname=ledger < deploy/local/demo-data.sql
 	$(COMPOSE) $(DEMO) run --rm demo
-	@echo "Demo data loaded. Sign in at http://127.0.0.1:8701 as demo@example.com with the password: password"
+	@echo "Sign in at http://127.0.0.1:8701 as demo@example.com with the password: password"
 endif
 
 typecheck: ## Type-check the panel, its tests and its configuration, in the panel's tools' container
