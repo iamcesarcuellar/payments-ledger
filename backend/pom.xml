@@ -11,7 +11,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
@@ -38,7 +38,7 @@
         <kafka.version>4.4.0</kafka.version>
 
         <!-- Libraries not managed by Spring Boot -->
-        <springdoc.version>3.2.1</springdoc.version>
+        <springdoc.version>3.3.1</springdoc.version>
         <!-- The annotations that document the API: the version springdoc is built on -->
         <swagger-annotations.version>3.0.0</swagger-annotations.version>
         <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
@@ -50,8 +50,8 @@
             The compression libraries the Kafka clients bring, at the versions that fix their known vulnerabilities
             (make audit, ADR 150), until the Kafka clients bring them themselves.
         -->
-        <lz4-java.version>1.15.0</lz4-java.version>
-        <snappy-java.version>1.1.10.12</snappy-java.version>
+        <lz4-java.version>1.17.1</lz4-java.version>
+        <snappy-java.version>1.1.10.13</snappy-java.version>
 
         <!-- Used by the tests module only -->
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
@@ -65,7 +65,7 @@
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
 
         <!-- The analysis of defects (ADR 148) and the coverage (ADR 149) -->
-        <errorprone.version>2.53.0</errorprone.version>
+        <errorprone.version>2.54.0</errorprone.version>
         <jacoco.version>0.8.16</jacoco.version>
 
         <!-- Every warning of the compiler is shown and is an error, in every build (ADR 148) -->
