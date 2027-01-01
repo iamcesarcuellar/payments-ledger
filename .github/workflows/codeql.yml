@@ -52,7 +52,7 @@ jobs:
             maven-lint-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/**') }}-
             maven-lint-
             maven-
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
@@ -72,7 +72,7 @@ jobs:
         env:
           MAVEN_USER_HOME: ${{ runner.temp }}/maven/.m2
           MVNW_REPOURL: https://maven-central.storage-download.googleapis.com/maven2
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
       # The analysis reads what it saw compiled, and says nothing of the rest: a Java file that nothing compiles above would
