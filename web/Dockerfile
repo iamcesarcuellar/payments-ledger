@@ -5,7 +5,7 @@
 # image keeps from the web server's base only nginx, the libraries it links to and the files that name the distribution:
 # no shell, no package manager. Written for BuildKit and the classic builder alike: no cache mounts and no heredocs.
 
-FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
+FROM node:26.15.1-alpine3.24@sha256:dd6f241b9c59c6b93629e3b597f4581a834bce342b9834a68cd6cb264abe113f AS build
 LABEL com.iamcesarcuellar.ledger.stage="build"
 WORKDIR /app
 # Layer 1: the package manager, pinned to the version declared in package.json.
@@ -33,7 +33,7 @@ COPY public/ public/
 COPY src/ src/
 RUN pnpm run build
 
-FROM nginx:1.31-alpine3.24-slim@sha256:c293b28729906d97fa5302fce3bd79bd27a3ea9a5d9604e21c6ff0ebf14549fc AS web-server
+FROM nginx:1.31-alpine3.24-slim@sha256:16e1ee2677b0d3bd86f318c5d92e53e77fd84ee60a51313f712b805367059865 AS web-server
 
 # The root of the image. From the base, as they are in it: nginx, the libraries it links to (musl, zlib, pcre2, OpenSSL's
 # libcrypto3 and libssl3) and the files that name the distribution, with the base's package database kept to those
